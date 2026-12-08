@@ -4,7 +4,7 @@ This is the first version of `epidisttree`.
 It estimates the delays between events in an outbreak line list while allowing for dates that are wrong, missing or not yet recorded.
 
 `epidisttree` links the true event dates of each row by delays on a tree, and lets each recorded date be wrong or missing.
-It draws on [`chronofix`](https://epic-ic.github.io/chronofix/) by Knock and Nash, on [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes virus line list analysis](https://github.com/epiforecasts/andv-linelist-analysis), and on [`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
+It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward et al. (2022)](https://doi.org/10.1136/bmj-2022-073153), [Funk (2026)](https://github.com/epiforecasts/cfrnow), [Funk and Abbott (2026)](https://github.com/epiforecasts/andv-linelist-analysis) and [Abbott (2026)](https://github.com/EpiAware/ComposedDistributions.jl).
 Compared with `chronofix`, it:
 
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
@@ -18,6 +18,7 @@ Compared with `chronofix`, it:
 - leaves the missingness probability out of the model when no row is censored, unless the formula names it or one of its offsets ([#336](https://github.com/epinowcast/epidisttree/pull/336)).
 - chooses where a wrong date falls with an error family, which is uniform over the window by default, a Laplace or normal kernel near the true date, or a mixture of these as in `brms::mixture()` ([#288](https://github.com/epinowcast/epidisttree/pull/288)).
 - sets the reach of an error kernel from the prior on its scale that the fit uses, which is 27 days for `"laplace"` and 18 for `"normal"` under the default priors, and warns when the posterior needs a longer reach ([#383](https://github.com/epinowcast/epidisttree/pull/383)).
+- stops before fitting when an error family has no uniform component and some individuals could only be explained by a wrong date beyond the kernel's reach. It names how many individuals, the reach, and the remedies: a wider prior on the kernel's scale or a mixture with uniform errors ([#470](https://github.com/epinowcast/epidisttree/pull/470)).
 - returns the error and missingness probabilities, kernel scales and mixing weights from `epidisttree_prob_draws()` as a tibble with one row per draw and event, and plots them with `plot_epidisttree_probs()` ([#335](https://github.com/epinowcast/epidisttree/pull/335), [#362](https://github.com/epinowcast/epidisttree/pull/362)).
 - `epidisttree_family("gengamma")` returns the gengamma family. Before, it gave a plain list that `epidist` rejected.
 - supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support, such as lognormal, gamma and Weibull, with a different family for each delay if needed.

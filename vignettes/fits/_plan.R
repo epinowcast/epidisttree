@@ -5,12 +5,17 @@
 # lists of every fit the article uses. Run from the package root.
 source(file.path("vignettes", "fits", "_stored-fits.R"))
 
-# The .Rmd.orig files with chunks marked `chronofix = TRUE`.
-chronofix_sources <- function() {
+# The .Rmd.orig files with chunks marked `chronofix = TRUE` whose name,
+# such as `ebola`, or path matches the regular expression `pattern`.
+chronofix_sources <- function(pattern = "") {
   files <- c(
     Sys.glob(file.path("vignettes", "*.Rmd.orig")),
     Sys.glob(file.path("vignettes", "articles", "*.Rmd.orig"))
   )
+  name <- sub("[.]Rmd[.]orig$", "", basename(files))
+  files <- files[
+    grepl(pattern, name, perl = TRUE) | grepl(pattern, files, perl = TRUE)
+  ]
   marked <- vapply(
     files, \(f) length(chronofix_chunks(f)) > 0, logical(1)
   )
@@ -39,9 +44,10 @@ chronofix_declaration <- function(file) {
   return(env$chronofix_fits)
 }
 
-# Every declared fit, with its source, index, key and asset name.
-chronofix_jobs <- function() {
-  out <- lapply(chronofix_sources(), \(file) {
+# Every declared fit of the sources matching `pattern`, with its source,
+# index, key and asset name.
+chronofix_jobs <- function(pattern = "") {
+  out <- lapply(chronofix_sources(pattern), \(file) {
     fits <- chronofix_declaration(file)
     keys <- vapply(
       fits$args, \(x) chronofix_key(fits$fn, x, fits$extra),

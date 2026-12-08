@@ -73,7 +73,7 @@ knitr::kable(
       "one `pmiss` and one `perror`, uniform errors",
       "`pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1`",
       "`pmiss ~ site`", "`perroronset ~ 1`",
-      "`epidisttree_family(error = \"laplace\")`",
+      "`epidisttree_family(error = \"laplace\")`, wider prior on the scale",
       "`epidisttree_family(error = c(\"uniform\", \"laplace\"))`"
     ),
     `Line lists` = c(
@@ -229,7 +229,7 @@ Each fit runs two chains in parallel and uses the default `max_delay` of each de
 
 ```{r fit-function}
 fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
-                           error = "uniform", obs = end) {
+                           error = "uniform", obs = end, prior = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
@@ -237,8 +237,8 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
   fit <- epidist(
     model_data,
     formula = formula, family = epidisttree_family(error = error),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
-    silent = 2
+    prior = prior, backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
+    refresh = 0, silent = 2
   )
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
@@ -293,13 +293,21 @@ fit_perror_event <- fit_epidisttree(
 )
 fit_laplace <- fit_epidisttree(
   pluck(sims, "near and far errors"),
-  error = "laplace"
+  error = "laplace",
+  prior = prior(
+    normal(log(10), 0.5),
+    class = "Intercept", dpar = "errorscale"
+  )
 )
 fit_mixture <- fit_epidisttree(
   pluck(sims, "near and far errors"),
   error = c("uniform", "laplace")
 )
 ```
+
+A Laplace kernel can only explain a wrong date within its reach, which is set from the prior on its scale.
+With the default prior that reach is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
+The Laplace-only fit therefore uses a prior centred on a 10-day scale, whose reach covers every date in the line list.
 
 ```{r fit-retro, cache = TRUE, results = "hide"}
 fit_retro_default <- fit_epidisttree(retro, obs = Inf)

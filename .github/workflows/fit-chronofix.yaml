@@ -9,12 +9,23 @@
 # missing fit runs in its own job and uploads its summary as
 # `<article>--<key>.rds`.
 #
-# render-articles calls this workflow before it knits, so a change to the
-# data, the fit code or chronofix is fitted first. It can also be run by
-# hand.
+# render-articles calls this workflow before it knits the articles that
+# declare chronofix fits, so a change to the data, the fit code or chronofix
+# is fitted first. It can also be run by hand. The `files` input fits only
+# the articles whose names or paths match a regular expression.
 on:
   workflow_call:
+    inputs:
+      files:
+        type: string
+        required: false
+        default: ''
   workflow_dispatch:
+    inputs:
+      files:
+        description: 'Regular expression for the names or paths whose fits to run, such as ^ebola$ (all if empty)'
+        required: false
+        default: ''
 
 name: fit-chronofix
 
@@ -56,12 +67,14 @@ jobs:
 
       - name: List the fits missing from the release
         id: plan
+        env:
+          PATTERN: ${{ inputs.files }}
         run: |
           gh release view chronofix-fits --json assets \
             --jq '.assets[].name' > "$RUNNER_TEMP/assets.txt"
           Rscript -e '
             source(file.path("vignettes", "fits", "_plan.R"))
-            jobs <- chronofix_jobs()
+            jobs <- chronofix_jobs(Sys.getenv("PATTERN"))
             assets <- readLines(file.path(Sys.getenv("RUNNER_TEMP"), "assets.txt"))
             jobs$stored <- jobs$asset %in% assets
             print(jobs, row.names = FALSE)

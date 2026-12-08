@@ -60,7 +60,7 @@ Table \@ref(tab:summary-table) compares the three fits.
   Comparing them shows the effect of these settings, which is on where missing onsets are imputed rather than on the delays.
 - The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall `r gap[["epidisttree, defaults"]]` days before the first recorded date with `epidisttree` defaults, `r gap[["epidisttree, chronofix settings"]]` with `epidisttree` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
 - `epidisttree` keeps the `r n_open` cases of the sample with an unknown outcome or hospitalisation, and estimates how likely each pathway is (Figure \@ref(fig:pathway-plot)). With them, hospitalised cases have probability `r hosp_prob`, against a share of `r hosp_known` among cases whose pathway is known.
-- At `r nrow(cases)` cases whose pathway is known, `epidisttree` gives `r round(at_ratio("epidisttree, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("epidisttree, defaults"))` times with its own defaults. Both stay faster at every size from `r min(sizes)` to `r max(sizes)` cases. On the full line list of `r nrow(ebola)` cases, `r n_open_all` of them open, which we do not fit with `chronofix`, `epidisttree` defaults took `r round(at("epidisttree, defaults", nrow(ebola), "seconds"))` seconds and `epidisttree` with the settings of `chronofix` `r round(at("epidisttree, chronofix settings", nrow(ebola), "seconds"))` seconds.
+- At `r n_known` cases whose pathway is known, `epidisttree` gives `r round(at_ratio("epidisttree, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("epidisttree, defaults"))` times with its own defaults. Both stay faster at every size from `r min(sizes)` to `r max(sizes)` cases. On the full line list of `r nrow(ebola)` cases, `r n_open_all` of them open, which we do not fit with `chronofix`, `epidisttree` defaults took `r round(at("epidisttree, defaults", nrow(ebola), "seconds"))` seconds and `epidisttree` with the settings of `chronofix` `r round(at("epidisttree, chronofix settings", nrow(ebola), "seconds"))` seconds.
 
 ```{r summary-table-prep, eval = FALSE, include = FALSE}
 summary_table <- tibble(
@@ -787,12 +787,15 @@ p_speed
 ```
 
 ```{r ratio, eval = FALSE, include = FALSE}
-at <- function(m, n = nrow(cases), what = "ess_per_s") {
+at <- function(m, n = n_known, what = "ess_per_s") {
   out <- speed |>
     filter(.data$model == m, .data$n == .env$n) |>
     pull(.data[[what]])
   return(out)
 }
+# The size of the known-pathway line list matching the main sample, the one
+# the speed comparison fits at 500 cases.
+n_known <- nrow(sample_cases(500, known(ebola)))
 # ESS per second of a epidisttree fit over chronofix, at each size that
 # chronofix was fitted to.
 ratio <- function(m) {

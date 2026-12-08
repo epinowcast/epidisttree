@@ -617,7 +617,6 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
       primary = "uniform"
     )
     st <- attr(edt_data, "structure")
-    dcols <- paste0("edt_d", seq_along(st$events))
     for (p in tail_pars) {
       pmf <- lapply(1:4, function(k) {
         return(fns$epidisttree_delay_pmf(
@@ -627,7 +626,7 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
       ll_stan <- vapply(seq_len(nrow(edt_data)), function(i) {
         return(stan_ll(
           fns,
-          as.integer(unlist(edt_data[i, dcols])), edt_data$edt_pathway[i],
+          as.integer(data_dates(edt_data)[i, ]), edt_data$edt_pathway[i],
           edt_data$edt_tobs[i], 0L, 1L, pmf, 0.1, 1, no_kernel(), numeric(0),
           rep(0.2, length(st$events)), 0, 0L, numeric(1),
           rows(st$active), rows(st$parent), rows(st$pdelay),
@@ -682,7 +681,6 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
                         near_only = FALSE) {
   st <- attr(edt_data, "structure")
   max_d <- attr(edt_data, "max_delay")
-  dcols <- paste0("edt_d", seq_along(st$events))
   # The stratum whose parameters build each stratum's pmf of each delay.
   owner <- matrix(seq_len(nrow(mu)), nrow(mu), 4)
   if (!is.null(spmf)) {
@@ -708,7 +706,7 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
       perror = perror[s], pmiss = pmiss[s],
       pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
     )
-    dates <- as.integer(unlist(edt_data[i, dcols]))
+    dates <- as.integer(data_dates(edt_data)[i, ])
     dates[dates == .edt_missing_date] <- NA
     up <- .edt_upward(
       dates, edt_data$edt_pathway[i], edt_data$edt_tobs[i],
@@ -2055,9 +2053,8 @@ test_that("the lpmf matches R with different per-event rates", {
     }),
     perror = matrix(pe, 1), pmiss = matrix(pm, 1)
   )
-  dcols <- paste0("edt_d", seq_len(n_e))
   expected <- sum(vapply(seq_len(nrow(edt_data)), function(i) {
-    dates <- as.integer(unlist(edt_data[i, dcols]))
+    dates <- as.integer(data_dates(edt_data)[i, ])
     dates[dates == .edt_missing_date] <- NA
     up <- .edt_upward(
       dates, edt_data$edt_pathway[i], edt_data$edt_tobs[i],
@@ -2142,7 +2139,6 @@ test_that("shared terms enter every event and an offset only its own", {
     ))
   })
   n_e <- length(st$events)
-  dcols <- paste0("edt_d", seq_len(n_e))
   expected <- sum(vapply(seq_len(nrow(agg)), function(i) {
     if (agg$n[i] == 0) {
       return(0)
@@ -2156,7 +2152,7 @@ test_that("shared terms enter every event and an offset only its own", {
       perror = matrix(stats::plogis(logit_pe[i] + move_e), 1),
       pmiss = matrix(stats::plogis(logit_pm[i] + move_m), 1)
     )
-    dates <- as.integer(unlist(agg[i, dcols]))
+    dates <- as.integer(data_dates(agg)[i, ])
     dates[dates == .edt_missing_date] <- NA
     up <- .edt_upward(
       dates, agg$edt_pathway[i], agg$edt_tobs[i], agg$edt_tref[i],

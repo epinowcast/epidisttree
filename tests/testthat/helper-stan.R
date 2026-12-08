@@ -182,8 +182,7 @@ data_strata_args <- function(data) {
 
 # The recorded dates of a prepared data set, one column per event.
 data_dates <- function(data) {
-  n_e <- length(attr(data, "structure")$events)
-  return(as.matrix(data[paste0("edt_d", seq_len(n_e))]))
+  return(.edt_model_dates(data))
 }
 
 # Named arguments of tree_lpmf() for the rows of `data`.
@@ -234,9 +233,11 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
   out[names(over)] <- over
   # The entry event goes in with the kernel's reach, as the Stan data hold
   # them.
-  if (!is.null(out$entry)) {
-    out$entry_reach[1] <- out$entry
-    out$entry <- NULL
+  # `[[` rather than `$`, which would match `entry_reach` when no `entry`
+  # is given.
+  if (!is.null(out[["entry"]])) {
+    out$entry_reach[1] <- out[["entry"]]
+    out[["entry"]] <- NULL
   }
   # Without components each row with individuals is one, under its own
   # pathway.

@@ -1510,6 +1510,90 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   )))
 }
 
+#' Stop when a kernel-only error family cannot explain some individuals
+#'
+#' A Laplace or normal kernel gives no probability to a wrong date beyond
+#' its reach (see [.edt_error_reach()]). Without a uniform component, an
+#' individual whose recorded dates need such a wrong date has a likelihood
+#' of zero for every parameter value, so sampling cannot start. This stops
+#' before fitting, naming how many individuals and the remedies.
+#' @param data An `epidist_tree_model` after
+#'   [epidist::epidist_transform_data()].
+#' @param reach The kernel's reach in days, from the prior the fit uses.
+#' @return `NULL`, invisibly. It errors when some individuals cannot be
+#'   explained.
+#' @keywords internal
+.edt_check_kernel_reach <- function(data, reach) {
+  error <- .edt_error(data)
+  kernels <- intersect(c("laplace", "normal"), error)
+  if ("uniform" %in% error || length(kernels) == 0L) {
+    return(invisible(NULL))
+  }
+  bad <- .edt_unreachable(data, reach) & data$n > 0
+  if (!any(bad)) {
+    return(invisible(NULL))
+  }
+  n_bad <- sum(data$n[bad])
+  scale_dpar <- c(laplace = "errorscale", normal = "errorsd")[[kernels[1]]]
+  return(cli::cli_abort(c(
+    "{n_bad} individual{?s} cannot be explained by the error kernel alone:
+    a recorded date would have to be wrong by more than its reach of
+    {reach} days.",
+    i = "The reach is set from the prior on the kernel's scale. Widen it
+    with a prior on {.code {scale_dpar}}, such as
+    {.code prior(normal(log(10), 0.5), class = \"Intercept\",
+    dpar = \"{scale_dpar}\")}, or",
+    " " = "let wrong dates fall anywhere with a mixture with uniform
+    errors, such as
+    {.code epidisttree_family(error = c(\"uniform\", \"{kernels[1]}\"))}."
+  )))
+}
+
+#' Rows no true dates can explain with every error within a reach
+#'
+#' Every delay's pmf is positive from `0` to its maximum delay less one, so
+#' a row has positive likelihood under a kernel-only error family exactly
+#' when some true dates give every delay in that range and put every
+#' recorded date within `reach` of its true date. On a tree this is checked
+#' leaf to root: each event's feasible true dates are an interval, narrowed
+#' by its recorded date and by its children. An individual can be explained
+#' when any of its possible pathways can. The limits of the root window and
+#' the observation time are not used, so a row this flags cannot be
+#' explained, while a row it passes may still fail on those limits.
+#' @inheritParams .edt_check_kernel_reach
+#' @return A logical vector over the rows of `data`, `TRUE` where no true
+#'   dates can explain the row.
+#' @keywords internal
+.edt_unreachable <- function(data, reach) {
+  st <- attr(data, "structure")
+  dates <- .edt_model_dates(data)
+  recorded <- dates != .edt_missing_date
+  dmax <- unname(attr(data, "max_delay"))
+  paths <- data[["edt_paths"]]
+  if (is.null(paths)) {
+    paths <- bitwShiftL(1L, data$edt_pathway - 1L)
+  }
+  ok <- rep(FALSE, nrow(data))
+  for (g in seq_len(nrow(st$active))) {
+    active <- st$active[g, ] == 1L
+    # A recorded date for an event the pathway does not have rules it out.
+    possible <- bitwAnd(paths, bitwShiftL(1L, g - 1L)) > 0L &
+      rowSums(recorded[, !active, drop = FALSE]) == 0L
+    lo <- ifelse(recorded, dates - reach, -Inf)
+    hi <- ifelse(recorded, dates + reach, Inf)
+    for (e in rev(st$order[g, ])) {
+      if (e == 0L || !active[e] || st$parent[g, e] == 0L) next
+      p <- st$parent[g, e]
+      span <- dmax[st$pdelay[g, e]] - 1L
+      lo[, p] <- pmax(lo[, p], lo[, e] - span)
+      hi[, p] <- pmin(hi[, p], hi[, e])
+    }
+    fits <- rowSums(lo[, active, drop = FALSE] > hi[, active, drop = FALSE])
+    ok <- ok | (possible & fits == 0L)
+  }
+  return(!ok)
+}
+
 #' Reach of a model's error kernels
 #' @param data An `epidist_tree_model`.
 #' @return The `error_reach` attribute, or the reach of its error family.
@@ -2268,6 +2352,7 @@ epidist_stancode.epidist_tree_model <- function(
       .edt_error(data), prior, data, formula
     )
   }
+  .edt_check_kernel_reach(data, .edt_error_reach_of(data))
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   comp <- .edt_components(data)
