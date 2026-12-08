@@ -618,8 +618,14 @@ We take the mean of each delay for hospitalised survivors, and of onset to outco
 
 ```{r ebola-estimates-plot}
 ebola_means <- function(fit) {
+  # The strata hold every combination of the covariates, so keep the rows
+  # whose outcome and place are those of their pathway.
   rows <- epidist_strata(fit) |>
-    filter(pathway %in% c("hospitalised-alive", "community-dead")) |>
+    filter(
+      pathway %in% c("hospitalised-alive", "community-dead"),
+      outcome == sub(".*-", "", pathway),
+      place == sub("-.*", "", pathway)
+    ) |>
     distinct(pathway, .keep_all = TRUE)
   out <- epidisttree_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
     filter(
