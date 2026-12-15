@@ -332,15 +332,19 @@ where $F_{\text{path}}$ is the cdf of the sum of the delays on the path from the
 
 ## Unknown pathways {#pathways}
 
+```{r pathways, echo = FALSE, fig.cap = "Unknown pathways. A: cases branch after onset into died, with probability $\\pi_{\\text{died}}$ (the case fatality ratio), and recovered. At $T$ a case known to have died contributes $\\pi_{\\text{died}}$, one known to have recovered contributes $1 - \\pi_{\\text{died}}$, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by $T$ could have died or recovered. Each pathway has a probability and a likelihood, and the person's likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. `brms` computes the parameters of each row from the formula as usual, and the likelihood mixes the rows with the pathway probabilities.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-pathways.svg"))
+```
+
 An individual's pathway may not be known.
 A case with no outcome recorded by $T$ may yet die or recover.
 Such an individual has a set $\mathcal{G}_i$ of *possible pathways*, those that agree with what is recorded.
 Pathway $g$ has probability $\pi_g$, a softmax with the first pathway as reference.
 Each later pathway has a parameter `ppath<pathway>`, the log-odds of that pathway against the first, with a `brms` formula.
 The likelihood of the individual sums over its possible pathways, $\sum_{g \in \mathcal{G}_i} \pi_g L_{i,g}$, where $L_{i,g}$ is Equation \@ref(eq:lik) under pathway $g$.
-An individual whose pathway is known contributes $\pi_{g_i} L_{i,g_i}$.
+An individual whose pathway is known contributes $\pi_{g_i} L_{i,g_i}$ (Figure \@ref(fig:pathways)).
 
-So the model estimates which pathway people take as well as their delays.
+So the model estimates which pathway people take as well as their delays (Figure \@ref(fig:pathways)).
 With a "died" and a "recovered" pathway, $\pi_{\text{died}}$ is the case fatality ratio (CFR).
 A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
 This corrects the CFR in real time, as `cfrnow` does.
@@ -422,9 +426,13 @@ This is the sum-product algorithm on a tree.
 
 ## The grid {#grid}
 
+```{r grid, echo = FALSE, fig.cap = "The grid. A: for one person, the sums run day by day over the shaded band, which covers the recorded dates and stops at $T$. A root before or after the band makes every date below it wrong, so its probability is constant before the band and a closed form of the days to $T$ after it. B: an event with nothing recorded at or below it can fall past the grid end, and that probability is one minus the delay's cdf.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-grid.svg"))
+```
+
 The messages in Figure \@ref(fig:messages) are functions of the parent's day.
 The root can fall on any day of the root window.
-Near the recorded dates the sums run over a daily grid.
+Near the recorded dates the sums run over a daily grid (Figure \@ref(fig:grid)).
 The grid runs from $\min_e y_e - h - d$ to $\max_e y_e + h + d$ over the recorded dates below the root, where $h$ is the latest an event can fall after the root (Section \@ref(missing)) and $d$ the depth of its tree.
 It stops at $T$.
 The root's own record is added to the root's message day by day.
