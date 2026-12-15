@@ -987,3 +987,26 @@ test_that("a main formula that names another delay's parameter errors", {
     "brmsformula"
   )
 })
+
+test_that("a delay name that ends a parameter name does not trip the check", {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("report", "hosp"), name = c("report", "u")
+  )
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
+    hosp = as.Date("2025-01-05"), x = 1
+  )
+  d <- suppressMessages(as_epidist_tree_model(
+    ll, delays,
+    obs_date = as.Date("2025-03-01"), max_delay = 8, primary = "uniform"
+  ))
+  fam <- epidist::epidist_family(d, epidist::lognormal())
+  expect_s3_class(
+    epidist::epidist_formula(d, fam, brms::bf(mu ~ x)), "brmsformula"
+  )
+  expect_error(
+    epidist::epidist_formula(d, fam, brms::bf(muu ~ x)),
+    "lf(muu ~ x)",
+    fixed = TRUE
+  )
+})
