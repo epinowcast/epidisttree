@@ -294,6 +294,7 @@ Click to expand for code to simulate the line lists
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/pmap.html" class="external-link">pmap</a></span><span class="op">(</span><span class="va">simulate_line_list</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">scenarios</span>, <span class="va">line_list</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details></details><p>The outbreak starts on the first day of the period, and <code>date_min</code> is that day.
+The default window starts before the first recorded date, so a growth or curve prior would put onsets on days before the outbreak began.
 Each line list is collected on the last day of the period, and the fits set <code>obs_date</code> to it.
 The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits.
 The <a href="real-time.html">real-time article</a> covers right censoring in more detail.

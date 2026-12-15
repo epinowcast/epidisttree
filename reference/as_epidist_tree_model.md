@@ -70,7 +70,10 @@ as_epidist_tree_model(
   can fall before a recorded date. This widens the range of wrong dates
   beyond the recorded dates. Erroneous dates are uniform over `date_min`
   to the row's observation time, or to the latest recorded date when
-  that is `Inf`.
+  that is `Inf`. The default starts the root window before the first
+  recorded date. Under a growth or curve root prior that window includes
+  days before the outbreak began. Set `date_min` to the outbreak start
+  when it is known.
 
 - max_delay:
 

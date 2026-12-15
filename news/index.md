@@ -263,6 +263,10 @@ Compared with `chronofix`, it:
   with a retrospective fit, including the pathway, missingness and error
   probabilities
   ([\#523](https://github.com/epinowcast/epidisttree/pull/523)).
+- documents `date_min` as the outbreak start when it is known, as the
+  default root window starts before the first recorded date and includes
+  days before the outbreak under a growth or curve root prior
+  ([\#538](https://github.com/epinowcast/epidisttree/issues/538)).
 
 See [epidisttree and
 chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)
