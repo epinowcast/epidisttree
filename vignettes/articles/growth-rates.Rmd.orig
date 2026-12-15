@@ -221,6 +221,7 @@ sims <- scenarios |>
 </details>
 
 The outbreak starts on the first day of the period, and `date_min` is that day.
+The default window starts before the first recorded date, so a growth or curve prior would put onsets on days before the outbreak began.
 Each line list is collected on the last day of the period, and the fits set `obs_date` to it.
 The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits.
 The [real-time article](real-time.html) covers right censoring in more detail.
