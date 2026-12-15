@@ -363,3 +363,31 @@ test_that("simulate_epidisttree() checks the values of dpars", {
     "mean"
   )
 })
+
+test_that("a middle event has one time within its day", {
+  withr::local_seed(528)
+  delays <- epidisttree_delays(c("onset", "hosp"), c("hosp", "death"))
+  sim <- simulate_epidisttree(
+    20000, delays,
+    mean = c(0.5, 0.5), sd = c(0.01, 0.01),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    pmiss = 0, perror = 0, obs_date = as.Date("2025-06-01"),
+    max_delay = 5
+  )
+  tr <- sim$true
+  first <- as.numeric(tr$hosp - tr$onset)
+  second <- as.numeric(tr$death - tr$hosp)
+  total <- as.numeric(tr$death - tr$onset)
+  # Each delay is half a day, so each is 0 or 1 days depending on where the
+  # event falls in its day.
+  expect_setequal(unique(first), c(0, 1))
+  expect_setequal(unique(second), c(0, 1))
+  # With one time per event the two half days add to one day, up to the
+  # spread of the delays. Independent times in the day would give a
+  # variance of 1/2.
+  expect_lt(stats::var(total), 0.05)
+  expect_equal(mean(total), 1, tolerance = 0.05)
+  # The total is one draw, so the variance of the first delay is that of
+  # its time within the day, 1/4.
+  expect_equal(stats::var(first), 0.25, tolerance = 0.05)
+})
