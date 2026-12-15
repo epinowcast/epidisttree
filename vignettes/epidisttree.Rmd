@@ -150,17 +150,8 @@ To read more:
 
 # Fit the model {#fit}
 
-We fit with `epidist()`.
-Its family is shared by every delay, so every delay here is lognormal.
-`epidisttree_family()` gives some delays a different family.
-Every distributional parameter defaults to an intercept, so `mu ~ 1` is enough here.
-We use the default `rstan` backend of `brms`, which needs no further setup.
-
-::: {.alert .alert-primary}
-We run two short chains to keep this article quick.
-For an analysis, run more chains and iterations, and check the diagnostics.
-:::
-
+We now fit the model.
+It estimates every delay, and the probabilities that a date is missing or wrong, at the same time.
 
 ``` r
 fit <- epidist(
@@ -171,12 +162,17 @@ fit <- epidist(
 )
 ```
 
-::: {.alert .alert-primary}
-`backend = "cmdstanr"` also gives `cmdstanr`'s other algorithms, such as `algorithm = "pathfinder"`.
-It needs CmdStan, as described in the [README](https://epidisttree.epinowcast.org/#installation).
-Either backend can thread within chains with `threads = brms::threading()`.
-:::
+We fit lognormal delays, with an intercept for each parameter (`mu ~ 1`).
+We run two short chains to keep this vignette quick.
+For an analysis, run more chains and iterations.
 
+To read more:
+
+- [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) to give each delay its own family;
+- the [README](https://epidisttree.epinowcast.org/#installation) for the `cmdstanr` backend, which needs CmdStan and gives other algorithms such as `algorithm = "pathfinder"`;
+- `brms::threading()` to run each chain on several cores.
+
+We then check that the chains agree.
 
 ``` r
 fit$family$dpars
