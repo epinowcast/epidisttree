@@ -463,10 +463,10 @@ overlap <- bounds |>
 stopifnot(overlap)
 ```
 
-The fits differ most for onset to outcome report in community deaths (Figure \@ref(fig:delay-plot)).
-Its mean is `r community[["epidisttree, defaults"]]` days with `epidisttree` defaults, `r community[["epidisttree, chronofix settings"]]` with `epidisttree` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix` (Table \@ref(tab:summary-table)).
-The 90% intervals of all three overlap, so the line list does not separate these estimates.
-The posterior median probability that a recorded date is wrong is `r perror[["epidisttree, defaults"]]`, `r perror[["epidisttree, chronofix settings"]]` and `r perror[["chronofix"]]` in the same order.
+All three fits give nearly the same delays (Figure \@ref(fig:delay-plot), Table \@ref(tab:summary-table)).
+The line list is retrospective, so every event has happened and right censoring does not apply.
+The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:onset-plot)).
+`chronofix` also estimates a lower probability that a recorded date is wrong (Table \@ref(tab:summary-table)).
 
 # Pathway probabilities
 
