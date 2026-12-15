@@ -387,7 +387,7 @@ test_that("rows share the table of a child of the root they have in common", {
   ) == 0L))
 })
 
-test_that("shared tables of the children of the root leave the lpmf unchanged", {
+test_that("shared tables of the root children leave the lpmf unchanged", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   D <- 6L
@@ -468,7 +468,7 @@ test_that("a covariate on one delay splits tables only where it matters", {
   expect_equal(lp, do.call(fns$tree_lpmf, alone), tolerance = 1e-12)
 })
 
-test_that("a pathway with fewer children of the root has no table for the rest", {
+test_that("a pathway with fewer children has no table for the rest", {
   st <- .edt_delay_structure(epidisttree_delays(
     from = c("onset", "onset", "hosp"), to = c("report", "hosp", "death"),
     pathway = list(c("a", "b"), "b", "b"), name = c("a", "oh", "hd")
@@ -487,7 +487,7 @@ test_that("a pathway with fewer children of the root has no table for the rest",
   far <- .edt_row_far(dates, g, rep(Inf, 3), st, D)
   km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, 3))
   n_kids <- ncol(km) / 3
-  expect_true(n_kids >= 1L)
+  expect_gte(n_kids, 1L)
   # Row 2's report child is the same table as row 1's, at its own length.
   expect_identical(km[1, 3], 30L + 3L)
   expect_identical(km[1, 1:3], km[3, 1:3])
