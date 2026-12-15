@@ -426,9 +426,13 @@ This is the sum-product algorithm on a tree.
 
 ## The grid {#grid}
 
+```{r grid, echo = FALSE, fig.cap = "The grid for one person. The sums run day by day over the shaded band, which covers the recorded dates and stops at $T$. Before it the root's message is constant, and after it the message depends only on the days to $T$. An event with nothing recorded at or below it can fall past the grid end, and that mass is one minus the delay's cdf.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-grid.svg"))
+```
+
 The messages in Figure \@ref(fig:messages) are functions of the parent's day.
 The root can fall on any day of the root window.
-Near the recorded dates the sums run over a daily grid.
+Near the recorded dates the sums run over a daily grid (Figure \@ref(fig:grid)).
 The grid runs from $\min_e y_e - h - d$ to $\max_e y_e + h + d$ over the recorded dates below the root, where $h$ is the latest an event can fall after the root (Section \@ref(missing)) and $d$ the depth of its tree.
 It stops at $T$.
 The root's own record is added to the root's message day by day.
