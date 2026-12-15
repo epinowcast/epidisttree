@@ -527,6 +527,46 @@ Figure [4.2](#fig:miss-delays-plot) shows the delays.
   hospitalisation delay.
 - With two sites the default and `pmiss ~ site` give the same delays.
 
+### 4.1 Covariates and open pathways
+
+A formula for `pmiss` applies to every event. A formula for an event’s
+offset adds terms for that event alone. For example, this gives the
+missingness of every event a site effect and adds an age effect for
+hospitalisation alone.
+
+Code
+
+``` r
+
+bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)
+```
+
+With open pathways, such as died and recovered, the missingness of an
+outcome that only some pathways have is confounded with the pathway
+probabilities. A case with no outcome recorded long after onset may be a
+death with its date missing or a recovery with its date missing. So the
+probabilities of each outcome and the missingness of each outcome cannot
+all be estimated from the data. There are three choices.
+
+- Free at most one outcome’s offset, and let the other share `pmiss`
+  with the events every pathway has, as those events inform it.
+- Give one outcome’s offset an informative prior.
+- Add a column that flags how each case’s outcome was followed up, and
+  use it in the `pmiss` formula.
+
+Code
+
+``` r
+
+# One outcome has its own missingness.
+bf(mu ~ 1, pmissdeath ~ 1)
+# Both outcomes can be missing at their own rates, with an informative prior.
+bf(mu ~ 1, pmissdeath ~ 1, pmissrecovered ~ 1)
+prior(normal(0, 0.5), class = "Intercept", dpar = "pmissrecovered")
+# A follow-up flag explains the missing outcomes.
+bf(mu ~ 1, pmiss ~ followed_up)
+```
+
 ## 5 Wrong dates
 
 This section shows when the default error model misleads. We look at a

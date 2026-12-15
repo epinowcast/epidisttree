@@ -140,12 +140,6 @@ The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/model.
 To fit a model first, read the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a>.
 For how this model differs from <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, read <a href="https://epidisttree.epinowcast.org/articles/chronofix.html">epidisttree and chronofix</a>.</p>
 </div>
-<div class="section level3" number="1.4">
-<h3 id="packages">
-<span class="header-section-number">1.4</span> Packages<a class="anchor" aria-label="anchor" href="#packages"></a>
-</h3>
-<p>Its one code example uses <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
-</div>
 </div>
 <div class="section level2" number="2">
 <h2 id="overview">
@@ -167,7 +161,7 @@ Figure 2.1: The model for one person. A: events are linked by delays on a tree w
 <p>The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
-The model is fitted through <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>brms</code>.</p>
+The model is fitted through <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="notation">
@@ -187,14 +181,11 @@ How often people take each pathway can be of interest in itself, such as the sha
 <p>Each event has a true date <span class="math inline">\(t_e\)</span>, counted in whole days.
 The line list holds a recorded date <span class="math inline">\(y_e\)</span> for some events and nothing for the rest.
 The <em>observation time</em> <span class="math inline">\(T\)</span> is the day the line list was extracted.
-By default it is the latest recorded date.
-<code>obs_date</code> sets it for every row, or row by row as a column.</p>
+By default it is the latest recorded date.</p>
 <p>A delay may apply to several pathways.
 It then has one set of parameters in all of them.
-Differences between pathways go in the <code>brms</code> formula of the delay’s parameters.</p>
-<div class="alert alert-primary">
-<p>For example, <code>muhospdeath ~ pathway</code> lets the mean log hospital admission to death delay differ between pathways.</p>
-</div>
+Its parameters can differ between pathways by depending on a covariate.</p>
+<p>In the package, <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> sets <span class="math inline">\(T\)</span>.</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="delays">
@@ -203,8 +194,7 @@ Differences between pathways go in the <code>brms</code> formula of the delay’
 <p>Each delay <span class="math inline">\(k\)</span> has a continuous distribution with density <span class="math inline">\(f_k\)</span>.
 Its family can be any that both <code>epidist</code> and <code>primarycensored</code> <span class="citation">(<a href="#ref-primarycensored">Abbott, Brand, et al. 2026</a>)</span> support.
 These are the lognormal, gamma, Weibull, exponential and generalised gamma.
-The <code>family</code> of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist()</a></code> is shared by every delay, and <code><a href="../reference/epidisttree_family.html">epidisttree_family()</a></code> gives some delays a different family.
-Each of its parameters takes a <code>brms</code> formula.</p>
+Each delay can have its own family.</p>
 <p>Dates are recorded to the day, so the model uses a daily version of each delay.
 Let <span class="math inline">\(p_k(d)\)</span> be the probability that the child event falls <span class="math inline">\(d\)</span> days after the day of its parent:
 <span class="math display" id="eq:pmf">\[
@@ -213,8 +203,8 @@ p_k(d) = \Pr\left(\lfloor t^*_e \rfloor - \lfloor t^*_{\pi(e)} \rfloor = d\right
 where <span class="math inline">\(t^*\)</span> are the continuous event times.</p>
 <p>This is the double censored probability mass function of <code>primarycensored</code>, with a primary and a secondary window of one day each.
 The parent’s time within its day is uniform by default.
-With <code>primary = "expgrowth"</code> it follows exponential growth at rate <span class="math inline">\(\rho\)</span> (<code>pgrowth</code>).
-Each delay has its own maximum <span class="math inline">\(D_k\)</span> (<code>max_delay</code>), and its pmf is truncated and normalised over <span class="math inline">\(0, \dots, D_k - 1\)</span>.
+Alternatively it follows exponential growth at rate <span class="math inline">\(\rho\)</span>.
+Each delay has its own maximum <span class="math inline">\(D_k\)</span>, and its pmf is truncated and normalised over <span class="math inline">\(0, \dots, D_k - 1\)</span>.
 By default <span class="math inline">\(D_k\)</span> is twice the delay’s longest recorded value, as <code>epidist</code>’s marginal model treats observation times beyond that as untruncated.
 The longest recorded value is taken as the delay’s 95th percentile, so that a few wrong dates do not set it.
 A wrong date makes a delay negative about as often as it makes it long, so the percentile is taken without as many of the longest delays as there are negative ones.
@@ -238,6 +228,7 @@ Each delay’s pmf integrates over the time within the day on its own, so the tw
 This slightly widens the total delay through that event, whether or not its date is recorded.
 The effect is small when delays are several days long, and grows as delays approach a day.</p>
 </div>
+<p>In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_family.html"><code>epidisttree_family()</code></a> sets each delay’s family, and <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> sets the distribution of the parent’s time within its day and each maximum delay.</p>
 </div>
 </div>
 <div class="section level2" number="5">
@@ -251,14 +242,13 @@ Every piece of the observation model below is set relative to it.</p>
 <span class="header-section-number">5.1</span> Errors<a class="anchor" aria-label="anchor" href="#errors"></a>
 </h3>
 <p>This section sets out the general error model, then its uniform setting, the default.</p>
-<p>A recorded date is correct with probability <span class="math inline">\(1 - \epsilon\)</span> (<code>perror</code>).
+<p>A recorded date is correct with probability <span class="math inline">\(1 - \epsilon\)</span>.
 Otherwise it is wrong, and an <em>error family</em> sets where it falls.
 Given a true date <span class="math inline">\(t\)</span> and that the event is recorded, the probability of the recorded date <span class="math inline">\(y\)</span> is
 <span class="math display" id="eq:error">\[
 \Pr(y \mid t) = (1 - \epsilon)\, \mathbb{1}(y = t) + \epsilon\, f(y \mid t), \tag{5.1}
 \]</span>
 where <span class="math inline">\(f\)</span> is the error family.
-<code>epidisttree_family(error = ...)</code> chooses it, as a family chooses a delay’s distribution.
 There are three error families.</p>
 <ul>
 <li>
@@ -267,23 +257,20 @@ It applies whatever the true date is, so a wrong date can fall on it.</li>
 <li>
 <code>"laplace"</code>: a <em>kernel</em> centred on the true date.
 A wrong date falls <span class="math inline">\(k\)</span> days from <span class="math inline">\(t\)</span>, for <span class="math inline">\(1 \le |k| \le M\)</span>, with probability proportional to <span class="math inline">\(\exp(-|k| / s)\)</span>.
-The scale <span class="math inline">\(s\)</span> (<code>errorscale</code>) is in days.</li>
+The scale <span class="math inline">\(s\)</span> is in days.</li>
 <li>
-<code>"normal"</code>: as <code>"laplace"</code>, with weights <span class="math inline">\(\exp\{-k^2 / (2 \sigma_e^2)\}\)</span> and standard deviation <span class="math inline">\(\sigma_e\)</span> (<code>errorsd</code>).</li>
+<code>"normal"</code>: as <code>"laplace"</code>, with weights <span class="math inline">\(\exp\{-k^2 / (2 \sigma_e^2)\}\)</span> and standard deviation <span class="math inline">\(\sigma_e\)</span>.</li>
 </ul>
 <p>A kernel allows a wrong date to fall at most <span class="math inline">\(M\)</span> days from its true date, and only between <code>date_min</code> and <span class="math inline">\(T\)</span>.
 Its weights are rescaled to sum to one over those days.
 We set <span class="math inline">\(M\)</span> where the kernel falls below 1% of its peak, with its scale at the 90th percentile of its prior.
 Under the default priors <span class="math inline">\(M\)</span> is 27 days for <code>"laplace"</code> and 18 days for <code>"normal"</code>.
 A wider prior on the scale gives a larger <span class="math inline">\(M\)</span>.
-With predictors on the scale, each fixed effect adds its coefficient’s 90th percentile times the largest centred value of its predictor.
 A wrong date more than <span class="math inline">\(M\)</span> days from its true date has no probability under a kernel.
-If <span class="math inline">\(M\)</span> is longer than the days from <code>date_min</code> to <span class="math inline">\(T\)</span>, we use that length instead and warn.
-After fitting, the post-processing functions warn when the posterior’s 99th percentile of the scale needs a larger <span class="math inline">\(M\)</span> than the fit used.</p>
-<p>Several error families form a <em>mixture</em>, as in <code><a href="https://paulbuerkner.com/brms/reference/mixture.html" class="external-link">brms::mixture()</a></code>.
-For example <code>error = c("uniform", "laplace")</code> reads a wrong date as near its true date or as anywhere in the range.
-Each family after the first has a mixing weight, <code>errorthetalaplace</code> here, on the scale of a softmax with the first family as reference.
-The scales and the mixing weights take <code>brms</code> formulas, like every other parameter.</p>
+If <span class="math inline">\(M\)</span> is longer than the days from <code>date_min</code> to <span class="math inline">\(T\)</span>, we use that length instead.</p>
+<p>Several error families form a <em>mixture</em>.
+For example a uniform and a Laplace family read a wrong date as near its true date or as anywhere in the range.
+Each family after the first has a mixing weight, on the scale of a softmax with the first family as reference.</p>
 <p>The default family is uniform (Figure <a href="#fig:errors">5.1</a>).
 <code>date_min</code> defaults to the earliest recorded date less the longest sum of maximum delays along a path, the furthest a root can fall before a recorded date.
 The uniform family is also the fastest.
@@ -295,7 +282,8 @@ Figure 5.1: The default uniform error family for one recorded date. With probabi
 </p>
 </div>
 <p>Figure <a href="#fig:errors">5.1</a> shows the uniform family: the true date takes weight <span class="math inline">\(1 - \epsilon\)</span> plus <span class="math inline">\(\epsilon / N\)</span>, and every other day <span class="math inline">\(\epsilon / N\)</span>.
-The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> compares the error families and per-event error probabilities on simulated line lists.</p>
+The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> compares the error families and per-event error probabilities on simulated line lists.
+In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_family.html"><code>epidisttree_family()</code></a> chooses the error family.</p>
 </div>
 <div class="section level3" number="5.2">
 <h3 id="missing">
@@ -308,20 +296,16 @@ Figure 5.2: The observation time. For an early case every event has happened by 
 </p>
 </div>
 <p>An unrecorded event is either missing or has not happened yet.
-An event that has happened by <span class="math inline">\(T\)</span> is unrecorded with probability <span class="math inline">\(\mu\)</span> (<code>pmiss</code>).
+An event that has happened by <span class="math inline">\(T\)</span> is unrecorded with probability <span class="math inline">\(\mu\)</span>.
 An event after <span class="math inline">\(T\)</span> cannot be recorded.
 Recorded dates, correct or not, are on or before <span class="math inline">\(T\)</span>.</p>
 <p>By default every event shares one <span class="math inline">\(\mu\)</span> and one <span class="math inline">\(\epsilon\)</span>.
-Each event <span class="math inline">\(e\)</span> can move them by an <em>offset</em>, a shift on the logit scale.
-The offsets are <code>pmiss&lt;event&gt;</code> and <code>perror&lt;event&gt;</code>, so that <span class="math inline">\(\mu_e = \text{logit}^{-1}(\text{logit}(\mu) + \delta_e)\)</span>.
-The <code>perror</code> and <code>pmiss</code> formulas apply to every event.
-An offset’s formula adds terms for its event alone.
-An offset is fixed at zero unless the formula names it, and a fixed offset adds no work.</p>
-<p>For example, <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code> gives the missingness of every event a site effect and adds an age effect for hospitalisation alone.</p>
+Each event <span class="math inline">\(e\)</span> can move them by an <em>offset</em>, a shift on the logit scale, so that <span class="math inline">\(\mu_e = \text{logit}^{-1}(\text{logit}(\mu) + \delta_e)\)</span>.
+An offset is zero unless it is estimated.
+Covariates on <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\epsilon\)</span> apply to every event, and covariates on an offset to its event alone.</p>
 <p>Events are often missing at different rates.
 One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
-Free that event’s offset when this is likely.
-The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> shows this bias on a simulated line list.
+The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> shows this bias on a simulated line list and how to avoid it.
 There the shift in the delays was small against their posterior width, and per-event offsets recovered each event’s missing rate.</p>
 <p>Each event <span class="math inline">\(e\)</span> has an <em>evidence</em> function <span class="math inline">\(\ell_e(t)\)</span>, the probability of what was recorded for it given its true date <span class="math inline">\(t\)</span>.
 For a recorded event,
@@ -345,7 +329,7 @@ There the prior on <span class="math inline">\(\mu\)</span> alone sets it.</p>
 Every event has happened, so an unrecorded event is missing.
 Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = \mu\)</span> otherwise.
 The <span class="math inline">\(\mu\)</span> terms do not depend on the true dates, so <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the imputed dates.
-When every row has <span class="math inline">\(T = \infty\)</span>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless the formula names it or one of its offsets, for example <code>pmiss ~ 1</code> or <code>pmisshosp ~ 1</code>.
+When every row has <span class="math inline">\(T = \infty\)</span>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless it or one of its offsets is estimated.
 With unknown pathways (Section <a href="#pathways">5.5</a>) <span class="math inline">\(\mu\)</span> stays in the model, as each pathway leaves its own number of events unrecorded, so when pathways differ in length <span class="math inline">\(\mu\)</span> moves the pathway probabilities.
 <span class="math inline">\(N\)</span> then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows’ first recorded dates, as a root falls on or before its row’s first recorded date unless that date is wrong.
@@ -363,16 +347,16 @@ Figure 5.3: The root curve. A: the default curve over the root window, from <cod
 </p>
 </div>
 <p>The root event’s date has a prior <span class="math inline">\(q(t_r)\)</span> (Figure <a href="#fig:root-curve">5.3</a>).
-The <code>primary</code> argument of <code><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model()</a></code> sets it.</p>
+It takes one of three forms.</p>
 <ul>
 <li>
 <code>"curve"</code>, the default, is a smooth curve over calendar time, estimated with the delays.</li>
 <li>
 <code>"uniform"</code> is flat.</li>
 <li>
-<code>"expgrowth"</code> follows exponential growth at rate <span class="math inline">\(\rho\)</span> (<code>pgrowth</code>).</li>
+<code>"expgrowth"</code> follows exponential growth at rate <span class="math inline">\(\rho\)</span>.</li>
 </ul>
-<p>With <code>"curve"</code>, the <code>root_curve</code> argument takes a data frame of <code>date</code> and <code>incidence</code> that fixes the curve, for example one estimated by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.</p>
+<p>The curve can instead be fixed, for example at one estimated by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.</p>
 <p>The prior is zero outside the <em>root window</em>, the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
 With exponential growth,
 <span class="math display">\[
@@ -388,17 +372,11 @@ It is shared by everyone,
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
 where the sum runs over the root window.
-The log curve <span class="math inline">\(\eta\)</span> is the distributional parameter <code>lroot</code>, a smooth in <code>root_day</code>, the day counted from <code>date_min</code>.
-Its default formula is <code>lroot ~ s(root_day, k = 3)</code>, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+The log curve <span class="math inline">\(\eta\)</span> is a smooth of the day counted from <code>date_min</code>.
+By default it has <span class="math inline">\(k = 3\)</span> basis functions, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
 A window of one or two days is too short for a curve, so the prior is then flat.</p>
 <p>This default lets the growth rate change over the window, but slowly, and keeps the fit fast.
-When an outbreak changes faster than that, raise <code>k</code>, loosen the prior on the standard deviation, or both.
-Pass them to <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> as its <code>formula</code> and <code>prior</code>.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">formula</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">lroot</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">root_day</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"sds"</span>, dpar <span class="op">=</span> <span class="st">"lroot"</span><span class="op">)</span></span></code></pre></div>
-</details><p>The <code>lroot</code> formula takes any <code>brms</code> smooth of <code>root_day</code> alone.
-More basis functions follow sharper changes, but fit more slowly and give a noisier curve.</p>
+More basis functions or a looser prior follow sharper changes, but fit more slowly and give a noisier curve.</p>
 <p>The curve needs no case counts.
 Root events of the people who would be in the line list form a point process with intensity proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
@@ -407,7 +385,8 @@ Only the shape of <span class="math inline">\(\eta\)</span> enters, so its level
 Rows with a recorded root date inform the curve at that date.
 A row with a missing root date has a range of possible root days, weighted by the curve and by the delays to its recorded dates (Figure <a href="#fig:root-curve">5.3</a>B).
 It informs the curve only through that spread (Figure <a href="#fig:root-curve">5.3</a>C).
-Section <a href="#limitations">10</a> sets out what the curve can and cannot do.</p>
+Section <a href="#limitations">10</a> sets out what the curve can and cannot do.
+In the package, <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> sets the root prior, and the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rate article</a> shows how to change the curve.</p>
 </div>
 <div class="section level3" number="5.4">
 <h3 id="entry">
@@ -418,8 +397,7 @@ This suits a line list that adds events as they are reported.
 Many line lists are defined by one event instead.
 For example, a hospital line list holds people once they have been admitted.
 Such a line list is truncated on its entry event as well.</p>
-<p>The <code>entry</code> argument of <code><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model()</a></code> names that event.
-Each individual’s likelihood is then divided by the probability that their entry event happened by <span class="math inline">\(T\)</span>, which corrects this right truncation:
+<p>With such an entry event, each individual’s likelihood is divided by the probability that their entry event happened by <span class="math inline">\(T\)</span>, which corrects this right truncation:
 <span class="math display" id="eq:entry">\[
 \Pr(t_{\text{entry}} \le T) = \sum_{u = 0}^{W - 1} q(T - u)\, F_{\text{path}}(u), \tag{5.4}
 \]</span>
@@ -429,28 +407,33 @@ where <span class="math inline">\(F_{\text{path}}\)</span> is the cdf of the sum
 <h3 id="pathways">
 <span class="header-section-number">5.5</span> Unknown pathways<a class="anchor" aria-label="anchor" href="#pathways"></a>
 </h3>
+<div class="figure">
+<span style="display:block;" id="fig:pathways"></span>
+<img src="figures/model-pathways.svg" alt="Unknown pathways. A: cases branch after onset into died, with probability $\pi_{\text{died}}$ (the case fatality ratio), and recovered. At $T$ a case known to have died contributes $\pi_{\text{died}}$, one known to have recovered contributes $1 - \pi_{\text{died}}$, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by $T$ could have died or recovered. Each pathway has a probability and a likelihood, and the person's likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. The parameters of each row follow from its covariates, and the likelihood mixes the rows with the pathway probabilities." width="90%"><p class="caption">
+Figure 5.4: Unknown pathways. A: cases branch after onset into died, with probability <span class="math inline">\(\pi_{\text{died}}\)</span> (the case fatality ratio), and recovered. At <span class="math inline">\(T\)</span> a case known to have died contributes <span class="math inline">\(\pi_{\text{died}}\)</span>, one known to have recovered contributes <span class="math inline">\(1 - \pi_{\text{died}}\)</span>, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by <span class="math inline">\(T\)</span> could have died or recovered. Each pathway has a probability and a likelihood, and the person’s likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. The parameters of each row follow from its covariates, and the likelihood mixes the rows with the pathway probabilities.
+</p>
+</div>
 <p>An individual’s pathway may not be known.
 A case with no outcome recorded by <span class="math inline">\(T\)</span> may yet die or recover.
 Such an individual has a set <span class="math inline">\(\mathcal{G}_i\)</span> of <em>possible pathways</em>, those that agree with what is recorded.
 Pathway <span class="math inline">\(g\)</span> has probability <span class="math inline">\(\pi_g\)</span>, a softmax with the first pathway as reference.
-Each later pathway has a parameter <code>ppath&lt;pathway&gt;</code>, the log-odds of that pathway against the first, with a <code>brms</code> formula.
+Each later pathway has a log-odds against the first, which can depend on covariates.
 The likelihood of the individual sums over its possible pathways, <span class="math inline">\(\sum_{g \in \mathcal{G}_i} \pi_g L_{i,g}\)</span>, where <span class="math inline">\(L_{i,g}\)</span> is Equation <a href="#eq:lik">(6.1)</a> under pathway <span class="math inline">\(g\)</span>.
-An individual whose pathway is known contributes <span class="math inline">\(\pi_{g_i} L_{i,g_i}\)</span>.</p>
-<p>So the model estimates which pathway people take as well as their delays.
+An individual whose pathway is known contributes <span class="math inline">\(\pi_{g_i} L_{i,g_i}\)</span> (Figure <a href="#fig:pathways">5.4</a>).</p>
+<p>So the model estimates which pathway people take as well as their delays (Figure <a href="#fig:pathways">5.4</a>).
 With a “died” and a “recovered” pathway, <span class="math inline">\(\pi_{\text{died}}\)</span> is the case fatality ratio (CFR).
 A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
 This corrects the CFR in real time, as <code>cfrnow</code> does.
 The <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a> compares the two.</p>
 <p>A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
-So the individual’s parameters under pathway <span class="math inline">\(g\)</span> come from a row with pathway <span class="math inline">\(g\)</span>’s value of the covariate, and every term <code>brms</code> allows works unchanged.</p>
+So the individual’s parameters under pathway <span class="math inline">\(g\)</span> come from pathway <span class="math inline">\(g\)</span>’s value of the covariate.</p>
 <p>With open pathways, the missingness of an event that only some pathways have is confounded with the pathway probabilities.
 A case with no outcome recorded long after onset may be a death with its date missing or a recovery with its date missing.
 More deaths with missing dates fit as well as more recoveries with missing dates.
 So <span class="math inline">\(\pi\)</span> and an offset for each outcome cannot all be estimated from the data.
-Free at most one outcome’s offset, such as <code>pmissdeath ~ 1</code>, and let the other share <span class="math inline">\(\mu\)</span> with the events every pathway has, as those events inform <span class="math inline">\(\mu\)</span>.
-Where both outcomes may be missing at their own rates, give one offset an informative prior.
-Or add a column that flags how each case’s outcome was followed up, and use it in the <code>pmiss</code> formula.</p>
+At most one outcome can have its own missingness, and the other shares <span class="math inline">\(\mu\)</span> with the events every pathway has, as those events inform <span class="math inline">\(\mu\)</span>.
+Where both outcomes may be missing at their own rates, the data alone cannot separate them from <span class="math inline">\(\pi\)</span>.</p>
 </div>
 </div>
 <div class="section level2" number="6">
@@ -483,32 +466,32 @@ The <code>epidist</code> marginal model keeps only completed delays, so it needs
 <span class="header-section-number">7</span> Computation<a class="anchor" aria-label="anchor" href="#computation"></a>
 </h2>
 <p>Equation <a href="#eq:lik">(6.1)</a> is a sum over every combination of true dates.
-<code>epidisttree</code> computes it exactly by passing messages up the tree (Figure <a href="#fig:messages">7.1</a>).
-Each event sends its parent a message that summarises everything recorded at or below it.
-The events play three roles.</p>
+<code>epidisttree</code> computes it exactly, one event at a time, from the bottom of the tree up (Figure <a href="#fig:messages">7.1</a>).
+For each event it computes the probability of the dates recorded at or below that event, given the day of the event before it.</p>
 <ul>
 <li>A <em>leaf</em> has no children, like report and death in Figure <a href="#fig:messages">7.1</a>.
-Its message has a closed form (Section <a href="#leaves">7.3</a>).</li>
+Its probability is its delay times the evidence for its date, which has a closed form (Section <a href="#leaves">7.3</a>).</li>
 <li>An <em>inner event</em> has a parent and children, like hospital admission.
-Its message is a convolution of its delay with its children’s messages (Section <a href="#convolution">7.4</a>).</li>
+Its probability sums over its own day, weighting its delay by what its children recorded (Section <a href="#convolution">7.4</a>).</li>
 <li>The <em>root</em> has no parent, like onset.
-It combines its children’s messages with the root prior (Equation <a href="#eq:root">(7.2)</a>).</li>
+It combines its children’s probabilities with the root prior (Equation <a href="#eq:root">(7.2)</a>).</li>
 </ul>
-<p>Each message is computed over a grid of days near the recorded dates (Section <a href="#grid">7.2</a>).
+<p>Each is computed over a grid of days near the recorded dates (Section <a href="#grid">7.2</a>).
 Work that does not change between individuals is done once (Section <a href="#sharing">7.5</a>).</p>
 <div class="section level3" number="7.1">
 <h3 id="messages">
-<span class="header-section-number">7.1</span> Message passing<a class="anchor" aria-label="anchor" href="#messages"></a>
+<span class="header-section-number">7.1</span> Summing up the tree<a class="anchor" aria-label="anchor" href="#messages"></a>
 </h3>
 <div class="figure">
 <span style="display:block;" id="fig:messages"></span>
-<img src="figures/model-messages.svg" alt="Message passing for the pathway in the overview. Each event sends its parent a message, the probability of everything recorded at or below it given the parent's day. Leaves have closed forms. The root combines its children's messages with the root prior." width="90%"><p class="caption">
-Figure 7.1: Message passing for the pathway in the overview. Each event sends its parent a message, the probability of everything recorded at or below it given the parent’s day. Leaves have closed forms. The root combines its children’s messages with the root prior.
+<img src="figures/model-messages.svg" alt="Summing up the tree for the pathway in the overview. Each event passes up the probability of the dates recorded at or below it, given its parent's day. Leaves have closed forms. The root combines its children's probabilities with the root prior." width="90%"><p class="caption">
+Figure 7.1: Summing up the tree for the pathway in the overview. Each event passes up the probability of the dates recorded at or below it, given its parent’s day. Leaves have closed forms. The root combines its children’s probabilities with the root prior.
 </p>
 </div>
 <p>The sum over true dates factorises along the tree.
-A <em>message</em> <span class="math inline">\(m_e(s)\)</span> is the probability of everything recorded at or below event <span class="math inline">\(e\)</span>, given that its parent falls on day <span class="math inline">\(s\)</span>.
-Messages are passed from each event to its parent, starting at the leaves (Figure <a href="#fig:messages">7.1</a>):
+Let <span class="math inline">\(m_e(s)\)</span> be the probability of the dates recorded at or below event <span class="math inline">\(e\)</span>, given that its parent falls on day <span class="math inline">\(s\)</span>.
+This is the sum-product, or message passing, algorithm, and <span class="math inline">\(m_e\)</span> is called a message.
+It is computed from the leaves up (Figure <a href="#fig:messages">7.1</a>):
 <span class="math display" id="eq:msg">\[
 m_{e}(s) = \sum_{d = 0}^{D_{k(e)} - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). \tag{7.1}
 \]</span>
@@ -522,9 +505,15 @@ This is the sum-product algorithm on a tree.</p>
 <h3 id="grid">
 <span class="header-section-number">7.2</span> The grid<a class="anchor" aria-label="anchor" href="#grid"></a>
 </h3>
+<div class="figure">
+<span style="display:block;" id="fig:grid"></span>
+<img src="figures/model-grid.svg" alt="The grid. A: for one person, the sums run day by day over the shaded band, which covers the recorded dates and stops at $T$. A root before or after the band makes every date below it wrong, so its probability is constant before the band and a closed form of the days to $T$ after it. B: an event with nothing recorded at or below it can fall past the grid end, and that probability is one minus the delay's cdf." width="90%"><p class="caption">
+Figure 7.2: The grid. A: for one person, the sums run day by day over the shaded band, which covers the recorded dates and stops at <span class="math inline">\(T\)</span>. A root before or after the band makes every date below it wrong, so its probability is constant before the band and a closed form of the days to <span class="math inline">\(T\)</span> after it. B: an event with nothing recorded at or below it can fall past the grid end, and that probability is one minus the delay’s cdf.
+</p>
+</div>
 <p>The messages in Figure <a href="#fig:messages">7.1</a> are functions of the parent’s day.
 The root can fall on any day of the root window.
-Near the recorded dates the sums run over a daily grid.
+Near the recorded dates the sums run over a daily grid (Figure <a href="#fig:grid">7.2</a>).
 The grid runs from <span class="math inline">\(\min_e y_e - h - d\)</span> to <span class="math inline">\(\max_e y_e + h + d\)</span> over the recorded dates below the root, where <span class="math inline">\(h\)</span> is the latest an event can fall after the root (Section <a href="#missing">5.2</a>) and <span class="math inline">\(d\)</span> the depth of its tree.
 It stops at <span class="math inline">\(T\)</span>.
 The root’s own record is added to the root’s message day by day.</p>
@@ -553,7 +542,7 @@ m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
 \]</span>
 With <span class="math inline">\(T = \infty\)</span>, <span class="math inline">\(F_k(T - s)\)</span> is one.
 These messages are constant except within <span class="math inline">\(D_k\)</span> days of <span class="math inline">\(y_e\)</span> or of <span class="math inline">\(T\)</span>, so only those days are computed.</p>
-<p>A row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> is treated as not censored, as <code>epidist</code> treats a row as not truncated, and a message reports how many rows this applies to.
+<p>A row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> is treated as not censored, as <code>epidist</code> treats a row as not truncated.
 Because each delay is capped at <span class="math inline">\(D_k - 1\)</span> days, this gives the same value at lower cost.
 Its roots up to <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> see no censoring, so their messages are those for <span class="math inline">\(T = \infty\)</span> times the <span class="math inline">\(\mu\)</span> terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
@@ -565,10 +554,10 @@ It is computed once per draw for each such pattern.</p>
 </h3>
 <p>An inner event, like hospital admission in Figure <a href="#fig:messages">7.1</a>, has children.
 Its message has no closed form, so it is computed with the full convolution in Equation <a href="#eq:msg">(7.1)</a>.
-Call <span class="math inline">\(b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)\)</span> the event’s <em>belief</em>, the evidence for it falling on day <span class="math inline">\(t\)</span> from its own date and from everything below it.
-For each parent day <span class="math inline">\(s\)</span>, the message is one dot product of the delay pmf with the belief on days <span class="math inline">\(s\)</span> to <span class="math inline">\(s + D - 1\)</span>.
-The belief is first scaled by its maximum to avoid underflow.</p>
-<p>This follows the dot-product convolution <code>convolve_with_rev_pmf()</code> in <a href="https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan" class="external-link"><code>EpiNow2</code></a> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.
+Call <span class="math inline">\(b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)\)</span> the <em>evidence</em> for the event falling on day <span class="math inline">\(t\)</span>, from its own date and from the dates recorded below it.
+For each parent day <span class="math inline">\(s\)</span>, the message is one dot product of the delay pmf with the evidence on days <span class="math inline">\(s\)</span> to <span class="math inline">\(s + D - 1\)</span>.
+The evidence is first scaled by its maximum to avoid underflow.</p>
+<p>This follows the dot-product convolution in <a href="https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan" class="external-link"><code>EpiNow2</code></a> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.
 <code>EpiNow2</code> convolves forward in time with a reversed pmf.
 Here the message runs back from a child’s date to its parent’s, so the forward pmf is used and no reversal is needed.</p>
 </div>
@@ -592,12 +581,6 @@ So the messages are computed once per pattern, and each row only sums the root�
 Under a root curve that is one dot product with the curve.
 Under a flat or growing prior it is one lookup of running sums.</li>
 </ol>
-<div class="alert alert-primary">
-<p>An R version of the likelihood convolves every event, leaves included.
-It is an independent check of the closed forms used in Stan.
-The tests compare the two.
-They also compare the R version with a brute-force sum over every combination of true dates.</p>
-</div>
 </div>
 </div>
 <div class="section level2" number="8">
@@ -606,20 +589,19 @@ They also compare the R version with a brute-force sum over every combination of
 </h2>
 <p>Each delay takes its default priors from <code>epidist</code> for its family.
 The intercept of the error probability has a <span class="math inline">\(\text{Normal}(-3, 1.5)\)</span> prior on the logit scale.
-The intercepts of the kernel scales <code>errorscale</code> and <code>errorsd</code> have <span class="math inline">\(\text{Normal}(\log 3, 0.5)\)</span> priors on the log scale, and those of the mixing weights <span class="math inline">\(\text{Logistic}(0, 1)\)</span> priors, as in <code>brms</code>.
+The intercepts of the kernel scales have <span class="math inline">\(\text{Normal}(\log 3, 0.5)\)</span> priors on the log scale, and those of the mixing weights <span class="math inline">\(\text{Logistic}(0, 1)\)</span> priors, as in <code>brms</code>.
 The intercept of the missingness probability has a <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span> prior on the logit scale.
 The intercept of each per-event offset that a formula names has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior, which shrinks the event towards the shared probability.
 The growth rate has a <span class="math inline">\(\text{Normal}(0, 0.25)\)</span> prior.
 The standard deviation of the root curve’s smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
-The curve’s intercept is fixed at zero, as only its shape enters the likelihood.
-Any of these can be changed through the <code>prior</code> argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
+The curve’s intercept is fixed at zero, as only its shape enters the likelihood.</p>
 </div>
 <div class="section level2" number="9">
 <h2 id="postprocess">
 <span class="header-section-number">9</span> Reconstructing the true dates<a class="anchor" aria-label="anchor" href="#postprocess"></a>
 </h2>
 <p>The fit gives posterior draws of the parameters but not of the true dates.
-<code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> recovers them for each draw by forward filtering, backward sampling.</p>
+They are recovered for each draw by forward filtering, backward sampling.</p>
 <ol style="list-style-type: decimal">
 <li>Run the upward pass of Equation <a href="#eq:msg">(7.1)</a> and keep each event’s belief <span class="math inline">\(b_e(t) = \ell_e(t) \prod_{c} m_c(t)\)</span>.</li>
 <li>Draw the root date from <span class="math inline">\(q(s)\, b_r(s)\)</span>.</li>
@@ -628,20 +610,24 @@ Any of these can be changed through the <code>prior</code> argument of <code><a 
 If they match it is still an error with probability <span class="math inline">\((\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}\)</span>.
 Under a mixture <span class="math inline">\(\epsilon\)</span> is replaced by <span class="math inline">\(\epsilon\)</span> times the uniform family’s weight, as a kernel never records the true date.</li>
 </ol>
-<p><code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> returns these draws, with one row per person, event and draw.
-Each draw of <code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> is an imputed line list.
+<p>Each draw is an imputed line list.
 Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
-<code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code> flags dates as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in <code>chronofix</code>.</p>
+Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in <code>chronofix</code>.
+In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html"><code>epidisttree_date_draws()</code></a> returns the draws and <a href="https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.html"><code>plot_epidisttree_dates()</code></a> flags the errors.</p>
 </div>
 <div class="section level2" number="10">
 <h2 id="limitations">
 <span class="header-section-number">10</span> Assumptions and limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
 </h2>
 <ul>
-<li>Each individual’s pathway is known.
-A pathway must not encode an outcome that has not happened by the observation time.</li>
-<li>The line list is defined by its root event, or by one entry event given as <code>entry</code>.
-The entry probability uses the root prior, so it is only as good as that prior and the choice of <code>date_min</code>.</li>
+<li>A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section <a href="#pathways">5.5</a>).
+The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.</li>
+<li>True dates are whole days.
+An event in the middle of a chain has one time within its day, but the delays into and out of it each integrate over that time on their own, which slightly widens the total delay through it (<a href="https://github.com/epinowcast/epidisttree/issues/503" class="external-link">#503</a>).</li>
+<li>Each delay is truncated at its maximum <span class="math inline">\(D_k\)</span>.
+A recorded delay longer than <span class="math inline">\(D_k - 1\)</span> days can only be explained as a wrong date.</li>
+<li>The line list is defined by its root event, or by one entry event.
+The entry probability uses the root prior, so it is only as good as that prior and the earliest possible root date.</li>
 <li>Missingness does not depend on how long ago the event happened.
 In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
 The model reads such a date as missing at random, not as a date still to be recorded.</li>
@@ -649,9 +635,7 @@ The model reads such a date as missing at random, not as a date still to be reco
 Each event can have its own error probability through its offset (Section <a href="#missing">5.2</a>).
 Errors such as swapped day and month fall neither near the true date nor uniformly.</li>
 <li>Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
-The probability of that uses the root prior over <code>date_min</code> to <span class="math inline">\(T\)</span>, as entry conditioning does.</li>
-<li>The Stan likelihood exposed by <code><a href="https://paulbuerkner.com/brms/reference/expose_functions.brmsfit.html" class="external-link">brms::expose_functions()</a></code> cannot be called from R for a model with seven or more events, as it then takes more than the 65 arguments R allows a compiled function (<a href="https://github.com/epinowcast/epidisttree/issues/402" class="external-link">#402</a>).
-Fitting and all post-processing, including <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> and <code><a href="https://mc-stan.org/bayesplot/reference/pp_check.html" class="external-link">brms::pp_check()</a></code>, are unaffected.</li>
+The probability of that uses the root prior over the root window, as entry conditioning does.</li>
 </ul>
 <div class="section level3" number="10.1">
 <h3 id="root-limitations">
@@ -665,11 +649,10 @@ Neither can follow an outbreak that rises and then falls.</li>
 <li>A fixed curve is treated as known, with no uncertainty.</li>
 <li>The estimated curve is a smooth of the log daily number of line-listed root events.
 It has no renewal process, no reproduction number and no link to infections.</li>
-<li>How fast its growth rate can change is set by <code>k</code> and the prior on the standard deviation of the smooth.
-With few basis functions it smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.
-Raise <code>k</code> or loosen the prior when the outbreak changes faster (Section <a href="#root">5.3</a>).</li>
+<li>How fast its growth rate can change is set by the number of basis functions and the prior on the standard deviation of the smooth.
+With few basis functions it smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.</li>
 <li>The basis functions spread over the whole root window.
-The same <code>k</code> therefore gives a smoother curve over a longer window.</li>
+The same number of basis functions therefore gives a smoother curve over a longer window.</li>
 <li>Near <span class="math inline">\(T\)</span> the curve is a nowcast from the line list alone.
 Recent root events are mostly not yet in the line list, so the last week or two of the curve is uncertain and leans on the smooth’s trend.
 The start of the window, before the earliest recorded date, is also informed by little data.</li>
