@@ -172,14 +172,15 @@ There are three error families.
   The scale $s$ (`errorscale`) is in days.
 - `"normal"`: as `"laplace"`, with weights $\exp\{-k^2 / (2 \sigma_e^2)\}$ and standard deviation $\sigma_e$ (`errorsd`).
 
-Each kernel is cut to the days from `date_min` to $T$ and to shifts of at most $M$ days, and renormalised.
-The *reach* $M$ is where the kernel falls below 1% of its peak, with its scale at the 90th percentile of the prior in use.
-Under the default priors that is 27 days for `"laplace"` and 18 days for `"normal"`.
-A wider prior on the scale gives a longer reach.
+A kernel allows a wrong date to fall at most $M$ days from its true date, and only between `date_min` and $T$.
+Its weights are rescaled to sum to one over those days.
+We set $M$ where the kernel falls below 1% of its peak, with its scale at the 90th percentile of its prior.
+Under the default priors $M$ is 27 days for `"laplace"` and 18 days for `"normal"`.
+A wider prior on the scale gives a larger $M$.
 With predictors on the scale, each fixed effect adds its coefficient's 90th percentile times the largest centred value of its predictor.
-It is part of the model, and a wrong date further from its true date than $M$ has no probability under a kernel.
-A reach longer than the range of wrong dates is cut to it, with a warning.
-After fitting, the post-processing functions warn when the posterior's 99th percentile of the scale needs a longer reach than the fit used.
+A wrong date more than $M$ days from its true date has no probability under a kernel.
+If $M$ is longer than the days from `date_min` to $T$, we use that length instead and warn.
+After fitting, the post-processing functions warn when the posterior's 99th percentile of the scale needs a larger $M$ than the fit used.
 
 Several error families form a *mixture*, as in `brms::mixture()`.
 For example `error = c("uniform", "laplace")` reads a wrong date as near its true date or as anywhere in the range.
@@ -237,7 +238,7 @@ The second term corrects for right censoring of the delay into that event.
 The person is in the line list, but the event has not happened by $T$.
 It applies to every delay in the tree, not only the first.
 For a row whose dates are all long before $T$, as for the early case in Figure \@ref(fig:obs-time), no event can fall after $T$, so the second term drops out.
-Let the *reach* $h$ be the longest sum of $D_k - 1$ along a path of the pathway, the latest an event can fall after the root.
+Let $h$ be the latest an event can fall after the root, the longest sum of $D_k - 1$ along a path of the pathway.
 This holds for any row whose latest recorded date is at least $h$ days before $T$, unless all its dates are wrong.
 So the earlier part of a real-time line list needs no `obs_date = Inf` to skip the censoring correction.
 
@@ -416,7 +417,7 @@ This is the sum-product algorithm on a tree.
 The messages in Figure \@ref(fig:messages) are functions of the parent's day.
 The root can fall on any day of the root window.
 Near the recorded dates the sums run over a daily grid.
-The grid runs from $\min_e y_e - h - d$ to $\max_e y_e + h + d$ over the recorded dates below the root, where $h$ is the pathway's reach (Section \@ref(missing)) and $d$ the depth of its tree.
+The grid runs from $\min_e y_e - h - d$ to $\max_e y_e + h + d$ over the recorded dates below the root, where $h$ is the latest an event can fall after the root (Section \@ref(missing)) and $d$ the depth of its tree.
 It stops at $T$.
 The root's own record is added to the root's message day by day.
 

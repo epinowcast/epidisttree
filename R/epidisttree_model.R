@@ -1373,8 +1373,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' rounded up, with the scale at a high quantile of its prior (see
 #' [.edt_scale_bound()]). A mixture takes the largest. The reach is Stan
 #' data, set from the prior the fit uses, so the Stan code does not depend
-#' on it. Without one it uses the default priors. A reach that reaches past
-#' the longest range of wrong dates is cut to it, with a warning.
+#' on it. Without one it uses the default priors. If the shift is longer than
+#' the days from `date_min` to the observation time, it is cut to that
+#' length, with a warning.
 #' @param error The error family, as in [epidisttree_family()].
 #' @param prior A `brmsprior` of the fit, or `NULL` for the default priors.
 #' @param data,formula The transformed data and the formula, used to bound a
