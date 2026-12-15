@@ -73,11 +73,6 @@ If it differed between pathways we would say so in its formula, for example `mu 
 
 We simulate a line list whose dates can be wrong or missing, and whose later events are cut off by the extraction date.
 `simulate_epidisttree()` draws true event dates and then records them with errors and missing dates.
-Each date is missing with probability 0.2 and wrong with probability 0.05.
-We draw each wrong date uniformly over the outbreak.
-The line list is extracted on 1 March, so some events have not happened yet.
-We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
-[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
 
 
 ``` r
@@ -103,6 +98,12 @@ head(sim$observed)
 #> 5  5  hospital 2025-02-20       <NA> 2025-02-24  <NA>
 #> 6  6 community 2025-02-18       <NA> 2025-02-20  <NA>
 ```
+
+Each date is missing with probability 0.2 and wrong with probability 0.05.
+We draw each wrong date uniformly over the outbreak.
+The line list is extracted on 1 March, so some events have not happened yet.
+We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
+[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
 
 Some dates are missing and, in the hospital pathway, some later events have not happened by 1 March.
 The simulation also returns the true dates and which recorded dates are wrong.
@@ -150,16 +151,7 @@ To read more:
 
 # Fit the model {#fit}
 
-We fit with `epidist()`.
-Its family is shared by every delay, so every delay here is lognormal.
-`epidisttree_family()` gives some delays a different family.
-Every distributional parameter defaults to an intercept, so `mu ~ 1` is enough here.
-We use the default `rstan` backend of `brms`, which needs no further setup.
-
-::: {.alert .alert-primary}
-We run two short chains to keep this article quick.
-For an analysis, run more chains and iterations, and check the diagnostics.
-:::
+We now fit the model with `epidist()`.
 
 
 ``` r
@@ -171,11 +163,15 @@ fit <- epidist(
 )
 ```
 
-::: {.alert .alert-primary}
+The family of `epidist()` is shared by every delay, so every delay here is lognormal.
+`epidisttree_family()` gives some delays a different family.
+By default we assume every distributional parameter is an intercept, so `mu ~ 1` is enough here.
+We use the default `rstan` backend of `brms`, which needs no further setup.
 `backend = "cmdstanr"` also gives `cmdstanr`'s other algorithms, such as `algorithm = "pathfinder"`.
 It needs CmdStan, as described in the [README](https://epidisttree.epinowcast.org/#installation).
 Either backend can thread within chains with `threads = brms::threading()`.
-:::
+We run two short chains to keep this article quick.
+For an analysis, run more chains and iterations, and check the diagnostics.
 
 
 ``` r
@@ -199,18 +195,15 @@ The largest R-hat is close to one, so the chains agree.
 
 # Delays {#delay-estimates}
 
-This section compares the estimated delays and the error and missingness probabilities with the values used to simulate the data.
-`epidisttree_delay_summary_draws()` gives draws of each delay's parameters, mean and standard deviation.
-The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
+We now compare the estimated delays and the error and missingness probabilities with the values used to simulate the data.
+We start with draws of each delay's parameters, mean and standard deviation.
 
 
 ``` r
 draws <- epidisttree_delay_summary_draws(fit)
 ```
 
-The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.
-`type = "delay"` plots each delay's continuous density, before daily censoring.
-Figure \@ref(fig:delay-plot) compares them with the delays used to simulate the data.
+Figure \@ref(fig:delay-plot) compares the estimated delays with the delays used to simulate the data.
 
 
 ``` r
@@ -226,6 +219,11 @@ plot(draws, type = "delay", true_values = truth)
 
 The 90% interval of the mean covers the true mean for 3 of the 3 delays (Figure \@ref(fig:delay-plot)).
 For hospitalisation to death the mean is 7.8 (90% interval 7.1 to 8.8) days, against a true 8, so the interval covers the truth.
+
+`epidisttree_delay_summary_draws()` gives draws of each delay's parameters, mean and standard deviation.
+The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
+The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.
+`type = "delay"` plots each delay's continuous density, before daily censoring.
 
 The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
 So `ggdist` and `tidybayes` summaries work on them directly.
@@ -244,9 +242,7 @@ draws |>
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
-`epidisttree_prob_draws()` gives draws of the error and missingness probabilities.
-`plot_epidisttree_probs()` shows their 50% and 90% credible intervals with `ggdist`.
-Figure \@ref(fig:prob-plot) compares them with the values used to simulate the data.
+Next we compare the probabilities that a date is wrong or missing with the values used to simulate the data (Figure \@ref(fig:prob-plot)).
 
 
 ``` r
@@ -266,14 +262,15 @@ plot_epidisttree_probs(probs, true_values = truth_probs)
 
 
 The probability that a recorded date is wrong is 0.041 (90% interval 0.027 to 0.057), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
+`epidisttree_prob_draws()` gives draws of the error and missingness probabilities.
+`plot_epidisttree_probs()` shows their 50% and 90% credible intervals with `ggdist`.
+
 To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html).
 
 # Correct the dates {#dates}
 
-This section estimates each person's true dates, checks the error flags against the simulated errors and draws imputed line lists.
-`epidisttree_date_draws()` samples each person's true dates for a set of posterior draws.
-It returns one row per person, event and draw, with the sampled true date and whether the recorded date is wrong in that draw.
-We summarise the draws afterwards, here as the probability each recorded date is wrong and the posterior median and 95% interval of each true date.
+We now estimate each person's true dates, check the error flags against the simulated errors and draw imputed line lists.
+We sample each person's true dates, then summarise them as the probability each recorded date is wrong and the posterior median and 95% interval of each true date.
 
 
 ``` r
@@ -289,6 +286,10 @@ dates <- draws |>
   )
 head(dates)
 ```
+
+`epidisttree_date_draws()` samples each person's true dates for a set of posterior draws.
+It returns one row per person, event and draw, with the sampled true date and whether the recorded date is wrong in that draw.
+It does not summarise the draws, so the summary above is our own.
 
 We can check the flags against the errors we simulated.
 
@@ -316,9 +317,7 @@ Of the 31 simulated errors, 13 are flagged with an error probability of at least
 So are 3 of the 595 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
 
-`plot_epidisttree_dates()` summarises the draws and plots the corrected dates of people with a likely error.
-A likely error has a posterior error probability of at least 0.5.
-*Not yet happened* marks unrecorded events that probably had not happened by the observation time, rather than being missing.
+We plot the corrected dates of people with a likely error.
 Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alongside the person's other dates.
 
 
@@ -333,14 +332,19 @@ plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
 
 Figure \@ref(fig:dates-plot) shows the 16 people with at least one likely error.
 
-`epidisttree_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
-Figure \@ref(fig:linelist) shows one person's dates across the imputations.
+`plot_epidisttree_dates()` summarises the draws and plots the corrected dates of people with a likely error.
+A likely error has a posterior error probability of at least 0.5.
+*Not yet happened* marks unrecorded events that probably had not happened by the observation time, rather than being missing.
+
+We also draw imputed line lists and plot one person's dates across them (Figure \@ref(fig:linelist)).
 
 
 ``` r
 m <- 10
 imputed <- epidisttree_linelist(fit, data, m = m)
 ```
+
+`epidisttree_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
 
 <details><summary>Click to expand for code to plot one person's imputed dates</summary>
 
@@ -373,22 +377,21 @@ p_linelist
 
 2 of this person's 4 events have the same date in all 10 imputations, and the others vary (Figure \@ref(fig:linelist)).
 
-::: {.alert .alert-warning}
 There is no single corrected line list.
 Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
-:::
 
 # Check the model {#check}
 
-This section replicates the line list from the fit and compares its delays and recorded shares with the line list.
-`epidisttree_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
-It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
+We now replicate the line list from the fit and compare its delays and recorded shares with the line list.
 Replicated dates can be missing, wrong or not yet happened, so comparing them with the line list checks the whole model.
 
 
 ``` r
 pred <- epidisttree_predicted_draws(fit, ndraws = 50)
 ```
+
+`epidisttree_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
+It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
 
 Each row is one person, event and draw, with the `recorded` date and its replicate `.prediction`.
 

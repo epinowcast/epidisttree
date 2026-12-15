@@ -84,15 +84,20 @@ Every exported function appears in the reference index.
 20. Use the default `max_delay` and print its values inline.
     Do not set a lower one because of how a simulation was built.
 21. Plots of several delays use free scales.
+22. Every section follows the same order.
+    A short, plain introduction says what we do and why, with no defaults, argument lists or links.
+    The code follows.
+    After the code, state the choices and defaults as assumptions ("by default we assume ...") and give signposts to other pages, ideally as one short list.
+    Use a callout only for a genuine warning.
 
 ## Code
 
-22. Every exported function has roxygen documentation with `@param`, `@return`, `@family` where it fits, and an `@examples` section that runs.
+23. Every exported function has roxygen documentation with `@param`, `@return`, `@family` where it fits, and an `@examples` section that runs.
     Wrap examples that need CmdStan or a model fit in `@examplesIf` rather than `\dontrun{}`.
-23. Code passes `lintr::lint_package()` with the repository's `.lintr`.
+24. Code passes `lintr::lint_package()` with the repository's `.lintr`.
     Keep lines under 80 characters.
-24. Internal helpers start with `.edt_` and carry `@keywords internal`.
-25. The Stan likelihood and its R reference (`.edt_upward()`) change together.
+25. Internal helpers start with `.edt_` and carry `@keywords internal`.
+26. The Stan likelihood and its R reference (`.edt_upward()`) change together.
     Every change to one is covered by a test that they agree.
 
 ## Compute
