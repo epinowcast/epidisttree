@@ -107,6 +107,108 @@ int epidisttree_run_ref(int a, int b, real rho) {
 }
 
 /**
+  * Days a child of the root's shared table covers
+  *
+  * The message of a child of the root and the leaf below it, for a row far
+  * from its observation time, is constant before a recorded date's
+  * delay can reach the root's day and after the latest record. The table
+  * runs from the day before the first to the day after the last, and has
+  * one entry when nothing is recorded.
+  *
+  * @param e,x The child of the root and the leaf below it, 0 for none.
+  * @param dates,cfcol,ri The row's recorded dates and evidence coefficient
+  *   columns, as in epidisttree_root_msg().
+  * @param R The longest the delays into `e` and `x` can take together.
+  * @return The first day of the table and its length.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_kid_window(int e, int x, array[] int dates,
+                                  array[,] int cfcol, int ri, int R) {
+  int E = size(dates);
+  int rec_e = cfcol[ri, e] > E;
+  int rec_x = x > 0 && cfcol[ri, x] > E;
+  if (!rec_e && !rec_x) {
+    return {0, 1};
+  }
+  int lo = rec_e ? dates[e] : dates[x];
+  int hi = lo;
+  if (rec_e && rec_x) {
+    lo = min(dates[e], dates[x]);
+    hi = max(dates[e], dates[x]);
+  }
+  return {lo - R - 1, hi - lo + R + 3};
+}
+
+/**
+  * A child of the root's message on a run of days, from its shared table
+  *
+  * The message of a child of the root, and the leaf below it, depends on
+  * the root's day only through the days to their records. It is constant
+  * before the first day of its table and from the last on, so a run of days
+  * reads the table where it overlaps it and the end values elsewhere.
+  *
+  * @param store Vector holding the table from position `pos + 1`.
+  * @param pos,len Position before the table in `store` and its length.
+  * @param i0 Position in the table, from 0, of the run's first day. It is
+  *   below 0 or from `len` on where the run starts outside the table.
+  * @param n Number of days in the run.
+  * @return The message on each day of the run.
+  * @ingroup epidisttree
+  */
+vector epidisttree_kid_run(vector store, int pos, int len, int i0, int n) {
+  int n_before = min(n, max(0, -i0));
+  int from = max(i0, 0);
+  int n_mid = max(0, min(i0 + n - 1, len - 1) - from + 1);
+  int n_after = n - n_before - n_mid;
+  vector[n] out;
+  if (n_before > 0) {
+    out[1:n_before] = rep_vector(store[pos + 1], n_before);
+  }
+  if (n_mid > 0) {
+    out[(n_before + 1):(n_before + n_mid)] = store[(pos + from + 1):(pos + from + n_mid)];
+  }
+  if (n_after > 0) {
+    out[(n_before + n_mid + 1):n] = rep_vector(store[pos + len], n_after);
+  }
+  return out;
+}
+
+/**
+  * Product of the messages of a pattern's children of the root on one day
+  *
+  * @param s Root date.
+  * @param kt The table of each child of the root by position in `kids`, as
+  *   in epidisttree_closed_msgs(). A child without a table is built here.
+  * @param store Vector holding the tables.
+  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
+  *   As in epidisttree_root_msg().
+  * @return The product of the messages.
+  * @ingroup epidisttree
+  */
+real epidisttree_pattern_msg(int s, array[,] int kt, vector store, int g,
+                            array[,] int kids, array[,] int below,
+                            array[,] int pair, array[,] int pdelay,
+                            array[] int dates, array[,] int cfcol, int ri,
+                            matrix cf, array[] vector pmf, array[] vector cdf,
+                            array[] vector conv, array[] vector cconv, int D,
+                            int tlim, array[] vector ks, array[] vector ks2,
+                            int kw) {
+  int E = size(dates);
+  array[E] int own = rep_array(1, E);
+  real out = 1;
+  for (j in 1:E) {
+    if (kt[j, 2] > 0) {
+      own[j] = 0;
+      out *= store[kt[j, 1] + 1 + min(max(s - kt[j, 3], 0), kt[j, 2] - 1)];
+    }
+  }
+  return out * epidisttree_root_msg(
+    s, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
+    cconv, D, tlim, ks, ks2, kw, own
+  );
+}
+
+/**
   * Closed-form messages to the root that every row of a pattern shares
   *
   * The product of the messages to the root on each day of the runs of
@@ -116,6 +218,10 @@ int epidisttree_run_ref(int a, int b, real rho) {
   * stratum and its observation time when near it. They do not depend on
   * where the row's root window falls, so rows that differ only in their
   * calendar position share them.
+  *
+  * A child of the root with a table in `kt` reads its message from the
+  * table, which every pattern with the same child shares, rather than
+  * building it again (epidisttree_kid_table()).
   *
   * Under a root curve each run holds the product on each day. Otherwise
   * each run holds the product times exp(pgrowth (t - ref)), with `ref`
@@ -130,6 +236,10 @@ int epidisttree_run_ref(int a, int b, real rho) {
   * @param rho Growth rate of the root prior, 0 unless it grows.
   * @param root_prior The root prior, as in the group description.
   * @param ks,ks2,kw As in epidisttree_root_msg().
+  * @param store,kt Vector holding the tables of the children of the root,
+  *   and for each child by position in `kids` the position before its table
+  *   in `store`, its length and the day of its first entry. A length of 0
+  *   is a child without a table.
   * @return The runs in order, then the product before the first run,
   *   between the runs (0 with one run) and after the last.
   * @ingroup epidisttree
@@ -142,10 +252,26 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
                               array[] vector conv, array[] vector cconv,
                               int D, int tlim, array[] vector kfree, real rho,
                               int root_prior, array[] vector ks,
-                              array[] vector ks2, int kw) {
+                              array[] vector ks2, int kw, vector store,
+                              array[,] int kt) {
+  int E = size(dates);
   int sz = epidisttree_msgs_size(iv, root_prior);
   vector[sz] out;
   int at = 0;
+  // Children without a table, and the product of those with a constant one.
+  array[E] int own = rep_array(0, E);
+  int n_own = 0;
+  int n_const = 0;
+  real kconst = 1;
+  for (j in 1:E) {
+    if (kt[j, 2] == 0 && kids[g, j] > 0) {
+      own[j] = 1;
+      n_own += 1;
+    } else if (kt[j, 2] == 1) {
+      n_const += 1;
+      kconst *= store[kt[j, 1] + 1];
+    }
+  }
   // With no run the product is constant on every day.
   int last = iv[1, 1] <= iv[1, 2] ? iv[1, 2] : iv[1, 1] - 1;
   for (j in 1:2) {
@@ -153,10 +279,29 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
     if (n < 1) {
       continue;
     }
-    vector[n] m = epidisttree_root_msg_cached(
-      iv[j, 1], n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-      cdf, conv, cconv, D, tlim, kfree, ks, ks2, kw
-    );
+    vector[n] m;
+    int has = 0;
+    if (n_own > 0) {
+      m = epidisttree_root_msg_cached(
+        iv[j, 1], n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
+        cdf, conv, cconv, D, tlim, kfree, ks, ks2, kw, own
+      );
+      has = 1;
+    }
+    for (q in 1:E) {
+      if (kt[q, 2] > 1) {
+        vector[n] v = epidisttree_kid_run(
+          store, kt[q, 1], kt[q, 2], iv[j, 1] - kt[q, 3], n
+        );
+        m = has ? m .* v : v;
+        has = 1;
+      }
+    }
+    if (!has) {
+      m = rep_vector(kconst, n);
+    } else if (n_const > 0) {
+      m = kconst * m;
+    }
     if (root_prior == 2) {
       out[(at + 1):(at + n)] = m;
       at += n;
@@ -172,21 +317,57 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
     }
     last = iv[j, 2];
   }
-  out[sz - 2] = epidisttree_root_msg(
-    iv[1, 1] - 1, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-    cdf, conv, cconv, D, tlim, ks, ks2, kw
+  out[sz - 2] = epidisttree_pattern_msg(
+    iv[1, 1] - 1, kt, store, g, kids, below, pair, pdelay, dates, cfcol, ri,
+    cf, pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
   );
   out[sz - 1] = iv[2, 1] > iv[2, 2]
                   ? 0
-                  : epidisttree_root_msg(
-                    iv[1, 2] + 1, g, kids, below, pair, pdelay, dates, cfcol,
-                    ri, cf, pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
+                  : epidisttree_pattern_msg(
+                    iv[1, 2] + 1, kt, store, g, kids, below, pair, pdelay,
+                    dates, cfcol, ri, cf, pmf, cdf, conv, cconv, D, tlim, ks,
+                    ks2, kw
                   );
-  out[sz] = epidisttree_root_msg(
-    last + 1, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-    conv, cconv, D, tlim, ks, ks2, kw
+  out[sz] = epidisttree_pattern_msg(
+    last + 1, kt, store, g, kids, below, pair, pdelay, dates, cfcol, ri, cf,
+    pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
   );
   return out;
+}
+
+/**
+  * Table of the message of one child of the root, shared by patterns
+  *
+  * The message of a child of the root and the leaf below it, on `len` days
+  * from `start`, for a row far from its observation time. Before the first
+  * day and from the last on the message is constant, so the table is read
+  * past its ends as its end values. It depends only on the child's delays
+  * and on its records and the leaf's relative to each other, so every
+  * pattern of a stratum with the same child shares it.
+  *
+  * @param q Position of the child in `kids`.
+  * @param start,len First day of the table and its length.
+  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  *   As in epidisttree_root_msg().
+  * @return The message on each day.
+  * @ingroup epidisttree
+  */
+vector epidisttree_kid_table(int q, int start, int len, int g,
+                            array[,] int kids, array[,] int below,
+                            array[,] int pair, array[,] int pdelay,
+                            array[] int dates, array[,] int cfcol, int ri,
+                            matrix cf, array[] vector pmf, array[] vector cdf,
+                            array[] vector conv, array[] vector cconv, int D,
+                            int tlim) {
+  int E = size(dates);
+  array[E] int only = rep_array(0, E);
+  only[q] = 1;
+  array[0] vector[1] none;
+  array[E] vector[0] noks;
+  return epidisttree_root_msg_cached(
+    start, len, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
+    conv, cconv, D, tlim, none, noks, noks, 0, only
+  );
 }
 
 /**

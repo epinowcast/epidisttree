@@ -118,7 +118,10 @@ vector epidisttree_event_prob(int j, data array[] int off, int i,
   *   the first and last position of its messages in the stratum's store.
   *   Rows of a pattern share their messages below the root, so they are
   *   built once per stratum (epidisttree_closed_msgs() and
-  *   epidisttree_grid_msgs()).
+  *   epidisttree_grid_msgs()). Then for each child of the root, the number
+  *   of its table, the position before it in the stratum's store of tables
+  *   and its length, or 0 for no table. Patterns of the stratum with the
+  *   same child share its table (epidisttree_kid_table()).
   * @param kids,below Children of the root and the leaf below each.
   * @param start First row of the slice.
   * @param primary_params As in epidisttree_delay_pmf_k().
@@ -176,6 +179,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   int K = dims(spmf)[2];
   int P = size(pairs);
   int NT = size(lags) + size(tails) + 1;
+  // Children of the root that can have a table.
+  int nt = (dims(mpat)[2] - 3) %/% 3;
   // Delays a slice never uses stay at zero.
   array[K] vector[D] pmf = rep_array(rep_vector(0, D), K);
   array[K] vector[D] cdf = pmf;
@@ -386,11 +391,33 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     int m_hi = 0;
     int p_lo = 0;
     int p_hi = 0;
+    // The same for the tables of the children of the root.
+    int k_lo = 0;
+    int k_hi = 0;
+    int t_lo = 0;
+    int t_hi = 0;
     for (i in r:r_hi) {
       int ri = start + i - 1;
       for (u in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
         int ci = crow[u, 3];
         if (ci > 0 && mpat[ci, 1] > 0) {
+          for (q in 1:nt) {
+            int tid = mpat[ci, 4 + 3 * (q - 1)];
+            if (tid > 0) {
+              int t0 = mpat[ci, 5 + 3 * (q - 1)];
+              int t1 = t0 + mpat[ci, 6 + 3 * (q - 1)];
+              if (t_lo == 0) {
+                k_lo = t0;
+                k_hi = t1;
+                t_lo = tid;
+                t_hi = tid;
+              }
+              k_lo = min(k_lo, t0);
+              k_hi = max(k_hi, t1);
+              t_lo = min(t_lo, tid);
+              t_hi = max(t_hi, tid);
+            }
+          }
           if (p_lo == 0) {
             m_lo = mpat[ci, 2];
             m_hi = mpat[ci, 3];
@@ -406,6 +433,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     }
     vector[m_hi - m_lo] mstore;
     array[p_hi - p_lo + 1] int mbuilt = rep_array(0, p_hi - p_lo + 1);
+    vector[k_hi - k_lo] kstore;
+    array[t_hi - t_lo + 1] int kbuilt = rep_array(0, t_hi - t_lo + 1);
     profile("edt_rows") {
       for (i in r:r_hi) {
         int ri = start + i - 1;
@@ -484,11 +513,41 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
                 reject("epidisttree: too little room for a row's messages.");
               }
+              // A child of the root of a row far from its observation time
+              // reads its message from a table that the pattern shares.
+              array[E, 3] int kt = rep_array(0, E, 3);
+              for (q in 1:nt) {
+                int tid = mpat[ci, 4 + 3 * (q - 1)];
+                if (tid == 0) {
+                  continue;
+                }
+                int e = kids[gc, q];
+                int x = below[gc, e];
+                array[2] int win_k = epidisttree_kid_window(
+                  e, x, di, cfcol, ci,
+                  Dk[pdelay[gc, e]] + (x > 0 ? Dk[pdelay[gc, x]] : 0)
+                );
+                int len = mpat[ci, 6 + 3 * (q - 1)];
+                if (win_k[2] != len) {
+                  reject("epidisttree: a child's table has the wrong length.");
+                }
+                int at_k = mpat[ci, 5 + 3 * (q - 1)] - k_lo;
+                if (!kbuilt[tid - t_lo + 1]) {
+                  profile("edt_msgs") {
+                    kstore[(at_k + 1):(at_k + len)] = epidisttree_kid_table(
+                      q, win_k[1], len, gc, kids, below, pair, pdelay, di,
+                      cfcol, ci, cf, pmf, cdf, conv, cconv, D, t_ev
+                    );
+                  }
+                  kbuilt[tid - t_lo + 1] = 1;
+                }
+                kt[q] = {at_k, len, win_k[1]};
+              }
               profile("edt_msgs") {
                 mstore[(moff + 1):(moff + sz)] = epidisttree_closed_msgs(
                   iv, gc, kids, below, pair, pdelay, di, cfcol, ci, cf, pmf,
                   cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,
-                  root_prior, noks, noks, 0
+                  root_prior, noks, noks, 0, kstore, kt
                 );
               }
               mbuilt[mp - p_lo + 1] = 1;
@@ -615,6 +674,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      data array[,,] int kb, data array[,] int cmp,
                      int start,
                      array[] real primary_paramsedt_lq_decl) {
+  // The columns of `cix` that hold the tables of the children of the root.
+  int nm = dims(cix)[2] - 5 - dims(tree)[3];
   return tree_lpmf_impl(
     edt_dpars_pack, {edt_dates_pack}, g, tobs, tref, win, ewin, stratum, w,
     tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,
@@ -623,8 +684,9 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D,
     Dk, NF,
     entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
-    cix[:, 6:(5 + dims(tree)[3])], cix[:, 4:5], basis[:, 1:2],
-    basis[:, 3:4], crow, cix[:, 1:3], kb[:, 1], kb[:, 2], cmp,
+    cix[:, (6 + nm):(5 + nm + dims(tree)[3])], cix[:, (4 + nm):(5 + nm)],
+    basis[:, 1:2],
+    basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp,
     crow[:, 6],
     edt_ppath_dp,
     start,

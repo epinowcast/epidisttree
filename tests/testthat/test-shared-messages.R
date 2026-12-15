@@ -328,3 +328,168 @@ test_that("rows with different offsets never share messages", {
     )
   }
 })
+
+# Rows whose children of the root match in some patterns and differ in
+# others, in onset, report, hosp and death order. The first two differ only
+# in the report, the first and third only in the days from hosp to death.
+tabled_base <- function() {
+  return(list(
+    c(0, 2, 3, 6), c(0, 4, 3, 6), c(0, 2, 3, 7), c(0, 2, 3, NA),
+    c(0, 7, 3, NA), c(0, 2, NA, 6), c(0, NA, NA, 6), c(0, 2, NA, NA),
+    c(NA, 2, 3, 6), c(NA, 5, 4, 6), c(0, NA, 3, 6), c(NA, NA, NA, 6)
+  ))
+}
+
+test_that("rows share the table of a child of the root they have in common", {
+  st <- toy_structure()$st
+  D <- 6L
+  dates <- do.call(rbind, tabled_base())
+  # Columns in the order of the structure's events.
+  dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
+  dates[is.na(dates)] <- .edt_missing_date
+  n <- nrow(dates)
+  g <- rep(1L, n)
+  far <- .edt_row_far(dates, g, rep(Inf, n), st, D)
+  km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, n))
+  # A child of the root and its leaf: report, and hosp with death.
+  expect_identical(ncol(km), 6L)
+  # Rows 1 and 2 differ only in the report's date, which a table does not
+  # depend on, so share both children. Rows 1 and 3 differ only in the days
+  # from hosp to death, so share the report only.
+  expect_identical(km[1, ], km[2, ])
+  expect_identical(km[1, 1:3], km[3, 1:3])
+  expect_false(km[1, 4] == km[3, 4])
+  # Fewer tables than children, and none overlap in the store.
+  used <- km[, c(1, 4)] > 0
+  tables <- unique(rbind(km[, 1:3], km[, 4:6]))
+  tables <- tables[tables[, 1] > 0, , drop = FALSE]
+  expect_lt(nrow(tables), sum(used))
+  tables <- tables[order(tables[, 2]), ]
+  expect_true(all(tables[-1, 2] >= tables[-nrow(tables), 2] +
+    tables[-nrow(tables), 3]))
+  # A table with nothing recorded is one value, and one with records runs
+  # from the delays' reach before them to one day after the last.
+  expect_identical(km[8, 6], 1L)
+  expect_identical(km[1, 3], 9L)
+  expect_identical(km[1, 6], 18L)
+  # Another stratum is another table.
+  km2 <- .edt_row_kid_tables(dates, g, far, st, D, c(1L, 2L, rep(1L, n - 2L)))
+  expect_false(km2[1, 4] == km2[2, 4])
+  # Rows near their observation time, and with a kernel, have none.
+  near <- .edt_row_far(dates, g, rep(8L, n), st, D)
+  expect_true(all(near == 0L))
+  expect_true(all(.edt_row_kid_tables(
+    dates, g, near, st, D, rep(1L, n)
+  ) == 0L))
+  expect_true(all(.edt_row_kid_tables(
+    dates, g, far, st, D, rep(1L, n),
+    kw = 2L
+  ) == 0L))
+})
+
+test_that("shared tables of the root children leave the lpmf unchanged", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  D <- 6L
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- shifted_linelist(ev, tabled_base(), shifts = c(0, 0, 3, 9, 25))
+  dp <- c(toy_dpars(n = 1), pgrowth = 0.05)
+  for (primary in c("curve", "expgrowth")) {
+    for (obs in list(as.Date("2025-02-20"), Inf)) {
+      data <- suppressMessages(as_epidist_tree_model(
+        ll, toy$delays,
+        obs_date = obs, max_delay = D, primary = primary
+      ))
+      fns <- compile_edt_functions(data)
+      pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
+        "pgrowth"
+      })]
+      lq <- NULL
+      if (primary == "curve") {
+        withr::local_seed(13)
+        lq <- as.vector(toy_lroot(attr(data, "edt_W"), n = 1))
+      }
+      ix <- .edt_data_index(data)
+      expect_gt(sum(ix$kmsg[, c(1, 4)] > 0), 0)
+      out <- shared_lpmfs(data, pars, fns, lq)
+      label <- paste(primary, format(obs))
+      expect_equal(out[["shared"]], out[["expected"]],
+        tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+      )
+      expect_equal(out[["shared"]], out[["alone"]],
+        tolerance = 1e-12, label = label
+      )
+      expect_equal(out[["sliced"]], out[["shared"]],
+        tolerance = 1e-12, label = label
+      )
+    }
+  }
+})
+
+test_that("a covariate on one delay splits tables only where it matters", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  D <- 6L
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- shifted_linelist(ev, tabled_base(), shifts = c(0, 0, 3, 9, 25))
+  ll$x <- rep(c(0, 1, 0, 1, 0), each = length(tabled_base()))
+  raw <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = as.Date("2025-04-15"), max_delay = D, primary = "uniform"
+  ))
+  fam <- epidist::epidist_family(raw, brms::lognormal())
+  agg <- suppressMessages(epidist::epidist_transform_data_model(
+    raw, fam, epidist::epidist_formula(raw, fam, brms::bf(muoh ~ x))
+  ))
+  ix <- .edt_data_index(agg)
+  # Rows with a different covariate never share a table.
+  for (col in c(1, 4)) {
+    tid <- ix$kmsg[, col]
+    by_table <- tapply(agg$x[tid > 0], tid[tid > 0], function(v) {
+      return(length(unique(v)))
+    })
+    expect_true(all(by_table == 1))
+    expect_lt(length(by_table), sum(tid > 0))
+  }
+  dp <- deep_dpars(agg)
+  dp <- dp[setdiff(names(dp), names(.edt_fixed(agg)))]
+  by_row <- list(muoh = 0.5 + 0.7 * agg$x)
+  fns <- compile_edt_functions(agg)
+  args <- edt_lpmf_args(agg, c(dp[setdiff(names(dp), "muoh")], by_row))
+  alone <- args
+  alone$cix <- lapply(alone$cix, function(x) {
+    x[1:3] <- 0L
+    return(x)
+  })
+  # The likelihood of strata with their own parameters is checked against R
+  # in test-stan.R. Here sharing must leave it unchanged.
+  lp <- do.call(fns$tree_lpmf, args)
+  expect_true(is.finite(lp))
+  expect_equal(lp, do.call(fns$tree_lpmf, alone), tolerance = 1e-12)
+})
+
+test_that("a pathway with fewer children has no table for the rest", {
+  st <- .edt_delay_structure(epidisttree_delays(
+    from = c("onset", "onset", "hosp"), to = c("report", "hosp", "death"),
+    pathway = list(c("a", "b"), "b", "b"), name = c("a", "oh", "hd")
+  ))
+  # Pathway 1 has the report only, the others hosp and death too, with a
+  # long limit on the report so a wrong size would show.
+  g <- c(1L, 2L, 1L)
+  by_name <- rbind(
+    c(onset = 0L, report = 2L, hosp = NA, death = NA),
+    c(onset = 0L, report = 2L, hosp = 3L, death = 6L),
+    c(onset = 0L, report = 5L, hosp = NA, death = NA)
+  )
+  dates <- unname(by_name[, st$events])
+  dates[is.na(dates)] <- .edt_missing_date
+  D <- c(30L, 6L, 6L)
+  far <- .edt_row_far(dates, g, rep(Inf, 3), st, D)
+  km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, 3))
+  n_kids <- ncol(km) / 3
+  expect_gte(n_kids, 1L)
+  # Row 2's report child is the same table as row 1's, at its own length.
+  expect_identical(km[1, 3], 30L + 3L)
+  expect_identical(km[1, 1:3], km[3, 1:3])
+  if (n_kids > 1L) expect_identical(km[1, 4:6], c(0L, 0L, 0L))
+})

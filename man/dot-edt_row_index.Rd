@@ -76,6 +76,7 @@ the observation time is from the cut. The Stan likelihood builds it
 once per stratum, pathway and pattern and looks each row's value up.
 A row without an observation time sums every root, as none is cut.
 \item \code{mpat}: the output of \code{\link[=.edt_row_patterns]{.edt_row_patterns()}}.
+\item \code{kmsg}: the output of \code{\link[=.edt_row_kid_tables]{.edt_row_kid_tables()}}.
 }
 }
 \description{

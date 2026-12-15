@@ -1629,6 +1629,8 @@ real epidisttree_m_pin(int e, int g, array[,] int below, array[,] int pdelay,
   *   root by the pmf of the two delays in sequence (`ks2`). See
   *   epidisttree_closed_ll(). Used when `kw` is above 0.
   * @param kw Largest shift of a local error, 0 without local errors.
+  * @param use Whether each child of the root, by position in `kids`, is in
+  *   the product.
   * @return The product of the messages.
   * @ingroup epidisttree
   */
@@ -1639,12 +1641,15 @@ real epidisttree_root_msg(int s, int g, array[,] int kids,
                          array[] vector pmf, array[] vector cdf,
                          array[] vector conv, array[] vector cconv, int D,
                          int tlim, array[] vector ks, array[] vector ks2,
-                         int kw) {
+                         int kw, array[] int use) {
   real out = 1;
   for (j in 1:size(dates)) {
     int e = kids[g, j];
     if (e == 0) {
       break;
+    }
+    if (!use[j]) {
+      continue;
     }
     int k = pdelay[g, e];
     int x = below[g, e];
@@ -1770,6 +1775,7 @@ vector epidisttree_kid_free(int e, int x, int g, array[,] int pair,
   * @param kfree epidisttree_kid_free() of each child of the root, or empty
   *   to compute the terms here.
   * @param ks,ks2,kw As in epidisttree_root_msg().
+  * @param use As in epidisttree_root_msg().
   * @return The product of the messages on each day.
   * @ingroup epidisttree
   */
@@ -1781,7 +1787,7 @@ vector epidisttree_root_msg_cached(int a, int n, int g, array[,] int kids,
                                   array[] vector conv, array[] vector cconv,
                                   int D, int tlim, array[] vector kfree,
                                   array[] vector ks, array[] vector ks2,
-                                  int kw) {
+                                  int kw, array[] int use) {
   int E = size(dates);
   int cached = size(kfree) > 0;
   int L = 2 * D - 1;
@@ -1795,6 +1801,9 @@ vector epidisttree_root_msg_cached(int a, int n, int g, array[,] int kids,
     int e = kids[g, j];
     if (e == 0) {
       break;
+    }
+    if (!use[j]) {
+      continue;
     }
     int k = pdelay[g, e];
     int x = below[g, e];
@@ -1942,7 +1951,7 @@ vector epidisttree_root_msg_vec(int a, int n, int g, array[,] int kids,
   array[0] vector[1] none;
   return epidisttree_root_msg_cached(
     a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
-    cconv, D, tlim, none, ks, ks2, kw
+    cconv, D, tlim, none, ks, ks2, kw, rep_array(1, size(dates))
   );
 }
 
@@ -2604,7 +2613,7 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
     lik = cf[1, cfcol[ri, r]] * w
           * epidisttree_root_msg(
             dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-            cdf, conv, cconv, D, tobs, ks, ks2, kw
+            cdf, conv, cconv, D, tobs, ks, ks2, kw, rep_array(1, E)
           );
   }
   // The messages depend only on the row's pattern, so they may be shared.
@@ -2626,7 +2635,8 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   if (by_day && !shared) {
     own = epidisttree_closed_msgs(
       iv, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-      conv, cconv, D, tobs, kfree, rho, root_prior, ks, ks2, kw
+      conv, cconv, D, tobs, kfree, rho, root_prior, ks, ks2, kw,
+      rep_vector(0, 0), rep_array(0, E, 3)
     );
   }
   // A root recorded with a kernel error truly falls near its record.
