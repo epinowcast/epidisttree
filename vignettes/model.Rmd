@@ -388,29 +388,29 @@ The `epidist` marginal model keeps only completed delays, so it needs a right tr
 # Computation {#computation}
 
 Equation \@ref(eq:lik) is a sum over every combination of true dates.
-`epidisttree` computes it exactly by passing messages up the tree (Figure \@ref(fig:messages)).
-Each event sends its parent a message that summarises everything recorded at or below it.
-The events play three roles.
+`epidisttree` computes it exactly, one event at a time, from the bottom of the tree up (Figure \@ref(fig:messages)).
+For each event it computes the probability of the dates recorded at or below that event, given the day of the event before it.
 
 - A *leaf* has no children, like report and death in Figure \@ref(fig:messages).
-  Its message has a closed form (Section \@ref(leaves)).
+  Its probability is its delay times the evidence for its date, which has a closed form (Section \@ref(leaves)).
 - An *inner event* has a parent and children, like hospital admission.
-  Its message is a convolution of its delay with its children's messages (Section \@ref(convolution)).
+  Its probability sums over its own day, weighting its delay by what its children recorded (Section \@ref(convolution)).
 - The *root* has no parent, like onset.
-  It combines its children's messages with the root prior (Equation \@ref(eq:root)).
+  It combines its children's probabilities with the root prior (Equation \@ref(eq:root)).
 
-Each message is computed over a grid of days near the recorded dates (Section \@ref(grid)).
+Each is computed over a grid of days near the recorded dates (Section \@ref(grid)).
 Work that does not change between individuals is done once (Section \@ref(sharing)).
 
-## Message passing {#messages}
+## Summing up the tree {#messages}
 
-```{r messages, echo = FALSE, fig.cap = "Message passing for the pathway in the overview. Each event sends its parent a message, the probability of everything recorded at or below it given the parent's day. Leaves have closed forms. The root combines its children's messages with the root prior.", out.width = "90%"}
+```{r messages, echo = FALSE, fig.cap = "Summing up the tree for the pathway in the overview. Each event passes up the probability of the dates recorded at or below it, given its parent's day. Leaves have closed forms. The root combines its children's probabilities with the root prior.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-messages.svg"))
 ```
 
 The sum over true dates factorises along the tree.
-A *message* $m_e(s)$ is the probability of everything recorded at or below event $e$, given that its parent falls on day $s$.
-Messages are passed from each event to its parent, starting at the leaves (Figure \@ref(fig:messages)):
+Let $m_e(s)$ be the probability of the dates recorded at or below event $e$, given that its parent falls on day $s$.
+This is the sum-product, or message passing, algorithm, and $m_e$ is called a message.
+It is computed from the leaves up (Figure \@ref(fig:messages)):
 $$
 m_{e}(s) = \sum_{d = 0}^{D_{k(e)} - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). (\#eq:msg)
 $$
@@ -454,7 +454,7 @@ $$
 With $T = \infty$, $F_k(T - s)$ is one.
 These messages are constant except within $D_k$ days of $y_e$ or of $T$, so only those days are computed.
 
-A row whose latest recorded date is at least $h$ days before $T$ is treated as not censored, as `epidist` treats a row as not truncated, and a message reports how many rows this applies to.
+A row whose latest recorded date is at least $h$ days before $T$ is treated as not censored, as `epidist` treats a row as not truncated, and the fit reports how many rows this applies to.
 Because each delay is capped at $D_k - 1$ days, this gives the same value at lower cost.
 Its roots up to $h$ days before $T$ see no censoring, so their messages are those for $T = \infty$ times the $\mu$ terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
@@ -464,9 +464,9 @@ It is computed once per draw for each such pattern.
 
 An inner event, like hospital admission in Figure \@ref(fig:messages), has children.
 Its message has no closed form, so it is computed with the full convolution in Equation \@ref(eq:msg).
-Call $b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)$ the event's *belief*, the evidence for it falling on day $t$ from its own date and from everything below it.
-For each parent day $s$, the message is one dot product of the delay pmf with the belief on days $s$ to $s + D - 1$.
-The belief is first scaled by its maximum to avoid underflow.
+Call $b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)$ the *evidence* for the event falling on day $t$, from its own date and from the dates recorded below it.
+For each parent day $s$, the message is one dot product of the delay pmf with the evidence on days $s$ to $s + D - 1$.
+The evidence is first scaled by its maximum to avoid underflow.
 
 This follows the dot-product convolution `convolve_with_rev_pmf()` in [`EpiNow2`](https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan) [@epinow2].
 `EpiNow2` convolves forward in time with a reversed pmf.
