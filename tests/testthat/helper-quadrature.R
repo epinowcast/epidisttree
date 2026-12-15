@@ -63,7 +63,7 @@ ref_shared <- function(g, st) {
 # truncates the delay.
 #
 ref_qkernel <- function(family, dpars, D, nodes, parent, child,
-                         pgrowth = NULL) {
+                        pgrowth = NULL) {
   n_s <- length(dpars[[1]])
   Q <- length(nodes$u)
   if (!parent && !child) {
@@ -161,7 +161,7 @@ ref_scope <- function(g, st, obs) {
 
 # The R likelihood with the time of the scoped events integrated over nodes.
 ref_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                        ewin = win) {
+                       ewin = win) {
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .edt_limits(D, st)
@@ -205,11 +205,15 @@ ref_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
   incoming <- lapply(seq_along(dates), ones)
   for (e in rev(ord[-1])) {
     ev <- evidence(e)
-    bel[[e]] <- lapply(incoming[[e]], function(x) return(ev * x))
+    bel[[e]] <- lapply(incoming[[e]], function(x) {
+      return(ev * x)
+    })
     k <- st$pdelay[g, e]
     p <- st$parent[g, e]
     kern <- ref_kernel(pars, k, shared[p], shared[e], D[k])
-    msg <- lapply(seq_len(n_node(p)), function(i) return(matrix(0, n_s, n)))
+    msg <- lapply(seq_len(n_node(p)), function(i) {
+      return(matrix(0, n_s, n))
+    })
     for (i in seq_len(n_node(p))) {
       for (j in seq_len(n_node(e))) {
         for (d in 0:(D[k] - 1)) {
@@ -220,13 +224,17 @@ ref_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
         }
       }
     }
-    incoming[[p]] <- Map(function(a, b) return(a * b), incoming[[p]], msg)
+    incoming[[p]] <- Map(function(a, b) {
+      return(a * b)
+    }, incoming[[p]], msg)
   }
   r <- ord[1]
   root_prior <- .edt_root_weight(days, tref, win, pars)
   root_prior[, days > tc] <- 0
   evr <- evidence(r)
-  bel[[r]] <- lapply(incoming[[r]], function(x) return(evr * x * root_prior))
+  bel[[r]] <- lapply(incoming[[r]], function(x) {
+    return(evr * x * root_prior)
+  })
   root_total <- 0
   for (i in seq_len(n_node(r))) {
     wi <- if (shared[r]) pars$nodes$w[, i] else 1

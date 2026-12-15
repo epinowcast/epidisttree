@@ -120,7 +120,8 @@ test_that("the Stan messages with nodes match the R reference", {
           0L, msgs, 0L, numeric(0)
         )
         expect_equal(
-          got, up$loglik + up$lnorm, tolerance = 1e-8,
+          got, up$loglik + up$lnorm,
+          tolerance = 1e-8,
           label = paste(Q, tobs_inf, case)
         )
       }
@@ -138,7 +139,8 @@ test_that("the generated lpmf integrates a scoped event over its time", {
   )
   for (Q in c(1L, 3L)) {
     data <- as_epidist_tree_model(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "uniform", quad_nodes = Q
     )
     fns <- compile_edt_functions(data)
@@ -161,7 +163,8 @@ test_that("the generated lpmf integrates a scoped event over its time", {
         shapehd = 1.5, perror = pars$perror, pmiss = pars$pmiss
       )
       ix <- .edt_row_index(
-        two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L, split = FALSE,
+        two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L,
+        split = FALSE,
         nodes = Q
       )
       lpmf_args <- edt_lpmf_args(
@@ -175,7 +178,8 @@ test_that("the generated lpmf integrates a scoped event over its time", {
       )
       lp <- do.call(fns$tree_lpmf, lpmf_args)
       expect_equal(
-        lp, 3 * up$loglik, tolerance = 1e-6, label = paste(Q, case)
+        lp, 3 * up$loglik,
+        tolerance = 1e-6, label = paste(Q, case)
       )
     }
   }

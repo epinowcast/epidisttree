@@ -694,7 +694,8 @@
     kkey <- rep("", n)
     if (kw > 0L) {
       kkey <- .edt_kernel_key(
-        dates, obs, tref, ewin, tl, kw, rep(0L, n), cols = cbind(e, x)
+        dates, obs, tref, ewin, tl, kw, rep(0L, n),
+        cols = cbind(e, x)
       )
     }
     keys[ok, q] <- paste(

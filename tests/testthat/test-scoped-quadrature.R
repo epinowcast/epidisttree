@@ -36,7 +36,9 @@ test_that("scoping covers an unrecorded shared event with two sides", {
   st <- scoped_chain()
   all <- c(TRUE, TRUE, TRUE)
   expect_identical(ref_scope(1L, st, all), c(FALSE, FALSE, FALSE))
-  scoped <- function(obs) return(ref_scope(1L, st, obs))
+  scoped <- function(obs) {
+    return(ref_scope(1L, st, obs))
+  }
   expect_identical(scoped(c(TRUE, FALSE, TRUE)), c(FALSE, TRUE, FALSE))
   expect_identical(scoped(c(TRUE, FALSE, FALSE)), c(FALSE, FALSE, FALSE))
   expect_identical(scoped(c(FALSE, FALSE, TRUE)), c(FALSE, FALSE, FALSE))
@@ -105,9 +107,13 @@ test_that("a missing root with two recorded children matches the integral", {
   pm <- 0.2
   for (rho in list(NULL, 0.3)) {
     dens <- if (is.null(rho)) {
-      function(s) return(rep(1, length(s)))
+      function(s) {
+        return(rep(1, length(s)))
+      }
     } else {
-      function(s) return(rho * exp(rho * s) / (exp(rho) - 1))
+      function(s) {
+        return(rho * exp(rho * s) / (exp(rho) - 1))
+      }
     }
     for (dates in list(c(NA, 1L, 3L), c(NA, 0L, 0L))) {
       p <- stats::integrate(function(s) {
