@@ -158,7 +158,7 @@
 #' The default priors are on the link scale of each parameter.
 #' - Delay parameters take `epidist`'s family priors. Any it leaves out take
 #'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
-#' - `perror`: `normal(-3, 1.5)`.
+#' - `perror`: `normal(-3, 1)`.
 #' - `errorscale` and `errorsd`, with an error kernel: `normal(log(3), 0.5)`.
 #' - Each mixing weight of an error mixture: `logistic(0, 1)`, as in `brms`.
 #' - `pmiss`, when some row is censored or the formula names it:
@@ -2138,7 +2138,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   return(list(
     delay_mu = "normal(1.5, 1)",
     delay_other = "normal(0, 1)",
-    perror = "normal(-3, 1.5)",
+    perror = "normal(-3, 1)",
     errorscale = "normal(log(3), 0.5)",
     errorsd = "normal(log(3), 0.5)",
     errortheta = "logistic(0, 1)",

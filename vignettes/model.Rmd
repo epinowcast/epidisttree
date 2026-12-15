@@ -477,13 +477,20 @@ Dates are stored relative to each individual's earliest recorded date.
 # Priors {#priors}
 
 Each delay takes its default priors from `epidist` for its family.
-The intercept of the error probability has a $\text{Normal}(-3, 1.5)$ prior on the logit scale.
+The intercept of the error probability has a $\text{Normal}(-3, 1)$ prior on the logit scale.
 The intercepts of the kernel scales have $\text{Normal}(\log 3, 0.5)$ priors on the log scale, and those of the mixing weights $\text{Logistic}(0, 1)$ priors, as in `brms`.
 The intercept of the missingness probability has a $\text{Normal}(-2, 1.5)$ prior on the logit scale.
 The intercept of each per-event offset that a formula names has a $\text{Normal}(0, 1)$ prior, which shrinks the event towards the shared probability.
 The growth rate has a $\text{Normal}(0, 0.25)$ prior.
 The standard deviation of the root curve's smooth has a $\text{Normal}(0, 1)$ prior.
 The curve's intercept is fixed at zero, as only its shape enters the likelihood.
+
+The table shows the priors on the intercepts of the error and missingness probabilities on the probability scale.
+
+| Prior on the logit scale | Median | 95% interval | Probability above 0.5 |
+|---|---|---|---|
+| Error probability, $\text{Normal}(-3, 1)$ | 0.047 | 0.007 to 0.261 | 0.001 |
+| Missingness probability, $\text{Normal}(-2, 1.5)$ | 0.119 | 0.007 to 0.719 | 0.091 |
 
 # Reconstructing the true dates {#postprocess}
 
