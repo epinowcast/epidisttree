@@ -10,14 +10,16 @@ kernel of scale s and sd sqrt(2 log(100)) for a normal kernel,
 rounded up, with the scale at a high quantile of its prior (see
 .edt_scale_bound()). A mixture takes the largest. The reach is Stan
 data, set from the prior the fit uses, so the Stan code does not depend
-on it. Without one it uses the default priors. A reach that reaches past
-the longest range of wrong dates is cut to it, with a warning."><meta property="og:description" content="Where each kernel falls below 1% of its peak: s log(100) for a Laplace
+on it. Without one it uses the default priors. If the shift is longer than
+the days from date_min to the observation time, it is cut to that
+length, with a warning."><meta property="og:description" content="Where each kernel falls below 1% of its peak: s log(100) for a Laplace
 kernel of scale s and sd sqrt(2 log(100)) for a normal kernel,
 rounded up, with the scale at a high quantile of its prior (see
 .edt_scale_bound()). A mixture takes the largest. The reach is Stan
 data, set from the prior the fit uses, so the Stan code does not depend
-on it. Without one it uses the default priors. A reach that reaches past
-the longest range of wrong dates is cut to it, with a warning."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+on it. Without one it uses the default priors. If the shift is longer than
+the days from date_min to the observation time, it is cut to that
+length, with a warning."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -84,8 +86,9 @@ kernel of scale <code>s</code> and <code>sd sqrt(2 log(100))</code> for a normal
 rounded up, with the scale at a high quantile of its prior (see
 <code><a href="dot-edt_scale_bound.html">.edt_scale_bound()</a></code>). A mixture takes the largest. The reach is Stan
 data, set from the prior the fit uses, so the Stan code does not depend
-on it. Without one it uses the default priors. A reach that reaches past
-the longest range of wrong dates is cut to it, with a warning.</p>
+on it. Without one it uses the default priors. If the shift is longer than
+the days from <code>date_min</code> to the observation time, it is cut to that
+length, with a warning.</p>
     </div>
 
     <div class="section level2">

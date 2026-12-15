@@ -6,8 +6,9 @@ rounded up, with the scale at a high quantile of its prior (see
 [`.edt_scale_bound()`](https://epidisttree.epinowcast.org/reference/dot-edt_scale_bound.md)).
 A mixture takes the largest. The reach is Stan data, set from the prior
 the fit uses, so the Stan code does not depend on it. Without one it
-uses the default priors. A reach that reaches past the longest range of
-wrong dates is cut to it, with a warning.
+uses the default priors. If the shift is longer than the days from
+`date_min` to the observation time, it is cut to that length, with a
+warning.
 
 ## Usage
 

@@ -20,7 +20,7 @@ We set out the model `epidisttree` fits, one piece at a time.
 
 - What the likelihood assumes about each recorded date.
 - How one observation time handles right censoring and right truncation,
-  and how `obs_date = Inf` switches them off.
+  and what happens when it is infinite.
 - What the model cannot do.
 
 ### 1.3 What might I need to know
@@ -186,18 +186,19 @@ chooses a delay’s distribution. There are three error families.
 - `"normal"`: as `"laplace"`, with weights \\\exp\\-k^2 / (2
   \sigma_e^2)\\\\ and standard deviation \\\sigma_e\\ (`errorsd`).
 
-Each kernel is cut to the days from `date_min` to \\T\\ and to shifts of
-at most \\M\\ days, and renormalised. The *reach* \\M\\ is where the
-kernel falls below 1% of its peak, with its scale at the 90th percentile
-of the prior in use. Under the default priors that is 27 days for
-`"laplace"` and 18 days for `"normal"`. A wider prior on the scale gives
-a longer reach. With predictors on the scale, each fixed effect adds its
-coefficient’s 90th percentile times the largest centred value of its
-predictor. It is part of the model, and a wrong date further from its
-true date than \\M\\ has no probability under a kernel. A reach longer
-than the range of wrong dates is cut to it, with a warning. After
-fitting, the post-processing functions warn when the posterior’s 99th
-percentile of the scale needs a longer reach than the fit used.
+A kernel allows a wrong date to fall at most \\M\\ days from its true
+date, and only between `date_min` and \\T\\. Its weights are rescaled to
+sum to one over those days. We set \\M\\ where the kernel falls below 1%
+of its peak, with its scale at the 90th percentile of its prior. Under
+the default priors \\M\\ is 27 days for `"laplace"` and 18 days for
+`"normal"`. A wider prior on the scale gives a larger \\M\\. With
+predictors on the scale, each fixed effect adds its coefficient’s 90th
+percentile times the largest centred value of its predictor. A wrong
+date more than \\M\\ days from its true date has no probability under a
+kernel. If \\M\\ is longer than the days from `date_min` to \\T\\, we
+use that length instead and warn. After fitting, the post-processing
+functions warn when the posterior’s 99th percentile of the scale needs a
+larger \\M\\ than the fit used.
 
 Several error families form a *mixture*, as in
 [`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html).
@@ -277,34 +278,35 @@ event. The person is in the line list, but the event has not happened by
 \\T\\. It applies to every delay in the tree, not only the first. For a
 row whose dates are all long before \\T\\, as for the early case in
 Figure [5.2](#fig:obs-time), no event can fall after \\T\\, so the
-second term drops out. Let the *reach* \\h\\ be the longest sum of
-\\D_k - 1\\ along a path of the pathway, the latest an event can fall
-after the root. This holds for any row whose latest recorded date is at
-least \\h\\ days before \\T\\, unless all its dates are wrong. So the
-earlier part of a real-time line list needs no `obs_date = Inf` to skip
-the censoring correction.
+second term drops out. Let \\h\\ be the latest an event can fall after
+the root, the longest sum of \\D_k - 1\\ along a path of the pathway.
+This holds for any row whose latest recorded date is at least \\h\\ days
+before \\T\\, unless all its dates are wrong. So these rows are fitted
+as if \\T = \infty\\.
 
 A pathway with one event cannot inform \\\mu\\, as its one date is
 always recorded. There the prior on \\\mu\\ alone sets it.
 
-Use `obs_date = Inf` to fit without right censoring or truncation. Every
-event is then assumed to have happened, so an unrecorded event is
-missing. Then \\\ell_e(t) = (1 - \mu) \left\[(1 - \epsilon)\\
-\mathbb{1}(y_e = t) + \epsilon / N\right\]\\ for a recorded event and
-\\\ell_e(t) = \mu\\ otherwise. The \\\mu\\ terms do not depend on the
-true dates, so \\\mu\\ cannot move the delays, \\\epsilon\\ or the
-imputed dates. When every row has `obs_date = Inf`, \\\mu\\ is fixed and
-leaves the model, unless the formula names it or one of its offsets, for
-example `pmiss ~ 1` or `pmisshosp ~ 1`. With unknown pathways (Section
-[5.5](#pathways)) \\\mu\\ stays in the model, as each pathway leaves its
-own number of events unrecorded, so when pathways differ in length
-\\\mu\\ moves the pathway probabilities. \\N\\ then ends at the latest
-recorded date, or at the latest finite observation time of other rows.
-The root window ends earlier, at the 99th percentile of the rows’ first
-recorded dates, as a root falls on or before its row’s first recorded
-date unless that date is wrong. Late events and wrong dates then do not
-stretch the root window past the last possible root, which would flatten
-an exponential growth prior.
+With \\T = \infty\\ there is no right censoring or truncation. Every
+event has happened, so an unrecorded event is missing. Then \\\ell_e(t)
+= (1 - \mu) \left\[(1 - \epsilon)\\ \mathbb{1}(y_e = t) + \epsilon /
+N\right\]\\ for a recorded event and \\\ell_e(t) = \mu\\ otherwise. The
+\\\mu\\ terms do not depend on the true dates, so \\\mu\\ cannot move
+the delays, \\\epsilon\\ or the imputed dates. When every row has \\T =
+\infty\\, \\\mu\\ is fixed and leaves the model, unless the formula
+names it or one of its offsets, for example `pmiss ~ 1` or
+`pmisshosp ~ 1`. With unknown pathways (Section [5.5](#pathways))
+\\\mu\\ stays in the model, as each pathway leaves its own number of
+events unrecorded, so when pathways differ in length \\\mu\\ moves the
+pathway probabilities. \\N\\ then ends at the latest recorded date, or
+at the latest finite observation time of other rows. The root window
+ends earlier, at the 99th percentile of the rows’ first recorded dates,
+as a root falls on or before its row’s first recorded date unless that
+date is wrong. Late events and wrong dates then do not stretch the root
+window past the last possible root, which would flatten an exponential
+growth prior. The [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.html)
+fits a line list with and without this correction.
 
 ### 5.3 The root event
 
@@ -468,7 +470,7 @@ same for every individual in a pathway with the same parameters and root
 window. With unknown pathways (Section [5.5](#pathways)) the normalising
 term is averaged over every pathway, \\\sum_g \pi_g P_g\\, as any
 pathway could have led to the individual being in the line list. With
-`obs_date = Inf` it is one less the probability that every event is
+\\T = \infty\\ it is one less the probability that every event is
 missing.
 
 `epidisttree` follows the marginal model of `epidist` and uses the daily
@@ -529,9 +531,10 @@ The messages in Figure [7.1](#fig:messages) are functions of the
 parent’s day. The root can fall on any day of the root window. Near the
 recorded dates the sums run over a daily grid. The grid runs from
 \\\min_e y_e - h - d\\ to \\\max_e y_e + h + d\\ over the recorded dates
-below the root, where \\h\\ is the pathway’s reach (Section
-[5.2](#missing)) and \\d\\ the depth of its tree. It stops at \\T\\. The
-root’s own record is added to the root’s message day by day.
+below the root, where \\h\\ is the latest an event can fall after the
+root (Section [5.2](#missing)) and \\d\\ the depth of its tree. It stops
+at \\T\\. The root’s own record is added to the root’s message day by
+day.
 
 A root before the grid or after the latest of these dates makes every
 date below it wrong. Before the grid every event has happened, so the
@@ -553,16 +556,16 @@ empty, and the sum over \\d\\ has a closed form. Let \\F_k\\ be the cdf
 of \\p_k\\. For a recorded leaf, \\ m_e(s) = (1 - \mu) \left\[(1 -
 \epsilon)\\ p\_{k}(y_e - s) + \frac{\epsilon}{N} F\_{k}(T - s)\right\].
 \\ For an unrecorded leaf, \\ m_e(s) = \mu F\_{k}(T - s) + 1 -
-F\_{k}(T - s). \\ With `obs_date = Inf`, \\F_k(T - s)\\ is replaced by
-one. These messages are constant except within \\D_k\\ days of \\y_e\\
-or of \\T\\, so only those days are computed.
+F\_{k}(T - s). \\ With \\T = \infty\\, \\F_k(T - s)\\ is one. These
+messages are constant except within \\D_k\\ days of \\y_e\\ or of \\T\\,
+so only those days are computed.
 
 A row whose latest recorded date is at least \\h\\ days before \\T\\ is
 treated as not censored, as `epidist` treats a row as not truncated, and
 a message reports how many rows this applies to. Because each delay is
 capped at \\D_k - 1\\ days, this gives the same value at lower cost. Its
 roots up to \\h\\ days before \\T\\ see no censoring, so their messages
-are those for `obs_date = Inf` times the \\\mu\\ terms. For later roots
+are those for \\T = \infty\\ times the \\\mu\\ terms. For later roots
 every recorded date is wrong, so their sum depends only on the pathway
 and which events are recorded. It is computed once per draw for each
 such pattern.
