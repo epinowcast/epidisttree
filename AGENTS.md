@@ -87,7 +87,7 @@ Every exported function appears in the reference index.
 22. Every section follows the same order.
     A short, plain introduction says what we do and why, with no defaults, argument lists or links.
     The code follows.
-    After the code, state the choices and defaults as assumptions ("by default we assume ...") and give signposts to other pages, ideally as one short list.
+    After the code, state the choices and defaults plainly, and say "we assume" only for modelling assumptions such as a prior or a date model and give signposts to other pages, ideally as one short list.
     Use a callout only for a genuine warning.
 
 ## Code

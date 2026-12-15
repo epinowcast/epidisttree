@@ -213,7 +213,7 @@ fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
   mutate(fit = map2(scenario, model, fit_model))
 ```
 
-Every fit assumes its default `max_delay`.
+Every fit uses its default `max_delay`.
 For `epidisttree` with missing and wrong dates these are 23 days for onset to hosp and 37 days for hosp to death.
 
 # Estimates {#estimates}

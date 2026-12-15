@@ -218,7 +218,7 @@ fit_epidisttree <- function(sim, day) {
 "died" is the first pathway, so `ppathrecovered` is the log-odds of recovery against death.
 A formula for `ppathrecovered` puts it in the model even when no case is open.
 `epidisttree_pathway_draws()` gives the probability of each pathway, and the CFR is that of "died".
-By default we assume both delays take the default `max_delay`.
+Both delays use the default `max_delay`.
 
 ``` r
 fits <- scenarios |>

@@ -40,7 +40,7 @@ For a first fit, see the [getting started article](epidisttree.html) instead.
 
 When a person's onset date is missing, `epidisttree` imputes it from their later dates.
 Where it lands depends on the prior on the *root date*, the date of the first event, here the onset.
-By default we assume the *root curve*, a smooth curve over calendar time.
+By default we assume that onset dates follow the *root curve*, a smooth curve over calendar time.
 The root curve figure in the [model vignette](model.html#root) shows it.
 A flat prior makes onsets equally likely on every day.
 It is also the prior of [`chronofix`](chronofix.html#root), so the flat-prior fits here show how `chronofix` behaves.
@@ -375,7 +375,7 @@ fit_curve <- map(sims, fit_epidisttree, primary = "curve")
 
 These three sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
-By default we assume a `max_delay` for each delay, set from the recorded delays, wrong dates included.
+Each delay uses its default `max_delay`, set from the recorded delays, wrong dates included.
 With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
 With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
 Each fit runs two chains in parallel.
@@ -394,7 +394,7 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
 ```
 
 These two fits show what a more flexible curve gains at a peak and what it costs.
-By default we assume `lroot ~ s(root_day, k = 3)`.
+The default root curve is `lroot ~ s(root_day, k = 3)`.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
 
 <details><summary>Click to expand for code to combine the fits</summary>
@@ -679,7 +679,7 @@ fit_dmin <- fit_epidisttree(pluck(sims, dmin_list), "curve", dmin = NULL)
 `date_min` is the first day a wrong date can fall on and the first day of the root window.
 The [model vignette](model.html#errors) describes it.
 The fits above start it on the first day of the onset period, `r format(date_min)`.
-By default we assume it is set from the `max_delay` of each delay, here `r format(dmin_default)`.
+By default it is set from the `max_delay` of each delay, here `r format(dmin_default)`.
 [`as_epidist_tree_model()`](../reference/as_epidist_tree_model.html) describes how.
 This refit differs from the default curve fit above only in `date_min`.
 
