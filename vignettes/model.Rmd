@@ -458,12 +458,15 @@ Here the message runs back from a child's date to its parent's, so the forward p
 
 ## Events shared by several delays {#quadrature}
 
+```{r nodes, echo = FALSE, fig.cap = "An unrecorded event with a record on each side. A: summing each delay's daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about $1/12$ day$^2$ of variance to the total delay. B: the event has one time $u$ within its day, and the sum runs over $Q$ nodes $u_j$ with weights $g_j$, shared by both delays.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-nodes.svg"))
+```
+
 An event with a parent and children has one time within its day, shared by the delay into it and the delays out of it.
-If it is unrecorded and dates on at least two sides of it are recorded, summing daily delay pmfs on each side treats the time within its day as independent per delay.
-That adds about $1/12$ day$^2$ of variance and biases the delay sds down.
-For these events the messages through it integrate over the time $u \in [0, 1)$ at $Q$ Gauss-Legendre nodes $u_j$ with weights $g_j$, and the delay between two nodes is the difference of its cdf over a cell around them.
-The weights of a root are tilted by the growth of its primary.
-All other rows keep the daily likelihood.
+When the event is unrecorded and dates on at least two sides of it are recorded, summing daily pmfs treats the time within its day as independent for each delay, which biases the delay sds down (Figure \@ref(fig:nodes)A).
+For these events the messages through it integrate over the time $u \in [0, 1)$ at $Q$ Gauss-Legendre nodes $u_j$ with weights $g_j$ (Figure \@ref(fig:nodes)B).
+The delay between two nodes is the difference of its cdf over a narrow cell around them, and the nodes of a root are tilted by the growth of its primary.
+All other rows keep the daily likelihood, which is exact for them.
 
 ## Sharing work across individuals {#sharing}
 
