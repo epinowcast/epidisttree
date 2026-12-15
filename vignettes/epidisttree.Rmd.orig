@@ -174,8 +174,7 @@ To read more:
 We then check that the chains agree.
 
 ```{r fit-summary}
-fit$family$dpars
-epidist_diagnostics(fit)
+summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
