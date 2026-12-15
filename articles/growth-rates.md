@@ -82,10 +82,10 @@ These packages simulate, fit and plot every line list below.
 ## 2 Simulated line lists
 
 This section sets up the delays and simulates the eight line lists. Each
-line list holds 400 people with onsets over 90 days, and all of their
-later events. Incidence grows or declines by 3% or 5% a day, stays flat,
-or grows by 5% a day to a peak in the middle of the period and then
-declines by 5% a day.
+line list holds 400 people whose first recorded date falls in a 90 day
+period, and their later events recorded by its last day. Incidence grows
+or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a
+peak in the middle of the period and then declines by 5% a day.
 
 Code
 
@@ -132,11 +132,12 @@ n_people <- 400
 start <- as.Date("2025-01-01")
 end <- start + 89
 peak <- start + 44
-date_min <- start
-# The simulation runs on until every event has happened, and the fits
-# assume so with obs_date = Inf.
-sim_end <- end + 150
-obs_date <- Inf
+# Onsets are simulated from before the period, at the same growth rates, so
+# people with later recorded dates have onsets before it too.
+sim_start <- start - 60
+# The line list is collected on the last day of the period, so the root
+# window ends there too.
+obs_date <- end
 ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
@@ -166,7 +167,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   r <- c(before, after)
   d <- pluck(delay_sets, delays_set)
   # Split onsets between the two sides of the peak by their incidence.
-  n_before <- as.numeric(peak - start) + 1
+  n_before <- as.numeric(peak - sim_start) + 1
   n_after <- as.numeric(end - peak)
   mass <- c(
     sum(exp(r[1] * (seq_len(n_before) - 1))),
@@ -174,7 +175,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   )
   n <- round(20000 * mass / sum(mass))
   sides <- pmap(
-    list(n, c(start, peak + 1), c(peak, end), r),
+    list(n, c(sim_start, peak + 1), c(peak, end), r),
     \(n, from, to, rate) {
       return(simulate_epidisttree(
         n, delays,
@@ -183,14 +184,17 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_date = sim_end, date_min = date_min,
+        perror = 0.05, obs_date = obs_date, date_min = sim_start,
         max_delay = Inf
       ))
     }
   )
   true <- bind_rows(map(sides, "true"))
-  # Everyone with an onset in the period can be in the line list.
-  rows <- sort(sample(nrow(true), n_people))
+  # The line list holds everyone whose first recorded date is in the period.
+  first <- bind_rows(map(sides, "observed")) |>
+    mutate(first = pmin(onset, report, hosp, na.rm = TRUE)) |>
+    pull(first)
+  rows <- sort(sample(which(first >= start), n_people))
   observed <- bind_rows(map(sides, "observed")) |>
     slice(rows) |>
     mutate(id = row_number())
@@ -220,16 +224,19 @@ sims <- scenarios |>
   set_names(pull(scenarios, line_list))
 ```
 
-Each line list keeps everyone with an onset in the period, whenever
-their later events fall. Every event has happened, and the fits use
-`obs_date = Inf`, so nothing is right censored or truncated and the root
-prior is the only thing that differs between fits. A line list collected
-during an outbreak would usually be right censored. The [real-time
+Onsets are simulated from 60 days before the period, with the same
+growth rates. Each line list is collected on the last day of the period,
+and the fits set `obs_date` to it. Every fit uses the default
+`date_min`, as a user would. Incidence follows its scenario over the
+whole root window, so the fitted curve is not asked to explain days with
+no onsets, and the model accounts for events not yet recorded. The
+[real-time
 article](https://epidisttree.epinowcast.org/articles/real-time.md)
-covers that case. Each person is labelled by when their first date was
-recorded, to look at the start, the peak and the end. Each line list is
-one simulated dataset, so the intervals below are posterior intervals
-for that dataset, not spread across repeated simulations.
+covers right censoring in more detail. Each person is labelled by when
+their first date was recorded, to look at the start, the peak and the
+end. Each line list is one simulated dataset, so the intervals below are
+posterior intervals for that dataset, not spread across repeated
+simulations.
 
 ## 3 Fits
 
@@ -321,11 +328,10 @@ Code
 
 ``` r
 
-fit_epidisttree <- function(sim, primary, formula = bf(mu ~ 1),
-                           dmin = date_min) {
+fit_epidisttree <- function(sim, primary, formula = bf(mu ~ 1)) {
   model_data <- as_epidist_tree_model(
     pluck(sim, "observed"), delays,
-    obs_date = obs_date, date_min = dmin, primary = primary, id = "id"
+    obs_date = obs_date, primary = primary, id = "id"
   )
   fit <- epidist(
     model_data,
@@ -477,30 +483,21 @@ length.
 Figure [4.1](#fig:onset-plot) shows the average error of the imputed
 onsets over everyone, with 90% intervals.
 
-- Over everyone the root prior matters little in most line lists,
-  because people recorded early and late pull in opposite directions.
-- At 5% growth a flat prior and the default curve are both close to the
-  truth, with short or long delays.
-- A flat prior is close in every line list but a decline at 5% with long
-  delays. There it is 8.4 (6.9 to 10.1) days late, while the default
-  curve and exponential growth stay close.
+- A flat prior puts onsets too early in growth and too late in decline.
+  With long delays and 5% growth it is -2.9 (-4.4 to -1.5) days out, and
+  with a 5% decline 8.0 (6.4 to 9.7).
+- The default curve and exponential growth stay closer to the truth in
+  both.
 
 Exponential growth assumes one growth rate over the whole root window.
-With `obs_date = Inf` that window ends at the 99th percentile of the
-first recorded dates. Most onsets are missing, so most first records are
-reports, and the window ends about one delay after the last onset. Its
-last days hold no onsets.
 
 - In a decline at 5% a day exponential growth comes close to the
-  simulated rate of -0.05, at -0.058 (-0.064 to -0.052) with long
+  simulated rate of -0.05, at -0.053 (-0.059 to -0.048) with long
   delays.
-- In growth at 5% a day it falls well short of 0.05, at 0.012 (0.009 to
-  0.014) with long delays, as one rate cannot follow onsets that rise
-  and then stop before the window ends.
-- Its imputed onsets over everyone are still within 1.7 days of the
-  truth in every line list (Figure [4.1](#fig:onset-plot)).
-
-The default curve is not tied to one rate.
+- In growth at 5% a day it is 0.048 (0.044 to 0.052) with long delays,
+  against 0.05.
+- Its imputed onsets over everyone are within 1.7 days of the truth in
+  every line list (Figure [4.1](#fig:onset-plot)).
 
 Code
 
@@ -508,6 +505,10 @@ Code
 
 p_onset_when
 ```
+
+The growth rate differs between the start, the middle and the end of the
+period, so the effect of the root prior does too. The next figure splits
+people by when their first date was recorded to show this.
 
 ![Average error of the imputed onsets in each posterior draw, in days,
 by when people were first recorded, line list and fit. A negative error
@@ -519,18 +520,17 @@ in days, by when people were first recorded, line list and fit. A
 negative error means the imputed onset is too early. Rows split the line
 lists by delay length.
 
-Figure [4.2](#fig:onset-when-plot) splits people by when their first
-date was recorded.
+Figure [4.2](#fig:onset-when-plot) shows the error for each group.
 
-- The first two weeks of growth hold few people, so the intervals there
-  are wide.
+- The first two weeks of growth hold few people, and wrong dates make up
+  many of them, so their imputed onsets are far too early with every
+  prior.
 - In growth at 5% with long delays, people first recorded then have
-  imputed onsets 6.9 (-6.5 to 15.5) days out with a flat prior, and the
-  default curve is similar.
+  imputed onsets -43.1 (-49.4 to -37) days out with a flat prior,
+  against -36.9 (-45.7 to -16.7) with the default curve.
 - In a decline at 5%, people first recorded in the last two weeks have
-  onsets 32.5 (23.5 to 41.6) days late with a flat prior and long
-  delays. Few people are in that window, so the interval is wide, but
-  the default curve is much closer.
+  onsets 65.4 (52 to 76) days late with a flat prior and long delays.
+  Few people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close
   to the truth.
@@ -608,11 +608,11 @@ Code
 ``` r
 
 root <- collect("curve")
-days <- seq(date_min, sim_end, by = "day")
+days <- seq(min(pull(root, date)), end, by = "day")
 onsets <- map(sims, "people") |>
   bind_rows(.id = "line_list") |>
   select(line_list, date = onset) |>
-  filter(date >= date_min, date <= sim_end) |>
+  filter(date >= min(days), date <= end) |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(
@@ -662,97 +662,10 @@ shape of the true onsets in each line list.
 For the limits of the root curve, see the [model
 vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations).
 
-## 7 The range of wrong dates
-
-This section refits one line list with the default range of wrong dates.
-
-We refit the line list growing by 5% a day with short delays, with the
-default curve and the default `date_min`.
-
-Code
-
-``` r
-
-fit_dmin <- fit_epidisttree(pluck(sims, dmin_list), "curve", dmin = NULL)
-```
-
-`date_min` is the first day a wrong date can fall on and the first day
-of the root window. The [model
-vignette](https://epidisttree.epinowcast.org/articles/model.html#errors)
-describes it. The fits above start it on the first day of the onset
-period, 2025-01-01. By default it is set from the `max_delay` of each
-delay, here 2024-11-21.
-[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
-describes how. This refit differs from the default curve fit above only
-in `date_min`.
-
-Click to expand for code to plot the two ranges
-
-Code
-
-``` r
-
-# Estimates and imputed onset error of one fit, in one long table.
-dmin_parts <- function(f) {
-  err <- f |>
-    pluck("onset") |>
-    filter(window == "all") |>
-    transmute(quantity = "imputed onset error (days)", value = error)
-  return(bind_rows(pluck(f, "estimates"), err))
-}
-dmin_levels <- c(quantities, "imputed onset error (days)")
-dmin_cmp <- bind_rows(
-  "onset period start" = dmin_parts(pluck(fit_curve, dmin_list)),
-  default = dmin_parts(fit_dmin),
-  .id = "date_min"
-) |>
-  mutate(quantity = factor(quantity, dmin_levels))
-dmin_truth <- truth |>
-  filter(delays == "short") |>
-  select(quantity, value) |>
-  bind_rows(tibble(quantity = "imputed onset error (days)", value = 0)) |>
-  mutate(quantity = factor(quantity, dmin_levels))
-p_dmin <- ggplot(dmin_cmp, aes(x = value, y = date_min)) +
-  geom_vline(
-    data = dmin_truth, aes(xintercept = value),
-    linetype = "dashed", colour = "grey50"
-  ) +
-  stat_pointinterval() +
-  facet_wrap(~quantity, scales = "free_x", nrow = 1) +
-  labs(x = "Posterior estimate", y = "date_min") +
-  theme_epidist()
-```
-
-Code
-
-``` r
-
-p_dmin
-```
-
-![Posterior median and 66% and 95% credible intervals of each mean
-delay, the error probability and the average error of imputed onsets,
-for the default curve fit to the line list growing by 5% a day with
-short delays. Rows are the two settings of \`date_min\`. The dashed
-lines are the true values.](figures/growth-rates-date-min-plot-1.png)
-
-Figure 7.1: Posterior median and 66% and 95% credible intervals of each
-mean delay, the error probability and the average error of imputed
-onsets, for the default curve fit to the line list growing by 5% a day
-with short delays. Rows are the two settings of `date_min`. The dashed
-lines are the true values.
-
-Figure [7.1](#fig:date-min-plot) shows that the two ranges give the same
-estimates. With the default `date_min` the error probability is 0.056
-(90% interval 0.044 to 0.07), against 0.058 (90% interval 0.045 to
-0.073) with `date_min` on the first day of the onset period. Imputed
-onsets are 1.2 (0.5 to 1.8) days from the truth over everyone, against
-1.2 (0.6 to 1.7).
-
-## 8 Computation
+## 7 Computation
 
 This section compares the time each fit took and how well it sampled, in
-Table [8.1](#tab:cost).
+Table [7.1](#tab:cost).
 
 | Fit | Line lists | Seconds, short delays | Seconds, long delays | ESS per second | Leapfrog steps | Largest R-hat | Divergent transitions |
 |:---|---:|---:|---:|---:|---:|---:|---:|
@@ -762,13 +675,13 @@ Table [8.1](#tab:cost).
 | curve, k = 5 | 1 | 64 | NA | 28 | 24.1 | 1.002 | 0 |
 | curve, k = 15 | 1 | 133 | NA | 19 | 56.1 | 1.002 | 0 |
 
-Table 8.1: Cost and sampling of each fit, averaged over its line lists.
+Table 7.1: Cost and sampling of each fit, averaged over its line lists.
 Seconds are the wall time of sampling with two chains in parallel. ESS
 per second is the smallest bulk effective sample size of the `b_`
 coefficients per second. Leapfrog steps are per iteration after warm-up.
 {.table}
 
-Table [8.1](#tab:cost) shows that a flat prior is the cheapest root
+Table [7.1](#tab:cost) shows that a flat prior is the cheapest root
 prior and exponential growth the dearest.
 
 - The default curve takes 1.3 times as long as a flat prior, and
