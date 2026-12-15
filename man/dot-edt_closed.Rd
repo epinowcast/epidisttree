@@ -21,7 +21,9 @@ delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
 event matrix when they differ by event), \code{pgrowth}
 (\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
 curve; otherwise a draw by day matrix of the log root prior over the
-root window, normalised over it).}
+root window, normalised over it). With \code{nodes} (see \code{\link[=.edt_nodes]{.edt_nodes()}}) and
+\code{qspec} (see \code{\link[=.edt_upward_kernel]{.edt_upward_kernel()}}) the events that share their time
+between delays are integrated over their time within the day.}
 
 \item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
 

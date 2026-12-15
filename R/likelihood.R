@@ -75,7 +75,9 @@
 #'   event matrix when they differ by event), `pgrowth`
 #'   (`NULL` without a growth prior) and `lroot` (`NULL` without a root
 #'   curve; otherwise a draw by day matrix of the log root prior over the
-#'   root window, normalised over it).
+#'   root window, normalised over it). With `nodes` (see [.edt_nodes()]) and
+#'   `qspec` (see [.edt_upward_kernel()]) the events that share their time
+#'   between delays are integrated over their time within the day.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param D Maximum delay, one for every delay or one per delay. Each pmf in
 #'   `pars` covers the largest.
