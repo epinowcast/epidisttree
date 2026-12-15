@@ -33,22 +33,23 @@ al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153),
 Funk (2026) <https://github.com/epiforecasts/cfrnow>, Funk and Abbott
 (2026) <https://github.com/epiforecasts/andv-linelist-analysis> and
-Abbott (2026) <https://github.com/EpiAware/ComposedDistributions.jl>.
-The true dates and error indicators are summed out rather than sampled.
-The model is an ‘epidist’ model type, so it is fitted with ‘brms’ and
-every delay, the error probability and the missingness probability can
-take a ‘brms’ formula. The date of the first event in each row has a
-smooth latent incidence curve by default, which reduces bias in the
-imputed dates when incidence changes. Right censoring of events that
-have not happened yet and right truncation of the line list on its entry
-event are accounted for, so it can be used in real-time outbreak
-settings. The censored delay distributions come from ‘primarycensored’
+Abbott (2026) <https://github.com/EpiAware/ComposedDistributions.jl>. By
+default the true dates and error indicators are marginalised out of the
+likelihood, using censored delay distributions from ‘primarycensored’
 (Abbott et al. 2026)
 [doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
-building on Park et al. (2024)
+which build on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
 and Charniga et al. (2024)
 [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).
+The model is an ‘epidist’ model type fitted with ‘brms’, so every delay,
+the error probability and the missingness probability can take a ‘brms’
+formula. By default we assume that the date of each person’s first event
+follows a smooth latent incidence curve, which reduces bias in imputed
+dates when incidence is changing. Our method also allows for real-time
+delay estimation, adjusting for right censoring of events that have not
+yet happened and for right truncation of the line list on its entry
+event.
 
 ## Why epidisttree?
 
