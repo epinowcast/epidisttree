@@ -96,9 +96,7 @@ Each row also gets a term for its primary date, given that its entry event happe
 It extends the latent variable models of @ward2022transmission and @park2024estimating from a single delay to a set of delays linked through shared events.
 It samples the true times, and it also samples the error indicators.
 
-::: {.alert .alert-primary}
 If you use `epidisttree`, please also cite `primarycensored` and `epidist`, as `epidist` [asks](https://epidist.epinowcast.org/#citation) for its marginal model.
-:::
 
 # primarycensored {#primarycensored}
 

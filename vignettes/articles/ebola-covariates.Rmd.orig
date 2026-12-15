@@ -177,9 +177,6 @@ prior <- c(
 # Fit
 
 This section fits the model.
-As in the Ebola article, `obs_date = Inf` turns off right censoring and right truncation, so an unrecorded date is missing.
-This fit is not set up for a real-time outbreak.
-For `epidisttree` set up for real-time use, see the [real-time article](real-time.html).
 
 ```{r fit, results = "hide"}
 model_data <- as_epidist_tree_model(
@@ -207,12 +204,15 @@ limits_text <- delays |>
   knitr::combine_words()
 ```
 
+As in the Ebola article, we set `obs_date = Inf`, which turns off right censoring and right truncation, so an unrecorded date is missing.
+This fit is not set up for a real-time outbreak.
+For `epidisttree` set up for real-time use, see the [real-time article](real-time.html).
+
 Each delay uses the default `max_delay`, which comes from its recorded delays: `r limits_text` days.
 
 # Delays over time and by country
 
 This section plots the mean onset to hospitalisation by country and period.
-`epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 We ask for hospitalised survivors in each country and period.
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
@@ -268,6 +268,8 @@ busiest <- cases |>
   pull(period)
 busiest_start <- format(first_date + 56 * busiest, "%B %Y")
 ```
+
+`epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 
 Figure \@ref(fig:covariates-plot) shows the mean delay for hospitalised cases who survived.
 In the period with the most cases, from `r busiest_start`, it is `r at("Guinea", busiest)` days in Guinea, `r at("Liberia", busiest)` in Liberia and `r at("Sierra Leone", busiest)` in Sierra Leone.

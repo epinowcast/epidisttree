@@ -74,14 +74,6 @@ library(tidybayes)
 
 This section simulates the line list behind all three scenarios.
 
-Onset to hospitalisation has a mean of 5 days and a standard deviation of 3.
-Hospitalisation to death has a mean of 10 days and a standard deviation of 5.
-Onsets are spread evenly over 60 days, so the prior on onset dates plays no part.
-Each date is missing with probability 0.3 and wrong with probability 0.05.
-People with no recorded date are not in the line list.
-Every event has happened, so nothing is right censored or truncated.
-These fits are not set up for a line list extracted during an outbreak, which the [real-time article](real-time.html) covers.
-
 <details><summary>Click to expand for code to simulate the line list</summary>
 
 
@@ -113,6 +105,14 @@ line_lists <- list(
 
 </details>
 
+Onset to hospitalisation has a mean of 5 days and a standard deviation of 3.
+Hospitalisation to death has a mean of 10 days and a standard deviation of 5.
+Onsets are spread evenly over 60 days, so the prior on onset dates plays no part.
+Each date is missing with probability 0.3 and wrong with probability 0.05.
+People with no recorded date are not in the line list.
+Every event has happened, so nothing is right censored or truncated.
+These fits are not set up for a line list extracted during an outbreak, which the [real-time article](real-time.html) covers.
+
 The line list holds 585 people.
 Of their 1755 dates, 1260 are recorded and 69 of those are wrong.
 
@@ -121,9 +121,6 @@ Of their 1755 dates, 1260 are recorded and 69 of those are wrong.
 This section prepares each scenario for each fit and runs the fits.
 
 `epidist` takes the pairs of dates of a delay.
-A pair needs both dates.
-A wrong date can give a negative delay, which `epidist` cannot fit, so we drop those pairs.
-The joint `epidist` fit stacks the pairs of both delays, and `mu ~ 0 + delay` and `sigma ~ 0 + delay` give each delay its own parameters.
 `epidisttree` takes the line list as it is.
 
 <details><summary>Click to expand for code to prepare the data</summary>
@@ -166,6 +163,10 @@ as_marginal <- function(stacked) {
 ```
 
 </details>
+
+In `epidist` a pair needs both dates.
+A wrong date can give a negative delay, which `epidist` cannot fit, so we drop those pairs.
+The joint `epidist` fit stacks the pairs of both delays, and `mu ~ 0 + delay` and `sigma ~ 0 + delay` give each delay its own parameters.
 
 Every fit calls `epidist()` with a lognormal delay and the same settings.
 
@@ -212,14 +213,12 @@ fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
   mutate(fit = map2(scenario, model, fit_model))
 ```
 
-Every fit takes its default `max_delay`.
+Every fit assumes its default `max_delay`.
 For `epidisttree` with missing and wrong dates these are 23 days for onset to hosp and 37 days for hosp to death.
 
 # Estimates {#estimates}
 
 This section compares the estimates of every fit with the truth, one scenario at a time.
-
-`delay_summary_draws()` gives draws of the `epidist` delays, and `epidisttree_delay_summary_draws()` those of the `epidisttree` delays.
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
 
@@ -283,6 +282,8 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
 
 </details>
 
+`delay_summary_draws()` gives draws of the `epidist` delays, and `epidisttree_delay_summary_draws()` those of the `epidisttree` delays.
+
 
 
 <div class="figure">
@@ -321,7 +322,6 @@ This section shows how each package lets the parameters of several delays share 
 
 Both packages fit several delays in one model.
 In the joint `epidist` fit, one formula covers every delay.
-A term without `delay` is shared by all of them, and an interaction with `delay` lets it differ.
 For example, with an `age` column in the stacked pairs:
 
 
@@ -330,10 +330,10 @@ bf(mu ~ 0 + delay + age, sigma ~ 0 + delay)
 ```
 
 This gives each delay its own intercept and one age effect for both.
+A term without `delay` is shared by all of them, and an interaction with `delay` lets it differ.
 `mu ~ 0 + delay + delay:age` gives each delay its own age effect.
 
 In `epidisttree` each delay has its own parameters, and each takes its own formula.
-`mu` and `sigma` belong to the first delay, and the parameters of the other delays are suffixed with the delay name.
 For example, to let only hospitalisation to death depend on age:
 
 
@@ -341,6 +341,7 @@ For example, to let only hospitalisation to death depend on age:
 bf(mu ~ 1, muhospdeath ~ age)
 ```
 
+In `epidisttree`, `mu` and `sigma` belong to the first delay, and the parameters of the other delays are suffixed with the delay name.
 Onset to hospitalisation keeps one intercept, and the mean log of hospitalisation to death varies with age.
 
 

@@ -40,9 +40,8 @@ For a first fit, see the [getting started article](epidisttree.html) instead.
 
 When a person's onset date is missing, `epidisttree` imputes it from their later dates.
 Where it lands depends on the prior on the *root date*, the date of the first event, here the onset.
-The default prior is the *root curve*, a smooth curve over calendar time set by `lroot ~ s(root_day, k = 3)`.
+By default we assume the *root curve*, a smooth curve over calendar time.
 The root curve figure in the [model vignette](model.html#root) shows it.
-`k` is the number of basis functions, so a larger `k` lets the curve bend more.
 A flat prior makes onsets equally likely on every day.
 It is also the prior of [`chronofix`](chronofix.html#root), so the flat-prior fits here show how `chronofix` behaves.
 The [`chronofix` comparison](chronofix.html) and the [Ebola article](ebola.html) compare the two packages directly.
@@ -106,13 +105,7 @@ These packages simulate, fit and plot every line list below.
 
 This section sets up the delays and simulates the eight line lists.
 Each line list holds 400 people with onsets over 90 days, and all of their later events.
-The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
-A growth rate of 3% a day doubles incidence in about 23 days, and 5% in about 14.
-Short delays have a mean of 5 days from onset to report and 8 from onset to hospitalisation, with standard deviations of 3 and 4 days.
-Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 days.
-70% of onsets are missing, so most onsets are imputed.
-5% of recorded dates are wrong.
 
 ```{r delays, eval = FALSE}
 delays <- epidisttree_delays(
@@ -122,6 +115,12 @@ delays <- epidisttree_delays(
 ```
 
 Every line list has these two delays from onset, with short or long means.
+The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
+A growth rate of 3% a day doubles incidence in about 23 days, and 5% in about 14.
+Short delays have a mean of 5 days from onset to report and 8 from onset to hospitalisation, with standard deviations of 3 and 4 days.
+Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 days.
+70% of onsets are missing, so most onsets are imputed.
+5% of recorded dates are wrong.
 
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
@@ -243,7 +242,6 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 
 This section defines functions to fit and summarise each model, then fits them.
 We fit `epidisttree` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
-Each fit runs two chains in parallel.
 
 <details><summary>Click to expand for code to summarise each fit</summary>
 
@@ -363,10 +361,6 @@ limit_range <- function(d, set) {
 }
 ```
 
-The `epidisttree` fits use the default `max_delay` of each delay, set from the recorded delays, wrong dates included.
-With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
-With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
-
 ```{r fit-uniform, eval = FALSE}
 fit_uniform <- map(sims, fit_epidisttree, primary = "uniform")
 ```
@@ -380,6 +374,11 @@ fit_curve <- map(sims, fit_epidisttree, primary = "curve")
 ```
 
 These three sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
+
+By default we assume a `max_delay` for each delay, set from the recorded delays, wrong dates included.
+With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
+With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
+Each fit runs two chains in parallel.
 
 To let the curve change faster, give `lroot` its own formula with a larger `k`.
 We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with `k = 5` and `k = 15`.
@@ -395,6 +394,8 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
 ```
 
 These two fits show what a more flexible curve gains at a peak and what it costs.
+By default we assume `lroot ~ s(root_day, k = 3)`.
+`k` is the number of basis functions, so a larger `k` lets the curve bend more.
 
 <details><summary>Click to expand for code to combine the fits</summary>
 
@@ -669,17 +670,17 @@ dmin_default <- sims |>
   attr("date_min")
 ```
 
-`date_min` is the first day a wrong date can fall on and the first day of the root window.
-The [model vignette](model.html#errors) describes it.
-The fits above start it on the first day of the onset period, `r format(date_min)`.
-The default is set from the `max_delay` of each delay, here `r format(dmin_default)`.
-[`as_epidist_tree_model()`](../reference/as_epidist_tree_model.html) describes how.
 We refit the line list growing by 5% a day with short delays, with the default curve and the default `date_min`.
 
 ```{r fit-date-min, eval = FALSE}
 fit_dmin <- fit_epidisttree(pluck(sims, dmin_list), "curve", dmin = NULL)
 ```
 
+`date_min` is the first day a wrong date can fall on and the first day of the root window.
+The [model vignette](model.html#errors) describes it.
+The fits above start it on the first day of the onset period, `r format(date_min)`.
+By default we assume it is set from the `max_delay` of each delay, here `r format(dmin_default)`.
+[`as_epidist_tree_model()`](../reference/as_epidist_tree_model.html) describes how.
 This refit differs from the default curve fit above only in `date_min`.
 
 <details><summary>Click to expand for code to plot the two ranges</summary>
