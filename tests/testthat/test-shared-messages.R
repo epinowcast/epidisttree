@@ -438,8 +438,9 @@ test_that("a covariate on one delay splits tables only where it matters", {
     obs_date = as.Date("2025-04-15"), max_delay = D, primary = "uniform"
   ))
   fam <- epidist::epidist_family(raw, brms::lognormal())
+  f <- brms::bf(mu ~ 1) + brms::lf(muoh ~ x)
   agg <- suppressMessages(epidist::epidist_transform_data_model(
-    raw, fam, epidist::epidist_formula(raw, fam, brms::bf(muoh ~ x))
+    raw, fam, epidist::epidist_formula(raw, fam, f)
   ))
   ix <- .edt_data_index(agg)
   # Rows with a different covariate never share a table.
@@ -461,10 +462,14 @@ test_that("a covariate on one delay splits tables only where it matters", {
     x[1:3] <- 0L
     return(x)
   })
-  # The likelihood of strata with their own parameters is checked against R
-  # in test-stan.R. Here sharing must leave it unchanged.
+  prep <- mock_prep(agg, dp)
+  prep$dpars$muoh <- matrix(by_row$muoh, nrow = 1)
+  expected <- sum(vapply(
+    seq_len(nrow(agg)), .edt_log_lik, numeric(1),
+    prep = prep
+  ))
   lp <- do.call(fns$tree_lpmf, args)
-  expect_true(is.finite(lp))
+  expect_equal(lp, expected, tolerance = 1e-8)
   expect_equal(lp, do.call(fns$tree_lpmf, alone), tolerance = 1e-12)
 })
 
