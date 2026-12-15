@@ -414,11 +414,11 @@ p_pmiss
 ```
 
 Figure \@ref(fig:pmiss-plot) shows the probability that each event is missing.
-- In the shared line list the default estimates `r pr("shared", "default", "onset")` against a truth of 0.2.
-- Where events are missing at different rates, the default puts every event at `r pr("per-event missing", "default", "onset")`.
-- The per-event fit recovers each rate: `r pr("per-event missing", "pmiss by event", "onset")` for onset (truth 0.4), `r pr("per-event missing", "pmiss by event", "report")` for report (0.05), `r pr("per-event missing", "pmiss by event", "hosp")` for hospitalisation (0.15) and `r pr("per-event missing", "pmiss by event", "death")` for death (0.3).
-- With two sites the default gives `r pr("two sites", "default", "onset")`, between the two.
-- `pmiss ~ site` recovers `r pr("two sites", "pmiss by site", "onset", s = "a")` at site a (truth 0.1) and `r pr("two sites", "pmiss by site", "onset", s = "b")` at site b (0.4).
+
+- In the shared line list the default recovers the true missing probability of 0.2, estimating `r pr("shared", "default", "onset")`.
+- Where events are missing at different rates, the default puts every event at one rate, `r pr("per-event missing", "default", "onset")`, between the true rates.
+- The per-event fit recovers each event's rate.
+- With two sites the default gives one rate between the two, and `pmiss ~ site` recovers the rate of each site.
 
 <details><summary>Click to expand for code to plot the delays</summary>
 
@@ -449,11 +449,12 @@ p_miss_delays
 ```
 
 Figure \@ref(fig:miss-delays-plot) shows the delays.
-- In the shared line list the default estimates a mean delay from hospitalisation to death of `r dl("shared", "default", "hosp to death")` days, against a truth of 10.
-- Where events are missing at different rates, the default estimates `r dl("per-event missing", "default", "hosp to death")` days and the per-event fit `r dl("per-event missing", "pmiss by event", "hosp to death")`.
-- The shift is small against the width of either interval, in this one line list.
-- For onset to hospitalisation they estimate `r dl("per-event missing", "default", "onset to hosp")` and `r dl("per-event missing", "pmiss by event", "onset to hosp")` days, against a truth of 6.
-- With two sites the default estimates `r dl("two sites", "default", "hosp to death")` days from hospitalisation to death and `pmiss ~ site` `r dl("two sites", "pmiss by site", "hosp to death")`.
+
+- In the shared line list the default recovers the mean delay from hospitalisation to death, at `r dl("shared", "default", "hosp to death")` days against a true 10.
+- Where events are missing at different rates, the default shifts the delays slightly.
+  The shift is small against the width of either interval, in this one line list.
+- The default and the per-event fit both recover the onset to hospitalisation delay.
+- With two sites the default and `pmiss ~ site` give the same delays.
 
 # Wrong dates
 
@@ -492,10 +493,11 @@ p_perror
 ```
 
 Figure \@ref(fig:perror-plot) shows the probability that each event's date is wrong.
-- Where onset is wrong more often, the default puts every event at `r pr("per-event errors", "default", "onset", "perror")`.
-- `perroronset ~ 1` gives onset `r pr("per-event errors", "perror by event", "onset", "perror")` (truth 0.2) and the other events `r pr("per-event errors", "perror by event", "report", "perror")` (0.02).
-- In the line list with dates near and far from the truth, the uniform default estimates `r pr("near and far errors", "default", "onset", "perror")` against a truth of 0.15.
-- The mixture estimates `r pr("near and far errors", "uniform + laplace", "onset", "perror")`, and the Laplace kernel alone `r pr("near and far errors", "laplace", "onset", "perror")`.
+
+- Where onset is wrong more often, the default puts every event at one probability, `r pr("per-event errors", "default", "onset", "perror")`, between the true 0.2 for onset and 0.02 for the other events.
+- `perroronset ~ 1` recovers the probability of each event.
+- In the line list with dates near and far from the truth, the uniform default misses most of the errors, estimating `r pr("near and far errors", "default", "onset", "perror")` against a truth of 0.15.
+- The mixture and the Laplace kernel alone estimate more of them, and the mixture comes closest.
 
 ```{r kernel-numbers, include = FALSE}
 kn <- function(f, x) {
@@ -514,10 +516,11 @@ p_err_delays
 ```
 
 Figure \@ref(fig:err-delays-plot) shows the delays.
-- Where onset is wrong more often, the default estimates a mean delay from onset to report of `r dl("per-event errors", "default", "onset to report")` days and the per-event fit `r dl("per-event errors", "perror by event", "onset to report")`, against a truth of 4.
-- With dates near the truth, the uniform default estimates a standard deviation from onset to report of `r dl("near and far errors", "default", "onset to report", "sd")` days, against a truth of 2.
-- The mixture estimates `r dl("near and far errors", "uniform + laplace", "onset to report", "sd")` days and the Laplace kernel alone `r dl("near and far errors", "laplace", "onset to report", "sd")`.
-- For hospitalisation to death the uniform default estimates `r dl("near and far errors", "default", "hosp to death", "sd")` days, the mixture `r dl("near and far errors", "uniform + laplace", "hosp to death", "sd")` and the Laplace kernel `r dl("near and far errors", "laplace", "hosp to death", "sd")`, against a truth of 5.
+
+- Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report.
+- With dates near the truth, the uniform default overstates the standard deviation from onset to report, at `r dl("near and far errors", "default", "onset to report", "sd")` days against a true 2.
+  The mixture and the Laplace kernel alone come closer.
+- For hospitalisation to death the three give similar standard deviations, near the true 5.
 
 # Cost
 

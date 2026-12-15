@@ -71,12 +71,12 @@ So how much the root prior matters depends on the growth rate and on the length 
 
 ## What you will learn
 
-- Over everyone, a flat prior, as in `chronofix`, is within `r max_err("uniform", setdiff(pull(scenarios, line_list), ll("declining 5%", "long")))` days of the truth in every line list but a decline at 5% a day with long delays, where it is `r bi(ll("declining 5%", "long"), "uniform")` days late (Figure \@ref(fig:onset-plot)).
-- People first recorded late in that decline have onsets `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days late (Figure \@ref(fig:onset-when-plot)).
-- The default curve is `r bi(ll("declining 5%", "long"), "curve")` days out in that decline, and within `r max_err("curve")` days of the truth over everyone in every line list.
-- Exponential growth comes close to the growth rate in a decline but not in growth. With long delays it estimates a daily rate of `r rate(ll("declining 5%", "long"))` in a decline at 5% and `r rate(ll("growing 5%", "long"))` in growth at 5%, against the simulated -0.05 and 0.05.
-- A flat prior shortens the delays in a decline with long delays. The mean onset to report delay is `r pick("onset to report", ll("declining 5%", "long"), "uniform")` days, against `r pick("onset to report", ll("declining 5%", "long"), "curve")` with the default curve and a truth of `r pluck(delay_sets, "long", "mean", 1)` (Figure \@ref(fig:estimates-plot)).
-- A flat prior is the cheapest fit (Table \@ref(tab:cost)). The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long and exponential growth `r round(cost("expgrowth") / cost("uniform"), 1)` times.
+- Over everyone, a flat prior, as in `chronofix`, is close to the truth in every line list but a decline at 5% a day with long delays, where it is `r bi(ll("declining 5%", "long"), "uniform")` days late (Figure \@ref(fig:onset-plot)).
+- People first recorded late in that decline have the worst onsets (Figure \@ref(fig:onset-when-plot)).
+- The default curve stays close to the truth in that decline and in every other line list.
+- Exponential growth comes close to the growth rate in a decline but not in growth.
+- A flat prior shortens the delays in a decline with long delays, with a mean onset to report of `r pick("onset to report", ll("declining 5%", "long"), "uniform")` days against a truth of `r pluck(delay_sets, "long", "mean", 1)` (Figure \@ref(fig:estimates-plot)).
+- A flat prior is the cheapest fit and exponential growth the dearest (Table \@ref(tab:cost)).
 - The default curve smooths a sharp peak, and a larger `k` follows it more closely at a cost in speed.
 
 ## What might I need to know before starting
@@ -504,19 +504,21 @@ p_onset
 ```
 
 Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 90% intervals.
+
 - Over everyone the root prior matters little in most line lists, because people recorded early and late pull in opposite directions.
-- At 5% growth with short delays a flat prior is `r bi(ll("growing 5%"), "uniform")` days out and the default curve `r bi(ll("growing 5%"), "curve")`.
-  With long delays they are `r bi(ll("growing 5%", "long"), "uniform")` and `r bi(ll("growing 5%", "long"), "curve")` days out.
+- At 5% growth a flat prior and the default curve are both close to the truth, with short or long delays.
 - A flat prior is close in every line list but a decline at 5% with long delays.
-  There a flat prior is `r bi(ll("declining 5%", "long"), "uniform")` days late, while the default curve is `r bi(ll("declining 5%", "long"), "curve")` and exponential growth `r bi(ll("declining 5%", "long"), "expgrowth")` days out.
+  There it is `r bi(ll("declining 5%", "long"), "uniform")` days late, while the default curve and exponential growth stay close.
 
 Exponential growth assumes one growth rate over the whole root window.
 With `obs_date = Inf` that window ends at the 99th percentile of the first recorded dates.
 Most onsets are missing, so most first records are reports, and the window ends about one delay after the last onset.
 Its last days hold no onsets.
-- In a decline at 5% a day exponential growth comes close to the rate, `r rate(ll("declining 5%", "long"))` with long delays and `r rate(ll("declining 5%"))` with short delays, against the simulated -0.05.
-- In growth at 5% a day it estimates `r rate(ll("growing 5%", "long"))` with long delays and `r rate(ll("growing 5%"))` with short delays, against 0.05, as one rate cannot follow onsets that rise and then stop before the window ends.
+
+- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at `r rate(ll("declining 5%", "long"))` with long delays.
+- In growth at 5% a day it falls well short of 0.05, at `r rate(ll("growing 5%", "long"))` with long delays, as one rate cannot follow onsets that rise and then stop before the window ends.
 - Its imputed onsets over everyone are still within `r max_err("expgrowth")` days of the truth in every line list (Figure \@ref(fig:onset-plot)).
+
 The default curve is not tied to one rate.
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
@@ -524,15 +526,13 @@ p_onset_when
 ```
 
 Figure \@ref(fig:onset-when-plot) splits people by when their first date was recorded.
-- The first two weeks of growth hold few people, `r n_when(ll("growing 3%"), "first two weeks")` and `r n_when(ll("growing 5%"), "first two weeks")` with short delays at 3% and 5% growth and `r n_when(ll("growing 3%", "long"), "first two weeks")` and `r n_when(ll("growing 5%", "long"), "first two weeks")` with long delays.
-- At 5% growth with short delays their imputed onsets are `r bi(ll("growing 5%"), "uniform", "first two weeks")` days out with a flat prior and `r bi(ll("growing 5%"), "curve", "first two weeks")` with the default curve.
-  With long delays they are `r bi(ll("growing 5%", "long"), "uniform", "first two weeks")` and `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` days out.
-- In a decline at 5%, people first recorded in the last two weeks have onsets `r bi(ll("declining 5%"), "uniform", "last two weeks")` days out with a flat prior and short delays.
-  With long delays their onsets are `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days late.
-  Only `r n_when(ll("declining 5%", "long"), "last two weeks")` people are in that window with long delays, so its interval is wide.
-  The default curve is `r bi(ll("declining 5%", "long"), "curve", "last two weeks")` days out for them.
-- When incidence is flat a flat prior is `r bi(ll("flat"), "uniform", "first two weeks")` days out in the first two weeks.
-- Near the peak the default curve is `r bi("peaked, short delays", "curve", "middle two weeks")` days out and exponential growth `r bi("peaked, short delays", "expgrowth", "middle two weeks")` days out.
+
+- The first two weeks of growth hold few people, so the intervals there are wide.
+- In growth at 5% with long delays, people first recorded then have imputed onsets `r bi(ll("growing 5%", "long"), "uniform", "first two weeks")` days out with a flat prior, and the default curve is similar.
+- In a decline at 5%, people first recorded in the last two weeks have onsets `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days late with a flat prior and long delays.
+  Few people are in that window, so the interval is wide, but the default curve is much closer.
+- When incidence is flat a flat prior is close in the first two weeks.
+- Near the peak the default curve and exponential growth are both close to the truth.
 
 # Delays and wrong dates
 
@@ -649,10 +649,12 @@ pk_true <- onsets |>
 ```
 
 Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
+
 - The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
 - In the week around the peak it holds `r pk_fit[["curve"]]` of onsets, against `r round(100 * pk_true)`% of the true onsets.
-- With `k = 5` it holds `r pk_fit[["curve, k = 5"]]` and with `k = 15` `r pk_fit[["curve, k = 15"]]`.
+- A larger `k` holds slightly more of them.
 - Near the peak the imputed onsets were `r bi(peaked, "curve", "middle two weeks")` days out with `k = 3` and `r bi(peaked, "curve, k = 15", "middle two weeks")` with `k = 15`, so the more flexible curve did not move them.
+
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
 # The range of wrong dates
@@ -812,8 +814,9 @@ knitr::kable(
 ```
 
 Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior and exponential growth the dearest.
-- A fit with the default curve took `r round(cost("curve"))` seconds on average, against `r round(cost("uniform"))` with a flat prior and `r round(cost("expgrowth"))` with exponential growth.
-- Long delays add days to sum over, so the default curve took `r round(cost("curve", "long"))` seconds with long delays against `r round(cost("curve", "short"))` with short delays.
+
+- The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior, and exponential growth takes longer still.
+- Long delays add days to sum over, so the default curve takes longer with long delays.
 - On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 3` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
 - Every fit had an R-hat of at most `r round(max(pull(conv, rhat)), 3)`.
 - The number of divergent transitions over all fits was `r sum(pull(conv, divergent))`.
