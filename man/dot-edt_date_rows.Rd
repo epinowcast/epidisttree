@@ -25,7 +25,6 @@ possible pathway.}
 The row-bound output of \code{fun}.
 }
 \description{
-\code{\link[=.edt_date_summary]{.edt_date_summary()}} summarises each row as it goes rather than building
-the long draws of \code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}}.
+Sample the true dates of every row and apply a function to each
 }
 \keyword{internal}
