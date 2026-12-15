@@ -23,13 +23,14 @@ This is right censoring.
 People whose entry event has not happened yet are absent altogether, which is right truncation.
 `epidisttree` corrects for both, given the date each line list was extracted.
 
-On each extraction date we compare three fits to the same people.
+The line list on an extraction date holds the people reported by then, with the dates after it removed.
+On each date we compare three fits to the same people.
 
-- **Real-time, adjusted**: the line list as it stood on that date, with the correction.
-- **Real-time, unadjusted**: the same line list without it, so every unrecorded date is treated as missing.
+- **Real-time, adjusted**: that line list, with the correction.
+- **Real-time, unadjusted**: that line list without it, so every unrecorded date is treated as missing.
 - **Retrospective**: the final data of the same people.
-  It is the target for the delays after the entry event.
-  It shares the truncation of the cut, so for the delay to the entry event the truth is the target.
+  It is the target for the delays after the report.
+  For the delay to the report it shares the truncation of the cut, so the truth is the target.
 
 ## What are we going to do in this article
 
@@ -72,12 +73,10 @@ Both parts cut a line list in the same way and summarise the fits in the same wa
 
 
 ``` r
-# The line list as it stood on a date: dates after it are removed, and
-# people with no date left are dropped.
+# The line list as it stood on a date: dates after it are removed.
 cut_linelist <- function(data, cut, events) {
   out <- data |>
-    mutate(across(all_of(events), \(x) if_else(x > cut, as.Date(NA), x))) |>
-    filter(if_any(all_of(events), \(x) !is.na(x)))
+    mutate(across(all_of(events), \(x) if_else(x > cut, as.Date(NA), x)))
   return(out)
 }
 # The three fits of one cut: the cut line list with and without the
@@ -104,17 +103,6 @@ summ_text <- function(summ, ...) {
     ) |>
     pull(text)
   return(out)
-}
-# Share of the final dates of the people in a cut line list that fall after
-# the cut, over the events in `of`.
-share_after <- function(data, cut_cases, cut, of) {
-  share <- data |>
-    semi_join(cut_cases, by = "id") |>
-    pivot_longer(all_of(of), values_to = "date") |>
-    filter(!is.na(date)) |>
-    summarise(share = mean(date > cut)) |>
-    pull(share)
-  return(sprintf("%.0f%%", 100 * share))
 }
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
@@ -220,8 +208,7 @@ cut_simulation <- function(cut) {
       !is.na(hosp) | !is.na(death),
       \(h) if (h) "hospital" else c("community", "hospital")
     )) |>
-    filter(pull(sim_true, report) <= cut) |>
-    filter(if_any(all_of(sim_events), \(x) !is.na(x)))
+    filter(pull(sim_true, report) <= cut)
   return(out)
 }
 onsets <- sim |>
@@ -261,11 +248,9 @@ sim_cuts <- map(sim_days, \(day) {
 
 `simulate_epidisttree()` takes one growth rate, so we simulate the two phases apart and join them.
 At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
-A person enters the line list when they are reported, so each cut holds the people reported by then, and the fits set the report as the entry event.
+Each cut holds the people reported by then, and the fits set the report as the entry event.
 
-Onsets rise to a peak of 59 a day around day 60 and then fall (Figure \@ref(fig:epicurve)).
-The line lists on days 40, 70 and 100 hold 253, 1261 and 1829 people.
-Of the final dates of these people, 13% fall after day 40 and 2% after day 100.
+Onsets rise to a peak around day 60 and then fall (Figure \@ref(fig:epicurve)).
 
 ## Fits {#sim-fits}
 
@@ -302,11 +287,8 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
 
 
 `obs_date` sets the extraction date: the cut for the adjusted fit and `Inf` for the other two.
-It can also be a column, one date per row ([`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html)).
 Every delay is lognormal with an intercept for each parameter.
-The simulation draws each earlier event from the growth or decline within its day.
-The fits keep the default root curve, so they do not assume this shape.
-By default each delay's `max_delay` is set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
+Each `max_delay` takes its default, which in real time allows for cases still waiting for an event.
 On day 40 the defaults are 17 days for onset to report, 27 days for onset to hosp and 31 days for hosp to death in the real-time fits.
 In the retrospective fit they are 19 days for onset to report, 26 days for onset to hosp and 57 days for hosp to death.
 
@@ -356,12 +338,8 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 
 
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
-Its true mean is 10 days.
-On day 40 the retrospective fit gives 10.9 (95% interval 9.7 to 12.2) days.
-The real-time unadjusted fit gives 8.3 (95% interval 7.4 to 9.4) and the real-time adjusted fit 9.3 (95% interval 8.2 to 11.1).
-On day 70, just after the peak, the retrospective fit gives 10.0 (95% interval 9.6 to 10.6), the real-time unadjusted fit 8.9 (95% interval 8.4 to 9.5) and the real-time adjusted fit 10.3 (95% interval 9.6 to 11.1).
-On day 100 the three fits give 10.0 (95% interval 9.7 to 10.5), 9.8 (95% interval 9.4 to 10.2) and 10.1 (95% interval 9.6 to 10.5) days in the same order.
-On day 100 the medians of the two real-time fits differ by 0.3 days, against 1.1 on day 40.
+On day 40 the real-time unadjusted fit is below the true mean, at 8.3 days, and the adjustment moves it back towards the truth.
+The gap narrows by day 100, when few dates fall after the cut.
 
 For onset to report, the delay to the entry event, the retrospective and real-time unadjusted fits agree, as both use people selected for being reported by the cut.
 The real-time adjusted fit corrects this truncation, so it sits nearer the true mean.
@@ -372,10 +350,9 @@ This section repeats the comparison on two cuts of the West African Ebola line l
 
 ## Data and model {#ebola-model}
 
-The line list, its pathways and its delays are those of the [Ebola article](ebola.html#data).
+The line list, pathways, delays, formula and priors are those of the [Ebola article](ebola.html#data).
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
-The delays are static, with the formula and priors of the Ebola article.
-Outcome reports are missing for most community deaths but for few hospitalised cases, so their probability of being missing differs by place of care.
+Each cut holds the cases whose case report is recorded by then, and the fits set the case report as the entry event.
 
 <details><summary>Click to expand for code to prepare the line list, delays, formula and priors</summary>
 
@@ -452,13 +429,12 @@ ebola <- ebola_raw |>
     place = map_chr(pathway, place_of_care)
   ) |>
   drop_alive_report()
-# The line list on a cut. A case is closed once its outcome is reported,
+# The line list on a cut: the cases reported by it. A case is closed once its outcome is reported,
 # and its final status and admission are then known. An open case is known
 # to be hospitalised only if its admission is recorded by the cut.
 cut_ebola <- function(cut) {
-  # A case with no report date is in the line list once its first date is.
   out <- ebola_raw |>
-    filter(if_else(is.na(case_report), first <= cut, case_report <= cut)) |>
+    filter(case_report <= cut) |>
     mutate(
       closed = !is.na(outcome_report) & outcome_report <= cut,
       hospitalised = case_when(
@@ -509,21 +485,11 @@ ebola_prior <- c(
 
 </details>
 
-It does not also differ by outcome.
-For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
-An open case whose place of care is not known has no `place`.
-As `place` follows from the pathway, the fit gives such a case a row for each possible pathway with that pathway's place, so it has a place on each.
-At a cut a case's pathway is known only once its outcome is reported, when its final status and hospital admission are known too.
-An open case is known to be hospitalised if its admission is recorded by the cut, and its other pathways are still possible.
+At a cut a case's pathway is known only once its outcome is reported, or it is hospitalised if its admission is recorded.
 The fits average over the pathways still possible for each case.
-A case enters the line list when it is reported, so each cut holds the cases reported by then, with the report as the entry event.
-Cases with no report date are kept if any of their dates is recorded by the cut, and their report is treated as missing.
 The retrospective fit uses each case's final pathway where the final data hold it.
-By default each delay's `max_delay` is set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
+Each `max_delay` takes its default.
 The [Ebola covariates article](ebola-covariates.html) fits delays that change over time.
-
-The September and November line lists hold 145 and 397 cases.
-Of the final dates of these cases, 6% fall after 1 September and 2% after 1 November.
 
 ## Fits {#ebola-fits}
 
@@ -643,22 +609,6 @@ gap_data <- function(fit, max_delay = NULL) {
 }
 md_real_time <- attr(gap_data("real-time, adjusted"), "max_delay")
 md_retrospective <- attr(gap_data("retrospective"), "max_delay")
-# The longest delay recorded by the cut, over every delay and among cases
-# whose possible pathways all have it.
-longest_recorded <- pmap_dbl(
-  list(
-    pull(ebola_delays, from), pull(ebola_delays, to),
-    pull(ebola_delays, pathway)
-  ),
-  \(from, to, paths) {
-    on_delay <- pluck(ebola_cuts, gap_cut, "real-time, adjusted", "cases") |>
-      filter(map_lgl(pathway, \(p) all(p %in% paths)))
-    gaps <- pull(on_delay, all_of(to)) - pull(on_delay, all_of(from))
-    return(as.numeric(max(gaps, na.rm = TRUE)))
-  }
-) |>
-  max()
-# A limit an analyst can set in real time, above every delay seen.
 md_long <- set_names(rep(60, nrow(ebola_delays)), pull(ebola_delays, name))
 gap_refit <- fit_ebola(gap_data("real-time, adjusted", md_long))
 refit_text <- ebola_means(gap_refit) |>
@@ -672,10 +622,8 @@ refit_text <- ebola_means(gap_refit) |>
 
 </details>
 
-A delay cannot exceed its `max_delay`, so a limit set from delays the cut has cut short could stop the adjusted fit from placing events later than those seen by the cut.
-In real time the default allows for this: it counts each case still waiting for an event as followed for as long as it has been, not as a short delay.
-For onset to outcome report the default is 31 days in November, against 47 in the final data of the same cases, and the longest delay recorded by the cut is 53 days.
-To check that the limit does not drive the gap, we refit the real-time adjusted model in November with 60 days for every delay, above every delay seen.
+For onset to outcome report the default `max_delay` is 31 days in November, against 47 in the final data of the same cases.
+To check that it does not drive the gap, we refit the real-time adjusted model in November with 60 days for every delay.
 It gives 8.2 (95% interval 4.0 to 24.4) days for onset to outcome report.
 
 # Findings
@@ -689,10 +637,7 @@ Table: Posterior median and 95% interval of the mean delay in days, where the re
 |Ebola, November   |onset to outcome report  |unknown |11.0 (5.9 to 33.9) |8.4 (4.3 to 27.9)     |8.6 (3.9 to 30.0)   |
 
 - In the simulated outbreak on day 40, the real-time unadjusted fit underestimates hospitalisation to death, and the adjusted fit moves the estimate towards the true mean.
-- By day 100 only 2% of the final dates fall after the cut, and the real-time unadjusted fit gives 9.8 (95% interval 9.4 to 10.2) days.
 - In the Ebola line list, both real-time fits are below the retrospective fit for onset to outcome report in November, but the intervals overlap widely.
-- 11% of the final outcome report dates of these cases fall after the cut, against 2% of all their dates.
-- For the other Ebola delays, the real-time unadjusted and retrospective medians differ by at most 1.1 days.
 
 # Limits
 
