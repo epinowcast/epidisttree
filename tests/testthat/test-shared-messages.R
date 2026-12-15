@@ -138,9 +138,12 @@ test_that("rows share a pattern only when their messages are the same", {
     onset = day(c(0, NA, 1, 0)), report = day(c(2, 5, 4, 2)),
     hosp = day(c(3, 6, 5, 4)), death = day(c(6, 9, 8, 6))
   )
+  # Rows with an unrecorded root are scoped under nodes and share by
+  # their own patterns, so these rows use the day-level likelihood.
   ix <- .edt_data_index(suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
-    obs_date = Inf, max_delay = D
+    obs_date = Inf, max_delay = D,
+    quad_nodes = 1L
   )))
   expect_identical(ix$mpat[1:3, 1], rep(ix$mpat[1, 1], 3))
   expect_false(ix$mpat[4, 1] == ix$mpat[1, 1])
@@ -278,7 +281,9 @@ test_that("rows with different offsets never share messages", {
       obs = as.Date("2025-03-01"), perror_ev = "icu"
     )
   )
-  for (case in names(cases)) {
+  # The daily R reference has no nodes, so it checks only the day-level
+  # fit. Sharing must not change the result with nodes either.
+  for (qn in c(1L, 5L)) for (case in names(cases)) {
     cs <- cases[[case]]
     ll <- shifted_linelist(cs$ev, cs$base, shifts = cs$shifts)
     # Copies of a row at different shifts share a relative pattern, and
@@ -287,7 +292,8 @@ test_that("rows with different offsets never share messages", {
     ll$x <- rep(c(0, 1, 0, 1, 0), each = n_base)
     raw <- suppressMessages(as_epidist_tree_model(
       ll, cs$delays,
-      obs_date = cs$obs, max_delay = cs$D, primary = "uniform"
+      obs_date = cs$obs, max_delay = cs$D, primary = "uniform",
+      quad_nodes = qn
     ))
     perror_off <- paste0("perror", cs$perror_ev)
     f <- brms::bf(mu ~ 1, pmissdeath ~ x) +
@@ -326,7 +332,9 @@ test_that("rows with different offsets never share messages", {
       prep = prep
     ))
     lp <- do.call(fns$tree_lpmf, args)
-    expect_equal(lp, expected, tolerance = 1e-8, label = case)
+    if (qn == 1L) {
+      expect_equal(lp, expected, tolerance = 1e-8, label = case)
+    }
     expect_equal(lp, do.call(fns$tree_lpmf, alone),
       tolerance = 1e-12, label = case
     )
@@ -354,7 +362,7 @@ test_that("rows share the table of a child of the root they have in common", {
   n <- nrow(dates)
   g <- rep(1L, n)
   far <- .edt_row_far(dates, g, rep(Inf, n), st, D)
-  km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, n))
+  km <- .edt_row_kid_tables(dates, g, rep(Inf, n), far, st, D, rep(1L, n))
   # A child of the root and its leaf: report, and hosp with death.
   expect_identical(ncol(km), 6L)
   # Rows 1 and 2 differ only in the report's date, which a table does not
@@ -377,16 +385,36 @@ test_that("rows share the table of a child of the root they have in common", {
   expect_identical(km[1, 3], 9L)
   expect_identical(km[1, 6], 18L)
   # Another stratum is another table.
-  km2 <- .edt_row_kid_tables(dates, g, far, st, D, c(1L, 2L, rep(1L, n - 2L)))
+  km2 <- .edt_row_kid_tables(
+    dates, g, rep(Inf, n), far, st, D, c(1L, 2L, rep(1L, n - 2L))
+  )
   expect_false(km2[1, 4] == km2[2, 4])
-  # Rows near their observation time, and with a kernel, have none.
-  near <- .edt_row_far(dates, g, rep(8L, n), st, D)
+  # A row near its observation time has a table for each child, which
+  # depends on the days from the child's first record to that time too.
+  tobs <- rep(8L, n)
+  near <- .edt_row_far(dates, g, tobs, st, D)
   expect_true(all(near == 0L))
+  kn <- .edt_row_kid_tables(dates, g, tobs, near, st, D, rep(1L, n))
+  expect_true(all(kn[, c(1, 4)] > 0L))
+  # Rows 1 and 2 differ in the report's date, so in its days to the
+  # observation time, but not in those of hosp and death.
+  expect_false(kn[1, 1] == kn[2, 1])
+  expect_identical(kn[1, 4:6], kn[2, 4:6])
+  # Rows 1 and 6 have the same days to the observation time for a report
+  # (8 - 2 here), so share it.
+  expect_identical(kn[1, 1:3], kn[6, 1:3])
+  expect_identical(kn[1, 3], 6L + 6L + 3L)
+  # With nothing recorded the table runs from the delay's reach before the
+  # observation time to one day after it.
+  expect_identical(kn[8, 6], 6L + 6L + 3L)
+  # Rows far from the observation time do not depend on it.
+  far_t <- .edt_row_far(dates, g, rep(500L, n), st, D)
+  expect_identical(
+    .edt_row_kid_tables(dates, g, rep(500L, n), far_t, st, D, rep(1L, n)), km
+  )
+  # A kernel error has none.
   expect_true(all(.edt_row_kid_tables(
-    dates, g, near, st, D, rep(1L, n)
-  ) == 0L))
-  expect_true(all(.edt_row_kid_tables(
-    dates, g, far, st, D, rep(1L, n),
+    dates, g, rep(Inf, n), far, st, D, rep(1L, n),
     kw = 2L
   ) == 0L))
 })
@@ -439,13 +467,16 @@ test_that("a covariate on one delay splits tables only where it matters", {
   ev <- c("onset", "report", "hosp", "death")
   ll <- shifted_linelist(ev, tabled_base(), shifts = c(0, 0, 3, 9, 25))
   ll$x <- rep(c(0, 1, 0, 1, 0), each = length(tabled_base()))
+  # The daily R reference has no nodes for the time within the day.
   raw <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
-    obs_date = as.Date("2025-04-15"), max_delay = D, primary = "uniform"
+    obs_date = as.Date("2025-04-15"), max_delay = D, primary = "uniform",
+    quad_nodes = 1L
   ))
   fam <- epidist::epidist_family(raw, brms::lognormal())
+  f <- brms::bf(mu ~ 1) + brms::lf(muoh ~ x)
   agg <- suppressMessages(epidist::epidist_transform_data_model(
-    raw, fam, epidist::epidist_formula(raw, fam, brms::bf(muoh ~ x))
+    raw, fam, epidist::epidist_formula(raw, fam, f)
   ))
   ix <- .edt_data_index(agg)
   # Rows with a different covariate never share a table.
@@ -467,10 +498,14 @@ test_that("a covariate on one delay splits tables only where it matters", {
     x[1:3] <- 0L
     return(x)
   })
-  # The likelihood of strata with their own parameters is checked against R
-  # in test-stan.R. Here sharing must leave it unchanged.
+  prep <- mock_prep(agg, dp)
+  prep$dpars$muoh <- matrix(by_row$muoh, nrow = 1)
+  expected <- sum(vapply(
+    seq_len(nrow(agg)), .edt_log_lik, numeric(1),
+    prep = prep
+  ))
   lp <- do.call(fns$tree_lpmf, args)
-  expect_true(is.finite(lp))
+  expect_equal(lp, expected, tolerance = 1e-8)
   expect_equal(lp, do.call(fns$tree_lpmf, alone), tolerance = 1e-12)
 })
 
@@ -491,7 +526,9 @@ test_that("a pathway with fewer children has no table for the rest", {
   dates[is.na(dates)] <- .edt_missing_date
   D <- c(30L, 6L, 6L)
   far <- .edt_row_far(dates, g, rep(Inf, 3), st, D)
-  km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, 3))
+  km <- .edt_row_kid_tables(
+    dates, g, rep(Inf, 3), far, st, D, rep(1L, 3)
+  )
   n_kids <- ncol(km) / 3
   expect_gte(n_kids, 1L)
   # Row 2's report child is the same table as row 1's, at its own length.

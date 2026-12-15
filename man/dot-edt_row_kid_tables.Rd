@@ -7,6 +7,7 @@
 .edt_row_kid_tables(
   dates,
   g,
+  tobs,
   far,
   st,
   D,
@@ -21,6 +22,8 @@
 one column per event, \code{.edt_missing_date} or \code{NA} where unrecorded.}
 
 \item{g}{Pathway of each row.}
+
+\item{tobs}{Observation time of each row.}
 
 \item{far}{Output of \code{\link[=.edt_row_far]{.edt_row_far()}}.}
 
@@ -47,22 +50,23 @@ contiguous when rows are sorted by stratum.
 }
 \description{
 The message to the root from a child of the root and the leaf below it
-depends on the root's day only through the days to their records. For a
-row far from its observation time it depends on the child's delays, the
-leaf's delay, which of the two are recorded and the days between their
-records, and not on the other events of the row or the pathway. Rows of a
-stratum with the same child share one table of that message
-(\code{epidisttree_kid_table()}), and each pattern's messages to the root are
-the product of its children's tables
-(\code{epidisttree_closed_msgs()}).
+depends on the root's day only through the days to their records and to
+the observation time. It depends on the child's delays, the leaf's delay,
+which of the two are recorded, the days between their records, and the
+days from the first of them to the observation time. It does not depend
+on the other events of the row or the pathway. Rows of a stratum with the
+same child share one table of that message (\code{epidisttree_kid_table()}),
+and each pattern's messages to the root are the product of its
+children's tables (\code{epidisttree_closed_msgs()}). A row far from its
+observation time has no such time in its key.
 }
 \details{
 A table runs from one day more than the delays can reach before the
-earlier record to one day after the later, so it holds \code{R + d + 3} days
-for records \code{d} days apart and \code{R} the longest the child's delays take
-together. With no record it holds the one value of a constant message.
-Rows near their observation time and rows with a kernel error, whose
-messages depend on where they fall, build their children's messages in
-their own pattern.
+first of the records and the observation time, to one day after the last
+of them. With no record and no observation time it holds the one value of
+a constant message. With no record and an observation time it is
+centred on that time.
+Rows with a kernel error, whose messages depend on where they fall in
+their root window, build their children's messages in their own pattern.
 }
 \keyword{internal}

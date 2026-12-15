@@ -557,8 +557,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
                 reject("epidisttree: too little room for a row's messages.");
               }
-              // A child of the root of a row far from its observation time
-              // reads its message from a table that the pattern shares.
+              // A child of the root reads its message from a table that every
+              // pattern of the stratum with the same child shares.
               array[E, 3] int kt = rep_array(0, E, 3);
               for (q in 1:nt) {
                 int tid = mpat[ci, 4 + 3 * (q - 1)];
@@ -569,7 +569,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 int x = below[gc, e];
                 array[2] int win_k = epidisttree_kid_window(
                   e, x, di, cfcol, ci,
-                  Dk[pdelay[gc, e]] + (x > 0 ? Dk[pdelay[gc, x]] : 0)
+                  Dk[pdelay[gc, e]] + (x > 0 ? Dk[pdelay[gc, x]] : 0), t_ev
                 );
                 int len = mpat[ci, 6 + 3 * (q - 1)];
                 if (win_k[2] != len) {

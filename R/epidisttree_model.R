@@ -1791,6 +1791,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @export
 epidist_formula_model.epidist_tree_model <- function(data, formula,
                                                      ...) {
+  .edt_check_main_formula(formula, attr(data, "delays"))
   vint <- toString(.edt_vint_cols(attr(data, "structure")))
   lhs <- stats::as.formula(
     paste0("y | vreal(n) + vint(", vint, ") ~ .")
@@ -1804,6 +1805,47 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
     formula$pforms$lroot <- .edt_inline_curve_vars(formula$pforms$lroot)
   }
   return(formula)
+}
+
+#' Check that the main formula is not another delay's parameter
+#'
+#' The left-hand side of the main formula is the first delay's `mu`.
+#' A formula such as `bf(muhosp ~ x)` would put `x` on that `mu` and leave
+#' `muhosp` as `~ 1`, so it is an error. A parameter of a later delay is a
+#' family parameter followed by the delay's name. The parameter of another delay
+#' takes its own formula, added with [brms::lf()].
+#' @param formula The model's formula.
+#' @param delays The `epidisttree_delays` object of the data.
+#' @return `NULL`, invisibly. It aborts when the left-hand side names a
+#'   parameter of a delay after the first.
+#' @keywords internal
+.edt_check_main_formula <- function(formula, delays) {
+  lhs <- formula$formula[[2]]
+  if (!is.symbol(lhs)) {
+    return(invisible(NULL))
+  }
+  resp <- as.character(lhs)
+  later <- delays$name[-1]
+  # The family's parameters when the delays have one, and those of the
+  # families epidist supports otherwise.
+  base <- if (is.null(delays$family)) {
+    c("mu", "sigma", "shape", "phi", "nu")
+  } else {
+    unique(unlist(lapply(delays$family, `[[`, "dpars")))
+  }
+  named <- later[vapply(
+    later, function(k) resp %in% paste0(base, k), logical(1)
+  )]
+  if (length(named) > 0) {
+    cli_abort(c(
+      "The main formula names {.code {resp}}, a parameter of the
+      {.val {named[1]}} delay.",
+      x = "A formula such as {.code bf({resp} ~ x)} puts {.code x} on the
+      first delay's {.code mu}, not on {.code {resp}}.",
+      i = "Use {.code bf(mu ~ 1) + lf({resp} ~ x)} instead."
+    ))
+  }
+  return(invisible(NULL))
 }
 
 #' Put the values of variables into the formula of a smooth root curve

@@ -433,7 +433,7 @@
     ix$scoped
   )
   ix$kmsg <- .edt_row_kid_tables(
-    dates, g, far, st, D, stratum, pairs, kw, ix$scoped
+    dates, g, tobs, far, st, D, stratum, pairs, kw, ix$scoped
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -572,22 +572,23 @@
 #' Tables of the messages of the children of the root that rows share
 #'
 #' The message to the root from a child of the root and the leaf below it
-#' depends on the root's day only through the days to their records. For a
-#' row far from its observation time it depends on the child's delays, the
-#' leaf's delay, which of the two are recorded and the days between their
-#' records, and not on the other events of the row or the pathway. Rows of a
-#' stratum with the same child share one table of that message
-#' (`epidisttree_kid_table()`), and each pattern's messages to the root are
-#' the product of its children's tables
-#' (`epidisttree_closed_msgs()`).
+#' depends on the root's day only through the days to their records and to
+#' the observation time. It depends on the child's delays, the leaf's delay,
+#' which of the two are recorded, the days between their records, and the
+#' days from the first of them to the observation time. It does not depend
+#' on the other events of the row or the pathway. Rows of a stratum with the
+#' same child share one table of that message (`epidisttree_kid_table()`),
+#' and each pattern's messages to the root are the product of its
+#' children's tables (`epidisttree_closed_msgs()`). A row far from its
+#' observation time has no such time in its key.
 #'
 #' A table runs from one day more than the delays can reach before the
-#' earlier record to one day after the later, so it holds `R + d + 3` days
-#' for records `d` days apart and `R` the longest the child's delays take
-#' together. With no record it holds the one value of a constant message.
-#' Rows near their observation time and rows with a kernel error, whose
-#' messages depend on where they fall, build their children's messages in
-#' their own pattern.
+#' first of the records and the observation time, to one day after the last
+#' of them. With no record and no observation time it holds the one value of
+#' a constant message. With no record and an observation time it is
+#' centred on that time.
+#' Rows with a kernel error, whose messages depend on where they fall in
+#' their root window, build their children's messages in their own pattern.
 #'
 #' @inheritParams .edt_row_index
 #' @param far Output of [.edt_row_far()].
@@ -599,7 +600,7 @@
 #'   store and its length. Tables do not overlap, and those of a stratum are
 #'   contiguous when rows are sorted by stratum.
 #' @keywords internal
-.edt_row_kid_tables <- function(dates, g, far, st, D, stratum,
+.edt_row_kid_tables <- function(dates, g, tobs, far, st, D, stratum,
                                 pairs = .edt_pairs(st), kw = 0L,
                                 scoped = rep(0L, nrow(dates))) {
   n <- nrow(dates)
@@ -612,9 +613,14 @@
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
   Dk <- .edt_limits(D, st)
-  tabled <- pairs$closed[g] == 1L & far > 0L & scoped == 0L
+  # A scoped row passes its messages on the grid, whatever its pathway.
+  closed <- pairs$closed[g] == 1L & scoped == 0L
+  # The observation time a row's messages see, none for a far row.
+  near <- far == 0L & !.edt_is_inf(tobs)
+  tl <- ifelse(near, tobs, NA_integer_)
   keys <- matrix(NA_character_, n, n_kids)
   size <- matrix(0L, n, n_kids)
+  rows <- seq_len(n)
   for (q in seq_len(n_kids)) {
     e <- kids$kids[cbind(g, q)]
     e[is.na(e)] <- 0L
@@ -622,23 +628,35 @@
     x[e == 0L] <- 0L
     k <- st$pdelay[cbind(g, pmax(e, 1L))]
     kx <- ifelse(x > 0L, st$pdelay[cbind(g, pmax(x, 1L))], 0L)
-    rec_e <- e > 0L & obs[cbind(seq_len(n), pmax(e, 1L))]
-    rec_x <- x > 0L & obs[cbind(seq_len(n), pmax(x, 1L))]
-    ix_e <- cbind(seq_len(n), pmax(e, 1L))
-    ix_x <- cbind(seq_len(n), pmax(x, 1L))
+    ix_e <- cbind(rows, pmax(e, 1L))
+    ix_x <- cbind(rows, pmax(x, 1L))
+    rec_e <- e > 0L & obs[ix_e]
+    rec_x <- x > 0L & obs[ix_x]
     # The days from the child's record to its leaf's, signed as the two are
     # different delays.
     dd <- ifelse(rec_e & rec_x, dates[ix_x] - dates[ix_e], 0L)
-    # The same length as epidisttree_kid_window().
-    size[, q] <- ifelse(
-      rec_e | rec_x,
-      abs(dd) + ifelse(k > 0L, Dk[pmax(k, 1L)], 0L) +
-        ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L) + 3L,
-      1L
+    first <- pmin(
+      ifelse(rec_e, dates[ix_e], NA_integer_),
+      ifelse(rec_x, dates[ix_x], NA_integer_),
+      na.rm = TRUE
     )
-    ok <- tabled & e > 0L
+    last <- pmax(
+      ifelse(rec_e, dates[ix_e], NA_integer_),
+      ifelse(rec_x, dates[ix_x], NA_integer_),
+      na.rm = TRUE
+    )
+    # The same window as epidisttree_kid_window().
+    reach <- ifelse(k > 0L, Dk[pmax(k, 1L)], 0L) +
+      ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L)
+    lo <- pmin(first, tl, na.rm = TRUE)
+    hi <- pmax(last, tl, na.rm = TRUE)
+    size[, q] <- ifelse(is.na(first) & !near, 1L, hi - lo + reach + 3L)
+    # Days from the first record to the observation time, or from the
+    # observation time to itself without a record.
+    to_t <- ifelse(near, tl - ifelse(is.na(first), tl, first), NA_integer_)
+    ok <- closed & e > 0L
     keys[ok, q] <- paste(
-      stratum, e, x, k, kx, rec_e, rec_x, dd,
+      stratum, e, x, k, kx, rec_e, rec_x, dd, to_t,
       sep = "\r"
     )[ok]
   }
@@ -648,8 +666,8 @@
   has <- !is.na(flat)
   id <- rep(0L, length(flat))
   id[has] <- match(flat[has], unique(flat[has]))
-  first <- match(seq_len(max(id, 0L)), id)
-  room <- sz[first]
+  first_at <- match(seq_len(max(id, 0L)), id)
+  room <- sz[first_at]
   pos <- cumsum(room) - room
   put <- function(v) {
     return(t(matrix(v, n_kids, n)))

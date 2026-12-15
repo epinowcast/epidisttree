@@ -109,32 +109,39 @@ int epidisttree_run_ref(int a, int b, real rho) {
 /**
   * Days a child of the root's shared table covers
   *
-  * The message of a child of the root and the leaf below it, for a row far
-  * from its observation time, is constant before a recorded date's
-  * delay can reach the root's day and after the latest record. The table
-  * runs from the day before the first to the day after the last, and has
-  * one entry when nothing is recorded.
+  * The message of a child of the root and the leaf below it is constant
+  * before a recorded date's delay can reach the root's day, and after the
+  * latest record and the observation time. The table runs from the day
+  * before the first of these to the day after the last, and has one entry
+  * when nothing is recorded and there is no observation time.
   *
   * @param e,x The child of the root and the leaf below it, 0 for none.
   * @param dates,cfcol,ri The row's recorded dates and evidence coefficient
   *   columns, as in epidisttree_root_msg().
   * @param R The longest the delays into `e` and `x` can take together.
+  * @param tlim The observation time, epidisttree_inf_time() for none.
   * @return The first day of the table and its length.
   * @ingroup epidisttree
   */
 array[] int epidisttree_kid_window(int e, int x, array[] int dates,
-                                  array[,] int cfcol, int ri, int R) {
+                                  array[,] int cfcol, int ri, int R,
+                                  int tlim) {
   int E = size(dates);
   int rec_e = cfcol[ri, e] > E;
   int rec_x = x > 0 && cfcol[ri, x] > E;
-  if (!rec_e && !rec_x) {
+  int near = tlim < epidisttree_inf_time();
+  if (!rec_e && !rec_x && !near) {
     return {0, 1};
   }
-  int lo = rec_e ? dates[e] : dates[x];
+  int lo = near ? tlim : (rec_e ? dates[e] : dates[x]);
   int hi = lo;
-  if (rec_e && rec_x) {
-    lo = min(dates[e], dates[x]);
-    hi = max(dates[e], dates[x]);
+  if (rec_e) {
+    lo = min(lo, dates[e]);
+    hi = max(hi, dates[e]);
+  }
+  if (rec_x) {
+    lo = min(lo, dates[x]);
+    hi = max(hi, dates[x]);
   }
   return {lo - R - 1, hi - lo + R + 3};
 }
@@ -339,11 +346,11 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
   * Table of the message of one child of the root, shared by patterns
   *
   * The message of a child of the root and the leaf below it, on `len` days
-  * from `start`, for a row far from its observation time. Before the first
-  * day and from the last on the message is constant, so the table is read
-  * past its ends as its end values. It depends only on the child's delays
-  * and on its records and the leaf's relative to each other, so every
-  * pattern of a stratum with the same child shares it.
+  * from `start`. Before the first day and from the last on the message is
+  * constant, so the table is read past its ends as its end values. It
+  * depends only on the child's delays, on its records and the leaf's
+  * relative to each other, and on the observation time relative to them, so
+  * every pattern of a stratum with the same child shares it.
   *
   * @param q Position of the child in `kids`.
   * @param start,len First day of the table and its length.
