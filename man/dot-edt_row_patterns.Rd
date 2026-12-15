@@ -15,7 +15,8 @@
   stratum = rep(1L, nrow(dates)),
   curve = FALSE,
   late = rep(0L, nrow(dates)),
-  kw = 0L
+  kw = 0L,
+  scoped = rep(0L, nrow(dates))
 )
 }
 \arguments{

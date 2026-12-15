@@ -16,7 +16,8 @@
   split = TRUE,
   stratum = rep(1L, nrow(dates)),
   curve = FALSE,
-  kw = 0L
+  kw = 0L,
+  nodes = 1L
 )
 }
 \arguments{

@@ -186,9 +186,11 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
   dp <- c(toy_dpars(n = 1), pgrowth = 0.05)
   for (primary in c("uniform", "expgrowth", "curve")) {
     for (obs in list(as.Date("2025-01-25"), Inf)) {
+      # The daily R reference has no nodes for the time within the day.
       data <- suppressMessages(as_epidist_tree_model(
         ll, toy$delays,
-        obs_date = obs, max_delay = D, primary = primary
+        obs_date = obs, max_delay = D, primary = primary,
+        quad_nodes = 1L
       ))
       fns <- compile_edt_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
@@ -226,9 +228,11 @@ test_that("shared grid messages leave the lpmf unchanged", {
   ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30, 45))
   for (primary in c("expgrowth", "curve")) {
     for (obs in list(as.Date("2025-03-01"), Inf)) {
+      # The daily R reference has no nodes for the time within the day.
       data <- suppressMessages(as_epidist_tree_model(
         ll, delays,
-        obs_date = obs, max_delay = D, primary = primary
+        obs_date = obs, max_delay = D, primary = primary,
+        quad_nodes = 1L
       ))
       expect_false(any(.edt_pairs(attr(data, "structure"))$closed == 1L))
       fns <- compile_edt_functions(data)
@@ -396,9 +400,11 @@ test_that("shared tables of the root children leave the lpmf unchanged", {
   dp <- c(toy_dpars(n = 1), pgrowth = 0.05)
   for (primary in c("curve", "expgrowth")) {
     for (obs in list(as.Date("2025-02-20"), Inf)) {
+      # The daily R reference has no nodes for the time within the day.
       data <- suppressMessages(as_epidist_tree_model(
         ll, toy$delays,
-        obs_date = obs, max_delay = D, primary = primary
+        obs_date = obs, max_delay = D, primary = primary,
+        quad_nodes = 1L
       ))
       fns <- compile_edt_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {

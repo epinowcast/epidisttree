@@ -401,7 +401,7 @@
 .edt_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .edt_pairs(st),
                            far = .edt_row_far(dates, g, tobs, st, D, kw),
                            split = TRUE, stratum = rep(1L, nrow(dates)),
-                           curve = FALSE, kw = 0L) {
+                           curve = FALSE, kw = 0L, nodes = 1L) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -427,10 +427,14 @@
       .edt_row_pattern(dates, g, st), 0L
     ))
   )
+  ix$scoped <- .edt_row_scope(dates, g, st, nodes)
   ix$mpat <- .edt_row_patterns(
-    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw
+    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw,
+    ix$scoped
   )
-  ix$kmsg <- .edt_row_kid_tables(dates, g, far, st, D, stratum, pairs, kw)
+  ix$kmsg <- .edt_row_kid_tables(
+    dates, g, far, st, D, stratum, pairs, kw, ix$scoped
+  )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
     ix$basis[i, kid, j] <- as.integer(b)
@@ -478,7 +482,7 @@
     nrow(attr(data, "delays")),
     stratum = data$edt_stratum,
     curve = identical(attr(data, "primary"), "curve"),
-    kw = .edt_error_reach_of(data)
+    kw = .edt_error_reach_of(data), nodes = .edt_quad_of(data)
   ))
 }
 
@@ -514,7 +518,8 @@
 .edt_row_patterns <- function(dates, g, tobs, far, st, D,
                               pairs = .edt_pairs(st),
                               stratum = rep(1L, nrow(dates)), curve = FALSE,
-                              late = rep(0L, nrow(dates)), kw = 0L) {
+                              late = rep(0L, nrow(dates)), kw = 0L,
+                              scoped = rep(0L, nrow(dates))) {
   # A kernel cut at the window's ends depends on where the window falls, so
   # its messages are not shared.
   if (kw > 0L) {
@@ -527,7 +532,8 @@
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
   span <- (.edt_reach(st, D) + st$depth)[g]
-  closed <- pairs$closed[g] == 1L
+  # A scoped row passes its messages on the grid, whatever its pathway.
+  closed <- pairs$closed[g] == 1L & scoped == 0L
   # Closed-form rows: the dates below the root, relative to the earliest.
   below <- rec
   below[cbind(seq_along(g), st$order[g, 1])] <- NA_integer_
@@ -594,7 +600,8 @@
 #'   contiguous when rows are sorted by stratum.
 #' @keywords internal
 .edt_row_kid_tables <- function(dates, g, far, st, D, stratum,
-                                pairs = .edt_pairs(st), kw = 0L) {
+                                pairs = .edt_pairs(st), kw = 0L,
+                                scoped = rep(0L, nrow(dates))) {
   n <- nrow(dates)
   kids <- .edt_kids(st)
   n_kids <- max(rowSums(kids$kids > 0L))
@@ -605,7 +612,7 @@
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
   Dk <- .edt_limits(D, st)
-  use <- pairs$closed[g] == 1L & far > 0L
+  tabled <- pairs$closed[g] == 1L & far > 0L & scoped == 0L
   keys <- matrix(NA_character_, n, n_kids)
   size <- matrix(0L, n, n_kids)
   for (q in seq_len(n_kids)) {
@@ -629,7 +636,7 @@
         ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L) + 3L,
       1L
     )
-    ok <- use & e > 0L
+    ok <- tabled & e > 0L
     keys[ok, q] <- paste(
       stratum, e, x, k, kx, rec_e, rec_x, dd,
       sep = "\r"

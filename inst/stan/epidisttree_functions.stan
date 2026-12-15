@@ -195,7 +195,8 @@ real epidisttree_delay_cum(data real x, data int dist_id,
   * @param to_nodes Whether the child is at the nodes. If not, the matrix
   *   has one column.
   * @return A matrix with a row for each lag from 0 to `D - 1` and a column
-  *   for each child node.
+  *   for each child node. A child that has no nodes has its day in the
+  *   first column, and the others are 0.
   * @ingroup epidisttree
   */
 matrix epidisttree_node_kernel(data int D, data int dist_id,
@@ -205,7 +206,7 @@ matrix epidisttree_node_kernel(data int D, data int dist_id,
                               data int to_nodes) {
   int cols = to_nodes ? num_elements(u) : 1;
   int day_level = from < 0;
-  matrix[D, cols] out;
+  matrix[D, num_elements(u)] out = rep_matrix(0, D, num_elements(u));
   // The lags are built from data in place, as an argument that is a local
   // variable counts as depending on the parameters.
   for (l in 1:D) {

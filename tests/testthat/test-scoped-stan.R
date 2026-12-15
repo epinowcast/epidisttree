@@ -1,11 +1,11 @@
 skip_if_no_cmdstan()
 
 scoped_fns <- function() {
-  data <- as_epidist_tree_model(
+  toy <- as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
-  return(compile_edt_functions(data))
+  return(compile_edt_functions(toy))
 }
 
 test_that("epidisttree_node_kernel() matches the R kernel", {
@@ -28,7 +28,8 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
             nodes$u, nodes$glw, as.integer(child)
           )
           expect_equal(
-            unname(got), matrix(want[1, , i, ], nrow = D),
+            unname(got)[, seq_len(if (child) 3L else 1L), drop = FALSE],
+            matrix(want[1, , i, ], nrow = D),
             tolerance = 1e-6, label = paste(cs[[1]], parent, child, i)
           )
         }
@@ -62,11 +63,11 @@ scoped_kernels <- function(fns, D, nodes, specs) {
         D, id, s$params, 1L, numeric(0), from, nodes$u, nodes$glw, to
       ))
     }
-    c(
+    return(c(
       list(one(-1, 1L)),
       lapply(nodes$u, one, to = 0L),
       lapply(nodes$u, one, to = 1L)
-    )
+    ))
   }))
 }
 
@@ -123,6 +124,59 @@ test_that("the Stan messages with nodes match the R reference", {
           label = paste(Q, tobs_inf, case)
         )
       }
+    }
+  }
+})
+
+test_that("the generated lpmf integrates a scoped event over its time", {
+  toy <- toy_structure()
+  D <- 6L
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  for (Q in c(1L, 3L)) {
+    data <- as_epidist_tree_model(
+      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      primary = "uniform", quad_nodes = Q
+    )
+    fns <- compile_edt_functions(data)
+    pars <- toy_pars(D, n = 1)
+    if (Q > 1L) {
+      pars$nodes <- ref_nodes(Q)
+      pars$qspec <- list(
+        family = c("lognormal", "gamma", "weibull"),
+        dpars = list(list(0.8, 0.5), list(2, 2), list(2.5, 1.5)),
+        pgrowth = NULL, cache = new.env()
+      )
+    }
+    for (case in c("hosp_missing", "all_observed", "onset_missing")) {
+      x <- toy_cases()[[case]]
+      dates <- x$dates[match(toy$st$events, ev)]
+      up <- ref_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+      two <- rbind(dates, dates)
+      dp <- list(
+        mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
+        shapehd = 1.5, perror = pars$perror, pmiss = pars$pmiss
+      )
+      ix <- .edt_row_index(
+        two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L, split = FALSE,
+        nodes = Q
+      )
+      lpmf_args <- edt_lpmf_args(
+        data, dp,
+        dates = two,
+        strata = list(c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))),
+        index = c(stan_index(ix, 1L), stan_kids(toy$st)),
+        y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2),
+        tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L),
+        stratum = c(1L, 1L), w = c(1, 2), entry = 0L
+      )
+      lp <- do.call(fns$tree_lpmf, lpmf_args)
+      expect_equal(
+        lp, 3 * up$loglik, tolerance = 1e-6, label = paste(Q, case)
+      )
     }
   }
 })

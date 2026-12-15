@@ -12,7 +12,8 @@
   D,
   stratum,
   pairs = .edt_pairs(st),
-  kw = 0L
+  kw = 0L,
+  scoped = rep(0L, nrow(dates))
 )
 }
 \arguments{
