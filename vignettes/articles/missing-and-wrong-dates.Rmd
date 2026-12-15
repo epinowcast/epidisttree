@@ -480,6 +480,7 @@ There are three choices.
 bf(mu ~ 1, pmissdeath ~ 1)
 # Both outcomes can be missing at their own rates, with an informative prior.
 bf(mu ~ 1, pmissdeath ~ 1, pmissrecovered ~ 1)
+prior(normal(0, 0.5), class = "Intercept", dpar = "pmissrecovered")
 # A follow-up flag explains the missing outcomes.
 bf(mu ~ 1, pmiss ~ followed_up)
 ```
