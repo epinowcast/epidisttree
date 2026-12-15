@@ -151,8 +151,8 @@ To read more:
 
 # Fit the model {#fit}
 
-We now fit the model with `epidist()`.
-
+We now fit the model.
+It estimates every delay, and the probabilities that a date is missing or wrong, at the same time.
 
 ``` r
 fit <- epidist(
@@ -163,31 +163,20 @@ fit <- epidist(
 )
 ```
 
-We use a lognormal family for every delay here, because the family of `epidist()` is shared by all delays.
-`epidisttree_family()` gives some delays a different family.
-By default we assume every distributional parameter is an intercept, so `mu ~ 1` is enough here.
-We use the default `rstan` backend of `brms`, which needs no further setup.
-`backend = "cmdstanr"` also gives `cmdstanr`'s other algorithms, such as `algorithm = "pathfinder"`.
-It needs CmdStan, as described in the [README](https://epidisttree.epinowcast.org/#installation).
-Either backend can thread within chains with `threads = brms::threading()`.
-We run two short chains to keep this article quick.
-For an analysis, run more chains and iterations, and check the diagnostics.
+We fit lognormal delays, with an intercept for each parameter (`mu ~ 1`).
+We run two short chains to keep this vignette quick.
+For an analysis, run more chains and iterations.
 
+To read more:
+
+- [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) to give each delay its own family;
+- the [README](https://epidisttree.epinowcast.org/#installation) for the `cmdstanr` backend, which needs CmdStan and gives other algorithms such as `algorithm = "pathfinder"`;
+- `brms::threading()` to run each chain on several cores.
+
+We then check that the chains agree.
 
 ``` r
-fit$family$dpars
-#>  [1] "mu"             "sigma"          "muonsethosp"    "sigmaonsethosp"
-#>  [5] "muhospdeath"    "sigmahospdeath" "perror"         "pmiss"
-#>  [9] "perroronset"    "perrorhosp"     "perrorreport"   "perrordeath"
-#> [13] "pmissonset"     "pmisshosp"      "pmissreport"    "pmissdeath"
-#> [17] "ppathhospital"  "lroot"
-epidist_diagnostics(fit)
-#> # A tibble: 1 × 8
-#>    time samples max_rhat divergent_transitions per_divergent_transitions
-#>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  47.1    1000     1.01                     0                         0
-#> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
-#> #   per_at_max_treedepth <dbl>
+summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
@@ -195,15 +184,18 @@ The largest R-hat is close to one, so the chains agree.
 
 # Delays {#delay-estimates}
 
-We now compare the estimated delays and the error and missingness probabilities with the values used to simulate the data.
-We start with draws of each delay's parameters, mean and standard deviation.
+This section compares the estimated delays and the error and missingness probabilities with the values used to simulate the data.
+`epidisttree_delay_summary_draws()` gives draws of each delay's parameters, mean and standard deviation.
+The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
 
 
 ``` r
 draws <- epidisttree_delay_summary_draws(fit)
 ```
 
-Figure \@ref(fig:delay-plot) compares the estimated delays with the delays used to simulate the data.
+The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.
+`type = "delay"` plots each delay's continuous density, before daily censoring.
+Figure \@ref(fig:delay-plot) compares them with the delays used to simulate the data.
 
 
 ``` r
@@ -219,11 +211,6 @@ plot(draws, type = "delay", true_values = truth)
 
 The 90% interval of the mean covers the true mean for 3 of the 3 delays (Figure \@ref(fig:delay-plot)).
 For hospitalisation to death the mean is 7.8 (90% interval 7.1 to 8.8) days, against a true 8, so the interval covers the truth.
-
-`epidisttree_delay_summary_draws()` gives draws of each delay's parameters, mean and standard deviation.
-The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
-The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.
-`type = "delay"` plots each delay's continuous density, before daily censoring.
 
 The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
 So `ggdist` and `tidybayes` summaries work on them directly.
@@ -242,7 +229,9 @@ draws |>
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
-Next we compare the probabilities that a date is wrong or missing with the values used to simulate the data (Figure \@ref(fig:prob-plot)).
+`epidisttree_prob_draws()` gives draws of the error and missingness probabilities.
+`plot_epidisttree_probs()` shows their 50% and 90% credible intervals with `ggdist`.
+Figure \@ref(fig:prob-plot) compares them with the values used to simulate the data.
 
 
 ``` r
@@ -262,9 +251,6 @@ plot_epidisttree_probs(probs, true_values = truth_probs)
 
 
 The probability that a recorded date is wrong is 0.041 (90% interval 0.027 to 0.057), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
-`epidisttree_prob_draws()` gives draws of the error and missingness probabilities.
-`plot_epidisttree_probs()` shows their 50% and 90% credible intervals with `ggdist`.
-
 To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html).
 
 # Correct the dates {#dates}
