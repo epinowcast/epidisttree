@@ -43,7 +43,7 @@ We set out the model `epidisttree` fits, one piece at a time.
 ## What you will learn
 
 - What the likelihood assumes about each recorded date.
-- How one observation time handles right censoring and right truncation, and how `obs_date = Inf` switches them off.
+- How one observation time handles right censoring and right truncation, and what happens when it is infinite.
 - What the model cannot do.
 
 ## What might I need to know
@@ -240,20 +240,21 @@ It applies to every delay in the tree, not only the first.
 For a row whose dates are all long before $T$, as for the early case in Figure \@ref(fig:obs-time), no event can fall after $T$, so the second term drops out.
 Let $h$ be the latest an event can fall after the root, the longest sum of $D_k - 1$ along a path of the pathway.
 This holds for any row whose latest recorded date is at least $h$ days before $T$, unless all its dates are wrong.
-So the earlier part of a real-time line list needs no `obs_date = Inf` to skip the censoring correction.
+So these rows are fitted as if $T = \infty$.
 
 A pathway with one event cannot inform $\mu$, as its one date is always recorded.
 There the prior on $\mu$ alone sets it.
 
-Use `obs_date = Inf` to fit without right censoring or truncation.
-Every event is then assumed to have happened, so an unrecorded event is missing.
+With $T = \infty$ there is no right censoring or truncation.
+Every event has happened, so an unrecorded event is missing.
 Then $\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]$ for a recorded event and $\ell_e(t) = \mu$ otherwise.
 The $\mu$ terms do not depend on the true dates, so $\mu$ cannot move the delays, $\epsilon$ or the imputed dates.
-When every row has `obs_date = Inf`, $\mu$ is fixed and leaves the model, unless the formula names it or one of its offsets, for example `pmiss ~ 1` or `pmisshosp ~ 1`.
+When every row has $T = \infty$, $\mu$ is fixed and leaves the model, unless the formula names it or one of its offsets, for example `pmiss ~ 1` or `pmisshosp ~ 1`.
 With unknown pathways (Section \@ref(pathways)) $\mu$ stays in the model, as each pathway leaves its own number of events unrecorded, so when pathways differ in length $\mu$ moves the pathway probabilities.
 $N$ then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows' first recorded dates, as a root falls on or before its row's first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.
+The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) fits a line list with and without this correction.
 
 ## The root event {#root}
 
@@ -370,7 +371,7 @@ That is Equation \@ref(eq:entry) less the same sum with every date unrecorded.
 There an unrecorded event contributes $\mu$ if it happened by $T$ and $1$ otherwise.
 This term is the same for every individual in a pathway with the same parameters and root window.
 With unknown pathways (Section \@ref(pathways)) the normalising term is averaged over every pathway, $\sum_g \pi_g P_g$, as any pathway could have led to the individual being in the line list.
-With `obs_date = Inf` it is one less the probability that every event is missing.
+With $T = \infty$ it is one less the probability that every event is missing.
 
 `epidisttree` follows the marginal model of `epidist` and uses the daily pmfs of `primarycensored`.
 The `epidist` marginal model keeps only completed delays, so it needs a right truncation adjustment only.
@@ -443,12 +444,12 @@ For an unrecorded leaf,
 $$
 m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
 $$
-With `obs_date = Inf`, $F_k(T - s)$ is replaced by one.
+With $T = \infty$, $F_k(T - s)$ is one.
 These messages are constant except within $D_k$ days of $y_e$ or of $T$, so only those days are computed.
 
 A row whose latest recorded date is at least $h$ days before $T$ is treated as not censored, as `epidist` treats a row as not truncated, and a message reports how many rows this applies to.
 Because each delay is capped at $D_k - 1$ days, this gives the same value at lower cost.
-Its roots up to $h$ days before $T$ see no censoring, so their messages are those for `obs_date = Inf` times the $\mu$ terms.
+Its roots up to $h$ days before $T$ see no censoring, so their messages are those for $T = \infty$ times the $\mu$ terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
 It is computed once per draw for each such pattern.
 
