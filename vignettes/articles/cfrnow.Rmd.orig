@@ -56,25 +56,13 @@ We build up from a retrospective line list with every date right, to real time, 
 ```{r analysis, ref.label = c("packages", "sim", "linelists", "fit-cfrnow", "fit-cfrnow-fast", "fit-epidisttree", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
 ```
 
-```{r estimates, echo = FALSE}
-knitr::kable(
-  estimates_table,
-  caption = paste(
-    "Posterior median and 90% interval of the CFR and of the mean delay",
-    "from onset to death, in days, by scenario and day.",
-    "The naive CFR is deaths over cases.",
-    "Figure \\@ref(fig:estimates-plot) also shows the delay to recovery."
-  )
-)
-```
-
 ## What you will learn
 
-- Retrospectively, with true dates, `cfrnow` and `epidisttree` give CFRs of `r est("Retrospective", "final", "cfrnow", "CFR")` and `r est("Retrospective", "final", "epidisttree", "CFR")`, against a true 0.3, and onset to death means of `r est("Retrospective", "final", "cfrnow", "onset to death")` and `r est("Retrospective", "final", "epidisttree", "onset to death")` days.
-- On day 40 the naive CFR is `r naive_text("Real time", "day 40")`, while `cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `epidisttree` `r est("Real time", "day 40", "epidisttree", "CFR")`.
-- With missing and wrong dates on day 40, `cfrnow` gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and an onset to death mean of `r est(errors, "day 40", "cfrnow", "onset to death")` days, against a true 0.3 and 10.
-- With the same dates `epidisttree` gives `r est(errors, "day 40", "epidisttree", "CFR")` and `r est(errors, "day 40", "epidisttree", "onset to death")` days.
-- With missing and wrong dates retrospectively, `cfrnow` gives a CFR of `r est(errors, "final", "cfrnow", "CFR")`, because deaths with a missing date count as recoveries. `epidisttree` gives `r est(errors, "final", "epidisttree", "CFR")`.
+- With true dates and every outcome known, `cfrnow` and `epidisttree` agree and recover the true CFR of 0.3.
+- In real time the naive CFR is too low, `r naive_text("Real time", "day 40")` on day 40, because cases with no outcome count as survivors. Both models correct for this.
+- With missing and wrong dates in real time, `cfrnow` overstates the CFR, giving `r est(errors, "day 40", "cfrnow", "CFR")` on day 40, and lengthens the onset to death delay.
+- With missing and wrong dates retrospectively, `cfrnow` counts deaths with a missing date as recoveries, so its CFR falls to `r est(errors, "final", "cfrnow", "CFR")`.
+- `epidisttree` stays near the truth with missing and wrong dates, giving `r est(errors, "day 40", "epidisttree", "CFR")` on day 40.
 
 ## What might I need to know before starting
 
@@ -397,38 +385,46 @@ estimates_table <- summaries |>
 p_estimates
 ```
 
-Figure \@ref(fig:estimates-plot) shows that the `epidisttree` CFR intervals cover the true 0.3 in every scenario and on every day, while with missing and wrong dates the `cfrnow` CFR falls below it retrospectively and rises above it in real time.
-With true dates both fits put the mean onset to recovery slightly below its true 15 days.
+Figure \@ref(fig:estimates-plot) shows the estimates in every scenario, and Table \@ref(tab:estimates) gives the numbers.
+
+```{r estimates, echo = FALSE}
+knitr::kable(
+  estimates_table,
+  caption = paste(
+    "Posterior median and 90% interval of the CFR and of the mean delay",
+    "from onset to death, in days, by scenario and day.",
+    "The naive CFR is deaths over cases.",
+    "Figure \\@ref(fig:estimates-plot) also shows the delay to recovery."
+  )
+)
+```
+
+- The `epidisttree` CFR intervals cover the true 0.3 in every scenario and on every day.
+- With missing and wrong dates, the `cfrnow` CFR falls below 0.3 retrospectively and rises above it in real time.
+- With true dates both fits put the mean onset to recovery slightly below its true 15 days.
 
 ## Retrospective {#retrospective}
 
-Retrospectively, with true dates, `cfrnow` gives a CFR of `r est("Retrospective", "final", "cfrnow", "CFR")`, against a naive `r naive_text("Retrospective", "final")` and a true 0.3 (Figure \@ref(fig:estimates-plot)).
-`epidisttree` gives `r est("Retrospective", "final", "epidisttree", "CFR")`.
-Onset to death has a mean of `r est("Retrospective", "final", "cfrnow", "onset to death")` days with `cfrnow` and `r est("Retrospective", "final", "epidisttree", "onset to death")` with `epidisttree`, against a true 10.
-Onset to recovery has a mean of `r est("Retrospective", "final", "cfrnow", "onset to recovery")` and `r est("Retrospective", "final", "epidisttree", "onset to recovery")` days, against a true 15.
+- With true dates both fits recover the true CFR and the true mean onset to death, with the same intervals.
+- The naive CFR is also right here, `r naive_text("Retrospective", "final")`, because every outcome has happened.
 
 ## Real time {#real-time}
 
-On day 40 the naive CFR is `r naive_text("Real time", "day 40")`, because many cases have no outcome yet.
-`cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `epidisttree` `r est("Real time", "day 40", "epidisttree", "CFR")`.
-On day 60 the naive CFR is `r naive_text("Real time", "day 60")`, `cfrnow` gives `r est("Real time", "day 60", "cfrnow", "CFR")` and `epidisttree` `r est("Real time", "day 60", "epidisttree", "CFR")`.
-Onset to death has a mean of `r est("Real time", "day 40", "cfrnow", "onset to death")` days with `cfrnow` and `r est("Real time", "day 40", "epidisttree", "onset to death")` with `epidisttree` on day 40.
-Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.
+- The naive CFR is too low early, `r naive_text("Real time", "day 40")` on day 40, because cases with no outcome count as survivors.
+- Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.
+- Their intervals are wide on day 40 and narrow by day 60, as more outcomes become known.
 
 ## Missing and wrong dates {#missing-and-wrong}
 
-With missing and wrong dates, a death whose date is missing looks to `cfrnow` like a case with no outcome.
-Retrospectively it counts as a recovery.
-`cfrnow` gives a retrospective CFR of `r est(errors, "final", "cfrnow", "CFR")`, against a true 0.3.
-`epidisttree` keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives `r est(errors, "final", "epidisttree", "CFR")`.
-Onset to death has a mean of `r est(errors, "final", "cfrnow", "onset to death")` days with `cfrnow` and `r est(errors, "final", "epidisttree", "onset to death")` with `epidisttree`.
-Onset to recovery has a mean of `r est(errors, "final", "cfrnow", "onset to recovery")` and `r est(errors, "final", "epidisttree", "onset to recovery")` days.
-In real time a recovery whose date is missing stays without an outcome.
-`cfrnow` reads a case that stays without an outcome for long as more likely to die, as its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing) notes.
-On day 40 it gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and on day 60 `r est(errors, "day 60", "cfrnow", "CFR")`.
-Wrong death dates far after onset lengthen onset to death to `r est(errors, "day 40", "cfrnow", "onset to death")` days on day 40.
-`epidisttree` reads an open case as possibly missing its outcome date, and gives each recorded date a probability of being wrong.
-It gives a CFR of `r est(errors, "day 40", "epidisttree", "CFR")` on day 40 and `r est(errors, "day 60", "epidisttree", "CFR")` on day 60, with onset to death means of `r est(errors, "day 40", "epidisttree", "onset to death")` and `r est(errors, "day 60", "epidisttree", "onset to death")` days.
+- A death whose date is missing looks to `cfrnow` like a case with no outcome.
+  Retrospectively it counts as a recovery, so the CFR falls to `r est(errors, "final", "cfrnow", "CFR")`, against a true 0.3.
+- `epidisttree` keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives `r est(errors, "final", "epidisttree", "CFR")`.
+- In real time a recovery whose date is missing stays without an outcome.
+  `cfrnow` reads a case that stays without an outcome for long as more likely to die, as its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing) notes.
+  Its CFR is too high, `r est(errors, "day 40", "cfrnow", "CFR")` on day 40.
+- Wrong death dates far after onset lengthen the `cfrnow` mean onset to death to `r est(errors, "day 40", "cfrnow", "onset to death")` days on day 40, against a true 10.
+- `epidisttree` reads an open case as possibly missing its outcome date, and gives each recorded date a probability of being wrong.
+  Its estimates stay near the truth, with a CFR of `r est(errors, "day 40", "epidisttree", "CFR")` on day 40.
 
 # Limits
 

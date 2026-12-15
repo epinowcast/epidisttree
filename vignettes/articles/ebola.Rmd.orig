@@ -53,14 +53,12 @@ For a first fit, see the [getting started article](epidisttree.html) instead.
 
 ## What you will learn
 
-Table \@ref(tab:summary-table) compares the three fits.
-
-- The fits agree on most delays. The mean onset to outcome report in community deaths is `r community[["epidisttree, defaults"]]` days with `epidisttree` defaults, `r community[["epidisttree, chronofix settings"]]` with `epidisttree` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix`.
+- The fits agree on most delays, for example a mean onset to outcome report in community deaths of `r community[["epidisttree, defaults"]]` days with `epidisttree` defaults.
 - `epidisttree` defaults and `epidisttree` with the settings of `chronofix` differ in the prior on the onset date, a curve over calendar time against the flat prior of `chronofix`, and in the range of wrong dates.
   Comparing them shows the effect of these settings, which is on where missing onsets are imputed rather than on the delays.
-- The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall `r gap[["epidisttree, defaults"]]` days before the first recorded date with `epidisttree` defaults, `r gap[["epidisttree, chronofix settings"]]` with `epidisttree` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
-- `epidisttree` keeps the `r n_open` cases of the sample with an unknown outcome or hospitalisation, and estimates how likely each pathway is (Figure \@ref(fig:pathway-plot)). With them, hospitalised cases have probability `r hosp_prob`, against a share of `r hosp_known` among cases whose pathway is known.
-- At `r n_known` cases whose pathway is known, `epidisttree` gives `r round(at_ratio("epidisttree, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("epidisttree, defaults"))` times with its own defaults. Both stay faster at every size from `r min(sizes)` to `r max(sizes)` cases. On the full line list of `r nrow(ebola)` cases, `r n_open_all` of them open, which we do not fit with `chronofix`, `epidisttree` defaults took `r round(at("epidisttree, defaults", nrow(ebola), "seconds"))` seconds and `epidisttree` with the settings of `chronofix` `r round(at("epidisttree, chronofix settings", nrow(ebola), "seconds"))` seconds.
+- The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). With `epidisttree` defaults they fall `r gap[["epidisttree, defaults"]]` days before the first recorded date, a little earlier than with the other two fits. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
+- `epidisttree` keeps the cases of the sample with an unknown outcome or hospitalisation, and estimates how likely each pathway is (Figure \@ref(fig:pathway-plot)). With them, hospitalised cases have probability `r hosp_prob`, below their share among cases whose pathway is known.
+- `epidisttree` is faster than `chronofix` at every size from `r min(sizes)` to `r max(sizes)` cases whose pathway is known, by `r round(at_ratio("epidisttree, chronofix settings"))` times the ESS per second at `r n_known` cases with the settings of `chronofix` (Table \@ref(tab:speed-table)).
 
 ```{r summary-table-prep, eval = FALSE, include = FALSE}
 summary_table <- tibble(
@@ -74,16 +72,6 @@ summary_table <- tibble(
 ) |>
   pivot_longer(-model, names_to = "Measure") |>
   pivot_wider(names_from = model, values_from = value)
-```
-
-```{r summary-table, echo = FALSE}
-knitr::kable(
-  summary_table,
-  caption = paste(
-    "Posterior median and 90% interval of each measure by fit, and ESS per",
-    "second relative to chronofix."
-  )
-)
 ```
 
 ## What might I need to know before starting
@@ -691,6 +679,18 @@ The flat prior assumes onsets are as likely on every day, while the root curve f
 The [growth-rate article](growth-rates.html) shows on simulated data how a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
+Table \@ref(tab:summary-table) brings the main measures of the three fits together.
+
+```{r summary-table, echo = FALSE}
+knitr::kable(
+  summary_table,
+  caption = paste(
+    "Posterior median and 90% interval of each measure by fit, and ESS per",
+    "second relative to chronofix."
+  )
+)
+```
+
 # Speed
 
 This section compares how fast each fit samples, and how that changes with the size of the line list.
@@ -836,8 +836,9 @@ fit_rows <- scaling |>
 full_data <- full$fits[["epidisttree, chronofix settings"]]$data
 full_rows_all <- nrow(full_data)
 full_rows_case <- sum(full_data$n > 0)
-full_patterns <- standata(full$fits[["epidisttree, defaults"]])$edt_mpat[, 1] |>
-  n_distinct()
+# The first column of `edt_cix` is the pattern of each row, 0 for none.
+full_cix <- standata(full$fits[["epidisttree, defaults"]])$edt_cix
+full_patterns <- n_distinct(full_cix[full_cix[, 1] > 0, 1])
 # Fail the knit if a epidisttree fit is not faster than chronofix at some
 # size.
 stopifnot(
@@ -848,10 +849,41 @@ stopifnot(
 )
 ```
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
-Across the `r length(sizes)` sizes, `epidisttree` with the settings of `chronofix` gave `r round(min(ratio("epidisttree, chronofix settings")))` to `r round(max(ratio("epidisttree, chronofix settings")))` times the ESS per second of `chronofix`, and `epidisttree` defaults `r round(min(ratio("epidisttree, defaults")))` to `r round(max(ratio("epidisttree, defaults")))` times.
-On the full line list of `r nrow(ebola)` cases `epidisttree` defaults took `r round(at("epidisttree, defaults", nrow(ebola), "seconds"))` seconds at `r signif(at("epidisttree, defaults", nrow(ebola)), 2)` ESS per second, and `epidisttree` with the settings of `chronofix` took `r round(at("epidisttree, chronofix settings", nrow(ebola), "seconds"))` seconds at `r signif(at("epidisttree, chronofix settings", nrow(ebola)), 2)` ESS per second.
-From `r min(sizes)` to `r max(sizes)` known-pathway cases the run time changed by a factor of `r growth("epidisttree, defaults")` for `epidisttree` defaults, `r growth("epidisttree, chronofix settings")` for `epidisttree` with the settings of `chronofix` and `r growth("chronofix")` for `chronofix`.
+```{r speed-table, echo = FALSE}
+speed_models <- c(
+  "epidisttree, defaults", "epidisttree, chronofix settings", "chronofix"
+)
+speed_table <- tibble(
+  Fit = speed_models,
+  `ESS per second relative to chronofix` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("1")
+    return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
+  }),
+  `Run time growth, smallest to largest known-pathway line list` = map_chr(
+    speed_models, \(m) sprintf("%sx", growth(m))
+  ),
+  `Full line list, seconds` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("Not fitted")
+    return(sprintf("%.0f", at(m, nrow(ebola), "seconds")))
+  }),
+  `Full line list, ESS per second` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("Not fitted")
+    return(sprintf("%.2f", at(m, nrow(ebola))))
+  })
+)
+knitr::kable(
+  speed_table,
+  caption = paste(
+    "Speed of each fit.",
+    "The ESS per second ratio is the range over the", length(sizes),
+    "known-pathway sizes.",
+    "The run time growth is from", min(sizes), "to", max(sizes), "cases."
+  )
+)
+```
+
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) gives the comparison.
+`epidisttree` is faster than `chronofix` at every size.
 The full line list costs more per case, as each of its `r n_open_all` open rows has a row for every possible pathway: `r full_rows_all` rows in the fit, of which `r full_rows_case` hold a case. These fits also run without threading.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `epidisttree` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
