@@ -128,10 +128,7 @@ Its default, the earliest recorded date less the longest path of maximum delays,
 In the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) the default range gave the same estimates.
 
 ::: {.alert .alert-primary}
-The model reads an unrecorded event as either missing or not yet happened, which corrects right censoring.
-Give `obs_date` if you know when the line list was extracted, otherwise it is the latest recorded date.
-It can also name a column of per-row extraction dates.
-Use `obs_date = Inf` to fit without right censoring or truncation, so that unrecorded dates are missing only.
+The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) explains how `obs_date` adjusts for events that have not happened yet.
 :::
 
 
