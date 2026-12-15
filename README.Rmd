@@ -78,7 +78,15 @@ fit <- epidist(
   formula = mu ~ 1, family = lognormal(), backend = "cmdstanr",
   chains = 2, cores = 2, refresh = 0, silent = 2
 )
-dates <- epidisttree_dates(fit, ndraws = 100)
+dates <- epidisttree_date_draws(fit, ndraws = 100) |>
+  group_by(id, event, recorded) |>
+  summarise(
+    p_error = mean(error),
+    estimate = median(date),
+    lower = quantile(date, 0.025, type = 1),
+    upper = quantile(date, 0.975, type = 1),
+    .groups = "drop"
+  )
 ```
 
 Each missing date gets an estimate, and each recorded date a probability of being wrong.

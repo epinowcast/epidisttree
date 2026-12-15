@@ -163,8 +163,9 @@ test_that("plot_epidisttree_dates() marks errors and imputed dates", {
 test_that("plot_epidisttree_dates() shows likely errors by default", {
   p <- plot_epidisttree_dates(mock_dates())
   expect_identical(unique(as.character(p$data$id)), "2")
-  expect_message(plot_epidisttree_dates(mock_dates()[mock_dates()$.row != 2, ]), "No likely errors")
-  p_none <- suppressMessages(plot_epidisttree_dates(mock_dates()[mock_dates()$.row != 2, ]))
+  clean <- mock_dates()[mock_dates()$.row != 2, ]
+  expect_message(plot_epidisttree_dates(clean), "No likely errors")
+  p_none <- suppressMessages(plot_epidisttree_dates(clean))
   expect_length(unique(p_none$data$id), 2L)
   p_cap <- plot_epidisttree_dates(mock_dates(), ids = 1:3, n = 2)
   expect_length(unique(p_cap$data$id), 2L)
