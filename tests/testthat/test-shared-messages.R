@@ -415,7 +415,8 @@ test_that("kernel errors share tables of rows the window does not cut", {
   far <- .edt_row_far(dates, g, tobs, st, D, kw)
   tabs <- function(tref, ewin) {
     return(.edt_row_kid_tables(
-      dates, g, tobs, far, st, D, rep(1L, n), kw = kw, tref = tref,
+      dates, g, tobs, far, st, D, rep(1L, n),
+      kw = kw, tref = tref,
       ewin = ewin
     ))
   }
@@ -431,7 +432,8 @@ test_that("kernel errors share tables of rows the window does not cut", {
   # do not share a table with those whose window does not.
   dup <- c(1L, 1L)
   rows2 <- .edt_row_kid_tables(
-    dates[dup, ], g[dup], tobs[dup], far[dup], st, D, rep(1L, 2), kw = kw,
+    dates[dup, ], g[dup], tobs[dup], far[dup], st, D, rep(1L, 2),
+    kw = kw,
     tref = c(-50L, 0L), ewin = rep(200L, 2)
   )
   expect_false(rows2[1, 1] == rows2[2, 1])
@@ -457,7 +459,8 @@ test_that("kernel errors share patterns of rows the window does not cut", {
   tobs <- rep(Inf, 3)
   far <- .edt_row_far(dates, g, tobs, st, D, kw)
   m <- .edt_row_patterns(
-    dates, g, tobs, far, st, D, kw = kw, tref = c(-50L, -80L, -1L),
+    dates, g, tobs, far, st, D,
+    kw = kw, tref = c(-50L, -80L, -1L),
     ewin = rep(300L, 3)
   )
   expect_identical(m[1, ], m[2, ])
@@ -510,7 +513,8 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
   D <- 6L
   ev <- c("onset", "report", "hosp", "death")
   ll <- shifted_linelist(
-    ev, tabled_base(), shifts = c(0, 0, 3, 9, 25, 40, 60)
+    ev, tabled_base(),
+    shifts = c(0, 0, 3, 9, 25, 40, 60)
   )
   for (error in list("laplace", c("uniform", "normal"))) {
     for (obs in list(as.Date("2025-04-15"), as.Date("2025-05-20"), Inf)) {
