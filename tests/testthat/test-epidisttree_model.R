@@ -952,3 +952,38 @@ test_that("the Stan code does not depend on the data size", {
   }
   expect_identical(code(10), code(25))
 })
+
+test_that("a main formula that names another delay's parameter errors", {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("report", "hosp"), name = c("report", "hosp")
+  )
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
+    hosp = as.Date("2025-01-05"), x = 1
+  )
+  d <- suppressMessages(as_epidist_tree_model(
+    ll, delays,
+    obs_date = as.Date("2025-03-01"), max_delay = 8, primary = "uniform"
+  ))
+  fam <- epidist::epidist_family(d, epidist::lognormal())
+  expect_error(
+    epidist::epidist_formula(d, fam, brms::bf(muhosp ~ x)),
+    "lf(muhosp ~ x)",
+    fixed = TRUE
+  )
+  expect_error(
+    epidist::epidist_formula(d, fam, brms::bf(sigmahosp ~ x)),
+    "lf(sigmahosp ~ x)",
+    fixed = TRUE
+  )
+  # The first delay's own parameter and the lf() form are fine.
+  expect_s3_class(
+    epidist::epidist_formula(d, fam, brms::bf(mu ~ x)), "brmsformula"
+  )
+  expect_s3_class(
+    epidist::epidist_formula(
+      d, fam, brms::bf(mu ~ 1) + brms::lf(muhosp ~ x)
+    ),
+    "brmsformula"
+  )
+})
