@@ -108,11 +108,6 @@ Some of these dates are missing and some are wrong.
 During an outbreak, some events have not happened by the extraction date, so delays into them are cut off (<em>right censoring</em>), and people whose entry event is after it are left out (<em>right truncation</em>).
 <code>epidisttree</code> estimates the delays between events while allowing for all three.
 It also gives the probability that each recorded date is wrong and a posterior for every true date.</p>
-<div class="alert alert-primary">
-<p>The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola case study</a> compares it with <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>.
-It is fitted as an <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> model with <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>, so every delay, the error probability and the missingness probability can take a <code>brms</code> formula.
-For related packages, see the <a href="https://epidisttree.epinowcast.org/#related-packages">README</a>.</p>
-</div>
 <p>This vignette is for anyone fitting <code>epidisttree</code> for the first time.
 It simulates a line list, fits the model and checks the estimates against the truth.
 The <a href="https://epidisttree.epinowcast.org/articles/model.html#overview">model schematic</a> shows these pieces for one person, and <code><a href="../articles/model.html">vignette("model")</a></code> gives the maths.</p>
@@ -534,17 +529,6 @@ Name an event’s offset in the formula to let it differ, for example <code>brms
 <div class="section level3">
 <h3 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h3>
-<div id="refs" class="references csl-bib-body hanging-indent">
-<div id="ref-brms" class="csl-entry">
-Bürkner, Paul-Christian. 2017. <span>“<span class="nocase">brms</span>: An <span>R</span> Package for <span>Bayesian</span> Multilevel Models Using <span>Stan</span>.”</span> <em>Journal of Statistical Software</em> 80 (1): 1–28. <a href="https://doi.org/10.18637/jss.v080.i01" class="external-link">https://doi.org/10.18637/jss.v080.i01</a>.
-</div>
-<div id="ref-epidist" class="csl-entry">
-Howes, Adam, Sang Woo Park, and Sam Abbott. 2026. <em>Epidist: Estimate Epidemiological Delay Distributions with ’Brms’</em>. <a href="https://doi.org/10.5281/zenodo.14213017" class="external-link">https://doi.org/10.5281/zenodo.14213017</a>.
-</div>
-<div id="ref-chronofix" class="csl-entry">
-Knock, Ed, and Rebecca Nash. 2026. <em>Chronofix: Probabilistic Line List Date Correction and Delay Estimation</em>. <a href="https://github.com/epic-ic/chronofix" class="external-link">https://github.com/epic-ic/chronofix</a>.
-</div>
-</div>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -9,15 +9,6 @@ censoring*), and people whose entry event is after it are left out
 while allowing for all three. It also gives the probability that each
 recorded date is wrong and a posterior for every true date.
 
-The [Ebola case
-study](https://epidisttree.epinowcast.org/articles/ebola.html) compares
-it with `chronofix` ([Knock and Nash 2026](#ref-chronofix)). It is
-fitted as an `epidist` ([Howes et al. 2026](#ref-epidist)) model with
-`brms` ([Bürkner 2017](#ref-brms)), so every delay, the error
-probability and the missingness probability can take a `brms` formula.
-For related packages, see the
-[README](https://epidisttree.epinowcast.org/#related-packages).
-
 This vignette is for anyone fitting `epidisttree` for the first time. It
 simulates a line list, fits the model and checks the estimates against
 the truth. The [model
@@ -638,15 +629,3 @@ interval), so the recorded share lies inside the replicates.
   with and without the right censoring and truncation adjustment.
 
 ### References
-
-Bürkner, Paul-Christian. 2017. “brms: An R Package for Bayesian
-Multilevel Models Using Stan.” *Journal of Statistical Software* 80 (1):
-1–28. <https://doi.org/10.18637/jss.v080.i01>.
-
-Howes, Adam, Sang Woo Park, and Sam Abbott. 2026. *Epidist: Estimate
-Epidemiological Delay Distributions with ’Brms’*.
-<https://doi.org/10.5281/zenodo.14213017>.
-
-Knock, Ed, and Rebecca Nash. 2026. *Chronofix: Probabilistic Line List
-Date Correction and Delay Estimation*.
-<https://github.com/epic-ic/chronofix>.
