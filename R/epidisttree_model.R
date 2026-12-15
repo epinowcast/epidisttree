@@ -2458,9 +2458,13 @@ epidist_stancode.epidist_tree_model <- function(
     edt_tails = list(tabs$tails, "edt_NR, 2"),
     edt_lagid = list(tabs$lagid, "edt_NB, edt_NB"),
     edt_tailid = list(tabs$tailid, "edt_NB, edt_NB + 1"),
-    # Each component's pattern, root range and closed form columns, packed
-    # into one array to keep the lpmf under R's 65-argument limit.
-    edt_cix = list(cbind(ix$mpat, ix$root, ix$cfcol), "edt_NC, 5 + edt_E"),
+    # Each component's pattern, the tables of its children of the root, root
+    # range and closed form columns, packed into one array to keep the lpmf
+    # under R's 65-argument limit.
+    edt_cix = list(
+      cbind(ix$mpat, ix$kmsg, ix$root, ix$cfcol),
+      sprintf("edt_NC, %d + edt_E", 5L + ncol(ix$kmsg))
+    ),
     # The closed form's basis, then its offsets, packed into one array to
     # keep the lpmf under R's 65-argument limit.
     edt_basis = list(.edt_pack_basis(ix$basis, ix$offset), "edt_NC, 4, 5"),

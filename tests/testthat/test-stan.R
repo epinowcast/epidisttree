@@ -1362,13 +1362,18 @@ test_that("messages looked up from a row's runs match those day by day", {
     lo <- min(unlist(iv)) - 4L
     hi <- if (rt) x$tobs else max(unlist(iv)) + 4L
     by_day <- vapply(lo:hi, function(u) {
-      return(do.call(fns$epidisttree_root_msg, c(list(u), args, no_ks)))
+      return(do.call(
+        fns$epidisttree_root_msg, c(list(u), args, no_ks, list(rep(1L, 4)))
+      ))
     }, numeric(1))
     for (prior in 0:2) {
       rho <- if (prior == 1L) stats::runif(1, -0.2, 0.2) else 0
       msgs <- do.call(
         fns$epidisttree_closed_msgs,
-        c(list(iv), args, list(list(), rho, prior), no_ks)
+        c(
+          list(iv), args, list(list(), rho, prior), no_ks,
+          list(numeric(0), rep(list(c(0L, 0L, 0L)), 4))
+        )
       )
       # Padded on both sides, as the lpmf's store holds other patterns.
       off <- 3L
@@ -1426,7 +1431,9 @@ test_that("root messages on a run of days match those day by day", {
       fns$epidisttree_root_msg_vec, c(list(a, n), args, no_ks)
     )
     by_day <- vapply(a + seq_len(n) - 1L, function(s) {
-      return(do.call(fns$epidisttree_root_msg, c(list(s), args, no_ks)))
+      return(do.call(
+        fns$epidisttree_root_msg, c(list(s), args, no_ks, list(rep(1L, 4)))
+      ))
     }, numeric(1))
     expect_equal(pmax(vec, 0), by_day, tolerance = 1e-12, label = i)
     # The terms that pin no recorded date, looked up by days before the
@@ -1439,7 +1446,7 @@ test_that("root messages on a run of days match those day by day", {
     })
     cached <- do.call(
       fns$epidisttree_root_msg_cached,
-      c(list(a, n), args, list(kfree), no_ks)
+      c(list(a, n), args, list(kfree), no_ks, list(rep(1L, 4)))
     )
     expect_equal(cached, vec, tolerance = 1e-12, label = i)
   }
