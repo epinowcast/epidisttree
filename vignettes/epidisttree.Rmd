@@ -214,7 +214,7 @@ epidist_diagnostics(fit)
 #> # A tibble: 1 × 8
 #>    time samples max_rhat divergent_transitions per_divergent_transitions
 #>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  47.1    1000     1.01                     0                         0
+#> 1  46.6    1000     1.01                     0                         0
 #> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
 #> #   per_at_max_treedepth <dbl>
 ```
@@ -263,9 +263,9 @@ draws |>
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.80       6.93       8.93  3.70     2.84     5.21   0.95 median
-#> 2 onset to ho…  4.37       3.88       5.06  2.28     1.75     3.23   0.95 median
-#> 3 onset to re…  3.26       2.90       3.82  2.39     1.88     3.32   0.95 median
+#> 1 hosp to dea…  7.83       7.04       8.91  3.70     2.86     5.10   0.95 median
+#> 2 onset to ho…  4.39       3.91       4.95  2.26     1.73     3.10   0.95 median
+#> 3 onset to re…  3.27       2.88       3.81  2.40     1.84     3.43   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -290,7 +290,7 @@ plot_epidisttree_probs(probs, true_values = truth_probs)
 
 
 
-The probability that a recorded date is wrong is 0.041 (90% interval 0.027 to 0.057), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
+The probability that a recorded date is wrong is 0.040 (90% interval 0.026 to 0.058), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
 To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html).
 
 # Correct the dates {#dates}
@@ -308,11 +308,11 @@ head(dates)
 #>    .row    id pathway  event recorded   p_error p_happened estimate   lower
 #>   <int> <int> <chr>    <chr> <date>       <dbl>      <dbl> <date>     <date>
 #> 1     1     1 hospital onset 2025-02-14    0          1    2025-02-14 2025-02-14
-#> 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-15
+#> 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-16
 #> 3     1     1 hospital repo… 2025-02-18    0          1    2025-02-18 2025-02-18
-#> 4     1     1 hospital death NA           NA          0.51 2025-02-24 2025-02-19
+#> 4     1     1 hospital death NA           NA          0.54 2025-02-24 2025-02-21
 #> 5     2     2 hospital onset NA           NA          1    2025-01-04 2025-01-01
-#> 6     2     2 hospital hosp  2025-01-08    0.11       1    2025-01-08 2025-01-08
+#> 6     2     2 hospital hosp  2025-01-08    0.12       1    2025-01-08 2025-01-08
 #> # ℹ 2 more variables: upper <date>, status <chr>
 ```
 
@@ -519,7 +519,7 @@ p_missing_check
 </div>
 
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
-Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 50% to 61% (90% interval), so the recorded share lies inside the replicates.
+Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 51% to 61% (90% interval), so the recorded share lies inside the replicates.
 
 # Learning more {#learning-more}
 
