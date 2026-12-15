@@ -114,14 +114,7 @@ sim$error |>
 # Prepare the data {#data}
 
 `as_epidist_tree_model()` converts the line list into an `epidist` model object.
-We give the pathway column, the date the line list was extracted and `date_min`, the first day a wrong date can fall on.
-By default we assume that a wrong date is equally likely to fall on any day from `date_min` to the observation time.
-Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from.
-In the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) the default range gave the same estimates.
-
-::: {.alert .alert-primary}
-The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) explains how `obs_date` adjusts for events that have not happened yet.
-:::
+We give the pathway column, the date the line list was extracted (`obs_date`) and `date_min`, the first day a wrong date can fall on.
 
 ```{r data}
 data <- as_epidist_tree_model(
@@ -142,28 +135,17 @@ max_delay_text <- paste(
 )
 ```
 
-::: {.alert .alert-primary}
-By default each delay gets its own `max_delay`, set from its recorded delays as `?as_epidist_tree_model` describes, and a message reports each value.
-Here the defaults are `r max_delay_text`.
-Give one number for every delay, or a vector named by delay.
-Setting a value lower makes the fit faster, but delays longer than it less one day are then read as wrong dates.
-:::
+By default we assume that a wrong date is equally likely to fall on any day from `date_min` to `obs_date`.
+We also assume that the date of each person's first event follows a smooth curve over time, which is estimated with the delays.
+Each delay has a longest possible value, `max_delay`, set by default from its recorded delays.
+Here these are `r max_delay_text`.
 
-By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
-The [model vignette](https://epidisttree.epinowcast.org/articles/model.html#root) explains the curve and how to make it more flexible.
+To read more:
 
-::: {.alert .alert-primary}
-This curve sets where missing onsets are imputed.
-A *flat prior* makes every onset day equally likely instead.
-In the simulations of the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html), a flat prior gave delays similar to the curve, except in a decline with long delays, and fitted faster.
-Its imputed onsets were too late where incidence fell, most with long delays.
-If you only need the delays and every event in the line list has happened, use a flat prior with `primary = "uniform"`.
-:::
-
-::: {.alert .alert-primary}
-Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
-This speeds up the fit and has no effect on the likelihood.
-:::
+- `?as_epidist_tree_model` for `date_min` and `max_delay`;
+- the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for how `obs_date` handles events that have not happened yet;
+- the [model vignette](https://epidisttree.epinowcast.org/articles/model.html#root) for the curve and how to change it;
+- the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html) for when a flat prior in place of the curve gives the same delays.
 
 # Fit the model {#fit}
 
