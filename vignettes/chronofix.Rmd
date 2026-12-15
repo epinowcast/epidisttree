@@ -114,107 +114,44 @@ Table \@ref(tab:compare) lists them, and the sections below set out each one and
 
 ## Summing out the latent dates {#inference}
 
-Two separate choices are involved (Table \@ref(tab:compare), Inference row).
-One is whether the latent dates are sampled or summed out.
-The other is which sampler fits the model.
-
-`chronofix` samples every latent date and indicator with a Metropolis-Hastings sampler.
+`chronofix` samples every latent date and indicator with a Metropolis-Hastings sampler (Table \@ref(tab:compare), Inference row).
 `epidisttree` sums them out of the likelihood (Figure \@ref(fig:side-by-side)B) and samples only the parameters, with Hamiltonian Monte Carlo in Stan through `brms`.
-Either approach could be fitted with either sampler.
-A sampler like that of `chronofix` could sum the dates out.
-Stan could sample the true dates as continuous latent times, as the `epidist` [latent model](https://epidist.epinowcast.org/articles/model.html#the-latent-model) does.
-Only the error indicators must be summed out in Stan, because they are discrete.
-
-Summing out the true dates is a modelling choice, not something Stan or `epidist` forces.
-For a single delay, `epidist` has both a latent and a marginal model, and the latent model does better in very few settings [@epidist].
-The marginal model is also faster in most settings.
-People with the same pattern of dates then share one likelihood term.
-True dates are drawn after the fit.
-
-In `chronofix` every date and indicator has to be updated at each step, so the cost grows with the size of the line list.
-In the [Ebola article](https://epidisttree.epinowcast.org/articles/ebola.html) `epidisttree` gives more effective samples per second at every size we tried.
-But `chronofix` is easier to write down and to extend, as each new piece is one more conditional update.
-A change to the `epidisttree` likelihood also needs a change to the Stan code and its R reference.
+People with the same pattern of dates share one likelihood term, so the cost does not grow with every date in the line list.
+`chronofix` is easier to extend, as each new piece is one more conditional update.
+The [Ebola article](https://epidisttree.epinowcast.org/articles/ebola.html) compares the two, with more effective samples per second for `epidisttree` at every size we tried.
 
 ## Whole days {#days}
 
 `chronofix` uses continuous true times (Table \@ref(tab:compare), Time row).
-A correct recorded date is the day its true time falls on, and the sampler moves each time within its day.
 `epidisttree` uses whole days, with the double censored daily pmfs of `primarycensored`.
-
-Daily pmfs match how dates are recorded and allow the sum over true dates.
-For a single delay they lose nothing.
-In a chain of delays they are a small approximation.
-An event in the middle of a chain has one time within its day, which ends the delay into it and starts the delay out of it.
-Each pmf integrates over that time on its own, so the two delays do not share it.
-This slightly widens the total delay through that event, more so for delays of about a day (see the [model article](https://epidisttree.epinowcast.org/articles/model.html#several-delays)).
-`chronofix` tracks the time within the day, so it has no such approximation.
-
-Each pmf is also truncated at `max_delay`, while `chronofix` has no maximum delay.
-A recorded delay longer than `max_delay` is then read as a wrong date rather than a long delay.
-The [Ebola article](https://epidisttree.epinowcast.org/articles/ebola.html) shows this for community deaths.
-Raising `max_delay` avoids it, at the cost of a slower fit.
+This matches how dates are recorded.
+It is a small approximation in a chain of delays, which `chronofix` does not make, and each pmf is truncated at `max_delay`, which `chronofix` does not do.
+The [model article](https://epidisttree.epinowcast.org/articles/model.html#several-delays) and the [Ebola article](https://epidisttree.epinowcast.org/articles/ebola.html) show the effects.
 
 ## Right censoring {#censoring}
 
 `chronofix` assumes every event in a group has happened (Table \@ref(tab:compare), Right censoring and truncation row).
-During an outbreak, people with long delays have often not reached their later events yet.
-Treating those events as missing at random leaves the long delays out, so every delay looks too short.
-The bias is largest for the delays furthest down the tree, such as hospital admission to death.
-
-`epidisttree` gives every row an observation time, the latest recorded date by default.
-An unrecorded event is either missing or has not happened by then.
-This corrects right censoring in every delay.
-`obs_date = Inf` assumes every event has happened, as `chronofix` does.
-
-The cost falls on rows near the observation time.
-There an unrecorded event may be missing or not yet happened, and `epidisttree` uses the probability that a date is missing to tell the two apart.
-It assumes this probability does not depend on how long ago the event happened.
-Rows whose dates are all long before the observation time have no events that could fall after it, so the missingness model does not affect their delays.
-For a line list analysed after the outbreak, `obs_date = Inf` gives the same assumption as `chronofix` and needs no missingness model to separate the two.
+During an outbreak, people with long delays have often not reached their later events yet, so every delay looks too short.
+`epidisttree` gives every row an observation time, which corrects right censoring in every delay.
+The cost is a missingness model for rows near the observation time, and `obs_date = Inf` gives the `chronofix` assumption.
 The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) shows how well real-time fits recover the true delays of a simulated outbreak.
 
 ## The root prior {#root}
 
 `chronofix` has no term for the date of the root event, so a missing onset is equally likely on any day of the date range (Table \@ref(tab:compare), Root event row).
-During growth, recent onsets are more common than early ones.
-A flat prior then pushes imputed onsets too early.
-In decline the bias runs the other way.
-The [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html) finds that the root prior moves the delays little, except where incidence falls and delays are long.
-There a flat prior shortens the delays from onset.
-
-`epidisttree` puts a smooth curve over calendar time on the root date by default, estimated with the delays.
-Flat and exponential growth priors are options.
-
-The curve removes most of the bias in imputed onsets when cases rise and fall.
-It is slower to fit, it smooths sharp peaks, and it is uncertain near the observation time.
-A flat prior is simpler, and matters less when few root dates are missing.
-The [growth-rate article](https://epidisttree.epinowcast.org/articles/growth-rates.html) compares the priors on simulated outbreaks.
+During growth this pushes imputed onsets too early, and in decline too late.
+`epidisttree` puts a smooth curve over calendar time on the root date by default, estimated with the delays, and flat and exponential growth priors are options.
+The curve removes most of the bias in imputed onsets, but is slower to fit and uncertain near the observation time.
+The [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html) finds that the prior moves the delays little, except where incidence falls and delays are long.
 
 ## The error model {#errors}
 
-This section sets the `chronofix` error model beside the error families of `epidisttree`.
-
-In `epidisttree` an error family sets where a wrong date falls (Table \@ref(tab:compare), Wrong dates row).
-The default, `"uniform"`, spreads it over every day from `date_min` to the observation time.
-The `"laplace"` and `"normal"` families put it near the true date, and a mixture such as `c("uniform", "laplace")` does both.
-The [model article](model.html#errors) gives the details.
-Apart from the true day, the `epidisttree` error model is strictly more general than the `chronofix` one.
-
-The `chronofix` error model is the uniform family over another range.
-There a wrong date is uniform over the date range, other than the true day.
-By default that range runs from 30 days before the earliest recorded date to 30 days after the latest.
-Setting `date_min` 30 days before the earliest record matches its start.
-Two differences remain.
-A `chronofix` wrong date cannot fall on the true day, and its range can end after the line list was extracted, which cannot happen.
-
-The width of the range sets how likely any one uniform wrong date is.
-A wider range makes each such date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
-The `epidisttree` range ends at the observation time, so no date falls after extraction.
-It starts far enough back that any root that could lead to a recorded date is in it.
-The start can be set with `date_min`, and the end row by row with `obs_date`.
-The default start moves back as `max_delay` grows, so a longer maximum delay makes each uniform wrong date a little less likely.
-A kernel does not depend on the range, so a mixture with a kernel weakens its pull on dates close to their true date.
+`chronofix` places a wrong date uniformly over a range, other than the true day (Table \@ref(tab:compare), Wrong dates row).
+By default the range runs from 30 days before the earliest recorded date to 30 days after the latest.
+In `epidisttree` an error family sets where a wrong date falls.
+The default `"uniform"` family runs from `date_min` to the observation time, and `"laplace"` and `"normal"` put it near the true date.
+Setting `date_min` 30 days before the earliest record matches the `chronofix` start.
+The [model article](https://epidisttree.epinowcast.org/articles/model.html#errors) gives the details.
 
 ## Groups and covariates {#covariates}
 
@@ -231,15 +168,11 @@ The [Ebola covariates article](https://epidisttree.epinowcast.org/articles/ebola
 ## Unknown pathways and the CFR {#pathways}
 
 In `chronofix` each person's group must be known (Table \@ref(tab:compare), Pathways row).
-During an outbreak many cases have no outcome yet, so they are either left out or given a group they may not end in.
-`chronofix` also does not estimate how many people take each group.
-
-In `epidisttree` a person whose pathway is not known sums over the pathways that agree with what is recorded, weighted by each pathway's probability.
-With died and recovered pathways, the probability of dying is the CFR.
-A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
-So the CFR is corrected in real time, and cases with no outcome still inform the delays they have.
-The cost is that missing outcomes and the pathway probabilities can trade off, which the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) covers.
-The [model vignette](https://epidisttree.epinowcast.org/articles/model.html#pathways) sets out the likelihood, and the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html) compares the CFR with `cfrnow`.
+Cases with no outcome yet are left out or given a group they may not end in, and the share in each group is not estimated.
+In `epidisttree` a person with an unknown pathway sums over the pathways that agree with what is recorded, weighted by each pathway's probability.
+With died and recovered pathways, the probability of dying is the CFR, corrected in real time, and cases with no outcome still inform the delays they have.
+Missing outcomes and the pathway probabilities can trade off, which the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) covers.
+The [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html) compares the CFR with `cfrnow`.
 
 # epidisttree, chronofix settings {#chronofix-settings}
 
