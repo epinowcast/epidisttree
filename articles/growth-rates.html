@@ -112,9 +112,8 @@
 For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
 <p>When a person’s onset date is missing, <code>epidisttree</code> imputes it from their later dates.
 Where it lands depends on the prior on the <em>root date</em>, the date of the first event, here the onset.
-The default prior is the <em>root curve</em>, a smooth curve over calendar time set by <code>lroot ~ s(root_day, k = 3)</code>.
+By default we assume that onset dates follow the <em>root curve</em>, a smooth curve over calendar time.
 The root curve figure in the <a href="model.html#root">model vignette</a> shows it.
-<code>k</code> is the number of basis functions, so a larger <code>k</code> lets the curve bend more.
 A flat prior makes onsets equally likely on every day.
 It is also the prior of <a href="chronofix.html#root"><code>chronofix</code></a>, so the flat-prior fits here show how <code>chronofix</code> behaves.
 The <a href="chronofix.html"><code>chronofix</code> comparison</a> and the <a href="ebola.html">Ebola article</a> compare the two packages directly.
@@ -187,19 +186,19 @@ For a fit to real data, see the <a href="ebola.html">Ebola article</a>.</p>
 </h2>
 <p>This section sets up the delays and simulates the eight line lists.
 Each line list holds 400 people with onsets over 90 days, and all of their later events.
-The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
-Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
-A growth rate of 3% a day doubles incidence in about 23 days, and 5% in about 14.
-Short delays have a mean of 5 days from onset to report and 8 from onset to hospitalisation, with standard deviations of 3 and 4 days.
-Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 days.
-70% of onsets are missing, so most onsets are imputed.
-5% of recorded dates are wrong.</p>
+Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>Every line list has these two delays from onset, with short or long means.</p>
+</details><p>Every line list has these two delays from onset, with short or long means.
+The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
+A growth rate of 3% a day doubles incidence in about 23 days, and 5% in about 14.
+Short delays have a mean of 5 days from onset to report and 8 from onset to hospitalisation, with standard deviations of 3 and 4 days.
+Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 days.
+70% of onsets are missing, so most onsets are imputed.
+5% of recorded dates are wrong.</p>
 <details><summary>
 Click to expand for code to simulate the line lists
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -315,8 +314,7 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 <span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
 <p>This section defines functions to fit and summarise each model, then fits them.
-We fit <code>epidisttree</code> with each root prior: the default curve (<code>"curve"</code>), flat (<code>"uniform"</code>) and exponential growth (<code>"expgrowth"</code>).
-Each fit runs two chains in parallel.</p>
+We fit <code>epidisttree</code> with each root prior: the default curve (<code>"curve"</code>), flat (<code>"uniform"</code>) and exponential growth (<code>"expgrowth"</code>).</p>
 <details><summary>
 Click to expand for code to summarise each fit
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -407,16 +405,17 @@ Click to expand for code to fit epidisttree
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">summarise_fit</span><span class="op">(</span><span class="va">fit</span>, <span class="va">model_data</span>, <span class="va">sim</span>, <span class="va">primary</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details></details><p>The <code>epidisttree</code> fits use the default <code>max_delay</code> of each delay, set from the recorded delays, wrong dates included.
-With short delays it is 20 to 95 days for onset to report and 28 to 44 days for onset to hospitalisation.
-With long delays it is 63 to 112 and 73 to 102 days.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_uniform</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_epidisttree</span>, primary <span class="op">=</span> <span class="st">"uniform"</span><span class="op">)</span></span></code></pre></div>
 </details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_expgrowth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_epidisttree</span>, primary <span class="op">=</span> <span class="st">"expgrowth"</span><span class="op">)</span></span></code></pre></div>
 </details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_curve</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_epidisttree</span>, primary <span class="op">=</span> <span class="st">"curve"</span><span class="op">)</span></span></code></pre></div>
 </details><p>These three sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.</p>
+<p>Each delay uses its default <code>max_delay</code>, set from the recorded delays, wrong dates included.
+With short delays it is 20 to 95 days for onset to report and 28 to 44 days for onset to hospitalisation.
+With long delays it is 63 to 112 and 73 to 102 days.
+Each fit runs two chains in parallel.</p>
 <p>To let the curve change faster, give <code>lroot</code> its own formula with a larger <code>k</code>.
 We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with <code>k = 5</code> and <code>k = 15</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -427,7 +426,9 @@ We do this for the line list with a peak, where the growth rate turns from 5% to
 <span>  <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="va">peaked</span><span class="op">)</span></span>
 <span><span class="va">fit_curve_k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">fit_epidisttree</span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">peaked</span><span class="op">)</span>, <span class="st">"curve"</span>, <span class="va">wiggly</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="va">peaked</span><span class="op">)</span></span></code></pre></div>
-</details><p>These two fits show what a more flexible curve gains at a peak and what it costs.</p>
+</details><p>These two fits show what a more flexible curve gains at a peak and what it costs.
+The default root curve is <code>lroot ~ s(root_day, k = 3)</code>.
+<code>k</code> is the number of basis functions, so a larger <code>k</code> lets the curve bend more.</p>
 <details><summary>
 Click to expand for code to combine the fits
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -629,15 +630,15 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <span class="header-section-number">7</span> The range of wrong dates<a class="anchor" aria-label="anchor" href="#the-range-of-wrong-dates"></a>
 </h2>
 <p>This section refits one line list with the default range of wrong dates.</p>
-<p><code>date_min</code> is the first day a wrong date can fall on and the first day of the root window.
-The <a href="model.html#errors">model vignette</a> describes it.
-The fits above start it on the first day of the onset period, 2025-01-01.
-The default is set from the <code>max_delay</code> of each delay, here 2024-11-21.
-<a href="../reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> describes how.
-We refit the line list growing by 5% a day with short delays, with the default curve and the default <code>date_min</code>.</p>
+<p>We refit the line list growing by 5% a day with short delays, with the default curve and the default <code>date_min</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_dmin</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">dmin_list</span><span class="op">)</span>, <span class="st">"curve"</span>, dmin <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
-</details><p>This refit differs from the default curve fit above only in <code>date_min</code>.</p>
+</details><p><code>date_min</code> is the first day a wrong date can fall on and the first day of the root window.
+The <a href="model.html#errors">model vignette</a> describes it.
+The fits above start it on the first day of the onset period, 2025-01-01.
+By default it is set from the <code>max_delay</code> of each delay, here 2024-11-21.
+<a href="../reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> describes how.
+This refit differs from the default curve fit above only in <code>date_min</code>.</p>
 <details><summary>
 Click to expand for code to plot the two ranges
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">

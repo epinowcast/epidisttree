@@ -88,9 +88,7 @@ This section simulates the outbreak behind every scenario.
 Onsets grow by 5% a day for 60 days. Each case dies with probability
 0.3. Onset to death has a mean of 10 days and a standard deviation of 5.
 Onset to recovery has a mean of 15 days and a standard deviation of 6.
-[`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
-gives the same outbreak for any extraction date with the same seed. On
-each extraction date, events after it are not yet recorded and cases
+On each extraction date, events after it are not yet recorded and cases
 with a later onset are not in the line list. With missing and wrong
 dates, each date is missing with probability 0.2 and wrong with
 probability 0.05. A wrong date falls between the first onset day and the
@@ -128,6 +126,9 @@ simulate_outbreak <- function(cut, pmiss, perror) {
   return(sim)
 }
 ```
+
+[`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
+gives the same outbreak for any extraction date with the same seed.
 
 A case’s outcome is known on an extraction date only once it has
 happened and its date is recorded. Both `cfrnow` and `epidisttree` read
@@ -172,12 +173,8 @@ and 60 hold 341 and 1000 cases.
 
 ## 3 Fits
 
-This section sets up the `cfrnow` and `epidisttree` fits.
-
-`cfrnow` takes priors on the delays as `distspec` distributions. We give
-both delays the same weak priors and the default `Beta(1, 1)` prior on
-the CFR. `recovery_delay` makes it time recoveries, so it fits the same
-two outcomes as `epidisttree`.
+This section fits `cfrnow` and `epidisttree` to each line list. Both
+time deaths and recoveries, so they fit the same two outcomes.
 
 Code
 
@@ -199,18 +196,17 @@ fit_cfrnow <- function(sim, day) {
 }
 ```
 
+`cfrnow` takes priors on the delays as `distspec` distributions. We give
+both delays the same weak priors, and by default we assume a
+`Beta(1, 1)` prior on the CFR. `recovery_delay` makes it time
+recoveries.
+
 `cfrnow` drops a death dated before onset and a death more than 60 days
 after it, its default `max_delay`.
 
 `epidisttree` takes `pathway = NA` for every case, so each case may
 follow either pathway. A recorded death or recovery date then fixes the
-pathway, and a case with neither stays open. “died” is the first
-pathway, so `ppathrecovered` is the log-odds of recovery against death.
-A formula for `ppathrecovered` puts it in the model even when no case is
-open.
-[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
-gives the probability of each pathway, and the CFR is that of “died”.
-Both delays take the default `max_delay`.
+pathway, and a case with neither stays open.
 
 Code
 
@@ -235,6 +231,13 @@ fit_epidisttree <- function(sim, day) {
   return(fit)
 }
 ```
+
+“died” is the first pathway, so `ppathrecovered` is the log-odds of
+recovery against death. A formula for `ppathrecovered` puts it in the
+model even when no case is open.
+[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
+gives the probability of each pathway, and the CFR is that of “died”.
+Both delays use the default `max_delay`.
 
 Code
 

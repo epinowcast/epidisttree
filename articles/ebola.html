@@ -297,7 +297,7 @@ Both <code>epidisttree</code> fits use the default <code>max_delay</code> of eac
 The limit for onset to outcome report covers every recorded community-death delay, the longest of which is 47 days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
 An open row’s likelihood mixes over its possible pathways, each weighted by its probability, which the fit estimates.
-Its outcome, which the formulas use, then depends on the pathway, so the fit gives each open row a row for each possible pathway and runs without threading.
+Its outcome, which the formulas use, then depends on the pathway, so the fit gives each open row a row for each possible pathway.
 Each runs two chains in parallel.</p>
 <details><summary>
 Click to expand for code to fit chronofix
@@ -623,7 +623,6 @@ For the limits of the root curve, see the <a href="model.html#root-limitations">
 <span class="header-section-number">7</span> Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
 </h2>
 <p>This section compares how fast each fit samples, and how that changes with the size of the line list.
-We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known, so the comparison is like for like.
 We also fit both <code>epidisttree</code> fits to all 13202 cases, open rows included (Figure <a href="#fig:scaling-plot">7.1</a>).
 We do not fit <code>chronofix</code> to the full line list, as it needs a known pathway and would take hours.</p>
@@ -711,6 +710,7 @@ Figure 7.1: Run time and smallest bulk ESS per second of the delay parameters of
 </p>
 </div>
 <p>Figure <a href="#fig:scaling-plot">7.1</a> shows run time and ESS per second at each size, and Table <a href="#tab:speed-table">7.1</a> gives the comparison.
+Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 <code>epidisttree</code> is faster than <code>chronofix</code> at every size.</p>
 <table class="table">
 <caption>
@@ -756,11 +756,6 @@ Figure 7.1: Run time and smallest bulk ESS per second of the delay parameters of
 <p>The full line list costs more per case, as each of its 5763 open rows has a row for every possible pathway: 28172 rows in the fit, of which 7043 hold a case. These fits also run without threading.
 <code>chronofix</code> updates every case’s dates at each step, so its cost grows with the number of cases.
 <code>epidisttree</code> sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
-Almost every case is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500, 1000, 2000, 5000, and 13202 cases.
-In the full line list these rows share 0 patterns of recorded dates, but a pattern and its first recorded date together are nearly unique.
-The flat prior used with the settings of <code>chronofix</code> factorises across calendar position, as does the exponential-growth prior, so each row’s root sum is one lookup in a sum shared by its pattern.
-The root curve of the defaults does not factorise, so each row sums over its own window.
-So with the defaults each extra row adds a sum over its window, and with the flat prior only a lookup.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
 A root curve with a larger <code>k</code> follows faster changes but is slower to fit (see the <a href="growth-rates.html">growth-rate article</a>).</p>
 </div>

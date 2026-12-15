@@ -10,13 +10,12 @@ instead.
 
 When a person’s onset date is missing, `epidisttree` imputes it from
 their later dates. Where it lands depends on the prior on the *root
-date*, the date of the first event, here the onset. The default prior is
-the *root curve*, a smooth curve over calendar time set by
-`lroot ~ s(root_day, k = 3)`. The root curve figure in the [model
+date*, the date of the first event, here the onset. By default we assume
+that onset dates follow the *root curve*, a smooth curve over calendar
+time. The root curve figure in the [model
 vignette](https://epidisttree.epinowcast.org/articles/model.html#root)
-shows it. `k` is the number of basis functions, so a larger `k` lets the
-curve bend more. A flat prior makes onsets equally likely on every day.
-It is also the prior of
+shows it. A flat prior makes onsets equally likely on every day. It is
+also the prior of
 [`chronofix`](https://epidisttree.epinowcast.org/articles/chronofix.html#root),
 so the flat-prior fits here show how `chronofix` behaves. The
 [`chronofix`
@@ -110,16 +109,9 @@ These packages simulate, fit and plot every line list below.
 
 This section sets up the delays and simulates the eight line lists. Each
 line list holds 400 people with onsets over 90 days, and all of their
-later events. The 90 days are long enough for incidence to change
-15-fold at 3% a day, and several times the longest mean delay. Incidence
-grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to
-a peak in the middle of the period and then declines by 5% a day. A
-growth rate of 3% a day doubles incidence in about 23 days, and 5% in
-about 14. Short delays have a mean of 5 days from onset to report and 8
-from onset to hospitalisation, with standard deviations of 3 and 4 days.
-Long delays have means of 15 and 20 days, with standard deviations of 10
-and 12 days. 70% of onsets are missing, so most onsets are imputed. 5%
-of recorded dates are wrong.
+later events. Incidence grows or declines by 3% or 5% a day, stays flat,
+or grows by 5% a day to a peak in the middle of the period and then
+declines by 5% a day.
 
 Code
 
@@ -132,7 +124,14 @@ delays <- epidisttree_delays(
 ```
 
 Every line list has these two delays from onset, with short or long
-means.
+means. The 90 days are long enough for incidence to change 15-fold at 3%
+a day, and several times the longest mean delay. A growth rate of 3% a
+day doubles incidence in about 23 days, and 5% in about 14. Short delays
+have a mean of 5 days from onset to report and 8 from onset to
+hospitalisation, with standard deviations of 3 and 4 days. Long delays
+have means of 15 and 20 days, with standard deviations of 10 and 12
+days. 70% of onsets are missing, so most onsets are imputed. 5% of
+recorded dates are wrong.
 
 Click to expand for code to simulate the line lists
 
@@ -263,7 +262,6 @@ for that dataset, not spread across repeated simulations.
 This section defines functions to fit and summarise each model, then
 fits them. We fit `epidisttree` with each root prior: the default curve
 (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
-Each fit runs two chains in parallel.
 
 Click to expand for code to summarise each fit
 
@@ -365,11 +363,6 @@ fit_epidisttree <- function(sim, primary, formula = bf(mu ~ 1),
 }
 ```
 
-The `epidisttree` fits use the default `max_delay` of each delay, set
-from the recorded delays, wrong dates included. With short delays it is
-20 to 95 days for onset to report and 28 to 44 days for onset to
-hospitalisation. With long delays it is 63 to 112 and 73 to 102 days.
-
 Code
 
 ``` r
@@ -394,6 +387,12 @@ fit_curve <- map(sims, fit_epidisttree, primary = "curve")
 These three sets of fits differ only in the root prior, so any
 difference in imputed onsets between them comes from it.
 
+Each delay uses its default `max_delay`, set from the recorded delays,
+wrong dates included. With short delays it is 20 to 95 days for onset to
+report and 28 to 44 days for onset to hospitalisation. With long delays
+it is 63 to 112 and 73 to 102 days. Each fit runs two chains in
+parallel.
+
 To let the curve change faster, give `lroot` its own formula with a
 larger `k`. We do this for the line list with a peak, where the growth
 rate turns from 5% to -5% a day, with `k = 5` and `k = 15`.
@@ -412,7 +411,8 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
 ```
 
 These two fits show what a more flexible curve gains at a peak and what
-it costs.
+it costs. The default root curve is `lroot ~ s(root_day, k = 3)`. `k` is
+the number of basis functions, so a larger `k` lets the curve bend more.
 
 Click to expand for code to combine the fits
 
@@ -692,15 +692,8 @@ vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitation
 
 This section refits one line list with the default range of wrong dates.
 
-`date_min` is the first day a wrong date can fall on and the first day
-of the root window. The [model
-vignette](https://epidisttree.epinowcast.org/articles/model.html#errors)
-describes it. The fits above start it on the first day of the onset
-period, 2025-01-01. The default is set from the `max_delay` of each
-delay, here 2024-11-21.
-[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
-describes how. We refit the line list growing by 5% a day with short
-delays, with the default curve and the default `date_min`.
+We refit the line list growing by 5% a day with short delays, with the
+default curve and the default `date_min`.
 
 Code
 
@@ -709,7 +702,15 @@ Code
 fit_dmin <- fit_epidisttree(pluck(sims, dmin_list), "curve", dmin = NULL)
 ```
 
-This refit differs from the default curve fit above only in `date_min`.
+`date_min` is the first day a wrong date can fall on and the first day
+of the root window. The [model
+vignette](https://epidisttree.epinowcast.org/articles/model.html#errors)
+describes it. The fits above start it on the first day of the onset
+period, 2025-01-01. By default it is set from the `max_delay` of each
+delay, here 2024-11-21.
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
+describes how. This refit differs from the default curve fit above only
+in `date_min`.
 
 Click to expand for code to plot the two ranges
 

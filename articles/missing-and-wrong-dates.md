@@ -206,8 +206,7 @@ that dataset, not spread across repeated simulations.
 ## 3 Fits
 
 This section defines a function to fit and summarise a model, then fits
-every model. Each fit runs two chains in parallel and uses the default
-`max_delay` of each delay.
+every model.
 
 Click to expand for code to fit and summarise a model
 
@@ -269,7 +268,8 @@ fit_default <- map(sims, fit_epidisttree)
 ```
 
 The default model, with one shared `pmiss` and `perror` and uniform
-errors, is fitted to every line list.
+errors, is fitted to every line list. Each fit runs two chains in
+parallel and uses the default `max_delay` of each delay.
 
 Code
 
@@ -393,13 +393,9 @@ pr <- function(l, f, e, p = "pmiss", s = NULL) {
 
 ## 4 Missing dates
 
-This section shows when the shared `pmiss` is enough. It is enough once
-every event has happened, because `pmiss` then cannot move the delays.
-When recent events may still be to come, per-event offsets and a
-covariate on `pmiss` estimate the rates, but here they changed the
-delays little. It looks first at a line list where every event has
-happened, then at the estimated probabilities and the delays when recent
-events may still be to come.
+This section shows when the shared `pmiss` is enough. We look first at a
+line list where every event has happened, then at the estimated
+probabilities and the delays when recent events may still be to come.
 
 When every event has happened, an unrecorded date can only be missing.
 Each row’s likelihood is then its delays and errors times `pmiss` for
@@ -533,11 +529,9 @@ Figure [4.2](#fig:miss-delays-plot) shows the delays.
 
 ## 5 Wrong dates
 
-This section shows when the default error model misleads. When wrong
-dates fall near the true date, uniform errors miss most of them and
-widen the delays. A uniform and Laplace mixture recovers the error rate
-and the delays. A per-event offset finds an event that is wrong more
-often, with little change to the delays.
+This section shows when the default error model misleads. We look at a
+line list where one event is wrong more often, and one where wrong dates
+fall near the true date.
 
 Click to expand for code to plot the error estimates
 
@@ -629,7 +623,7 @@ Figure [5.2](#fig:err-delays-plot) shows the delays.
 
 ## 6 Cost
 
-This section shows that the error kernels are the costly choice.
+This section compares the time each fit took.
 
 | Line list           | Fit               | Seconds | Max Rhat | Min bulk ESS |
 |:--------------------|:------------------|--------:|---------:|-------------:|

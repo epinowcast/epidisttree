@@ -118,9 +118,6 @@ line list
 - [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
   : Posterior draws of each delay, summarised
 
-- [`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md)
-  : Imputed line lists
-
 - [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
   : Posterior draws of the pathway probabilities
 

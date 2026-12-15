@@ -183,11 +183,7 @@ prior <- c(
 
 ## 4 Fit
 
-This section fits the model. As in the Ebola article, `obs_date = Inf`
-turns off right censoring and right truncation, so an unrecorded date is
-missing. This fit is not set up for a real-time outbreak. For
-`epidisttree` set up for real-time use, see the [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md).
+This section fits the model.
 
 Code
 
@@ -205,6 +201,12 @@ fit <- epidist(
 )
 ```
 
+As in the Ebola article, we set `obs_date = Inf`, which turns off right
+censoring and right truncation, so an unrecorded date is missing. This
+fit is not set up for a real-time outbreak. For `epidisttree` set up for
+real-time use, see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.md).
+
 Each delay uses the default `max_delay`, which comes from its recorded
 delays: onset to case report 21, onset to hospitalisation 23,
 hospitalisation to outcome report 83, and onset to outcome report 221
@@ -213,10 +215,7 @@ days.
 ## 5 Delays over time and by country
 
 This section plots the mean onset to hospitalisation by country and
-period.
-[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
-gives draws of each delay at the rows of `newdata`. We ask for
-hospitalised survivors in each country and period.
+period. We ask for hospitalised survivors in each country and period.
 
 Click to expand for code to plot the delays over time
 
@@ -261,6 +260,9 @@ intervals.](figures/ebola-covariates-covariates-plot-1.png)
 Figure 5.1: Mean onset to hospitalisation delay of hospitalised cases
 who survived, by country and two-month period, with 90% credible
 intervals.
+
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
+gives draws of each delay at the rows of `newdata`.
 
 Figure [5.1](#fig:covariates-plot) shows the mean delay for hospitalised
 cases who survived. In the period with the most cases, from August 2014,

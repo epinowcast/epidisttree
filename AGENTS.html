@@ -138,10 +138,11 @@
 <li>No filler or hedging sentences, and keep paragraphs short.</li>
 <li>Use the default <code>max_delay</code> and print its values inline. Do not set a lower one because of how a simulation was built.</li>
 <li>Plots of several delays use free scales.</li>
+<li>Every section follows the same order. A short, plain introduction says what we do and why, with no defaults, argument lists or links. The code follows. After the code, state the choices and defaults plainly, and say “we assume” only for modelling assumptions such as a prior or a date model and give signposts to other pages, ideally as one short list. Use a callout only for a genuine warning.</li>
 </ol></div>
 <div class="section level2">
 <h2 id="code">Code<a class="anchor" aria-label="anchor" href="#code"></a></h2>
-<ol start="22" style="list-style-type: decimal"><li>Every exported function has roxygen documentation with <code>@param</code>, <code>@return</code>, <code>@family</code> where it fits, and an <code>@examples</code> section that runs. Wrap examples that need CmdStan or a model fit in <code>@examplesIf</code> rather than <code>\dontrun{}</code>.</li>
+<ol start="23" style="list-style-type: decimal"><li>Every exported function has roxygen documentation with <code>@param</code>, <code>@return</code>, <code>@family</code> where it fits, and an <code>@examples</code> section that runs. Wrap examples that need CmdStan or a model fit in <code>@examplesIf</code> rather than <code>\dontrun{}</code>.</li>
 <li>Code passes <code>lintr::lint_package()</code> with the repository’s <code>.lintr</code>. Keep lines under 80 characters.</li>
 <li>Internal helpers start with <code>.edt_</code> and carry <code>@keywords internal</code>.</li>
 <li>The Stan likelihood and its R reference (<code><a href="reference/dot-edt_upward.html">.edt_upward()</a></code>) change together. Every change to one is covered by a test that they agree.</li>

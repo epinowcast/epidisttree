@@ -175,13 +175,6 @@ The fits use the <code>cmdstanr</code> backend, so they need CmdStan, as the <a 
 <span class="header-section-number">2</span> Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a>
 </h2>
 <p>This section simulates the line list behind all three scenarios.</p>
-<p>Onset to hospitalisation has a mean of 5 days and a standard deviation of 3.
-Hospitalisation to death has a mean of 10 days and a standard deviation of 5.
-Onsets are spread evenly over 60 days, so the prior on onset dates plays no part.
-Each date is missing with probability 0.3 and wrong with probability 0.05.
-People with no recorded date are not in the line list.
-Every event has happened, so nothing is right censored or truncated.
-These fits are not set up for a line list extracted during an outbreak, which the <a href="real-time.html">real-time article</a> covers.</p>
 <details><summary>
 Click to expand for code to simulate the line list
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -208,7 +201,14 @@ Click to expand for code to simulate the line list
 <span>  Chain <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">true</span>,</span>
 <span>  <span class="st">"Chain, missing and wrong dates"</span> <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">observed</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details></details><p>The line list holds 585 people.
+</details></details><p>Onset to hospitalisation has a mean of 5 days and a standard deviation of 3.
+Hospitalisation to death has a mean of 10 days and a standard deviation of 5.
+Onsets are spread evenly over 60 days, so the prior on onset dates plays no part.
+Each date is missing with probability 0.3 and wrong with probability 0.05.
+People with no recorded date are not in the line list.
+Every event has happened, so nothing is right censored or truncated.
+These fits are not set up for a line list extracted during an outbreak, which the <a href="real-time.html">real-time article</a> covers.</p>
+<p>The line list holds 585 people.
 Of their 1755 dates, 1260 are recorded and 69 of those are wrong.</p>
 </div>
 <div class="section level2" number="3">
@@ -217,9 +217,6 @@ Of their 1755 dates, 1260 are recorded and 69 of those are wrong.</p>
 </h2>
 <p>This section prepares each scenario for each fit and runs the fits.</p>
 <p><code>epidist</code> takes the pairs of dates of a delay.
-A pair needs both dates.
-A wrong date can give a negative delay, which <code>epidist</code> cannot fit, so we drop those pairs.
-The joint <code>epidist</code> fit stacks the pairs of both delays, and <code>mu ~ 0 + delay</code> and <code>sigma ~ 0 + delay</code> give each delay its own parameters.
 <code>epidisttree</code> takes the line list as it is.</p>
 <details><summary>
 Click to expand for code to prepare the data
@@ -257,7 +254,10 @@ Click to expand for code to prepare the data
 <span>    <span class="fu"><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">as_epidist_marginal_model</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details></details><p>Every fit calls <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist()</a></code> with a lognormal delay and the same settings.</p>
+</details></details><p>In <code>epidist</code> a pair needs both dates.
+A wrong date can give a negative delay, which <code>epidist</code> cannot fit, so we drop those pairs.
+The joint <code>epidist</code> fit stacks the pairs of both delays, and <code>mu ~ 0 + delay</code> and <code>sigma ~ 0 + delay</code> give each delay its own parameters.</p>
+<p>Every fit calls <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist()</a></code> with a lognormal delay and the same settings.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_delay</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">formula</span> <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
@@ -292,7 +292,7 @@ Click to expand for code to prepare the data
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span>scenario <span class="op">=</span> <span class="va">scenario_levels</span>, model <span class="op">=</span> <span class="va">model_levels</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="op">(</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"One delay"</span> <span class="op">&amp;</span> <span class="va">model</span> <span class="op">==</span> <span class="st">"epidist, joint"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">model</span>, <span class="va">fit_model</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</details><p>Every fit takes its default <code>max_delay</code>.
+</details><p>Every fit uses its default <code>max_delay</code>.
 For <code>epidisttree</code> with missing and wrong dates these are 23 days for onset to hosp and 37 days for hosp to death.</p>
 </div>
 <div class="section level2" number="4">
@@ -300,7 +300,6 @@ For <code>epidisttree</code> with missing and wrong dates these are 23 days for 
 <span class="header-section-number">4</span> Estimates<a class="anchor" aria-label="anchor" href="#estimates"></a>
 </h2>
 <p>This section compares the estimates of every fit with the truth, one scenario at a time.</p>
-<p><code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws()</a></code> gives draws of the <code>epidist</code> delays, and <code><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> those of the <code>epidisttree</code> delays.</p>
 <details><summary>
 Click to expand for code to collect and plot the estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -355,7 +354,8 @@ Click to expand for code to collect and plot the estimates
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
-</details></details><div class="figure">
+</details></details><p><code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws()</a></code> gives draws of the <code>epidist</code> delays, and <code><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> those of the <code>epidisttree</code> delays.</p>
+<div class="figure">
 <span style="display:block;" id="fig:estimates-plot"></span>
 <img src="figures/joint-delays-estimates-plot-1.png" alt="Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values."><p class="caption">
 Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.
@@ -468,18 +468,18 @@ This lengthens both delays and widens their spread, so the mean onset to hospita
 <p>This section shows how each package lets the parameters of several delays share or differ.</p>
 <p>Both packages fit several delays in one model.
 In the joint <code>epidist</code> fit, one formula covers every delay.
-A term without <code>delay</code> is shared by all of them, and an interaction with <code>delay</code> lets it differ.
 For example, with an <code>age</code> column in the stacked pairs:</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span> <span class="op">+</span> <span class="va">age</span>, <span class="va">sigma</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span><span class="op">)</span></span></code></pre></div>
 </details><p>This gives each delay its own intercept and one age effect for both.
+A term without <code>delay</code> is shared by all of them, and an interaction with <code>delay</code> lets it differ.
 <code>mu ~ 0 + delay + delay:age</code> gives each delay its own age effect.</p>
 <p>In <code>epidisttree</code> each delay has its own parameters, and each takes its own formula.
-<code>mu</code> and <code>sigma</code> belong to the first delay, and the parameters of the other delays are suffixed with the delay name.
 For example, to let only hospitalisation to death depend on age:</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">muhospdeath</span> <span class="op">~</span> <span class="va">age</span><span class="op">)</span></span></code></pre></div>
-</details><p>Onset to hospitalisation keeps one intercept, and the mean log of hospitalisation to death varies with age.</p>
+</details><p>In <code>epidisttree</code>, <code>mu</code> and <code>sigma</code> belong to the first delay, and the parameters of the other delays are suffixed with the delay name.
+Onset to hospitalisation keeps one intercept, and the mean log of hospitalisation to death varies with age.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="when">

@@ -241,8 +241,8 @@ Both also use the pathway formulas above in place of the separate delays
 per pathway of chronofix-analysis. An open row’s likelihood mixes over
 its possible pathways, each weighted by its probability, which the fit
 estimates. Its outcome, which the formulas use, then depends on the
-pathway, so the fit gives each open row a row for each possible pathway
-and runs without threading. Each runs two chains in parallel.
+pathway, so the fit gives each open row a row for each possible pathway.
+Each runs two chains in parallel.
 
 Click to expand for code to fit chronofix
 
@@ -622,14 +622,12 @@ ESS per second relative to chronofix. {.table}
 ## 7 Speed
 
 This section compares how fast each fit samples, and how that changes
-with the size of the line list. We measure speed as the smallest bulk
-effective sample size (ESS) of the delay parameters, divided by the wall
-time of sampling with two chains in parallel, warm-up included. We fit
-all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose
-pathway is known, so the comparison is like for like. We also fit both
-`epidisttree` fits to all 13202 cases, open rows included (Figure
-[7.1](#fig:scaling-plot)). We do not fit `chronofix` to the full line
-list, as it needs a known pathway and would take hours.
+with the size of the line list. We fit all three to 250, 500, 1000,
+2000, and 5000 of the 7439 cases whose pathway is known, so the
+comparison is like for like. We also fit both `epidisttree` fits to all
+13202 cases, open rows included (Figure [7.1](#fig:scaling-plot)). We do
+not fit `chronofix` to the full line list, as it needs a known pathway
+and would take hours.
 
 Click to expand for code to fit each size
 
@@ -737,8 +735,11 @@ full line list, open rows included, which only the epidisttree fits use,
 so chronofix has no point there. Both axes are on the log scale.
 
 Figure [7.1](#fig:scaling-plot) shows run time and ESS per second at
-each size, and Table [7.1](#tab:speed-table) gives the comparison.
-`epidisttree` is faster than `chronofix` at every size.
+each size, and Table [7.1](#tab:speed-table) gives the comparison. Here
+we measure speed as the smallest bulk effective sample size (ESS) of the
+delay parameters, divided by the wall time of sampling with two chains
+in parallel, warm-up included. `epidisttree` is faster than `chronofix`
+at every size.
 
 | Fit | ESS per second relative to chronofix | Run time growth, smallest to largest known-pathway line list | Full line list, seconds | Full line list, ESS per second |
 |:---|:---|:---|:---|:---|
@@ -756,19 +757,10 @@ has a row for every possible pathway: 28172 rows in the fit, of which
 updates every case’s dates at each step, so its cost grows with the
 number of cases. `epidisttree` sums over the dates of each unique
 pattern of recorded dates and calendar position, and the number of these
-also grows with the number of cases. Almost every case is its own row:
-250, 498, 993, 1970, 4818, and 7043 rows for 250, 500, 1000, 2000, 5000,
-and 13202 cases. In the full line list these rows share 0 patterns of
-recorded dates, but a pattern and its first recorded date together are
-nearly unique. The flat prior used with the settings of `chronofix`
-factorises across calendar position, as does the exponential-growth
-prior, so each row’s root sum is one lookup in a sum shared by its
-pattern. The root curve of the defaults does not factorise, so each row
-sums over its own window. So with the defaults each extra row adds a sum
-over its window, and with the flat prior only a lookup. Summing out the
-dates and the compiled No-U-Turn sampler of Stan both contribute to the
-gain. A root curve with a larger `k` follows faster changes but is
-slower to fit (see the [growth-rate
+also grows with the number of cases. Summing out the dates and the
+compiled No-U-Turn sampler of Stan both contribute to the gain. A root
+curve with a larger `k` follows faster changes but is slower to fit (see
+the [growth-rate
 article](https://epidisttree.epinowcast.org/articles/growth-rates.md)).
 
 ## 8 Going further

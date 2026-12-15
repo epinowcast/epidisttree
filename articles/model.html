@@ -315,9 +315,7 @@ The offsets are <code>pmiss&lt;event&gt;</code> and <code>perror&lt;event&gt;</c
 The <code>perror</code> and <code>pmiss</code> formulas apply to every event.
 An offset’s formula adds terms for its event alone.
 An offset is fixed at zero unless the formula names it, and a fixed offset adds no work.</p>
-<div class="alert alert-primary">
 <p>For example, <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code> gives the missingness of every event a site effect and adds an age effect for hospitalisation alone.</p>
-</div>
 <p>Events are often missing at different rates.
 One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
 Free that event’s offset when this is likely.
@@ -341,7 +339,6 @@ This holds for any row whose latest recorded date is at least <span class="math 
 So the earlier part of a real-time line list needs no <code>obs_date = Inf</code> to skip the censoring correction.</p>
 <p>A pathway with one event cannot inform <span class="math inline">\(\mu\)</span>, as its one date is always recorded.
 There the prior on <span class="math inline">\(\mu\)</span> alone sets it.</p>
-<div class="alert alert-primary">
 <p>Use <code>obs_date = Inf</code> to fit without right censoring or truncation.
 Every event is then assumed to have happened, so an unrecorded event is missing.
 Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = \mu\)</span> otherwise.
@@ -351,7 +348,6 @@ With unknown pathways (Section <a href="#pathways">5.5</a>) <span class="math in
 <span class="math inline">\(N\)</span> then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows’ first recorded dates, as a root falls on or before its row’s first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.</p>
-</div>
 </div>
 <div class="section level3" number="5.3">
 <h3 id="root">
@@ -625,7 +621,7 @@ If they match it is still an error with probability <span class="math inline">\(
 Under a mixture <span class="math inline">\(\epsilon\)</span> is replaced by <span class="math inline">\(\epsilon\)</span> times the uniform family’s weight, as a kernel never records the true date.</li>
 </ol>
 <p><code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> returns these draws, with one row per person, event and draw.
-<code><a href="../reference/epidisttree_linelist.html">epidisttree_linelist()</a></code> returns each draw as an imputed line list.
+Each draw of <code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> is an imputed line list.
 Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
 <code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code> flags dates as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in <code>chronofix</code>.</p>
 </div>

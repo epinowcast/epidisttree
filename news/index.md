@@ -30,6 +30,11 @@ Compared with `chronofix`, it:
   pathway gives, such as the outcome of one pathway with the place of
   another
   ([\#472](https://github.com/epinowcast/epidisttree/issues/472)).
+- finds a covariate derived from the pathway even when its value is
+  unknown for some row with a known pathway, which takes its pathway’s
+  value, so the other rows of an open individual use the right covariate
+  and no individual is dropped
+  ([\#493](https://github.com/epinowcast/epidisttree/issues/493)).
 - leaves rows with no individuals, the root curve’s window rows and each
   individual’s other pathway rows, out of
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
@@ -118,12 +123,16 @@ Compared with `chronofix`, it:
   when parameters vary by row, and seeded draws no longer depend on
   earlier calls
   ([\#432](https://github.com/epinowcast/epidisttree/pull/432)).
+- has no `epidisttree_linelist()`, as each draw of
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
+  is an imputed line list. Pivot the date draws wide to get the line
+  lists, and summarise after
+  ([\#501](https://github.com/epinowcast/epidisttree/pull/501)).
 - takes `object`, `newdata`, `ndraws` and `...` in
   [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
-  [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md),
-  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
+  [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
   and
-  [`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md),
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
   as `epidist`’s post-processing does, using the fitted data with one
   row per individual by default
   ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
@@ -213,10 +222,9 @@ Compared with `chronofix`, it:
   ([\#375](https://github.com/epinowcast/epidisttree/pull/375)).
 - takes each pathway’s own covariates when post-processing a fit whose
   parameters use a covariate derived from the pathway, in
-  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
-  [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
   and
-  [`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md).
+  [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md).
   Predicted draws give each draw’s sampled `pathway` in place of such
   covariates
   ([\#457](https://github.com/epinowcast/epidisttree/pull/457),

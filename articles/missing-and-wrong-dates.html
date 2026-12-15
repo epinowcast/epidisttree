@@ -265,8 +265,7 @@ Each is one simulated dataset, so the intervals below are posterior intervals fo
 <h2 id="fits">
 <span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section defines a function to fit and summarise a model, then fits every model.
-Each fit runs two chains in parallel and uses the default <code>max_delay</code> of each delay.</p>
+<p>This section defines a function to fit and summarise a model, then fits every model.</p>
 <details><summary>
 Click to expand for code to fit and summarise a model
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -316,7 +315,8 @@ Click to expand for code to fit and summarise a model
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_epidisttree</span><span class="op">)</span></span></code></pre></div>
-</details><p>The default model, with one shared <code>pmiss</code> and <code>perror</code> and uniform errors, is fitted to every line list.</p>
+</details><p>The default model, with one shared <code>pmiss</code> and <code>perror</code> and uniform errors, is fitted to every line list.
+Each fit runs two chains in parallel and uses the default <code>max_delay</code> of each delay.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">by_event</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmissreport</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmisshosp</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmissdeath</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit_pmiss_event</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"per-event missing"</span><span class="op">)</span>, <span class="va">by_event</span><span class="op">)</span></span>
@@ -419,8 +419,8 @@ Click to expand for code to combine the fits
 <h2 id="missing-dates">
 <span class="header-section-number">4</span> Missing dates<a class="anchor" aria-label="anchor" href="#missing-dates"></a>
 </h2>
-<p>This section shows when the shared <code>pmiss</code> is enough. It is enough once every event has happened, because <code>pmiss</code> then cannot move the delays. When recent events may still be to come, per-event offsets and a covariate on <code>pmiss</code> estimate the rates, but here they changed the delays little.
-It looks first at a line list where every event has happened, then at the estimated probabilities and the delays when recent events may still be to come.</p>
+<p>This section shows when the shared <code>pmiss</code> is enough.
+We look first at a line list where every event has happened, then at the estimated probabilities and the delays when recent events may still be to come.</p>
 <p>When every event has happened, an unrecorded date can only be missing.
 Each row’s likelihood is then its delays and errors times <code>pmiss</code> for each unrecorded event and <code>1 - pmiss</code> for each recorded one, divided by the probability that at least one date is recorded.
 The missingness terms do not depend on the true dates, so <code>pmiss</code> cannot move the delays, <code>perror</code> or the imputed dates.
@@ -512,7 +512,8 @@ The shift is small against the width of either interval, in this one line list.<
 <h2 id="wrong-dates">
 <span class="header-section-number">5</span> Wrong dates<a class="anchor" aria-label="anchor" href="#wrong-dates"></a>
 </h2>
-<p>This section shows when the default error model misleads. When wrong dates fall near the true date, uniform errors miss most of them and widen the delays. A uniform and Laplace mixture recovers the error rate and the delays. A per-event offset finds an event that is wrong more often, with little change to the delays.</p>
+<p>This section shows when the default error model misleads.
+We look at a line list where one event is wrong more often, and one where wrong dates fall near the true date.</p>
 <details><summary>
 Click to expand for code to plot the error estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -575,7 +576,7 @@ The mixture and the Laplace kernel alone come closer.</li>
 <h2 id="cost">
 <span class="header-section-number">6</span> Cost<a class="anchor" aria-label="anchor" href="#cost"></a>
 </h2>
-<p>This section shows that the error kernels are the costly choice.</p>
+<p>This section compares the time each fit took.</p>
 <table class="table">
 <caption>
 <span id="tab:cost">Table 6.1: </span>Sampling time with two chains in parallel, and convergence, by line list and fit.</caption>

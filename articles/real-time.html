@@ -257,21 +257,18 @@ Click to expand for code to cut a line list and summarise the fits
 <p>People in the community pathway have an onset and a report.
 People in the hospital pathway also have a hospital admission and a death.
 Onset to report has a mean of 4 days, onset to hospitalisation 5 days and hospitalisation to death 10 days.
-Each date is missing with probability 0.2 and wrong with probability 0.05.
-At each cut a person’s pathway is known only if a hospital admission or death is recorded by then.
-Otherwise either pathway is still possible, and the fit averages over the two.
-The retrospective fit uses each person’s final pathway.</p>
+Each date is missing with probability 0.2 and wrong with probability 0.05.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span></span>
 <span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span>,</span>
 <span>  to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span>,</span>
 <span>  pathway <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"community"</span>, <span class="st">"hospital"</span><span class="op">)</span>, <span class="st">"hospital"</span>, <span class="st">"hospital"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>Onsets grow by 5% a day for 60 days and then decline by 5% a day.
-<code><a href="../reference/simulate_epidisttree.html">simulate_epidisttree()</a></code> takes one growth rate, so we simulate the two phases apart and join them.
-We simulate the final data, in which every event has happened, and cut it on days 40, 70 and 100.
-At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
-A person enters the line list when they are reported, so each cut holds the people reported by then, and the fits set the report as the entry event.</p>
+</details><p>At each cut a person’s pathway is known only if a hospital admission or death is recorded by then.
+Otherwise either pathway is still possible, and the fit averages over the two.
+The retrospective fit uses each person’s final pathway.</p>
+<p>Onsets grow by 5% a day for 60 days and then decline by 5% a day.
+We simulate the final data, in which every event has happened, and cut it on days 40, 70 and 100.</p>
 <details><summary>
 Click to expand for code to simulate the line list
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -355,7 +352,10 @@ Figure 2.1: True onsets by day in the simulated outbreak. The dashed lines are t
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">cut_data</span><span class="op">(</span><span class="va">sim_final</span>, <span class="fu">cut_simulation</span><span class="op">(</span><span class="va">cut_date</span><span class="op">)</span>, <span class="va">cut_date</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="va">sim_days</span><span class="op">)</span></span></code></pre></div>
-</details><p>Onsets rise to a peak of 59 a day around day 60 and then fall (Figure <a href="#fig:epicurve">2.1</a>).
+</details><p><code><a href="../reference/simulate_epidisttree.html">simulate_epidisttree()</a></code> takes one growth rate, so we simulate the two phases apart and join them.
+At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
+A person enters the line list when they are reported, so each cut holds the people reported by then, and the fits set the report as the entry event.</p>
+<p>Onsets rise to a peak of 59 a day around day 60 and then fall (Figure <a href="#fig:epicurve">2.1</a>).
 The line lists on days 40, 70 and 100 hold 253, 1261 and 1829 people.
 Of the final dates of these people, 13% fall after day 40 and 2% after day 100.</p>
 </div>
@@ -363,9 +363,7 @@ Of the final dates of these people, 13% fall after day 40 and 2% after day 100.<
 <h3 id="sim-fits">
 <span class="header-section-number">2.2</span> Fits<a class="anchor" aria-label="anchor" href="#sim-fits"></a>
 </h3>
-<p>Every delay is lognormal with an intercept for each parameter.
-The simulation draws each earlier event from the growth or decline within its day.
-The fits keep the default root curve, so they do not assume this shape.</p>
+<p>We fit the three models at each cut.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_sim</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
@@ -386,7 +384,10 @@ The fits keep the default root curve, so they do not assume this shape.</p>
 <span>    <span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_sim</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</details><p>Each delay takes its default <code>max_delay</code>, set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
+</details><p>Every delay is lognormal with an intercept for each parameter.
+The simulation draws each earlier event from the growth or decline within its day.
+The fits keep the default root curve, so they do not assume this shape.
+By default each delay’s <code>max_delay</code> is set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
 On day 40 the defaults are 17 days for onset to report, 27 days for onset to hosp and 31 days for hosp to death in the real-time fits.
 In the retrospective fit they are 19 days for onset to report, 26 days for onset to hosp and 57 days for hosp to death.</p>
 </div>
@@ -451,19 +452,7 @@ On day 100 the medians of the two real-time fits differ by 0.3 days, against 1.1
 <p>The line list, its pathways and its delays are those of the <a href="ebola.html#data">Ebola article</a>.
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
-Outcome reports are missing for most community deaths but for few hospitalised cases, so their probability of being missing differs by place of care.
-It does not also differ by outcome.
-For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
-An open case whose place of care is not known has no <code>place</code>.
-As <code>place</code> follows from the pathway, the fit gives such a case a row for each possible pathway with that pathway’s place, so it has a place on each.
-At a cut a case’s pathway is known only once its outcome is reported, when its final status and hospital admission are known too.
-An open case is known to be hospitalised if its admission is recorded by the cut, and its other pathways are still possible.
-The fits average over the pathways still possible for each case.
-A case enters the line list when it is reported, so each cut holds the cases reported by then, with the report as the entry event.
-Cases with no report date are kept if any of their dates is recorded by the cut, and their report is treated as missing.
-The retrospective fit uses each case’s final pathway where the final data hold it.
-Each delay takes its default <code>max_delay</code>, set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
-The <a href="ebola-covariates.html">Ebola covariates article</a> fits delays that change over time.</p>
+Outcome reports are missing for most community deaths but for few hospitalised cases, so their probability of being missing differs by place of care.</p>
 <details><summary>
 Click to expand for code to prepare the line list, delays, formula and priors
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -591,7 +580,19 @@ Click to expand for code to prepare the line list, delays, formula and priors
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shapeoutcome"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="op">-</span><span class="fl">2</span>, <span class="fl">1.5</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"pmissoutcomereport"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details></details><p>The September and November line lists hold 145 and 397 cases.
+</details></details><p>It does not also differ by outcome.
+For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
+An open case whose place of care is not known has no <code>place</code>.
+As <code>place</code> follows from the pathway, the fit gives such a case a row for each possible pathway with that pathway’s place, so it has a place on each.
+At a cut a case’s pathway is known only once its outcome is reported, when its final status and hospital admission are known too.
+An open case is known to be hospitalised if its admission is recorded by the cut, and its other pathways are still possible.
+The fits average over the pathways still possible for each case.
+A case enters the line list when it is reported, so each cut holds the cases reported by then, with the report as the entry event.
+Cases with no report date are kept if any of their dates is recorded by the cut, and their report is treated as missing.
+The retrospective fit uses each case’s final pathway where the final data hold it.
+By default each delay’s <code>max_delay</code> is set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
+The <a href="ebola-covariates.html">Ebola covariates article</a> fits delays that change over time.</p>
+<p>The September and November line lists hold 145 and 397 cases.
 Of the final dates of these cases, 6% fall after 1 September and 2% after 1 November.</p>
 </div>
 <div class="section level3" number="3.2">
