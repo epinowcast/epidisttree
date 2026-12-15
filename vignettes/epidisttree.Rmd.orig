@@ -161,7 +161,7 @@ fit <- epidist(
 )
 ```
 
-The family of `epidist()` is shared by every delay, so every delay here is lognormal.
+We use a lognormal family for every delay here, because the family of `epidist()` is shared by all delays.
 `epidisttree_family()` gives some delays a different family.
 By default we assume every distributional parameter is an intercept, so `mu ~ 1` is enough here.
 We use the default `rstan` backend of `brms`, which needs no further setup.
