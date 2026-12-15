@@ -44,12 +44,12 @@ test_that("a node of an event that is not shared is the daily model", {
     family = fam, dpars = dp, pgrowth = NULL, cache = new.env()
   )
   one <- .edt_upward(c(0L, 1L, 3L), 1L, 20L, -2L, 8L, pars, st, 12L)
-  expect_equal(one$loglik, up$loglik)
+  expect_identical(one$loglik, up$loglik)
 })
 
 test_that("a chain with a shared middle event matches the integral", {
   st <- quad_chain()
-  expect_equal(.edt_shared(1L, st), c(FALSE, TRUE, FALSE))
+  expect_identical(.edt_shared(1L, st), c(FALSE, TRUE, FALSE))
   fam <- c("lognormal", "gamma")
   dp <- list(list(0.2, 0.5), list(2, 1.5))
   F1 <- function(x) stats::plnorm(pmax(x, 0), 0.2, 0.5)
@@ -80,7 +80,7 @@ test_that("a root with two children matches the integral, with growth", {
     from = c("a", "a"), to = c("b", "c"), name = c("ab", "ac")
   )
   st <- .edt_delay_structure(delays)
-  expect_equal(.edt_shared(1L, st), c(TRUE, FALSE, FALSE))
+  expect_identical(.edt_shared(1L, st), c(TRUE, FALSE, FALSE))
   fam <- c("lognormal", "gamma")
   dp <- list(list(0.2, 0.5), list(2, 1.5))
   F1 <- function(x) stats::plnorm(pmax(x, 0), 0.2, 0.5)
