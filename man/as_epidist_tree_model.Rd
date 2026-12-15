@@ -251,7 +251,7 @@ The default priors are on the link scale of each parameter.
 \itemize{
 \item Delay parameters take \code{epidist}'s family priors. Any it leaves out take
 \code{normal(1.5, 1)} for the location and \code{normal(0, 1)} otherwise.
-\item \code{perror}: \code{normal(-3, 1.5)}.
+\item \code{perror}: \code{normal(-3, 1)}.
 \item \code{errorscale} and \code{errorsd}, with an error kernel: \code{normal(log(3), 0.5)}.
 \item Each mixing weight of an error mixture: \code{logistic(0, 1)}, as in \code{brms}.
 \item \code{pmiss}, when some row is censored or the formula names it:
