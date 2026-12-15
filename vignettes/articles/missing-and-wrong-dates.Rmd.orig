@@ -25,7 +25,7 @@ knitr::opts_chunk$set(
 # Introduction
 
 This article is for people choosing how `epidisttree` models dates that are missing or wrong.
-By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event, and a wrong date is uniform over the window.
+By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event, and we assume that a wrong date is equally likely to fall on any day of the window.
 Each can be made richer: an *offset* gives an event its own probability, a formula lets a probability vary with a covariate, and an *error family* puts wrong dates near the true date.
 The [model article](model.html#missing) defines these.
 Here we simulate line lists where the default is wrong in one way at a time, and fit each with the default and a richer model.

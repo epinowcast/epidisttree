@@ -74,7 +74,7 @@ If it differed between pathways we would say so in its formula, for example `mu 
 We simulate a line list whose dates can be wrong or missing, and whose later events are cut off by the extraction date.
 `simulate_epidisttree()` draws true event dates and then records them with errors and missing dates.
 Each date is missing with probability 0.2 and wrong with probability 0.05.
-A wrong date is uniform over the outbreak.
+We draw each wrong date uniformly over the outbreak.
 The line list is extracted on 1 March, so some events have not happened yet.
 
 
@@ -121,7 +121,7 @@ sim$error |>
 
 `as_epidist_tree_model()` converts the line list into an `epidist` model object.
 We give the pathway column, the date the line list was extracted and `date_min`, the first day a wrong date can fall on.
-The model spreads wrong dates uniformly from `date_min` to the observation time.
+By default we assume that a wrong date is equally likely to fall on any day from `date_min` to the observation time.
 Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from.
 In the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) the default range gave the same estimates.
 
