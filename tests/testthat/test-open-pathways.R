@@ -171,6 +171,50 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
   }
 })
 
+test_that("the R mixture matches brute force with missingness differing by pathway and event", { # nolint: line_length_linter.
+  toy <- toy_open()
+  D <- 5L
+  pars <- list(toy_open_pars(D), toy_open_pars(D, shift = 0.3))
+  # Events are onset, hosp, death, discharge. Survivors leave their
+  # discharge unrecorded far more often than deaths leave their death.
+  pars[[1]]$pmiss <- matrix(c(0.1, 0.1, 0.1, 0.7), nrow = 1)
+  pars[[2]]$pmiss <- matrix(c(0.1, 0.1, 0.05, 0.1), nrow = 1)
+  lpp <- log(c(0.7, 0.3))
+  cases <- list(
+    open = list(dates = c(0L, 2L, NA, NA), set = 1:2),
+    dead = list(dates = c(0L, 2L, 4L, NA), set = 2L),
+    alive = list(dates = c(NA, 0L, NA, 3L), set = 1L),
+    hosp_only = list(dates = c(NA, 0L, NA, NA), set = 1:2)
+  )
+  ev <- match(toy$st$events, c("onset", "hosp", "death", "discharge"))
+  lse <- function(x) max(x) + log(sum(exp(x - max(x))))
+  for (case in names(cases)) {
+    x <- cases[[case]]
+    dates <- x$dates[ev]
+    tobs <- 8L
+    win <- 6L
+    tref <- -3L
+    mix <- .edt_mix_loglik(
+      dates, x$set, lpp, tobs, tref, win, pars, toy$st, D
+    )
+    lnum <- vapply(x$set, function(k) {
+      return(lpp[k] + brute_loglik(
+        dates, k, tobs, tref, win, pars[[k]], toy$st, D
+      ) + brute_cond_lnorm(k, 0L, pars[[k]], toy$st, D, win, tobs = tobs))
+    }, numeric(1))
+    lden <- vapply(1:2, function(k) {
+      return(lpp[k] + brute_cond_lnorm(
+        k, 0L, pars[[k]], toy$st, D, win,
+        tobs = tobs
+      ))
+    }, numeric(1))
+    expect_equal(
+      mix, lse(lnum) - lse(lden),
+      tolerance = 1e-10, label = case
+    )
+  }
+})
+
 open_model <- function(pathway) {
   ll <- open_linelist()
   ll$pathway <- pathway
