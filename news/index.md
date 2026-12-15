@@ -277,6 +277,12 @@ Compared with `chronofix`, it:
   as `bf(muhosp ~ x)`, which would put `x` on the first delay’s `mu`.
   Use `bf(mu ~ 1) + lf(muhosp ~ x)`
   ([\#552](https://github.com/epinowcast/epidisttree/issues/552)).
+- simulates each event once, as a continuous time that its date is the
+  day of, so the delays into and out of a middle event share its time
+  within the day
+  ([\#528](https://github.com/epinowcast/epidisttree/issues/528)).
+  [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
+  gives different draws for the same seed.
 
 See [epidisttree and
 chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)

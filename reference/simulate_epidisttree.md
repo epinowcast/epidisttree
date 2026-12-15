@@ -1,15 +1,16 @@
 # Simulate a multi-event line list with errors, missingness, censoring and truncation
 
 Simulates true event dates on the delay trees of `delays`, then records
-them as `chronofix` does. Each daily delay is drawn with
-[`primarycensored::rpcens()`](https://primarycensored.epinowcast.org/reference/rprimarycensored.html)
-as the likelihood assumes: the earlier event is uniform within its day,
-or follows
+them as `chronofix` does. Each event has one continuous time and its
+date is the day it falls on. The root is uniform within its day, or
+follows
 [`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
-at rate `pgrowth`, and the delay is truncated at `max_delay`. Each date
-that has happened by `obs_date` is missing with probability `pmiss` and
-otherwise wrong with probability `perror`. A wrong date is drawn from
-the error family `error`, as in
+at rate `pgrowth`. Each child is its parent's time plus a continuous
+delay, so the delays into and out of a middle event share its time
+within the day. The daily delay between two events is truncated at
+`max_delay`. Each date that has happened by `obs_date` is missing with
+probability `pmiss` and otherwise wrong with probability `perror`. A
+wrong date is drawn from the error family `error`, as in
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md),
 between `date_min` and `obs_date`. As in the model, a uniform wrong date
 may be the true date, and a kernel moves a date by up to its reach.
@@ -91,8 +92,8 @@ simulate_epidisttree(
 - pgrowth:
 
   Daily exponential growth rate of root events. It is also the growth
-  rate of each delay's primary event within its day, as with
-  `primary = "expgrowth"` in
+  rate of the root event within its day, as with `primary = "expgrowth"`
+  in
   [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 
 - pathway_probs:
@@ -164,12 +165,12 @@ sim <- simulate_epidisttree(
 )
 head(sim$observed)
 #>   id pathway      onset     report       hosp
-#> 1  1     all       <NA> 2025-01-31 2025-02-03
-#> 2  2     all 2025-02-20       <NA>       <NA>
-#> 3  3     all 2025-01-09 2025-01-22 2025-01-19
-#> 4  4     all 2025-01-12 2025-02-09 2025-01-19
-#> 5  5     all 2025-02-07 2025-02-10 2025-02-10
-#> 6  6     all       <NA> 2025-01-13 2025-01-16
+#> 1  1     all 2025-02-16       <NA> 2025-02-19
+#> 2  2     all 2025-01-18       <NA> 2025-01-21
+#> 3  3     all 2025-02-14 2025-02-17 2025-02-17
+#> 4  4     all 2025-01-10 2025-01-17 2025-01-16
+#> 5  5     all       <NA>       <NA> 2025-02-19
+#> 6  6     all 2025-01-10 2025-01-12 2025-01-11
 
 # A delay given by its parameters, here a generalised gamma
 sim <- simulate_epidisttree(

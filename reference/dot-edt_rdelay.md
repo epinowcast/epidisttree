@@ -1,14 +1,10 @@
-# Draw daily delays from a mean and standard deviation, or parameters
+# Draw daily delays from a mean and standard deviation
 
-Draws double censored, truncated delays with
-[`primarycensored::rpcens()`](https://primarycensored.epinowcast.org/reference/rprimarycensored.html),
-matching the daily pmf the likelihood builds with
-[`primarycensored::dpcens()`](https://primarycensored.epinowcast.org/reference/dprimarycensored.html):
-a primary event window and a secondary event window of one day, and
-truncation at `max_delay`. The primary event is uniform within its day,
-or follows
-[`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
-when `pgrowth` is not zero.
+The delay between the dates of two events, as the model reads it. The
+parent falls in its day as
+[`.edt_rwithin()`](https://epidisttree.epinowcast.org/reference/dot-edt_rwithin.md)
+draws, and the delay is continuous. Used to check the simulator against
+`primarycensored`.
 
 ## Usage
 
@@ -44,7 +40,7 @@ when `pgrowth` is not zero.
 
 - pgrowth:
 
-  Exponential growth rate of the primary event within its day.
+  Exponential growth rate of the parent event within its day.
 
 - dpars:
 

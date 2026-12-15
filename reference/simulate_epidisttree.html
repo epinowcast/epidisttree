@@ -6,10 +6,12 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Simulate a multi-event line list with errors, missingness, censoring and truncation — simulate_epidisttree"><meta name="description" content="Simulates true event dates on the delay trees of delays, then records
-them as chronofix does. Each daily delay is drawn with
-primarycensored::rpcens() as the likelihood assumes: the earlier event
-is uniform within its day, or follows primarycensored::rexpgrowth() at
-rate pgrowth, and the delay is truncated at max_delay. Each date that
+them as chronofix does. Each event has one continuous time and its date
+is the day it falls on. The root is uniform within its day, or follows
+primarycensored::rexpgrowth() at rate pgrowth. Each child is its
+parent's time plus a continuous delay, so the delays into and out of a
+middle event share its time within the day. The daily delay between two
+events is truncated at max_delay. Each date that
 has happened by obs_date is missing with probability pmiss and
 otherwise wrong with probability perror. A wrong date is drawn from the
 error family error, as in epidisttree_family(), between date_min
@@ -19,10 +21,12 @@ Events after obs_date have not happened yet and are not recorded.
 Individuals whose root event is after obs_date, or who have no recorded
 date, are not in the line list. With an entry event, only individuals
 whose entry event is on or before obs_date are in the line list."><meta property="og:description" content="Simulates true event dates on the delay trees of delays, then records
-them as chronofix does. Each daily delay is drawn with
-primarycensored::rpcens() as the likelihood assumes: the earlier event
-is uniform within its day, or follows primarycensored::rexpgrowth() at
-rate pgrowth, and the delay is truncated at max_delay. Each date that
+them as chronofix does. Each event has one continuous time and its date
+is the day it falls on. The root is uniform within its day, or follows
+primarycensored::rexpgrowth() at rate pgrowth. Each child is its
+parent's time plus a continuous delay, so the delays into and out of a
+middle event share its time within the day. The daily delay between two
+events is truncated at max_delay. Each date that
 has happened by obs_date is missing with probability pmiss and
 otherwise wrong with probability perror. A wrong date is drawn from the
 error family error, as in epidisttree_family(), between date_min
@@ -95,10 +99,12 @@ whose entry event is on or before obs_date are in the line list."><meta property
 
     <div class="ref-description section level2">
     <p>Simulates true event dates on the delay trees of <code>delays</code>, then records
-them as <code>chronofix</code> does. Each daily delay is drawn with
-<code><a href="https://primarycensored.epinowcast.org/reference/rprimarycensored.html" class="external-link">primarycensored::rpcens()</a></code> as the likelihood assumes: the earlier event
-is uniform within its day, or follows <code><a href="https://primarycensored.epinowcast.org/reference/expgrowth.html" class="external-link">primarycensored::rexpgrowth()</a></code> at
-rate <code>pgrowth</code>, and the delay is truncated at <code>max_delay</code>. Each date that
+them as <code>chronofix</code> does. Each event has one continuous time and its date
+is the day it falls on. The root is uniform within its day, or follows
+<code><a href="https://primarycensored.epinowcast.org/reference/expgrowth.html" class="external-link">primarycensored::rexpgrowth()</a></code> at rate <code>pgrowth</code>. Each child is its
+parent's time plus a continuous delay, so the delays into and out of a
+middle event share its time within the day. The daily delay between two
+events is truncated at <code>max_delay</code>. Each date that
 has happened by <code>obs_date</code> is missing with probability <code>pmiss</code> and
 otherwise wrong with probability <code>perror</code>. A wrong date is drawn from the
 error family <code>error</code>, as in <code><a href="epidisttree_family.html">epidisttree_family()</a></code>, between <code>date_min</code>
@@ -176,7 +182,7 @@ the output of <code><a href="epidisttree_family.html">epidisttree_family()</a></
 
 <dt id="arg-pgrowth">pgrowth<a class="anchor" aria-label="anchor" href="#arg-pgrowth"></a></dt>
 <dd><p>Daily exponential growth rate of root events. It is also the
-growth rate of each delay's primary event within its day, as with
+growth rate of the root event within its day, as with
 <code>primary = "expgrowth"</code> in <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>.</p></dd>
 
 
@@ -251,12 +257,12 @@ event.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   id pathway      onset     report       hosp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1     all       &lt;NA&gt; 2025-01-31 2025-02-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2     all 2025-02-20       &lt;NA&gt;       &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  3     all 2025-01-09 2025-01-22 2025-01-19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  4     all 2025-01-12 2025-02-09 2025-01-19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  5     all 2025-02-07 2025-02-10 2025-02-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  6     all       &lt;NA&gt; 2025-01-13 2025-01-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1     all 2025-02-16       &lt;NA&gt; 2025-02-19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2     all 2025-01-18       &lt;NA&gt; 2025-01-21</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  3     all 2025-02-14 2025-02-17 2025-02-17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  4     all 2025-01-10 2025-01-17 2025-01-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  5     all       &lt;NA&gt;       &lt;NA&gt; 2025-02-19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  6     all 2025-01-10 2025-01-12 2025-01-11</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A delay given by its parameters, here a generalised gamma</span></span></span>
 <span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">simulate_epidisttree</span><span class="op">(</span></span></span>
