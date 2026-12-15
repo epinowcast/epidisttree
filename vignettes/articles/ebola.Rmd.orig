@@ -169,7 +169,8 @@ sizes <- c(250, 500, 1000, 2000, 5000)
 
 </details>
 
-We use `r nrow(cases)` of the `r nrow(ebola)` cases, as fitting `chronofix` to all of them takes hours.
+The main comparison uses a sample of `r nrow(cases)` of the `r nrow(ebola)` cases.
+The [speed section](#speed) fits larger line lists, up to all `r nrow(ebola)` cases for `epidisttree`.
 `r n_open` of them have an unknown outcome or hospitalisation.
 `epidisttree` keeps each of these as an *open row*, a case whose possible pathways are those that agree with what is known.
 `chronofix` needs a known pathway, so it is fitted to the `r nrow(known(cases))` cases of the sample whose pathway is known.
@@ -693,7 +694,7 @@ knitr::kable(
 )
 ```
 
-# Speed
+# Speed {#speed}
 
 This section compares how fast each fit samples, and how that changes with the size of the line list.
 We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(known(ebola))` cases whose pathway is known, so the comparison is like for like.
