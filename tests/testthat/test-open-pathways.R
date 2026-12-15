@@ -366,6 +366,22 @@ test_that("a covariate with no value recorded for a pathway is not derived", {
   expect_length(.edt_pathway_covariates(data, "outcome"), 0)
 })
 
+test_that("missingness by a covariate open rows do not know warns", {
+  known <- c("died", "lived", NA, NA)
+  data <- doubled_data(c(known, known))
+  expect_warning(
+    transform_with(data, brms::bf(mu ~ 1, pmisshosp ~ 0 + outcome)),
+    "4 open rows"
+  )
+  expect_no_warning(
+    transform_with(data, brms::bf(mu ~ 1, pmisshosp ~ 1))
+  )
+  # A covariate of a delay, rather than of missingness, is fine.
+  expect_no_warning(
+    transform_with(data, brms::bf(mu ~ 0 + outcome))
+  )
+})
+
 test_that("a pathway covariate gives each individual a row per pathway", {
   tdata <- transform_with(covariate_data(), brms::bf(mu ~ outcome))
   # Each individual is counted once, on its own row.
