@@ -106,7 +106,7 @@ autoplot.epidisttree_delay_draws <- function(object,
     }
     return(p + ggplot2::facet_wrap(
       ggplot2::vars(.data$.facet, .data$parameter),
-      scales = "free"
+      scales = "free", labeller = ggplot2::label_wrap_gen(width = 25)
     ))
   }
   if (!is.null(truth)) {
@@ -117,7 +117,10 @@ autoplot.epidisttree_delay_draws <- function(object,
   }
   return(
     p +
-      ggplot2::facet_wrap(ggplot2::vars(.data$.facet), scales = "free") +
+      ggplot2::facet_wrap(
+        ggplot2::vars(.data$.facet),
+        scales = "free", labeller = ggplot2::label_wrap_gen(width = 25)
+      ) +
       ggplot2::labs(x = "Delay (days)")
   )
 }
