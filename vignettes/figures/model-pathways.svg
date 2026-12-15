@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 702" font-family="Helvetica, Arial, sans-serif" font-size="14">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 736" font-family="Helvetica, Arial, sans-serif" font-size="14">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
     </marker>
   </defs>
-  <rect width="880" height="702" fill="white"/>
+  <rect width="880" height="736" fill="white"/>
   <!-- Panel A: pathways in a population -->
   <text x="20" y="28" font-weight="bold">A. Pathways in a population</text>
-  <text x="30" y="62" font-size="13" font-weight="bold">Cases branch after onset</text>
+  <text x="30" y="62" font-size="13" font-weight="bold">Outcome after onset</text>
   <text x="470" y="62" font-size="13" font-weight="bold">Three cases at time T</text>
   <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#arr)">
     <line x1="100" y1="128" x2="198" y2="96"/>
@@ -44,12 +44,14 @@
     <text x="610" y="219" font-size="12">recovered</text>
   </g>
   <g font-size="12" fill="#7a4b00">
-    <text x="300" y="92">π_died, the case fatality risk</text>
-    <text x="310" y="182">1 − π_died</text>
-    <text x="670" y="90">contributes π_died</text>
-    <text x="675" y="138">contributes 1 − π_died</text>
-    <text x="675" y="196">contributes both, weighted by</text>
-    <text x="675" y="212">the time since onset</text>
+    <text x="300" y="88">π<tspan baseline-shift="sub" font-size="75%">died</tspan>, the case fatality</text>
+    <text x="300" y="104">ratio (CFR)</text>
+    <text x="310" y="182">1 − π<tspan baseline-shift="sub" font-size="75%">died</tspan></text>
+    <text x="670" y="90">contributes π<tspan baseline-shift="sub" font-size="75%">died</tspan></text>
+    <text x="675" y="138">contributes 1 − π<tspan baseline-shift="sub" font-size="75%">died</tspan></text>
+    <text x="675" y="188">contributes both, weighted by</text>
+    <text x="675" y="204">how likely each is given the</text>
+    <text x="675" y="220">time since onset</text>
   </g>
   <line x1="20" y1="248" x2="860" y2="248" stroke="#ddd"/>
   <g transform="translate(0,250)">
@@ -84,21 +86,17 @@
     <text x="758" y="111">recovered</text>
   </g>
   <g font-size="12" fill="#7a4b00">
-    <text x="30" y="150">probability π_died</text>
-    <text x="30" y="168">likelihood L_{i,died}</text>
-    <text x="470" y="150">probability π_recovered</text>
-    <text x="470" y="168">likelihood L_{i,recovered}</text>
+    <text x="30" y="150">probability π<tspan baseline-shift="sub" font-size="75%">died</tspan></text>
+    <text x="30" y="168">likelihood L<tspan baseline-shift="sub" font-size="75%">i,died</tspan></text>
+    <text x="470" y="150">probability π<tspan baseline-shift="sub" font-size="75%">recovered</tspan></text>
+    <text x="470" y="168">likelihood L<tspan baseline-shift="sub" font-size="75%">i,recovered</tspan></text>
   </g>
   <g stroke="#d08000" stroke-width="1.5" fill="none" marker-end="url(#arr)">
     <line x1="190" y1="178" x2="300" y2="206"/>
     <line x1="630" y1="178" x2="580" y2="206"/>
   </g>
-  <text x="440" y="226" font-size="15" font-weight="bold" text-anchor="middle">Σ_g π_g L_{i,g} = π_died L_{i,died} + π_recovered L_{i,recovered}</text>
-  <text x="440" y="250" font-size="12" fill="#444" text-anchor="middle">A person whose pathway is known contributes only that pathway's term, such as π_died L_{i,died}</text>
-  <circle cx="30" cy="272" r="5" fill="#e8eef7" stroke="#335c99" stroke-width="1.5"/>
-  <text x="40" y="276" font-size="11">recorded event</text>
-  <rect x="150" y="266" width="14" height="12" rx="3" fill="white" stroke="#335c99" stroke-width="1.5" stroke-dasharray="3,2"/>
-  <text x="170" y="276" font-size="11">unrecorded event</text>
+  <text x="440" y="226" font-size="15" font-weight="bold" text-anchor="middle">Σ<tspan baseline-shift="sub" font-size="75%">g</tspan> π<tspan baseline-shift="sub" font-size="75%">g</tspan> L<tspan baseline-shift="sub" font-size="75%">i,g</tspan> = π<tspan baseline-shift="sub" font-size="75%">died</tspan> L<tspan baseline-shift="sub" font-size="75%">i,died</tspan> + π<tspan baseline-shift="sub" font-size="75%">recovered</tspan> L<tspan baseline-shift="sub" font-size="75%">i,recovered</tspan></text>
+  <text x="440" y="250" font-size="12" fill="#444" text-anchor="middle">A person whose pathway is known contributes only that pathway's term, such as π<tspan baseline-shift="sub" font-size="75%">died</tspan> L<tspan baseline-shift="sub" font-size="75%">i,died</tspan></text>
   <!-- Panel C: how it is fitted -->
   <line x1="20" y1="290" x2="860" y2="290" stroke="#ddd"/>
   <text x="20" y="318" font-weight="bold">C. How it is fitted</text>
@@ -127,6 +125,10 @@
     <path d="M735,419 Q758,419 758,382"/>
   </g>
   <text x="768" y="378" font-size="12" fill="#444">mixed with</text>
-  <text x="768" y="394" font-size="12" fill="#444">weights π_g</text>
+  <text x="768" y="394" font-size="12" fill="#444">weights π<tspan baseline-shift="sub" font-size="75%">g</tspan></text>
   </g>
+  <rect x="30" y="706" width="22" height="14" rx="4" fill="#e8eef7" stroke="#335c99" stroke-width="1.5"/>
+  <text x="60" y="718" font-size="12">recorded event</text>
+  <rect x="190" y="706" width="22" height="14" rx="4" fill="white" stroke="#335c99" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <text x="220" y="718" font-size="12">unrecorded event</text>
 </svg>
