@@ -33,12 +33,6 @@ During an outbreak, some events have not happened by the extraction date, so del
 `epidisttree` estimates the delays between events while allowing for all three.
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
-::: {.alert .alert-primary}
-The [Ebola case study](https://epidisttree.epinowcast.org/articles/ebola.html) compares it with `chronofix` [@chronofix].
-It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
-For related packages, see the [README](https://epidisttree.epinowcast.org/#related-packages).
-:::
-
 This vignette is for anyone fitting `epidisttree` for the first time.
 It simulates a line list, fits the model and checks the estimates against the truth.
 The [model schematic](https://epidisttree.epinowcast.org/articles/model.html#overview) shows these pieces for one person, and `vignette("model")` gives the maths.
