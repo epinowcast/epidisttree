@@ -172,9 +172,6 @@ prior <- c(
 # Fit
 
 This section fits the model.
-As in the Ebola article, `obs_date = Inf` turns off right censoring and right truncation, so an unrecorded date is missing.
-This fit is not set up for a real-time outbreak.
-For `epidisttree` set up for real-time use, see the [real-time article](real-time.html).
 
 
 ``` r
@@ -192,12 +189,15 @@ fit <- epidist(
 
 
 
+As in the Ebola article, we set `obs_date = Inf`, which turns off right censoring and right truncation, so an unrecorded date is missing.
+This fit is not set up for a real-time outbreak.
+For `epidisttree` set up for real-time use, see the [real-time article](real-time.html).
+
 Each delay uses the default `max_delay`, which comes from its recorded delays: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.
 
 # Delays over time and by country
 
 This section plots the mean onset to hospitalisation by country and period.
-`epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 We ask for hospitalised survivors in each country and period.
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
@@ -240,6 +240,8 @@ p_covariates
 </div>
 
 
+
+`epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 
 Figure \@ref(fig:covariates-plot) shows the mean delay for hospitalised cases who survived.
 In the period with the most cases, from August 2014, it is 5.2 (90% interval 4.4 to 5.9) days in Guinea, 5.3 (90% interval 4.6 to 6.3) in Liberia and 4.0 (90% interval 3.3 to 4.9) in Sierra Leone.

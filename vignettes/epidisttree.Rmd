@@ -24,12 +24,6 @@ During an outbreak, some events have not happened by the extraction date, so del
 `epidisttree` estimates the delays between events while allowing for all three.
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
-::: {.alert .alert-primary}
-The [Ebola case study](https://epidisttree.epinowcast.org/articles/ebola.html) compares it with `chronofix` [@chronofix].
-It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
-For related packages, see the [README](https://epidisttree.epinowcast.org/#related-packages).
-:::
-
 This vignette is for anyone fitting `epidisttree` for the first time.
 It simulates a line list, fits the model and checks the estimates against the truth.
 The [model schematic](https://epidisttree.epinowcast.org/articles/model.html#overview) shows these pieces for one person, and `vignette("model")` gives the maths.
@@ -79,9 +73,6 @@ If it differed between pathways we would say so in its formula, for example `mu 
 
 We simulate a line list whose dates can be wrong or missing, and whose later events are cut off by the extraction date.
 `simulate_epidisttree()` draws true event dates and then records them with errors and missing dates.
-Each date is missing with probability 0.2 and wrong with probability 0.05.
-A wrong date is uniform over the outbreak.
-The line list is extracted on 1 March, so some events have not happened yet.
 
 
 ``` r
@@ -108,6 +99,12 @@ head(sim$observed)
 #> 6  6 community 2025-02-18       <NA> 2025-02-20  <NA>
 ```
 
+Each date is missing with probability 0.2 and wrong with probability 0.05.
+We draw each wrong date uniformly over the outbreak.
+The line list is extracted on 1 March, so some events have not happened yet.
+We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
+[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
+
 Some dates are missing and, in the hospital pathway, some later events have not happened by 1 March.
 The simulation also returns the true dates and which recorded dates are wrong.
 
@@ -117,7 +114,7 @@ events <- c("onset", "report", "hosp", "death")
 sim$error |>
   select(all_of(events)) |>
   colSums(na.rm = TRUE)
-#>  onset report   hosp  death
+#>  onset report   hosp  death 
 #>      8      9      8      6
 ```
 
@@ -126,17 +123,7 @@ sim$error |>
 # Prepare the data {#data}
 
 `as_epidist_tree_model()` converts the line list into an `epidist` model object.
-We give the pathway column, the date the line list was extracted and `date_min`, the first day a wrong date can fall on.
-The model spreads wrong dates uniformly from `date_min` to the observation time.
-Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from.
-In the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) the default range gave the same estimates.
-
-::: {.alert .alert-primary}
-The model reads an unrecorded event as either missing or not yet happened, which corrects right censoring.
-Give `obs_date` if you know when the line list was extracted, otherwise it is the latest recorded date.
-It can also name a column of per-row extraction dates.
-Use `obs_date = Inf` to fit without right censoring or truncation, so that unrecorded dates are missing only.
-:::
+We give the pathway column, the date the line list was extracted (`obs_date`) and `date_min`, the first day a wrong date can fall on.
 
 
 ``` r
@@ -150,41 +137,22 @@ data <- as_epidist_tree_model(
 
 
 
-::: {.alert .alert-primary}
-By default each delay gets its own `max_delay`, set from its recorded delays as `?as_epidist_tree_model` describes, and a message reports each value.
-Here the defaults are 15 days for onset to report, 15 days for onset to hosp and 30 days for hosp to death.
-Give one number for every delay, or a vector named by delay.
-Setting a value lower makes the fit faster, but delays longer than it less one day are then read as wrong dates.
-:::
+By default we assume that a wrong date is equally likely to fall on any day from `date_min` to `obs_date`.
+We also assume that the date of each person's first event follows a smooth curve over time, which is estimated with the delays.
+Each delay has a longest possible value, `max_delay`, set by default from its recorded delays.
+Here these are 15 days for onset to report, 15 days for onset to hosp and 30 days for hosp to death.
 
-By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
-The [model vignette](https://epidisttree.epinowcast.org/articles/model.html#root) explains the curve and how to make it more flexible.
+To read more:
 
-::: {.alert .alert-primary}
-This curve sets where missing onsets are imputed.
-A *flat prior* makes every onset day equally likely instead.
-In the simulations of the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html), a flat prior gave delays similar to the curve, except in a decline with long delays, and fitted faster.
-Its imputed onsets were too late where incidence fell, most with long delays.
-If you only need the delays and every event in the line list has happened, use a flat prior with `primary = "uniform"`.
-:::
-
-::: {.alert .alert-primary}
-Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
-This speeds up the fit and has no effect on the likelihood.
-:::
+- `?as_epidist_tree_model` for `date_min` and `max_delay`;
+- the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for how `obs_date` handles events that have not happened yet;
+- the [model vignette](https://epidisttree.epinowcast.org/articles/model.html#root) for the curve and how to change it;
+- the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html) for when a flat prior in place of the curve gives the same delays.
 
 # Fit the model {#fit}
 
-We fit with `epidist()`.
-Its family is shared by every delay, so every delay here is lognormal.
-`epidisttree_family()` gives some delays a different family.
-Every distributional parameter defaults to an intercept, so `mu ~ 1` is enough here.
-We use the default `rstan` backend of `brms`, which needs no further setup.
-
-::: {.alert .alert-primary}
-We run two short chains to keep this article quick.
-For an analysis, run more chains and iterations, and check the diagnostics.
-:::
+We now fit the model.
+It estimates every delay, and the probabilities that a date is missing or wrong, at the same time.
 
 
 ``` r
@@ -196,27 +164,90 @@ fit <- epidist(
 )
 ```
 
-::: {.alert .alert-primary}
-`backend = "cmdstanr"` also gives `cmdstanr`'s other algorithms, such as `algorithm = "pathfinder"`.
-It needs CmdStan, as described in the [README](https://epidisttree.epinowcast.org/#installation).
-Either backend can thread within chains with `threads = brms::threading()`.
-:::
+We fit lognormal delays, with an intercept for each parameter (`mu ~ 1`).
+We run two short chains to keep this vignette quick.
+For an analysis, run more chains and iterations.
+
+To read more:
+
+- [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) to give each delay its own family;
+- the [README](https://epidisttree.epinowcast.org/#installation) for the `cmdstanr` backend, which needs CmdStan and gives other algorithms such as `algorithm = "pathfinder"`;
+- `brms::threading()` to run each chain on several cores.
+
+We then check that the chains agree.
 
 
 ``` r
-fit$family$dpars
-#>  [1] "mu"             "sigma"          "muonsethosp"    "sigmaonsethosp"
-#>  [5] "muhospdeath"    "sigmahospdeath" "perror"         "pmiss"
-#>  [9] "perroronset"    "perrorhosp"     "perrorreport"   "perrordeath"
-#> [13] "pmissonset"     "pmisshosp"      "pmissreport"    "pmissdeath"
-#> [17] "ppathhospital"  "lroot"
-epidist_diagnostics(fit)
-#> # A tibble: 1 × 8
-#>    time samples max_rhat divergent_transitions per_divergent_transitions
-#>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  47.1    1000     1.01                     0                         0
-#> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
-#> #   per_at_max_treedepth <dbl>
+summary(fit)
+#>  Family: tree 
+#>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit 
+#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve) ~ 1 
+#>          lroot ~ s(root_day, k = 3)
+#>          sigma ~ 1
+#>          muonsethosp ~ 1
+#>          sigmaonsethosp ~ 1
+#>          muhospdeath ~ 1
+#>          sigmahospdeath ~ 1
+#>          perror ~ 1
+#>          pmiss ~ 1
+#>          perroronset = 0
+#>          perrorhosp = 0
+#>          perrorreport = 0
+#>          perrordeath = 0
+#>          pmissonset = 0
+#>          pmisshosp = 0
+#>          pmissreport = 0
+#>          pmissdeath = 0
+#>          ppathhospital = 0
+#>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 306) 
+#>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
+#>          total post-warmup draws = 1000
+#> 
+#> Smoothing Spline Hyperparameters:
+#>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
+#> sds(lroot_sroot_day_1)     0.78      0.59     0.05     2.15 1.00      676
+#>                        Tail_ESS
+#> sds(lroot_sroot_day_1)      324
+#> 
+#> Regression Coefficients:
+#>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
+#> Intercept                    0.97      0.06     0.85     1.08 1.00     1040
+#> sigma_Intercept             -0.42      0.08    -0.57    -0.27 1.00     1262
+#> muonsethosp_Intercept        1.36      0.06     1.24     1.47 1.00     1601
+#> sigmaonsethosp_Intercept    -0.71      0.11    -0.92    -0.49 1.00     1436
+#> muhospdeath_Intercept        1.96      0.06     1.85     2.06 1.00     1290
+#> sigmahospdeath_Intercept    -0.79      0.10    -0.98    -0.60 1.01      731
+#> perror_Intercept            -3.18      0.26    -3.71    -2.73 1.00     1424
+#> pmiss_Intercept             -1.23      0.09    -1.42    -1.06 1.01     1217
+#> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
+#> lroot_sroot_day_1            0.25      0.05     0.16     0.35 1.00     1547
+#>                          Tail_ESS
+#> Intercept                     545
+#> sigma_Intercept               634
+#> muonsethosp_Intercept         793
+#> sigmaonsethosp_Intercept      640
+#> muhospdeath_Intercept         622
+#> sigmahospdeath_Intercept      665
+#> perror_Intercept              739
+#> pmiss_Intercept               819
+#> lroot_Intercept                NA
+#> lroot_sroot_day_1             938
+#> 
+#> Further Distributional Parameters:
+#>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> perroronset       0.00      0.00     0.00     0.00   NA       NA       NA
+#> perrorhosp        0.00      0.00     0.00     0.00   NA       NA       NA
+#> perrorreport      0.00      0.00     0.00     0.00   NA       NA       NA
+#> perrordeath       0.00      0.00     0.00     0.00   NA       NA       NA
+#> pmissonset        0.00      0.00     0.00     0.00   NA       NA       NA
+#> pmisshosp         0.00      0.00     0.00     0.00   NA       NA       NA
+#> pmissreport       0.00      0.00     0.00     0.00   NA       NA       NA
+#> pmissdeath        0.00      0.00     0.00     0.00   NA       NA       NA
+#> ppathhospital     0.00      0.00     0.00     0.00   NA       NA       NA
+#> 
+#> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
+#> and Tail_ESS are effective sample size measures, and Rhat is the potential
+#> scale reduction factor on split chains (at convergence, Rhat = 1).
 ```
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
@@ -224,18 +255,42 @@ The largest R-hat is close to one, so the chains agree.
 
 # Delays {#delay-estimates}
 
-This section compares the estimated delays and the error and missingness probabilities with the values used to simulate the data.
-`epidisttree_delay_summary_draws()` gives draws of each delay's parameters, mean and standard deviation.
-The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
+We now check how well the model recovers the delays we simulated.
+We draw each delay's parameters from the fit, with its mean and standard deviation.
 
 
 ``` r
 draws <- epidisttree_delay_summary_draws(fit)
+head(draws)
+#> # A tibble: 6 × 13
+#>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
+#>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.813
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 1.05 
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.847
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 1.07 
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.898
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.964
+#> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
-The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.
-`type = "delay"` plots each delay's continuous density, before daily censoring.
-Figure \@ref(fig:delay-plot) compares them with the delays used to simulate the data.
+We plot the posterior density of each delay's parameters, with the values we simulated as dashed lines.
+
+
+``` r
+plot(draws, true_values = truth)
+```
+
+<div class="figure">
+<img src="figures/epidisttree-param-plot-1.png" alt="Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data."  />
+<p class="caption">(\#fig:param-plot)Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.</p>
+</div>
+
+
+
+The true mean of every delay sits within its 90% credible interval (Figure \@ref(fig:param-plot)).
+
+We can also plot the delay distributions these parameters imply.
 
 
 ``` r
@@ -247,75 +302,105 @@ plot(draws, type = "delay", true_values = truth)
 <p class="caption">(\#fig:delay-plot)Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.</p>
 </div>
 
+`type = "delay"` plots each delay before daily censoring.
+The draws are in the long format of `tidybayes`, so `ggdist` and `tidybayes` summaries work on them directly.
 
-
-The 90% interval of the mean covers the true mean for 3 of the 3 delays (Figure \@ref(fig:delay-plot)).
-For hospitalisation to death the mean is 7.8 (90% interval 7.1 to 8.8) days, against a true 8, so the interval covers the truth.
-
-The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
-So `ggdist` and `tidybayes` summaries work on them directly.
-
-
-``` r
-draws |>
-  group_by(delay) |>
-  median_qi(mean, sd)
-#> # A tibble: 3 × 10
-#>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
-#>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.80       6.93       8.93  3.70     2.84     5.21   0.95 median
-#> 2 onset to ho…  4.37       3.88       5.06  2.28     1.75     3.23   0.95 median
-#> 3 onset to re…  3.26       2.90       3.82  2.39     1.88     3.32   0.95 median
-#> # ℹ 1 more variable: .interval <chr>
-```
-
-`epidisttree_prob_draws()` gives draws of the error and missingness probabilities.
-`plot_epidisttree_probs()` shows their 50% and 90% credible intervals with `ggdist`.
-Figure \@ref(fig:prob-plot) compares them with the values used to simulate the data.
-
-
-``` r
-probs <- epidisttree_prob_draws(fit)
-truth_probs <- c(
-  perror = 0.05,
-  pmiss = 0.2
-)
-plot_epidisttree_probs(probs, true_values = truth_probs)
-```
-
-<div class="figure">
-<img src="figures/epidisttree-prob-plot-1.png" alt="Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The hollow points show the values used to simulate the data."  />
-<p class="caption">(\#fig:prob-plot)Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The hollow points show the values used to simulate the data.</p>
-</div>
-
-
-
-The probability that a recorded date is wrong is 0.041 (90% interval 0.027 to 0.057), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
-To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html).
+[`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.html) gives draws of the probabilities that a date is wrong or missing.
+The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) plots them and shows how to let them differ by event or covariate.
 
 # Correct the dates {#dates}
 
-This section estimates each person's true dates, checks the error flags against the simulated errors and draws imputed line lists.
-`epidisttree_date_draws()` samples each person's true dates for a set of posterior draws.
-It returns one row per person, event and draw, with the sampled true date and whether the recorded date is wrong in that draw.
-We summarise the draws afterwards, here as the probability each recorded date is wrong and the posterior median and 95% interval of each true date.
+The model also gives each person's true dates, including those that are missing or wrong.
+We draw them from the fit.
+Each draw gives every person a full set of dates that fit together.
 
 
 ``` r
 draws <- epidisttree_date_draws(fit, data, ndraws = 100)
-dates <- draws |>
-  group_by(id, event, recorded) |>
-  summarise(
-    p_error = mean(error),
-    estimate = median(date),
-    lower = quantile(date, 0.025, type = 1),
-    upper = quantile(date, 0.975, type = 1),
-    .groups = "drop"
-  )
-head(dates)
+head(draws)
+#> # A tibble: 6 × 10
+#>    .row .chain .iteration .draw    id pathway  event recorded   date       error
+#>   <int>  <int>      <int> <int> <int> <chr>    <chr> <date>     <date>     <lgl>
+#> 1     1     NA         NA     1     1 hospital onset 2025-02-14 2025-02-14 FALSE
+#> 2     1     NA         NA     2     1 hospital onset 2025-02-14 2025-02-14 FALSE
+#> 3     1     NA         NA     3     1 hospital onset 2025-02-14 2025-02-14 FALSE
+#> 4     1     NA         NA     4     1 hospital onset 2025-02-14 2025-02-14 FALSE
+#> 5     1     NA         NA     5     1 hospital onset 2025-02-14 2025-02-14 FALSE
+#> 6     1     NA         NA     6     1 hospital onset 2025-02-14 2025-02-14 FALSE
 ```
 
-We can check the flags against the errors we simulated.
+Each row is one person, event and draw, with the sampled true `date` and whether the recorded date is wrong in that draw (`error`).
+
+## One person {#one-person}
+
+We start with one person, to see how their dates vary from draw to draw.
+
+<details><summary>Click to expand for code to plot one person's dates</summary>
+
+
+``` r
+one_id <- first(pull(draws, id))
+m <- 10
+person <- draws |>
+  filter(id == one_id, .draw %in% head(unique(.draw), m))
+p_linelist <- person |>
+  ggplot(aes(x = date, y = factor(.draw), colour = event)) +
+  geom_point(na.rm = TRUE) +
+  labs(x = "Date", y = "Draw", colour = "Event")
+```
+
+</details>
+
+
+``` r
+p_linelist
+```
+
+<div class="figure">
+<img src="figures/epidisttree-linelist-1.png" alt="One person's true dates in each of 10 posterior draws."  />
+<p class="caption">(\#fig:linelist)One person's true dates in each of 10 posterior draws.</p>
+</div>
+
+
+
+2 of this person's 4 events have the same date in all 10 draws, and the others vary (Figure \@ref(fig:linelist)).
+
+We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
+
+
+``` r
+summarise_dates <- function(draws) {
+  out <- draws |>
+    group_by(id, event, recorded) |>
+    summarise(
+      p_error = mean(error),
+      estimate = median(date),
+      lower = quantile(date, 0.025, type = 1),
+      upper = quantile(date, 0.975, type = 1),
+      .groups = "drop"
+    )
+  return(out)
+}
+draws |>
+  filter(id == one_id) |>
+  summarise_dates()
+#> # A tibble: 4 × 7
+#>      id event  recorded   p_error estimate   lower      upper     
+#>   <int> <chr>  <date>       <dbl> <date>     <date>     <date>    
+#> 1     1 death  NA           NA    2025-03-02 2025-02-19 2025-03-12
+#> 2     1 hosp   NA           NA    2025-02-18 2025-02-15 2025-02-26
+#> 3     1 onset  2025-02-14    0    2025-02-14 2025-02-14 2025-02-14
+#> 4     1 report 2025-02-18    0.01 2025-02-18 2025-02-18 2025-02-18
+```
+
+## Everyone {#everyone}
+
+We summarise every person's draws in the same way, and check how well the model finds the wrong dates we simulated.
+
+
+``` r
+dates <- summarise_dates(draws)
+```
 
 <details><summary>Click to expand for code to match the flags with the simulated errors</summary>
 
@@ -337,14 +422,11 @@ check <- dates |>
 
 </details>
 
-Of the 31 simulated errors, 13 are flagged with an error probability of at least 0.5.
-So are 3 of the 595 correct dates.
+Of the 31 simulated errors, 14 have an error probability of at least 0.5.
+So do 3 of the 595 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
 
-`plot_epidisttree_dates()` summarises the draws and plots the corrected dates of people with a likely error.
-A likely error has a posterior error probability of at least 0.5.
-*Not yet happened* marks unrecorded events that probably had not happened by the observation time, rather than being missing.
-Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alongside the person's other dates.
+We plot the corrected dates of the people with a likely error.
 
 
 ``` r
@@ -356,64 +438,50 @@ plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
 <p class="caption">(\#fig:dates-plot)Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.</p>
 </div>
 
-Figure \@ref(fig:dates-plot) shows the 16 people with at least one likely error.
+Figure \@ref(fig:dates-plot) shows the 17 people with at least one likely error, each wrong date moved to its estimate.
+`plot_epidisttree_dates()` summarises the draws itself.
+A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
-`epidisttree_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
-Figure \@ref(fig:linelist) shows one person's dates across the imputations.
+## Imputed line lists {#imputed}
 
-
-``` r
-m <- 10
-imputed <- epidisttree_linelist(fit, data, m = m)
-```
-
-<details><summary>Click to expand for code to plot one person's imputed dates</summary>
+Each draw is one imputed line list.
+To analyse them, we drop the events that have not happened by the observation date and put each draw's dates in columns.
 
 
 ``` r
-person <- imputed |>
-  filter(id == first(id)) |>
-  pivot_longer(
-    c(onset, report, hosp, death),
-    names_to = "event", values_to = "date"
-  )
-p_linelist <- ggplot(person, aes(x = date, y = .imputation, colour = event)) +
-  geom_point(na.rm = TRUE) +
-  labs(x = "Date", y = "Imputation", colour = "Event")
+imputed <- draws |>
+  filter(date <= as.Date("2025-03-01")) |>
+  select(.draw, id, pathway, event, date) |>
+  pivot_wider(names_from = event, values_from = date)
+head(imputed)
+#> # A tibble: 6 × 7
+#>   .draw    id pathway  onset      hosp       report     death     
+#>   <int> <int> <chr>    <date>     <date>     <date>     <date>    
+#> 1     1     1 hospital 2025-02-14 2025-02-18 2025-02-18 2025-02-23
+#> 2     2     1 hospital 2025-02-14 2025-02-24 2025-02-18 NA        
+#> 3     3     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA        
+#> 4     4     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA        
+#> 5     5     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA        
+#> 6     6     1 hospital 2025-02-14 2025-02-18 2025-02-18 NA
 ```
-
-</details>
-
-
-``` r
-p_linelist
-```
-
-<div class="figure">
-<img src="figures/epidisttree-linelist-1.png" alt="One person's imputed dates in each of 10 imputed line lists."  />
-<p class="caption">(\#fig:linelist)One person's imputed dates in each of 10 imputed line lists.</p>
-</div>
-
-
-
-2 of this person's 4 events have the same date in all 10 imputations, and the others vary (Figure \@ref(fig:linelist)).
 
 ::: {.alert .alert-warning}
 There is no single corrected line list.
-Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
+Run your analysis on each imputed line list and pool the results, for example with Rubin's rules as in `mice::pool()`.
 :::
 
 # Check the model {#check}
 
-This section replicates the line list from the fit and compares its delays and recorded shares with the line list.
-`epidisttree_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
-It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
+We now replicate the line list from the fit and compare its delays and recorded shares with the line list.
 Replicated dates can be missing, wrong or not yet happened, so comparing them with the line list checks the whole model.
 
 
 ``` r
 pred <- epidisttree_predicted_draws(fit, ndraws = 50)
 ```
+
+`epidisttree_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
+It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
 
 Each row is one person, event and draw, with the `recorded` date and its replicate `.prediction`.
 
