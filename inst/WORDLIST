@@ -1,10 +1,8 @@
 CFR
-CFRs
 CMD
 Charniga
 CmdStan
 Codecov
-ComposedDistributions
 EpiAware
 EpiNow
 Garske
@@ -35,7 +33,6 @@ ev
 expgrowth
 frac
 gengamma
-jl
 knitr
 laplace
 lfloor

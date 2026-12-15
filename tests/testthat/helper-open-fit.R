@@ -28,3 +28,28 @@ open_fit <- function(derived = TRUE) {
   }
   return(cache[[key]])
 }
+
+# A short fit with a covariate, `site`, that follows the pathway but is
+# unknown for one individual, so it is not found as derived from it.
+open_fit_site <- function() {
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  cache <- getOption("epidisttree.test_open_fits")
+  if (is.null(cache)) {
+    cache <- new.env()
+    options(epidisttree.test_open_fits = cache)
+  }
+  if (is.null(cache[["site"]])) {
+    sim <- open_sim(60, 5)
+    sim$site <- unname(c(dead = "ward", alive = "home")[sim$pathway])
+    sim$site[which(!is.na(sim$pathway))[1]] <- NA
+    fit <- suppressMessages(suppressWarnings(epidist::epidist(
+      sim,
+      formula = brms::bf(mu ~ 0 + outcome, pmisshosp ~ 0 + site),
+      family = brms::lognormal(), backend = "cmdstanr",
+      chains = 1, iter = 40, warmup = 20, refresh = 0, seed = 1
+    )))
+    cache[["site"]] <- list(data = sim, fit = fit)
+  }
+  return(cache[["site"]])
+}

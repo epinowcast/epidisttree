@@ -7,7 +7,7 @@
 .edt_plot_status(status)
 }
 \arguments{
-\item{status}{Statuses from \code{\link[=epidisttree_dates]{epidisttree_dates()}}.}
+\item{status}{Statuses from \code{\link[=.edt_summarise_draws]{.edt_summarise_draws()}}.}
 }
 \value{
 A character vector: \code{"Recorded"}, \code{"Likely error"}, \code{"Imputed"}
