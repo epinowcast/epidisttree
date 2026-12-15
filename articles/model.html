@@ -175,7 +175,8 @@ The model is fitted through <code>epidist</code> <span class="citation">(<a href
 </h2>
 <p>Each individual <span class="math inline">\(i\)</span> follows a <em>pathway</em> <span class="math inline">\(g_i\)</span>, the set of events <span class="math inline">\(\mathcal{E}_g\)</span> that can happen to them.
 For example, a “hospital” pathway might hold onset, report, hospital admission and death.
-A “community” pathway might hold only onset and report.</p>
+A “community” pathway might hold only onset and report.
+How often people take each pathway can be of interest in itself, such as the share who die (Section <a href="#pathways">5.5</a>).</p>
 <p>Within a pathway the events form a tree.</p>
 <ul>
 <li>There is one root event <span class="math inline">\(r\)</span>, usually onset.</li>
@@ -435,6 +436,11 @@ Pathway <span class="math inline">\(g\)</span> has probability <span class="math
 Each later pathway has a parameter <code>ppath&lt;pathway&gt;</code>, the log-odds of that pathway against the first, with a <code>brms</code> formula.
 The likelihood of the individual sums over its possible pathways, <span class="math inline">\(\sum_{g \in \mathcal{G}_i} \pi_g L_{i,g}\)</span>, where <span class="math inline">\(L_{i,g}\)</span> is Equation <a href="#eq:lik">(6.1)</a> under pathway <span class="math inline">\(g\)</span>.
 An individual whose pathway is known contributes <span class="math inline">\(\pi_{g_i} L_{i,g_i}\)</span>.</p>
+<p>So the model estimates which pathway people take as well as their delays.
+With a “died” and a “recovered” pathway, <span class="math inline">\(\pi_{\text{died}}\)</span> is the case fatality ratio (CFR).
+A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
+This corrects the CFR in real time, as <code>cfrnow</code> does.
+The <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a> compares the two.</p>
 <p>A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
 So the individual’s parameters under pathway <span class="math inline">\(g\)</span> come from a row with pathway <span class="math inline">\(g\)</span>’s value of the covariate, and every term <code>brms</code> allows works unchanged.</p>

@@ -78,7 +78,9 @@ sampled. The model is fitted through `epidist` ([Howes et al.
 Each individual \\i\\ follows a *pathway* \\g_i\\, the set of events
 \\\mathcal{E}\_g\\ that can happen to them. For example, a “hospital”
 pathway might hold onset, report, hospital admission and death. A
-“community” pathway might hold only onset and report.
+“community” pathway might hold only onset and report. How often people
+take each pathway can be of interest in itself, such as the share who
+die (Section [5.5](#pathways)).
 
 Within a pathway the events form a tree.
 
@@ -428,6 +430,15 @@ first pathway as reference. Each later pathway has a parameter
 pathways, \\\sum\_{g \in \mathcal{G}\_i} \pi_g L\_{i,g}\\, where
 \\L\_{i,g}\\ is Equation [(6.1)](#eq:lik) under pathway \\g\\. An
 individual whose pathway is known contributes \\\pi\_{g_i} L\_{i,g_i}\\.
+
+So the model estimates which pathway people take as well as their
+delays. With a “died” and a “recovered” pathway, \\\pi\_{\text{died}}\\
+is the case fatality ratio (CFR). A case with no outcome yet counts
+towards each pathway in proportion to how likely it is, given the time
+since onset and the delay to each outcome. This corrects the CFR in real
+time, as `cfrnow` does. The [cfrnow
+article](https://epidisttree.epinowcast.org/articles/cfrnow.html)
+compares the two.
 
 A covariate can be derived from the pathway, such as the outcome. For an
 individual with several possible pathways it takes a different value
