@@ -490,13 +490,6 @@ Dates are stored relative to each individual's earliest recorded date.
    Under a root curve that is one dot product with the curve.
    Under a flat or growing prior it is one lookup of running sums.
 
-::: {.alert .alert-primary}
-An R version of the likelihood convolves every event, leaves included.
-It is an independent check of the closed forms used in Stan.
-The tests compare the two.
-They also compare the R version with a brute-force sum over every combination of true dates.
-:::
-
 # Priors {#priors}
 
 Each delay takes its default priors from `epidist` for its family.
