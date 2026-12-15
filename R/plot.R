@@ -365,10 +365,16 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' not happened yet are open triangles at the observation time, when it is
 #' given.
 #'
-#' @param dates Output of [epidisttree_dates()].
+#' @param draws Output of [epidisttree_date_draws()]. The plot summarises
+#'   the draws as the posterior probability that each recorded date is wrong
+#'   and the posterior median and 95% interval of each true date.
 #' @param ids Individuals to show. Defaults to those with a likely error.
 #' @param n Maximum number of individuals to show.
-#' @param obs_date Optional observation time, drawn as a dashed line.
+#' @param obs_date Optional observation time, drawn as a dashed line. An
+#'   unrecorded event with a true date after it has not happened yet.
+#' @param thresholds Posterior error probabilities above which a recorded
+#'   date is a possible, likely and highly likely error, as in `chronofix`.
+#'   The plot marks likely and highly likely errors.
 #' @return A `ggplot` object.
 #' @family plot
 #' @examples
@@ -386,20 +392,26 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' plot_epidisttree_dates(epidisttree_dates(fit, data))
+#' plot_epidisttree_dates(
+#'   epidisttree_date_draws(fit, data, ndraws = 100),
+#'   obs_date = as.Date("2025-03-01")
+#' )
 #' }
 #' @export
-plot_epidisttree_dates <- function(dates, ids = NULL, n = 30,
-                                   obs_date = NULL) {
+plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
+                                   obs_date = NULL,
+                                   thresholds = c(0.05, 0.5, 0.95)) {
   .edt_check_ggplot2()
-  assert_data_frame(dates)
+  assert_data_frame(draws)
   assert_names(
-    names(dates),
+    names(draws),
     must.include = c(
-      "id", "event", "recorded", "estimate", "lower", "upper", "status"
+      ".row", ".draw", "id", "pathway", "event", "recorded", "date", "error"
     )
   )
+  assert_numeric(thresholds, lower = 0, upper = 1, len = 3, sorted = TRUE)
   assert_count(n, positive = TRUE)
+  dates <- .edt_summarise_draws(draws, obs_date, thresholds)
   dates$kind <- .edt_plot_status(dates$status)
   if (is.null(ids)) {
     ids <- unique(dates$id[dates$kind == "Likely error"])
@@ -454,7 +466,7 @@ plot_epidisttree_dates <- function(dates, ids = NULL, n = 30,
 }
 
 #' Collapse date statuses for plotting
-#' @param status Statuses from [epidisttree_dates()].
+#' @param status Statuses from [.edt_summarise_draws()].
 #' @return A character vector: `"Recorded"`, `"Likely error"`, `"Imputed"`
 #'   or `"Not yet happened"`.
 #' @keywords internal

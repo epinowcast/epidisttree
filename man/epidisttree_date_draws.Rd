@@ -39,7 +39,8 @@ event has not happened yet.
 For each posterior draw, samples each individual's true event dates and
 whether each recorded date is wrong, given the delays, error and
 missingness probabilities of that draw. The draws are in the long format
-of \code{tidybayes}. \code{\link[=epidisttree_dates]{epidisttree_dates()}} summarises the same samples.
+of \code{tidybayes}, so summarise them afterwards, for example with
+\code{dplyr::summarise()} or \code{tidybayes::median_qi()}.
 }
 \examples{
 \dontrun{
@@ -62,7 +63,6 @@ head(epidisttree_date_draws(fit, data, ndraws = 20))
 Other postprocess:
 \code{\link[=epidist_delay_family.epidisttree_family]{epidist_delay_family.epidisttree_family()}},
 \code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}},
-\code{\link[=epidisttree_dates]{epidisttree_dates()}},
 \code{\link{epidisttree_delay_draws}},
 \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}},

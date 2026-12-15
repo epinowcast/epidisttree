@@ -330,6 +330,26 @@ test_that(".edt_row_summary() summarises the same samples as the draws", {
   )
 })
 
+test_that("summarising the draws matches the streamed summary", {
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 50))
+  idx <- toy_index(50)
+  withr::local_seed(3)
+  summ <- .edt_date_rows(prep, data, .edt_row_summary)
+  withr::local_seed(3)
+  draws <- .edt_date_rows(prep, data, function(s) {
+    return(.edt_row_draws(s, idx))
+  })
+  out <- .edt_summarise_draws(draws, obs_date = as.Date(data$.obs_date[1]))
+  expect_identical(out$.row, summ$.row)
+  expect_identical(out$event, summ$event)
+  expect_equal(out$p_error, summ$p_error, tolerance = 1e-12)
+  expect_equal(out$p_happened, summ$p_happened, tolerance = 1e-12)
+  expect_identical(out$estimate, summ$estimate)
+  expect_identical(out$lower, summ$lower)
+  expect_identical(out$upper, summ$upper)
+})
+
 test_that(".edt_row_summary() summarises one row's samples", {
   s <- list(
     row = 1L, id = 1L, pathway = "all", events = c("a", "b"),
@@ -427,7 +447,6 @@ test_that("the corrected dates and line lists are tibbles, as in epidist", {
       return(list(prep = prep, index = toy_index(5)))
     }
   )
-  expect_s3_class(epidisttree_dates(NULL, data, ndraws = 5), "tbl_df")
   expect_s3_class(
     epidisttree_linelist(NULL, data, m = 5, summary = "median"), "tbl_df"
   )
@@ -553,7 +572,7 @@ test_that("epidist reads the first delay's family from a fit's family", {
 test_that("the post-processing functions share epidist's signature", {
   fns <- list(
     epidisttree_prob_draws, epidisttree_predicted_draws,
-    epidisttree_date_draws, epidisttree_dates
+    epidisttree_date_draws
   )
   for (f in fns) {
     args <- formals(f)
@@ -613,7 +632,7 @@ test_that("the date functions default to the fitted rows, one per person", {
     }
   )
   withr::local_seed(3)
-  out <- epidisttree_dates(list(data = data))
+  out <- epidisttree_date_draws(list(data = data))
   expect_length(unique(out$id), 4L)
   expect_setequal(unique(out$.row), 1:4)
 })

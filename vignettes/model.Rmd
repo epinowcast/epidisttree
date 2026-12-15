@@ -507,7 +507,7 @@ Any of these can be changed through the `prior` argument of `epidist::epidist()`
 # Reconstructing the true dates {#postprocess}
 
 The fit gives posterior draws of the parameters but not of the true dates.
-`epidisttree_dates()` recovers them for each draw by forward filtering, backward sampling.
+`epidisttree_date_draws()` recovers them for each draw by forward filtering, backward sampling.
 
 1. Run the upward pass of Equation \@ref(eq:msg) and keep each event's belief $b_e(t) = \ell_e(t) \prod_{c} m_c(t)$.
 2. Draw the root date from $q(s)\, b_r(s)$.
@@ -516,10 +516,10 @@ The fit gives posterior draws of the parameters but not of the true dates.
    If they match it is still an error with probability $(\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}$.
    Under a mixture $\epsilon$ is replaced by $\epsilon$ times the uniform family's weight, as a kernel never records the true date.
 
-`epidisttree_date_draws()` returns these draws.
+`epidisttree_date_draws()` returns these draws, with one row per person, event and draw.
 `epidisttree_linelist()` returns each draw as an imputed line list.
-`epidisttree_dates()` summarises them as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened.
-Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix`.
+Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
+`plot_epidisttree_dates()` flags dates as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix`.
 
 # Assumptions and limitations {#limitations}
 
