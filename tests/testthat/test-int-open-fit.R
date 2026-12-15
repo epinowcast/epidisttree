@@ -4,13 +4,12 @@
 for (derived in c(TRUE, FALSE)) {
   label <- if (derived) "with pathway covariates" else "without"
 
-  test_that(paste("date draws and the line list of an open fit,", label), {
+  test_that(paste("date draws of an open fit,", label), {
     of <- open_fit(derived)
     draws <- epidisttree_date_draws(of$fit, ndraws = 5)
     expect_s3_class(draws, "tbl_df")
     expect_setequal(unique(draws$.row), seq_len(nrow(of$data)))
-    ll <- epidisttree_linelist(of$fit, m = 2)
-    expect_identical(nrow(ll), 2L * nrow(of$data))
+    expect_length(unique(draws$.draw), 5L)
   })
 
   test_that(paste("delay and probability draws of an open fit,", label), {

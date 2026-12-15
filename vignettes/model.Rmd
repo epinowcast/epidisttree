@@ -517,7 +517,7 @@ The fit gives posterior draws of the parameters but not of the true dates.
    Under a mixture $\epsilon$ is replaced by $\epsilon$ times the uniform family's weight, as a kernel never records the true date.
 
 `epidisttree_date_draws()` returns these draws, with one row per person, event and draw.
-`epidisttree_linelist()` returns each draw as an imputed line list.
+Each draw of `epidisttree_date_draws()` is an imputed line list.
 Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
 `plot_epidisttree_dates()` flags dates as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix`.
 

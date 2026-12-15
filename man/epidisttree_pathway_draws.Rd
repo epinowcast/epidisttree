@@ -76,7 +76,6 @@ Other postprocess:
 \code{\link{epidisttree_delay_draws}},
 \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}},
-\code{\link[=epidisttree_linelist]{epidisttree_linelist()}},
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
 \code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}

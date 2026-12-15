@@ -94,11 +94,10 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   unrec <- is.na(dates$recorded)
   expect_true(all(dates$estimate[unrec] <= obs, na.rm = TRUE))
   expect_true(all(dates$upper[unrec] <= obs, na.rm = TRUE))
-  imputed <- epidisttree_linelist(fit, data, m = 5)
-  expect_true(all(
-    as.matrix(imputed[c("onset", "report", "hosp")]) <= format(obs),
-    na.rm = TRUE
-  ))
+  draws <- epidisttree_date_draws(fit, data, ndraws = 5)
+  expect_length(unique(draws$.draw), 5L)
+  imputed <- draws[is.na(draws$recorded) & draws$date <= obs, ]
+  expect_true(all(imputed$date <= obs))
 })
 
 test_that("a fit with a root curve gives dates and the curve", {

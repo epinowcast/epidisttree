@@ -724,9 +724,6 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 }
 
 #' Sample the true dates of every row and apply a function to each
-#'
-#' [.edt_date_summary()] summarises each row as it goes rather than building
-#' the long draws of [epidisttree_date_draws()].
 #' @param prep A `brmsprep` object for the rows of `data`.
 #' @param data An `epidist_tree_model`.
 #' @param fun A function of one row's samples, a list with `row`, `id`,
@@ -866,25 +863,6 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(out)
 }
 
-#' Streamed summary of the true dates of each individual
-#'
-#' Summarises the same samples as [epidisttree_date_draws()] one row at a
-#' time, without building the long draws. This keeps it fast and small for
-#' large line lists.
-#' @inheritParams epidisttree_date_draws
-#' @param thresholds Posterior error probabilities above which a recorded
-#'   date is a possible, likely and highly likely error, as in `chronofix`.
-#' @return A data frame as returned by [.edt_summarise_draws()].
-#' @keywords internal
-.edt_date_summary <- function(object, newdata = NULL, ndraws = NULL,
-                              thresholds = c(0.05, 0.5, 0.95), ...) {
-  rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
-  pp <- .edt_prepare(object, rows, ndraws, ...)
-  out <- .edt_date_rows(pp$prep, rows, .edt_row_summary)
-  out$status <- .edt_status(out, thresholds)
-  return(tibble::as_tibble(out))
-}
-
 #' Summarise the draws of the true dates
 #'
 #' Gives the posterior probability that each recorded date is wrong, the
@@ -934,31 +912,6 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(tibble::as_tibble(out))
 }
 
-#' Summarise one row's true dates
-#' @inheritParams .edt_row_draws
-#' @return A data frame as returned by [.edt_summarise_draws()], without
-#'   `status`.
-#' @keywords internal
-.edt_row_summary <- function(s) {
-  summ <- .edt_true_summary(s$true, is.na(s$recorded), s$tobs)
-  return(data.frame(
-    .row = s$row, id = s$id,
-    # One pathway per row, or NA when the draws' pathways differ.
-    pathway = if (length(unique(s$pathway)) == 1L) s$pathway[1] else NA,
-    event = s$events,
-    recorded = s$recorded,
-    p_error = if (length(unique(s$pathway)) == 1L) {
-      colMeans(s$error)
-    } else {
-      colMeans(s$error, na.rm = TRUE)
-    },
-    # An event the draw's pathway does not have has not happened.
-    p_happened = colMeans(!is.na(s$true) & s$true <= s$tobs),
-    estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
-    upper = as.Date(summ$upper), stringsAsFactors = FALSE
-  ))
-}
-
 #' Status of each date, following `chronofix_linelist()`
 #' @param x Output rows of [.edt_summarise_draws()].
 #' @param thresholds Error probability thresholds.
@@ -974,163 +927,6 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   status[!unrecorded & pe >= thresholds[2]] <- "Likely error"
   status[!unrecorded & pe >= thresholds[3]] <- "Highly likely error"
   return(status)
-}
-
-#' Imputed line lists
-#'
-#' There is no single corrected line list, only a posterior over the true
-#' dates. Each imputed line list is one joint posterior draw of every
-#' person's true dates, so the delays within a person are consistent.
-#' Run the analysis on each
-#' imputation and pool the results, for example with Rubin's rules as in
-#' `mice::pool()`.
-#'
-#' An unrecorded event that has not happened by the observation time in a
-#' draw stays `NA` in that imputation.
-#'
-#' `summary = "median"` instead returns a single best guess in the style of
-#' `chronofix_linelist()`. Recorded dates are kept unless they are highly
-#' likely errors, in which case the posterior median true date replaces
-#' them. Missing dates are imputed with the posterior median when the event
-#' has probably happened. This understates the uncertainty, so it warns.
-#'
-#' @inheritParams epidisttree_date_draws
-#' @param m Number of imputations, each from a different posterior draw.
-#'   If the fit has fewer draws, it warns and uses all of them.
-#' @param summary `"none"`, the default, for `m` imputed line lists, or
-#'   `"median"` for a single best guess.
-#' @param ... Passed to [brms::prepare_predictions()], such as `draw_ids`,
-#'   or with `summary = "median"` to the date draws, such as `ndraws`.
-#' @return By default a `tibble` in long format with one row per
-#'   imputation and person. Columns are `.imputation`, `.chain`,
-#'   `.iteration`, `.draw`, `id`, `pathway` and one date column per event.
-#'   With `summary = "median"` a `tibble` with one row per person and, for
-#'   each event, the corrected date and its status.
-#' @family postprocess
-#' @examples
-#' \dontrun{
-#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_epidisttree(
-#'   100, delays,
-#'   mean = c(3, 5), sd = c(2, 3),
-#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
-#' )
-#' data <- as_epidist_tree_model(sim$observed, delays)
-#' fit <- epidist::epidist(
-#'   data,
-#'   formula = mu ~ 1, family = brms::lognormal(),
-#'   chains = 2, cores = 2, refresh = 0
-#' )
-#' head(epidisttree_linelist(fit, data, m = 5))
-#' epidisttree_linelist(fit, data, summary = "median")
-#' }
-#' @export
-epidisttree_linelist <- function(object, newdata = NULL, m = 10,
-                                 summary = c("none", "median"), ...) {
-  rows <- .edt_individual_rows(object, newdata)
-  summary <- match.arg(summary)
-  if (summary == "median") {
-    cli_warn(c(
-      "A single best-guess line list understates the uncertainty in the
-       corrected and imputed dates.",
-      i = "Use the default imputations and pool results over them."
-    ))
-    return(tibble::as_tibble(
-      .edt_median_linelist(.edt_date_summary(object, rows, ...))
-    ))
-  }
-  assert_count(m, positive = TRUE)
-  rows <- .edt_pathway_data(object, rows)
-  pp <- .edt_prepare(object, rows, m, ...)
-  if (nrow(pp$index) < m) {
-    cli_warn(c(
-      "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
-      i = "Returning {nrow(pp$index)} imputations."
-    ))
-  }
-  return(tibble::as_tibble(.edt_imputations(pp$prep, rows, pp$index)))
-}
-
-#' Imputed line lists from a `brmsprep`
-#' @inheritParams .edt_delay_draws
-#' @return A data frame as returned by [epidisttree_linelist()].
-#' @keywords internal
-.edt_imputations <- function(prep, data, index) {
-  long <- .edt_date_rows(prep, data, function(s) {
-    true <- s$true
-    later <- sweep(true > s$tobs, 2, is.na(s$recorded), "&")
-    true[later] <- NA
-    n_s <- nrow(true)
-    return(data.frame(
-      .imputation = rep(seq_len(n_s), length(s$events)),
-      .row = s$row, id = s$id, pathway = rep(s$pathway, length(s$events)),
-      event = rep(s$events, each = n_s),
-      date = as.Date(as.vector(true)), stringsAsFactors = FALSE
-    ))
-  })
-  wide <- as.data.frame(
-    tidyr::pivot_wider(long, names_from = "event", values_from = "date")
-  )
-  wide <- wide[order(wide$.imputation, wide$.row), ]
-  out <- cbind(
-    .imputation = wide$.imputation, index[wide$.imputation, , drop = FALSE],
-    wide[setdiff(names(wide), c(".imputation", ".row"))]
-  )
-  rownames(out) <- NULL
-  return(out)
-}
-
-#' A single best-guess line list
-#' @param dates Output of [.edt_date_summary()].
-#' @return A data frame as returned by `epidisttree_linelist(summary =
-#'   "median")`.
-#' @keywords internal
-.edt_median_linelist <- function(dates) {
-  to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
-  dates$corrected <- dates$recorded
-  dates$corrected[to_fix] <- dates$estimate[to_fix]
-  out <- as.data.frame(tidyr::pivot_wider(
-    dates[c(".row", "id", "pathway", "event", "corrected", "status")],
-    names_from = "event", values_from = c("corrected", "status"),
-    names_glue = "{event}_{.value}", names_vary = "slowest"
-  ))
-  names(out) <- sub("_corrected$", "", names(out))
-  out$.row <- NULL
-  return(out)
-}
-
-#' Posterior median and 95% interval of each event's true date
-#'
-#' The median and interval are quantiles of type 1, so each is a date.
-#' For an unrecorded event the summary is over the draws in which the
-#' event has happened by the observation time, as that is the date a
-#' missing event would be imputed with.
-#' @param true_ev Matrix of true date draws, draws by events.
-#' @param unrecorded Logical, whether each event is unrecorded.
-#' @param tobs Observation time on the same scale as `true_ev`.
-#' @return A list of numeric vectors `estimate`, `lower` and `upper`.
-#' @keywords internal
-.edt_true_summary <- function(true_ev, unrecorded, tobs) {
-  n_ev <- ncol(true_ev)
-  out <- list(
-    estimate = rep(NA_real_, n_ev), lower = rep(NA_real_, n_ev),
-    upper = rep(NA_real_, n_ev)
-  )
-  for (e in seq_len(n_ev)) {
-    x <- true_ev[, e]
-    x <- x[!is.na(x)]
-    if (unrecorded[e]) {
-      x <- x[x <= tobs]
-    }
-    if (length(x) == 0) {
-      next
-    }
-    qs <- stats::quantile(x, c(0.5, 0.025, 0.975), type = 1, names = FALSE)
-    out$estimate[e] <- qs[1]
-    out$lower[e] <- qs[2]
-    out$upper[e] <- qs[3]
-  }
-  return(out)
 }
 
 #' Get a distributional parameter as a vector of draws

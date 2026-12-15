@@ -1,33 +1,3 @@
-test_that(".edt_true_summary() keeps imputed dates by tobs", {
-  # The unrecorded event happens by tobs = 10 in 60% of draws, but its
-  # most common draw (day 11) is after tobs.
-  true_ev <- cbind(
-    recorded = rep(5, 10),
-    unrecorded = c(rep(11, 4), 8, 8, 9, 9, 10, 10)
-  )
-  rt <- .edt_true_summary(true_ev, c(FALSE, TRUE), tobs = 10)
-  expect_true(all(rt$estimate[2] <= 10, rt$upper[2] <= 10))
-  expect_identical(rt$estimate[1], 5)
-  retro <- .edt_true_summary(true_ev, c(FALSE, TRUE), tobs = Inf)
-  expect_identical(retro$estimate[2], 10)
-})
-
-test_that(".edt_true_summary() estimates each date by its median", {
-  # Skewed draws: the mode (8) sits away from the median (9).
-  true_ev <- cbind(c(8, 8, 8, 9, 9, 10, 12, 14, 15))
-  out <- .edt_true_summary(true_ev, FALSE, tobs = 20)
-  expect_identical(out$estimate, 9)
-  expect_identical(out$lower, 8)
-  expect_identical(out$upper, 15)
-})
-
-test_that(".edt_true_summary() gives NA when an event never happens", {
-  true_ev <- cbind(rep(12, 5))
-  out <- .edt_true_summary(true_ev, TRUE, tobs = 10)
-  expect_true(is.na(out$estimate))
-  expect_true(is.na(out$lower))
-})
-
 pp_data <- function() {
   return(as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
@@ -302,72 +272,6 @@ test_that(".edt_row_draws() gives long draws of every date of every row", {
   expect_identical(sort(unique(out$.chain)), 1:2)
 })
 
-test_that(".edt_row_summary() summarises the same samples as the draws", {
-  data <- pp_data()
-  prep <- mock_prep(data, toy_dpars(n = 50))
-  idx <- toy_index(50)
-  tobs <- as.numeric(data$.obs_date)[1]
-  expect_length(unique(data$.obs_date), 1L)
-  withr::local_seed(3)
-  summ <- .edt_date_rows(prep, data, function(s) {
-    return(.edt_row_summary(s))
-  })
-  withr::local_seed(3)
-  draws <- .edt_date_rows(prep, data, function(s) {
-    return(.edt_row_draws(s, idx))
-  })
-  key <- paste(draws$.row, draws$event)
-  key <- factor(key, levels = unique(key))
-  expect_identical(levels(key), paste(summ$.row, summ$event))
-  expect_equal(
-    as.vector(tapply(draws$error, key, mean)), summ$p_error,
-    tolerance = 1e-12
-  )
-  expect_equal(
-    as.vector(tapply(as.numeric(draws$date) <= tobs, key, mean)),
-    summ$p_happened,
-    tolerance = 1e-12
-  )
-})
-
-test_that("summarising the draws matches the streamed summary", {
-  data <- pp_data()
-  prep <- mock_prep(data, toy_dpars(n = 50))
-  idx <- toy_index(50)
-  withr::local_seed(3)
-  summ <- .edt_date_rows(prep, data, .edt_row_summary)
-  withr::local_seed(3)
-  draws <- .edt_date_rows(prep, data, function(s) {
-    return(.edt_row_draws(s, idx))
-  })
-  out <- .edt_summarise_draws(draws, obs_date = as.Date(data$.obs_date[1]))
-  expect_identical(out$.row, summ$.row)
-  expect_identical(out$event, summ$event)
-  expect_equal(out$p_error, summ$p_error, tolerance = 1e-12)
-  expect_equal(out$p_happened, summ$p_happened, tolerance = 1e-12)
-  expect_identical(out$estimate, summ$estimate)
-  expect_identical(out$lower, summ$lower)
-  expect_identical(out$upper, summ$upper)
-})
-
-test_that(".edt_row_summary() summarises one row's samples", {
-  s <- list(
-    row = 1L, id = 1L, pathway = "all", events = c("a", "b"),
-    recorded = as.Date(c("2025-01-02", NA)),
-    true = cbind(
-      rep(as.numeric(as.Date("2025-01-02")), 4),
-      as.numeric(as.Date("2025-01-02")) + c(1, 2, 2, 9)
-    ),
-    error = cbind(rep(FALSE, 4), rep(NA, 4)),
-    tobs = as.numeric(as.Date("2025-01-05"))
-  )
-  out <- .edt_row_summary(s)
-  expect_identical(out$p_error, c(0, NA))
-  expect_identical(out$p_happened, c(1, 0.75))
-  expect_identical(out$estimate, as.Date(c("2025-01-02", "2025-01-04")))
-  expect_lte(as.numeric(out$upper[2]), as.numeric(as.Date("2025-01-05")))
-})
-
 exp_gg_data <- function() {
   delays <- with_families(
     epidisttree_delays(
@@ -410,46 +314,52 @@ test_that(".edt_delay_draws() summarises exponential and gengamma delays", {
   expect_equal(gg$Q, c(0.8, 0.8), tolerance = 1e-12)
 })
 
-test_that("every event has happened without an observation time", {
-  s <- list(
-    row = 1L, id = 1L, pathway = "all", events = c("a", "b"),
-    recorded = as.Date(c("2025-01-02", NA)),
-    true = cbind(c(5, 12, 12, 8), c(11, 11, 9, 9)) + 20000,
-    error = cbind(rep(FALSE, 4), rep(NA, 4)), tobs = 20010
-  )
-  expect_identical(.edt_row_summary(s)$p_happened, c(0.5, 0.5))
-  s$tobs <- Inf
-  expect_identical(.edt_row_summary(s)$p_happened, c(1, 1))
-})
-
-mock_linelist <- function(data, n, seed) {
-  idx <- toy_index(n)
+mock_date_draws <- function(data, n, seed) {
   local_mocked_bindings(
     .edt_prepare = function(object, newdata, ndraws) {
-      return(list(prep = mock_prep(data, toy_dpars(n = n)), index = idx))
+      prep <- mock_prep(data, toy_dpars(n = n))
+      return(list(prep = prep, index = toy_index(n)))
     }
   )
   withr::local_seed(seed)
-  imp <- epidisttree_linelist(NULL, data, m = n)
-  withr::local_seed(seed)
-  draws <- epidisttree_date_draws(NULL, data, ndraws = n)
-  return(list(imp = imp, draws = draws))
+  return(epidisttree_date_draws(NULL, data, ndraws = n))
 }
 
-test_that("the corrected dates and line lists are tibbles, as in epidist", {
+test_that("the date draws are a tibble", {
+  out <- mock_date_draws(pp_data(), n = 5, seed = 1)
+  expect_s3_class(out, "tbl_df")
+})
+
+test_that("each draw holds one date per event of every person", {
   data <- pp_data()
-  res <- mock_linelist(data, n = 5, seed = 1)
-  expect_s3_class(res$imp, "tbl_df")
-  expect_s3_class(res$draws, "tbl_df")
-  local_mocked_bindings(
-    .edt_prepare = function(object, newdata, ndraws) {
-      prep <- mock_prep(data, toy_dpars(n = 5))
-      return(list(prep = prep, index = toy_index(5)))
-    }
+  out <- mock_date_draws(data, n = 20, seed = 4)
+  per <- table(out$.draw, out$id)
+  expect_identical(dim(per), c(20L, nrow(data)))
+  expect_true(all(per == per[1, 1]))
+  # The draws of a person differ, so each draw is a different line list.
+  by_draw <- split(out$date, out$.draw)
+  expect_gt(length(unique(by_draw)), 1L)
+})
+
+test_that("each draw pivots to an imputed line list", {
+  data <- pp_data()
+  out <- mock_date_draws(data, n = 10, seed = 5)
+  wide <- tidyr::pivot_wider(
+    out[c(".draw", "id", "event", "date")],
+    names_from = "event", values_from = "date"
   )
-  expect_s3_class(
-    epidisttree_linelist(NULL, data, m = 5, summary = "median"), "tbl_df"
-  )
+  expect_identical(nrow(wide), 10L * nrow(data))
+  expect_true(all(c("onset", "report", "hosp", "death") %in% names(wide)))
+})
+
+test_that("unrecorded events can fall after obs_date in the draws", {
+  out <- mock_date_draws(pp_data(), n = 50, seed = 6)
+  later <- is.na(out$recorded) & out$date > as.Date("2025-01-10")
+  expect_true(any(later))
+  # Recorded events are never after the observation time.
+  expect_true(all(
+    out$recorded[!is.na(out$recorded)] <= as.Date("2025-01-10")
+  ))
 })
 
 test_that("the probability and root curve draws are tibbles", {
@@ -478,87 +388,6 @@ test_that("the probability and root curve draws are tibbles", {
   expect_identical(nrow(root), 5L * 3L)
 })
 
-test_that("epidisttree_linelist() returns imputations that differ", {
-  data <- pp_data()
-  out <- mock_linelist(data, n = 20, seed = 4)$imp
-  expect_identical(
-    names(out)[1:6],
-    c(".imputation", ".chain", ".iteration", ".draw", "id", "pathway")
-  )
-  expect_identical(out$.imputation, rep(1:20, each = nrow(data)))
-  by_imp <- split(out[c("onset", "report", "hosp", "death")], out$.imputation)
-  expect_gt(length(unique(by_imp)), 1L)
-})
-
-test_that("epidisttree_linelist() keeps each person's dates from one draw", {
-  data <- pp_data()
-  res <- mock_linelist(data, n = 20, seed = 5)
-  long <- stats::reshape(
-    res$imp[c(".draw", "id", "onset", "report", "hosp", "death")],
-    direction = "long", idvar = c(".draw", "id"),
-    varying = c("onset", "report", "hosp", "death"), v.names = "imputed",
-    timevar = "event", times = c("onset", "report", "hosp", "death")
-  )
-  both <- merge(res$draws, long, by = c(".draw", "id", "event"))
-  expect_identical(nrow(both), nrow(res$draws))
-  happened <- !is.na(both$imputed)
-  # The pivot may store the dates as doubles.
-  expect_identical(
-    as.numeric(both$imputed[happened]), as.numeric(both$date[happened])
-  )
-})
-
-test_that("epidisttree_linelist() leaves events after obs_date as NA", {
-  data <- pp_data()
-  res <- mock_linelist(data, n = 50, seed = 6)
-  later <- is.na(res$draws$recorded) &
-    res$draws$date > as.Date("2025-01-10")
-  expect_true(any(later))
-  key <- paste(res$draws$.draw, res$draws$id)
-  imp_key <- paste(res$imp$.draw, res$imp$id)
-  for (e in unique(res$draws$event)) {
-    sel <- res$draws$event == e
-    imputed <- res$imp[[e]][match(key[sel], imp_key)]
-    expect_identical(is.na(imputed), later[sel])
-  }
-})
-
-test_that("epidisttree_linelist() warns when m exceeds the draws", {
-  data <- pp_data()
-  local_mocked_bindings(
-    .edt_prepare = function(object, newdata, ndraws) {
-      idx <- toy_index(5)
-      return(list(prep = mock_prep(data, toy_dpars(n = 5)), index = idx))
-    }
-  )
-  expect_warning(
-    epidisttree_linelist(NULL, data, m = 8), "only 5 posterior draws"
-  )
-  out <- suppressWarnings(epidisttree_linelist(NULL, data, m = 8))
-  expect_identical(max(out$.imputation), 5L)
-})
-
-test_that("epidisttree_linelist() warns on a single best guess", {
-  data <- pp_data()
-  local_mocked_bindings(
-    .edt_prepare = function(object, newdata, ndraws) {
-      idx <- toy_index(10)
-      return(list(prep = mock_prep(data, toy_dpars(n = 10)), index = idx))
-    }
-  )
-  expect_warning(
-    epidisttree_linelist(NULL, data, summary = "median"),
-    "understates the uncertainty"
-  )
-  out <- suppressWarnings(epidisttree_linelist(NULL, data, summary = "median"))
-  expect_identical(nrow(out), nrow(data))
-  # Each event's date, then its status.
-  cols <- setdiff(names(out), c("id", "pathway"))
-  events <- cols[c(TRUE, FALSE)]
-  expect_setequal(events, c("onset", "report", "hosp", "death"))
-  expect_identical(cols[c(FALSE, TRUE)], paste0(events, "_status"))
-})
-
 test_that("epidist reads the first delay's family from a fit's family", {
   data <- exp_gg_data()
   fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
@@ -581,9 +410,6 @@ test_that("the post-processing functions share epidist's signature", {
     expect_null(args$ndraws)
     expect_true("..." %in% names(args))
   }
-  expect_identical(
-    names(formals(epidisttree_linelist))[1:2], c("object", "newdata")
-  )
   expect_true("..." %in% names(formals(epidisttree_root_draws)))
 })
 
