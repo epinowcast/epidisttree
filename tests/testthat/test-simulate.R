@@ -239,7 +239,8 @@ test_that("simulated kernel errors fall near the true date", {
   k <- abs(shift[inside])
   p <- exp(-(1:10) / 2)
   test <- stats::chisq.test(
-    tabulate(k[k <= 10], nbins = 10), p = p / sum(p)
+    tabulate(k[k <= 10], nbins = 10),
+    p = p / sum(p)
   )
   expect_gt(test$p.value, 0.001)
 })
