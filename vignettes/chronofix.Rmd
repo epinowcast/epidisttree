@@ -151,7 +151,7 @@ By default the range runs from 30 days before the earliest recorded date to 30 d
 In `epidisttree` an error family sets where a wrong date falls.
 The default `"uniform"` family runs from `date_min` to the observation time, and `"laplace"` and `"normal"` put it near the true date.
 Setting `date_min` 30 days before the earliest record matches the `chronofix` start.
-The [model article](model.html#errors) gives the details.
+The [model article](https://epidisttree.epinowcast.org/articles/model.html#errors) gives the details.
 
 ## Groups and covariates {#covariates}
 
@@ -160,8 +160,9 @@ Differences by place, time or age need separate groups, and groups share no info
 
 In `epidisttree` a delay is shared across the pathways it applies to.
 Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects.
-Groups borrow strength and delays vary with covariates.
-The `chronofix` set-up is one setting of these formulas (Section \@ref(chronofix-settings)).
+
+Shared delays and formulas let groups borrow strength and let delays vary with covariates.
+The `chronofix` set-up, with a separate copy of each delay per group, is one setting of these formulas (Section \@ref(chronofix-settings)).
 The [Ebola covariates article](https://epidisttree.epinowcast.org/articles/ebola-covariates.html) fits a delay that changes over time and by country.
 
 ## Unknown pathways and the CFR {#pathways}
