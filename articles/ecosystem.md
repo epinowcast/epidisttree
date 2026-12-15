@@ -17,14 +17,10 @@ from each package.
 
 ### 1.2 What you will learn
 
-- How the `epidisttree` model relates to the latent and marginal models
-  of `epidist`.
-- Why `epidisttree` needs right censoring as well as the right
-  truncation of `epidist`.
-- Which parts of `primarycensored`, `epidist` and `brms` `epidisttree`
-  uses (Table [2.1](#tab:packages)).
-- How `epidisttree` can work with `epinowcast` and `EpiNow2`, and what
-  is not supported.
+- How the `epidisttree` model relates to the models of `epidist`.
+- Why `epidisttree` needs right censoring as well as right truncation.
+- Which parts of `primarycensored`, `epidist` and `brms` it uses.
+- How it can work with `epinowcast` and `EpiNow2`.
 
 ### 1.3 What might I need to know
 

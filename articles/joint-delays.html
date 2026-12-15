@@ -121,16 +121,10 @@ It also gives each recorded date a probability of being wrong <span class="citat
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
-<li>Simulate onset, hospital admission and death dates for 600 people, with lognormal delays.
-Every scenario uses the same people.</li>
-<li>Fit one delay, onset to admission, from the true dates (<em>one delay</em>).
-Fit the chain of two delays, onset to admission and admission to death, from the true dates (<em>chain</em>), and from the recorded dates with missing and wrong dates (<em>chain, missing and wrong dates</em>).</li>
-<li>Fit each with three models, every delay lognormal.
-<em>epidist, per delay</em> fits <code>mu ~ 1</code> to the pairs of dates of one delay.
-<em>epidist, joint</em> fits the pairs of every delay, stacked with a delay column, with <code>mu ~ 0 + delay</code> and <code>sigma ~ 0 + delay</code>, for the two chains only.
-<em>epidisttree</em> reads every date of each person and gives each delay its own parameters.</li>
-<li>Compare the estimates with each other and with the truth (Table <a href="#tab:estimates">4.1</a>).</li>
-<li>Show how each package lets the parameters of several delays share or differ.</li>
+<li>Simulate onset, hospital admission and death dates.</li>
+<li>Fit one delay and a chain of two delays, from true and recorded dates.</li>
+<li>Fit each with <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code>.</li>
+<li>Compare the estimates with each other and with the truth.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -138,11 +132,9 @@ Fit the chain of two delays, onset to admission and admission to death, from the
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>With one delay and true dates, <code>epidist</code> and <code>epidisttree</code> agree, with a mean onset to hospitalisation of 5.1 (90% interval 4.9 to 5.3) days against a true 5.</li>
-<li>With the chain and true dates, the three fits agree on both delays.</li>
-<li>With missing and wrong dates, <code>epidist</code> per delay overstates the mean onset to hospitalisation, at 6.3 (90% interval 5.8 to 6.9) days, and its standard deviation. <code>epidisttree</code> recovers both.</li>
-<li>Fitting the <code>epidist</code> delays jointly does not remove this bias.</li>
-<li>Both packages fit several delays in one model. In <code>epidist</code> one formula covers every delay, and in <code>epidisttree</code> each delay’s parameters take their own formula.</li>
+<li>How to fit one delay and a chain of delays with <code>epidist</code> and <code>epidisttree</code>.</li>
+<li>How each package lets the parameters of several delays share or differ.</li>
+<li>How the estimates compare with each other and the truth, with and without missing and wrong dates.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">

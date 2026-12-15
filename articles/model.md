@@ -19,8 +19,7 @@ We set out the model `epidisttree` fits, one piece at a time.
 ### 1.2 What you will learn
 
 - What the likelihood assumes about each recorded date.
-- How one observation time handles right censoring and right truncation,
-  and what happens when it is infinite.
+- How one observation time handles right censoring and right truncation.
 - What the model cannot do.
 
 ### 1.3 What might I need to know
@@ -215,7 +214,9 @@ uniform over the \\N\\ days from `date_min` to \\T\\.
 
 Figure [5.1](#fig:errors) shows the uniform family: the true date takes
 weight \\1 - \epsilon\\ plus \\\epsilon / N\\, and every other day
-\\\epsilon / N\\. The [missing and wrong dates
+\\\epsilon / N\\. A longer range makes each wrong date less likely, so
+an outlying date is more often explained by a longer delay than by an
+error. The [missing and wrong dates
 article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)
 compares the error families and per-event error probabilities on
 simulated line lists. In the package,

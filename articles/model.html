@@ -127,7 +127,7 @@
 </h3>
 <ul>
 <li>What the likelihood assumes about each recorded date.</li>
-<li>How one observation time handles right censoring and right truncation, and what happens when it is infinite.</li>
+<li>How one observation time handles right censoring and right truncation.</li>
 <li>What the model cannot do.</li>
 </ul>
 </div>
@@ -282,6 +282,7 @@ Figure 5.1: The default uniform error family for one recorded date. With probabi
 </p>
 </div>
 <p>Figure <a href="#fig:errors">5.1</a> shows the uniform family: the true date takes weight <span class="math inline">\(1 - \epsilon\)</span> plus <span class="math inline">\(\epsilon / N\)</span>, and every other day <span class="math inline">\(\epsilon / N\)</span>.
+A longer range makes each wrong date less likely, so an outlying date is more often explained by a longer delay than by an error.
 The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> compares the error families and per-event error probabilities on simulated line lists.
 In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_family.html"><code>epidisttree_family()</code></a> chooses the error family.</p>
 </div>

@@ -17,9 +17,10 @@ instead.
 
 ### 1.2 What you will learn
 
-- How to give any delay parameter a `brms` formula with smooths and
+- How to give a delay parameter a `brms` formula with smooths and
   covariates.
-- Why coarse covariates keep a `epidisttree` fit fast.
+- How to plot the mean delay by country and period.
+- How coarse covariates keep a fit fast.
 
 ### 1.3 What might I need to know before starting
 

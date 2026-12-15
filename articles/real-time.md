@@ -56,12 +56,10 @@ and truncation.
 
 ### 1.2 What you will learn
 
-- How to fit the data available on a date with `obs_date`, and how
-  `obs_date = Inf` turns the adjustment off.
-- How far the unadjusted fit falls from the retrospective fit before and
-  after the peak, and how much the adjustment recovers.
-- Why the adjustment matters little once most events of the people in a
-  line list have happened.
+- How to fit the data available on a date with `obs_date`.
+- How real-time fits compare with the retrospective fit, with and
+  without the adjustment.
+- When the adjustment matters and when it does not.
 
 ### 1.3 What might I need to know before starting
 

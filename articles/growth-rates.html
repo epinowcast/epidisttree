@@ -127,18 +127,10 @@ So how much the root prior matters depends on the growth rate and on the length 
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
-<li>Simulate eight line lists that grow by 3% or 5% a day, decline by 5% a day, stay flat, or rise to a peak at 5% a day and then fall at 5% a day.
-Cases double or halve every 14 days at 5% a day, and double every 23 days at 3%.
-The growing and declining line lists have short or long delays, and the flat and peaked ones short delays only.
-Short delays have means of 5 days from onset to report and 8 to hospitalisation, and long delays means of 15 and 20 days with a wider spread.</li>
-<li>Fit each with <code>epidisttree</code> and three root priors, the default curve with <code>k = 3</code> (<em>curve</em>), a flat prior (<em>uniform</em>) and exponential growth (<em>expgrowth</em>).
-Fit the peaked line list also with curves of <code>k = 5</code> and <code>k = 15</code> (<em>curve, k = 5</em> and <em>curve, k = 15</em>), and the line list growing 5% a day with short delays also with the default <code>date_min</code> (<em>curve, default date_min</em>).
-Every other fit starts the root window and wrong dates on the first day of the onset period.</li>
-<li>Compare imputed onsets with the truth, by growth rate and delay length, and by when people were first recorded.</li>
-<li>Compare delays with the truth.</li>
-<li>Compare the fitted root curves with the true onsets.</li>
-<li>Check how the range of wrong dates changes the estimates.</li>
-<li>Compare the cost of each fit.</li>
+<li>Simulate line lists that grow, decline, stay flat or peak.</li>
+<li>Fit each with three root priors and a few variants.</li>
+<li>Compare imputed onsets and delays with the truth.</li>
+<li>Compare the fitted root curves with the true onsets and the cost of each fit.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -146,13 +138,10 @@ Every other fit starts the root window and wrong dates on the first day of the o
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>Over everyone, a flat prior, as in <code>chronofix</code>, is close to the truth in every line list but a decline at 5% a day with long delays, where it is 8.4 (6.9 to 10.1) days late (Figure <a href="#fig:onset-plot">4.1</a>).</li>
-<li>People first recorded late in that decline have the worst onsets (Figure <a href="#fig:onset-when-plot">4.2</a>).</li>
-<li>The default curve stays close to the truth in that decline and in every other line list.</li>
-<li>Exponential growth comes close to the growth rate in a decline but not in growth.</li>
-<li>A flat prior shortens the delays in a decline with long delays, with a mean onset to report of 11 (90% interval 10 to 12) days against a truth of 15 (Figure <a href="#fig:estimates-plot">5.1</a>).</li>
-<li>A flat prior is the cheapest fit and exponential growth the dearest (Table <a href="#tab:cost">8.1</a>).</li>
-<li>The default curve smooths a sharp peak, and a larger <code>k</code> follows it more closely at a cost in speed.</li>
+<li>How to fit <code>epidisttree</code> with a curve, flat or exponential growth root prior.</li>
+<li>How each root prior imputes onsets in growing, declining, flat and peaked line lists.</li>
+<li>How the root prior changes the delay estimates.</li>
+<li>How the fits compare in speed.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">

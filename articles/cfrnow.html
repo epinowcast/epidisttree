@@ -123,15 +123,10 @@ A case whose outcome is not known is <em>open</em>: it may follow either pathway
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
-<li>Simulate a growing outbreak with a CFR of 0.3 and lognormal delays from onset to death and from onset to recovery.
-Every scenario uses the same simulated people.</li>
-<li>Estimate the CFR three ways.
-The naive CFR is deaths over cases.
-<code>cfrnow</code> fits a mixture cure model, and <code>epidisttree</code> fits two pathways, died and recovered, with open cases.
-Both read each case’s outcome from its dates and also estimate the delays.</li>
-<li>Fit them retrospectively, once every outcome has happened, and to the line lists known on days 40 and 60 of the outbreak.</li>
-<li>Repeat with 20% of dates missing and 5% wrong.</li>
-<li>Compare the CFR and the mean delay from onset to death with the truth (Table <a href="#tab:estimates">4.1</a>).</li>
+<li>Simulate a growing outbreak with known delays and a known CFR.</li>
+<li>Estimate the CFR with the naive ratio, <code>cfrnow</code> and <code>epidisttree</code>.</li>
+<li>Fit retrospectively and in real time, with and without missing and wrong dates.</li>
+<li>Compare the CFR and the delay from onset to death with the truth.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -139,12 +134,9 @@ Both read each case’s outcome from its dates and also estimate the delays.</li
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>With true dates and every outcome known, <code>cfrnow</code> and <code>epidisttree</code> agree and recover the true CFR of 0.3.</li>
-<li>In real time the naive CFR is too low, 0.17 on day 40, because cases with no outcome count as survivors. Both models correct for this.</li>
-<li>With missing and wrong dates in real time, <code>cfrnow</code> overstates the CFR, giving 0.50 (90% interval 0.37 to 0.59) on day 40, and lengthens the onset to death delay.</li>
-<li>With missing and wrong dates retrospectively, <code>cfrnow</code> counts deaths with a missing date as recoveries, so its CFR falls to 0.25 (90% interval 0.22 to 0.28).</li>
-<li>
-<code>epidisttree</code> stays near the truth with missing and wrong dates, giving 0.34 (90% interval 0.27 to 0.42) on day 40.</li>
+<li>How <code>cfrnow</code> and <code>epidisttree</code> estimate the case fatality ratio from the same line list.</li>
+<li>How the naive CFR, <code>cfrnow</code> and <code>epidisttree</code> compare on real-time and retrospective line lists.</li>
+<li>How missing and wrong dates change each estimate.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">

@@ -13,46 +13,21 @@ instead.
 
 ### 1.1 What are we going to do in this article
 
-1.  Load 500 cases from the line list, keeping those with an unknown
-    outcome or hospitalisation.
-2.  Fit `epidisttree` with its defaults.
-3.  Fit `epidisttree` with the settings of `chronofix`.
-4.  Fit `chronofix` with the settings of chronofix-analysis to the cases
-    whose pathway is known.
-5.  Compare delays, pathway probabilities, flagged dates and imputed
+1.  Load 500 cases from the line list.
+2.  Fit `epidisttree` with its defaults and with the settings of
+    `chronofix`.
+3.  Fit `chronofix` to the cases whose pathway is known.
+4.  Compare delays, pathway probabilities, flagged dates and imputed
     onsets.
-6.  Fit all three to line lists of 250 to 5000 cases whose pathway is
-    known, and both `epidisttree` fits to the full line list, to compare
-    speed.
+5.  Compare speed as the line list grows.
 
 ### 1.2 What you will learn
 
-- The fits agree on most delays, for example a mean onset to outcome
-  report in community deaths of 13 (90% interval 9.5 to 19) days with
-  `epidisttree` defaults.
-- `epidisttree` defaults and `epidisttree` with the settings of
-  `chronofix` differ in the prior on the onset date, a curve over
-  calendar time against the flat prior of `chronofix`, and in the range
-  of wrong dates. Comparing them shows the effect of these settings,
-  which is on where missing onsets are imputed rather than on the
-  delays.
-- The root prior changes where onsets are imputed over the epidemic,
-  most for cases recorded when incidence changes fast (Figure
-  [6.2](#fig:onset-plot)). With `epidisttree` defaults they fall 8.2
-  (90% interval 4.3 to 14) days before the first recorded date, a little
-  earlier than with the other two fits. The [growth-rate
-  article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
-  shows that the root prior matters when incidence grows or falls
-  quickly.
-- `epidisttree` keeps the cases of the sample with an unknown outcome or
-  hospitalisation, and estimates how likely each pathway is (Figure
-  [5.1](#fig:pathway-plot)). With them, hospitalised cases have
-  probability 0.69 (90% interval 0.65 to 0.72), below their share among
-  cases whose pathway is known.
-- `epidisttree` is faster than `chronofix` at every size from 250 to
-  5000 cases whose pathway is known, by 67 times the ESS per second at
-  500 cases with the settings of `chronofix` (Table
-  [7.1](#tab:speed-table)).
+- How to fit `epidisttree` and `chronofix` to the same Ebola line list.
+- How their delays, imputed onset dates and error probabilities compare.
+- How `epidisttree` estimates pathway probabilities for cases with an
+  unknown outcome.
+- How fast each fit is as the line list grows.
 
 ### 1.3 What might I need to know before starting
 
@@ -160,8 +135,9 @@ cases <- sample_cases(500)
 sizes <- c(250, 500, 1000, 2000, 5000)
 ```
 
-We use 499 of the 13202 cases, as fitting `chronofix` to all of them
-takes hours. 218 of them have an unknown outcome or hospitalisation.
+The main comparison uses a sample of 499 of the 13202 cases. The [speed
+section](#speed) fits larger line lists, up to all 13202 cases for
+`epidisttree`. 218 of them have an unknown outcome or hospitalisation.
 `epidisttree` keeps each of these as an *open row*, a case whose
 possible pathways are those that agree with what is known. `chronofix`
 needs a known pathway, so it is fitted to the 281 cases of the sample
@@ -217,32 +193,22 @@ The three fits are:
 - *chronofix*: `chronofix` itself, with the settings of
   chronofix-analysis.
 
-Both `epidisttree` fits use `obs_date = Inf`, which turns off right
-censoring and right truncation, so an unrecorded date is missing. Which
-events of an open row are missing depends on its pathway, so the fits
-model the probability that a date is missing. It has a shared value,
-with an offset for outcome reports by place of care, as outcome reports
-are missing more often for community cases. The offset does not differ
-by outcome. For an open case a missing death and a missing discharge
-would explain the same data, and the fit could trade the probability of
-each outcome against missingness. Hospital admissions take the shared
-value, as only hospitalised cases have one, so an offset for them would
-trade against the probability of being hospitalised. `chronofix` does
-not model right censoring either. None of the models in this article are
-set up for a real-time outbreak. For `epidisttree` set up for real-time
-use, see the [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.html).
-Both `epidisttree` fits use the default `max_delay` of each delay, which
-comes from its recorded delays: onset to case report 27, onset to
-hospitalisation 25, hospitalisation to outcome report 51, and onset to
-outcome report 81 days. The limit for onset to outcome report covers
-every recorded community-death delay, the longest of which is 47 days.
-Both also use the pathway formulas above in place of the separate delays
-per pathway of chronofix-analysis. An open row’s likelihood mixes over
-its possible pathways, each weighted by its probability, which the fit
-estimates. Its outcome, which the formulas use, then depends on the
-pathway, so the fit gives each open row a row for each possible pathway.
-Each runs two chains in parallel.
+Both `epidisttree` fits share these settings.
+
+- No right censoring (`obs_date = Inf`), as in `chronofix`. The
+  [real-time
+  article](https://epidisttree.epinowcast.org/articles/real-time.html)
+  fits a line list in real time.
+- One probability that a date is missing, with an offset for outcome
+  reports by place of care, as community outcomes are reported less
+  often. The [missing and wrong dates
+  article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html#covariates-and-open-pathways)
+  explains why the offset cannot also differ by outcome.
+- The default maximum delay for each delay: onset to case report 27,
+  onset to hospitalisation 25, hospitalisation to outcome report 51, and
+  onset to outcome report 81 days.
+- The pathway formulas above, which share delays across pathways.
+- Two chains in parallel.
 
 Click to expand for code to fit chronofix
 

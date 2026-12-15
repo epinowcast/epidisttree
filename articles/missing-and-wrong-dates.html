@@ -117,17 +117,9 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
-<li>Simulate five line lists.
-In the <em>shared</em> line list each date is missing with probability 0.2, and wrong with probability 0.05 anywhere in the range of dates.
-In <em>per-event missing</em> dates are missing with probability 0.4 for onset, 0.05 for report, 0.15 for hospitalisation and 0.3 for death.
-In <em>two sites</em> they are missing with probability 0.1 at site a and 0.4 at site b.
-In <em>per-event errors</em> onsets are wrong with probability 0.2 and other dates with probability 0.02.
-In <em>near and far errors</em> dates are wrong with probability 0.15, 70% of them near the true date on a Laplace kernel with a scale of 2 days and 30% anywhere.</li>
-<li>Fit each with the <em>default</em> model, which has one <code>pmiss</code> and one <code>perror</code> with uniform errors.
-Fit <em>per-event missing</em> also with <code>pmissreport ~ 1</code>, <code>pmisshosp ~ 1</code> and <code>pmissdeath ~ 1</code> (<em>pmiss by event</em>), <em>two sites</em> with <code>pmiss ~ site</code> (<em>pmiss by site</em>) and <em>per-event errors</em> with <code>perroronset ~ 1</code> (<em>perror by event</em>).
-Fit <em>near and far errors</em> also with a Laplace kernel alone, <code>epidisttree_family(error = "laplace")</code> with a wider prior on its scale (<em>laplace</em>), and with a uniform and Laplace mixture, <code>epidisttree_family(error = c("uniform", "laplace"))</code> (<em>uniform + laplace</em>).</li>
-<li>Show that <code>pmiss</code> does not move the delays once every event has happened.</li>
-<li>Compare the estimated probabilities and delays with the truth in line lists cut before every event has happened.</li>
+<li>Simulate five line lists with different patterns of missing and wrong dates.</li>
+<li>Fit each with the default model and with formulas for the patterns.</li>
+<li>Compare the estimated probabilities and delays with the truth.</li>
 <li>Compare the cost of each fit.</li>
 </ol>
 </div>
@@ -136,11 +128,9 @@ Fit <em>near and far errors</em> also with a Laplace kernel alone, <code>epidist
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>When every event has happened, <code>pmiss</code> does not affect the delays, so <code>epidisttree</code> leaves it out unless the formula names it or one of its offsets.</li>
-<li>In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event’s missing rate.</li>
-<li>A covariate on the shared <code>pmiss</code> recovers rates that differ by site. Here the delays were the same with and without it.</li>
-<li>A shared <code>perror</code> averages over events, and the delays change little when one event is wrong more often.</li>
-<li>Uniform errors read wrong dates near the true date as more variable delays and miss most of the errors. An error mixture recovers the delays and the error probability. A kernel alone stretches its scale to cover the dates that are far off, which widens the longest delay.</li>
+<li>How to set the probabilities of missing and wrong dates by event or covariate.</li>
+<li>How to use a Laplace or mixture kernel for wrong dates.</li>
+<li>How these choices change the estimated probabilities and delays.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">
