@@ -55,6 +55,14 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 ```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
 ```
 
+## What you will learn
+
+- With one delay and true dates, the mean of onset to hospitalisation is `r est("One delay", "epidist, per delay", "onset to hosp")` days with `epidist` and `r est("One delay", "epidisttree", "onset to hosp")` with `epidisttree`.
+- With the chain and true dates, the medians of the three fits differ by at most `r sprintf("%.1f", chain_gap)` days for any mean or standard deviation.
+- With missing and wrong dates, `epidist` per delay puts the mean of onset to hospitalisation at `r est(errors, "epidist, per delay", "onset to hosp")` days and its standard deviation at `r est(errors, "epidist, per delay", "onset to hosp", "sd")`, against a true 5 and 3. `epidisttree` gives `r est(errors, "epidisttree", "onset to hosp")` and `r est(errors, "epidisttree", "onset to hosp", "sd")`.
+- Fitting the `epidist` delays jointly gives `r est(errors, "epidist, joint", "onset to hosp")` and `r est(errors, "epidist, joint", "onset to hosp", "sd")`, so it does not remove this bias.
+- Both packages fit several delays in one model. In `epidist` one formula covers every delay, and in `epidisttree` each delay's parameters take their own formula.
+
 ```{r estimates, echo = FALSE}
 options(knitr.kable.NA = "")
 knitr::kable(
@@ -65,14 +73,6 @@ knitr::kable(
   )
 )
 ```
-
-## What you will learn
-
-- With one delay and true dates, the mean of onset to hospitalisation is `r est("One delay", "epidist, per delay", "onset to hosp")` days with `epidist` and `r est("One delay", "epidisttree", "onset to hosp")` with `epidisttree`.
-- With the chain and true dates, the medians of the three fits differ by at most `r sprintf("%.1f", chain_gap)` days for any mean or standard deviation.
-- With missing and wrong dates, `epidist` per delay puts the mean of onset to hospitalisation at `r est(errors, "epidist, per delay", "onset to hosp")` days and its standard deviation at `r est(errors, "epidist, per delay", "onset to hosp", "sd")`, against a true 5 and 3. `epidisttree` gives `r est(errors, "epidisttree", "onset to hosp")` and `r est(errors, "epidisttree", "onset to hosp", "sd")`.
-- Fitting the `epidist` delays jointly gives `r est(errors, "epidist, joint", "onset to hosp")` and `r est(errors, "epidist, joint", "onset to hosp", "sd")`, so it does not remove this bias.
-- Both packages fit several delays in one model. In `epidist` one formula covers every delay, and in `epidisttree` each delay's parameters take their own formula.
 
 ## What might I need to know before starting
 
@@ -375,22 +375,22 @@ estimates_table <- summaries |>
 p_estimates
 ```
 
-With one delay and true dates, `epidist` gives a mean of `r est("One delay", "epidist, per delay", "onset to hosp")` days and `epidisttree` `r est("One delay", "epidisttree", "onset to hosp")` (Figure \@ref(fig:estimates-plot)).
-Their standard deviations are `r est("One delay", "epidist, per delay", "onset to hosp", "sd")` and `r est("One delay", "epidisttree", "onset to hosp", "sd")` days.
-With one delay and both dates recorded, each person's term in `epidisttree` is that of the `epidist` marginal model, as the [ecosystem article](ecosystem.html#epidist-models) sets out.
+Figure \@ref(fig:estimates-plot) shows the estimates in every scenario.
 
-With the chain and true dates, the three fits agree too.
-Hospitalisation to death has a mean of `r est("Chain", "epidist, per delay", "hosp to death")` days with `epidist` per delay, `r est("Chain", "epidist, joint", "hosp to death")` with `epidist` jointly and `r est("Chain", "epidisttree", "hosp to death")` with `epidisttree`.
-Across both delays the medians differ by at most `r sprintf("%.1f", chain_gap)` days.
-
-With missing and wrong dates, `epidist` uses `r pairs_n[["onset to hosp"]]` pairs for onset to hospitalisation and `r pairs_n[["hosp to death"]]` for hospitalisation to death, out of `r nrow(sim$observed)` people.
-`epidisttree` uses every recorded date.
-Onset to hospitalisation has a mean of `r est(errors, "epidist, per delay", "onset to hosp")` days with `epidist` per delay, `r est(errors, "epidist, joint", "onset to hosp")` with `epidist` jointly and `r est(errors, "epidisttree", "onset to hosp")` with `epidisttree`, against a true 5.
-Its standard deviation is `r est(errors, "epidist, per delay", "onset to hosp", "sd")`, `r est(errors, "epidist, joint", "onset to hosp", "sd")` and `r est(errors, "epidisttree", "onset to hosp", "sd")` days, against a true 3.
-Hospitalisation to death has a mean of `r est(errors, "epidist, per delay", "hosp to death")`, `r est(errors, "epidist, joint", "hosp to death")` and `r est(errors, "epidisttree", "hosp to death")` days, against a true 10.
-Of these pairs, `r pairs_wrong[["onset to hosp"]]` and `r pairs_wrong[["hosp to death"]]` hold a wrong date.
-`epidist` fits them as delays.
-`epidisttree` gives each recorded date a probability of being wrong.
+- With one delay and true dates, `epidist` gives a mean of `r est("One delay", "epidist, per delay", "onset to hosp")` days and `epidisttree` `r est("One delay", "epidisttree", "onset to hosp")`.
+  Their standard deviations are `r est("One delay", "epidist, per delay", "onset to hosp", "sd")` and `r est("One delay", "epidisttree", "onset to hosp", "sd")` days.
+- With one delay and both dates recorded, each person's term in `epidisttree` is that of the `epidist` marginal model, as the [ecosystem article](ecosystem.html#epidist-models) sets out.
+- With the chain and true dates, the three fits agree too.
+  Hospitalisation to death has a mean of `r est("Chain", "epidist, per delay", "hosp to death")` days with `epidist` per delay, `r est("Chain", "epidist, joint", "hosp to death")` with `epidist` jointly and `r est("Chain", "epidisttree", "hosp to death")` with `epidisttree`.
+  Across both delays the medians differ by at most `r sprintf("%.1f", chain_gap)` days.
+- With missing and wrong dates, `epidist` uses `r pairs_n[["onset to hosp"]]` pairs for onset to hospitalisation and `r pairs_n[["hosp to death"]]` for hospitalisation to death, out of `r nrow(sim$observed)` people.
+  `epidisttree` uses every recorded date.
+- Onset to hospitalisation has a mean of `r est(errors, "epidist, per delay", "onset to hosp")` days with `epidist` per delay, `r est(errors, "epidist, joint", "onset to hosp")` with `epidist` jointly and `r est(errors, "epidisttree", "onset to hosp")` with `epidisttree`, against a true 5.
+  Its standard deviation is `r est(errors, "epidist, per delay", "onset to hosp", "sd")`, `r est(errors, "epidist, joint", "onset to hosp", "sd")` and `r est(errors, "epidisttree", "onset to hosp", "sd")` days, against a true 3.
+- Hospitalisation to death has a mean of `r est(errors, "epidist, per delay", "hosp to death")`, `r est(errors, "epidist, joint", "hosp to death")` and `r est(errors, "epidisttree", "hosp to death")` days, against a true 10.
+- Of these pairs, `r pairs_wrong[["onset to hosp"]]` and `r pairs_wrong[["hosp to death"]]` hold a wrong date.
+  `epidist` fits them as delays.
+  `epidisttree` gives each recorded date a probability of being wrong.
 
 # Shared and per-delay parameters {#formulas}
 

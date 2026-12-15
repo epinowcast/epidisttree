@@ -652,10 +652,16 @@ p_speed
 
 
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
-Across the 5 sizes, `epidisttree` with the settings of `chronofix` gave 18 to 104 times the ESS per second of `chronofix`, and `epidisttree` defaults 5 to 17 times.
-On the full line list of 13202 cases `epidisttree` defaults took 1873 seconds at 0.71 ESS per second, and `epidisttree` with the settings of `chronofix` took 1045 seconds at 0.91 ESS per second.
-From 250 to 5000 known-pathway cases the run time changed by a factor of 13.7 for `epidisttree` defaults, 7.4 for `epidisttree` with the settings of `chronofix` and 15 for `chronofix`.
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) gives the comparison.
+`epidisttree` is faster than `chronofix` at every size.
+
+Table: (\#tab:speed-table)Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.
+
+|Fit                             |ESS per second relative to chronofix |Run time growth, smallest to largest known-pathway line list |Full line list, seconds |Full line list, ESS per second |
+|:-------------------------------|:------------------------------------|:------------------------------------------------------------|:-----------------------|:------------------------------|
+|epidisttree, defaults           |5 to 17                              |13.7x                                                        |1873                    |0.71                           |
+|epidisttree, chronofix settings |18 to 104                            |7.4x                                                         |1045                    |0.91                           |
+|chronofix                       |1                                    |15x                                                          |Not fitted              |Not fitted                     |
 The full line list costs more per case, as each of its 5763 open rows has a row for every possible pathway: 28172 rows in the fit, of which 7043 hold a case. These fits also run without threading.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `epidisttree` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.

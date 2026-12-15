@@ -67,8 +67,10 @@ Every exported function appears in the reference index.
 ## Articles
 
 15. Each section opens with a short overview of what follows.
-    A results table goes in the page overview and the detail sections cite it.
-    The overview's plan describes the scenarios and fits in short sentences, not in tables that restate it.
+    A results table goes in "What you will learn" and the detail sections cite it.
+    "What are we going to do" describes the scenarios and fits in short sentences and holds no tables.
+    Results sections are figure-led, with a few short bullet findings after each figure.
+    Dense comparative numbers, such as run times or estimates across fits, go in a table, not in prose.
 16. Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline.
 17. Every model is named wherever its numbers are given.
     Report the default fit and the simpler setup side by side.
