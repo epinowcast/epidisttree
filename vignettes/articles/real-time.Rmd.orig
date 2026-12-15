@@ -27,28 +27,17 @@ knitr::opts_chunk$set(
 This article is for users who fit line lists during an outbreak, before every event has happened.
 For a first fit, see the [getting started article](epidisttree.html) instead.
 
-A line list extracted during an outbreak holds only the events that have happened by the extraction date.
+A line list extracted during an outbreak holds only the events that have happened by then.
 Recent cases have had less time for long delays, so their later events are more often absent.
-This is right censoring of their delays.
-People whose entry event falls after the extraction date are left out altogether, which is right truncation.
-`epidisttree` adjusts for it with `obs_date`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
-`obs_date` can be one date for the whole line list or a column of extraction dates, one per row.
-The [`as_epidist_tree_model()` reference](../reference/as_epidist_tree_model.html) describes both.
+This is right censoring.
+People whose entry event has not happened yet are absent altogether, which is right truncation.
+`epidisttree` corrects for both, given the date each line list was extracted.
 
-With `obs_date` set, an unrecorded event near it is either missing or has not happened yet.
-The probability that a date is missing, `pmiss`, weighs the two.
-So in real time `pmiss` can shift the delays, while with `obs_date = Inf` it cannot.
-With `obs_date = Inf`, `epidisttree` leaves `pmiss` out unless the formula names it or one of its offsets, or the pathway probabilities are in the model, as each pathway leaves its own number of events unrecorded.
-The [missing and wrong dates article](missing-and-wrong-dates.html#missing-dates) compares the choices for `pmiss` on line lists cut before every event has happened.
+On each extraction date we compare three fits to the same people.
 
-On each extraction date, or cut, we compare three fits to the same people.
-
-- **Real-time, adjusted**: the line list as it stood on the cut, with `obs_date` set to the cut.
-- **Real-time, unadjusted**: the same line list with `obs_date = Inf`, so every unrecorded date is treated as missing.
-- **Retrospective**: the final data of the people in that line list, with `obs_date = Inf`.
-
-The retrospective fit is the target.
-It sees every event of the same people, so a real-time fit that recovers it has corrected the censoring and truncation.
+- **Real-time, adjusted**: the line list as it stood on that date, with the correction.
+- **Real-time, unadjusted**: the same line list without it, so every unrecorded date is treated as missing.
+- **Retrospective**: the final data of the same people, which is the target.
 
 ## What are we going to do in this article
 
@@ -67,6 +56,7 @@ It sees every event of the same people, so a real-time fit that recovers it has 
 - The [getting started article](epidisttree.html) and the [model vignette](../articles/model.html#observation).
 - The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html), which explains right truncation for a single delay.
 - The [Ebola article](ebola.html), whose line list and delays the second part uses.
+- The [missing and wrong dates article](missing-and-wrong-dates.html#missing-dates), as the probability that a date is missing matters more in real time.
 - CmdStan for the `cmdstanr` backend, installed as the [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
@@ -332,6 +322,8 @@ sim_max_delay <- function(day, fit) {
 }
 ```
 
+`obs_date` sets the extraction date: the cut for the adjusted fit and `Inf` for the other two.
+It can also be a column, one date per row ([`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html)).
 Every delay is lognormal with an intercept for each parameter.
 The simulation draws each earlier event from the growth or decline within its day.
 The fits keep the default root curve, so they do not assume this shape.
