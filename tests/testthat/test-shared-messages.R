@@ -400,11 +400,69 @@ test_that("rows share the table of a child of the root they have in common", {
   expect_identical(
     .edt_row_kid_tables(dates, g, rep(500L, n), far_t, st, D, rep(1L, n)), km
   )
-  # A kernel error has none.
-  expect_true(all(.edt_row_kid_tables(
-    dates, g, rep(Inf, n), far, st, D, rep(1L, n),
-    kw = 2L
-  ) == 0L))
+})
+
+test_that("kernel errors share tables of rows the window does not cut", {
+  st <- toy_structure()$st
+  D <- 6L
+  kw <- 2L
+  dates <- do.call(rbind, tabled_base())
+  dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
+  dates[is.na(dates)] <- .edt_missing_date
+  n <- nrow(dates)
+  g <- rep(1L, n)
+  tobs <- rep(Inf, n)
+  far <- .edt_row_far(dates, g, tobs, st, D, kw)
+  tabs <- function(tref, ewin) {
+    return(.edt_row_kid_tables(
+      dates, g, tobs, far, st, D, rep(1L, n), kw = kw, tref = tref,
+      ewin = ewin
+    ))
+  }
+  # Far from the ends of the window the tables are those without a
+  # kernel, longer by the kernel's shift each way.
+  wide <- tabs(rep(-50L, n), rep(200L, n))
+  plain <- .edt_row_kid_tables(dates, g, tobs, far, st, D, rep(1L, n))
+  expect_identical(wide[, c(1L, 4L)], plain[, c(1L, 4L)])
+  # A constant message with no record stays one value.
+  len <- plain[, c(3L, 6L)]
+  expect_identical(wide[, c(3L, 6L)], len + 2L * kw * (len > 1L))
+  # Rows with the same dates and a window end within the reach of a record
+  # do not share a table with those whose window does not.
+  dup <- c(1L, 1L)
+  rows2 <- .edt_row_kid_tables(
+    dates[dup, ], g[dup], tobs[dup], far[dup], st, D, rep(1L, 2), kw = kw,
+    tref = c(-50L, 0L), ewin = rep(200L, 2)
+  )
+  expect_false(rows2[1, 1] == rows2[2, 1])
+  # Windows whose ends are further than twice the shift from every record
+  # agree whatever their length.
+  other <- tabs(rep(-100L, n), rep(500L, n))
+  expect_identical(other[, c(1L, 4L)], wide[, c(1L, 4L)])
+  # The distances stop at the kernel's reach.
+  off <- .edt_kernel_offsets(c(0L, 3L, 9L, 50L), 0L, 20L, Inf, kw)
+  expect_identical(unname(off[, 1]), c(0L, 3L, 4L, 4L))
+  expect_identical(unname(off[, 2]), c(4L, 4L, 4L, -1L))
+  expect_identical(unname(off[, 3]), rep(2L, 4L))
+})
+
+test_that("kernel errors share patterns of rows the window does not cut", {
+  st <- toy_structure()$st
+  D <- 6L
+  kw <- 2L
+  dates <- rbind(
+    c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L)
+  )
+  g <- rep(1L, 3)
+  tobs <- rep(Inf, 3)
+  far <- .edt_row_far(dates, g, tobs, st, D, kw)
+  m <- .edt_row_patterns(
+    dates, g, tobs, far, st, D, kw = kw, tref = c(-50L, -80L, -1L),
+    ewin = rep(300L, 3)
+  )
+  expect_identical(m[1, ], m[2, ])
+  expect_false(m[1, 1] == m[3, 1])
+  expect_true(all(m[, 1] > 0L))
 })
 
 test_that("shared tables of the root children leave the lpmf unchanged", {
@@ -435,6 +493,45 @@ test_that("shared tables of the root children leave the lpmf unchanged", {
       label <- paste(primary, format(obs))
       expect_equal(out[["shared"]], out[["expected"]],
         tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+      )
+      expect_equal(out[["shared"]], out[["alone"]],
+        tolerance = 1e-12, label = label
+      )
+      expect_equal(out[["sliced"]], out[["shared"]],
+        tolerance = 1e-12, label = label
+      )
+    }
+  }
+})
+
+test_that("shared tables with kernel errors leave the lpmf unchanged", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  D <- 6L
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- shifted_linelist(
+    ev, tabled_base(), shifts = c(0, 0, 3, 9, 25, 40, 60)
+  )
+  for (error in list("laplace", c("uniform", "normal"))) {
+    for (obs in list(as.Date("2025-04-15"), as.Date("2025-05-20"), Inf)) {
+      data <- suppressMessages(as_epidist_tree_model(
+        ll, toy$delays,
+        obs_date = obs, max_delay = D, primary = "uniform"
+      ))
+      attr(data, "error") <- error
+      attr(data, "error_reach") <- .edt_error_reach(error)
+      fns <- compile_edt_functions(data)
+      dp <- toy_dpars(n = 1)
+      dp$perror <- 0.3
+      spec <- .edt_dpar_spec(data)
+      extra <- list(errorscale = 2, errorsd = 1.5, errorthetanormal = 0.4)
+      dp <- c(dp, extra[intersect(names(extra), spec$dpars)])
+      ix <- .edt_data_index(data)
+      label <- paste(toString(error), format(obs))
+      expect_gt(sum(ix$kmsg[, c(1, 4)] > 0), 0)
+      out <- shared_lpmfs(data, dp, fns)
+      expect_equal(out[["shared"]], out[["expected"]],
+        tolerance = 1e-8, label = label
       )
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label
