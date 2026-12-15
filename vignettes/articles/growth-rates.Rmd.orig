@@ -55,59 +55,19 @@ So how much the root prior matters depends on the growth rate and on the length 
 
 ## What are we going to do in this article
 
-1. Simulate line lists that grow or decline by 3% or 5% a day, stay flat, or rise to a peak and fall, with short or long delays (Table \@ref(tab:scenarios)).
-2. Fit them with the models in Table \@ref(tab:fits).
+1. Simulate eight line lists that grow by 3% or 5% a day, decline by 5% a day, stay flat, or rise to a peak at 5% a day and then fall at 5% a day.
+   Cases double or halve every 14 days at 5% a day, and double every 23 days at 3%.
+   The growing and declining line lists have short or long delays, and the flat and peaked ones short delays only.
+   Short delays have means of 5 days from onset to report and 8 to hospitalisation, and long delays means of 15 and 20 days with a wider spread.
+2. Fit each with `epidisttree` and three root priors, the default curve with `k = 3` (*curve*), a flat prior (*uniform*) and exponential growth (*expgrowth*).
+   Fit the peaked line list also with curves of `k = 5` and `k = 15` (*curve, k = 5* and *curve, k = 15*), and the line list growing 5% a day with short delays also with the default `date_min` (*curve, default date_min*).
+   Every other fit starts the root window and wrong dates on the first day of the onset period.
 3. Compare imputed onsets with the truth, by growth rate and delay length, and by when people were first recorded.
 4. Compare delays with the truth.
 5. Compare the fitted root curves with the true onsets.
 6. Check how the range of wrong dates changes the estimates.
 7. Compare the cost of each fit.
 
-```{r scenarios, echo = FALSE}
-knitr::kable(
-  tibble(
-    `Line list` = c(
-      "flat", "growing 3%", "growing 5%", "declining 5%", "peaked"
-    ),
-    `Daily growth rate` = c(
-      "0", "0.03", "0.05", "-0.05", "0.05 to the peak, then -0.05"
-    ),
-    `Doubling or halving time (days)` = c("", "23", "14", "14", "14"),
-    Delays = c(rep("short and long", 4), "short")
-  ),
-  caption = paste(
-    "The simulated line lists.",
-    "Short delays have means of 5 days from onset to report and 8 to",
-    "hospitalisation.",
-    "Long delays have means of 15 and 20 days with a wider spread.",
-    "The flat and peaked line lists have short delays only."
-  )
-)
-```
-
-```{r fits, echo = FALSE}
-knitr::kable(
-  tibble(
-    Fit = c(
-      "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15",
-      "curve, default date_min"
-    ),
-    `Root prior` = c(
-      "curve, `k = 3` (the default)", "flat", "exponential growth",
-      "curve, `k = 5`", "curve, `k = 15`", "curve, `k = 3`"
-    ),
-    `Line lists` = c(
-      rep("all", 3), "peaked", "peaked", "growing 5%, short delays"
-    )
-  ),
-  caption = paste(
-    "The fits.",
-    "All are `epidisttree` fits.",
-    "All fits but the last start the root window and wrong dates on the",
-    "first day of the onset period; the last uses the `epidisttree` default."
-  )
-)
-```
 
 ## What you will learn
 
@@ -144,7 +104,7 @@ These packages simulate, fit and plot every line list below.
 
 # Simulated line lists
 
-This section sets up the delays and simulates the eight line lists in Table \@ref(tab:scenarios).
+This section sets up the delays and simulates the eight line lists.
 Each line list holds 400 people with onsets over 90 days, and all of their later events.
 The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
@@ -281,7 +241,7 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 
 # Fits
 
-This section defines functions to fit and summarise each model in Table \@ref(tab:fits), then fits them.
+This section defines functions to fit and summarise each model, then fits them.
 We fit `epidisttree` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 Each fit runs two chains in parallel.
 

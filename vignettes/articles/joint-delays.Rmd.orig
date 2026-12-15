@@ -40,55 +40,23 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 
 ## What are we going to do in this article
 
-1. Simulate onset, hospital admission and death dates for 600 people (Table \@ref(tab:scenarios)).
-2. Fit one delay from the true dates, the chain of two delays from the true dates, and the chain from the recorded dates with missing and wrong dates.
-3. Fit each with `epidist` per delay, `epidist` jointly over the delays and `epidisttree` (Table \@ref(tab:fits)).
+1. Simulate onset, hospital admission and death dates for 600 people, with lognormal delays.
+   Every scenario uses the same people.
+2. Fit one delay, onset to admission, from the true dates (*one delay*).
+   Fit the chain of two delays, onset to admission and admission to death, from the true dates (*chain*), and from the recorded dates with missing and wrong dates (*chain, missing and wrong dates*).
+3. Fit each with three models, every delay lognormal.
+   *epidist, per delay* fits `mu ~ 1` to the pairs of dates of one delay.
+   *epidist, joint* fits the pairs of every delay, stacked with a delay column, with `mu ~ 0 + delay` and `sigma ~ 0 + delay`, for the two chains only.
+   *epidisttree* reads every date of each person and gives each delay its own parameters.
 4. Compare the estimates with each other and with the truth (Table \@ref(tab:estimates)).
 5. Show how each package lets the parameters of several delays share or differ.
 
-```{r scenarios, echo = FALSE}
-knitr::kable(
-  data.frame(
-    Scenario = c("One delay", "Chain", "Chain, missing and wrong dates"),
-    Delays = c(
-      "onset to hosp", "onset to hosp, hosp to death",
-      "onset to hosp, hosp to death"
-    ),
-    Dates = c("true", "true", "recorded"),
-    stringsAsFactors = FALSE, check.names = FALSE
-  ),
-  caption = paste(
-    "The scenarios.",
-    "All three use the same simulated people."
-  )
-)
-```
-
-```{r fits, echo = FALSE}
-knitr::kable(
-  data.frame(
-    Fit = c("epidist, per delay", "epidist, joint", "epidisttree"),
-    Data = c(
-      "The pairs of dates of one delay",
-      "The pairs of dates of every delay, stacked with a delay column",
-      "Every date of each person"
-    ),
-    Formula = c(
-      "`mu ~ 1` for each delay",
-      "`mu ~ 0 + delay, sigma ~ 0 + delay`",
-      "`mu ~ 1`, each delay with its own parameters"
-    ),
-    Scenarios = c("all", "the two chains", "all"),
-    stringsAsFactors = FALSE, check.names = FALSE
-  ),
-  caption = "The fits. Every delay is lognormal."
-)
-```
 
 ```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
 ```
 
 ```{r estimates, echo = FALSE}
+options(knitr.kable.NA = "")
 knitr::kable(
   estimates_table,
   caption = paste(

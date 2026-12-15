@@ -67,7 +67,8 @@ Every exported function appears in the reference index.
 ## Articles
 
 15. Each section opens with a short overview of what follows.
-    Comparison tables go in the page overview and the detail sections cite them.
+    A results table goes in the page overview and the detail sections cite it.
+    The overview's plan describes the scenarios and fits in short sentences, not in tables that restate it.
 16. Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline.
 17. Every model is named wherever its numbers are given.
     Report the default fit and the simpler setup side by side.

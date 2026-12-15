@@ -42,49 +42,16 @@ We build up from a retrospective line list with every date right, to real time, 
 
 ## What are we going to do in this article
 
-1. Simulate a growing outbreak with a CFR of 0.3, an onset to death delay and an onset to recovery delay (Table \@ref(tab:scenarios)).
-2. Fit `cfrnow` and `epidisttree` retrospectively, and on the line lists available on days 40 and 60 (Table \@ref(tab:fits)).
-3. Repeat with missing and wrong dates.
-4. Compare the CFR and the mean delays with the truth (Table \@ref(tab:estimates)).
+1. Simulate a growing outbreak with a CFR of 0.3 and lognormal delays from onset to death and from onset to recovery.
+   Every scenario uses the same simulated people.
+2. Estimate the CFR three ways.
+   The naive CFR is deaths over cases.
+   `cfrnow` fits a mixture cure model, and `epidisttree` fits two pathways, died and recovered, with open cases.
+   Both read each case's outcome from its dates and also estimate the delays.
+3. Fit them retrospectively, once every outcome has happened, and to the line lists known on days 40 and 60 of the outbreak.
+4. Repeat with 20% of dates missing and 5% wrong.
+5. Compare the CFR and the mean delay from onset to death with the truth (Table \@ref(tab:estimates)).
 
-```{r scenarios, echo = FALSE}
-knitr::kable(
-  data.frame(
-    Scenario = c(
-      "Retrospective", "Real time", "Missing and wrong dates"
-    ),
-    `Line list` = c(
-      "Every outcome has happened",
-      "As known on days 40 and 60 of the outbreak",
-      "Retrospective, and as known on days 40 and 60"
-    ),
-    Dates = c("true", "true", "20% missing, 5% wrong"),
-    stringsAsFactors = FALSE, check.names = FALSE
-  ),
-  caption = "The scenarios. All of them use the same simulated people."
-)
-```
-
-```{r fits, echo = FALSE}
-knitr::kable(
-  data.frame(
-    Fit = c("naive", "cfrnow", "epidisttree"),
-    Model = c(
-      "Deaths over cases",
-      "Mixture cure model with timed deaths and recoveries",
-      "Two pathways, died and recovered, with open cases"
-    ),
-    CFR = c("yes", "yes", "yes"),
-    Delays = c("no", "yes", "yes"),
-    Scenarios = c("all", "all", "all"),
-    stringsAsFactors = FALSE, check.names = FALSE
-  ),
-  caption = paste(
-    "The fits. Every delay is lognormal.",
-    "cfrnow and epidisttree both read a case's outcome from its dates."
-  )
-)
-```
 
 ```{r analysis, ref.label = c("packages", "sim", "linelists", "fit-cfrnow", "fit-cfrnow-fast", "fit-epidisttree", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
 ```
@@ -93,9 +60,10 @@ knitr::kable(
 knitr::kable(
   estimates_table,
   caption = paste(
-    "Posterior median and 90% interval of the CFR and of the mean of each",
-    "delay, in days, by scenario, day and fit.",
-    "The naive CFR is deaths over cases."
+    "Posterior median and 90% interval of the CFR and of the mean delay",
+    "from onset to death, in days, by scenario and day.",
+    "The naive CFR is deaths over cases.",
+    "Figure \\@ref(fig:estimates-plot) also shows the delay to recovery."
   )
 )
 ```
@@ -407,17 +375,21 @@ estimates_table <- summaries |>
       sprintf("%.1f (%.1f to %.1f)", value, .lower, .upper)
     )
   ) |>
-  select(scenario, day, fit, quantity, text) |>
-  pivot_wider(names_from = quantity, values_from = text) |>
+  filter(quantity %in% c("CFR", "onset to death")) |>
+  mutate(
+    column = paste(fit, if_else(quantity == "CFR", "CFR", "death (days)"))
+  ) |>
+  select(scenario, day, column, text) |>
+  pivot_wider(names_from = column, values_from = text) |>
   left_join(naive_table, by = c("scenario", "day")) |>
   mutate(
     scenario = factor(scenario, unique(scenarios$scenario)),
     day = factor(day, names(cut_days))
   ) |>
-  arrange(scenario, day, fit) |>
+  arrange(scenario, day) |>
   select(
-    Scenario = scenario, Day = day, Fit = fit, `Naive CFR` = naive, CFR,
-    `onset to death`, `onset to recovery`
+    Scenario = scenario, Day = day, `Naive CFR` = naive, `cfrnow CFR`,
+    `epidisttree CFR`, `cfrnow death (days)`, `epidisttree death (days)`
   )
 ```
 
