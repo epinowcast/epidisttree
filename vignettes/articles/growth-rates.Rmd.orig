@@ -182,6 +182,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
         perror = 0.05, obs_date = obs_date, date_min = sim_start,
+        entry = "report",
         max_delay = Inf
       ))
     }
@@ -226,6 +227,7 @@ sims <- scenarios |>
 Onsets are simulated from 60 days before the period, with the same growth rates.
 Each line list is collected on the last day of the period, and the fits set `obs_date` to it.
 Every fit uses the default `date_min`, as a user would.
+A person enters the line list when they are reported, as in the real-time article, so the fits set the report as the entry event.
 Incidence follows its scenario over the whole root window, so the fitted curve is not asked to explain days with no onsets, and the model accounts for events not yet recorded.
 The [real-time article](real-time.html) covers right censoring in more detail.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
@@ -319,7 +321,8 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 fit_epidisttree <- function(sim, primary, formula = bf(mu ~ 1)) {
   model_data <- as_epidist_tree_model(
     pluck(sim, "observed"), delays,
-    obs_date = obs_date, primary = primary, id = "id"
+    obs_date = obs_date, primary = primary, entry = "report",
+    id = "id"
   )
   fit <- epidist(
     model_data,
@@ -339,7 +342,7 @@ limits <- sims |>
   map(\(s) {
     model_data <- as_epidist_tree_model(
       pluck(s, "observed"), delays,
-      obs_date = obs_date, id = "id"
+      obs_date = obs_date, entry = "report", id = "id"
     )
     return(as_tibble(as.list(attr(model_data, "max_delay"))))
   }) |>
