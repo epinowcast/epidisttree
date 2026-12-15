@@ -120,12 +120,14 @@ int epidisttree_run_ref(int a, int b, real rho) {
   *   columns, as in epidisttree_root_msg().
   * @param R The longest the delays into `e` and `x` can take together.
   * @param tlim The observation time, epidisttree_inf_time() for none.
+  * @param kw Largest shift of an error kernel, 0 for none. A kernel moves
+  *   the days the message varies on by up to this many either way.
   * @return The first day of the table and its length.
   * @ingroup epidisttree
   */
 array[] int epidisttree_kid_window(int e, int x, array[] int dates,
                                   array[,] int cfcol, int ri, int R,
-                                  int tlim) {
+                                  int tlim, int kw) {
   int E = size(dates);
   int rec_e = cfcol[ri, e] > E;
   int rec_x = x > 0 && cfcol[ri, x] > E;
@@ -143,7 +145,7 @@ array[] int epidisttree_kid_window(int e, int x, array[] int dates,
     lo = min(lo, dates[x]);
     hi = max(hi, dates[x]);
   }
-  return {lo - R - 1, hi - lo + R + 3};
+  return {lo - R - 1 - kw, hi - lo + R + 3 + 2 * kw};
 }
 
 /**
@@ -354,7 +356,7 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
   *
   * @param q Position of the child in `kids`.
   * @param start,len First day of the table and its length.
-  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
   *   As in epidisttree_root_msg().
   * @return The message on each day.
   * @ingroup epidisttree
@@ -365,15 +367,15 @@ vector epidisttree_kid_table(int q, int start, int len, int g,
                             array[] int dates, array[,] int cfcol, int ri,
                             matrix cf, array[] vector pmf, array[] vector cdf,
                             array[] vector conv, array[] vector cconv, int D,
-                            int tlim) {
+                            int tlim, array[] vector ks,
+                            array[] vector ks2, int kw) {
   int E = size(dates);
   array[E] int only = rep_array(0, E);
   only[q] = 1;
   array[0] vector[1] none;
-  array[E] vector[0] noks;
   return epidisttree_root_msg_cached(
     start, len, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-    conv, cconv, D, tlim, none, noks, noks, 0, only
+    conv, cconv, D, tlim, none, ks, ks2, kw, only
   );
 }
 
