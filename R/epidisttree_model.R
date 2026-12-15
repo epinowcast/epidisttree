@@ -1891,7 +1891,9 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'
 #' A covariate is derived from the pathway when it is the pathway column,
 #' or when it is constant within each pathway among rows with one possible
-#' pathway and differs between pathways.
+#' pathway where it is recorded, and differs between pathways. A row with
+#' one possible pathway whose value is unknown is then taken to have its
+#' pathway's value (see [.edt_fill_pathway_covariates()]).
 #' @param data An `epidist_tree_model`.
 #' @param vars Covariate names to check.
 #' @return The derived covariates, with attribute `values`, a list with
@@ -1908,8 +1910,10 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     }
     x <- data[[v]][known]
     if (is.factor(x)) x <- as.character(x)
-    if (anyNA(x)) next
     g <- data$edt_pathway[known]
+    seen <- !is.na(x)
+    x <- x[seen]
+    g <- g[seen]
     each <- lapply(seq_along(pathways), function(k) {
       return(unique(x[g == k]))
     })
@@ -1950,7 +1954,8 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' A covariate derived from the pathway (see [.edt_pathway_covariates()]) is
 #' unknown for a row with more than one possible pathway. The row takes the
 #' value of its first possible pathway, which is the pathway of its own row
-#' in [.edt_pathway_rows()].
+#' in [.edt_pathway_rows()]. A row with one possible pathway and no
+#' recorded value takes that pathway's value.
 #' @param data An `epidist_tree_model`.
 #' @param covs The covariates the model uses.
 #' @return `data` with the derived covariates of these rows filled in.
@@ -1963,11 +1968,14 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   values <- attr(derived, "values")
   several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
   for (v in derived) {
-    fill <- unname(values[[v]][data$edt_pathway[several]])
+    set <- several | is.na(data[[v]])
+    fill <- unname(values[[v]][data$edt_pathway[set]])
     if (is.factor(data[[v]])) {
-      data[[v]][several] <- factor(fill, levels = levels(data[[v]]))
+      data[[v]][set] <- factor(fill, levels = levels(data[[v]]))
+    } else if (is.numeric(data[[v]])) {
+      data[[v]][set] <- as.numeric(fill)
     } else {
-      data[[v]][several] <- fill
+      data[[v]][set] <- fill
     }
   }
   return(data)

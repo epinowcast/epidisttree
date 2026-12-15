@@ -18,6 +18,8 @@ each derived covariate's value for each pathway, named by pathway.
 \description{
 A covariate is derived from the pathway when it is the pathway column,
 or when it is constant within each pathway among rows with one possible
-pathway and differs between pathways.
+pathway where it is recorded, and differs between pathways. A row with
+one possible pathway whose value is unknown is then taken to have its
+pathway's value (see \code{\link[=.edt_fill_pathway_covariates]{.edt_fill_pathway_covariates()}}).
 }
 \keyword{internal}
