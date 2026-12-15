@@ -1,0 +1,22 @@
+---
+title: "Real-time delays in the West African Ebola line list"
+description: "Cuts of the West African Ebola line list chosen by how many events are still to come, and how fits with and without the right censoring and truncation adjustment compare with a retrospective fit"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+# Introduction
+
+This article is for users who want to see the right censoring and truncation adjustment on a real line list.
+For the method and a simulated outbreak where the truth is known, see the [real-time article](real-time.html).
+
+This page is rebuilt from `ebola-real-time.Rmd.orig` by the render-articles workflow, which adds the figures and numbers.

@@ -192,7 +192,7 @@ The three fits are:
 
 Both `epidisttree` fits share these settings.
 
-- No right censoring (`obs_date = Inf`), as in `chronofix`. The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) fits a line list in real time.
+- No right censoring (`obs_date = Inf`), as in `chronofix`. The [Ebola real-time article](ebola-real-time.html) fits cuts of this line list in real time.
 - One probability that a date is missing, with an offset for outcome reports by place of care, as community outcomes are reported less often. The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html#covariates-and-open-pathways) explains why the offset cannot also differ by outcome.
 - The default maximum delay for each delay: onset to case report 27, onset to hospitalisation 25, hospitalisation to outcome report 51, and onset to outcome report 81 days.
 - The pathway formulas above, which share delays across pathways.
@@ -660,7 +660,7 @@ A root curve with a larger `k` follows faster changes but is slower to fit (see 
 - The [Ebola covariates article](ebola-covariates.html) for onset to hospitalisation over time and by country on this line list.
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
 - [epidisttree and chronofix](chronofix.html) for how the two models differ.
-- The [real-time article](real-time.html) for fits to the data available at each date, with right censoring and truncation.
+- The [Ebola real-time article](ebola-real-time.html) for fits to cuts of this line list, with right censoring and truncation.
 - The [growth-rate article](growth-rates.html) for a flat prior on onset dates against the default curve.
 - The [model vignette](model.html) for the likelihood.
 - The `epidist` [FAQ](https://epidist.epinowcast.org/articles/faq.html) and [approximate inference vignette](https://epidist.epinowcast.org/articles/approx-inference.html) for fitting questions and faster fits.
