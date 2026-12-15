@@ -348,34 +348,29 @@ article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.htm
 
 This section estimates each person’s true dates, checks the error flags
 against the simulated errors and draws imputed line lists.
-[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
-samples each person’s true dates for a set of posterior draws. It
-returns the probability each recorded date is wrong, the probability
-each event has happened, and the posterior median and 95% interval of
-each true date.
 [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
-returns the draws themselves.
+samples each person’s true dates for a set of posterior draws. It
+returns one row per person, event and draw, with the sampled true date
+and whether the recorded date is wrong in that draw. We summarise the
+draws afterwards, here as the probability each recorded date is wrong
+and the posterior median and 95% interval of each true date.
 
 Code
 
 ``` r
 
-dates <- epidisttree_dates(fit, data, ndraws = 100)
+draws <- epidisttree_date_draws(fit, data, ndraws = 100)
+dates <- draws |>
+  group_by(id, event, recorded) |>
+  summarise(
+    p_error = mean(error),
+    estimate = median(date),
+    lower = quantile(date, 0.025, type = 1),
+    upper = quantile(date, 0.975, type = 1),
+    .groups = "drop"
+  )
 head(dates)
-#> # A tibble: 6 × 11
-#>    .row    id pathway  event recorded   p_error p_happened estimate   lower
-#>   <int> <int> <chr>    <chr> <date>       <dbl>      <dbl> <date>     <date>
-#> 1     1     1 hospital onset 2025-02-14    0          1    2025-02-14 2025-02-14
-#> 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-15
-#> 3     1     1 hospital repo… 2025-02-18    0          1    2025-02-18 2025-02-18
-#> 4     1     1 hospital death NA           NA          0.51 2025-02-24 2025-02-19
-#> 5     2     2 hospital onset NA           NA          1    2025-01-04 2025-01-01
-#> 6     2     2 hospital hosp  2025-01-08    0.11       1    2025-01-08 2025-01-08
-#> # ℹ 2 more variables: upper <date>, status <chr>
 ```
-
-*Not yet happened* marks unrecorded events that probably had not
-happened by the observation time, rather than being missing.
 
 We can check the flags against the errors we simulated.
 
@@ -405,7 +400,10 @@ to the true date are hard to detect, as they fit the delays almost as
 well.
 
 [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md)
-plots the corrected dates of people with a likely error. Figure
+summarises the draws and plots the corrected dates of people with a
+likely error. A likely error has a posterior error probability of at
+least 0.5. *Not yet happened* marks unrecorded events that probably had
+not happened by the observation time, rather than being missing. Figure
 [6.1](#fig:dates-plot) shows each likely error moved to its estimate,
 alongside the person’s other dates.
 
@@ -413,7 +411,7 @@ Code
 
 ``` r
 
-plot_epidisttree_dates(dates, obs_date = as.Date("2025-03-01"))
+plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
 ```
 
 ![Dates of people with a likely error. Grey crosses are likely wrong

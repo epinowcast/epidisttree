@@ -55,6 +55,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_data_pathway_covariates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_matrix.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_rows.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_summary.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_lroot.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_max_delay.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_newdata.html</loc></url>
@@ -217,6 +218,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_strata.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_strata_cols.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_strata_vars.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_summarise_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_tables.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_true_summary.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_uncensored.html</loc></url>
@@ -247,7 +249,6 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree-predict.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html</loc></url>
-<url><loc>https://epidisttree.epinowcast.org/reference/epidisttree_dates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree_delay_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.html</loc></url>

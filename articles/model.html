@@ -615,7 +615,7 @@ Any of these can be changed through the <code>prior</code> argument of <code><a 
 <span class="header-section-number">9</span> Reconstructing the true dates<a class="anchor" aria-label="anchor" href="#postprocess"></a>
 </h2>
 <p>The fit gives posterior draws of the parameters but not of the true dates.
-<code><a href="../reference/epidisttree_dates.html">epidisttree_dates()</a></code> recovers them for each draw by forward filtering, backward sampling.</p>
+<code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> recovers them for each draw by forward filtering, backward sampling.</p>
 <ol style="list-style-type: decimal">
 <li>Run the upward pass of Equation <a href="#eq:msg">(7.1)</a> and keep each event’s belief <span class="math inline">\(b_e(t) = \ell_e(t) \prod_{c} m_c(t)\)</span>.</li>
 <li>Draw the root date from <span class="math inline">\(q(s)\, b_r(s)\)</span>.</li>
@@ -624,10 +624,10 @@ Any of these can be changed through the <code>prior</code> argument of <code><a 
 If they match it is still an error with probability <span class="math inline">\((\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}\)</span>.
 Under a mixture <span class="math inline">\(\epsilon\)</span> is replaced by <span class="math inline">\(\epsilon\)</span> times the uniform family’s weight, as a kernel never records the true date.</li>
 </ol>
-<p><code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> returns these draws.
+<p><code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> returns these draws, with one row per person, event and draw.
 <code><a href="../reference/epidisttree_linelist.html">epidisttree_linelist()</a></code> returns each draw as an imputed line list.
-<code><a href="../reference/epidisttree_dates.html">epidisttree_dates()</a></code> summarises them as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened.
-Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in <code>chronofix</code>.</p>
+Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
+<code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code> flags dates as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in <code>chronofix</code>.</p>
 </div>
 <div class="section level2" number="10">
 <h2 id="limitations">

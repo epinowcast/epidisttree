@@ -13,7 +13,7 @@ Status of each date, following `chronofix_linelist()`
 - x:
 
   Output rows of
-  [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md).
+  [`.edt_summarise_draws()`](https://epidisttree.epinowcast.org/reference/dot-edt_summarise_draws.md).
 
 - thresholds:
 

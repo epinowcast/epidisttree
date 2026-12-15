@@ -324,9 +324,6 @@ line list
 - [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
   : Posterior draws of the true dates of each individual
 
-- [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
-  : Summarise the true dates of each individual
-
 - [`` `[`( ``*`<epidisttree_delay_draws>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_draws.md)
   [`` `names<-`( ``*`<epidisttree_delay_draws>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_draws.md)
   [`dplyr_reconstruct(`*`<epidisttree_delay_draws>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_draws.md)

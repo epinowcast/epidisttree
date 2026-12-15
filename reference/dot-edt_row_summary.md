@@ -18,5 +18,5 @@ Summarise one row's true dates
 ## Value
 
 A data frame as returned by
-[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md),
+[`.edt_summarise_draws()`](https://epidisttree.epinowcast.org/reference/dot-edt_summarise_draws.md),
 without `status`.

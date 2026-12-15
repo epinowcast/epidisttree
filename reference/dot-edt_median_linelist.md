@@ -13,7 +13,7 @@ A single best-guess line list
 - dates:
 
   Output of
-  [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md).
+  [`.edt_date_summary()`](https://epidisttree.epinowcast.org/reference/dot-edt_date_summary.md).
 
 ## Value
 

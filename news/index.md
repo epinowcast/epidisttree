@@ -115,8 +115,7 @@ Compared with `chronofix`, it:
 - takes `object`, `newdata`, `ndraws` and `...` in
   [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
   [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md),
-  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
-  [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
   and
   [`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md),
   as `epidist`’s post-processing does, using the fitted data with one
@@ -208,7 +207,6 @@ Compared with `chronofix`, it:
   ([\#375](https://github.com/epinowcast/epidisttree/pull/375)).
 - takes each pathway’s own covariates when post-processing a fit whose
   parameters use a covariate derived from the pathway, in
-  [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md),
   [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
   [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
   and
@@ -217,6 +215,17 @@ Compared with `chronofix`, it:
   covariates
   ([\#457](https://github.com/epinowcast/epidisttree/pull/457),
   [\#460](https://github.com/epinowcast/epidisttree/pull/460)).
+- gives the true dates as draws only.
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
+  returns one row per individual, event and draw, and summaries such as
+  the median, quantiles and probability of an error are taken
+  afterwards, for example with
+  [`dplyr::summarise()`](https://dplyr.tidyverse.org/reference/summarise.html)
+  or
+  [`tidybayes::median_qi()`](https://mjskay.github.io/ggdist/reference/point_interval.html).
+  [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md)
+  takes these draws and has a `thresholds` argument for its error labels
+  ([\#480](https://github.com/epinowcast/epidisttree/pull/480)).
 - refits a fit with a row for each pathway without threading through
   [`update()`](https://rdrr.io/r/stats/update.html), as
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)

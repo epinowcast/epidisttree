@@ -1,9 +1,8 @@
 # Sample the true dates of every row and apply a function to each
 
-[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
+[`.edt_date_summary()`](https://epidisttree.epinowcast.org/reference/dot-edt_date_summary.md)
 summarises each row as it goes rather than building the long draws of
-[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
-which keeps it fast and small for large line lists.
+[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md).
 
 ## Usage
 

@@ -49,8 +49,7 @@ epidisttree_linelist(
 
   Passed to
   [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
-  such as `draw_ids`, or with `summary = "median"` to
-  [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md),
+  such as `draw_ids`, or with `summary = "median"` to the date draws,
   such as `ndraws`.
 
 ## Value
@@ -78,7 +77,6 @@ Other postprocess:
 [`epidist_delay_family.epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidist_delay_family.epidisttree_family.md),
 [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md),
 [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
-[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md),
 [`epidisttree_delay_draws`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_draws.md),
 [`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md),
 [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),

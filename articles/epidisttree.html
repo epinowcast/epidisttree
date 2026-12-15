@@ -338,24 +338,22 @@ To let these probabilities differ by event or covariate, or to put wrong dates n
 <span class="header-section-number">6</span> Correct the dates<a class="anchor" aria-label="anchor" href="#dates"></a>
 </h2>
 <p>This section estimates each person’s true dates, checks the error flags against the simulated errors and draws imputed line lists.
-<code><a href="../reference/epidisttree_dates.html">epidisttree_dates()</a></code> samples each person’s true dates for a set of posterior draws.
-It returns the probability each recorded date is wrong, the probability each event has happened, and the posterior median and 95% interval of each true date.
-<code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> returns the draws themselves.</p>
+<code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> samples each person’s true dates for a set of posterior draws.
+It returns one row per person, event and draw, with the sampled true date and whether the recorded date is wrong in that draw.
+We summarise the draws afterwards, here as the probability each recorded date is wrong and the posterior median and 95% interval of each true date.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_dates.html">epidisttree_dates</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">data</span>, ndraws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 6 × 11</span></span>
-<span><span class="co">#&gt;    .row    id pathway  event recorded   p_error p_happened estimate   lower</span></span>
-<span><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;chr&gt;    &lt;chr&gt; &lt;date&gt;       &lt;dbl&gt;      &lt;dbl&gt; &lt;date&gt;     &lt;date&gt;</span></span>
-<span><span class="co">#&gt; 1     1     1 hospital onset 2025-02-14    0          1    2025-02-14 2025-02-14</span></span>
-<span><span class="co">#&gt; 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-15</span></span>
-<span><span class="co">#&gt; 3     1     1 hospital repo… 2025-02-18    0          1    2025-02-18 2025-02-18</span></span>
-<span><span class="co">#&gt; 4     1     1 hospital death NA           NA          0.51 2025-02-24 2025-02-19</span></span>
-<span><span class="co">#&gt; 5     2     2 hospital onset NA           NA          1    2025-01-04 2025-01-01</span></span>
-<span><span class="co">#&gt; 6     2     2 hospital hosp  2025-01-08    0.11       1    2025-01-08 2025-01-08</span></span>
-<span><span class="co">#&gt; # ℹ 2 more variables: upper &lt;date&gt;, status &lt;chr&gt;</span></span></code></pre></div>
-</details><p><em>Not yet happened</em> marks unrecorded events that probably had not happened by the observation time, rather than being missing.</p>
-<p>We can check the flags against the errors we simulated.</p>
+<code class="sourceCode R"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">data</span>, ndraws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">event</span>, <span class="va">recorded</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
+<span>    p_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">error</span><span class="op">)</span>,</span>
+<span>    estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span>,</span>
+<span>    lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">date</span>, <span class="fl">0.025</span>, type <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>    upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">date</span>, <span class="fl">0.975</span>, type <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>    .groups <span class="op">=</span> <span class="st">"drop"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span></span></code></pre></div>
+</details><p>We can check the flags against the errors we simulated.</p>
 <details><summary>
 Click to expand for code to match the flags with the simulated errors
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -374,10 +372,12 @@ Click to expand for code to match the flags with the simulated errors
 </details></details><p>Of the 31 simulated errors, 13 are flagged with an error probability of at least 0.5.
 So are 3 of the 595 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.</p>
-<p><code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code> plots the corrected dates of people with a likely error.
+<p><code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code> summarises the draws and plots the corrected dates of people with a likely error.
+A likely error has a posterior error probability of at least 0.5.
+<em>Not yet happened</em> marks unrecorded events that probably had not happened by the observation time, rather than being missing.
 Figure <a href="#fig:dates-plot">6.1</a> shows each likely error moved to its estimate, alongside the person’s other dates.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates</a></span><span class="op">(</span><span class="va">dates</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates</a></span><span class="op">(</span><span class="va">draws</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:dates-plot"></span>
 <img src="figures/epidisttree-dates-plot-1.png" alt="Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line."><p class="caption">

@@ -634,7 +634,7 @@ of
 
 The fit gives posterior draws of the parameters but not of the true
 dates.
-[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
+[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
 recovers them for each draw by forward filtering, backward sampling.
 
 1.  Run the upward pass of Equation [(7.1)](#eq:msg) and keep each
@@ -650,15 +650,15 @@ recovers them for each draw by forward filtering, backward sampling.
     kernel never records the true date.
 
 [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
-returns these draws.
+returns these draws, with one row per person, event and draw.
 [`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md)
-returns each draw as an imputed line list.
-[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
-summarises them as the probability each recorded date is wrong, the
-posterior median and 95% interval of every true date and the probability
-that an unrecorded event has happened. Dates are flagged as possible,
-likely and highly likely errors at error probabilities of 0.05, 0.5 and
-0.95, as in `chronofix`.
+returns each draw as an imputed line list. Summaries such as the
+probability each recorded date is wrong, the posterior median and 95%
+interval of every true date and the probability that an unrecorded event
+has happened are taken over the draws afterwards.
+[`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md)
+flags dates as possible, likely and highly likely errors at error
+probabilities of 0.05, 0.5 and 0.95, as in `chronofix`.
 
 ## 10 Assumptions and limitations
 

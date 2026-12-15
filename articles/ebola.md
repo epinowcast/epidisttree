@@ -494,8 +494,10 @@ Code
 
 cf_error <- fits$chronofix$p_error
 flags <- map(fits[1:2], \(f) {
-  out <- epidisttree_dates(f, attr(f, "data"), ndraws = 200) |>
+  out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
     filter(!is.na(recorded)) |>
+    group_by(id, event) |>
+    summarise(p_error = mean(error), .groups = "drop") |>
     mutate(id = as.character(id)) |>
     # chronofix fitted only the known-pathway cases.
     inner_join(cf_error, by = c("id", "event")) |>
