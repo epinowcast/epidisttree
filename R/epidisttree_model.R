@@ -1801,7 +1801,8 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
 #'
 #' The left-hand side of the main formula is the first delay's `mu`.
 #' A formula such as `bf(muhosp ~ x)` would put `x` on that `mu` and leave
-#' `muhosp` as `~ 1`, so it is an error. The parameter of another delay
+#' `muhosp` as `~ 1`, so it is an error. A parameter of a later delay is a
+#' family parameter followed by the delay's name. The parameter of another delay
 #' takes its own formula, added with [brms::lf()].
 #' @param formula The model's formula.
 #' @param delays The `epidisttree_delays` object of the data.
@@ -1815,9 +1816,16 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
   }
   resp <- as.character(lhs)
   later <- delays$name[-1]
-  named <- later[
-    nzchar(resp) & endsWith(resp, later) & nchar(resp) > nchar(later)
-  ]
+  # The family's parameters when the delays have one, and those of the
+  # families epidist supports otherwise.
+  base <- if (is.null(delays$family)) {
+    c("mu", "sigma", "shape", "phi", "nu")
+  } else {
+    unique(unlist(lapply(delays$family, `[[`, "dpars")))
+  }
+  named <- later[vapply(
+    later, function(k) resp %in% paste0(base, k), logical(1)
+  )]
   if (length(named) > 0) {
     cli_abort(c(
       "The main formula names {.code {resp}}, a parameter of the
