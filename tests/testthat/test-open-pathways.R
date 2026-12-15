@@ -331,6 +331,28 @@ test_that("covariates derived from the pathway are found", {
   expect_length(.edt_pathway_covariates(data, "onset"), 0)
 })
 
+test_that("a covariate unknown for a known row is still derived", {
+  data <- covariate_data()
+  data$outcome[2] <- NA
+  derived <- .edt_pathway_covariates(data, "outcome")
+  expect_identical(
+    attr(derived, "values")$outcome, c(alive = "lived", dead = "died")
+  )
+  tdata <- transform_with(data, brms::bf(mu ~ outcome))
+  # The known row takes the value of its pathway, so no one is dropped.
+  expect_false(anyNA(tdata$outcome))
+  expect_identical(sum(tdata$n), 4)
+  own <- tdata[tdata$n > 0, ]
+  expect_identical(sort(unique(own$outcome[own$edt_pathway == 1])), "lived")
+})
+
+test_that("a covariate with no observed value for a pathway is not derived", {
+  data <- covariate_data()
+  data$outcome[2] <- NA
+  data$outcome[1] <- NA
+  expect_length(.edt_pathway_covariates(data, "outcome"), 0)
+})
+
 test_that("a pathway covariate gives each individual a row per pathway", {
   tdata <- transform_with(covariate_data(), brms::bf(mu ~ outcome))
   # Each individual is counted once, on its own row.
