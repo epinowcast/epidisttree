@@ -259,6 +259,7 @@ Click to expand for code to simulate the line lists
 <span>        pgrowth <span class="op">=</span> <span class="va">rate</span>,</span>
 <span>        pmiss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onset <span class="op">=</span> <span class="fl">0.7</span>, report <span class="op">=</span> <span class="fl">0.1</span>, hosp <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span>,</span>
 <span>        perror <span class="op">=</span> <span class="fl">0.05</span>, obs_date <span class="op">=</span> <span class="va">obs_date</span>, date_min <span class="op">=</span> <span class="va">sim_start</span>,</span>
+<span>        entry <span class="op">=</span> <span class="st">"report"</span>,</span>
 <span>        max_delay <span class="op">=</span> <span class="cn">Inf</span></span>
 <span>      <span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="op">}</span></span>
@@ -299,6 +300,7 @@ Click to expand for code to simulate the line lists
 </details></details><p>Onsets are simulated from 60 days before the period, with the same growth rates.
 Each line list is collected on the last day of the period, and the fits set <code>obs_date</code> to it.
 Every fit uses the default <code>date_min</code>, as a user would.
+A person enters the line list when they are reported, as in the real-time article, so the fits set the report as the entry event.
 Incidence follows its scenario over the whole root window, so the fitted curve is not asked to explain days with no onsets, and the model accounts for events not yet recorded.
 The <a href="real-time.html">real-time article</a> covers right censoring in more detail.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
@@ -389,7 +391,8 @@ Click to expand for code to fit epidisttree
 <code class="sourceCode R"><span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">primary</span>, <span class="va">formula</span> <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sim</span>, <span class="st">"observed"</span><span class="op">)</span>, <span class="va">delays</span>,</span>
-<span>    obs_date <span class="op">=</span> <span class="va">obs_date</span>, primary <span class="op">=</span> <span class="va">primary</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
+<span>    obs_date <span class="op">=</span> <span class="va">obs_date</span>, primary <span class="op">=</span> <span class="va">primary</span>, entry <span class="op">=</span> <span class="st">"report"</span>,</span>
+<span>    id <span class="op">=</span> <span class="st">"id"</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>    <span class="va">model_data</span>,</span>
@@ -495,13 +498,13 @@ Figure 4.1: Average error of the imputed onsets over everyone in each posterior 
 <p>Figure <a href="#fig:onset-plot">4.1</a> shows the average error of the imputed onsets over everyone, with 90% intervals.</p>
 <ul>
 <li>A flat prior puts onsets too early in growth and too late in decline.
-With long delays and 5% growth it is -2.9 (-4.4 to -1.5) days out, and with a 5% decline 8.0 (6.4 to 9.7).</li>
+With long delays and 5% growth it is -1.6 (-2.8 to -0.5) days out, and with a 5% decline 7.4 (5.5 to 9.3).</li>
 <li>The default curve and exponential growth stay closer to the truth in both.</li>
 </ul>
 <p>Exponential growth assumes one growth rate over the whole root window.</p>
 <ul>
 <li>In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.053 (-0.059 to -0.048) with long delays.</li>
-<li>In growth at 5% a day it is 0.048 (0.044 to 0.052) with long delays, against 0.05.</li>
+<li>In growth at 5% a day it is 0.055 (0.051 to 0.060) with long delays, against 0.05.</li>
 <li>Its imputed onsets over everyone are within 1.7 days of the truth in every line list (Figure <a href="#fig:onset-plot">4.1</a>).</li>
 </ul>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
@@ -517,8 +520,8 @@ Figure 4.2: Average error of the imputed onsets in each posterior draw, in days,
 <p>Figure <a href="#fig:onset-when-plot">4.2</a> shows the error for each group.</p>
 <ul>
 <li>The first two weeks of growth hold few people, and wrong dates make up many of them, so their imputed onsets are far too early with every prior.</li>
-<li>In growth at 5% with long delays, people first recorded then have imputed onsets -43.1 (-49.4 to -37) days out with a flat prior, against -36.9 (-45.7 to -16.7) with the default curve.</li>
-<li>In a decline at 5%, people first recorded in the last two weeks have onsets 65.4 (52 to 76) days late with a flat prior and long delays.
+<li>In growth at 5% with long delays, people first recorded then have imputed onsets -36.4 (-42.8 to -31.2) days out with a flat prior, against -36.9 (-45.7 to -16.7) with the default curve.</li>
+<li>In a decline at 5%, people first recorded in the last two weeks have onsets 78 (67.7 to 88) days late with a flat prior and long delays.
 Few people are in that window, so the interval is wide.</li>
 <li>When incidence is flat a flat prior is close in the first two weeks.</li>
 <li>Near the peak the default curve and exponential growth are both close to the truth.</li>
