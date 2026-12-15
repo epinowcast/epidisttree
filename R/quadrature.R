@@ -93,14 +93,14 @@
   Qp <- if (parent) Q else 1L
   Qc <- if (child) Q else 1L
   out <- array(0, c(n_s, D, Qp, Qc))
-  lag <- 0:(D - 1L)
+  days <- 0:(D - 1L)
   for (s in seq_len(n_s)) {
     ds <- lapply(dpars, function(x) x[s])
-    args <- delay_dist$args(stats::setNames(ds, delay_dist$dpars))
+    pars_d <- delay_dist$args(stats::setNames(ds, delay_dist$dpars))
     cdf <- function(x) {
       x <- pmax(x, 0)
       if (parent) {
-        return(do.call(delay_dist$p, c(list(x), args)))
+        return(do.call(delay_dist$p, c(list(x), pars_d)))
       }
       return(do.call(primarycensored::ppcens, c(
         list(
@@ -108,20 +108,20 @@
           dprimary = primary$ddist,
           primary_args = lapply(primary$values, function(v) v[s]),
           check = FALSE
-        ), args
+        ), pars_d
       )))
     }
     for (i in seq_len(Qp)) {
-      start <- if (parent) nodes$u[i] else 0
+      from <- if (parent) nodes$u[i] else 0
       for (j in seq_len(Qc)) {
         if (child) {
-          mid <- lag + nodes$u[j] - start
+          mid <- days + nodes$u[j] - from
           mass <- cdf(mid + half[j]) - cdf(mid - half[j])
           # Only the root's time follows the growth prior, so a child's
           # weight is the plain Gauss-Legendre weight.
           out[s, , i, j] <- nodes$glw[j] / (2 * half[j]) * mass
         } else {
-          out[s, , i, j] <- cdf(lag + 1 - start) - cdf(lag - start)
+          out[s, , i, j] <- cdf(days + 1 - from) - cdf(days - from)
         }
       }
       block <- out[s, , i, , drop = FALSE]

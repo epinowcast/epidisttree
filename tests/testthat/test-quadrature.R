@@ -24,11 +24,13 @@ quad_chain <- function() {
 test_that("nodes integrate polynomials and weights sum to one", {
   for (Q in 1:5) {
     nd <- .edt_nodes(Q)
-    expect_equal(sum(nd$glw), 1)
-    expect_equal(sum(nd$glw * nd$u^(2 * Q - 1)), 1 / (2 * Q))
+    expect_equal(sum(nd$glw), 1, tolerance = 1e-12)
+    expect_equal(
+      sum(nd$glw * nd$u^(2 * Q - 1)), 1 / (2 * Q), tolerance = 1e-12
+    )
   }
   nd <- .edt_nodes(3, c(-0.2, 0.3))
-  expect_equal(rowSums(nd$w), c(1, 1))
+  expect_equal(rowSums(nd$w), c(1, 1), tolerance = 1e-12)
   expect_gt(nd$w[2, 3] / nd$w[2, 1], nd$glw[3] / nd$glw[1])
   expect_lt(nd$w[1, 3] / nd$w[1, 1], nd$glw[3] / nd$glw[1])
 })
