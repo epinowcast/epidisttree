@@ -79,8 +79,8 @@ We simulate a line list whose dates can be wrong or missing, and whose later eve
 Each date is missing with probability 0.2 and wrong with probability 0.05.
 We draw each wrong date uniformly over the outbreak.
 The line list is extracted on 1 March, so some events have not happened yet.
-Every delay here is lognormal.
-[`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) can simulate any family `epidist` supports, and [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) gives each delay its own.
+We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
+[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
 
 ```{r simulate}
 truth <- data.frame(
