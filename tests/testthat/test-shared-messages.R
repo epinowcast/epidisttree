@@ -526,11 +526,14 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
   ll <- shifted_linelist(
     ev, tabled_base(), shifts = c(0, 0, 3, 9, 25, 40, 60)
   )
-  for (error in list("laplace", c("uniform", "normal"))) {
+  # The daily R reference has no nodes, so it checks only one node.
+  # Sharing must not change the result with nodes either.
+  for (qn in c(1L, 5L)) for (error in list("laplace", c("uniform", "normal"))) {
     for (obs in list(as.Date("2025-04-15"), as.Date("2025-05-20"), Inf)) {
       data <- suppressMessages(as_epidist_tree_model(
         ll, toy$delays,
-        obs_date = obs, max_delay = D, primary = "uniform"
+        obs_date = obs, max_delay = D, primary = "uniform",
+        quad_nodes = qn
       ))
       attr(data, "error") <- error
       attr(data, "error_reach") <- .edt_error_reach(error)
@@ -541,12 +544,14 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
       extra <- list(errorscale = 2, errorsd = 1.5, errorthetanormal = 0.4)
       dp <- c(dp, extra[intersect(names(extra), spec$dpars)])
       ix <- .edt_data_index(data)
-      label <- paste(toString(error), format(obs))
+      label <- paste(toString(error), format(obs), qn)
       expect_gt(sum(ix$kmsg[, c(1, 4)] > 0), 0)
       out <- shared_lpmfs(data, dp, fns)
-      expect_equal(out[["shared"]], out[["expected"]],
-        tolerance = 1e-8, label = label
-      )
+      if (qn == 1L) {
+        expect_equal(out[["shared"]], out[["expected"]],
+          tolerance = 1e-8, label = label
+        )
+      }
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label
       )
