@@ -31,21 +31,18 @@ For a first fit, see the [getting started article](epidisttree.html) instead.
 
 ## What are we going to do in this article
 
-1. Load 500 cases from the line list, keeping those with an unknown outcome or hospitalisation.
-2. Fit `epidisttree` with its defaults.
-3. Fit `epidisttree` with the settings of `chronofix`.
-4. Fit `chronofix` with the settings of chronofix-analysis to the cases whose pathway is known.
-5. Compare delays, pathway probabilities, flagged dates and imputed onsets.
-6. Fit all three to line lists of 250 to 5000 cases whose pathway is known, and both `epidisttree` fits to the full line list, to compare speed.
+1. Load 500 cases from the line list.
+2. Fit `epidisttree` with its defaults and with the settings of `chronofix`.
+3. Fit `chronofix` to the cases whose pathway is known.
+4. Compare delays, pathway probabilities, flagged dates and imputed onsets.
+5. Compare speed as the line list grows.
 
 ## What you will learn
 
-- The fits agree on most delays, for example a mean onset to outcome report in community deaths of 13 (90% interval 9.5 to 19) days with `epidisttree` defaults.
-- `epidisttree` defaults and `epidisttree` with the settings of `chronofix` differ in the prior on the onset date, a curve over calendar time against the flat prior of `chronofix`, and in the range of wrong dates.
-  Comparing them shows the effect of these settings, which is on where missing onsets are imputed rather than on the delays.
-- The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). With `epidisttree` defaults they fall 8.2 (90% interval 4.3 to 14) days before the first recorded date, a little earlier than with the other two fits. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
-- `epidisttree` keeps the cases of the sample with an unknown outcome or hospitalisation, and estimates how likely each pathway is (Figure \@ref(fig:pathway-plot)). With them, hospitalised cases have probability 0.69 (90% interval 0.65 to 0.72), below their share among cases whose pathway is known.
-- `epidisttree` is faster than `chronofix` at every size from 250 to 5000 cases whose pathway is known, by 67 times the ESS per second at 500 cases with the settings of `chronofix` (Table \@ref(tab:speed-table)).
+- How to fit `epidisttree` and `chronofix` to the same Ebola line list.
+- How their delays, imputed onset dates and error probabilities compare.
+- How `epidisttree` estimates pathway probabilities for cases with an unknown outcome.
+- How fast each fit is as the line list grows.
 
 ## What might I need to know before starting
 

@@ -42,27 +42,19 @@ We build up from a retrospective line list with every date right, to real time, 
 
 ## What are we going to do in this article
 
-1. Simulate a growing outbreak with a CFR of 0.3 and lognormal delays from onset to death and from onset to recovery.
-   Every scenario uses the same simulated people.
-2. Estimate the CFR three ways.
-   The naive CFR is deaths over cases.
-   `cfrnow` fits a mixture cure model, and `epidisttree` fits two pathways, died and recovered, with open cases.
-   Both read each case's outcome from its dates and also estimate the delays.
-3. Fit them retrospectively, once every outcome has happened, and to the line lists known on days 40 and 60 of the outbreak.
-4. Repeat with 20% of dates missing and 5% wrong.
-5. Compare the CFR and the mean delay from onset to death with the truth (Table \@ref(tab:estimates)).
-
+1. Simulate a growing outbreak with known delays and a known CFR.
+2. Estimate the CFR with the naive ratio, `cfrnow` and `epidisttree`.
+3. Fit retrospectively and in real time, with and without missing and wrong dates.
+4. Compare the CFR and the delay from onset to death with the truth.
 
 ```{r analysis, ref.label = c("packages", "sim", "linelists", "fit-cfrnow", "fit-cfrnow-fast", "fit-epidisttree", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
 ```
 
 ## What you will learn
 
-- With true dates and every outcome known, `cfrnow` and `epidisttree` agree and recover the true CFR of 0.3.
-- In real time the naive CFR is too low, `r naive_text("Real time", "day 40")` on day 40, because cases with no outcome count as survivors. Both models correct for this.
-- With missing and wrong dates in real time, `cfrnow` overstates the CFR, giving `r est(errors, "day 40", "cfrnow", "CFR")` on day 40, and lengthens the onset to death delay.
-- With missing and wrong dates retrospectively, `cfrnow` counts deaths with a missing date as recoveries, so its CFR falls to `r est(errors, "final", "cfrnow", "CFR")`.
-- `epidisttree` stays near the truth with missing and wrong dates, giving `r est(errors, "day 40", "epidisttree", "CFR")` on day 40.
+- How `cfrnow` and `epidisttree` estimate the case fatality ratio from the same line list.
+- How the naive CFR, `cfrnow` and `epidisttree` compare on real-time and retrospective line lists.
+- How missing and wrong dates change each estimate.
 
 ## What might I need to know before starting
 

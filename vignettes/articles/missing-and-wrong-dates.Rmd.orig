@@ -32,27 +32,16 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 
 ## What are we going to do in this article
 
-1. Simulate five line lists.
-   In the *shared* line list each date is missing with probability 0.2, and wrong with probability 0.05 anywhere in the range of dates.
-   In *per-event missing* dates are missing with probability 0.4 for onset, 0.05 for report, 0.15 for hospitalisation and 0.3 for death.
-   In *two sites* they are missing with probability 0.1 at site a and 0.4 at site b.
-   In *per-event errors* onsets are wrong with probability 0.2 and other dates with probability 0.02.
-   In *near and far errors* dates are wrong with probability 0.15, 70% of them near the true date on a Laplace kernel with a scale of 2 days and 30% anywhere.
-2. Fit each with the *default* model, which has one `pmiss` and one `perror` with uniform errors.
-   Fit *per-event missing* also with `pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1` (*pmiss by event*), *two sites* with `pmiss ~ site` (*pmiss by site*) and *per-event errors* with `perroronset ~ 1` (*perror by event*).
-   Fit *near and far errors* also with a Laplace kernel alone, `epidisttree_family(error = "laplace")` with a wider prior on its scale (*laplace*), and with a uniform and Laplace mixture, `epidisttree_family(error = c("uniform", "laplace"))` (*uniform + laplace*).
-3. Show that `pmiss` does not move the delays once every event has happened.
-4. Compare the estimated probabilities and delays with the truth in line lists cut before every event has happened.
-5. Compare the cost of each fit.
-
+1. Simulate five line lists with different patterns of missing and wrong dates.
+2. Fit each with the default model and with formulas for the patterns.
+3. Compare the estimated probabilities and delays with the truth.
+4. Compare the cost of each fit.
 
 ## What you will learn
 
-- When every event has happened, `pmiss` does not affect the delays, so `epidisttree` leaves it out unless the formula names it or one of its offsets.
-- In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
-- A covariate on the shared `pmiss` recovers rates that differ by site. Here the delays were the same with and without it.
-- A shared `perror` averages over events, and the delays change little when one event is wrong more often.
-- Uniform errors read wrong dates near the true date as more variable delays and miss most of the errors. An error mixture recovers the delays and the error probability. A kernel alone stretches its scale to cover the dates that are far off, which widens the longest delay.
+- How to set the probabilities of missing and wrong dates by event or covariate.
+- How to use a Laplace or mixture kernel for wrong dates.
+- How these choices change the estimated probabilities and delays.
 
 ## What might I need to know before starting
 
