@@ -49,8 +49,10 @@ Compared with `chronofix`, it:
   ([\#438](https://github.com/epinowcast/epidisttree/pull/438)).
 - computes the message of each child of the root once per stratum and
   shares it between patterns that differ only in other dates, which cuts
-  the work for line lists with many distinct patterns
-  ([\#548](https://github.com/epinowcast/epidisttree/pull/548)).
+  the work for line lists with many distinct patterns, including rows
+  near their observation time
+  ([\#548](https://github.com/epinowcast/epidisttree/pull/548),
+  [\#558](https://github.com/epinowcast/epidisttree/pull/558)).
 - sums out the true dates rather than sampling them, so fits are faster
   and the gap grows with the size of the line list.
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted

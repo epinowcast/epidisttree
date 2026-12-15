@@ -637,9 +637,10 @@ Dates are stored relative to each individual’s earliest recorded date.
     how many days apart their records are. It does not depend on the
     other dates of the row. So patterns that differ only in another
     date, such as the report date, read one table of that message
-    instead of computing it again. This holds for rows far from their
-    observation time and without a kernel error. Other rows compute the
-    message in their own pattern.
+    instead of computing it again. For a row near its observation time
+    the message also depends on the days from the child’s first record
+    to that time, so patterns share it when those match. Rows with a
+    kernel error compute the message in their own pattern.
 
 ## 8 Priors
 
