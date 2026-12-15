@@ -114,7 +114,7 @@ events <- c("onset", "report", "hosp", "death")
 sim$error |>
   select(all_of(events)) |>
   colSums(na.rm = TRUE)
-#>  onset report   hosp  death 
+#>  onset report   hosp  death
 #>      8      9      8      6
 ```
 
@@ -179,9 +179,9 @@ We then check that the chains agree.
 
 ``` r
 summary(fit)
-#>  Family: tree 
-#>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit 
-#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve) ~ 1 
+#>  Family: tree
+#>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit
+#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve) ~ 1
 #>          lroot ~ s(root_day, k = 3)
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
@@ -199,16 +199,16 @@ summary(fit)
 #>          pmissreport = 0
 #>          pmissdeath = 0
 #>          ppathhospital = 0
-#>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 306) 
+#>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 306)
 #>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
 #>          total post-warmup draws = 1000
-#> 
+#>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
 #> sds(lroot_sroot_day_1)     0.78      0.59     0.05     2.15 1.00      676
 #>                        Tail_ESS
 #> sds(lroot_sroot_day_1)      324
-#> 
+#>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
 #> Intercept                    0.97      0.06     0.85     1.08 1.00     1040
@@ -232,7 +232,7 @@ summary(fit)
 #> pmiss_Intercept               819
 #> lroot_Intercept                NA
 #> lroot_sroot_day_1             938
-#> 
+#>
 #> Further Distributional Parameters:
 #>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
 #> perroronset       0.00      0.00     0.00     0.00   NA       NA       NA
@@ -244,7 +244,7 @@ summary(fit)
 #> pmissreport       0.00      0.00     0.00     0.00   NA       NA       NA
 #> pmissdeath        0.00      0.00     0.00     0.00   NA       NA       NA
 #> ppathhospital     0.00      0.00     0.00     0.00   NA       NA       NA
-#> 
+#>
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
 #> scale reduction factor on split chains (at convergence, Rhat = 1).
@@ -266,9 +266,9 @@ head(draws)
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
 #> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.813
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 1.05 
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 1.05
 #> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.847
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 1.07 
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 1.07
 #> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.898
 #> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.964
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
@@ -385,8 +385,8 @@ draws |>
   filter(id == one_id) |>
   summarise_dates()
 #> # A tibble: 4 × 7
-#>      id event  recorded   p_error estimate   lower      upper     
-#>   <int> <chr>  <date>       <dbl> <date>     <date>     <date>    
+#>      id event  recorded   p_error estimate   lower      upper
+#>   <int> <chr>  <date>       <dbl> <date>     <date>     <date>
 #> 1     1 death  NA           NA    2025-03-02 2025-02-19 2025-03-12
 #> 2     1 hosp   NA           NA    2025-02-18 2025-02-15 2025-02-26
 #> 3     1 onset  2025-02-14    0    2025-02-14 2025-02-14 2025-02-14
@@ -455,13 +455,13 @@ imputed <- draws |>
   pivot_wider(names_from = event, values_from = date)
 head(imputed)
 #> # A tibble: 6 × 7
-#>   .draw    id pathway  onset      hosp       report     death     
-#>   <int> <int> <chr>    <date>     <date>     <date>     <date>    
+#>   .draw    id pathway  onset      hosp       report     death
+#>   <int> <int> <chr>    <date>     <date>     <date>     <date>
 #> 1     1     1 hospital 2025-02-14 2025-02-18 2025-02-18 2025-02-23
-#> 2     2     1 hospital 2025-02-14 2025-02-24 2025-02-18 NA        
-#> 3     3     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA        
-#> 4     4     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA        
-#> 5     5     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA        
+#> 2     2     1 hospital 2025-02-14 2025-02-24 2025-02-18 NA
+#> 3     3     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA
+#> 4     4     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA
+#> 5     5     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA
 #> 6     6     1 hospital 2025-02-14 2025-02-18 2025-02-18 NA
 ```
 

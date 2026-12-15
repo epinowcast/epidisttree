@@ -57,6 +57,7 @@ Suggests:
     ggplot2,
     knitr,
     loo,
+    patchwork,
     posterior,
     purrr,
     RcppEigen,

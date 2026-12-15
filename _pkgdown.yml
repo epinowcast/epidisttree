@@ -30,6 +30,8 @@ navbar:
         href: articles/ebola.html
       - text: "Ebola: delays over time and by country"
         href: articles/ebola-covariates.html
+      - text: "Ebola: real-time delays"
+        href: articles/ebola-real-time.html
       - text: "Real-time delays: adjusting for right censoring and truncation"
         href: articles/real-time.html
       - text: "──── Simulation studies ────"
@@ -72,6 +74,7 @@ articles:
   contents:
   - articles/ebola
   - articles/ebola-covariates
+  - articles/ebola-real-time
   - articles/real-time
 - title: Simulation studies
   desc: Simulated line lists that show when a modelling choice matters.

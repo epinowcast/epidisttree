@@ -30,24 +30,16 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 
 ## What are we going to do in this article
 
-1. Simulate onset, hospital admission and death dates for 600 people, with lognormal delays.
-   Every scenario uses the same people.
-2. Fit one delay, onset to admission, from the true dates (*one delay*).
-   Fit the chain of two delays, onset to admission and admission to death, from the true dates (*chain*), and from the recorded dates with missing and wrong dates (*chain, missing and wrong dates*).
-3. Fit each with three models, every delay lognormal.
-   *epidist, per delay* fits `mu ~ 1` to the pairs of dates of one delay.
-   *epidist, joint* fits the pairs of every delay, stacked with a delay column, with `mu ~ 0 + delay` and `sigma ~ 0 + delay`, for the two chains only.
-   *epidisttree* reads every date of each person and gives each delay its own parameters.
-4. Compare the estimates with each other and with the truth (Table \@ref(tab:estimates)).
-5. Show how each package lets the parameters of several delays share or differ.
+1. Simulate onset, hospital admission and death dates.
+2. Fit one delay and a chain of two delays, from true and recorded dates.
+3. Fit each with `epidist` per delay, `epidist` jointly and `epidisttree`.
+4. Compare the estimates with each other and with the truth.
 
 ## What you will learn
 
-- With one delay and true dates, `epidist` and `epidisttree` agree, with a mean onset to hospitalisation of 5.1 (90% interval 4.9 to 5.3) days against a true 5.
-- With the chain and true dates, the three fits agree on both delays.
-- With missing and wrong dates, `epidist` per delay overstates the mean onset to hospitalisation, at 6.3 (90% interval 5.8 to 6.9) days, and its standard deviation. `epidisttree` recovers both.
-- Fitting the `epidist` delays jointly does not remove this bias.
-- Both packages fit several delays in one model. In `epidist` one formula covers every delay, and in `epidisttree` each delay's parameters take their own formula.
+- How to fit one delay and a chain of delays with `epidist` and `epidisttree`.
+- How each package lets the parameters of several delays share or differ.
+- How the estimates compare with each other and the truth, with and without missing and wrong dates.
 
 ## What might I need to know before starting
 
@@ -291,30 +283,10 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
 <p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.</p>
 </div>
 
-Figure \@ref(fig:estimates-plot) shows the estimates in every scenario, and Table \@ref(tab:estimates) gives the numbers.
-
-Table: (\#tab:estimates)Posterior median and 90% interval of the mean and standard deviation of each delay, in days, by scenario and fit.
-
-|Scenario                       |Fit                |onset to hosp, mean |onset to hosp, sd |hosp to death, mean |hosp to death, sd |
-|:------------------------------|:------------------|:-------------------|:-----------------|:-------------------|:-----------------|
-|One delay                      |epidist, per delay |5.1 (4.9 to 5.3)    |3.1 (2.9 to 3.4)  |                    |                  |
-|One delay                      |epidisttree        |5.1 (4.9 to 5.3)    |3.1 (2.9 to 3.4)  |                    |                  |
-|Chain                          |epidist, per delay |5.1 (4.9 to 5.3)    |3.1 (2.8 to 3.4)  |10.2 (9.9 to 10.6)  |4.9 (4.6 to 5.3)  |
-|Chain                          |epidist, joint     |5.1 (4.9 to 5.3)    |3.1 (2.9 to 3.4)  |10.3 (10.0 to 10.6) |4.9 (4.6 to 5.3)  |
-|Chain                          |epidisttree        |5.1 (4.9 to 5.3)    |3.1 (2.9 to 3.4)  |10.3 (9.9 to 10.6)  |5.0 (4.6 to 5.3)  |
-|Chain, missing and wrong dates |epidist, per delay |6.3 (5.8 to 6.9)    |5.2 (4.4 to 6.1)  |11.1 (10.6 to 11.6) |6.3 (5.7 to 7.2)  |
-|Chain, missing and wrong dates |epidist, joint     |6.4 (5.9 to 6.9)    |5.3 (4.6 to 6.0)  |11.2 (10.6 to 11.8) |6.3 (5.7 to 7.1)  |
-|Chain, missing and wrong dates |epidisttree        |5.1 (4.8 to 5.4)    |3.0 (2.6 to 3.4)  |10.0 (9.6 to 10.6)  |4.9 (4.4 to 5.5)  |
-
-- With one delay and true dates the two packages agree.
-  With both dates recorded, each person's term in `epidisttree` is that of the `epidist` marginal model, as the [ecosystem article](ecosystem.html#epidist-models) sets out.
-- With the chain and true dates all three fits agree, with medians within 0.1 days for every delay.
-- With missing and wrong dates, `epidist` uses only the pairs with both dates recorded, 279 for onset to hospitalisation and 280 for hospitalisation to death, out of 585 people.
-  `epidisttree` uses every recorded date.
-- Of those pairs, 18 and 17 hold a wrong date, which `epidist` fits as a delay.
-  This lengthens both delays and widens their spread, so the mean onset to hospitalisation is 6.3 (90% interval 5.8 to 6.9) days against a true 5.
-- `epidisttree` gives each recorded date a probability of being wrong, so its estimates stay near the true means and standard deviations.
-- Fitting the `epidist` delays jointly gives the same bias.
+With true dates, all three fits agree in every scenario (Figure \@ref(fig:estimates-plot)).
+With missing and wrong dates, `epidist` uses only the pairs with both dates recorded, and fits a wrong date as a delay.
+This lengthens both delays and widens their spread, so the mean onset to hospitalisation is 6.3 (90% interval 5.8 to 6.9) days against a true 5, whether fitted per delay or jointly.
+`epidisttree` uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.
 
 # Shared and per-delay parameters {#formulas}
 
@@ -348,7 +320,7 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 
 # When to model delays jointly {#when}
 
-- When every date is recorded and right, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Table \@ref(tab:estimates)), so `epidist` is the simpler choice.
+- When every date is recorded and right, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation `epidisttree` recovers the delays and `epidist` overstates them, whether fitted per delay or jointly (Figure \@ref(fig:estimates-plot)).
 - Fit `epidist` jointly to share effects between delays. Fit `epidisttree` to use every date of a chain and model wrong dates.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].

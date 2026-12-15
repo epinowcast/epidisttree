@@ -33,6 +33,7 @@ ev
 expgrowth
 frac
 gengamma
+infty
 knitr
 laplace
 lfloor
@@ -50,7 +51,6 @@ perror
 pmf
 pmfs
 pmiss
-posterior's
 postprocess
 primarycensored
 primarycensored’
@@ -69,7 +69,6 @@ svg
 th
 tibble
 tibbles
-u
 unnormalised
 untruncated
 zenodo
