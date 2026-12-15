@@ -24,21 +24,23 @@ mock_prob_draws <- function(n = 50) {
   ))
 }
 
-mock_dates <- function() {
+mock_dates <- function(n = 10) {
   d <- as.Date("2025-01-01")
-  return(data.frame(
+  recorded <- d + c(0, 2, 1, 30, NA, 5)
+  # True dates are fixed, so every draw gives the same summary.
+  true <- d + c(0, 2, 1, 4, 3, 5)
+  error <- c(FALSE, FALSE, FALSE, TRUE, NA, FALSE)
+  key <- data.frame(
     .row = rep(1:3, each = 2), id = rep(1:3, each = 2), pathway = "all",
-    event = rep(c("onset", "report"), 3),
-    recorded = d + c(0, 2, 1, 30, NA, 5),
-    p_error = c(0, 0, 0, 0.99, 0, 0), p_happened = 1,
-    estimate = d + c(0, 2, 1, 4, 3, 5),
-    lower = d + c(0, 2, 1, 3, 2, 5), upper = d + c(0, 2, 1, 6, 4, 5),
-    status = c(
-      "Correct", "Correct", "Correct", "Highly likely error",
-      "Imputed missing", "Correct"
-    ),
-    stringsAsFactors = FALSE
-  ))
+    event = rep(c("onset", "report"), 3), recorded = recorded,
+    date = true, error = error, stringsAsFactors = FALSE
+  )
+  out <- key[rep(seq_len(nrow(key)), each = n), ]
+  out$.draw <- rep(seq_len(n), nrow(key))
+  out$.chain <- 1L
+  out$.iteration <- out$.draw
+  rownames(out) <- NULL
+  return(out)
 }
 
 test_that("autoplot() draws delay densities per delay", {
@@ -161,11 +163,59 @@ test_that("plot_epidisttree_dates() marks errors and imputed dates", {
 test_that("plot_epidisttree_dates() shows likely errors by default", {
   p <- plot_epidisttree_dates(mock_dates())
   expect_identical(unique(as.character(p$data$id)), "2")
-  expect_message(plot_epidisttree_dates(mock_dates()[-4, ]), "No likely errors")
-  p_none <- suppressMessages(plot_epidisttree_dates(mock_dates()[-4, ]))
-  expect_length(unique(p_none$data$id), 3L)
+  expect_message(plot_epidisttree_dates(mock_dates()[mock_dates()$.row != 2, ]), "No likely errors")
+  p_none <- suppressMessages(plot_epidisttree_dates(mock_dates()[mock_dates()$.row != 2, ]))
+  expect_length(unique(p_none$data$id), 2L)
   p_cap <- plot_epidisttree_dates(mock_dates(), ids = 1:3, n = 2)
   expect_length(unique(p_cap$data$id), 2L)
+})
+
+test_that(".edt_summarise_draws() summarises draws of the true dates", {
+  d <- as.Date("2025-01-01")
+  draws <- mock_dates(n = 10)
+  # Draws of the wrong report of individual 2 differ in date and error.
+  at <- draws$id == 2 & draws$event == "report"
+  draws$date[at] <- d + 1:10
+  draws$error[at] <- rep(c(TRUE, FALSE), c(9, 1))
+  # The imputed onset of individual 3 is after the observation time in
+  # four draws.
+  at <- draws$id == 3 & draws$event == "onset"
+  draws$date[at] <- d + c(1, 2, 3, 4, 5, 6, 20, 20, 20, 20)
+  out <- .edt_summarise_draws(draws, obs_date = d + 10)
+  expect_s3_class(out, "tbl_df")
+  expect_identical(nrow(out), 6L)
+  wrong <- out[out$id == 2 & out$event == "report", ]
+  expect_equal(wrong$p_error, 0.9)
+  expect_identical(wrong$status, "Likely error")
+  expect_identical(wrong$estimate, d + 5)
+  expect_identical(wrong$lower, d + 1)
+  expect_identical(wrong$upper, d + 10)
+  imputed <- out[out$id == 3 & out$event == "onset", ]
+  expect_true(is.na(imputed$p_error))
+  expect_equal(imputed$p_happened, 0.6)
+  expect_identical(imputed$status, "Imputed missing")
+  expect_lte(as.numeric(imputed$upper), as.numeric(d + 10))
+  expect_identical(out$status[out$id == 1], c("Correct", "Correct"))
+  # With no observation time every event has happened.
+  all_in <- .edt_summarise_draws(draws)
+  expect_true(all(all_in$p_happened == 1))
+})
+
+test_that(".edt_summarise_draws() takes the thresholds as an argument", {
+  draws <- mock_dates()
+  draws$error[draws$id == 2 & draws$event == "report"] <- rep(
+    c(TRUE, FALSE), c(3, 7)
+  )
+  strict <- .edt_summarise_draws(draws, thresholds = c(0.1, 0.2, 0.9))
+  loose <- .edt_summarise_draws(draws, thresholds = c(0.1, 0.5, 0.9))
+  expect_identical(strict$status[4], "Likely error")
+  expect_identical(loose$status[4], "Possible error")
+})
+
+test_that("plot_epidisttree_dates() needs draws", {
+  expect_error(
+    plot_epidisttree_dates(data.frame(id = 1, estimate = 1)), "must include"
+  )
 })
 
 test_that(".edt_plot_status() collapses statuses", {

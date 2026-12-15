@@ -10,7 +10,7 @@
 \item{s}{One row's samples, as passed to \code{fun} by \code{\link[=.edt_date_rows]{.edt_date_rows()}}.}
 }
 \value{
-A data frame as returned by \code{\link[=epidisttree_dates]{epidisttree_dates()}}, without
+A data frame as returned by \code{\link[=.edt_summarise_draws]{.edt_summarise_draws()}}, without
 \code{status}.
 }
 \description{

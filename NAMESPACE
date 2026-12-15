@@ -26,7 +26,6 @@ export(as_epidist_tree_model)
 export(as_epidisttree_delays)
 export(epidisttree_check_fit)
 export(epidisttree_date_draws)
-export(epidisttree_dates)
 export(epidisttree_delay_parameter_draws)
 export(epidisttree_delay_summary_draws)
 export(epidisttree_delays)
@@ -65,7 +64,6 @@ importFrom(cli,
 importFrom(epidist,
   assert_epidist,
   epidist_family_model,
-  epidist_fit_args,
   epidist_formula_model,
   epidist_model_prior,
   epidist_newdata,
