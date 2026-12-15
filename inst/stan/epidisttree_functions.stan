@@ -142,6 +142,101 @@ vector epidisttree_delay_pmf(data int D, data int dist_id,
 }
 
 /**
+  * Distribution function of a delay at a lag
+  *
+  * With `day_level` the delay is primary event censored over the parent's
+  * day, so the lag is from the start of the parent's day. Otherwise the
+  * parent is at an exact time and it is the delay's own distribution
+  * function. Both are 0 at lags of 0 or less.
+  *
+  * @param x Lag in days.
+  * @param dist_id,params,primary_id,primary_params As in
+  *   epidisttree_delay_pmf().
+  * @param day_level Whether the parent's time within its day is integrated
+  *   out by the primary event distribution.
+  * @return The probability the delay is at most `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_cum(data real x, data int dist_id,
+                          array[] real params, data int primary_id,
+                          array[] real primary_params, data int day_level) {
+  if (x <= 0) {
+    return 0;
+  }
+  if (day_level) {
+    return primarycensored_cdf(
+      x | dist_id, params, 1, 0, positive_infinity(), primary_id,
+      primary_params
+    );
+  }
+  return exp(dist_lcdf(x | params, dist_id));
+}
+
+/**
+  * Probabilities of the lags of a delay between two events' times
+  *
+  * An event whose time within its day is shared by the delay into it and
+  * the delays out of it is at one of `Q` nodes of the day. The delay's
+  * probability of each lag in days, and each child node, given the parent
+  * at an exact time `from` within its day, or with its time integrated out
+  * if `from` is negative. A child that has no nodes falls in a day, with
+  * the exact difference of the distribution function over the day. A child
+  * at the nodes falls in a small interval around each, so a lag of nearly
+  * zero is a difference of the distribution function and not a density.
+  * The probabilities are divided by their sum, which truncates the delay
+  * at `D` days.
+  *
+  * @param D Maximum delay.
+  * @param dist_id,params,primary_id,primary_params As in
+  *   epidisttree_delay_pmf().
+  * @param from The parent's time within its day, in `[0, 1)`, or -1 for a
+  *   parent that is not at a node.
+  * @param u,glw Nodes of the day and their Gauss-Legendre weights.
+  * @param to_nodes Whether the child is at the nodes. If not, the matrix
+  *   has one column.
+  * @return A matrix with a row for each lag from 0 to `D - 1` and a column
+  *   for each child node.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_node_kernel(data int D, data int dist_id,
+                              array[] real params, data int primary_id,
+                              array[] real primary_params, data real from,
+                              data vector u, data vector glw,
+                              data int to_nodes) {
+  int cols = to_nodes ? num_elements(u) : 1;
+  int day_level = from < 0;
+  matrix[D, cols] out;
+  // The lags are built from data in place, as an argument that is a local
+  // variable counts as depending on the parameters.
+  for (l in 1:D) {
+    for (j in 1:cols) {
+      if (to_nodes) {
+        // The weight of a child's node is its Gauss-Legendre weight over
+        // the width of the interval.
+        out[l, j] = 4 * (
+          epidisttree_delay_cum(
+            l - 1 + u[j] + glw[j] / 8 - (day_level ? 0 : from), dist_id,
+            params, primary_id, primary_params, day_level
+          ) - epidisttree_delay_cum(
+            l - 1 + u[j] - glw[j] / 8 - (day_level ? 0 : from), dist_id,
+            params, primary_id, primary_params, day_level
+          )
+        );
+      } else {
+        out[l, j] = epidisttree_delay_cum(
+          l - (day_level ? 0 : from), dist_id, params, primary_id,
+          primary_params, day_level
+        ) - epidisttree_delay_cum(
+          l - 1 - (day_level ? 0 : from), dist_id, params, primary_id,
+          primary_params, day_level
+        );
+      }
+    }
+  }
+  return out / sum(out);
+}
+
+/**
   * Log normalising constant of the exponential growth root prior
   *
   * @param r Daily growth rate.
