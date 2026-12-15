@@ -187,6 +187,7 @@ knitr::include_graphics(file.path("figures", "model-errors.svg"))
 ```
 
 Figure \@ref(fig:errors) shows the uniform family: the true date takes weight $1 - \epsilon$ plus $\epsilon / N$, and every other day $\epsilon / N$.
+A longer range makes each wrong date less likely, so an outlying date is more often explained by a longer delay than by an error.
 The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) compares the error families and per-event error probabilities on simulated line lists.
 In the package, [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) chooses the error family.
 
