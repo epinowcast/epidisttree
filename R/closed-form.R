@@ -605,7 +605,7 @@
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
   Dk <- .edt_limits(D, st)
-  use <- pairs$closed[g] == 1L & far > 0L
+  shareable <- pairs$closed[g] == 1L & far > 0L
   keys <- matrix(NA_character_, n, n_kids)
   size <- matrix(0L, n, n_kids)
   for (q in seq_len(n_kids)) {
@@ -629,7 +629,7 @@
         ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L) + 3L,
       1L
     )
-    ok <- use & e > 0L
+    ok <- shareable & e > 0L
     keys[ok, q] <- paste(
       stratum, e, x, k, kx, rec_e, rec_x, dd,
       sep = "\r"
