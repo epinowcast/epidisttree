@@ -16,6 +16,14 @@ formulas.}
 A data frame with the strata variables first.
 }
 \description{
-One row per stratum, from \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}.
+One row per stratum, from \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. A fit whose
+parameters use covariates derived from the pathway (see
+\code{\link[=.edt_fit_pathway_covariates]{.edt_fit_pathway_covariates()}}) also holds a row for each pathway of
+each individual, with a count of 0 for the pathways the individual does
+not follow. Those rows keep the individual's other covariates, so they
+can combine a covariate of one pathway with one of another, such as
+\code{outcome = "dead"} with \code{place = "hospitalised"} for survivors. The
+strata are then those of the rows with individuals, which hold
+combinations that occur.
 }
 \keyword{internal}

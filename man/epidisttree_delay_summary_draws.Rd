@@ -21,7 +21,10 @@ epidisttree_delay_summary_draws(
 \item{newdata}{Rows to evaluate the delays at. Defaults to one row per
 stratum of the variables in the model's formulas, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
-left out, as the curve is shared by every row.}
+left out, as the curve is shared by every row. When a parameter uses a
+covariate derived from the pathway, the strata are those of the rows
+with individuals, so they hold only combinations of covariates that
+occur.}
 
 \item{vars}{Variables to stratify by, passed to
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. Only used when \code{newdata} is \code{NULL}.

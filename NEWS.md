@@ -9,6 +9,7 @@ Compared with `chronofix`, it:
 
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
 - takes any `brms` term in the root curve's formula `lroot`, such as `gp()`, `t2()`, `poly()` or random effects. Covariates such as `s(root_day, by = site)` give one curve per value ([#391](https://github.com/epinowcast/epidisttree/pull/391)).
+- takes the default rows of the draws functions and the fit check from the rows with individuals when a parameter uses a covariate derived from the pathway, so they hold no combination of covariates that no pathway gives, such as the outcome of one pathway with the place of another ([#472](https://github.com/epinowcast/epidisttree/issues/472)).
 - leaves rows with no individuals, the root curve's window rows and each individual's other pathway rows, out of `log_lik()`, `posterior_predict()`, `loo()` and `pp_check()`, so they see only the data ([#438](https://github.com/epinowcast/epidisttree/pull/438)).
 - sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list.
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula, including smooths and random effects.
