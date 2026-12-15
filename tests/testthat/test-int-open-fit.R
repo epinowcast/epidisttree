@@ -85,7 +85,7 @@ test_that("default strata drop rows no pathway can give", {
   # The site is unknown for one known row, and is still derived from the
   # pathway, so no individual is dropped.
   expect_setequal(.edt_fit_pathway_covariates(of$fit), c("outcome", "site"))
-  expect_equal(sum(of$fit$data$n), nrow(of$data))
+  expect_identical(as.integer(sum(of$fit$data$n)), nrow(of$data))
   strata <- .edt_default_newdata(of$fit)
   seen <- unique(of$fit$data[of$fit$data$n > 0, c("outcome", "site")])
   expect_identical(nrow(strata), nrow(seen))
