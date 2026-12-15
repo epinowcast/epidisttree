@@ -41,7 +41,7 @@ For each difference we say what it costs, if anything, and where `chronofix` doe
 ## What you will learn
 
 - What the two packages share.
-- Six places where they differ, and what each costs.
+- Seven places where they differ, and what each costs.
 - How to set up a `chronofix`-like model in `epidisttree`.
 
 ## What might I need to know
@@ -68,6 +68,7 @@ Table \@ref(tab:compare) compares the two models feature by feature.
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is censored. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. `as_epidisttree_delays()` converts a `chronofix` delay map to a format `epidisttree` can use. |
+| Pathways | Each person's group must be known. Cases with no outcome yet are left out or assigned a group. Group proportions are not estimated. | A person whose pathway is not known sums over the pathways that agree with what is recorded. Pathway probabilities, such as the case fatality ratio (CFR), are estimated with the delays and corrected in real time. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
 | Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
@@ -100,15 +101,16 @@ We can use `as_epidisttree_delays()` to convert a `chronofix` delay map to a for
 
 # Where epidisttree differs {#differs}
 
-`epidisttree` differs from `chronofix` in six ways.
+`epidisttree` differs from `chronofix` in seven ways.
 Table \@ref(tab:compare) lists them, and the sections below set out each one and any cost it brings.
 
 - It sums the latent dates out rather than sampling them (Section \@ref(inference)).
 - It works in whole days rather than continuous time (Section \@ref(days)).
 - It gives every row an observation time, which corrects right censoring (Section \@ref(censoring)).
 - It has a prior on the date of the root event, by default a curve estimated with the delays (Section \@ref(root)).
-- Wrong dates fall over a different range (Section \@ref(errors)).
+- Wrong dates follow an error family, which can place them near the true date. By default the uniform family uses a different range, which can be set (Section \@ref(errors)).
 - Delays are shared across groups and take `brms` formulas (Section \@ref(covariates)).
+- A person's pathway need not be known, and the probability of each pathway, such as the CFR, is estimated (Section \@ref(pathways)).
 
 ## Summing out the latent dates {#inference}
 
@@ -225,6 +227,19 @@ Every delay parameter and the error, missingness and growth parameters take a `b
 Shared delays and formulas let groups borrow strength and let delays vary with covariates.
 The `chronofix` set-up, with a separate copy of each delay per group, is one setting of these formulas (Section \@ref(chronofix-settings)).
 The [Ebola covariates article](https://epidisttree.epinowcast.org/articles/ebola-covariates.html) fits a delay that changes over time and by country.
+
+## Unknown pathways and the CFR {#pathways}
+
+In `chronofix` each person's group must be known (Table \@ref(tab:compare), Pathways row).
+During an outbreak many cases have no outcome yet, so they are either left out or given a group they may not end in.
+`chronofix` also does not estimate how many people take each group.
+
+In `epidisttree` a person whose pathway is not known sums over the pathways that agree with what is recorded, weighted by each pathway's probability.
+With died and recovered pathways, the probability of dying is the CFR.
+A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
+So the CFR is corrected in real time, and cases with no outcome still inform the delays they have.
+The cost is that missing outcomes and the pathway probabilities can trade off, which the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) covers.
+The [model vignette](https://epidisttree.epinowcast.org/articles/model.html#pathways) sets out the likelihood, and the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html) compares the CFR with `cfrnow`.
 
 # epidisttree, chronofix settings {#chronofix-settings}
 
