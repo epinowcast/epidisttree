@@ -1971,11 +1971,11 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   parts <- parts[startsWith(names(parts), "pmiss")]
   values <- attr(derived, "values")
   paths <- data$edt_paths
-  open <- which(bitwAnd(paths, paths - 1L) > 0L)
+  open_rows <- which(bitwAnd(paths, paths - 1L) > 0L)
   for (nm in names(parts)) {
     used <- intersect(all.vars(parts[[nm]]$allvars), derived)
     for (v in used) {
-      varies <- vapply(open, function(i) {
+      varies <- vapply(open_rows, function(i) {
         set <- which(bitwAnd(paths[i], 2L^(seq_along(values[[v]]) - 1)) > 0L)
         return(length(unique(values[[v]][set])) > 1L)
       }, logical(1))
@@ -1985,7 +1985,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
             "{.field {nm}} uses {.field {v}}, which is not known for ",
             "{sum(varies)} open row{?s}."
           ),
-          "i" = paste0(
+          i = paste0(
             "Those rows mix the values of {.field {v}} over their possible ",
             "pathways, so the data inform only the average of the ",
             "missingness over them."
