@@ -217,20 +217,13 @@ The three fits are:
 - *epidisttree, chronofix settings*: `epidisttree` with the settings of `chronofix`: a flat prior on onset dates and wrong dates from 15 days before the earliest date;
 - *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
-Both `epidisttree` fits use `obs_date = Inf`, which turns off right censoring and right truncation, so an unrecorded date is missing.
-Which events of an open row are missing depends on its pathway, so the fits model the probability that a date is missing.
-It has a shared value, with an offset for outcome reports by place of care, as outcome reports are missing more often for community cases.
-The offset does not differ by outcome. For an open case a missing death and a missing discharge would explain the same data, and the fit could trade the probability of each outcome against missingness.
-Hospital admissions take the shared value, as only hospitalised cases have one, so an offset for them would trade against the probability of being hospitalised.
-`chronofix` does not model right censoring either.
-None of the models in this article are set up for a real-time outbreak.
-For `epidisttree` set up for real-time use, see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html).
-Both `epidisttree` fits use the default `max_delay` of each delay, which comes from its recorded delays: `r limits_text` days.
-The limit for onset to outcome report covers every recorded community-death delay, the longest of which is `r max_long` days.
-Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
-An open row's likelihood mixes over its possible pathways, each weighted by its probability, which the fit estimates.
-Its outcome, which the formulas use, then depends on the pathway, so the fit gives each open row a row for each possible pathway.
-Each runs two chains in parallel.
+Both `epidisttree` fits share these settings.
+
+- No right censoring (`obs_date = Inf`), as in `chronofix`. The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) fits a line list in real time.
+- One probability that a date is missing, with an offset for outcome reports by place of care, as community outcomes are reported less often. The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html#covariates-and-open-pathways) explains why the offset cannot also differ by outcome.
+- The default maximum delay for each delay: `r limits_text` days.
+- The pathway formulas above, which share delays across pathways.
+- Two chains in parallel.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
 
@@ -445,11 +438,6 @@ perror <- c(
   map_chr(fits[1:2], \(f) med_qi(pull(epidisttree_prob_draws(f), perror))),
   chronofix = med_qi(fits$chronofix$pars["prob_error", ])
 )
-# Longest recorded onset to outcome report of a community death.
-max_long <- known(cases) |>
-  filter(pathway == "community-dead") |>
-  summarise(delay = max(as.numeric(outcome_report - onset), na.rm = TRUE)) |>
-  pull(delay)
 # The default maximum of each delay, set from its recorded delays.
 limits <- attr(attr(fits[[1]], "data"), "max_delay")
 limits_text <- delays |>
