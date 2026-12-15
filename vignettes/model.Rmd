@@ -503,10 +503,14 @@ In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/
 
 # Assumptions and limitations {#limitations}
 
-- Each individual's pathway is known.
-  A pathway must not encode an outcome that has not happened by the observation time.
+- A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section \@ref(pathways)).
+  The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.
+- True dates are whole days.
+  An event in the middle of a chain has one time within its day, but the delays into and out of it each integrate over that time on their own, which slightly widens the total delay through it ([#503](https://github.com/epinowcast/epidisttree/issues/503)).
+- Each delay is truncated at its maximum $D_k$.
+  A recorded delay longer than $D_k - 1$ days can only be explained as a wrong date.
 - The line list is defined by its root event, or by one entry event.
-  The entry probability uses the root prior, so it is only as good as that prior and the choice of `date_min`.
+  The entry probability uses the root prior, so it is only as good as that prior and the earliest possible root date.
 - Missingness does not depend on how long ago the event happened.
   In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
   The model reads such a date as missing at random, not as a date still to be recorded.
@@ -514,7 +518,7 @@ In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/
   Each event can have its own error probability through its offset (Section \@ref(missing)).
   Errors such as swapped day and month fall neither near the true date nor uniformly.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
-  The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
+  The probability of that uses the root prior over the root window, as entry conditioning does.
 
 ## The root prior {#root-limitations}
 
