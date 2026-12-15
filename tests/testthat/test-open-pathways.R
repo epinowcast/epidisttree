@@ -546,7 +546,7 @@ loglik_and_lpmf <- function(data, formula) {
   ll <- vapply(seq_len(prep$nobs), prep$family$log_lik, numeric(1),
     prep = prep
   )
-  tdata <- transform_with(data, formula)
+  tdata <- suppressWarnings(transform_with(data, formula))
   free <- setdiff(.edt_dpar_spec(tdata)$dpars, names(.edt_fixed(tdata)))
   dp <- lapply(stats::setNames(free, free), function(x) {
     return(.edt_get_dpar(prep, x, seq_len(nrow(tdata))))

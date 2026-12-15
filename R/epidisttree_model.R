@@ -1845,6 +1845,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   covs <- intersect(vars, names(data))
   data <- .edt_fill_pathway_covariates(data, covs)
   derived <- .edt_used_pathway_covariates(data, formula)
+  .edt_warn_unknown_missingness(data, formula, derived)
   # Rows with different possible pathways stay apart.
   by_cols <- unique(c(
     "y", setdiff(vint, c("edt_stratum", "edt_curve")), "edt_paths", covs
@@ -1948,6 +1949,52 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
   })))
   return(.edt_pathway_covariates(data, used))
+}
+
+#' Warn about missingness that depends on a covariate open rows do not know
+#'
+#' A missingness parameter (`pmiss`, `pmiss<event>`) that uses a covariate
+#' derived from the pathway has a different value for each possible pathway
+#' of an open row. The row's likelihood then mixes these over its pathways,
+#' so the data inform only their weighted average, not each value.
+#' @param data An `epidist_tree_model`.
+#' @param formula The model formula.
+#' @param derived Output of [.edt_used_pathway_covariates()].
+#' @return `NULL`, invisibly, after any warning.
+#' @keywords internal
+.edt_warn_unknown_missingness <- function(data, formula, derived) {
+  if (length(derived) == 0) {
+    return(invisible(NULL))
+  }
+  bt <- brms::brmsterms(formula)
+  parts <- c(bt$dpars, bt$nlpars)
+  parts <- parts[startsWith(names(parts), "pmiss")]
+  values <- attr(derived, "values")
+  paths <- data$edt_paths
+  open <- which(bitwAnd(paths, paths - 1L) > 0L)
+  for (nm in names(parts)) {
+    used <- intersect(all.vars(parts[[nm]]$allvars), derived)
+    for (v in used) {
+      varies <- vapply(open, function(i) {
+        set <- which(bitwAnd(paths[i], 2L^(seq_along(values[[v]]) - 1)) > 0L)
+        return(length(unique(values[[v]][set])) > 1L)
+      }, logical(1))
+      if (any(varies)) {
+        cli_warn(c(
+          paste0(
+            "{.field {nm}} uses {.field {v}}, which is not known for ",
+            "{sum(varies)} open row{?s}."
+          ),
+          "i" = paste0(
+            "Those rows mix the values of {.field {v}} over their possible ",
+            "pathways, so the data inform only the average of the ",
+            "missingness over them."
+          )
+        ))
+      }
+    }
+  }
+  return(invisible(NULL))
 }
 
 #' Fill in the pathway covariates of rows with several possible pathways
