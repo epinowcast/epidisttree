@@ -80,7 +80,6 @@ Other postprocess:
 \code{\link[=epidist_delay_family.epidisttree_family]{epidist_delay_family.epidisttree_family()}},
 \code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}},
 \code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}},
-\code{\link[=epidisttree_dates]{epidisttree_dates()}},
 \code{\link{epidisttree_delay_draws}},
 \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}},

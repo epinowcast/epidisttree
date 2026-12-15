@@ -7,7 +7,7 @@
 .edt_status(x, thresholds)
 }
 \arguments{
-\item{x}{Output rows of \code{\link[=epidisttree_dates]{epidisttree_dates()}}.}
+\item{x}{Output rows of \code{\link[=.edt_summarise_draws]{.edt_summarise_draws()}}.}
 
 \item{thresholds}{Error probability thresholds.}
 }
