@@ -10,8 +10,9 @@ the window. Each can be made richer: an *offset* gives an event its own
 probability, a formula lets a probability vary with a covariate, and an
 *error family* puts wrong dates near the true date. The [model
 article](https://epidisttree.epinowcast.org/articles/model.html#missing)
-defines these. Here we simulate line lists where the default is wrong in
-one way at a time, and fit each with the default and a richer model.
+defines these. Here we look at what each default assumes, when you might
+want another setting, and how the options compare on simulated line
+lists built to need them.
 
 ### 1.1 What are we going to do in this article
 
@@ -361,9 +362,11 @@ pr <- function(l, f, e, p = "pmiss", s = NULL) {
 
 ## 4 Missing dates
 
-This section shows when the shared `pmiss` is enough. We look first at a
-line list where every event has happened, then at the estimated
-probabilities and the delays when recent events may still be to come.
+By default every event shares one probability that its date is missing.
+When some events go unrecorded more often, such as outcomes, an offset
+gives each event its own probability, and a formula lets it depend on
+covariates such as site. We compare these options with the default once
+every event has happened, and when recent events may still be to come.
 
 When every event has happened, an unrecorded date can only be missing.
 Each row’s likelihood is then its delays and errors times `pmiss` for
@@ -537,9 +540,13 @@ bf(mu ~ 1, pmiss ~ followed_up)
 
 ## 5 Wrong dates
 
-This section shows when the default error model misleads. We look at a
-line list where one event is wrong more often, and one where wrong dates
-fall near the true date.
+By default a wrong date falls uniformly over the outbreak, with one
+probability shared by every event. If one event is wrong more often, an
+offset gives it its own probability. If wrong dates fall near the true
+date, such as a slip of a day or two, a Laplace or normal error family,
+or a mixture with the uniform, describes them better. We compare these
+options with the default on a line list where onset is wrong more often,
+and one where wrong dates fall near the true date.
 
 Click to expand for code to plot the error estimates
 

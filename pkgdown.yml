@@ -5,6 +5,7 @@ articles:
   articles/cfrnow: cfrnow.html
   chronofix: chronofix.html
   articles/ebola-covariates: ebola-covariates.html
+  articles/ebola-real-time: ebola-real-time.html
   articles/ebola: ebola.html
   ecosystem: ecosystem.html
   epidisttree: epidisttree.html
@@ -13,7 +14,7 @@ articles:
   articles/missing-and-wrong-dates: missing-and-wrong-dates.html
   model: model.html
   articles/real-time: real-time.html
-last_built: 2026-12-15T16:39Z
+last_built: 2026-12-15T16:57Z
 urls:
   reference: https://epidisttree.epinowcast.org/reference
   article: https://epidisttree.epinowcast.org/articles

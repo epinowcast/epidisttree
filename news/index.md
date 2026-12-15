@@ -244,6 +244,15 @@ Compared with `chronofix`, it:
   [`update()`](https://rdrr.io/r/stats/update.html), as
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
   fits it ([\#460](https://github.com/epinowcast/epidisttree/pull/460)).
+- has
+  [real-time](https://epidisttree.epinowcast.org/articles/real-time.html)
+  and [Ebola
+  real-time](https://epidisttree.epinowcast.org/articles/ebola-real-time.html)
+  articles that cut a line list on dates, keep the people reported by
+  each cut and compare real-time fits, with and without the adjustment,
+  with a retrospective fit, including the pathway, missingness and error
+  probabilities
+  ([\#523](https://github.com/epinowcast/epidisttree/pull/523)).
 
 See [epidisttree and
 chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)

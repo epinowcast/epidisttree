@@ -205,8 +205,8 @@ fit <- epidist(
 As in the Ebola article, we set `obs_date = Inf`, which turns off right
 censoring and right truncation, so an unrecorded date is missing. This
 fit is not set up for a real-time outbreak. For `epidisttree` set up for
-real-time use, see the [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md).
+real-time use, see the [Ebola real-time
+article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md).
 
 Each delay uses the default `max_delay`, which comes from its recorded
 delays: onset to case report 21, onset to hospitalisation 23,
@@ -281,9 +281,9 @@ formulas work in `epidisttree` as in `epidist`.
 - The [Ebola
   article](https://epidisttree.epinowcast.org/articles/ebola.md) for the
   same line list fitted with `epidisttree` and `chronofix`.
-- The [real-time
-  article](https://epidisttree.epinowcast.org/articles/real-time.md) for
-  fits to the data available at each date, with right censoring and
+- The [Ebola real-time
+  article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
+  for fits to cuts of this line list, with right censoring and
   truncation.
 - The [model
   vignette](https://epidisttree.epinowcast.org/articles/model.md) for

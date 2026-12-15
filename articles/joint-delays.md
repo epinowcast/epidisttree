@@ -303,41 +303,14 @@ Figure 4.1: Posterior median and 66% and 90% credible intervals of the
 mean and standard deviation of each delay, by scenario and fit. The
 dashed lines are the true values.
 
-Figure [4.1](#fig:estimates-plot) shows the estimates in every scenario,
-and Table [4.1](#tab:estimates) gives the numbers.
-
-| Scenario | Fit | onset to hosp, mean | onset to hosp, sd | hosp to death, mean | hosp to death, sd |
-|:---|:---|:---|:---|:---|:---|
-| One delay | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) |  |  |
-| One delay | epidisttree | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) |  |  |
-| Chain | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.8 to 3.4) | 10.2 (9.9 to 10.6) | 4.9 (4.6 to 5.3) |
-| Chain | epidist, joint | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (10.0 to 10.6) | 4.9 (4.6 to 5.3) |
-| Chain | epidisttree | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (9.9 to 10.6) | 5.0 (4.6 to 5.3) |
-| Chain, missing and wrong dates | epidist, per delay | 6.3 (5.8 to 6.9) | 5.2 (4.4 to 6.1) | 11.1 (10.6 to 11.6) | 6.3 (5.7 to 7.2) |
-| Chain, missing and wrong dates | epidist, joint | 6.4 (5.9 to 6.9) | 5.3 (4.6 to 6.0) | 11.2 (10.6 to 11.8) | 6.3 (5.7 to 7.1) |
-| Chain, missing and wrong dates | epidisttree | 5.1 (4.8 to 5.4) | 3.0 (2.6 to 3.4) | 10.0 (9.6 to 10.6) | 4.9 (4.4 to 5.5) |
-
-Table 4.1: Posterior median and 90% interval of the mean and standard
-deviation of each delay, in days, by scenario and fit. {.table}
-
-- With one delay and true dates the two packages agree. With both dates
-  recorded, each person’s term in `epidisttree` is that of the `epidist`
-  marginal model, as the [ecosystem
-  article](https://epidisttree.epinowcast.org/articles/ecosystem.html#epidist-models)
-  sets out.
-- With the chain and true dates all three fits agree, with medians
-  within 0.1 days for every delay.
-- With missing and wrong dates, `epidist` uses only the pairs with both
-  dates recorded, 279 for onset to hospitalisation and 280 for
-  hospitalisation to death, out of 585 people. `epidisttree` uses every
-  recorded date.
-- Of those pairs, 18 and 17 hold a wrong date, which `epidist` fits as a
-  delay. This lengthens both delays and widens their spread, so the mean
-  onset to hospitalisation is 6.3 (90% interval 5.8 to 6.9) days against
-  a true 5.
-- `epidisttree` gives each recorded date a probability of being wrong,
-  so its estimates stay near the true means and standard deviations.
-- Fitting the `epidist` delays jointly gives the same bias.
+With true dates, all three fits agree in every scenario (Figure
+[4.1](#fig:estimates-plot)). With missing and wrong dates, `epidist`
+uses only the pairs with both dates recorded, and fits a wrong date as a
+delay. This lengthens both delays and widens their spread, so the mean
+onset to hospitalisation is 6.3 (90% interval 5.8 to 6.9) days against a
+true 5, whether fitted per delay or jointly. `epidisttree` uses every
+recorded date and gives each a probability of being wrong, so its
+estimates stay near the truth.
 
 ## 5 Shared and per-delay parameters
 
@@ -379,8 +352,8 @@ hospitalisation to death varies with age.
 ## 6 When to model delays jointly
 
 - When every date is recorded and right, `epidist` per delay, `epidist`
-  jointly and `epidisttree` give the same delays (Table
-  [4.1](#tab:estimates)), so `epidist` is the simpler choice.
+  jointly and `epidisttree` give the same delays (Figure
+  [4.1](#fig:estimates-plot)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation
   `epidisttree` recovers the delays and `epidist` overstates them,
   whether fitted per delay or jointly (Figure

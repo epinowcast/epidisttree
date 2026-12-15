@@ -61,6 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
@@ -353,105 +354,10 @@ Click to expand for code to collect and plot the estimates
 Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:estimates-plot">4.1</a> shows the estimates in every scenario, and Table <a href="#tab:estimates">4.1</a> gives the numbers.</p>
-<table class="table">
-<caption>
-<span id="tab:estimates">Table 4.1: </span>Posterior median and 90% interval of the mean and standard deviation of each delay, in days, by scenario and fit.</caption>
-<colgroup>
-<col width="24%">
-<col width="15%">
-<col width="15%">
-<col width="14%">
-<col width="15%">
-<col width="14%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Scenario</th>
-<th align="left">Fit</th>
-<th align="left">onset to hosp, mean</th>
-<th align="left">onset to hosp, sd</th>
-<th align="left">hosp to death, mean</th>
-<th align="left">hosp to death, sd</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">One delay</td>
-<td align="left">epidist, per delay</td>
-<td align="left">5.1 (4.9 to 5.3)</td>
-<td align="left">3.1 (2.9 to 3.4)</td>
-<td align="left"></td>
-<td align="left"></td>
-</tr>
-<tr class="even">
-<td align="left">One delay</td>
-<td align="left">epidisttree</td>
-<td align="left">5.1 (4.9 to 5.3)</td>
-<td align="left">3.1 (2.9 to 3.4)</td>
-<td align="left"></td>
-<td align="left"></td>
-</tr>
-<tr class="odd">
-<td align="left">Chain</td>
-<td align="left">epidist, per delay</td>
-<td align="left">5.1 (4.9 to 5.3)</td>
-<td align="left">3.1 (2.8 to 3.4)</td>
-<td align="left">10.2 (9.9 to 10.6)</td>
-<td align="left">4.9 (4.6 to 5.3)</td>
-</tr>
-<tr class="even">
-<td align="left">Chain</td>
-<td align="left">epidist, joint</td>
-<td align="left">5.1 (4.9 to 5.3)</td>
-<td align="left">3.1 (2.9 to 3.4)</td>
-<td align="left">10.3 (10.0 to 10.6)</td>
-<td align="left">4.9 (4.6 to 5.3)</td>
-</tr>
-<tr class="odd">
-<td align="left">Chain</td>
-<td align="left">epidisttree</td>
-<td align="left">5.1 (4.9 to 5.3)</td>
-<td align="left">3.1 (2.9 to 3.4)</td>
-<td align="left">10.3 (9.9 to 10.6)</td>
-<td align="left">5.0 (4.6 to 5.3)</td>
-</tr>
-<tr class="even">
-<td align="left">Chain, missing and wrong dates</td>
-<td align="left">epidist, per delay</td>
-<td align="left">6.3 (5.8 to 6.9)</td>
-<td align="left">5.2 (4.4 to 6.1)</td>
-<td align="left">11.1 (10.6 to 11.6)</td>
-<td align="left">6.3 (5.7 to 7.2)</td>
-</tr>
-<tr class="odd">
-<td align="left">Chain, missing and wrong dates</td>
-<td align="left">epidist, joint</td>
-<td align="left">6.4 (5.9 to 6.9)</td>
-<td align="left">5.3 (4.6 to 6.0)</td>
-<td align="left">11.2 (10.6 to 11.8)</td>
-<td align="left">6.3 (5.7 to 7.1)</td>
-</tr>
-<tr class="even">
-<td align="left">Chain, missing and wrong dates</td>
-<td align="left">epidisttree</td>
-<td align="left">5.1 (4.8 to 5.4)</td>
-<td align="left">3.0 (2.6 to 3.4)</td>
-<td align="left">10.0 (9.6 to 10.6)</td>
-<td align="left">4.9 (4.4 to 5.5)</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>With one delay and true dates the two packages agree.
-With both dates recorded, each person’s term in <code>epidisttree</code> is that of the <code>epidist</code> marginal model, as the <a href="ecosystem.html#epidist-models">ecosystem article</a> sets out.</li>
-<li>With the chain and true dates all three fits agree, with medians within 0.1 days for every delay.</li>
-<li>With missing and wrong dates, <code>epidist</code> uses only the pairs with both dates recorded, 279 for onset to hospitalisation and 280 for hospitalisation to death, out of 585 people.
-<code>epidisttree</code> uses every recorded date.</li>
-<li>Of those pairs, 18 and 17 hold a wrong date, which <code>epidist</code> fits as a delay.
-This lengthens both delays and widens their spread, so the mean onset to hospitalisation is 6.3 (90% interval 5.8 to 6.9) days against a true 5.</li>
-<li>
-<code>epidisttree</code> gives each recorded date a probability of being wrong, so its estimates stay near the true means and standard deviations.</li>
-<li>Fitting the <code>epidist</code> delays jointly gives the same bias.</li>
-</ul>
+<p>With true dates, all three fits agree in every scenario (Figure <a href="#fig:estimates-plot">4.1</a>).
+With missing and wrong dates, <code>epidist</code> uses only the pairs with both dates recorded, and fits a wrong date as a delay.
+This lengthens both delays and widens their spread, so the mean onset to hospitalisation is 6.3 (90% interval 5.8 to 6.9) days against a true 5, whether fitted per delay or jointly.
+<code>epidisttree</code> uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="formulas">
@@ -478,7 +384,7 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 <span class="header-section-number">6</span> When to model delays jointly<a class="anchor" aria-label="anchor" href="#when"></a>
 </h2>
 <ul>
-<li>When every date is recorded and right, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Table <a href="#tab:estimates">4.1</a>), so <code>epidist</code> is the simpler choice.</li>
+<li>When every date is recorded and right, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>), so <code>epidist</code> is the simpler choice.</li>
 <li>When dates in a chain are missing or wrong, in this simulation <code>epidisttree</code> recovers the delays and <code>epidist</code> overstates them, whether fitted per delay or jointly (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>Fit <code>epidist</code> jointly to share effects between delays. Fit <code>epidisttree</code> to use every date of a chain and model wrong dates.</li>
 <li>Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.</li>

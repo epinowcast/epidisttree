@@ -61,6 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
@@ -280,7 +281,7 @@ Click to expand for code to set the priors
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>As in the Ebola article, we set <code>obs_date = Inf</code>, which turns off right censoring and right truncation, so an unrecorded date is missing.
 This fit is not set up for a real-time outbreak.
-For <code>epidisttree</code> set up for real-time use, see the <a href="real-time.html">real-time article</a>.</p>
+For <code>epidisttree</code> set up for real-time use, see the <a href="ebola-real-time.html">Ebola real-time article</a>.</p>
 <p>Each delay uses the default <code>max_delay</code>, which comes from its recorded delays: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.</p>
 </div>
 <div class="section level2" number="5">
@@ -334,7 +335,7 @@ The same <code>brms</code> formulas work in <code>epidisttree</code> as in <code
 <ul>
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a> for more on covariates such as sex and location, and delays that change over time.</li>
 <li>The <a href="ebola.html">Ebola article</a> for the same line list fitted with <code>epidisttree</code> and <code>chronofix</code>.</li>
-<li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right censoring and truncation.</li>
+<li>The <a href="ebola-real-time.html">Ebola real-time article</a> for fits to cuts of this line list, with right censoring and truncation.</li>
 <li>The <a href="model.html">model vignette</a> for the likelihood.</li>
 </ul>
 </div>

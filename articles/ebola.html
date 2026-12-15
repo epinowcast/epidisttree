@@ -61,6 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
@@ -282,7 +283,7 @@ The <a href="#speed">speed section</a> fits larger line lists, up to all 13202 c
 </ul>
 <p>Both <code>epidisttree</code> fits share these settings.</p>
 <ul>
-<li>No right censoring (<code>obs_date = Inf</code>), as in <code>chronofix</code>. The <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a> fits a line list in real time.</li>
+<li>No right censoring (<code>obs_date = Inf</code>), as in <code>chronofix</code>. The <a href="ebola-real-time.html">Ebola real-time article</a> fits cuts of this line list in real time.</li>
 <li>One probability that a date is missing, with an offset for outcome reports by place of care, as community outcomes are reported less often. The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html#covariates-and-open-pathways">missing and wrong dates article</a> explains why the offset cannot also differ by outcome.</li>
 <li>The default maximum delay for each delay: onset to case report 27, onset to hospitalisation 25, hospitalisation to outcome report 51, and onset to outcome report 81 days.</li>
 <li>The pathway formulas above, which share delays across pathways.</li>
@@ -427,10 +428,10 @@ Click to expand for code to plot the delays
 Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by pathway and fit. Each panel has its own axis.
 </p>
 </div>
-<p>The fits differ most for onset to outcome report in community deaths (Figure <a href="#fig:delay-plot">4.1</a>).
-Its mean is 13 (90% interval 9.5 to 19) days with <code>epidisttree</code> defaults, 13 (90% interval 9.4 to 19) with <code>epidisttree</code> with the settings of <code>chronofix</code> and 13 (90% interval 9.1 to 19) with <code>chronofix</code> (Table <a href="#tab:summary-table">6.1</a>).
-The 90% intervals of all three overlap, so the line list does not separate these estimates.
-The posterior median probability that a recorded date is wrong is 0.02 (90% interval 0.014 to 0.027), 0.02 (90% interval 0.014 to 0.027) and 0.0071 (90% interval 0.003 to 0.014) in the same order.</p>
+<p>All three fits give nearly the same delays (Figure <a href="#fig:delay-plot">4.1</a>, Table <a href="#tab:summary-table">6.1</a>).
+The line list is retrospective, so every event has happened and right censoring does not apply.
+The fits differ mainly in where they impute missing onsets (Figure <a href="#fig:onset-plot">6.2</a>).
+<code>chronofix</code> also estimates a lower probability that a recorded date is wrong (Table <a href="#tab:summary-table">6.1</a>).</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="pathway-probabilities">
@@ -757,7 +758,7 @@ A root curve with a larger <code>k</code> follows faster changes but is slower t
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a> for more on covariates such as sex and location, and delays that change over time.</li>
 <li>
 <a href="chronofix.html">epidisttree and chronofix</a> for how the two models differ.</li>
-<li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right censoring and truncation.</li>
+<li>The <a href="ebola-real-time.html">Ebola real-time article</a> for fits to cuts of this line list, with right censoring and truncation.</li>
 <li>The <a href="growth-rates.html">growth-rate article</a> for a flat prior on onset dates against the default curve.</li>
 <li>The <a href="model.html">model vignette</a> for the likelihood.</li>
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/faq.html" class="external-link">FAQ</a> and <a href="https://epidist.epinowcast.org/articles/approx-inference.html" class="external-link">approximate inference vignette</a> for fitting questions and faster fits.</li>

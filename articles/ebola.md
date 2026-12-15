@@ -195,10 +195,10 @@ The three fits are:
 
 Both `epidisttree` fits share these settings.
 
-- No right censoring (`obs_date = Inf`), as in `chronofix`. The
-  [real-time
-  article](https://epidisttree.epinowcast.org/articles/real-time.html)
-  fits a line list in real time.
+- No right censoring (`obs_date = Inf`), as in `chronofix`. The [Ebola
+  real-time
+  article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
+  fits cuts of this line list in real time.
 - One probability that a date is missing, with an offset for outcome
   reports by place of care, as community outcomes are reported less
   often. The [missing and wrong dates
@@ -374,15 +374,13 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the
 mean and standard deviation of each delay, by pathway and fit. Each
 panel has its own axis.
 
-The fits differ most for onset to outcome report in community deaths
-(Figure [4.1](#fig:delay-plot)). Its mean is 13 (90% interval 9.5 to 19)
-days with `epidisttree` defaults, 13 (90% interval 9.4 to 19) with
-`epidisttree` with the settings of `chronofix` and 13 (90% interval 9.1
-to 19) with `chronofix` (Table [6.1](#tab:summary-table)). The 90%
-intervals of all three overlap, so the line list does not separate these
-estimates. The posterior median probability that a recorded date is
-wrong is 0.02 (90% interval 0.014 to 0.027), 0.02 (90% interval 0.014 to
-0.027) and 0.0071 (90% interval 0.003 to 0.014) in the same order.
+All three fits give nearly the same delays (Figure
+[4.1](#fig:delay-plot), Table [6.1](#tab:summary-table)). The line list
+is retrospective, so every event has happened and right censoring does
+not apply. The fits differ mainly in where they impute missing onsets
+(Figure [6.2](#fig:onset-plot)). `chronofix` also estimates a lower
+probability that a recorded date is wrong (Table
+[6.1](#tab:summary-table)).
 
 ## 5 Pathway probabilities
 
@@ -742,9 +740,9 @@ article](https://epidisttree.epinowcast.org/articles/growth-rates.md)).
 - [epidisttree and
   chronofix](https://epidisttree.epinowcast.org/articles/chronofix.md)
   for how the two models differ.
-- The [real-time
-  article](https://epidisttree.epinowcast.org/articles/real-time.md) for
-  fits to the data available at each date, with right censoring and
+- The [Ebola real-time
+  article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
+  for fits to cuts of this line list, with right censoring and
   truncation.
 - The [growth-rate
   article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
