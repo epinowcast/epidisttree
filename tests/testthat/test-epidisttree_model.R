@@ -955,7 +955,8 @@ test_that("the Stan code does not depend on the data size", {
 
 test_that("a main formula that names another delay's parameter errors", {
   delays <- epidisttree_delays(
-    c("onset", "onset"), c("report", "hosp"), name = c("report", "hosp")
+    c("onset", "onset"), c("report", "hosp"),
+    name = c("report", "hosp")
   )
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
@@ -990,7 +991,8 @@ test_that("a main formula that names another delay's parameter errors", {
 
 test_that("a delay name that ends a parameter name does not trip the check", {
   delays <- epidisttree_delays(
-    c("onset", "onset"), c("report", "hosp"), name = c("report", "u")
+    c("onset", "onset"), c("report", "hosp"),
+    name = c("report", "u")
   )
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
