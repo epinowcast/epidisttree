@@ -23,7 +23,9 @@ row far from its observation time has no such time in its key.
   D,
   stratum,
   pairs = .edt_pairs(st),
-  kw = 0L
+  kw = 0L,
+  tref = rep(0L, nrow(dates)),
+  ewin = rep(.edt_inf_time, nrow(dates))
 )
 ```
 
@@ -65,13 +67,10 @@ row far from its observation time has no such time in its key.
   Output of
   [`.edt_pairs()`](https://epidisttree.epinowcast.org/reference/dot-edt_pairs.md).
 
-- kw:
+- kw, tref, ewin:
 
-  Largest shift of an error kernel (see
-  [`.edt_error_reach_of()`](https://epidisttree.epinowcast.org/reference/dot-edt_error_reach_of.md)).
-  A row is far only when its latest record is also more than this before
-  its observation time. With a kernel no row shares its messages, as
-  they depend on where the row's window falls.
+  As in
+  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md).
 
 ## Value
 
@@ -87,6 +86,8 @@ A table runs from one day more than the delays can reach before the
 first of the records and the observation time, to one day after the last
 of them. With no record and no observation time it holds the one value
 of a constant message. With no record and an observation time it is
-centred on that time. Rows with a kernel error, whose messages depend on
-where they fall in their root window, build their children's messages in
-their own pattern.
+centred on that time. With a kernel error the table also depends on how
+far each record is from the ends of the root window and from the
+observation time, up to the reach of the kernel (see
+[`.edt_kernel_offsets()`](https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.md)),
+and runs the kernel's largest shift further each way.

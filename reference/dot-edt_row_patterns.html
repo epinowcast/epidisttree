@@ -108,7 +108,9 @@ it.</p>
 <span>  stratum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  curve <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  late <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  kw <span class="op">=</span> <span class="fl">0L</span></span>
+<span>  kw <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  tref <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  ewin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">.edt_inf_time</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -162,8 +164,14 @@ pattern.</p></dd>
 <dt id="arg-kw">kw<a class="anchor" aria-label="anchor" href="#arg-kw"></a></dt>
 <dd><p>Largest shift of an error kernel (see <code><a href="dot-edt_error_reach_of.html">.edt_error_reach_of()</a></code>). A
 row is far only when its latest record is also more than this before
-its observation time. With a kernel no row shares its messages, as they
-depend on where the row's window falls.</p></dd>
+its observation time.</p></dd>
+
+
+<dt id="arg-tref-ewin">tref, ewin<a class="anchor" aria-label="anchor" href="#arg-tref-ewin"></a></dt>
+<dd><p>First day of each row's root window and the number of
+days from it a wrong date can fall on, as in <code><a href="dot-edt_closed.html">.edt_closed()</a></code>. They are
+only used with a kernel (<code>kw &gt; 0</code>), whose cut at the window's ends
+makes messages depend on them (see <code><a href="dot-edt_kernel_offsets.html">.edt_kernel_offsets()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -118,7 +118,9 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_inf.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_zero.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_key.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_lw.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_key.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kids.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_km_quantile.html</loc></url>
@@ -193,6 +195,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_far.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_index.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_kid_tables.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_kw.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_lpp.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_pars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_pattern.html</loc></url>

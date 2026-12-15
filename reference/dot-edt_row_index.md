@@ -19,7 +19,9 @@ in epidist's marginal model, Stan then only looks these up.
   split = TRUE,
   stratum = rep(1L, nrow(dates)),
   curve = FALSE,
-  kw = 0L
+  kw = 0L,
+  tref = rep(0L, nrow(dates)),
+  ewin = rep(.edt_inf_time, nrow(dates))
 )
 ```
 
@@ -87,8 +89,16 @@ in epidist's marginal model, Stan then only looks these up.
   Largest shift of an error kernel (see
   [`.edt_error_reach_of()`](https://epidisttree.epinowcast.org/reference/dot-edt_error_reach_of.md)).
   A row is far only when its latest record is also more than this before
-  its observation time. With a kernel no row shares its messages, as
-  they depend on where the row's window falls.
+  its observation time.
+
+- tref, ewin:
+
+  First day of each row's root window and the number of days from it a
+  wrong date can fall on, as in
+  [`.edt_closed()`](https://epidisttree.epinowcast.org/reference/dot-edt_closed.md).
+  They are only used with a kernel (`kw > 0`), whose cut at the window's
+  ends makes messages depend on them (see
+  [`.edt_kernel_offsets()`](https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.md)).
 
 ## Value
 

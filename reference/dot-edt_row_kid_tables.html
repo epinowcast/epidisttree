@@ -109,7 +109,9 @@ observation time has no such time in its key.</p>
 <span>  <span class="va">D</span>,</span>
 <span>  <span class="va">stratum</span>,</span>
 <span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-edt_pairs.html">.edt_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
-<span>  kw <span class="op">=</span> <span class="fl">0L</span></span>
+<span>  kw <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  tref <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  ewin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">.edt_inf_time</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -151,11 +153,8 @@ a table.</p></dd>
 <dd><p>Output of <code><a href="dot-edt_pairs.html">.edt_pairs()</a></code>.</p></dd>
 
 
-<dt id="arg-kw">kw<a class="anchor" aria-label="anchor" href="#arg-kw"></a></dt>
-<dd><p>Largest shift of an error kernel (see <code><a href="dot-edt_error_reach_of.html">.edt_error_reach_of()</a></code>). A
-row is far only when its latest record is also more than this before
-its observation time. With a kernel no row shares its messages, as they
-depend on where the row's window falls.</p></dd>
+<dt id="arg-kw-tref-ewin">kw, tref, ewin<a class="anchor" aria-label="anchor" href="#arg-kw-tref-ewin"></a></dt>
+<dd><p>As in <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -173,8 +172,10 @@ first of the records and the observation time, to one day after the last
 of them. With no record and no observation time it holds the one value of
 a constant message. With no record and an observation time it is
 centred on that time.
-Rows with a kernel error, whose messages depend on where they fall in
-their root window, build their children's messages in their own pattern.</p>
+With a kernel error the table also depends on how far each record is
+from the ends of the root window and from the observation time, up to the
+reach of the kernel (see <code><a href="dot-edt_kernel_offsets.html">.edt_kernel_offsets()</a></code>), and runs the kernel's
+largest shift further each way.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

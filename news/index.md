@@ -50,7 +50,7 @@ Compared with `chronofix`, it:
 - computes the message of each child of the root once per stratum and
   shares it between patterns that differ only in other dates, which cuts
   the work for line lists with many distinct patterns, including rows
-  near their observation time
+  near their observation time and rows with kernel errors
   ([\#548](https://github.com/epinowcast/epidisttree/pull/548),
   [\#558](https://github.com/epinowcast/epidisttree/pull/558)).
 - sums out the true dates rather than sampling them, so fits are faster

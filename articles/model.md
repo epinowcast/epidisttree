@@ -639,8 +639,11 @@ Dates are stored relative to each individual’s earliest recorded date.
     date, such as the report date, read one table of that message
     instead of computing it again. For a row near its observation time
     the message also depends on the days from the child’s first record
-    to that time, so patterns share it when those match. Rows with a
-    kernel error compute the message in their own pattern.
+    to that time, so patterns share it when those match. With a kernel
+    error the message also depends on how far each record is from the
+    ends of the root window and from the observation time, up to twice
+    the kernel’s reach. Beyond that the cut does not change the kernel,
+    so rows away from the window’s ends share tables and patterns.
 
 ## 8 Priors
 
