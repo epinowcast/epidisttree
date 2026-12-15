@@ -75,6 +75,33 @@ test_that("a chain with a shared middle event matches the integral", {
   }
 })
 
+test_that("a shared middle event matches the integral, with growth", {
+  st <- quad_chain()
+  fam <- c("lognormal", "gamma")
+  dp <- list(list(0.2, 0.5), list(2, 1.5))
+  F1 <- function(x) stats::plnorm(pmax(x, 0), 0.2, 0.5)
+  F2 <- function(x) stats::pgamma(pmax(x, 0), shape = 1.5, rate = 1.5 / 2)
+  rho <- 0.2
+  dens <- function(s) return(rho * exp(rho * s) / (exp(rho) - 1))
+  for (dates in list(c(0L, 1L, 3L), c(0L, 0L, 0L), c(0L, 2L, 2L))) {
+    a <- dates[2]
+    b <- dates[3]
+    exact <- stats::integrate(function(u) {
+      inner <- vapply(u, function(x) {
+        return(stats::integrate(function(s) {
+          return(dens(s) * stats::dlnorm(a + x - s, 0.2, 0.5))
+        }, 0, 1, rel.tol = 1e-10)$value)
+      }, numeric(1))
+      return(inner * (F2(b - a + 1 - u) - F2(b - a - u)))
+    }, 0, 1, rel.tol = 1e-8)$value
+    got <- .edt_upward(
+      dates, 1L, Inf, 0L, 1L,
+      quad_pars(st, fam, dp, 14L, 5L, pgrowth = rho), st, 14L
+    )$loglik
+    expect_equal(got, log(exact), tolerance = 1e-3)
+  }
+})
+
 test_that("a root with two children matches the integral, with growth", {
   delays <- epidisttree_delays(
     from = c("a", "a"), to = c("b", "c"), name = c("ab", "ac")

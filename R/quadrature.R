@@ -117,8 +117,9 @@
         if (child) {
           mid <- lag + nodes$u[j] - start
           mass <- cdf(mid + half[j]) - cdf(mid - half[j])
-          out[s, , i, j] <- nodes$w[min(s, nrow(nodes$w)), j] /
-            (2 * half[j]) * mass
+          # Only the root's time follows the growth prior, so a child's
+          # weight is the plain Gauss-Legendre weight.
+          out[s, , i, j] <- nodes$glw[j] / (2 * half[j]) * mass
         } else {
           out[s, , i, j] <- cdf(lag + 1 - start) - cdf(lag - start)
         }
