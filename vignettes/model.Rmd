@@ -529,8 +529,12 @@ Summaries such as the probability each recorded date is wrong, the posterior med
 
 # Assumptions and limitations {#limitations}
 
-- Each individual's pathway is known.
-  A pathway must not encode an outcome that has not happened by the observation time.
+- A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section \@ref(pathways)).
+  The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.
+- True dates are whole days.
+  An event in the middle of a chain has one time within its day, but the delays into and out of it each integrate over that time on their own, which slightly widens the total delay through it ([#503](https://github.com/epinowcast/epidisttree/issues/503)).
+- Each delay is truncated at its maximum $D_k$.
+  A recorded delay longer than $D_k - 1$ days can only be explained as a wrong date.
 - The line list is defined by its root event, or by one entry event given as `entry`.
   The entry probability uses the root prior, so it is only as good as that prior and the choice of `date_min`.
 - Missingness does not depend on how long ago the event happened.
@@ -541,8 +545,6 @@ Summaries such as the probability each recorded date is wrong, the posterior med
   Errors such as swapped day and month fall neither near the true date nor uniformly.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
-- The Stan likelihood exposed by `brms::expose_functions()` cannot be called from R for a model with seven or more events, as it then takes more than the 65 arguments R allows a compiled function ([#402](https://github.com/epinowcast/epidisttree/issues/402)).
-  Fitting and all post-processing, including `loo::loo()` and `brms::pp_check()`, are unaffected.
 
 ## The root prior {#root-limitations}
 
