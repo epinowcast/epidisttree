@@ -50,7 +50,10 @@ recorded date less the longest sum of maximum delays along a path, the
 furthest a root can fall before a recorded date. This widens the range
 of wrong dates beyond the recorded dates. Erroneous dates are uniform over
 \code{date_min} to the row's observation time, or to the latest recorded
-date when that is \code{Inf}.}
+date when that is \code{Inf}. The default starts the root window before the
+first recorded date. Under a growth or curve root prior that window
+includes days before the outbreak began. Set \code{date_min} to the outbreak
+start when it is known.}
 
 \item{max_delay}{Maximum length of each delay in days. A delay is
 truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
