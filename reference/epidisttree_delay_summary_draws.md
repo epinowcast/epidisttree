@@ -38,7 +38,9 @@ epidisttree_delay_summary_draws(
   variables in the model's formulas, from
   [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
   The day of the root curve, `root_day`, is left out, as the curve is
-  shared by every row.
+  shared by every row. When a parameter uses a covariate derived from
+  the pathway, the strata are those of the rows with individuals, so
+  they hold only combinations of covariates that occur.
 
 - vars:
 

@@ -24,6 +24,12 @@ Compared with `chronofix`, it:
   [`poly()`](https://rdrr.io/r/stats/poly.html) or random effects.
   Covariates such as `s(root_day, by = site)` give one curve per value
   ([\#391](https://github.com/epinowcast/epidisttree/pull/391)).
+- takes the default rows of the draws functions and the fit check from
+  the rows with individuals when a parameter uses a covariate derived
+  from the pathway, so they hold no combination of covariates that no
+  pathway gives, such as the outcome of one pathway with the place of
+  another
+  ([\#472](https://github.com/epinowcast/epidisttree/issues/472)).
 - leaves rows with no individuals, the root curve’s window rows and each
   individual’s other pathway rows, out of
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
