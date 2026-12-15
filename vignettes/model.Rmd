@@ -426,7 +426,7 @@ This is the sum-product algorithm on a tree.
 
 ## The grid {#grid}
 
-```{r grid, echo = FALSE, fig.cap = "The grid for one person. The sums run day by day over the shaded band, which covers the recorded dates and stops at $T$. Before it the root's message is constant, and after it the message depends only on the days to $T$. An event with nothing recorded at or below it can fall past the grid end, and that mass is one minus the delay's cdf.", out.width = "90%"}
+```{r grid, echo = FALSE, fig.cap = "The grid. A: for one person, the sums run day by day over the shaded band, which covers the recorded dates and stops at $T$. A root before or after the band makes every date below it wrong, so its probability is constant before the band and a closed form of the days to $T$ after it. B: an event with nothing recorded at or below it can fall past the grid end, and that probability is one minus the delay's cdf.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-grid.svg"))
 ```
 
