@@ -1,12 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 452" font-family="Helvetica, Arial, sans-serif" font-size="14">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 702" font-family="Helvetica, Arial, sans-serif" font-size="14">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
     </marker>
   </defs>
-  <rect width="880" height="452" fill="white"/>
-  <!-- Panel A: the possible pathways of one person -->
-  <text x="20" y="28" font-weight="bold">A. One person, two possible pathways</text>
+  <rect width="880" height="702" fill="white"/>
+  <!-- Panel A: pathways in a population -->
+  <text x="20" y="28" font-weight="bold">A. Pathways in a population</text>
+  <text x="30" y="62" font-size="13" font-weight="bold">Cases branch after onset</text>
+  <text x="470" y="62" font-size="13" font-weight="bold">Three cases at time T</text>
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+    <line x1="100" y1="128" x2="198" y2="96"/>
+    <line x1="100" y1="144" x2="198" y2="176"/>
+    <line x1="526" y1="86" x2="558" y2="86"/>
+    <line x1="526" y1="134" x2="558" y2="134"/>
+    <line x1="526" y1="194" x2="558" y2="178"/>
+    <line x1="526" y1="200" x2="558" y2="214"/>
+  </g>
+  <g fill="#e8eef7" stroke="#335c99" stroke-width="1.5">
+    <rect x="30" y="118" width="70" height="36" rx="8"/>
+    <rect x="200" y="76" width="90" height="36" rx="8"/>
+    <rect x="200" y="160" width="100" height="36" rx="8"/>
+    <rect x="470" y="70" width="56" height="32" rx="8"/>
+    <rect x="560" y="70" width="90" height="32" rx="8"/>
+    <rect x="470" y="118" width="56" height="32" rx="8"/>
+    <rect x="560" y="118" width="100" height="32" rx="8"/>
+    <rect x="470" y="184" width="56" height="32" rx="8"/>
+  </g>
+  <g fill="white" stroke="#335c99" stroke-width="1.5" stroke-dasharray="5,3">
+    <rect x="560" y="164" width="90" height="30" rx="8"/>
+    <rect x="560" y="200" width="100" height="30" rx="8"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="65" y="141">onset</text>
+    <text x="245" y="99">died</text>
+    <text x="250" y="183">recovered</text>
+    <text x="498" y="91" font-size="12">onset</text>
+    <text x="605" y="91" font-size="12">died</text>
+    <text x="498" y="139" font-size="12">onset</text>
+    <text x="610" y="139" font-size="12">recovered</text>
+    <text x="498" y="205" font-size="12">onset</text>
+    <text x="605" y="183" font-size="12">died</text>
+    <text x="610" y="219" font-size="12">recovered</text>
+  </g>
+  <g font-size="12" fill="#7a4b00">
+    <text x="300" y="92">π_died, the case fatality risk</text>
+    <text x="310" y="182">1 − π_died</text>
+    <text x="670" y="90">contributes π_died</text>
+    <text x="675" y="138">contributes 1 − π_died</text>
+    <text x="675" y="196">contributes both, weighted by</text>
+    <text x="675" y="212">the time since onset</text>
+  </g>
+  <line x1="20" y1="248" x2="860" y2="248" stroke="#ddd"/>
+  <g transform="translate(0,250)">
+  <text x="20" y="28" font-weight="bold">B. One person, two possible pathways</text>
   <text x="20" y="52" font-size="12" fill="#555">onset and hosp recorded, no outcome by T</text>
   <g font-size="13" font-weight="bold">
     <text x="30" y="80">Pathway died</text>
@@ -52,9 +99,9 @@
   <text x="40" y="276" font-size="11">recorded event</text>
   <rect x="150" y="266" width="14" height="12" rx="3" fill="white" stroke="#335c99" stroke-width="1.5" stroke-dasharray="3,2"/>
   <text x="170" y="276" font-size="11">unrecorded event</text>
-  <!-- Panel B: how it is fitted -->
+  <!-- Panel C: how it is fitted -->
   <line x1="20" y1="290" x2="860" y2="290" stroke="#ddd"/>
-  <text x="20" y="318" font-weight="bold">B. How it is fitted</text>
+  <text x="20" y="318" font-weight="bold">C. How it is fitted</text>
   <rect x="30" y="360" width="110" height="44" rx="8" fill="#e8eef7" stroke="#335c99" stroke-width="1.5"/>
   <text x="85" y="387" text-anchor="middle">person i</text>
   <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#arr)">
@@ -81,4 +128,5 @@
   </g>
   <text x="768" y="378" font-size="12" fill="#444">mixed with</text>
   <text x="768" y="394" font-size="12" fill="#444">weights π_g</text>
+  </g>
 </svg>
