@@ -36,3 +36,93 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
     }
   }
 })
+
+# toy_pars() with Q nodes for the scoped events of the toy tree.
+scoped_pars_toy <- function(D, Q) {
+  pars <- toy_pars(D, n = 1)
+  pars$nodes <- ref_nodes(Q)
+  pars$qspec <- list(
+    family = c("lognormal", "gamma", "weibull"),
+    dpars = list(list(0.8, 0.5), list(2, 2), list(2.5, 1.5)),
+    pgrowth = NULL, cache = new.env()
+  )
+  return(pars)
+}
+
+# The kernels of epidisttree_node_kernel() for each delay, as
+# epidisttree_quad_msgs() takes them: for a parent that is not at its
+# nodes the child's nodes, then each parent node to the child's day, then
+# to the child's nodes.
+scoped_kernels <- function(fns, D, nodes, specs) {
+  Q <- length(nodes$u)
+  return(lapply(specs, function(s) {
+    id <- primarycensored::pcd_stan_dist_id(s$family)
+    one <- function(from, to) {
+      return(fns$epidisttree_node_kernel(
+        D, id, s$params, 1L, numeric(0), from, nodes$u, nodes$glw, to
+      ))
+    }
+    c(
+      list(one(-1, 1L)),
+      lapply(nodes$u, one, to = 0L),
+      lapply(nodes$u, one, to = 1L)
+    )
+  }))
+}
+
+test_that("the Stan messages with nodes match the R reference", {
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
+  )
+  fns <- compile_edt_functions(data)
+  ev <- c("onset", "report", "hosp", "death")
+  specs <- list(
+    list(family = "lognormal", params = c(0.8, 0.5)),
+    list(family = "gamma", params = c(2, 2 / 2)),
+    list(family = "weibull", params = c(1.5, 2.5 / gamma(1 + 1 / 1.5)))
+  )
+  nok <- matrix(0, 0, 0)
+  for (Q in 2:3) {
+    nodes <- ref_nodes(Q)
+    kern <- scoped_kernels(fns, D, nodes, specs)
+    for (tobs_inf in c(TRUE, FALSE)) {
+      pars <- scoped_pars_toy(D, Q)
+      for (case in c("hosp_missing", "onset_missing", "all_observed")) {
+        x <- toy_cases()[[case]]
+        dates <- x$dates[match(toy$st$events, ev)]
+        tobs <- if (tobs_inf) .edt_inf_time else x$tobs
+        up <- ref_upward(dates, 1L, tobs, 0L, 1L, pars, toy$st, D)
+        sd <- dates
+        sd[is.na(sd)] <- .edt_missing_date
+        pmf <- lapply(pars$pmf, function(m) m[1, ])
+        reach <- toy$st$depth * (D - 1L)
+        pe <- rep(pars$perror, 4)
+        pm <- rep(pars$pmiss, 4)
+        msgs <- fns$epidisttree_quad_msgs(
+          sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
+          nok, numeric(0), pm, rows(toy$st$active),
+          rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
+          toy$st$depth, reach, D, 0L, 0L, 1L
+        )
+        got <- fns$epidisttree_grid_ll(
+          sd, 1L, tobs, 0L, 1L, 1L, pmf, lapply(pmf, cumsum), pe, 1,
+          nok, numeric(0), pm, 0, 0L, numeric(1),
+          c(0, 1), rows(toy$st$active), rows(toy$st$parent),
+          rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
+          0L, msgs, 0L, numeric(0)
+        )
+        expect_equal(
+          got, up$loglik + up$lnorm, tolerance = 1e-8,
+          label = paste(Q, tobs_inf, case)
+        )
+      }
+    }
+  }
+})
