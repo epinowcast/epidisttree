@@ -353,11 +353,11 @@ test_that("rows share the table of a child of the root they have in common", {
   km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, n))
   # A child of the root and its leaf: report, and hosp with death.
   expect_identical(ncol(km), 6L)
-  # Rows 1 and 2 differ only in the report, so share hosp and death. Rows 1
-  # and 3 differ only in the days from hosp to death, so share the report.
-  expect_identical(km[1, 4:6], km[2, 4:6])
+  # Rows 1 and 2 differ only in the report's date, which a table does not
+  # depend on, so share both children. Rows 1 and 3 differ only in the days
+  # from hosp to death, so share the report only.
+  expect_identical(km[1, ], km[2, ])
   expect_identical(km[1, 1:3], km[3, 1:3])
-  expect_false(km[1, 1] == km[2, 1])
   expect_false(km[1, 4] == km[3, 4])
   # Fewer tables than children, and none overlap in the store.
   used <- km[, c(1, 4)] > 0
@@ -376,7 +376,8 @@ test_that("rows share the table of a child of the root they have in common", {
   km2 <- .edt_row_kid_tables(dates, g, far, st, D, c(1L, 2L, rep(1L, n - 2L)))
   expect_false(km2[1, 4] == km2[2, 4])
   # Rows near their observation time, and with a kernel, have none.
-  near <- .edt_row_far(dates, g, rep(20L, n), st, D)
+  near <- .edt_row_far(dates, g, rep(8L, n), st, D)
+  expect_true(all(near == 0L))
   expect_true(all(.edt_row_kid_tables(
     dates, g, near, st, D, rep(1L, n)
   ) == 0L))
@@ -434,7 +435,7 @@ test_that("a covariate on one delay splits tables only where it matters", {
   ll$x <- rep(c(0, 1, 0, 1, 0), each = length(tabled_base()))
   raw <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
-    obs_date = Inf, max_delay = D, primary = "uniform"
+    obs_date = as.Date("2025-04-15"), max_delay = D, primary = "uniform"
   ))
   fam <- epidist::epidist_family(raw, brms::lognormal())
   agg <- suppressMessages(epidist::epidist_transform_data_model(
@@ -451,6 +452,7 @@ test_that("a covariate on one delay splits tables only where it matters", {
     expect_lt(length(by_table), sum(tid > 0))
   }
   dp <- deep_dpars(agg)
+  dp <- dp[setdiff(names(dp), names(.edt_fixed(agg)))]
   by_row <- list(muoh = 0.5 + 0.7 * agg$x)
   fns <- compile_edt_functions(agg)
   args <- edt_lpmf_args(agg, c(dp[setdiff(names(dp), "muoh")], by_row))
@@ -459,14 +461,10 @@ test_that("a covariate on one delay splits tables only where it matters", {
     x[1:3] <- 0L
     return(x)
   })
-  prep <- mock_prep(agg, dp)
-  prep$dpars$muoh <- matrix(by_row$muoh, nrow = 1)
-  expected <- sum(vapply(
-    seq_len(nrow(agg)), .edt_log_lik, numeric(1),
-    prep = prep
-  ))
+  # The likelihood of strata with their own parameters is checked against R
+  # in test-stan.R. Here sharing must leave it unchanged.
   lp <- do.call(fns$tree_lpmf, args)
-  expect_equal(lp, expected, tolerance = 1e-8)
+  expect_true(is.finite(lp))
   expect_equal(lp, do.call(fns$tree_lpmf, alone), tolerance = 1e-12)
 })
 
