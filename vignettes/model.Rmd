@@ -42,7 +42,7 @@ We set out the model `epidisttree` fits, one piece at a time.
 ## What you will learn
 
 - What the likelihood assumes about each recorded date.
-- How one observation time handles right censoring and right truncation, and what happens when it is infinite.
+- How one observation time handles right censoring and right truncation.
 - What the model cannot do.
 
 ## What might I need to know

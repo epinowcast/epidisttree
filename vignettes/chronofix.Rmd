@@ -41,7 +41,7 @@ For each difference we say what it costs, if anything, and where `chronofix` doe
 ## What you will learn
 
 - What the two packages share.
-- Seven places where they differ, and what each costs.
+- Where they differ.
 - How to set up a `chronofix`-like model in `epidisttree`.
 
 ## What might I need to know

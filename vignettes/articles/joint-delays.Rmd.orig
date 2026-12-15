@@ -40,28 +40,19 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 
 ## What are we going to do in this article
 
-1. Simulate onset, hospital admission and death dates for 600 people, with lognormal delays.
-   Every scenario uses the same people.
-2. Fit one delay, onset to admission, from the true dates (*one delay*).
-   Fit the chain of two delays, onset to admission and admission to death, from the true dates (*chain*), and from the recorded dates with missing and wrong dates (*chain, missing and wrong dates*).
-3. Fit each with three models, every delay lognormal.
-   *epidist, per delay* fits `mu ~ 1` to the pairs of dates of one delay.
-   *epidist, joint* fits the pairs of every delay, stacked with a delay column, with `mu ~ 0 + delay` and `sigma ~ 0 + delay`, for the two chains only.
-   *epidisttree* reads every date of each person and gives each delay its own parameters.
-4. Compare the estimates with each other and with the truth (Table \@ref(tab:estimates)).
-5. Show how each package lets the parameters of several delays share or differ.
-
+1. Simulate onset, hospital admission and death dates.
+2. Fit one delay and a chain of two delays, from true and recorded dates.
+3. Fit each with `epidist` per delay, `epidist` jointly and `epidisttree`.
+4. Compare the estimates with each other and with the truth.
 
 ```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
 ```
 
 ## What you will learn
 
-- With one delay and true dates, `epidist` and `epidisttree` agree, with a mean onset to hospitalisation of `r est("One delay", "epidisttree", "onset to hosp")` days against a true 5.
-- With the chain and true dates, the three fits agree on both delays.
-- With missing and wrong dates, `epidist` per delay overstates the mean onset to hospitalisation, at `r est(errors, "epidist, per delay", "onset to hosp")` days, and its standard deviation. `epidisttree` recovers both.
-- Fitting the `epidist` delays jointly does not remove this bias.
-- Both packages fit several delays in one model. In `epidist` one formula covers every delay, and in `epidisttree` each delay's parameters take their own formula.
+- How to fit one delay and a chain of delays with `epidist` and `epidisttree`.
+- How each package lets the parameters of several delays share or differ.
+- How the estimates compare with each other and the truth, with and without missing and wrong dates.
 
 ## What might I need to know before starting
 
