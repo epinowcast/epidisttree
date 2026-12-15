@@ -2,10 +2,12 @@
 #' truncation
 #'
 #' Simulates true event dates on the delay trees of `delays`, then records
-#' them as `chronofix` does. Each daily delay is drawn with
-#' [primarycensored::rpcens()] as the likelihood assumes: the earlier event
-#' is uniform within its day, or follows [primarycensored::rexpgrowth()] at
-#' rate `pgrowth`, and the delay is truncated at `max_delay`. Each date that
+#' them as `chronofix` does. Each event has one continuous time and its date
+#' is the day it falls on. The root is uniform within its day, or follows
+#' [primarycensored::rexpgrowth()] at rate `pgrowth`. Each child is its
+#' parent's time plus a continuous delay, so the delays into and out of a
+#' middle event share its time within the day. The daily delay between two
+#' events is truncated at `max_delay`. Each date that
 #' has happened by `obs_date` is missing with probability `pmiss` and
 #' otherwise wrong with probability `perror`. A wrong date is drawn from the
 #' error family `error`, as in [epidisttree_family()], between `date_min`
@@ -33,7 +35,7 @@
 #'   the output of [epidisttree_family()] to give some delays their own.
 #' @param start,end First and last possible dates of the root event.
 #' @param pgrowth Daily exponential growth rate of root events. It is also the
-#'   growth rate of each delay's primary event within its day, as with
+#'   growth rate of the root event within its day, as with
 #'   `primary = "expgrowth"` in [as_epidist_tree_model()].
 #' @param pathway_probs Probabilities of each pathway in `delays`. Named
 #'   probabilities are matched to the pathways by name, and every pathway
@@ -145,20 +147,24 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   )
   n_e <- length(st$events)
   true_day <- matrix(NA_real_, n, n_e, dimnames = list(NULL, st$events))
+  # Each event has one continuous time, from which its date is the day it
+  # falls on. A child is its parent's time plus a continuous delay, so the
+  # delays into and out of a middle event share its time within the day.
+  cont <- true_day
   for (gi in seq_along(st$pathways)) {
     rows <- which(g == gi)
     if (length(rows) == 0) next
     ord <- st$order[gi, st$order[gi, ] > 0]
-    true_day[rows, ord[1]] <- root_day[rows]
+    cont[rows, ord[1]] <- root_day[rows] + .edt_rwithin(length(rows), pgrowth)
     for (e in ord[-1]) {
       k <- st$pdelay[gi, e]
-      true_day[rows, e] <- true_day[rows, st$parent[gi, e]] +
-        .edt_rdelay(
-          length(rows), delays$dist[k], mean[k], sd[k], max_delay[[k]],
-          pgrowth, dpars[[k]]
-        )
+      cont[rows, e] <- .edt_rchild(
+        cont[rows, st$parent[gi, e]], delays$dist[k], mean[k], sd[k],
+        max_delay[[k]], dpars[[k]]
+      )
     }
   }
+  true_day[] <- floor(cont)
   # The observation time is numeric, as days since the epoch.
   obs_time <- if (is.null(obs_date) || identical(obs_date, Inf)) {
     max(true_day, na.rm = TRUE)
@@ -228,20 +234,62 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   return(x)
 }
 
-#' Draw daily delays from a mean and standard deviation, or parameters
+#' Draw a root's time within its day
 #'
-#' Draws double censored, truncated delays with [primarycensored::rpcens()],
-#' matching the daily pmf the likelihood builds with
-#' [primarycensored::dpcens()]: a primary event window and a secondary event
-#' window of one day, and truncation at `max_delay`. The primary event is
-#' uniform within its day, or follows [primarycensored::rexpgrowth()] when
-#' `pgrowth` is not zero.
+#' The time is uniform within the day, or follows
+#' [primarycensored::rexpgrowth()] when `pgrowth` is not zero.
+#' @param n Number of draws.
+#' @param pgrowth Exponential growth rate of the root event within its day.
+#' @return Times from 0 to 1.
+#' @keywords internal
+.edt_rwithin <- function(n, pgrowth = 0) {
+  primary <- .edt_primary(if (pgrowth != 0) pgrowth)
+  return(do.call(
+    primary$rdist, c(list(n = n, min = 0, max = 1), primary$values)
+  ))
+}
+
+#' Draw the continuous times of a child event
+#'
+#' Each child time is its parent's time plus a continuous delay. The
+#' daily delay between their dates is truncated to `0` to `max_delay - 1`
+#' days, as in the model, by drawing again any that fall outside.
+#'
+#' @param parent Continuous times of the parent, in days.
+#' @param family Delay family.
+#' @param mean,sd Mean and standard deviation, used when `dpars` is `NULL`.
+#' @param max_delay Daily delays are truncated to `0` to `max_delay - 1`.
+#' @param dpars `NULL`, or a named list of the family's parameters in the
+#'   names of [epidist::epidist_family_dist()], which replaces `mean` and
+#'   `sd`.
+#' @return The continuous times of the child, in days.
+#' @keywords internal
+.edt_rchild <- function(parent, family, mean = NA, sd = NA, max_delay = Inf,
+                        dpars = NULL) {
+  sim_dist <- .edt_sim_dist(family, mean, sd, dpars)
+  draw <- function(n) {
+    return(do.call(sim_dist$rdist, c(list(n), sim_dist$args)))
+  }
+  child <- parent + draw(length(parent))
+  late <- which(floor(child) - floor(parent) >= max_delay)
+  while (length(late) > 0) {
+    child[late] <- parent[late] + draw(length(late))
+    late <- late[floor(child[late]) - floor(parent[late]) >= max_delay]
+  }
+  return(child)
+}
+
+#' Draw daily delays from a mean and standard deviation
+#'
+#' The delay between the dates of two events, as the model reads it. The
+#' parent falls in its day as [.edt_rwithin()] draws, and the delay is
+#' continuous. Used to check the simulator against `primarycensored`.
 #'
 #' @param n Number of draws.
 #' @param family Delay family.
 #' @param mean,sd Mean and standard deviation, used when `dpars` is `NULL`.
 #' @param max_delay Delays are truncated to `0` to `max_delay - 1` days.
-#' @param pgrowth Exponential growth rate of the primary event within its day.
+#' @param pgrowth Exponential growth rate of the parent event within its day.
 #' @param dpars `NULL`, or a named list of the family's parameters in the
 #'   names of [epidist::epidist_family_dist()], which replaces `mean` and
 #'   `sd`.
@@ -249,16 +297,9 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 #' @keywords internal
 .edt_rdelay <- function(n, family, mean = NA, sd = NA, max_delay = Inf,
                         pgrowth = 0, dpars = NULL) {
-  sim_dist <- .edt_sim_dist(family, mean, sd, dpars)
-  primary <- .edt_primary(if (pgrowth != 0) pgrowth)
-  return(do.call(primarycensored::rpcens, c(
-    list(
-      n = n, rdist = sim_dist$rdist, pwindow = 1, swindow = 1, L = 0,
-      D = max_delay, rprimary = primary$rdist,
-      rprimary_args = primary$values
-    ),
-    sim_dist$args
-  )))
+  parent <- .edt_rwithin(n, pgrowth)
+  child <- .edt_rchild(parent, family, mean, sd, max_delay, dpars)
+  return(floor(child) - floor(parent))
 }
 
 #' A delay's random generator and native parameters

@@ -268,8 +268,8 @@ test_that("the default max_delay in real time is not capped by truncation", {
     return(unname(attr(model, "max_delay")))
   }
   # From the recorded delays alone the cut gives 59 days.
-  expect_identical(default_of(full, Inf), 83L)
-  expect_identical(default_of(early, cut), 79L)
+  expect_identical(default_of(full, Inf), 85L)
+  expect_identical(default_of(early, cut), 85L)
 })
 
 # A line list of `n_rec` rows with a report 3 days after onset and `n_wait`
