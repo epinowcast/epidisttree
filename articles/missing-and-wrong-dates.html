@@ -108,7 +108,7 @@
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
 <p>This article is for people choosing how <code>epidisttree</code> models dates that are missing or wrong.
-By default one probability that a date is missing (<code>pmiss</code>) and one that it is wrong (<code>perror</code>) are shared by every event, and a wrong date is uniform over the window.
+By default one probability that a date is missing (<code>pmiss</code>) and one that it is wrong (<code>perror</code>) are shared by every event, and we assume that a wrong date is equally likely to fall on any day of the window.
 Each can be made richer: an <em>offset</em> gives an event its own probability, a formula lets a probability vary with a covariate, and an <em>error family</em> puts wrong dates near the true date.
 The <a href="model.html#missing">model article</a> defines these.
 Here we simulate line lists where the default is wrong in one way at a time, and fit each with the default and a richer model.</p>

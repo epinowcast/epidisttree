@@ -155,8 +155,10 @@ If it differed between pathways we would say so in its formula, for example <cod
 <p>We simulate a line list whose dates can be wrong or missing, and whose later events are cut off by the extraction date.
 <code><a href="../reference/simulate_epidisttree.html">simulate_epidisttree()</a></code> draws true event dates and then records them with errors and missing dates.
 Each date is missing with probability 0.2 and wrong with probability 0.05.
-A wrong date is uniform over the outbreak.
-The line list is extracted on 1 March, so some events have not happened yet.</p>
+We draw each wrong date uniformly over the outbreak.
+The line list is extracted on 1 March, so some events have not happened yet.
+We simulate lognormal delays, but <a href="https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html"><code>simulate_epidisttree()</code></a> supports any family that <code>epidist</code> supports.
+<a href="https://epidisttree.epinowcast.org/reference/epidisttree_family.html"><code>epidisttree_family()</code></a> sets a different family for each delay.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset to report"</span>, <span class="st">"onset to hosp"</span>, <span class="st">"hosp to death"</span><span class="op">)</span>,</span>
@@ -195,16 +197,7 @@ The simulation also returns the true dates and which recorded dates are wrong.</
 <span class="header-section-number">3</span> Prepare the data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
 <p><code><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model()</a></code> converts the line list into an <code>epidist</code> model object.
-We give the pathway column, the date the line list was extracted and <code>date_min</code>, the first day a wrong date can fall on.
-The model spreads wrong dates uniformly from <code>date_min</code> to the observation time.
-Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from.
-In the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates">growth-rates article</a> the default range gave the same estimates.</p>
-<div class="alert alert-primary">
-<p>The model reads an unrecorded event as either missing or not yet happened, which corrects right censoring.
-Give <code>obs_date</code> if you know when the line list was extracted, otherwise it is the latest recorded date.
-It can also name a column of per-row extraction dates.
-Use <code>obs_date = Inf</code> to fit without right censoring or truncation, so that unrecorded dates are missing only.</p>
-</div>
+We give the pathway column, the date the line list was extracted (<code>obs_date</code>) and <code>date_min</code>, the first day a wrong date can fall on.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
@@ -212,25 +205,18 @@ Use <code>obs_date = Inf</code> to fit without right censoring or truncation, so
 <span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>,</span>
 <span>  id <span class="op">=</span> <span class="st">"id"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><div class="alert alert-primary">
-<p>By default each delay gets its own <code>max_delay</code>, set from its recorded delays as <code><a href="../reference/as_epidist_tree_model.html">?as_epidist_tree_model</a></code> describes, and a message reports each value.
-Here the defaults are 15 days for onset to report, 15 days for onset to hosp and 30 days for hosp to death.
-Give one number for every delay, or a vector named by delay.
-Setting a value lower makes the fit faster, but delays longer than it less one day are then read as wrong dates.</p>
-</div>
-<p>By default the date of each person’s first event follows a smooth curve over time, estimated with the delays.
-The <a href="https://epidisttree.epinowcast.org/articles/model.html#root">model vignette</a> explains the curve and how to make it more flexible.</p>
-<div class="alert alert-primary">
-<p>This curve sets where missing onsets are imputed.
-A <em>flat prior</em> makes every onset day equally likely instead.
-In the simulations of the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rates article</a>, a flat prior gave delays similar to the curve, except in a decline with long delays, and fitted faster.
-Its imputed onsets were too late where incidence fell, most with long delays.
-If you only need the delays and every event in the line list has happened, use a flat prior with <code>primary = "uniform"</code>.</p>
-</div>
-<div class="alert alert-primary">
-<p>Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
-This speeds up the fit and has no effect on the likelihood.</p>
-</div>
+</details><p>By default we assume that a wrong date is equally likely to fall on any day from <code>date_min</code> to <code>obs_date</code>.
+We also assume that the date of each person’s first event follows a smooth curve over time, which is estimated with the delays.
+Each delay has a longest possible value, <code>max_delay</code>, set by default from its recorded delays.
+Here these are 15 days for onset to report, 15 days for onset to hosp and 30 days for hosp to death.</p>
+<p>To read more:</p>
+<ul>
+<li>
+<code><a href="../reference/as_epidist_tree_model.html">?as_epidist_tree_model</a></code> for <code>date_min</code> and <code>max_delay</code>;</li>
+<li>the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a> for how <code>obs_date</code> handles events that have not happened yet;</li>
+<li>the <a href="https://epidisttree.epinowcast.org/articles/model.html#root">model vignette</a> for the curve and how to change it;</li>
+<li>the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rates article</a> for when a flat prior in place of the curve gives the same delays.</li>
+</ul>
 </div>
 <div class="section level2" number="4">
 <h2 id="fit">
