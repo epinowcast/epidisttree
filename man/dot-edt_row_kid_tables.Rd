@@ -14,6 +14,8 @@
   stratum,
   pairs = .edt_pairs(st),
   kw = 0L,
+  tref = rep(0L, nrow(dates)),
+  ewin = rep(.edt_inf_time, nrow(dates)),
   scoped = rep(0L, nrow(dates))
 )
 }
@@ -36,10 +38,7 @@ a table.}
 
 \item{pairs}{Output of \code{\link[=.edt_pairs]{.edt_pairs()}}.}
 
-\item{kw}{Largest shift of an error kernel (see \code{\link[=.edt_error_reach_of]{.edt_error_reach_of()}}). A
-row is far only when its latest record is also more than this before
-its observation time. With a kernel no row shares its messages, as they
-depend on where the row's window falls.}
+\item{kw, tref, ewin}{As in \code{\link[=.edt_row_index]{.edt_row_index()}}.}
 }
 \value{
 An integer matrix with one row per row of data and three columns
@@ -66,7 +65,9 @@ first of the records and the observation time, to one day after the last
 of them. With no record and no observation time it holds the one value of
 a constant message. With no record and an observation time it is
 centred on that time.
-Rows with a kernel error, whose messages depend on where they fall in
-their root window, build their children's messages in their own pattern.
+With a kernel error the table also depends on how far each record is
+from the ends of the root window and from the observation time, up to the
+reach of the kernel (see \code{\link[=.edt_kernel_offsets]{.edt_kernel_offsets()}}), and runs the kernel's
+largest shift further each way.
 }
 \keyword{internal}

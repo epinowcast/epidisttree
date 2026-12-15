@@ -374,8 +374,11 @@
 #'   [.edt_row_patterns()].
 #' @param kw Largest shift of an error kernel (see [.edt_error_reach_of()]). A
 #'   row is far only when its latest record is also more than this before
-#'   its observation time. With a kernel no row shares its messages, as they
-#'   depend on where the row's window falls.
+#'   its observation time.
+#' @param tref,ewin First day of each row's root window and the number of
+#'   days from it a wrong date can fall on, as in [.edt_closed()]. They are
+#'   only used with a kernel (`kw > 0`), whose cut at the window's ends
+#'   makes messages depend on them (see [.edt_kernel_offsets()]).
 #' @return A list of integer arrays, each with one row per row of data:
 #'   - `cfcol`, by event: the column of the event's evidence coefficients in
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
@@ -401,7 +404,9 @@
 .edt_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .edt_pairs(st),
                            far = .edt_row_far(dates, g, tobs, st, D, kw),
                            split = TRUE, stratum = rep(1L, nrow(dates)),
-                           curve = FALSE, kw = 0L, nodes = 1L) {
+                           curve = FALSE, kw = 0L, tref = rep(0L, nrow(dates)),
+                           ewin = rep(.edt_inf_time, nrow(dates)),
+                           nodes = 1L) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -429,11 +434,11 @@
   )
   ix$scoped <- .edt_row_scope(dates, g, st, nodes)
   ix$mpat <- .edt_row_patterns(
-    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw,
-    ix$scoped
+    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw, tref,
+    ewin, ix$scoped
   )
   ix$kmsg <- .edt_row_kid_tables(
-    dates, g, tobs, far, st, D, stratum, pairs, kw, ix$scoped
+    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin, ix$scoped
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -482,7 +487,9 @@
     nrow(attr(data, "delays")),
     stratum = data$edt_stratum,
     curve = identical(attr(data, "primary"), "curve"),
-    kw = .edt_error_reach_of(data), nodes = .edt_quad_of(data)
+    kw = .edt_error_reach_of(data),
+    tref = data$edt_tref, ewin = data$edt_ewin,
+    nodes = .edt_quad_of(data)
   ))
 }
 
@@ -519,11 +526,23 @@
                               pairs = .edt_pairs(st),
                               stratum = rep(1L, nrow(dates)), curve = FALSE,
                               late = rep(0L, nrow(dates)), kw = 0L,
+                              tref = rep(0L, nrow(dates)),
+                              ewin = rep(.edt_inf_time, nrow(dates)),
                               scoped = rep(0L, nrow(dates))) {
-  # A kernel cut at the window's ends depends on where the window falls, so
-  # its messages are not shared.
-  if (kw > 0L) {
-    return(matrix(0L, nrow(dates), 3L))
+  n <- nrow(dates)
+  # A scoped row passes its messages on the grid, whatever its pathway.
+  closed <- pairs$closed[g] == 1L & scoped == 0L
+  # Rows with a kernel share only on the closed-form path.
+  if (kw > 0L && !all(closed)) {
+    out <- matrix(0L, n, 3L)
+    if (any(closed)) {
+      out[closed, ] <- .edt_row_patterns(
+        dates[closed, , drop = FALSE], g[closed], tobs[closed], far[closed],
+        st, D, pairs, stratum[closed], curve, late[closed], kw, tref[closed],
+        ewin[closed], scoped[closed]
+      )
+    }
+    return(out)
   }
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
@@ -532,8 +551,6 @@
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
   span <- (.edt_reach(st, D) + st$depth)[g]
-  # A scoped row passes its messages on the grid, whatever its pathway.
-  closed <- pairs$closed[g] == 1L & scoped == 0L
   # Closed-form rows: the dates below the root, relative to the earliest.
   below <- rec
   below[cbind(seq_along(g), st$order[g, 1])] <- NA_integer_
@@ -550,8 +567,18 @@
   # Grid rows: the observation time until it stops mattering.
   kmax <- suppressWarnings(apply(below, 1, max, na.rm = TRUE)) + kmin
   tkey[!closed] <- (pmin(tobs, kmax + span + max(D) - 1L) - kmin)[!closed]
+  # A kernel's cut depends on how far each record is from the ends of the
+  # window and from the observation time, up to the kernel's reach.
+  kkey <- rep("", n)
+  if (kw > 0L) {
+    kkey <- .edt_kernel_key(
+      dates, obs, tref, ewin, ifelse(far > 0L, NA_integer_, tobs), kw,
+      st$order[g, 1]
+    )
+  }
   key <- paste(
     closed, stratum, g, do.call(paste, unname(as.data.frame(below))), tkey,
+    kkey,
     sep = "\r"
   )
   id <- match(key, unique(key))
@@ -559,7 +586,8 @@
   # Room for each pattern's messages: a run of days from the reach before
   # the earliest record to the latest, and one up to the observation time.
   # Without a curve each run also holds its running sums.
-  days <- (max_obs - min_obs + 2L * span)[first]
+  days <- (max_obs - min_obs + 2L * span + 2L * .edt_row_kw(kw, ewin))
+  days <- days[first]
   # Rows with no recorded date in their pathway are not used.
   days[!is.finite(days)] <- 0L
   room <- if (curve) days + 6L else 2L * days + 8L
@@ -587,13 +615,16 @@
 #' of them. With no record and no observation time it holds the one value of
 #' a constant message. With no record and an observation time it is
 #' centred on that time.
-#' Rows with a kernel error, whose messages depend on where they fall in
-#' their root window, build their children's messages in their own pattern.
+#' With a kernel error the table also depends on how far each record is
+#' from the ends of the root window and from the observation time, up to the
+#' reach of the kernel (see [.edt_kernel_offsets()]), and runs the kernel's
+#' largest shift further each way.
 #'
 #' @inheritParams .edt_row_index
 #' @param far Output of [.edt_row_far()].
 #' @param stratum Stratum of each row. Rows of different strata never share
 #'   a table.
+#' @param kw,tref,ewin As in [.edt_row_index()].
 #' @return An integer matrix with one row per row of data and three columns
 #'   for each child of the root of the pathway with the most: the number of
 #'   the child's table, `0` for none, the position before it in the Stan
@@ -602,14 +633,17 @@
 #' @keywords internal
 .edt_row_kid_tables <- function(dates, g, tobs, far, st, D, stratum,
                                 pairs = .edt_pairs(st), kw = 0L,
+                                tref = rep(0L, nrow(dates)),
+                                ewin = rep(.edt_inf_time, nrow(dates)),
                                 scoped = rep(0L, nrow(dates))) {
   n <- nrow(dates)
   kids <- .edt_kids(st)
   n_kids <- max(rowSums(kids$kids > 0L))
   out <- matrix(0L, n, 3L * n_kids)
-  if (kw > 0L || n_kids == 0L) {
+  if (n_kids == 0L) {
     return(out)
   }
+  kws <- .edt_row_kw(kw, ewin)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
   Dk <- .edt_limits(D, st)
@@ -650,13 +684,21 @@
       ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L)
     lo <- pmin(first, tl, na.rm = TRUE)
     hi <- pmax(last, tl, na.rm = TRUE)
-    size[, q] <- ifelse(is.na(first) & !near, 1L, hi - lo + reach + 3L)
+    size[, q] <- ifelse(
+      is.na(first) & !near, 1L, hi - lo + reach + 3L + 2L * kws
+    )
     # Days from the first record to the observation time, or from the
     # observation time to itself without a record.
     to_t <- ifelse(near, tl - ifelse(is.na(first), tl, first), NA_integer_)
     ok <- closed & e > 0L
+    kkey <- rep("", n)
+    if (kw > 0L) {
+      kkey <- .edt_kernel_key(
+        dates, obs, tref, ewin, tl, kw, rep(0L, n), cols = cbind(e, x)
+      )
+    }
     keys[ok, q] <- paste(
-      stratum, e, x, k, kx, rec_e, rec_x, dd, to_t,
+      stratum, e, x, k, kx, rec_e, rec_x, dd, to_t, kkey,
       sep = "\r"
     )[ok]
   }
@@ -801,4 +843,80 @@
     lags = unname(lags), tails = unname(tails), lagid = lagid,
     tailid = tailid
   ))
+}
+
+#' Largest shift of an error kernel in each row
+#'
+#' @param kw Largest shift of the kernels, `0` without one.
+#' @param ewin Number of days from the start of each row's root window a
+#'   wrong date can fall on. A shift is less than it.
+#' @return The largest shift of each row, as in `epidisttree_row_kw()`.
+#' @keywords internal
+.edt_row_kw <- function(kw, ewin) {
+  if (kw == 0L) {
+    return(rep(0L, length(ewin)))
+  }
+  return(as.integer(pmin(kw, ewin - 1L)))
+}
+
+#' Distances from a record to what cuts its error kernel
+#'
+#' The evidence a record gives about the true date `u` of its event is
+#' cut by the ends of the root window and by the observation time (see
+#' `epidisttree_kernel_ev()`). It depends on the distances from the record
+#' to each, which stop mattering at the kernel's reach: twice the largest
+#' shift for the ends of the window, and the largest shift for the
+#' observation time. Rows with the same capped distances have the same
+#' evidence.
+#'
+#' @param y Recorded dates.
+#' @param tref,ewin First day of the root window and number of days from it
+#'   a wrong date can fall on.
+#' @param tl Observation time, `NA` or infinite for none.
+#' @param kw Largest shift of the kernels.
+#' @return An integer matrix with a column for the capped distance to the
+#'   first day of the window, to its last day and to the observation time.
+#'   A record outside the window has no kernel, so its distances to the
+#'   ends stop at `-1`.
+#' @keywords internal
+.edt_kernel_offsets <- function(y, tref, ewin, tl, kw) {
+  k <- .edt_row_kw(kw, ewin)
+  tl[is.na(tl) | .edt_is_inf(tl)] <- .edt_inf_time
+  a <- pmax(pmin(y - tref, 2L * k), -1L)
+  b <- pmax(pmin(tref + ewin - 1L - y, 2L * k), -1L)
+  # Large when there is no observation time, so capped as if far.
+  cc <- pmax(pmin(tl - y, k), -k - 1L)
+  out <- cbind(a, b, cc)
+  storage.mode(out) <- "integer"
+  return(out)
+}
+
+#' Key of the kernel cuts of the records of each row
+#'
+#' @param dates Matrix of dates, one column per event.
+#' @param obs Logical matrix of recorded dates.
+#' @inheritParams .edt_kernel_offsets
+#' @param skip Column of each row to leave out, `0` for none. The root's
+#'   record has no kernel in the messages below it.
+#' @param cols Optionally a matrix with the columns to use for each row,
+#'   `0` for none. Otherwise every column but `skip`.
+#' @return A character vector, one key per row.
+#' @keywords internal
+.edt_kernel_key <- function(dates, obs, tref, ewin, tl, kw, skip,
+                            cols = NULL) {
+  n <- nrow(dates)
+  if (is.null(cols)) {
+    cols <- matrix(seq_len(ncol(dates)), n, ncol(dates), byrow = TRUE)
+    cols[cols == skip] <- 0L
+  }
+  key <- rep("", n)
+  for (j in seq_len(ncol(cols))) {
+    e <- cols[, j]
+    ix <- cbind(seq_len(n), pmax(e, 1L))
+    rec <- e > 0L & obs[ix]
+    off <- .edt_kernel_offsets(dates[ix], tref, ewin, tl, kw)
+    part <- ifelse(rec, do.call(paste, c(as.data.frame(off), sep = ",")), "-")
+    key <- paste(key, part, sep = ";")
+  }
+  return(key)
 }

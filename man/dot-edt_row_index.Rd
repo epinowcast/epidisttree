@@ -17,6 +17,8 @@
   stratum = rep(1L, nrow(dates)),
   curve = FALSE,
   kw = 0L,
+  tref = rep(0L, nrow(dates)),
+  ewin = rep(.edt_inf_time, nrow(dates)),
   nodes = 1L
 )
 }
@@ -52,8 +54,12 @@ time, as \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} builds it
 
 \item{kw}{Largest shift of an error kernel (see \code{\link[=.edt_error_reach_of]{.edt_error_reach_of()}}). A
 row is far only when its latest record is also more than this before
-its observation time. With a kernel no row shares its messages, as they
-depend on where the row's window falls.}
+its observation time.}
+
+\item{tref, ewin}{First day of each row's root window and the number of
+days from it a wrong date can fall on, as in \code{\link[=.edt_closed]{.edt_closed()}}. They are
+only used with a kernel (\code{kw > 0}), whose cut at the window's ends
+makes messages depend on them (see \code{\link[=.edt_kernel_offsets]{.edt_kernel_offsets()}}).}
 }
 \value{
 A list of integer arrays, each with one row per row of data:

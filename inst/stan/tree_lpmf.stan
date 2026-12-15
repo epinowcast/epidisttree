@@ -258,7 +258,6 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   array[K] vector[NK > 0 ? D + 2 * error_reach : 0] sk;
   array[P] vector[NK > 0 ? 2 * D - 1 + 2 * error_reach : 0] sk2;
   vector[0] nok0;
-  array[E] vector[0] noks;
   real rho;
   real lwin;
   real tgt = 0;
@@ -547,9 +546,33 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   tref[i], win[i], tcut, root[ci, 1], root[ci, 2], reach[gc],
                   depth[gc], nk, root_prior, kws
                 )) {
+              // A kernel error's evidence is built once for the pattern.
+              int kw = kws > 0
+                         ? epidisttree_row_kw(cfcol, ci, E, cf, kwt, ewin[i])
+                         : 0;
+              int kwin = kws > 0 ? min(kws, ewin[i] - 1) : 0;
+              matrix[kw, cols(kwt)] wk;
+              array[E] vector[kw > 0 ? D + 2 * kw : 0] pks;
+              array[E] vector[kw > 0 ? 2 * D - 1 + 2 * kw : 0] pks2;
+              if (kw > 0) {
+                wk = kwt[1:kw];
+                array[2 * E] vector[2 * D - 1 + 2 * kw] kk
+                  = epidisttree_closed_kernel(
+                    gc, nk, kids, below, pair, pdelay, di, cfcol, ci, cf, pmf,
+                    cdf, conv, D, tref[i], tref[i] + ewin[i] - 1, t_ev, kw, wk,
+                    kth, wide ? k0 : nok0, sk, sk2
+                  );
+                for (e in 1:E) {
+                  pks[e] = kk[e][1:(D + 2 * kw)];
+                  pks2[e] = kk[E + e];
+                }
+              }
               array[2] int ks = epidisttree_kid_span(
                 di, cfcol, ci, order[gc, 1]
               );
+              if (ks[1] <= ks[2]) {
+                ks = {ks[1] - kw, ks[2] + kw};
+              }
               array[2, 2] int iv = epidisttree_msg_runs(
                 ks[1], ks[2], t_ev, reach[gc], fk == 0, tcut
               );
@@ -569,7 +592,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 int x = below[gc, e];
                 array[2] int win_k = epidisttree_kid_window(
                   e, x, di, cfcol, ci,
-                  Dk[pdelay[gc, e]] + (x > 0 ? Dk[pdelay[gc, x]] : 0), t_ev
+                  Dk[pdelay[gc, e]] + (x > 0 ? Dk[pdelay[gc, x]] : 0), t_ev,
+                  kwin
                 );
                 int len = mpat[ci, 6 + 3 * (q - 1)];
                 if (win_k[2] != len) {
@@ -580,7 +604,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   profile("edt_msgs") {
                     kstore[(at_k + 1):(at_k + len)] = epidisttree_kid_table(
                       q, win_k[1], len, gc, kids, below, pair, pdelay, di,
-                      cfcol, ci, cf, pmf, cdf, conv, cconv, D, t_ev
+                      cfcol, ci, cf, pmf, cdf, conv, cconv, D, t_ev, pks, pks2,
+                      kw
                     );
                   }
                   kbuilt[tid - t_lo + 1] = 1;
@@ -591,7 +616,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 mstore[(moff + 1):(moff + sz)] = epidisttree_closed_msgs(
                   iv, gc, kids, below, pair, pdelay, di, cfcol, ci, cf, pmf,
                   cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,
-                  root_prior, noks, noks, 0, kstore, kt
+                  root_prior, pks, pks2, kw, kstore, kt
                 );
               }
               mbuilt[mp - p_lo + 1] = 1;
