@@ -526,7 +526,7 @@ test_that("the default priors are pinned", {
   }
   curve <- suppressMessages(as_epidist_tree_model(ll, delays))
   prior <- epidist::epidist_model_prior(curve, NULL)
-  expect_identical(prior_of(prior, "perror"), "normal(-3, 1.5)")
+  expect_identical(prior_of(prior, "perror"), "normal(-3, 1)")
   expect_identical(prior_of(prior, "pmiss"), "normal(-2, 1.5)")
   # Offsets shrink each event towards the shared probability.
   for (dp in c("pmissonset", "perrorreport", "pmisshosp")) {
