@@ -35,6 +35,10 @@ Compared with `chronofix`, it:
   value, so the other rows of an open individual use the right covariate
   and no individual is dropped
   ([\#493](https://github.com/epinowcast/epidisttree/issues/493)).
+- warns when a missingness parameter uses a covariate derived from the
+  pathway that some open rows do not know, as the data then inform only
+  an average of the missingness over those rows’ possible pathways
+  ([\#471](https://github.com/epinowcast/epidisttree/issues/471)).
 - leaves rows with no individuals, the root curve’s window rows and each
   individual’s other pathway rows, out of
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
