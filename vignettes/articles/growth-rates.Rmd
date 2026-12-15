@@ -80,7 +80,7 @@ These packages simulate, fit and plot every line list below.
 # Simulated line lists
 
 This section sets up the delays and simulates the eight line lists.
-Each line list holds 400 people with onsets over 90 days, and all of their later events.
+Each line list holds 400 people with onsets over 90 days, and the later events recorded by the last of those days.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
 
 
@@ -210,10 +210,10 @@ sims <- scenarios |>
 
 </details>
 
-Each line list keeps everyone with an onset in the period, whenever their later events fall.
-Every event has happened, and the fits use `obs_date = Inf`, so nothing is right censored or truncated and the root prior is the only thing that differs between fits.
-A line list collected during an outbreak would usually be right censored.
-The [real-time article](real-time.html) covers that case.
+Each line list is collected on the last day of the period, the day of the last onset, and the fits set `obs_date` to it.
+Incidence keeps its simulated rate up to that day, so the root window ends where the simulated onsets end and the fitted curve is not asked to explain days with no onsets.
+Later events are not yet recorded, and the model accounts for that, so the root prior is still the only thing that differs between fits.
+The [real-time article](real-time.html) covers right censoring in more detail.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
@@ -446,38 +446,35 @@ p_onset
 
 Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 90% intervals.
 
-- Over everyone the root prior matters little in most line lists, because people recorded early and late pull in opposite directions.
-- At 5% growth a flat prior and the default curve are both close to the truth, with short or long delays.
-- A flat prior is close in every line list but a decline at 5% with long delays.
-  There it is 8.4 (6.9 to 10.1) days late, while the default curve and exponential growth stay close.
+- A flat prior puts onsets too early in growth and too late in decline.
+  With long delays and 5% growth it is -2.6 (-4.2 to -1.3) days out, and with a 5% decline 5.3 (4.1 to 6.6).
+- The default curve and exponential growth stay closer to the truth in both.
 
-Exponential growth assumes one growth rate over the whole root window.
-With `obs_date = Inf` that window ends at the 99th percentile of the first recorded dates.
-Most onsets are missing, so most first records are reports, and the window ends about one delay after the last onset.
-Its last days hold no onsets.
+Exponential growth assumes one growth rate over the whole root window, from `date_min` to the day the line list was collected.
 
-- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.058 (-0.064 to -0.052) with long delays.
-- In growth at 5% a day it falls well short of 0.05, at 0.012 (0.009 to 0.014) with long delays, as one rate cannot follow onsets that rise and then stop before the window ends.
-- Its imputed onsets over everyone are still within 1.7 days of the truth in every line list (Figure \@ref(fig:onset-plot)).
-
-The default curve is not tied to one rate.
+- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.053 (-0.059 to -0.048) with long delays.
+- In growth at 5% a day it is 0.042 (0.038 to 0.047) with long delays, against 0.05.
+- Its imputed onsets over everyone are within 1.7 days of the truth in every line list (Figure \@ref(fig:onset-plot)).
 
 
 ``` r
 p_onset_when
 ```
 
+The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
+The next figure splits people by when their first date was recorded to show this.
+
 <div class="figure">
 <img src="figures/growth-rates-onset-when-plot-1.png" alt="Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."  />
 <p class="caption">(\#fig:onset-when-plot)Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length.</p>
 </div>
 
-Figure \@ref(fig:onset-when-plot) splits people by when their first date was recorded.
+Figure \@ref(fig:onset-when-plot) shows the error for each group.
 
 - The first two weeks of growth hold few people, so the intervals there are wide.
-- In growth at 5% with long delays, people first recorded then have imputed onsets 6.9 (-6.5 to 15.5) days out with a flat prior, and the default curve is similar.
-- In a decline at 5%, people first recorded in the last two weeks have onsets 32.5 (23.5 to 41.6) days late with a flat prior and long delays.
-  Few people are in that window, so the interval is wide, but the default curve is much closer.
+- In growth at 5% with long delays, people first recorded then have imputed onsets -23.1 (-37.1 to -10.1) days out with a flat prior, against -4 (-15 to 5.9) with the default curve.
+- In a decline at 5%, people first recorded in the last two weeks have onsets 3.2 (-6.8 to 9.2) days late with a flat prior and long delays.
+  Few people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close to the truth.
 

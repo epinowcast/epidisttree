@@ -92,7 +92,7 @@ These packages simulate, fit and plot every line list below.
 # Simulated line lists
 
 This section sets up the delays and simulates the eight line lists.
-Each line list holds 400 people with onsets over 90 days, and all of their later events.
+Each line list holds 400 people with onsets over 90 days, and the later events recorded by the last of those days.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
 
 ```{r delays, eval = FALSE}
@@ -133,10 +133,9 @@ start <- as.Date("2025-01-01")
 end <- start + 89
 peak <- start + 44
 date_min <- start
-# The simulation runs on until every event has happened, and the fits
-# assume so with obs_date = Inf.
-sim_end <- end + 150
-obs_date <- Inf
+# The line list is collected on the last day of the period, so the root
+# window ends there too.
+obs_date <- end
 ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
@@ -180,13 +179,13 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_date = sim_end, date_min = date_min,
+        perror = 0.05, obs_date = obs_date, date_min = date_min,
         max_delay = Inf
       ))
     }
   )
   true <- bind_rows(map(sides, "true"))
-  # Everyone with an onset in the period can be in the line list.
+  # Everyone with an onset in the period and a date recorded by `obs_date`.
   rows <- sort(sample(nrow(true), n_people))
   observed <- bind_rows(map(sides, "observed")) |>
     slice(rows) |>
@@ -219,10 +218,10 @@ sims <- scenarios |>
 
 </details>
 
-Each line list keeps everyone with an onset in the period, whenever their later events fall.
-Every event has happened, and the fits use `obs_date = Inf`, so nothing is right censored or truncated and the root prior is the only thing that differs between fits.
-A line list collected during an outbreak would usually be right censored.
-The [real-time article](real-time.html) covers that case.
+Each line list is collected on the last day of the period, the day of the last onset, and the fits set `obs_date` to it.
+Incidence keeps its simulated rate up to that day, so the root window ends where the simulated onsets end and the fitted curve is not asked to explain days with no onsets.
+Later events are not yet recorded, and the model accounts for that, so the root prior is still the only thing that differs between fits.
+The [real-time article](real-time.html) covers right censoring in more detail.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
@@ -494,32 +493,29 @@ p_onset
 
 Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 90% intervals.
 
-- Over everyone the root prior matters little in most line lists, because people recorded early and late pull in opposite directions.
-- At 5% growth a flat prior and the default curve are both close to the truth, with short or long delays.
-- A flat prior is close in every line list but a decline at 5% with long delays.
-  There it is `r bi(ll("declining 5%", "long"), "uniform")` days late, while the default curve and exponential growth stay close.
+- A flat prior puts onsets too early in growth and too late in decline.
+  With long delays and 5% growth it is `r bi(ll("growing 5%", "long"), "uniform")` days out, and with a 5% decline `r bi(ll("declining 5%", "long"), "uniform")`.
+- The default curve and exponential growth stay closer to the truth in both.
 
-Exponential growth assumes one growth rate over the whole root window.
-With `obs_date = Inf` that window ends at the 99th percentile of the first recorded dates.
-Most onsets are missing, so most first records are reports, and the window ends about one delay after the last onset.
-Its last days hold no onsets.
+Exponential growth assumes one growth rate over the whole root window, from `date_min` to the day the line list was collected.
 
 - In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at `r rate(ll("declining 5%", "long"))` with long delays.
-- In growth at 5% a day it falls well short of 0.05, at `r rate(ll("growing 5%", "long"))` with long delays, as one rate cannot follow onsets that rise and then stop before the window ends.
-- Its imputed onsets over everyone are still within `r max_err("expgrowth")` days of the truth in every line list (Figure \@ref(fig:onset-plot)).
+- In growth at 5% a day it is `r rate(ll("growing 5%", "long"))` with long delays, against 0.05.
+- Its imputed onsets over everyone are within `r max_err("expgrowth")` days of the truth in every line list (Figure \@ref(fig:onset-plot)).
 
-The default curve is not tied to one rate.
+The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
+The next figure splits people by when their first date was recorded to show this.
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
 p_onset_when
 ```
 
-Figure \@ref(fig:onset-when-plot) splits people by when their first date was recorded.
+Figure \@ref(fig:onset-when-plot) shows the error for each group.
 
 - The first two weeks of growth hold few people, so the intervals there are wide.
-- In growth at 5% with long delays, people first recorded then have imputed onsets `r bi(ll("growing 5%", "long"), "uniform", "first two weeks")` days out with a flat prior, and the default curve is similar.
+- In growth at 5% with long delays, people first recorded then have imputed onsets `r bi(ll("growing 5%", "long"), "uniform", "first two weeks")` days out with a flat prior, against `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` with the default curve.
 - In a decline at 5%, people first recorded in the last two weeks have onsets `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days late with a flat prior and long delays.
-  Few people are in that window, so the interval is wide, but the default curve is much closer.
+  Few people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close to the truth.
 
@@ -586,11 +582,11 @@ This section compares the fitted root curves with the share of true onsets on ea
 
 ```{r curve-prep, eval = FALSE}
 root <- collect("curve")
-days <- seq(date_min, sim_end, by = "day")
+days <- seq(date_min, end, by = "day")
 onsets <- map(sims, "people") |>
   bind_rows(.id = "line_list") |>
   select(line_list, date = onset) |>
-  filter(date >= date_min, date <= sim_end) |>
+  filter(date >= date_min, date <= end) |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(
