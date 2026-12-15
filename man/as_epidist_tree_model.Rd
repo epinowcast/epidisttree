@@ -69,11 +69,11 @@ is treated as not censored (see Details). Not used when \code{max_delay}
 is given.}
 
 \item{entry}{Optional name of the event that puts an individual in the line
-list. It must be in every pathway. \code{NULL} (the default) means an
-individual enters the line list at their first recorded date, which
-suits a line list that adds events as they are reported. The root event
-is the same, as any recorded date means the root has happened. Give a
-later event, such as \code{"hosp"}, for a line list defined by that event.}
+list. It must be in every pathway. \code{NULL} (the default), or the name of
+the root event, conditions each individual on at least one recorded date
+on or before the observation time. This suits a line list that adds
+events as they are reported. Name a later event, such as \code{"hosp"}, for a
+line list defined by that event.}
 
 \item{primary}{The distribution of each primary event within its day, and
 the prior on the date of the root event. \code{"curve"} (the default) is
