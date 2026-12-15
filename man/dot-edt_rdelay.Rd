@@ -2,7 +2,7 @@
 % Please edit documentation in R/simulate.R
 \name{.edt_rdelay}
 \alias{.edt_rdelay}
-\title{Draw daily delays from a mean and standard deviation, or parameters}
+\title{Draw daily delays from a mean and standard deviation}
 \usage{
 .edt_rdelay(
   n,
@@ -23,7 +23,7 @@
 
 \item{max_delay}{Delays are truncated to \code{0} to \code{max_delay - 1} days.}
 
-\item{pgrowth}{Exponential growth rate of the primary event within its day.}
+\item{pgrowth}{Exponential growth rate of the parent event within its day.}
 
 \item{dpars}{\code{NULL}, or a named list of the family's parameters in the
 names of \code{\link[epidist:epidist_family_dist]{epidist::epidist_family_dist()}}, which replaces \code{mean} and
@@ -33,11 +33,8 @@ names of \code{\link[epidist:epidist_family_dist]{epidist::epidist_family_dist()
 An integer-valued numeric vector of delays in days.
 }
 \description{
-Draws double censored, truncated delays with \code{\link[primarycensored:rpcens]{primarycensored::rpcens()}},
-matching the daily pmf the likelihood builds with
-\code{\link[primarycensored:dpcens]{primarycensored::dpcens()}}: a primary event window and a secondary event
-window of one day, and truncation at \code{max_delay}. The primary event is
-uniform within its day, or follows \code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} when
-\code{pgrowth} is not zero.
+The delay between the dates of two events, as the model reads it. The
+parent falls in its day as \code{\link[=.edt_rwithin]{.edt_rwithin()}} draws, and the delay is
+continuous. Used to check the simulator against \code{primarycensored}.
 }
 \keyword{internal}

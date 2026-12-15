@@ -2,10 +2,12 @@
 #' truncation
 #'
 #' Simulates true event dates on the delay trees of `delays`, then records
-#' them as `chronofix` does. Each daily delay is drawn with
-#' [primarycensored::rpcens()] as the likelihood assumes: the earlier event
-#' is uniform within its day, or follows [primarycensored::rexpgrowth()] at
-#' rate `pgrowth`, and the delay is truncated at `max_delay`. Each date that
+#' them as `chronofix` does. Each event has one continuous time and its date
+#' is the day it falls on. The root is uniform within its day, or follows
+#' [primarycensored::rexpgrowth()] at rate `pgrowth`. Each child is its
+#' parent's time plus a continuous delay, so the delays into and out of a
+#' middle event share its time within the day. The daily delay between two
+#' events is truncated at `max_delay`. Each date that
 #' has happened by `obs_date` is missing with probability `pmiss` and
 #' otherwise wrong with probability `perror`. A wrong date is drawn from the
 #' error family `error`, as in [epidisttree_family()], between `date_min`
@@ -33,7 +35,7 @@
 #'   the output of [epidisttree_family()] to give some delays their own.
 #' @param start,end First and last possible dates of the root event.
 #' @param pgrowth Daily exponential growth rate of root events. It is also the
-#'   growth rate of each delay's primary event within its day, as with
+#'   growth rate of the root event within its day, as with
 #'   `primary = "expgrowth"` in [as_epidist_tree_model()].
 #' @param pathway_probs Probabilities of each pathway in `delays`. Named
 #'   probabilities are matched to the pathways by name, and every pathway
@@ -234,8 +236,8 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 
 #' Draw a root's time within its day
 #'
-#' The time is uniform within the day, or follows [primarycensored::rexpgrowth()]
-#' when `pgrowth` is not zero.
+#' The time is uniform within the day, or follows
+#' [primarycensored::rexpgrowth()] when `pgrowth` is not zero.
 #' @param n Number of draws.
 #' @param pgrowth Exponential growth rate of the root event within its day.
 #' @return Times from 0 to 1.
