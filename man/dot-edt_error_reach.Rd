@@ -23,7 +23,8 @@ kernel of scale \code{s} and \verb{sd sqrt(2 log(100))} for a normal kernel,
 rounded up, with the scale at a high quantile of its prior (see
 \code{\link[=.edt_scale_bound]{.edt_scale_bound()}}). A mixture takes the largest. The reach is Stan
 data, set from the prior the fit uses, so the Stan code does not depend
-on it. Without one it uses the default priors. A reach that reaches past
-the longest range of wrong dates is cut to it, with a warning.
+on it. Without one it uses the default priors. If the shift is longer than
+the days from \code{date_min} to the observation time, it is cut to that
+length, with a warning.
 }
 \keyword{internal}
