@@ -94,11 +94,11 @@ as_epidist_tree_model(
 - entry:
 
   Optional name of the event that puts an individual in the line list.
-  It must be in every pathway. `NULL` (the default) means an individual
-  enters the line list at their first recorded date, which suits a line
-  list that adds events as they are reported. The root event is the
-  same, as any recorded date means the root has happened. Give a later
-  event, such as `"hosp"`, for a line list defined by that event.
+  It must be in every pathway. `NULL` (the default), or the name of the
+  root event, conditions each individual on at least one recorded date
+  on or before the observation time. This suits a line list that adds
+  events as they are reported. Name a later event, such as `"hosp"`, for
+  a line list defined by that event.
 
 - primary:
 
