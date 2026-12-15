@@ -350,7 +350,7 @@ test_that("rows share the table of a child of the root they have in common", {
   n <- nrow(dates)
   g <- rep(1L, n)
   far <- .edt_row_far(dates, g, rep(Inf, n), st, D)
-  km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, n))
+  km <- .edt_row_kid_tables(dates, g, rep(Inf, n), far, st, D, rep(1L, n))
   # A child of the root and its leaf: report, and hosp with death.
   expect_identical(ncol(km), 6L)
   # Rows 1 and 2 differ only in the report's date, which a table does not
@@ -373,16 +373,36 @@ test_that("rows share the table of a child of the root they have in common", {
   expect_identical(km[1, 3], 9L)
   expect_identical(km[1, 6], 18L)
   # Another stratum is another table.
-  km2 <- .edt_row_kid_tables(dates, g, far, st, D, c(1L, 2L, rep(1L, n - 2L)))
+  km2 <- .edt_row_kid_tables(
+    dates, g, rep(Inf, n), far, st, D, c(1L, 2L, rep(1L, n - 2L))
+  )
   expect_false(km2[1, 4] == km2[2, 4])
-  # Rows near their observation time, and with a kernel, have none.
-  near <- .edt_row_far(dates, g, rep(8L, n), st, D)
+  # A row near its observation time has a table for each child, which
+  # depends on the days from the child's first record to that time too.
+  tobs <- rep(8L, n)
+  near <- .edt_row_far(dates, g, tobs, st, D)
   expect_true(all(near == 0L))
+  kn <- .edt_row_kid_tables(dates, g, tobs, near, st, D, rep(1L, n))
+  expect_true(all(kn[, c(1, 4)] > 0L))
+  # Rows 1 and 2 differ in the report's date, so in its days to the
+  # observation time, but not in those of hosp and death.
+  expect_false(kn[1, 1] == kn[2, 1])
+  expect_identical(kn[1, 4:6], kn[2, 4:6])
+  # Rows 1 and 6 have the same days to the observation time for a report
+  # (8 - 2 here), so share it.
+  expect_identical(kn[1, 1:3], kn[6, 1:3])
+  expect_identical(kn[1, 3], 6L + 6L + 3L)
+  # With nothing recorded the table runs from the delay's reach before the
+  # observation time to one day after it.
+  expect_identical(kn[8, 6], 6L + 6L + 3L)
+  # Rows far from the observation time do not depend on it.
+  far_t <- .edt_row_far(dates, g, rep(500L, n), st, D)
+  expect_identical(
+    .edt_row_kid_tables(dates, g, rep(500L, n), far_t, st, D, rep(1L, n)), km
+  )
+  # A kernel error has none.
   expect_true(all(.edt_row_kid_tables(
-    dates, g, near, st, D, rep(1L, n)
-  ) == 0L))
-  expect_true(all(.edt_row_kid_tables(
-    dates, g, far, st, D, rep(1L, n),
+    dates, g, rep(Inf, n), far, st, D, rep(1L, n),
     kw = 2L
   ) == 0L))
 })
@@ -490,7 +510,9 @@ test_that("a pathway with fewer children has no table for the rest", {
   dates[is.na(dates)] <- .edt_missing_date
   D <- c(30L, 6L, 6L)
   far <- .edt_row_far(dates, g, rep(Inf, 3), st, D)
-  km <- .edt_row_kid_tables(dates, g, far, st, D, rep(1L, 3))
+  km <- .edt_row_kid_tables(
+    dates, g, rep(Inf, 3), far, st, D, rep(1L, 3)
+  )
   n_kids <- ncol(km) / 3
   expect_gte(n_kids, 1L)
   # Row 2's report child is the same table as row 1's, at its own length.
