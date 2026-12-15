@@ -182,93 +182,116 @@ The largest R-hat is close to one, so the chains agree.
 
 # Delays {#delay-estimates}
 
-This section compares the estimated delays and the error and missingness probabilities with the values used to simulate the data.
-`epidisttree_delay_summary_draws()` gives draws of each delay's parameters, mean and standard deviation.
-The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
+We now check how well the model recovers the delays we simulated.
+We draw each delay's parameters from the fit, with its mean and standard deviation.
 
 ```{r delay-draws}
 draws <- epidisttree_delay_summary_draws(fit)
+head(draws)
 ```
 
-The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.
-`type = "delay"` plots each delay's continuous density, before daily censoring.
-Figure \@ref(fig:delay-plot) compares them with the delays used to simulate the data.
+We plot the posterior density of each delay's parameters, with the values we simulated as dashed lines.
+
+```{r param-plot, fig.cap = "Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.", fig.width = 8, fig.height = 6}
+plot(draws, true_values = truth)
+```
+
+```{r delay-numbers, include = FALSE}
+covered <- draws |>
+  group_by(delay) |>
+  summarise(lower = quantile(mean, 0.05), upper = quantile(mean, 0.95)) |>
+  left_join(rename(truth, true = mean), by = "delay") |>
+  summarise(all(lower <= true & upper >= true)) |>
+  pull()
+```
+
+`r if (covered) "The true mean of every delay sits within its 90% credible interval" else "The true mean of some delays sits outside its 90% credible interval"` (Figure \@ref(fig:param-plot)).
+
+We can also plot the delay distributions these parameters imply.
 
 ```{r delay-plot, fig.cap = "Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.", fig.width = 8, fig.height = 3}
 plot(draws, type = "delay", true_values = truth)
 ```
 
-```{r delay-numbers, include = FALSE}
-mean_summ <- draws |>
-  group_by(delay) |>
-  summarise(
-    median = median(mean),
-    lower = quantile(mean, 0.05), upper = quantile(mean, 0.95)
-  ) |>
-  left_join(rename(truth, true = mean), by = "delay")
-mean_summ <- mutate(mean_summ, covers = lower <= true & upper >= true)
-n_covered <- sum(pull(mean_summ, covers))
-hd <- filter(mean_summ, delay == "hosp to death")
-hd_covers <- pull(hd, covers)
-```
+`type = "delay"` plots each delay before daily censoring.
+The draws are in the long format of `tidybayes`, so `ggdist` and `tidybayes` summaries work on them directly.
 
-The 90% interval of the mean covers the true mean for `r n_covered` of the `r nrow(mean_summ)` delays (Figure \@ref(fig:delay-plot)).
-For hospitalisation to death the mean is `r sprintf("%.1f (90%% interval %.1f to %.1f)", pull(hd, median), pull(hd, lower), pull(hd, upper))` days, against a true `r pull(hd, true)`, so the interval `r if (hd_covers) "covers" else "misses"` the truth.
-
-The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
-So `ggdist` and `tidybayes` summaries work on them directly.
-
-```{r delay-qi}
-draws |>
-  group_by(delay) |>
-  median_qi(mean, sd)
-```
-
-`epidisttree_prob_draws()` gives draws of the error and missingness probabilities.
-`plot_epidisttree_probs()` shows their 50% and 90% credible intervals with `ggdist`.
-Figure \@ref(fig:prob-plot) compares them with the values used to simulate the data.
-
-```{r prob-plot, fig.cap = "Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The hollow points show the values used to simulate the data.", fig.width = 6, fig.height = 3}
-probs <- epidisttree_prob_draws(fit)
-truth_probs <- c(
-  perror = 0.05,
-  pmiss = 0.2
-)
-plot_epidisttree_probs(probs, true_values = truth_probs)
-```
-
-```{r prob-numbers, include = FALSE}
-perror_qi <- probs |>
-  pull(perror) |>
-  quantile(c(0.05, 0.5, 0.95))
-perror_covers <- perror_qi[1] <= 0.05 && perror_qi[3] >= 0.05
-```
-
-The probability that a recorded date is wrong is `r sprintf("%.3f (90%% interval %.3f to %.3f)", perror_qi[2], perror_qi[1], perror_qi[3])`, against a true 0.05, so the interval `r if (perror_covers) "covers" else "misses"` the truth (Figure \@ref(fig:prob-plot)).
-To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html).
+[`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.html) gives draws of the probabilities that a date is wrong or missing.
+The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) plots them and shows how to let them differ by event or covariate.
 
 # Correct the dates {#dates}
 
-This section estimates each person's true dates, checks the error flags against the simulated errors and draws imputed line lists.
-`epidisttree_date_draws()` samples each person's true dates for a set of posterior draws.
-It returns one row per person, event and draw, with the sampled true date and whether the recorded date is wrong in that draw.
-We summarise the draws afterwards, here as the probability each recorded date is wrong and the posterior median and 95% interval of each true date.
+The model also gives each person's true dates, including those that are missing or wrong.
+We draw them from the fit.
+Each draw gives every person a full set of dates that fit together.
 
 ```{r dates}
 draws <- epidisttree_date_draws(fit, data, ndraws = 100)
-dates <- draws |>
-  group_by(id, event, recorded) |>
-  summarise(
-    p_error = mean(error),
-    estimate = median(date),
-    lower = quantile(date, 0.025, type = 1),
-    upper = quantile(date, 0.975, type = 1),
-    .groups = "drop"
-  )
-head(dates)
+head(draws)
 ```
 
-We can check the flags against the errors we simulated.
+Each row is one person, event and draw, with the sampled true `date` and whether the recorded date is wrong in that draw (`error`).
+
+## One person {#one-person}
+
+We start with one person, to see how their dates vary from draw to draw.
+
+<details><summary>Click to expand for code to plot one person's dates</summary>
+
+```{r linelist-prep}
+one_id <- first(pull(draws, id))
+m <- 10
+person <- draws |>
+  filter(id == one_id, .draw %in% head(unique(.draw), m))
+p_linelist <- person |>
+  ggplot(aes(x = date, y = factor(.draw), colour = event)) +
+  geom_point(na.rm = TRUE) +
+  labs(x = "Date", y = "Draw", colour = "Event")
+```
+
+</details>
+
+```{r linelist, fig.cap = "One person's true dates in each of 10 posterior draws.", fig.width = 6, fig.height = 3}
+p_linelist
+```
+
+```{r linelist-numbers, include = FALSE}
+person_events <- person |>
+  filter(!is.na(date)) |>
+  group_by(event) |>
+  summarise(fixed = n_distinct(date) == 1)
+n_fixed <- sum(pull(person_events, fixed))
+```
+
+`r n_fixed` of this person's `r nrow(person_events)` events have the same date in all `r m` draws`r if (n_fixed < nrow(person_events)) ", and the others vary"` (Figure \@ref(fig:linelist)).
+
+We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
+
+```{r person-summary}
+summarise_dates <- function(draws) {
+  out <- draws |>
+    group_by(id, event, recorded) |>
+    summarise(
+      p_error = mean(error),
+      estimate = median(date),
+      lower = quantile(date, 0.025, type = 1),
+      upper = quantile(date, 0.975, type = 1),
+      .groups = "drop"
+    )
+  return(out)
+}
+draws |>
+  filter(id == one_id) |>
+  summarise_dates()
+```
+
+## Everyone {#everyone}
+
+We summarise every person's draws in the same way, and check how well the model finds the wrong dates we simulated.
+
+```{r dates-summary}
+dates <- summarise_dates(draws)
+```
 
 <details><summary>Click to expand for code to match the flags with the simulated errors</summary>
 
@@ -289,62 +312,36 @@ check <- dates |>
 
 </details>
 
-Of the `r pull(check, errors)` simulated errors, `r pull(check, found)` are flagged with an error probability of at least 0.5.
-So are `r pull(check, false_flags)` of the `r pull(check, correct)` correct dates.
+Of the `r pull(check, errors)` simulated errors, `r pull(check, found)` have an error probability of at least 0.5.
+So do `r pull(check, false_flags)` of the `r pull(check, correct)` correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
 
-`plot_epidisttree_dates()` summarises the draws and plots the corrected dates of people with a likely error.
-A likely error has a posterior error probability of at least 0.5.
-*Not yet happened* marks unrecorded events that probably had not happened by the observation time, rather than being missing.
-Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alongside the person's other dates.
+We plot the corrected dates of the people with a likely error.
 
 ```{r dates-plot, fig.cap = "Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.", fig.width = 8, fig.height = 4}
 plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
 ```
 
-Figure \@ref(fig:dates-plot) shows the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error.
+Figure \@ref(fig:dates-plot) shows the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, each wrong date moved to its estimate.
+`plot_epidisttree_dates()` summarises the draws itself.
+A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
-`epidisttree_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
-Figure \@ref(fig:linelist) shows one person's dates across the imputations.
+## Imputed line lists {#imputed}
+
+Each draw is one imputed line list.
+To analyse them, we drop the events that have not happened by the observation date and put each draw's dates in columns.
 
 ```{r imputed}
-m <- 10
-imputed <- epidisttree_linelist(fit, data, m = m)
+imputed <- draws |>
+  filter(date <= as.Date("2025-03-01")) |>
+  select(.draw, id, pathway, event, date) |>
+  pivot_wider(names_from = event, values_from = date)
+head(imputed)
 ```
-
-<details><summary>Click to expand for code to plot one person's imputed dates</summary>
-
-```{r linelist-prep}
-person <- imputed |>
-  filter(id == first(id)) |>
-  pivot_longer(
-    c(onset, report, hosp, death),
-    names_to = "event", values_to = "date"
-  )
-p_linelist <- ggplot(person, aes(x = date, y = .imputation, colour = event)) +
-  geom_point(na.rm = TRUE) +
-  labs(x = "Date", y = "Imputation", colour = "Event")
-```
-
-</details>
-
-```{r linelist, fig.cap = "One person's imputed dates in each of 10 imputed line lists.", fig.width = 6, fig.height = 3}
-p_linelist
-```
-
-```{r linelist-numbers, include = FALSE}
-person_events <- person |>
-  filter(!is.na(date)) |>
-  group_by(event) |>
-  summarise(fixed = n_distinct(date) == 1)
-n_fixed <- sum(pull(person_events, fixed))
-```
-
-`r n_fixed` of this person's `r nrow(person_events)` events have the same date in all `r m` imputations`r if (n_fixed < nrow(person_events)) ", and the others vary"` (Figure \@ref(fig:linelist)).
 
 ::: {.alert .alert-warning}
 There is no single corrected line list.
-Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
+Run your analysis on each imputed line list and pool the results, for example with Rubin's rules as in `mice::pool()`.
 :::
 
 # Check the model {#check}
