@@ -232,7 +232,7 @@
 #'   event is pinned to its day, so the nodes matter for an unrecorded event
 #'   with recorded dates on at least two sides of it. Its delays are then
 #'   integrated over its time rather than over each delay's own. `1` keeps
-#'   the daily delay pmfs for every event. The default is `4`.
+#'   the daily delay pmfs for every event. The default is `5`.
 #' @param id Optional name of an identifier column, carried through.
 #' @param ... Arguments passed to the method for `data`.
 #' @return A data frame of class `epidist_tree_model`.

@@ -1,6 +1,6 @@
 #' Default number of nodes for the time within the day of shared events
 #' @keywords internal
-.edt_default_nodes <- 4L
+.edt_default_nodes <- 5L
 
 #' Gauss-Legendre nodes on the unit interval
 #'

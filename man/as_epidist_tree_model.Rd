@@ -99,7 +99,7 @@ day of an event whose time is shared by two or more delays. A recorded
 event is pinned to its day, so the nodes matter for an unrecorded event
 with recorded dates on at least two sides of it. Its delays are then
 integrated over its time rather than over each delay's own. \code{1} keeps
-the daily delay pmfs for every event. The default is \code{4}.}
+the daily delay pmfs for every event. The default is \code{5}.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
