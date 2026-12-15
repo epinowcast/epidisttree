@@ -701,7 +701,6 @@ ebola_text <- function(f) {
 ```
 
 The real-time unadjusted fit is furthest from the retrospective fit for `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)` (Figure \@ref(fig:ebola-estimates)).
-There the retrospective fit gives `r ebola_text("retrospective")` days, the real-time unadjusted fit `r ebola_text("real-time, unadjusted")` and the real-time adjusted fit `r ebola_text("real-time, adjusted")`.
 
 <details><summary>Click to expand for code to refit the cut with a longer max_delay</summary>
 
@@ -762,10 +761,38 @@ It gives `r refit_text` days for `r gap_delay`.
 
 # Findings
 
-- In the simulated outbreak on day 40, hospitalisation to death has a mean of `r sim_hd(40, "real-time, unadjusted")` days in the real-time unadjusted fit, `r sim_hd(40, "real-time, adjusted")` in the real-time adjusted fit and `r sim_hd(40, "retrospective")` in the retrospective fit, against a true `r pluck(truth, "mean", 3)`.
-  By day 100 only `r share_after(sim_final, pluck(sim_cuts, "100", 1, "cases"), sim_start + 100, sim_events)` of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives `r sim_hd(100, "real-time, unadjusted")`.
-- In the Ebola line list, `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)` has a mean of `r ebola_text("real-time, unadjusted")` days in the real-time unadjusted fit, `r ebola_text("real-time, adjusted")` in the real-time adjusted fit and `r ebola_text("retrospective")` in the retrospective fit.
-  `r share_after(ebola, pluck(ebola_cuts, as.character(pull(ebola_gap, cut)), 1, "cases"), ebola_gap_date, ebola_gap_event)` of the final `r sub("_", " ", ebola_gap_event)` dates of these cases fall after the cut, against `r share_after(ebola, pluck(ebola_cuts, as.character(pull(ebola_gap, cut)), 1, "cases"), ebola_gap_date, ebola_events)` of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most `r ebola_other_gap` days.
+```{r findings-table, echo = FALSE}
+short <- function(text) sub("95% interval ", "", text, fixed = TRUE)
+tibble(
+  `Line list` = c(
+    "Simulated, day 40", paste("Ebola,", pull(ebola_gap, cut))
+  ),
+  Delay = c("hospitalisation to death", pull(ebola_gap, delay)),
+  Truth = c(as.character(pluck(truth, "mean", 3)), "unknown"),
+  Retrospective = short(
+    c(sim_hd(40, "retrospective"), ebola_text("retrospective"))
+  ),
+  `Real-time, unadjusted` = short(c(
+    sim_hd(40, "real-time, unadjusted"), ebola_text("real-time, unadjusted")
+  )),
+  `Real-time, adjusted` = short(c(
+    sim_hd(40, "real-time, adjusted"), ebola_text("real-time, adjusted")
+  ))
+) |>
+  knitr::kable(
+    caption = paste(
+      "Posterior median and 95% interval of the mean delay in days,",
+      "where the real-time unadjusted fit is furthest from the",
+      "retrospective fit."
+    )
+  )
+```
+
+- In the simulated outbreak on day 40, the real-time unadjusted fit underestimates hospitalisation to death, and the adjusted fit moves the estimate towards the true mean.
+- By day 100 only `r share_after(sim_final, pluck(sim_cuts, "100", 1, "cases"), sim_start + 100, sim_events)` of the final dates fall after the cut, and the real-time unadjusted fit gives `r sim_hd(100, "real-time, unadjusted")` days.
+- In the Ebola line list, both real-time fits are below the retrospective fit for `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)`, but the intervals overlap widely.
+- `r share_after(ebola, pluck(ebola_cuts, as.character(pull(ebola_gap, cut)), 1, "cases"), ebola_gap_date, ebola_gap_event)` of the final `r sub("_", " ", ebola_gap_event)` dates of these cases fall after the cut, against `r share_after(ebola, pluck(ebola_cuts, as.character(pull(ebola_gap, cut)), 1, "cases"), ebola_gap_date, ebola_events)` of all their dates.
+- For the other Ebola delays, the real-time unadjusted and retrospective medians differ by at most `r ebola_other_gap` days.
 
 # Limits
 
