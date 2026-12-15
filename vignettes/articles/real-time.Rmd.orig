@@ -448,3 +448,4 @@ The missingness and error probabilities are those of every date, and the real-ti
 - We use one simulated outbreak and three cuts.
 - The simulated delays are lognormal and the fits assume so. Real delays may follow another family.
 - The delays do not change over time. The [Ebola covariates article](ebola-covariates.html) fits delays that do.
+- A delay that ends at the event revealing an open row's pathway is weakly identified when many rows are open, and leans on its prior. See the [model article](model.html#limitations).
