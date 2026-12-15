@@ -92,7 +92,7 @@ These packages simulate, fit and plot every line list below.
 # Simulated line lists
 
 This section sets up the delays and simulates the eight line lists.
-Each line list holds 400 people whose first recorded date falls in a 90 day period, and their later events recorded by its last day.
+Each line list holds 400 people with onsets over a 90 day period, and their later events recorded by its last day.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
 
 ```{r delays, eval = FALSE}
@@ -132,9 +132,9 @@ n_people <- 400
 start <- as.Date("2025-01-01")
 end <- start + 89
 peak <- start + 44
-# Onsets are simulated from before the period, at the same growth rates, so
-# people with later recorded dates have onsets before it too.
-sim_start <- start - 60
+# The outbreak starts on the first day, so that is also the first day of the
+# root window.
+date_min <- start
 # The line list is collected on the last day of the period, so the root
 # window ends there too.
 obs_date <- end
@@ -164,7 +164,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   r <- c(before, after)
   d <- pluck(delay_sets, delays_set)
   # Split onsets between the two sides of the peak by their incidence.
-  n_before <- as.numeric(peak - sim_start) + 1
+  n_before <- as.numeric(peak - start) + 1
   n_after <- as.numeric(end - peak)
   mass <- c(
     sum(exp(r[1] * (seq_len(n_before) - 1))),
@@ -172,7 +172,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   )
   n <- round(20000 * mass / sum(mass))
   sides <- pmap(
-    list(n, c(sim_start, peak + 1), c(peak, end), r),
+    list(n, c(start, peak + 1), c(peak, end), r),
     \(n, from, to, rate) {
       return(simulate_epidisttree(
         n, delays,
@@ -181,18 +181,14 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_date = obs_date, date_min = sim_start,
-        entry = "report",
+        perror = 0.05, obs_date = obs_date, date_min = date_min,
         max_delay = Inf
       ))
     }
   )
   true <- bind_rows(map(sides, "true"))
-  # The line list holds everyone whose first recorded date is in the period.
-  first <- bind_rows(map(sides, "observed")) |>
-    mutate(first = pmin(onset, report, hosp, na.rm = TRUE)) |>
-    pull(first)
-  rows <- sort(sample(which(first >= start), n_people))
+  # Everyone with an onset in the period and a date recorded by `obs_date`.
+  rows <- sort(sample(nrow(true), n_people))
   observed <- bind_rows(map(sides, "observed")) |>
     slice(rows) |>
     mutate(id = row_number())
@@ -224,12 +220,11 @@ sims <- scenarios |>
 
 </details>
 
-Onsets are simulated from 60 days before the period, with the same growth rates.
+The outbreak starts on the first day of the period, and `date_min` is that day.
 Each line list is collected on the last day of the period, and the fits set `obs_date` to it.
-Every fit uses the default `date_min`, as a user would.
-A person enters the line list when they are reported, as in the real-time article, so the fits set the report as the entry event.
-Incidence follows its scenario over the whole root window, so the fitted curve is not asked to explain days with no onsets, and the model accounts for events not yet recorded.
+The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits.
 The [real-time article](real-time.html) covers right censoring in more detail.
+Missingness differs by event in the simulation, so the fits model it per event, as in the [missing and wrong dates article](missing-and-wrong-dates.html#covariates-and-open-pathways).
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
@@ -318,10 +313,12 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 <details><summary>Click to expand for code to fit epidisttree</summary>
 
 ```{r fit-epidisttree, eval = FALSE}
-fit_epidisttree <- function(sim, primary, formula = bf(mu ~ 1)) {
+# Missingness differs by event in the simulation, so each event has its own.
+by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1)
+fit_epidisttree <- function(sim, primary, formula = by_event) {
   model_data <- as_epidist_tree_model(
     pluck(sim, "observed"), delays,
-    obs_date = obs_date, primary = primary, entry = "report",
+    obs_date = obs_date, date_min = date_min, primary = primary,
     id = "id"
   )
   fit <- epidist(
@@ -342,7 +339,7 @@ limits <- sims |>
   map(\(s) {
     model_data <- as_epidist_tree_model(
       pluck(s, "observed"), delays,
-      obs_date = obs_date, entry = "report", id = "id"
+      obs_date = obs_date, date_min = date_min, id = "id"
     )
     return(as_tibble(as.list(attr(model_data, "max_delay"))))
   }) |>
@@ -380,8 +377,12 @@ We do this for the line list with a peak, where the growth rate turns from 5% to
 
 ```{r fit-curve-k, eval = FALSE}
 peaked <- "peaked, short delays"
-bendy <- bf(mu ~ 1, lroot ~ s(root_day, k = 5))
-wiggly <- bf(mu ~ 1, lroot ~ s(root_day, k = 15))
+bendy <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 5)
+)
+wiggly <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 15)
+)
 fit_curve_k5 <- list(fit_epidisttree(pluck(sims, peaked), "curve", bendy)) |>
   set_names(peaked)
 fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
@@ -520,7 +521,7 @@ p_onset_when
 
 Figure \@ref(fig:onset-when-plot) shows the error for each group.
 
-- The first two weeks of growth hold few people, and wrong dates make up many of them, so their imputed onsets are far too early with every prior.
+- The first two weeks of growth hold few people, so the intervals there are wide.
 - In growth at 5% with long delays, people first recorded then have imputed onsets `r bi(ll("growing 5%", "long"), "uniform", "first two weeks")` days out with a flat prior, against `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` with the default curve.
 - In a decline at 5%, people first recorded in the last two weeks have onsets `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days late with a flat prior and long delays.
   Few people are in that window, so the interval is wide.
