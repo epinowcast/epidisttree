@@ -18,6 +18,7 @@
 A covariate derived from the pathway (see \code{\link[=.edt_pathway_covariates]{.edt_pathway_covariates()}}) is
 unknown for a row with more than one possible pathway. The row takes the
 value of its first possible pathway, which is the pathway of its own row
-in \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}.
+in \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}. A row with one possible pathway and no
+recorded value takes that pathway's value.
 }
 \keyword{internal}

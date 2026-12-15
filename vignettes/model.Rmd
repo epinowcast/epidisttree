@@ -216,9 +216,7 @@ The `perror` and `pmiss` formulas apply to every event.
 An offset's formula adds terms for its event alone.
 An offset is fixed at zero unless the formula names it, and a fixed offset adds no work.
 
-::: {.alert .alert-primary}
 For example, `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)` gives the missingness of every event a site effect and adds an age effect for hospitalisation alone.
-:::
 
 Events are often missing at different rates.
 One shared $\mu$ would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
@@ -246,7 +244,6 @@ So the earlier part of a real-time line list needs no `obs_date = Inf` to skip t
 A pathway with one event cannot inform $\mu$, as its one date is always recorded.
 There the prior on $\mu$ alone sets it.
 
-::: {.alert .alert-primary}
 Use `obs_date = Inf` to fit without right censoring or truncation.
 Every event is then assumed to have happened, so an unrecorded event is missing.
 Then $\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]$ for a recorded event and $\ell_e(t) = \mu$ otherwise.
@@ -256,7 +253,6 @@ With unknown pathways (Section \@ref(pathways)) $\mu$ stays in the model, as eac
 $N$ then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows' first recorded dates, as a root falls on or before its row's first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.
-:::
 
 ## The root event {#root}
 

@@ -82,9 +82,10 @@ test_that("update() of a fit with rows per pathway drops threads", {
 
 test_that("default strata drop rows no pathway can give", {
   of <- open_fit_site()
-  # The site is unknown for one known row, so it is not found as derived
-  # from the pathway, but only `outcome` and `site` together are possible.
-  expect_identical(.edt_fit_pathway_covariates(of$fit)[[1]], "outcome")
+  # The site is unknown for one known row, and is still derived from the
+  # pathway, so no individual is dropped.
+  expect_setequal(.edt_fit_pathway_covariates(of$fit), c("outcome", "site"))
+  expect_equal(sum(of$fit$data$n), nrow(of$data))
   strata <- .edt_default_newdata(of$fit)
   seen <- unique(of$fit$data[of$fit$data$n > 0, c("outcome", "site")])
   expect_identical(nrow(strata), nrow(seen))

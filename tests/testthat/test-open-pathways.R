@@ -331,6 +331,41 @@ test_that("covariates derived from the pathway are found", {
   expect_length(.edt_pathway_covariates(data, "onset"), 0)
 })
 
+# `covariate_data()` twice, so each pathway has two rows where it is known.
+doubled_data <- function(outcome) {
+  ll <- rbind(open_linelist(), open_linelist())
+  ll$pathway <- rep(
+    list("dead", "alive", c("alive", "dead"), c("alive", "dead")), 2
+  )
+  ll$outcome <- outcome
+  return(as_epidist_tree_model(
+    ll, open_delays(),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform"
+  ))
+}
+
+test_that("a covariate unknown for a known row is still derived", {
+  known <- c("died", "lived", NA, NA)
+  data <- doubled_data(c(known, known))
+  data$outcome[2] <- NA
+  derived <- .edt_pathway_covariates(data, "outcome")
+  expect_identical(
+    attr(derived, "values")$outcome, c(alive = "lived", dead = "died")
+  )
+  tdata <- transform_with(data, brms::bf(mu ~ outcome))
+  # The known row takes the value of its pathway, so no one is dropped.
+  expect_false(anyNA(tdata$outcome))
+  expect_identical(sum(tdata$n), 8)
+  own <- tdata[tdata$n > 0, ]
+  expect_true(all(own$outcome[own$edt_pathway == 1] == "lived"))
+})
+
+test_that("a covariate with no value recorded for a pathway is not derived", {
+  data <- doubled_data(c("died", NA, NA, NA, "died", NA, NA, NA))
+  expect_length(.edt_pathway_covariates(data, "outcome"), 0)
+})
+
 test_that("a pathway covariate gives each individual a row per pathway", {
   tdata <- transform_with(covariate_data(), brms::bf(mu ~ outcome))
   # Each individual is counted once, on its own row.
