@@ -37,7 +37,9 @@ On each extraction date we compare three fits to the same people.
 
 - **Real-time, adjusted**: the line list as it stood on that date, with the correction.
 - **Real-time, unadjusted**: the same line list without it, so every unrecorded date is treated as missing.
-- **Retrospective**: the final data of the same people, which is the target.
+- **Retrospective**: the final data of the same people.
+  It is the target for the delays after the entry event.
+  It shares the truncation of the cut, so for the delay to the entry event the truth is the target.
 
 ## What are we going to do in this article
 
@@ -400,6 +402,9 @@ The real-time unadjusted fit gives `r sim_hd(40, "real-time, unadjusted")` and t
 On day 70, just after the peak, the retrospective fit gives `r sim_hd(70, "retrospective")`, the real-time unadjusted fit `r sim_hd(70, "real-time, unadjusted")` and the real-time adjusted fit `r sim_hd(70, "real-time, adjusted")`.
 On day 100 the three fits give `r sim_hd(100, "retrospective")`, `r sim_hd(100, "real-time, unadjusted")` and `r sim_hd(100, "real-time, adjusted")` days in the same order.
 On day 100 the medians of the two real-time fits differ by `r sim_rt_gap(100)` days, against `r sim_rt_gap(40)` on day 40.
+
+For onset to report, the delay to the entry event, the retrospective and real-time unadjusted fits agree, as both use people selected for being reported by the cut.
+The real-time adjusted fit corrects this truncation, so it sits nearer the true mean.
 
 # The Ebola line list {#ebola}
 
