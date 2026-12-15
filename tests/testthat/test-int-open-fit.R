@@ -80,3 +80,17 @@ test_that("update() of a fit with rows per pathway drops threads", {
   expect_true(any(grepl("without threading", said$msgs, fixed = TRUE)))
   expect_s3_class(refit, "brmsfit")
 })
+
+test_that("default strata drop rows no pathway can give", {
+  of <- open_fit_site()
+  # The site is unknown for one known row, so it is not found as derived
+  # from the pathway, but only `outcome` and `site` together are possible.
+  expect_identical(.edt_fit_pathway_covariates(of$fit)[[1]], "outcome")
+  strata <- .edt_default_newdata(of$fit)
+  seen <- unique(of$fit$data[of$fit$data$n > 0, c("outcome", "site")])
+  expect_identical(nrow(strata), nrow(seen))
+  key <- function(x) paste(x$outcome, x$site)
+  expect_setequal(key(strata), key(seen))
+  sums <- epidisttree_delay_summary_draws(of$fit)
+  expect_setequal(key(sums), key(seen))
+})

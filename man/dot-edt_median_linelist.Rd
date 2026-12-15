@@ -7,7 +7,7 @@
 .edt_median_linelist(dates)
 }
 \arguments{
-\item{dates}{Output of \code{\link[=epidisttree_dates]{epidisttree_dates()}}.}
+\item{dates}{Output of \code{\link[=.edt_date_summary]{.edt_date_summary()}}.}
 }
 \value{
 A data frame as returned by \code{epidisttree_linelist(summary = "median")}.

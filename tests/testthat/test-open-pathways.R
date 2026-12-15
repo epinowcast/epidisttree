@@ -524,7 +524,11 @@ test_that("log_lik with pathway covariates in any term matches Stan", {
     smooth = brms::bf(mu ~ s(age, by = outcome, k = 3), ppathdead ~ 1),
     group = brms::bf(mu ~ (1 | outcome), pmisshosp ~ outcome),
     interaction = brms::bf(mu ~ age * outcome, perrordeath ~ pathway),
-    gp = brms::bf(mu ~ gp(age, by = outcome, k = 5, c = 5 / 4))
+    gp = brms::bf(mu ~ gp(age, by = outcome, k = 5, c = 5 / 4)),
+    slope = brms::bf(mu ~ (age | outcome)),
+    crossed = brms::bf(mu ~ (1 | grp:outcome), ppathdead ~ 1),
+    delay_group = brms::bf(mu ~ outcome + (1 | grp), sigma ~ (1 | outcome)),
+    monotonic = brms::bf(mu ~ mo(as.ordered(grp)) * outcome)
   )
   for (term in names(formulas)) {
     res <- loglik_and_lpmf(data, formulas[[term]])
@@ -725,7 +729,9 @@ test_that("date summaries of a fit with pathway covariates take each pathway's c
   expect_identical(
     attr(derived, "values")$outcome, c(alive = "lived", dead = "died")
   )
-  dates <- epidisttree_dates(fit, data, ndraws = 10)
+  dates <- .edt_summarise_draws(
+    epidisttree_date_draws(fit, data, ndraws = 10)
+  )
   expect_length(unique(dates$.row), nrow(data))
   expect_true(all(is.finite(dates$p_happened)))
 })

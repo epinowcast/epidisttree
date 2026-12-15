@@ -23,7 +23,6 @@ The value of \code{\link[epidist:epidist_delay_family]{epidist::epidist_delay_fa
 Other postprocess:
 \code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}},
 \code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}},
-\code{\link[=epidisttree_dates]{epidisttree_dates()}},
 \code{\link{epidisttree_delay_draws}},
 \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}},
