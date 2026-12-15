@@ -590,13 +590,44 @@ Under a flat or growing prior it is one lookup of running sums.</li>
 <span class="header-section-number">8</span> Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
 </h2>
 <p>Each delay takes its default priors from <code>epidist</code> for its family.
-The intercept of the error probability has a <span class="math inline">\(\text{Normal}(-3, 1.5)\)</span> prior on the logit scale.
+The intercept of the error probability has a <span class="math inline">\(\text{Normal}(-3, 1)\)</span> prior on the logit scale.
 The intercepts of the kernel scales have <span class="math inline">\(\text{Normal}(\log 3, 0.5)\)</span> priors on the log scale, and those of the mixing weights <span class="math inline">\(\text{Logistic}(0, 1)\)</span> priors, as in <code>brms</code>.
 The intercept of the missingness probability has a <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span> prior on the logit scale.
 The intercept of each per-event offset that a formula names has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior, which shrinks the event towards the shared probability.
 The growth rate has a <span class="math inline">\(\text{Normal}(0, 0.25)\)</span> prior.
 The standard deviation of the root curve’s smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
 The curve’s intercept is fixed at zero, as only its shape enters the likelihood.</p>
+<p>The table shows the priors on the intercepts of the error and missingness probabilities on the probability scale.</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th>Prior on the logit scale</th>
+<th>Median</th>
+<th>95% interval</th>
+<th>Probability above 0.5</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Error probability, <span class="math inline">\(\text{Normal}(-3, 1)\)</span>
+</td>
+<td>0.047</td>
+<td>0.007 to 0.261</td>
+<td>0.001</td>
+</tr>
+<tr class="even">
+<td>Missingness probability, <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span>
+</td>
+<td>0.119</td>
+<td>0.007 to 0.719</td>
+<td>0.091</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2" number="9">
 <h2 id="postprocess">

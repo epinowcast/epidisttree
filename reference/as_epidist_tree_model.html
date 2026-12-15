@@ -332,7 +332,7 @@ values, with no individuals, to the data <code>brms</code> sees. They add nothin
 the likelihood but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
 <p>The default priors are on the link scale of each parameter.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
 <code>normal(1.5, 1)</code> for the location and <code>normal(0, 1)</code> otherwise.</p></li>
-<li><p><code>perror</code>: <code>normal(-3, 1.5)</code>.</p></li>
+<li><p><code>perror</code>: <code>normal(-3, 1)</code>.</p></li>
 <li><p><code>errorscale</code> and <code>errorsd</code>, with an error kernel: <code>normal(log(3), 0.5)</code>.</p></li>
 <li><p>Each mixing weight of an error mixture: <code>logistic(0, 1)</code>, as in <code>brms</code>.</p></li>
 <li><p><code>pmiss</code>, when some row is censored or the formula names it:

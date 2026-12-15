@@ -205,6 +205,12 @@ Compared with `chronofix`, it:
   to
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
   is kept ([\#387](https://github.com/epinowcast/epidisttree/pull/387)).
+- puts a \\\text{Normal}(-3, 1)\\ prior on the intercept of the error
+  probability on the logit scale, which gives a prior probability of
+  0.001 that more than half of the recorded dates are wrong. It was
+  \\\text{Normal}(-3, 1.5)\\, which gave 0.023. Fits with 5% and 15% of
+  dates wrong show no bias in the error probability under either prior
+  ([\#425](https://github.com/epinowcast/epidisttree/issues/425)).
 - warns when any chain has a mean error probability above 0.9, the mode
   where every recorded date is wrong, from
   [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md)
