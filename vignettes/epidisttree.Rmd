@@ -175,19 +175,7 @@ To read more:
 We then check that the chains agree.
 
 ``` r
-fit$family$dpars
-#>  [1] "mu"             "sigma"          "muonsethosp"    "sigmaonsethosp"
-#>  [5] "muhospdeath"    "sigmahospdeath" "perror"         "pmiss"
-#>  [9] "perroronset"    "perrorhosp"     "perrorreport"   "perrordeath"
-#> [13] "pmissonset"     "pmisshosp"      "pmissreport"    "pmissdeath"
-#> [17] "ppathhospital"  "lroot"
-epidist_diagnostics(fit)
-#> # A tibble: 1 × 8
-#>    time samples max_rhat divergent_transitions per_divergent_transitions
-#>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  47.1    1000     1.01                     0                         0
-#> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
-#> #   per_at_max_treedepth <dbl>
+summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
