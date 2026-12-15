@@ -122,3 +122,6 @@ A list of integer arrays, each with one row per row of data:
 
 - `mpat`: the output of
   [`.edt_row_patterns()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_patterns.md).
+
+- `kmsg`: the output of
+  [`.edt_row_kid_tables()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_kid_tables.md).

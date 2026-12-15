@@ -631,6 +631,15 @@ Dates are stored relative to each individual’s earliest recorded date.
     window, Equation [(7.2)](#eq:root). Under a root curve that is one
     dot product with the curve. Under a flat or growing prior it is one
     lookup of running sums.
+4.  The message of a child of the root is built once per stratum. A
+    child of the root and the leaf below it, such as hospital admission
+    and death, send a message that depends only on their delays and on
+    how many days apart their records are. It does not depend on the
+    other dates of the row. So patterns that differ only in another
+    date, such as the report date, read one table of that message
+    instead of computing it again. This holds for rows far from their
+    observation time and without a kernel error. Other rows compute the
+    message in their own pattern.
 
 ## 8 Priors
 

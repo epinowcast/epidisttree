@@ -582,6 +582,12 @@ Below the root, every message depends only on these, not on where the row falls 
 So the messages are computed once per pattern, and each row only sums the root’s date over its own root window, Equation <a href="#eq:root">(7.2)</a>.
 Under a root curve that is one dot product with the curve.
 Under a flat or growing prior it is one lookup of running sums.</li>
+<li>The message of a child of the root is built once per stratum.
+A child of the root and the leaf below it, such as hospital admission and death, send a message that depends only on their delays and on how many days apart their records are.
+It does not depend on the other dates of the row.
+So patterns that differ only in another date, such as the report date, read one table of that message instead of computing it again.
+This holds for rows far from their observation time and without a kernel error.
+Other rows compute the message in their own pattern.</li>
 </ol>
 </div>
 </div>

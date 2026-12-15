@@ -1,0 +1,85 @@
+# Tables of the messages of the children of the root that rows share
+
+The message to the root from a child of the root and the leaf below it
+depends on the root's day only through the days to their records. For a
+row far from its observation time it depends on the child's delays, the
+leaf's delay, which of the two are recorded and the days between their
+records, and not on the other events of the row or the pathway. Rows of
+a stratum with the same child share one table of that message
+(`epidisttree_kid_table()`), and each pattern's messages to the root are
+the product of its children's tables (`epidisttree_closed_msgs()`).
+
+## Usage
+
+``` r
+.edt_row_kid_tables(
+  dates,
+  g,
+  far,
+  st,
+  D,
+  stratum,
+  pairs = .edt_pairs(st),
+  kw = 0L
+)
+```
+
+## Arguments
+
+- dates:
+
+  Integer matrix of recorded dates, one row per row of data and one
+  column per event, `.edt_missing_date` or `NA` where unrecorded.
+
+- g:
+
+  Pathway of each row.
+
+- far:
+
+  Output of
+  [`.edt_row_far()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_far.md).
+
+- st:
+
+  The tree structure from
+  [`.edt_delay_structure()`](https://epidisttree.epinowcast.org/reference/dot-edt_delay_structure.md).
+
+- D:
+
+  Maximum delay, one for every delay or one per delay.
+
+- stratum:
+
+  Stratum of each row. Rows of different strata never share a table.
+
+- pairs:
+
+  Output of
+  [`.edt_pairs()`](https://epidisttree.epinowcast.org/reference/dot-edt_pairs.md).
+
+- kw:
+
+  Largest shift of an error kernel (see
+  [`.edt_error_reach_of()`](https://epidisttree.epinowcast.org/reference/dot-edt_error_reach_of.md)).
+  A row is far only when its latest record is also more than this before
+  its observation time. With a kernel no row shares its messages, as
+  they depend on where the row's window falls.
+
+## Value
+
+An integer matrix with one row per row of data and three columns for
+each child of the root of the pathway with the most: the number of the
+child's table, `0` for none, the position before it in the Stan store
+and its length. Tables do not overlap, and those of a stratum are
+contiguous when rows are sorted by stratum.
+
+## Details
+
+A table runs from one day more than the delays can reach before the
+earlier record to one day after the later, so it holds `R + d + 3` days
+for records `d` days apart and `R` the longest the child's delays take
+together. With no record it holds the one value of a constant message.
+Rows near their observation time and rows with a kernel error, whose
+messages depend on where they fall, build their children's messages in
+their own pattern.

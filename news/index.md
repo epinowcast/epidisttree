@@ -47,6 +47,10 @@ Compared with `chronofix`, it:
   [`pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html),
   so they see only the data
   ([\#438](https://github.com/epinowcast/epidisttree/pull/438)).
+- computes the message of each child of the root once per stratum and
+  shares it between patterns that differ only in other dates, which cuts
+  the work for line lists with many distinct patterns
+  ([\#548](https://github.com/epinowcast/epidisttree/pull/548)).
 - sums out the true dates rather than sampling them, so fits are faster
   and the gap grows with the size of the line list.
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted
