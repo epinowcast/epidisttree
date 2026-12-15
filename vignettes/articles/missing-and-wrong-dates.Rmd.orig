@@ -548,15 +548,15 @@ Figure \@ref(fig:err-delays-plot) shows the delays.
 
 This section compares the time each fit took.
 
-```{r cost, echo = FALSE}
+```{r cost-plot, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel, by line list and fit. Each point is a single run."}
 fits |>
-  transmute(
-    `Line list` = line_list, Fit = fit,
-    `Seconds` = round(map_dbl(res, "seconds")),
-    `Max Rhat` = round(map_dbl(res, "rhat"), 3),
-    `Min bulk ESS` = round(map_dbl(res, "ess"))
-  ) |>
-  knitr::kable(caption = "Sampling time with two chains in parallel, and convergence, by line list and fit.")
+  mutate(seconds = map_dbl(res, "seconds")) |>
+  ggplot(aes(x = seconds, y = line_list, colour = fit)) +
+  geom_point(size = 2) +
+  scale_x_log10() +
+  labs(x = "Seconds (log scale)", y = NULL, colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
 ```
 
 ```{r cost-numbers, include = FALSE}
@@ -566,13 +566,7 @@ secs <- function(l, f) {
     pluck("res", 1, "seconds")
   return(round(out))
 }
-# Seconds of each default fit.
-default_secs <- fits |>
-  filter(fit == "default") |>
-  pull(res) |>
-  map_dbl("seconds") |>
-  round()
-# How many times as long a kernel took as the default.
+# How many times as long the mixture took as the default.
 times <- function(f) {
   ratio <- secs("near and far errors", f) /
     secs("near and far errors", "default")
@@ -580,9 +574,9 @@ times <- function(f) {
 }
 ```
 
-Table \@ref(tab:cost) shows the time each fit took.
-Each is a single run, and the default alone took from `r min(default_secs)` to `r max(default_secs)` seconds on different line lists, so only large differences say something.
-On the same line list the error kernels took `r times("laplace")` and `r times("uniform + laplace")` times as long as the uniform default: `r secs("near and far errors", "laplace")` seconds for the Laplace kernel and `r secs("near and far errors", "uniform + laplace")` for the mixture, against `r secs("near and far errors", "default")`.
+Richer models take longer, and error kernels most of all (Figure \@ref(fig:cost-plot)).
+On the same line list the mixture of a uniform and a Laplace kernel took `r times("uniform + laplace")` times as long as the default.
+Each fit is a single run, so only large differences say something.
 
 # Summary
 
