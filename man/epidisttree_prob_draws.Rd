@@ -13,7 +13,10 @@ epidisttree_prob_draws(object, newdata = NULL, ndraws = NULL, ...)
 \item{newdata}{Rows to evaluate the delays at. Defaults to one row per
 stratum of the variables in the model's formulas, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
-left out, as the curve is shared by every row.}
+left out, as the curve is shared by every row. When a parameter uses a
+covariate derived from the pathway, the strata are those of the rows
+with individuals, so they hold only combinations of covariates that
+occur.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
 them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in

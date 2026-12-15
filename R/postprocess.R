@@ -80,7 +80,10 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #' @param newdata Rows to evaluate the delays at. Defaults to one row per
 #'   stratum of the variables in the model's formulas, from
 #'   [epidist::epidist_strata()]. The day of the root curve, `root_day`, is
-#'   left out, as the curve is shared by every row.
+#'   left out, as the curve is shared by every row. When a parameter uses a
+#'   covariate derived from the pathway, the strata are those of the rows
+#'   with individuals, so they hold only combinations of covariates that
+#'   occur.
 #' @param vars Variables to stratify by, passed to
 #'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
 #'   Defaults to the variables in the model's formulas.
@@ -162,7 +165,15 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 
 #' Default rows to evaluate a fit at
 #'
-#' One row per stratum, from [epidist::epidist_strata()].
+#' One row per stratum, from [epidist::epidist_strata()]. A fit whose
+#' parameters use covariates derived from the pathway (see
+#' [.edt_fit_pathway_covariates()]) also holds a row for each pathway of
+#' each individual, with a count of 0 for the pathways the individual does
+#' not follow. Those rows keep the individual's other covariates, so they
+#' can combine a covariate of one pathway with one of another, such as
+#' `outcome = "dead"` with `place = "hospitalised"` for survivors. The
+#' strata are then those of the rows with individuals, which hold
+#' combinations that occur.
 #' @inheritParams .edt_strata_vars
 #' @param vars Variables to stratify by, or `NULL` for those of the model's
 #'   formulas.
@@ -170,6 +181,14 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' @keywords internal
 .edt_default_newdata <- function(object, vars = NULL) {
   if (is.null(vars)) vars <- .edt_strata_vars(object)
+  # Only the number of pathways matters here, not their names.
+  pathways <- seq_len(max(0L, object$data[["edt_pathway"]]))
+  derived <- .edt_data_pathway_covariates(
+    object$data, object$formula, pathways
+  )
+  if (length(derived) > 0 && "n" %in% names(object$data)) {
+    object$data <- object$data[object$data$n > 0, , drop = FALSE]
+  }
   return(as.data.frame(epidist::epidist_strata(object, vars = vars)))
 }
 
