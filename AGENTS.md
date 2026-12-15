@@ -98,10 +98,16 @@ the reference index.
 
 ## Articles
 
-15. Each section opens with a short overview of what follows. A results
-    table goes in the page overview and the detail sections cite it. The
-    overview’s plan describes the scenarios and fits in short sentences,
-    not in tables that restate it.
+15. Each section opens with a short overview of what follows. The
+    overview, both “What are we going to do” and “What you will learn”,
+    holds no tables. “What are we going to do” describes the scenarios
+    and fits in short sentences. “What you will learn” gives lessons
+    with at most one number each. A results table goes in the results
+    section, directly after the figure it summarises. Results are
+    figure-led, with a few short findings after each figure that say
+    what happens and why. A finding has at most one key number and does
+    not repeat the table. Dense comparative numbers, such as run times
+    or estimates across fits, go in a table, not in prose.
 16. Every figure is cited in the text with one or two sentences that say
     what it shows, with numbers inline.
 17. Every model is named wherever its numbers are given. Report the

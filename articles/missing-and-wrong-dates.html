@@ -464,12 +464,13 @@ Click to expand for code to plot the missingness estimates
 Figure 4.1: Posterior median and 66% and 95% credible intervals of the probability that each event’s date is missing, by line list and fit. Crosses are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:pmiss-plot">4.1</a> shows the probability that each event is missing.
-In the shared line list the default estimates 0.2 (0.19 to 0.22) against a truth of 0.2.
-Where events are missing at different rates, the default puts every event at 0.22 (0.21 to 0.24).
-The per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth 0.4), 0.05 (0.03 to 0.07) for report (0.05), 0.15 (0.12 to 0.18) for hospitalisation (0.15) and 0.29 (0.25 to 0.33) for death (0.3).
-With two sites the default gives 0.23 (0.22 to 0.25), between the two.
-<code>pmiss ~ site</code> recovers 0.1 (0.09 to 0.12) at site a (truth 0.1) and 0.38 (0.36 to 0.41) at site b (0.4).</p>
+<p>Figure <a href="#fig:pmiss-plot">4.1</a> shows the probability that each event is missing.</p>
+<ul>
+<li>In the shared line list the default recovers the true missing probability of 0.2, estimating 0.2 (0.19 to 0.22).</li>
+<li>Where events are missing at different rates, the default puts every event at one rate, 0.22 (0.21 to 0.24), between the true rates.</li>
+<li>The per-event fit recovers each event’s rate.</li>
+<li>With two sites the default gives one rate between the two, and <code>pmiss ~ site</code> recovers the rate of each site.</li>
+</ul>
 <details><summary>
 Click to expand for code to plot the delays
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -498,12 +499,14 @@ Click to expand for code to plot the delays
 Figure 4.2: Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by line list and fit, for the missingness line lists. The dashed lines are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:miss-delays-plot">4.2</a> shows the delays.
-In the shared line list the default estimates a mean delay from hospitalisation to death of 10.5 (9.9 to 11.3) days, against a truth of 10.
-Where events are missing at different rates, the default estimates 10.8 (10.1 to 11.6) days and the per-event fit 10.5 (9.9 to 11.3).
-The shift is small against the width of either interval, in this one line list.
-For onset to hospitalisation they estimate 5.9 (5.7 to 6.2) and 6 (5.7 to 6.3) days, against a truth of 6.
-With two sites the default estimates 10 (9.4 to 10.6) days from hospitalisation to death and <code>pmiss ~ site</code> 10 (9.4 to 10.6).</p>
+<p>Figure <a href="#fig:miss-delays-plot">4.2</a> shows the delays.</p>
+<ul>
+<li>In the shared line list the default recovers the mean delay from hospitalisation to death, at 10.5 (9.9 to 11.3) days against a true 10.</li>
+<li>Where events are missing at different rates, the default shifts the delays slightly.
+The shift is small against the width of either interval, in this one line list.</li>
+<li>The default and the per-event fit both recover the onset to hospitalisation delay.</li>
+<li>With two sites the default and <code>pmiss ~ site</code> give the same delays.</li>
+</ul>
 </div>
 <div class="section level2" number="5">
 <h2 id="wrong-dates">
@@ -542,11 +545,14 @@ Click to expand for code to plot the error estimates
 Figure 5.1: Posterior median and 66% and 95% credible intervals of the probability that each event’s date is wrong, by line list and fit. Crosses are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:perror-plot">5.1</a> shows the probability that each event’s date is wrong.
-Where onset is wrong more often, the default puts every event at 0.08 (0.07 to 0.09).
-<code>perroronset ~ 1</code> gives onset 0.2 (0.17 to 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02).
-In the line list with dates near and far from the truth, the uniform default estimates 0.04 (0.03 to 0.05) against a truth of 0.15.
-The mixture estimates 0.12 (0.08 to 0.16), and the Laplace kernel alone 0.06 (0.05 to 0.07).</p>
+<p>Figure <a href="#fig:perror-plot">5.1</a> shows the probability that each event’s date is wrong.</p>
+<ul>
+<li>Where onset is wrong more often, the default puts every event at one probability, 0.08 (0.07 to 0.09), between the true 0.2 for onset and 0.02 for the other events.</li>
+<li>
+<code>perroronset ~ 1</code> recovers the probability of each event.</li>
+<li>In the line list with dates near and far from the truth, the uniform default misses most of the errors, estimating 0.04 (0.03 to 0.05) against a truth of 0.15.</li>
+<li>The mixture and the Laplace kernel alone estimate more of them, and the mixture comes closest.</li>
+</ul>
 <p>The mixture puts 0.77 (0.65 to 0.84) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.8 (1.96 to 4.16) days against 2.
 The Laplace kernel alone has a scale of 26.16 (20.34 to 35.57) days, as it must also explain the dates that are far off.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
@@ -557,11 +563,13 @@ The Laplace kernel alone has a scale of 26.16 (20.34 to 35.57) days, as it must 
 Figure 5.2: Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by line list and fit, for the error line lists. The dashed lines are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:err-delays-plot">5.2</a> shows the delays.
-Where onset is wrong more often, the default estimates a mean delay from onset to report of 4 (3.8 to 4.3) days and the per-event fit 4.1 (3.9 to 4.3), against a truth of 4.
-With dates near the truth, the uniform default estimates a standard deviation from onset to report of 2.4 (2.1 to 2.8) days, against a truth of 2.
-The mixture estimates 1.9 (1.7 to 2.2) days and the Laplace kernel alone 2.2 (1.9 to 2.5).
-For hospitalisation to death the uniform default estimates 5.4 (4.8 to 6.2) days, the mixture 5.2 (4.5 to 6) and the Laplace kernel 5.2 (4.6 to 6), against a truth of 5.</p>
+<p>Figure <a href="#fig:err-delays-plot">5.2</a> shows the delays.</p>
+<ul>
+<li>Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report.</li>
+<li>With dates near the truth, the uniform default overstates the standard deviation from onset to report, at 2.4 (2.1 to 2.8) days against a true 2.
+The mixture and the Laplace kernel alone come closer.</li>
+<li>For hospitalisation to death the three give similar standard deviations, near the true 5.</li>
+</ul>
 </div>
 <div class="section level2" number="6">
 <h2 id="cost">

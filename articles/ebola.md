@@ -27,13 +27,9 @@ instead.
 
 ### 1.2 What you will learn
 
-Table [1.1](#tab:summary-table) compares the three fits.
-
-- The fits agree on most delays. The mean onset to outcome report in
-  community deaths is 13 (90% interval 9.5 to 19) days with
-  `epidisttree` defaults, 13 (90% interval 9.4 to 19) with `epidisttree`
-  with the settings of `chronofix` and 13 (90% interval 9.1 to 19) with
-  `chronofix`.
+- The fits agree on most delays, for example a mean onset to outcome
+  report in community deaths of 13 (90% interval 9.5 to 19) days with
+  `epidisttree` defaults.
 - `epidisttree` defaults and `epidisttree` with the settings of
   `chronofix` differ in the prior on the onset date, a curve over
   calendar time against the flat prior of `chronofix`, and in the range
@@ -42,36 +38,21 @@ Table [1.1](#tab:summary-table) compares the three fits.
   delays.
 - The root prior changes where onsets are imputed over the epidemic,
   most for cases recorded when incidence changes fast (Figure
-  [6.2](#fig:onset-plot)). On average they fall 8.2 (90% interval 4.3
-  to 14) days before the first recorded date with `epidisttree`
-  defaults, 7.7 (90% interval 4 to 13) with `epidisttree` with the
-  settings of `chronofix` and 7.3 (90% interval 3.8 to 13) with
-  `chronofix`. The [growth-rate
+  [6.2](#fig:onset-plot)). With `epidisttree` defaults they fall 8.2
+  (90% interval 4.3 to 14) days before the first recorded date, a little
+  earlier than with the other two fits. The [growth-rate
   article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
   shows that the root prior matters when incidence grows or falls
   quickly.
-- `epidisttree` keeps the 218 cases of the sample with an unknown
-  outcome or hospitalisation, and estimates how likely each pathway is
-  (Figure [5.1](#fig:pathway-plot)). With them, hospitalised cases have
-  probability 0.69 (90% interval 0.65 to 0.72), against a share of 0.85
-  among cases whose pathway is known.
-- At 500 cases whose pathway is known, `epidisttree` gives 67 times the
-  ESS per second of `chronofix` with the settings of `chronofix`, and 15
-  times with its own defaults. Both stay faster at every size from 250
-  to 5000 cases. On the full line list of 13202 cases, 5763 of them
-  open, which we do not fit with `chronofix`, `epidisttree` defaults
-  took 1873 seconds and `epidisttree` with the settings of `chronofix`
-  1045 seconds.
-
-| Measure | epidisttree, defaults | epidisttree, chronofix settings | chronofix |
-|:---|:---|:---|:---|
-| Community-death mean onset to outcome report (days) | 13 (90% interval 9.5 to 19) | 13 (90% interval 9.4 to 19) | 13 (90% interval 9.1 to 19) |
-| P(recorded date is wrong) | 0.02 (90% interval 0.014 to 0.027) | 0.02 (90% interval 0.014 to 0.027) | 0.0071 (90% interval 0.003 to 0.014) |
-| Days from imputed onset to first recorded date | 8.2 (90% interval 4.3 to 14) | 7.7 (90% interval 4 to 13) | 7.3 (90% interval 3.8 to 13) |
-| ESS per second relative to chronofix, 500 known-pathway cases | 15 | 67 | 1 |
-
-Table 1.1: Posterior median and 90% interval of each measure by fit, and
-ESS per second relative to chronofix. {.table}
+- `epidisttree` keeps the cases of the sample with an unknown outcome or
+  hospitalisation, and estimates how likely each pathway is (Figure
+  [5.1](#fig:pathway-plot)). With them, hospitalised cases have
+  probability 0.69 (90% interval 0.65 to 0.72), below their share among
+  cases whose pathway is known.
+- `epidisttree` is faster than `chronofix` at every size from 250 to
+  5000 cases whose pathway is known, by 67 times the ESS per second at
+  500 cases with the settings of `chronofix` (Table
+  [7.1](#tab:speed-table)).
 
 ### 1.3 What might I need to know before starting
 
@@ -431,7 +412,7 @@ The fits differ most for onset to outcome report in community deaths
 (Figure [4.1](#fig:delay-plot)). Its mean is 13 (90% interval 9.5 to 19)
 days with `epidisttree` defaults, 13 (90% interval 9.4 to 19) with
 `epidisttree` with the settings of `chronofix` and 13 (90% interval 9.1
-to 19) with `chronofix` (Table [1.1](#tab:summary-table)). The 90%
+to 19) with `chronofix` (Table [6.1](#tab:summary-table)). The 90%
 intervals of all three overlap, so the line list does not separate these
 estimates. The posterior median probability that a recorded date is
 wrong is 0.02 (90% interval 0.014 to 0.027), 0.02 (90% interval 0.014 to
@@ -623,6 +604,19 @@ imputed onsets while incidence grows or falls. For the limits of the
 root curve, see the [model
 vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations).
 
+Table [6.1](#tab:summary-table) brings the main measures of the three
+fits together.
+
+| Measure | epidisttree, defaults | epidisttree, chronofix settings | chronofix |
+|:---|:---|:---|:---|
+| Community-death mean onset to outcome report (days) | 13 (90% interval 9.5 to 19) | 13 (90% interval 9.4 to 19) | 13 (90% interval 9.1 to 19) |
+| P(recorded date is wrong) | 0.02 (90% interval 0.014 to 0.027) | 0.02 (90% interval 0.014 to 0.027) | 0.0071 (90% interval 0.003 to 0.014) |
+| Days from imputed onset to first recorded date | 8.2 (90% interval 4.3 to 14) | 7.7 (90% interval 4 to 13) | 7.3 (90% interval 3.8 to 13) |
+| ESS per second relative to chronofix, 500 known-pathway cases | 15 | 67 | 1 |
+
+Table 6.1: Posterior median and 90% interval of each measure by fit, and
+ESS per second relative to chronofix. {.table}
+
 ## 7 Speed
 
 This section compares how fast each fit samples, and how that changes
@@ -741,14 +735,19 @@ full line list, open rows included, which only the epidisttree fits use,
 so chronofix has no point there. Both axes are on the log scale.
 
 Figure [7.1](#fig:scaling-plot) shows run time and ESS per second at
-each size. Across the 5 sizes, `epidisttree` with the settings of
-`chronofix` gave 18 to 104 times the ESS per second of `chronofix`, and
-`epidisttree` defaults 5 to 17 times. On the full line list of 13202
-cases `epidisttree` defaults took 1873 seconds at 0.71 ESS per second,
-and `epidisttree` with the settings of `chronofix` took 1045 seconds at
-0.91 ESS per second. From 250 to 5000 known-pathway cases the run time
-changed by a factor of 13.7 for `epidisttree` defaults, 7.4 for
-`epidisttree` with the settings of `chronofix` and 15 for `chronofix`.
+each size, and Table [7.1](#tab:speed-table) gives the comparison.
+`epidisttree` is faster than `chronofix` at every size.
+
+| Fit | ESS per second relative to chronofix | Run time growth, smallest to largest known-pathway line list | Full line list, seconds | Full line list, ESS per second |
+|:---|:---|:---|:---|:---|
+| epidisttree, defaults | 5 to 17 | 13.7x | 1873 | 0.71 |
+| epidisttree, chronofix settings | 18 to 104 | 7.4x | 1045 | 0.91 |
+| chronofix | 1 | 15x | Not fitted | Not fitted |
+
+Table 7.1: Speed of each fit. The ESS per second ratio is the range over
+the 5 known-pathway sizes. The run time growth is from 250 to 5000
+cases. {.table}
+
 The full line list costs more per case, as each of its 5763 open rows
 has a row for every possible pathway: 28172 rows in the fit, of which
 7043 hold a case. These fits also run without threading. `chronofix`

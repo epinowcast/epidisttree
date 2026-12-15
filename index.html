@@ -117,147 +117,6 @@
 </ul>
 </div>
 <div class="section level2">
-<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
-</h2>
-<p>We simulate a line list with an onset, a report and a hospital admission for each person, with missing and wrong dates.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(epidisttree)</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(epidist)</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>delays <span class="ot">&lt;-</span> <span class="fu">epidisttree_delays</span>(</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  <span class="at">from =</span> <span class="fu">c</span>(<span class="st">"onset"</span>, <span class="st">"onset"</span>), <span class="at">to =</span> <span class="fu">c</span>(<span class="st">"report"</span>, <span class="st">"hosp"</span>)</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>)</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="fu">simulate_epidisttree</span>(</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="dv">200</span>, delays,</span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">mean =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">6</span>), <span class="at">sd =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>),</span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">start =</span> <span class="fu">as.Date</span>(<span class="st">"2025-01-01"</span>), <span class="at">end =</span> <span class="fu">as.Date</span>(<span class="st">"2025-02-28"</span>),</span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">pmiss =</span> <span class="fl">0.2</span>, <span class="at">perror =</span> <span class="fl">0.05</span>, <span class="at">obs_date =</span> <span class="fu">as.Date</span>(<span class="st">"2025-03-15"</span>)</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>)</span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="fu">head</span>(sim<span class="sc">$</span>observed)</span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  id pathway      onset     report       hosp</span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="dv">1</span>  <span class="dv">1</span>     all <span class="dv">2025-01-17</span> <span class="dv">2025-01-23</span> <span class="dv">2025-01-26</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="dv">2</span>  <span class="dv">2</span>     all <span class="dv">2025-01-23</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="dv">3</span>  <span class="dv">3</span>     all <span class="dv">2025-02-04</span> <span class="dv">2025-02-09</span> <span class="dv">2025-02-10</span></span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="dv">4</span>  <span class="dv">4</span>     all <span class="dv">2025-02-24</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span> <span class="dv">2025-03-02</span></span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="dv">5</span>  <span class="dv">5</span>     all <span class="dv">2025-01-13</span> <span class="dv">2025-01-17</span> <span class="dv">2025-01-17</span></span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="dv">6</span>  <span class="dv">6</span>     all       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span> <span class="dv">2025-03-01</span></span></code></pre></div>
-<p><code>epidisttree</code> fits both delays at once and then corrects every date.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
-<span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
-<span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-15"</span><span class="op">)</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">epidist</span><span class="op">(</span></span>
-<span>  <span class="va">data</span>,</span>
-<span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, family <span class="op">=</span> <span class="fu">lognormal</span><span class="op">(</span><span class="op">)</span>, backend <span class="op">=</span> <span class="st">"cmdstanr"</span>,</span>
-<span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/epidisttree_dates.html">epidisttree_dates</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
-<p>Each missing date gets an estimate, and each recorded date a probability of being wrong.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dates</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span> <span class="op">|</span> <span class="va">p_error</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">arrange</span><span class="op">(</span><span class="fu">desc</span><span class="op">(</span><span class="va">p_error</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">id</span>, <span class="va">event</span>, <span class="va">recorded</span>, <span class="va">p_error</span>, <span class="va">estimate</span>, <span class="va">lower</span>, <span class="va">upper</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">kable</span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<colgroup>
-<col width="7%">
-<col width="11%">
-<col width="17%">
-<col width="12%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-</colgroup>
-<thead><tr>
-<th align="right">id</th>
-<th align="left">event</th>
-<th align="left">recorded</th>
-<th align="right">p_error</th>
-<th align="left">estimate</th>
-<th align="left">lower</th>
-<th align="left">upper</th>
-</tr></thead>
-<tbody>
-<tr>
-<td align="right">51</td>
-<td align="left">hosp</td>
-<td align="left">2025-01-29</td>
-<td align="right">1.00</td>
-<td align="left">2025-02-22</td>
-<td align="left">2025-02-19</td>
-<td align="left">2025-03-06</td>
-</tr>
-<tr>
-<td align="right">56</td>
-<td align="left">onset</td>
-<td align="left">2025-03-12</td>
-<td align="right">1.00</td>
-<td align="left">2025-02-16</td>
-<td align="left">2025-02-12</td>
-<td align="left">2025-02-18</td>
-</tr>
-<tr>
-<td align="right">188</td>
-<td align="left">report</td>
-<td align="left">2025-03-12</td>
-<td align="right">1.00</td>
-<td align="left">2025-02-09</td>
-<td align="left">2025-02-07</td>
-<td align="left">2025-02-14</td>
-</tr>
-<tr>
-<td align="right">195</td>
-<td align="left">report</td>
-<td align="left">2025-01-18</td>
-<td align="right">1.00</td>
-<td align="left">2025-02-21</td>
-<td align="left">2025-02-19</td>
-<td align="left">2025-02-28</td>
-</tr>
-<tr>
-<td align="right">196</td>
-<td align="left">hosp</td>
-<td align="left">2025-03-15</td>
-<td align="right">1.00</td>
-<td align="left">2025-01-29</td>
-<td align="left">2025-01-26</td>
-<td align="left">2025-02-06</td>
-</tr>
-<tr>
-<td align="right">197</td>
-<td align="left">report</td>
-<td align="left">2025-01-04</td>
-<td align="right">1.00</td>
-<td align="left">2025-02-25</td>
-<td align="left">2025-02-24</td>
-<td align="left">2025-03-03</td>
-</tr>
-<tr>
-<td align="right">151</td>
-<td align="left">onset</td>
-<td align="left">2025-01-23</td>
-<td align="right">0.97</td>
-<td align="left">2025-01-14</td>
-<td align="left">2025-01-11</td>
-<td align="left">2025-01-23</td>
-</tr>
-<tr>
-<td align="right">52</td>
-<td align="left">report</td>
-<td align="left">2025-03-13</td>
-<td align="right">0.94</td>
-<td align="left">2025-02-10</td>
-<td align="left">2025-02-03</td>
-<td align="left">2025-03-13</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level2">
 <h2 id="quickstart">Quickstart<a class="anchor" aria-label="anchor" href="#quickstart"></a>
 </h2>
 <p>To learn more about <code>epidisttree</code> we recommend reading the vignettes in this order:</p>
@@ -275,17 +134,17 @@
 <details><summary>
 Installing the package
 </summary><!-- TODO: add the r-universe install once epidisttree is on an r-universe. --><p>Install the development version from GitHub with the <a href="https://pak.r-lib.org/" class="external-link"><code>pak</code> package</a>.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"epinowcast/epidisttree"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
 <p>This also installs <code>epidist</code>, <code>brms</code> and <code>primarycensored</code>.</p>
 <p>You can install a specific commit or tag in the same way, for example to try an unreleased feature.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"epinowcast/epidisttree@main"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
 <p>Replace <code>main</code> with the commit or tag you need.</p>
 </details><details><summary>
 Installing CmdStan (optional)
 </summary><p><code>epidisttree</code> fits its models with <code>brms</code> through <code>epidist</code>. The default <code>rstan</code> backend needs no further setup. The <code>cmdstanr</code> backend needs <a href="https://mc-stan.org/users/interfaces/cmdstan" class="external-link">CmdStan</a> and a working C++ toolchain. See the <a href="https://mc-stan.org/cmdstanr/articles/cmdstanr.html" class="external-link"><em>Getting started with <code>cmdstanr</code></em></a> vignette for details. The brief version is:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
 <span>  <span class="st">"cmdstanr"</span>,</span>
 <span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://stan-dev.r-universe.dev"</span>, <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"repos"</span><span class="op">)</span><span class="op">)</span></span>
@@ -344,21 +203,21 @@ Community forum
 <p>If you use <code>epidisttree</code> in your work, please consider citing it using <code>citation("epidisttree")</code>.</p>
 <details><summary>
 Package citation information
-</summary><div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">"epidisttree"</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>To cite package <span class="st">'epidisttree'</span> <span class="cf">in</span> publications use<span class="sc">:</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  Abbott <span class="fu">S</span> (<span class="dv">2026</span>). _epidisttree<span class="sc">:</span> Real<span class="sc">-</span>Time Delay Estimation and Date</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  Imputation from Error<span class="sc">-</span>Prone Line Lists_.</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>epinowcast<span class="sc">/</span>epidisttree<span class="sc">&gt;</span>.</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>A BibTeX entry <span class="cf">for</span> LaTeX users is</span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a></span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>  <span class="sc">@</span>Manual{,</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>    title <span class="ot">=</span> {epidisttree<span class="sc">:</span> Real<span class="sc">-</span>Time Delay Estimation and Date Imputation from Error<span class="sc">-</span>Prone Line Lists},</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>    author <span class="ot">=</span> {Sam Abbott},</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>    year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>epinowcast<span class="sc">/</span>epidisttree},</span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>  }</span></code></pre></div>
+</summary><div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">"epidisttree"</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>To cite package <span class="st">'epidisttree'</span> <span class="cf">in</span> publications use<span class="sc">:</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  Abbott <span class="fu">S</span> (<span class="dv">2026</span>). _epidisttree<span class="sc">:</span> Real<span class="sc">-</span>Time Delay Estimation and Date</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  Imputation from Error<span class="sc">-</span>Prone Line Lists_.</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>epinowcast<span class="sc">/</span>epidisttree<span class="sc">&gt;</span>.</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>A BibTeX entry <span class="cf">for</span> LaTeX users is</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>  <span class="sc">@</span>Manual{,</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>    title <span class="ot">=</span> {epidisttree<span class="sc">:</span> Real<span class="sc">-</span>Time Delay Estimation and Date Imputation from Error<span class="sc">-</span>Prone Line Lists},</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>    author <span class="ot">=</span> {Sam Abbott},</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>    year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>epinowcast<span class="sc">/</span>epidisttree},</span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>  }</span></code></pre></div>
 </details><p>If using our methodology, or the methodology on which ours is based, please cite the relevant work. This may include:</p>
 <ul>
 <li>

@@ -131,97 +131,20 @@ The naive CFR is deaths over cases.
 Both read each case’s outcome from its dates and also estimate the delays.</li>
 <li>Fit them retrospectively, once every outcome has happened, and to the line lists known on days 40 and 60 of the outbreak.</li>
 <li>Repeat with 20% of dates missing and 5% wrong.</li>
-<li>Compare the CFR and the mean delay from onset to death with the truth (Table <a href="#tab:estimates">1.1</a>).</li>
+<li>Compare the CFR and the mean delay from onset to death with the truth (Table <a href="#tab:estimates">4.1</a>).</li>
 </ol>
-<table style="width:100%;" class="table">
-<caption>
-<span id="tab:estimates">Table 1.1: </span>Posterior median and 90% interval of the CFR and of the mean delay from onset to death, in days, by scenario and day. The naive CFR is deaths over cases. Figure <a href="#fig:estimates-plot">4.1</a> also shows the delay to recovery.</caption>
-<colgroup>
-<col width="19%">
-<col width="5%">
-<col width="7%">
-<col width="15%">
-<col width="15%">
-<col width="15%">
-<col width="19%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Scenario</th>
-<th align="left">Day</th>
-<th align="left">Naive CFR</th>
-<th align="left">cfrnow CFR</th>
-<th align="left">epidisttree CFR</th>
-<th align="left">cfrnow death (days)</th>
-<th align="left">epidisttree death (days)</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Retrospective</td>
-<td align="left">final</td>
-<td align="left">0.30</td>
-<td align="left">0.30 (0.28 to 0.32)</td>
-<td align="left">0.30 (0.28 to 0.32)</td>
-<td align="left">10.3 (9.9 to 10.8)</td>
-<td align="left">10.3 (9.9 to 10.8)</td>
-</tr>
-<tr class="even">
-<td align="left">Real time</td>
-<td align="left">day 40</td>
-<td align="left">0.17</td>
-<td align="left">0.32 (0.26 to 0.38)</td>
-<td align="left">0.32 (0.25 to 0.38)</td>
-<td align="left">11.1 (9.6 to 13.0)</td>
-<td align="left">11.1 (9.5 to 13.5)</td>
-</tr>
-<tr class="odd">
-<td align="left">Real time</td>
-<td align="left">day 60</td>
-<td align="left">0.18</td>
-<td align="left">0.30 (0.27 to 0.33)</td>
-<td align="left">0.30 (0.27 to 0.33)</td>
-<td align="left">10.3 (9.6 to 11.1)</td>
-<td align="left">10.3 (9.6 to 11.2)</td>
-</tr>
-<tr class="even">
-<td align="left">Missing and wrong dates</td>
-<td align="left">day 40</td>
-<td align="left">0.16</td>
-<td align="left">0.50 (0.37 to 0.59)</td>
-<td align="left">0.34 (0.27 to 0.42)</td>
-<td align="left">41.9 (26.2 to 69.6)</td>
-<td align="left">12.6 (9.9 to 19.0)</td>
-</tr>
-<tr class="odd">
-<td align="left">Missing and wrong dates</td>
-<td align="left">day 60</td>
-<td align="left">0.17</td>
-<td align="left">0.46 (0.41 to 0.50)</td>
-<td align="left">0.30 (0.27 to 0.34)</td>
-<td align="left">42.5 (33.3 to 56.4)</td>
-<td align="left">11.0 (9.9 to 12.4)</td>
-</tr>
-<tr class="even">
-<td align="left">Missing and wrong dates</td>
-<td align="left">final</td>
-<td align="left">0.25</td>
-<td align="left">0.25 (0.22 to 0.28)</td>
-<td align="left">0.30 (0.27 to 0.33)</td>
-<td align="left">10.7 (10.0 to 11.5)</td>
-<td align="left">10.5 (9.7 to 11.2)</td>
-</tr>
-</tbody>
-</table>
 </div>
 <div class="section level3" number="1.2">
 <h3 id="what-you-will-learn">
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>Retrospectively, with true dates, <code>cfrnow</code> and <code>epidisttree</code> give CFRs of 0.30 (90% interval 0.28 to 0.32) and 0.30 (90% interval 0.28 to 0.32), against a true 0.3, and onset to death means of 10.3 (90% interval 9.9 to 10.8) and 10.3 (90% interval 9.9 to 10.8) days.</li>
-<li>On day 40 the naive CFR is 0.17, while <code>cfrnow</code> gives 0.32 (90% interval 0.26 to 0.38) and <code>epidisttree</code> 0.32 (90% interval 0.25 to 0.38).</li>
-<li>With missing and wrong dates on day 40, <code>cfrnow</code> gives a CFR of 0.50 (90% interval 0.37 to 0.59) and an onset to death mean of 41.9 (90% interval 26.2 to 69.6) days, against a true 0.3 and 10.</li>
-<li>With the same dates <code>epidisttree</code> gives 0.34 (90% interval 0.27 to 0.42) and 12.6 (90% interval 9.9 to 19.0) days.</li>
-<li>With missing and wrong dates retrospectively, <code>cfrnow</code> gives a CFR of 0.25 (90% interval 0.22 to 0.28), because deaths with a missing date count as recoveries. <code>epidisttree</code> gives 0.30 (90% interval 0.27 to 0.33).</li>
+<li>With true dates and every outcome known, <code>cfrnow</code> and <code>epidisttree</code> agree and recover the true CFR of 0.3.</li>
+<li>In real time the naive CFR is too low, 0.17 on day 40, because cases with no outcome count as survivors. Both models correct for this.</li>
+<li>With missing and wrong dates in real time, <code>cfrnow</code> overstates the CFR, giving 0.50 (90% interval 0.37 to 0.59) on day 40, and lengthens the onset to death delay.</li>
+<li>With missing and wrong dates retrospectively, <code>cfrnow</code> counts deaths with a missing date as recoveries, so its CFR falls to 0.25 (90% interval 0.22 to 0.28).</li>
+<li>
+<code>epidisttree</code> stays near the truth with missing and wrong dates, giving 0.34 (90% interval 0.27 to 0.42) on day 40.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">
@@ -456,43 +379,126 @@ Click to expand for code to collect and plot the estimates
 Figure 4.1: Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:estimates-plot">4.1</a> shows that the <code>epidisttree</code> CFR intervals cover the true 0.3 in every scenario and on every day, while with missing and wrong dates the <code>cfrnow</code> CFR falls below it retrospectively and rises above it in real time.
-With true dates both fits put the mean onset to recovery slightly below its true 15 days.</p>
+<p>Figure <a href="#fig:estimates-plot">4.1</a> shows the estimates in every scenario, and Table <a href="#tab:estimates">4.1</a> gives the numbers.</p>
+<table style="width:100%;" class="table">
+<caption>
+<span id="tab:estimates">Table 4.1: </span>Posterior median and 90% interval of the CFR and of the mean delay from onset to death, in days, by scenario and day. The naive CFR is deaths over cases. Figure <a href="#fig:estimates-plot">4.1</a> also shows the delay to recovery.</caption>
+<colgroup>
+<col width="19%">
+<col width="5%">
+<col width="7%">
+<col width="15%">
+<col width="15%">
+<col width="15%">
+<col width="19%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="left">Day</th>
+<th align="left">Naive CFR</th>
+<th align="left">cfrnow CFR</th>
+<th align="left">epidisttree CFR</th>
+<th align="left">cfrnow death (days)</th>
+<th align="left">epidisttree death (days)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Retrospective</td>
+<td align="left">final</td>
+<td align="left">0.30</td>
+<td align="left">0.30 (0.28 to 0.32)</td>
+<td align="left">0.30 (0.28 to 0.32)</td>
+<td align="left">10.3 (9.9 to 10.8)</td>
+<td align="left">10.3 (9.9 to 10.8)</td>
+</tr>
+<tr class="even">
+<td align="left">Real time</td>
+<td align="left">day 40</td>
+<td align="left">0.17</td>
+<td align="left">0.32 (0.26 to 0.38)</td>
+<td align="left">0.32 (0.25 to 0.38)</td>
+<td align="left">11.1 (9.6 to 13.0)</td>
+<td align="left">11.1 (9.5 to 13.5)</td>
+</tr>
+<tr class="odd">
+<td align="left">Real time</td>
+<td align="left">day 60</td>
+<td align="left">0.18</td>
+<td align="left">0.30 (0.27 to 0.33)</td>
+<td align="left">0.30 (0.27 to 0.33)</td>
+<td align="left">10.3 (9.6 to 11.1)</td>
+<td align="left">10.3 (9.6 to 11.2)</td>
+</tr>
+<tr class="even">
+<td align="left">Missing and wrong dates</td>
+<td align="left">day 40</td>
+<td align="left">0.16</td>
+<td align="left">0.50 (0.37 to 0.59)</td>
+<td align="left">0.34 (0.27 to 0.42)</td>
+<td align="left">41.9 (26.2 to 69.6)</td>
+<td align="left">12.6 (9.9 to 19.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Missing and wrong dates</td>
+<td align="left">day 60</td>
+<td align="left">0.17</td>
+<td align="left">0.46 (0.41 to 0.50)</td>
+<td align="left">0.30 (0.27 to 0.34)</td>
+<td align="left">42.5 (33.3 to 56.4)</td>
+<td align="left">11.0 (9.9 to 12.4)</td>
+</tr>
+<tr class="even">
+<td align="left">Missing and wrong dates</td>
+<td align="left">final</td>
+<td align="left">0.25</td>
+<td align="left">0.25 (0.22 to 0.28)</td>
+<td align="left">0.30 (0.27 to 0.33)</td>
+<td align="left">10.7 (10.0 to 11.5)</td>
+<td align="left">10.5 (9.7 to 11.2)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The <code>epidisttree</code> CFR intervals cover the true 0.3 in every scenario and on every day.</li>
+<li>With missing and wrong dates, the <code>cfrnow</code> CFR falls below 0.3 retrospectively and rises above it in real time.</li>
+<li>With true dates both fits put the mean onset to recovery slightly below its true 15 days.</li>
+</ul>
 <div class="section level3" number="4.1">
 <h3 id="retrospective">
 <span class="header-section-number">4.1</span> Retrospective<a class="anchor" aria-label="anchor" href="#retrospective"></a>
 </h3>
-<p>Retrospectively, with true dates, <code>cfrnow</code> gives a CFR of 0.30 (90% interval 0.28 to 0.32), against a naive 0.30 and a true 0.3 (Figure <a href="#fig:estimates-plot">4.1</a>).
-<code>epidisttree</code> gives 0.30 (90% interval 0.28 to 0.32).
-Onset to death has a mean of 10.3 (90% interval 9.9 to 10.8) days with <code>cfrnow</code> and 10.3 (90% interval 9.9 to 10.8) with <code>epidisttree</code>, against a true 10.
-Onset to recovery has a mean of 14.6 (90% interval 14.2 to 14.9) and 14.6 (90% interval 14.2 to 14.9) days, against a true 15.</p>
+<ul>
+<li>With true dates both fits recover the true CFR and the true mean onset to death, with the same intervals.</li>
+<li>The naive CFR is also right here, 0.30, because every outcome has happened.</li>
+</ul>
 </div>
 <div class="section level3" number="4.2">
 <h3 id="real-time">
 <span class="header-section-number">4.2</span> Real time<a class="anchor" aria-label="anchor" href="#real-time"></a>
 </h3>
-<p>On day 40 the naive CFR is 0.17, because many cases have no outcome yet.
-<code>cfrnow</code> gives 0.32 (90% interval 0.26 to 0.38) and <code>epidisttree</code> 0.32 (90% interval 0.25 to 0.38).
-On day 60 the naive CFR is 0.18, <code>cfrnow</code> gives 0.30 (90% interval 0.27 to 0.33) and <code>epidisttree</code> 0.30 (90% interval 0.27 to 0.33).
-Onset to death has a mean of 11.1 (90% interval 9.6 to 13.0) days with <code>cfrnow</code> and 11.1 (90% interval 9.5 to 13.5) with <code>epidisttree</code> on day 40.
-Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.</p>
+<ul>
+<li>The naive CFR is too low early, 0.17 on day 40, because cases with no outcome count as survivors.</li>
+<li>Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.</li>
+<li>Their intervals are wide on day 40 and narrow by day 60, as more outcomes become known.</li>
+</ul>
 </div>
 <div class="section level3" number="4.3">
 <h3 id="missing-and-wrong">
 <span class="header-section-number">4.3</span> Missing and wrong dates<a class="anchor" aria-label="anchor" href="#missing-and-wrong"></a>
 </h3>
-<p>With missing and wrong dates, a death whose date is missing looks to <code>cfrnow</code> like a case with no outcome.
-Retrospectively it counts as a recovery.
-<code>cfrnow</code> gives a retrospective CFR of 0.25 (90% interval 0.22 to 0.28), against a true 0.3.
-<code>epidisttree</code> keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives 0.30 (90% interval 0.27 to 0.33).
-Onset to death has a mean of 10.7 (90% interval 10.0 to 11.5) days with <code>cfrnow</code> and 10.5 (90% interval 9.7 to 11.2) with <code>epidisttree</code>.
-Onset to recovery has a mean of 15.6 (90% interval 15.0 to 16.2) and 15.0 (90% interval 14.5 to 15.6) days.
-In real time a recovery whose date is missing stays without an outcome.
+<ul>
+<li>A death whose date is missing looks to <code>cfrnow</code> like a case with no outcome.
+Retrospectively it counts as a recovery, so the CFR falls to 0.25 (90% interval 0.22 to 0.28), against a true 0.3.</li>
+<li>
+<code>epidisttree</code> keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives 0.30 (90% interval 0.27 to 0.33).</li>
+<li>In real time a recovery whose date is missing stays without an outcome.
 <code>cfrnow</code> reads a case that stays without an outcome for long as more likely to die, as its <a href="https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing" class="external-link">getting started vignette</a> notes.
-On day 40 it gives a CFR of 0.50 (90% interval 0.37 to 0.59) and on day 60 0.46 (90% interval 0.41 to 0.50).
-Wrong death dates far after onset lengthen onset to death to 41.9 (90% interval 26.2 to 69.6) days on day 40.
+Its CFR is too high, 0.50 (90% interval 0.37 to 0.59) on day 40.</li>
+<li>Wrong death dates far after onset lengthen the <code>cfrnow</code> mean onset to death to 41.9 (90% interval 26.2 to 69.6) days on day 40, against a true 10.</li>
+<li>
 <code>epidisttree</code> reads an open case as possibly missing its outcome date, and gives each recorded date a probability of being wrong.
-It gives a CFR of 0.34 (90% interval 0.27 to 0.42) on day 40 and 0.30 (90% interval 0.27 to 0.34) on day 60, with onset to death means of 12.6 (90% interval 9.9 to 19.0) and 11.0 (90% interval 9.9 to 12.4) days.</p>
+Its estimates stay near the truth, with a CFR of 0.34 (90% interval 0.27 to 0.42) on day 40.</li>
+</ul>
 </div>
 </div>
 <div class="section level2" number="5">
