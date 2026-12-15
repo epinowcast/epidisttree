@@ -234,7 +234,7 @@ ebola_prior <- c(
   prior(normal(1, 1), class = "b", dpar = "shapehosp"),
   prior(normal(2, 1), class = "b", dpar = "muoutcome"),
   prior(normal(1, 1), class = "b", dpar = "shapeoutcome"),
-  prior(normal(-2, 1.5), class = "b", dpar = "pmissoutcomereport")
+  prior(normal(0, 1), class = "b", dpar = "pmissoutcomereport")
 )
 ```
 
