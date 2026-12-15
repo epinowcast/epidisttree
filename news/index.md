@@ -271,6 +271,10 @@ Compared with `chronofix`, it:
   default root window starts before the first recorded date and includes
   days before the outbreak under a growth or curve root prior
   ([\#538](https://github.com/epinowcast/epidisttree/issues/538)).
+- errors when the main formula names a parameter of a later delay, such
+  as `bf(muhosp ~ x)`, which would put `x` on the first delay’s `mu`.
+  Use `bf(mu ~ 1) + lf(muhosp ~ x)`
+  ([\#552](https://github.com/epinowcast/epidisttree/issues/552)).
 
 See [epidisttree and
 chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)
