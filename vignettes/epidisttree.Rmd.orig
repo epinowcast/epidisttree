@@ -76,11 +76,6 @@ If it differed between pathways we would say so in its formula, for example `mu 
 
 We simulate a line list whose dates can be wrong or missing, and whose later events are cut off by the extraction date.
 `simulate_epidisttree()` draws true event dates and then records them with errors and missing dates.
-Each date is missing with probability 0.2 and wrong with probability 0.05.
-We draw each wrong date uniformly over the outbreak.
-The line list is extracted on 1 March, so some events have not happened yet.
-We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
-[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
 
 ```{r simulate}
 truth <- data.frame(
@@ -98,6 +93,12 @@ sim <- simulate_epidisttree(
 )
 head(sim$observed)
 ```
+
+Each date is missing with probability 0.2 and wrong with probability 0.05.
+We draw each wrong date uniformly over the outbreak.
+The line list is extracted on 1 March, so some events have not happened yet.
+We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
+[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
 
 Some dates are missing and, in the hospital pathway, some later events have not happened by 1 March.
 The simulation also returns the true dates and which recorded dates are wrong.
@@ -346,14 +347,15 @@ Run your analysis on each imputed line list and pool the results, for example wi
 
 # Check the model {#check}
 
-This section replicates the line list from the fit and compares its delays and recorded shares with the line list.
-`epidisttree_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
-It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
+We now replicate the line list from the fit and compare its delays and recorded shares with the line list.
 Replicated dates can be missing, wrong or not yet happened, so comparing them with the line list checks the whole model.
 
 ```{r predicted}
 pred <- epidisttree_predicted_draws(fit, ndraws = 50)
 ```
+
+`epidisttree_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
+It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
 
 Each row is one person, event and draw, with the `recorded` date and its replicate `.prediction`.
 

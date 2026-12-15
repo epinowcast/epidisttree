@@ -155,9 +155,6 @@ People in the community pathway have an onset and a report.
 People in the hospital pathway also have a hospital admission and a death.
 Onset to report has a mean of 4 days, onset to hospitalisation 5 days and hospitalisation to death 10 days.
 Each date is missing with probability 0.2 and wrong with probability 0.05.
-At each cut a person's pathway is known only if a hospital admission or death is recorded by then.
-Otherwise either pathway is still possible, and the fit averages over the two.
-The retrospective fit uses each person's final pathway.
 
 
 ``` r
@@ -168,11 +165,12 @@ sim_delays <- epidisttree_delays(
 )
 ```
 
+At each cut a person's pathway is known only if a hospital admission or death is recorded by then.
+Otherwise either pathway is still possible, and the fit averages over the two.
+The retrospective fit uses each person's final pathway.
+
 Onsets grow by 5% a day for 60 days and then decline by 5% a day.
-`simulate_epidisttree()` takes one growth rate, so we simulate the two phases apart and join them.
 We simulate the final data, in which every event has happened, and cut it on days 40, 70 and 100.
-At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
-A person enters the line list when they are reported, so each cut holds the people reported by then, and the fits set the report as the entry event.
 
 <details><summary>Click to expand for code to simulate the line list</summary>
 
@@ -269,15 +267,17 @@ sim_cuts <- map(sim_days, \(day) {
   set_names(sim_days)
 ```
 
+`simulate_epidisttree()` takes one growth rate, so we simulate the two phases apart and join them.
+At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
+A person enters the line list when they are reported, so each cut holds the people reported by then, and the fits set the report as the entry event.
+
 Onsets rise to a peak of 59 a day around day 60 and then fall (Figure \@ref(fig:epicurve)).
 The line lists on days 40, 70 and 100 hold 253, 1261 and 1829 people.
 Of the final dates of these people, 13% fall after day 40 and 2% after day 100.
 
 ## Fits {#sim-fits}
 
-Every delay is lognormal with an intercept for each parameter.
-The simulation draws each earlier event from the growth or decline within its day.
-The fits keep the default root curve, so they do not assume this shape.
+We fit the three models at each cut.
 
 
 ``` r
@@ -309,7 +309,10 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
 
 
 
-Each delay takes its default `max_delay`, set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
+Every delay is lognormal with an intercept for each parameter.
+The simulation draws each earlier event from the growth or decline within its day.
+The fits keep the default root curve, so they do not assume this shape.
+By default each delay's `max_delay` is set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
 On day 40 the defaults are 17 days for onset to report, 27 days for onset to hosp and 31 days for hosp to death in the real-time fits.
 In the retrospective fit they are 19 days for onset to report, 26 days for onset to hosp and 57 days for hosp to death.
 
@@ -376,18 +379,6 @@ The line list, its pathways and its delays are those of the [Ebola article](ebol
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
 Outcome reports are missing for most community deaths but for few hospitalised cases, so their probability of being missing differs by place of care.
-It does not also differ by outcome.
-For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
-An open case whose place of care is not known has no `place`.
-As `place` follows from the pathway, the fit gives such a case a row for each possible pathway with that pathway's place, so it has a place on each.
-At a cut a case's pathway is known only once its outcome is reported, when its final status and hospital admission are known too.
-An open case is known to be hospitalised if its admission is recorded by the cut, and its other pathways are still possible.
-The fits average over the pathways still possible for each case.
-A case enters the line list when it is reported, so each cut holds the cases reported by then, with the report as the entry event.
-Cases with no report date are kept if any of their dates is recorded by the cut, and their report is treated as missing.
-The retrospective fit uses each case's final pathway where the final data hold it.
-Each delay takes its default `max_delay`, set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
-The [Ebola covariates article](ebola-covariates.html) fits delays that change over time.
 
 <details><summary>Click to expand for code to prepare the line list, delays, formula and priors</summary>
 
@@ -520,6 +511,19 @@ ebola_prior <- c(
 ```
 
 </details>
+
+It does not also differ by outcome.
+For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
+An open case whose place of care is not known has no `place`.
+As `place` follows from the pathway, the fit gives such a case a row for each possible pathway with that pathway's place, so it has a place on each.
+At a cut a case's pathway is known only once its outcome is reported, when its final status and hospital admission are known too.
+An open case is known to be hospitalised if its admission is recorded by the cut, and its other pathways are still possible.
+The fits average over the pathways still possible for each case.
+A case enters the line list when it is reported, so each cut holds the cases reported by then, with the report as the entry event.
+Cases with no report date are kept if any of their dates is recorded by the cut, and their report is treated as missing.
+The retrospective fit uses each case's final pathway where the final data hold it.
+By default each delay's `max_delay` is set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
+The [Ebola covariates article](ebola-covariates.html) fits delays that change over time.
 
 The September and November line lists hold 145 and 397 cases.
 Of the final dates of these cases, 6% fall after 1 September and 2% after 1 November.
