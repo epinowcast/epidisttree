@@ -54,5 +54,6 @@ Compared with `chronofix`, it:
 - refits a fit with a row for each pathway without threading through `update()`, as `epidist::epidist()` fits it ([#460](https://github.com/epinowcast/epidisttree/pull/460)).
 - has [real-time](https://epidisttree.epinowcast.org/articles/real-time.html) and [Ebola real-time](https://epidisttree.epinowcast.org/articles/ebola-real-time.html) articles that cut a line list on dates, keep the people reported by each cut and compare real-time fits, with and without the adjustment, with a retrospective fit, including the pathway, missingness and error probabilities ([#523](https://github.com/epinowcast/epidisttree/pull/523)).
 - documents `date_min` as the outbreak start when it is known, as the default root window starts before the first recorded date and includes days before the outbreak under a growth or curve root prior ([#538](https://github.com/epinowcast/epidisttree/issues/538)).
+- errors when the main formula names a parameter of a later delay, such as `bf(muhosp ~ x)`, which would put `x` on the first delay's `mu`. Use `bf(mu ~ 1) + lf(muhosp ~ x)` ([#552](https://github.com/epinowcast/epidisttree/issues/552)).
 
 See [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html) for how the two compare, including where `chronofix` does better.
