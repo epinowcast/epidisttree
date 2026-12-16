@@ -583,3 +583,201 @@ vector epidisttree_grid_tail(array[] int dates, int g, array[] vector pmf,
     pmf, parent[g], pdelay[g], order[g], b, late, L, D
   );
 }
+
+/**
+  * Whether an event is a given event or below it
+  *
+  * @param v,e The event and the event it may be below.
+  * @param g Pathway.
+  * @param parent Parent of each event, by pathway, 0 for the root.
+  * @return 1 if `v` is `e` or below it, 0 otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_in_subtree(int v, int e, int g, array[,] int parent) {
+  int a = v;
+  while (a > 0) {
+    if (a == e) {
+      return 1;
+    }
+    a = parent[g, a];
+  }
+  return 0;
+}
+
+/**
+  * Days a child of the root's table covers, whatever its depth
+  *
+  * As epidisttree_kid_window(), for a child and all the events below it.
+  * The table runs from one day more than the longest sum of delays down
+  * the subtree before the first record in it or the observation time, to
+  * one day after the last.
+  *
+  * @param e The child of the root.
+  * @param g Pathway.
+  * @param dates,obs Recorded dates and epidisttree_recorded() of the row.
+  * @param parent,pdelay,order Pathway tree structure.
+  * @param Dk Maximum delay of each delay.
+  * @param tlim The observation time, epidisttree_inf_time() for none.
+  * @return The first day of the table and its length, and the longest sum
+  *   of delays below the root down the subtree.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_subtree_window(int e, int g, array[] int dates,
+                                      array[] int obs, array[,] int parent,
+                                      array[,] int pdelay,
+                                      array[,] int order, array[] int Dk,
+                                      int tlim) {
+  int E = size(dates);
+  array[E] int since = rep_array(0, E);
+  int reach = 0;
+  int recorded = 0;
+  int lo = epidisttree_inf_time();
+  int hi = -epidisttree_inf_time();
+  for (i in 2:E) {
+    int v = order[g, i];
+    if (v == 0) {
+      break;
+    }
+    since[v] = since[parent[g, v]] + Dk[pdelay[g, v]];
+    if (epidisttree_in_subtree(v, e, g, parent)) {
+      reach = max(reach, since[v]);
+      if (obs[v]) {
+        recorded = 1;
+        lo = min(lo, dates[v]);
+        hi = max(hi, dates[v]);
+      }
+    }
+  }
+  int near = tlim < epidisttree_inf_time();
+  if (!recorded && !near) {
+    return {0, 1, reach};
+  }
+  if (near) {
+    lo = min(lo, tlim);
+    hi = max(hi, tlim);
+  }
+  return {lo - reach - 1, hi - lo + reach + 3, reach};
+}
+
+/**
+  * Table of the message of a child of the root and all below it, on the grid
+  *
+  * The grid pass of epidisttree_grid_msgs() for the subtree of one child of
+  * the root, without local errors, on the days of its table. A row near its
+  * observation time has its grid end there, as in epidisttree_grid_msgs().
+  * Otherwise the grid runs a reach past the table, so no message at a table
+  * day sees its end. Days of the table past the grid take the last value,
+  * as roots later than the observation time are not summed.
+  *
+  * @param e The child of the root.
+  * @param start,len First day of the table and its length.
+  * @param reach The subtree's longest sum of delays, from
+  *   epidisttree_subtree_window().
+  * @param g,dates,pmf,cdf,perror,pu,pmiss,active,parent,pdelay,order,D,entry
+  *   As in epidisttree_ll().
+  * @param tlim The observation time, epidisttree_inf_time() for none.
+  * @param win Number of days a wrong date can fall on.
+  * @return The log message on each day of the table.
+  * @ingroup epidisttree
+  */
+vector epidisttree_grid_kid_table(int e, int start, int len, int reach, int g,
+                                 array[] int dates, int tlim,
+                                 array[] vector pmf, array[] vector cdf,
+                                 vector perror, real pu, vector pmiss,
+                                 array[,] int active, array[,] int parent,
+                                 array[,] int pdelay, array[,] int order,
+                                 int D, int entry, int win) {
+  int E = size(dates);
+  array[E] int obs = epidisttree_recorded(dates, active[g]);
+  int near = tlim < epidisttree_inf_time();
+  int n = near ? min(len, tlim - start + 1) : len + reach;
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
+  if (entry > 0) {
+    int a = entry;
+    while (a > 0) {
+      sub[2, a] = 1;
+      a = parent[g, a];
+    }
+  }
+  vector[E] log_err = log(perror) + log(pu) - log(win);
+  vector[E] log_ok;
+  for (v in 1:E) {
+    log_ok[v] = log_sum_exp(log1m(perror[v]), log_err[v]);
+  }
+  vector[E] log_kept = log1m(pmiss);
+  vector[E] log_miss = log(pmiss);
+  array[E] vector[n] incoming;
+  for (v in 1:E) {
+    incoming[v] = rep_vector(0, n);
+  }
+  int r = order[g, 1];
+  for (i in 1:E) {
+    int v = order[g, E - i + 1];
+    if (v == 0 || parent[g, v] == 0
+        || !epidisttree_in_subtree(v, e, g, parent)) {
+      continue;
+    }
+    int k = pdelay[g, v];
+    if (sub[1, v]) {
+      vector[n] ev = epidisttree_evidence(
+        n, start, dates[v], obs[v], log_kept[v], log_err[v], log_ok[v],
+        log_miss[v]
+      );
+      incoming[parent[g, v]] += epidisttree_inner_msg(
+        incoming[v] + ev, pmf[k], cdf[k], D, sub[2, v]
+      );
+    } else {
+      incoming[parent[g, v]] += epidisttree_leaf_msg(
+        n, start, dates[v], obs[v], v != entry, pmf[k], cdf[k], D, tlim,
+        perror[v], pmiss[v], log_kept[v], log_err[v], pmf[k], 0
+      );
+    }
+  }
+  vector[len] out;
+  int m = min(len, n);
+  out[1:m] = incoming[r][1:m];
+  if (m < len) {
+    out[(m + 1):len] = rep_vector(incoming[r][m], len - m);
+  }
+  return out;
+}
+
+/**
+  * Messages to the root on the grid, from tables shared by patterns
+  *
+  * epidisttree_grid_msgs() without local errors, as the sum of the tables
+  * of the children of the root (epidisttree_grid_kid_table()) read on the
+  * row's grid days.
+  *
+  * @param dates,g,tobs,active,order,depth,reach As in epidisttree_ll().
+  * @param store Vector holding the tables.
+  * @param kt For each child of the root by position in `kids`, the position
+  *   before its table in `store`, its length and its first day. A length of
+  *   0 is no table.
+  * @return The log message on each day from the first grid day to the last
+  *   root day of the grid, empty if nothing sets the grid.
+  * @ingroup epidisttree
+  */
+vector epidisttree_grid_msgs_shared(array[] int dates, int g, int tobs,
+                                   array[,] int active, array[,] int order,
+                                   array[] int depth, array[] int reach,
+                                   vector store, array[,] int kt) {
+  array[size(dates)] int obs = epidisttree_recorded(dates, active[g]);
+  array[3] int bounds = epidisttree_grid(
+    dates, epidisttree_grid_records(obs, order[g, 1], 0), reach[g] + depth[g],
+    tobs, -epidisttree_inf_time(), tobs, 0
+  );
+  int n = max(0, bounds[2] - bounds[1] + 1);
+  vector[n] out = rep_vector(0, n);
+  if (n == 0) {
+    return out;
+  }
+  for (q in 1:size(dates)) {
+    if (kt[q, 2] > 0) {
+      out += epidisttree_kid_run(
+        store, kt[q, 1], kt[q, 2], bounds[1] - kt[q, 3], n
+      );
+    }
+  }
+  return out;
+}
