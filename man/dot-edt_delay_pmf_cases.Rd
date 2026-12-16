@@ -4,7 +4,7 @@
 \alias{.edt_delay_pmf_cases}
 \title{One case per delay of \code{epidisttree_delay_pmf_k()}}
 \usage{
-.edt_delay_pmf_cases(data, spec)
+.edt_delay_pmf_cases(data, spec, kernel = FALSE)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model}.}

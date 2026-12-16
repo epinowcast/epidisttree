@@ -405,7 +405,8 @@
                            far = .edt_row_far(dates, g, tobs, st, D, kw),
                            split = TRUE, stratum = rep(1L, nrow(dates)),
                            curve = FALSE, kw = 0L, tref = rep(0L, nrow(dates)),
-                           ewin = rep(.edt_inf_time, nrow(dates))) {
+                           ewin = rep(.edt_inf_time, nrow(dates)),
+                           nodes = 1L) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -431,12 +432,13 @@
       .edt_row_pattern(dates, g, st), 0L
     ))
   )
+  ix$scoped <- .edt_row_scope(dates, g, st, nodes)
   ix$mpat <- .edt_row_patterns(
     dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw, tref,
-    ewin
+    ewin, ix$scoped
   )
   ix$kmsg <- .edt_row_kid_tables(
-    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin
+    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin, ix$scoped
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -486,7 +488,8 @@
     stratum = data$edt_stratum,
     curve = identical(attr(data, "primary"), "curve"),
     kw = .edt_error_reach_of(data),
-    tref = data$edt_tref, ewin = data$edt_ewin
+    tref = data$edt_tref, ewin = data$edt_ewin,
+    nodes = .edt_quad_of(data)
   ))
 }
 
@@ -524,9 +527,11 @@
                               stratum = rep(1L, nrow(dates)), curve = FALSE,
                               late = rep(0L, nrow(dates)), kw = 0L,
                               tref = rep(0L, nrow(dates)),
-                              ewin = rep(.edt_inf_time, nrow(dates))) {
+                              ewin = rep(.edt_inf_time, nrow(dates)),
+                              scoped = rep(0L, nrow(dates))) {
   n <- nrow(dates)
-  closed <- pairs$closed[g] == 1L
+  # A scoped row passes its messages on the grid, whatever its pathway.
+  closed <- pairs$closed[g] == 1L & scoped == 0L
   # Rows with a kernel share only on the closed-form path.
   if (kw > 0L && !all(closed)) {
     out <- matrix(0L, n, 3L)
@@ -534,7 +539,7 @@
       out[closed, ] <- .edt_row_patterns(
         dates[closed, , drop = FALSE], g[closed], tobs[closed], far[closed],
         st, D, pairs, stratum[closed], curve, late[closed], kw, tref[closed],
-        ewin[closed]
+        ewin[closed], scoped[closed]
       )
     }
     return(out)
@@ -629,7 +634,8 @@
 .edt_row_kid_tables <- function(dates, g, tobs, far, st, D, stratum,
                                 pairs = .edt_pairs(st), kw = 0L,
                                 tref = rep(0L, nrow(dates)),
-                                ewin = rep(.edt_inf_time, nrow(dates))) {
+                                ewin = rep(.edt_inf_time, nrow(dates)),
+                                scoped = rep(0L, nrow(dates))) {
   n <- nrow(dates)
   kids <- .edt_kids(st)
   n_kids <- max(rowSums(kids$kids > 0L))
@@ -641,7 +647,8 @@
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
   Dk <- .edt_limits(D, st)
-  closed <- pairs$closed[g] == 1L
+  # A scoped row passes its messages on the grid, whatever its pathway.
+  closed <- pairs$closed[g] == 1L & scoped == 0L
   # The observation time a row's messages see, none for a far row.
   near <- far == 0L & !.edt_is_inf(tobs)
   tl <- ifelse(near, tobs, NA_integer_)
@@ -687,7 +694,8 @@
     kkey <- rep("", n)
     if (kw > 0L) {
       kkey <- .edt_kernel_key(
-        dates, obs, tref, ewin, tl, kw, rep(0L, n), cols = cbind(e, x)
+        dates, obs, tref, ewin, tl, kw, rep(0L, n),
+        cols = cbind(e, x)
       )
     }
     keys[ok, q] <- paste(

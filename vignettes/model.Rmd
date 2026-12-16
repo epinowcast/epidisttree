@@ -456,6 +456,18 @@ This follows the dot-product convolution in [`EpiNow2`](https://github.com/epifo
 `EpiNow2` convolves forward in time with a reversed pmf.
 Here the message runs back from a child's date to its parent's, so the forward pmf is used and no reversal is needed.
 
+## Events shared by several delays {#quadrature}
+
+```{r nodes, echo = FALSE, fig.cap = "An unrecorded event with a record on each side. A: summing each delay's daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about $1/12$ day$^2$ of variance to the total delay. B: the event has one time $u$ within its day, and the sum runs over $Q$ nodes $u_j$ with weights $g_j$, shared by both delays.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-nodes.svg"))
+```
+
+An event with a parent and children has one time within its day, shared by the delay into it and the delays out of it.
+When the event is unrecorded and dates on at least two sides of it are recorded, summing daily pmfs treats the time within its day as independent for each delay, which biases the delay sds down (Figure \@ref(fig:nodes)A).
+For these events the messages through it integrate over the time $u \in [0, 1)$ at $Q$ Gauss-Legendre nodes $u_j$ with weights $g_j$ (Figure \@ref(fig:nodes)B).
+The delay between two nodes is the difference of its cdf over a narrow cell around them, and the nodes of a root are tilted by the growth of its primary.
+All other rows keep the daily likelihood, which is exact for them.
+
 ## Sharing work across individuals {#sharing}
 
 Dates are stored relative to each individual's earliest recorded date.
@@ -521,7 +533,9 @@ In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/
 - A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section \@ref(pathways)).
   The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.
 - True dates are whole days.
-  An event in the middle of a chain has one time within its day, but the delays into and out of it each integrate over that time on their own, which slightly widens the total delay through it ([#503](https://github.com/epinowcast/epidisttree/issues/503)).
+  An event in the middle of a chain has one time within its day.
+  When it is unrecorded but dates on at least two sides of it are recorded, the messages through it integrate over that time at $Q$ Gauss-Legendre nodes, with `quad_nodes` setting $Q$.
+  Elsewhere the delays into and out of it integrate over that time on their own, which is exact for each delay.
 - Each delay is truncated at its maximum $D_k$.
   A recorded delay longer than $D_k - 1$ days can only be explained as a wrong date.
 - The line list is defined by its root event, or by one entry event.
