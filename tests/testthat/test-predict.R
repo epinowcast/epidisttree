@@ -28,6 +28,11 @@ test_that("log_lik is the R likelihood of each row times its count", {
         ),
         perror = dp$perror, pmiss = dp$pmiss
       )
+      # Scoped rows take the nodes, as log_lik does.
+      pars <- .edt_node_pars(
+        pars, prep, i, .edt_prep_row(i, prep), data$edt_pathway[i],
+        new.env()
+      )
       dates <- unlist(
         as.data.frame(data)[i, paste0("edt_d", 1:4)],
         use.names = FALSE

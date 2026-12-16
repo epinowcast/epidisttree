@@ -24,7 +24,7 @@ test_that("the nodes in Stan are one row per node with the weights", {
 test_that("epidisttree_node_kernel() matches the R kernel", {
   fns <- scoped_fns()
   D <- 7L
-  nodes <- ref_nodes(3L)
+  nodes <- .edt_node_weights(3L)
   cases <- list(
     list("lognormal", list(0.3, 0.5), c(0.3, 0.5)),
     list("gamma", list(2, 1.5), c(1.5, 0.75))
@@ -34,7 +34,7 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
     for (parent in c(FALSE, TRUE)) {
       for (child in c(FALSE, TRUE)) {
         if (!parent && !child) next
-        want <- ref_qkernel(cs[[1]], cs[[2]], D, nodes, parent, child)
+        want <- .edt_qkernel(cs[[1]], cs[[2]], D, nodes, parent, child)
         for (i in seq_len(if (parent) 3L else 1L)) {
           got <- fns$epidisttree_node_kernel(
             D, id, cs[[3]], 1L, numeric(0), if (parent) nodes$u[i] else -1,
@@ -54,7 +54,7 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
 # toy_pars() with Q nodes for the scoped events of the toy tree.
 scoped_pars_toy <- function(D, Q) {
   pars <- toy_pars(D, n = 1)
-  pars$nodes <- ref_nodes(Q)
+  pars$nodes <- .edt_node_weights(Q)
   pars$qspec <- list(
     family = c("lognormal", "gamma", "weibull"),
     dpars = list(list(0.8, 0.5), list(2, 2), list(2.5, 1.5)),
@@ -104,39 +104,50 @@ test_that("the Stan messages with nodes match the R reference", {
   )
   nok <- matrix(0, 0, 0)
   for (Q in 2:3) {
-    nodes <- ref_nodes(Q)
+    nodes <- .edt_node_weights(Q)
     kern <- scoped_kernels(fns, D, nodes, specs)
     for (tobs_inf in c(TRUE, FALSE)) {
       pars <- scoped_pars_toy(D, Q)
-      for (case in c("hosp_missing", "onset_missing", "all_observed")) {
-        x <- toy_cases()[[case]]
-        dates <- x$dates[match(toy$st$events, ev)]
-        tobs <- if (tobs_inf) .edt_inf_time else x$tobs
-        up <- ref_upward(dates, 1L, tobs, 0L, 1L, pars, toy$st, D)
-        sd <- dates
-        sd[is.na(sd)] <- .edt_missing_date
-        pmf <- lapply(pars$pmf, function(m) m[1, ])
-        reach <- toy$st$depth * (D - 1L)
-        pe <- rep(pars$perror, 4)
-        pm <- rep(pars$pmiss, 4)
-        msgs <- fns$epidisttree_quad_msgs(
-          sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
-          nok, numeric(0), pm, rows(toy$st$active),
-          rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
-          toy$st$depth, reach, D, 0L, 0L, 1L
-        )
-        got <- fns$epidisttree_grid_ll(
-          sd, 1L, tobs, 0L, 1L, 1L, pmf, lapply(pmf, cumsum), pe, 1,
-          nok, numeric(0), pm, 0, 0L, numeric(1),
-          c(0, 1), rows(toy$st$active), rows(toy$st$parent),
-          rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
-          0L, msgs, 0L, numeric(0)
-        )
-        expect_equal(
-          got, up$loglik + up$lnorm,
-          tolerance = 1e-8,
-          label = paste(Q, tobs_inf, case)
-        )
+      # A wide root window leaves roots off the grid, whose message when
+      # every date is wrong takes the nodes too.
+      for (wt in list(c(0L, 1L), c(-20L, 40L))) {
+        tref <- wt[1]
+        win <- wt[2]
+        for (case in c("hosp_missing", "onset_missing", "all_observed")) {
+          x <- toy_cases()[[case]]
+          dates <- x$dates[match(toy$st$events, ev)]
+          tobs <- if (tobs_inf) .edt_inf_time else x$tobs
+          up <- .edt_upward(dates, 1L, tobs, tref, win, pars, toy$st, D)
+          sd <- dates
+          sd[is.na(sd)] <- .edt_missing_date
+          pmf <- lapply(pars$pmf, function(m) m[1, ])
+          reach <- toy$st$depth * (D - 1L)
+          pe <- rep(pars$perror, 4)
+          pm <- rep(pars$pmiss, 4)
+          msgs <- fns$epidisttree_quad_msgs(
+            sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
+            nok, numeric(0), pm, rows(toy$st$active),
+            rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
+            toy$st$depth, reach, D, 0L, tref, win
+          )
+          hr <- fns$epidisttree_quad_tail(
+            sd, 1L, pmf, kern, nodes$w[1, ], pe, 1, pm, win,
+            rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+            rows(toy$st$order), reach[1] + 1L, D, 0L
+          )
+          got <- fns$epidisttree_grid_ll(
+            sd, 1L, tobs, tref, win, win, pmf, lapply(pmf, cumsum), pe, 1,
+            nok, numeric(0), pm, 0, 0L, numeric(1),
+            c(0, 1), rows(toy$st$active), rows(toy$st$parent),
+            rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
+            0L, msgs, 0L, hr
+          )
+          expect_equal(
+            got, up$loglik + up$lnorm,
+            tolerance = 1e-8,
+            label = paste(Q, tobs_inf, win, case)
+          )
+        }
       }
     }
   }
@@ -159,7 +170,7 @@ test_that("the generated lpmf integrates a scoped event over its time", {
     fns <- compile_edt_functions(data)
     pars <- toy_pars(D, n = 1)
     if (Q > 1L) {
-      pars$nodes <- ref_nodes(Q)
+      pars$nodes <- .edt_node_weights(Q)
       pars$qspec <- list(
         family = c("lognormal", "gamma", "weibull"),
         dpars = list(list(0.8, 0.5), list(2, 2), list(2.5, 1.5)),
@@ -169,8 +180,11 @@ test_that("the generated lpmf integrates a scoped event over its time", {
     for (case in c("hosp_missing", "all_observed", "onset_missing")) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      up <- ref_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
-      two <- rbind(dates, dates)
+      up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+      # Stan reads a missing date as a date far in the past.
+      sd <- dates
+      sd[is.na(sd)] <- .edt_missing_date
+      two <- rbind(sd, sd)
       dp <- list(
         mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
         shapehd = 1.5, perror = pars$perror, pmiss = pars$pmiss
@@ -183,7 +197,9 @@ test_that("the generated lpmf integrates a scoped event over its time", {
       lpmf_args <- edt_lpmf_args(
         data, dp,
         dates = two,
-        strata = list(c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))),
+        strata = list(strata = list(
+          c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))
+        )),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
         y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2),
         tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L),

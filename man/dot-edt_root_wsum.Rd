@@ -14,7 +14,12 @@ delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
 event matrix when they differ by event), \code{pgrowth}
 (\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
 curve; otherwise a draw by day matrix of the log root prior over the
-root window, normalised over it).}
+root window, normalised over it).
+With \code{nodes} (see \code{\link[=.edt_node_pars]{.edt_node_pars()}}) an event whose time within its
+day is shared by two or more delays and that is unrecorded between
+records is integrated over that time at the nodes, and its beliefs are
+a list with a matrix for each node. Only the log-likelihood is meant
+to use them.}
 }
 \value{
 One total for each draw.

@@ -76,6 +76,11 @@
 #'   (`NULL` without a growth prior) and `lroot` (`NULL` without a root
 #'   curve; otherwise a draw by day matrix of the log root prior over the
 #'   root window, normalised over it).
+#'   With `nodes` (see [.edt_node_pars()]) an event whose time within its
+#'   day is shared by two or more delays and that is unrecorded between
+#'   records is integrated over that time at the nodes, and its beliefs are
+#'   a list with a matrix for each node. Only the log-likelihood is meant
+#'   to use them.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param D Maximum delay, one for every delay or one per delay. Each pmf in
 #'   `pars` covers the largest.
@@ -119,29 +124,63 @@
   }
   ord <- st$order[g, st$order[g, ] > 0]
   bel <- vector("list", length(dates))
+  # With `pars$nodes` the events whose time within the day is integrated
+  # carry one message per node. Every other event has the one.
+  scoped <- if (is.null(pars$nodes)) {
+    rep(FALSE, length(dates))
+  } else {
+    .edt_scoped_events(g, st, obs)
+  }
+  n_node <- function(e) {
+    return(if (scoped[e]) length(pars$nodes$u) else 1L)
+  }
   incoming <- lapply(seq_along(dates), function(e) {
-    return(matrix(1, n_s, n))
+    return(replicate(n_node(e), matrix(1, n_s, n), simplify = FALSE))
   })
   for (e in rev(ord[-1])) {
-    bel[[e]] <- evidence(e) * incoming[[e]]
+    ev <- evidence(e)
+    bel[[e]] <- lapply(incoming[[e]], function(x) {
+      return(ev * x)
+    })
     k <- st$pdelay[g, e]
-    pmf <- pars$pmf[[k]]
-    msg <- matrix(0, n_s, n)
-    for (d in 0:(D[k] - 1)) {
-      if (d >= n) break
-      idx <- seq_len(n - d)
-      msg[, idx] <- msg[, idx] + pmf[, d + 1] * bel[[e]][, idx + d]
-    }
     p <- st$parent[g, e]
-    incoming[[p]] <- incoming[[p]] * msg
+    kern <- .edt_kernel_of(pars, k, scoped[p], scoped[e], D[k])
+    msg <- lapply(seq_len(n_node(p)), function(i) {
+      return(matrix(0, n_s, n))
+    })
+    for (i in seq_len(n_node(p))) {
+      for (j in seq_len(n_node(e))) {
+        for (d in 0:(D[k] - 1)) {
+          if (d >= n) break
+          idx <- seq_len(n - d)
+          msg[[i]][, idx] <- msg[[i]][, idx] +
+            kern[, d + 1, i, j] * bel[[e]][[j]][, idx + d]
+        }
+      }
+    }
+    incoming[[p]] <- Map(function(a, b) {
+      return(a * b)
+    }, incoming[[p]], msg)
   }
   r <- ord[1]
   root_prior <- .edt_root_weight(days, tref, win, pars)
   root_prior[, days > tc] <- 0
-  bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
+  evr <- evidence(r)
+  bel[[r]] <- lapply(incoming[[r]], function(x) {
+    return(evr * x * root_prior)
+  })
+  root_total <- 0
+  for (i in seq_len(n_node(r))) {
+    wi <- if (scoped[r]) pars$nodes$w[, i] else 1
+    root_total <- root_total + wi * rowSums(bel[[r]][[i]])
+  }
+  # Beliefs are one matrix for each event without nodes.
+  bel <- lapply(bel, function(b) {
+    return(if (length(b) == 1L) b[[1]] else b)
+  })
   lnorm <- .edt_cond_lnorm(pars, g, entry, st, D, win, tobs)
   return(list(
-    loglik = log(rowSums(bel[[r]])) - lnorm, lnorm = lnorm,
+    loglik = log(root_total) - lnorm, lnorm = lnorm,
     grid = days, bel = bel, order = ord,
     obs = obs
   ))
