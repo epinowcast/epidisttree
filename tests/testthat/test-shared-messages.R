@@ -327,6 +327,40 @@ test_that("shared grid messages match brute force at depth three", {
   }
 })
 
+test_that("shared tables of scoped rows leave the lpmf unchanged", {
+  skip_if_no_cmdstan()
+  delays <- deep_delays()
+  D <- 8L
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30, 45))
+  for (primary in c("expgrowth", "uniform")) {
+    for (obs in list(as.Date("2025-03-01"), Inf)) {
+      data <- suppressMessages(as_epidist_tree_model(
+        ll, delays,
+        obs_date = obs, max_delay = D, primary = primary, quad_nodes = 3L
+      ))
+      fns <- compile_edt_functions(data)
+      dp <- deep_dpars(data)
+      if (primary == "expgrowth") dp$pgrowth <- -0.03
+      ix <- .edt_data_index(data)
+      expect_gt(sum(ix$scoped), 0)
+      # Scoped rows share patterns and tables.
+      expect_lt(max(ix$mpat[ix$scoped > 0, 1]), nrow(data))
+      expect_gt(sum(ix$kmsg[ix$scoped > 0, c(1, 4)] > 0), 0)
+      out <- shared_lpmfs(data, dp, fns)
+      # The R reference has no nodes, so shared rows are checked against
+      # unshared ones.
+      label <- paste(primary, format(obs))
+      expect_equal(out[["shared"]], out[["alone"]],
+        tolerance = 1e-12, label = label
+      )
+      expect_equal(out[["sliced"]], out[["shared"]],
+        tolerance = 1e-12, label = label
+      )
+    }
+  }
+})
+
 test_that("rows differing in whether the root is recorded share no pattern", {
   deep <- .edt_delay_structure(deep_delays())
   D <- 6L

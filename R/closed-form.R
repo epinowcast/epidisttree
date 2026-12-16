@@ -438,7 +438,8 @@
     ewin, ix$scoped
   )
   ix$kmsg <- .edt_row_kid_tables(
-    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin, ix$scoped
+    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin, ix$scoped,
+    nodes
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -628,6 +629,9 @@
 #' @param stratum Stratum of each row. Rows of different strata never share
 #'   a table.
 #' @param kw,tref,ewin As in [.edt_row_index()].
+#' @param scoped Output of [.edt_row_scope()].
+#' @param nodes Number of nodes of the time within the day. A table of a
+#'   scoped root has one column for each.
 #' @return An integer matrix with one row per row of data and three columns
 #'   for each child of the root of the pathway with the most: the number of
 #'   the child's table, `0` for none, the position before it in the Stan
@@ -638,7 +642,7 @@
                                 pairs = .edt_pairs(st), kw = 0L,
                                 tref = rep(0L, nrow(dates)),
                                 ewin = rep(.edt_inf_time, nrow(dates)),
-                                scoped = rep(0L, nrow(dates))) {
+                                scoped = rep(0L, nrow(dates)), nodes = 1L) {
   n <- nrow(dates)
   kids <- .edt_kids(st)
   n_kids <- max(rowSums(kids$kids > 0L))
@@ -657,6 +661,19 @@
   for (gi in unique(g)) {
     rows <- which(g == gi)
     below <- .edt_subtrees(st, gi, D)
+    root <- st$order[gi, 1]
+    # Events integrated over their time within the day, by recorded pattern.
+    pat <- apply(
+      obs[rows, , drop = FALSE] + 0L, 1, paste,
+      collapse = ""
+    )
+    sc <- do.call(rbind, lapply(
+      unique(pat), function(p) {
+        rec <- strsplit(p, "", fixed = TRUE)[[1]] == "1"
+        return(.edt_scoped_events(gi, st, rec))
+      }
+    ))[match(pat, unique(pat)), , drop = FALSE]
+    root_sc <- sc[, root] & scoped[rows] > 0L
     for (q in seq_len(n_kids)) {
       e <- kids$kids[gi, q]
       if (e == 0L) {
@@ -679,7 +696,7 @@
       hi <- pmax(last, tr, na.rm = TRUE)
       size[rows, q] <- ifelse(
         is.na(first) & !near_r, 1L, hi - lo + reach + 3L + 2L * kws[rows]
-      )
+      ) * ifelse(root_sc, nodes, 1L)
       # Days from the first record to the observation time, or from the
       # observation time to itself without a record.
       to_t <- ifelse(near_r, tr - ifelse(is.na(first), tr, first), NA_integer_)
@@ -697,8 +714,13 @@
           )
         )
       }
+      # Which events are integrated over their time within the day depends
+      # on the root and on whether anything outside the subtree is recorded.
+      outside <- scoped[rows] > 0L &
+        rowSums(obs[rows, -members, drop = FALSE]) > 0L
       keys[rows, q] <- paste(
         stratum[rows], scoped[rows], gi, e, rel_key, to_t, kkey,
+        root_sc, outside,
         sep = "\r"
       )
     }

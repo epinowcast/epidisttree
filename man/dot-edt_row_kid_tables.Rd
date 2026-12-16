@@ -16,7 +16,8 @@
   kw = 0L,
   tref = rep(0L, nrow(dates)),
   ewin = rep(.edt_inf_time, nrow(dates)),
-  scoped = rep(0L, nrow(dates))
+  scoped = rep(0L, nrow(dates)),
+  nodes = 1L
 )
 }
 \arguments{
@@ -39,6 +40,11 @@ a table.}
 \item{pairs}{Output of \code{\link[=.edt_pairs]{.edt_pairs()}}.}
 
 \item{kw, tref, ewin}{As in \code{\link[=.edt_row_index]{.edt_row_index()}}.}
+
+\item{scoped}{Output of \code{\link[=.edt_row_scope]{.edt_row_scope()}}.}
+
+\item{nodes}{Number of nodes of the time within the day. A table of a
+scoped root has one column for each.}
 }
 \value{
 An integer matrix with one row per row of data and three columns

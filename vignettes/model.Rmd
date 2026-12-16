@@ -495,7 +495,8 @@ Dates are stored relative to each individual's earliest recorded date.
    The same holds for pathways the closed form does not cover.
    A child of the root and everything below it, at any depth, send one message that depends only on their dates relative to each other and to the observation time.
    A pattern's messages on the grid are the sum of its children's tables.
-   Rows that integrate an event over its time within the day build their own messages.
+   An unrecorded event shared by several delays has one value of the message per quadrature node.
+   Its table then has a column for each node, and rows share it in the same way.
 
 # Priors {#priors}
 
