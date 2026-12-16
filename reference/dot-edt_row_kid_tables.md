@@ -26,7 +26,8 @@ row far from its observation time has no such time in its key.
   kw = 0L,
   tref = rep(0L, nrow(dates)),
   ewin = rep(.edt_inf_time, nrow(dates)),
-  scoped = rep(0L, nrow(dates))
+  scoped = rep(0L, nrow(dates)),
+  nodes = 1L
 )
 ```
 
@@ -72,6 +73,16 @@ row far from its observation time has no such time in its key.
 
   As in
   [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md).
+
+- scoped:
+
+  Output of
+  [`.edt_row_scope()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_scope.md).
+
+- nodes:
+
+  Number of nodes of the time within the day. A table of a scoped root
+  has one column for each.
 
 ## Value
 

@@ -112,7 +112,8 @@ observation time has no such time in its key.</p>
 <span>  kw <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  tref <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  ewin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">.edt_inf_time</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  scoped <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span></span>
+<span>  scoped <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  nodes <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -156,6 +157,15 @@ a table.</p></dd>
 
 <dt id="arg-kw-tref-ewin">kw, tref, ewin<a class="anchor" aria-label="anchor" href="#arg-kw-tref-ewin"></a></dt>
 <dd><p>As in <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code>.</p></dd>
+
+
+<dt id="arg-scoped">scoped<a class="anchor" aria-label="anchor" href="#arg-scoped"></a></dt>
+<dd><p>Output of <code><a href="dot-edt_row_scope.html">.edt_row_scope()</a></code>.</p></dd>
+
+
+<dt id="arg-nodes">nodes<a class="anchor" aria-label="anchor" href="#arg-nodes"></a></dt>
+<dd><p>Number of nodes of the time within the day. A table of a
+scoped root has one column for each.</p></dd>
 
 </dl></div>
     <div class="section level2">
