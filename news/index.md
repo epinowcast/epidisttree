@@ -285,10 +285,7 @@ Compared with `chronofix`, it:
   several delays, when dates on at least two sides of it are recorded,
   at `quad_nodes` Gauss-Legendre nodes, which removes the downward bias
   in the delay sds that independent daily delays give
-  ([\#503](https://github.com/epinowcast/epidisttree/issues/503)). The
-  default is `quad_nodes = 1`, which keeps the daily delay pmfs. Set
-  `quad_nodes = 5` to remove the bias, which makes each gradient roughly
-  20 to 30 times slower on the Ebola data.
+  ([\#503](https://github.com/epinowcast/epidisttree/issues/503)).
 - simulates each event once, as a continuous time that its date is the
   day of, so the delays into and out of a middle event share its time
   within the day
