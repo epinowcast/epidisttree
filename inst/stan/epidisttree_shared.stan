@@ -585,26 +585,6 @@ vector epidisttree_grid_tail(array[] int dates, int g, array[] vector pmf,
 }
 
 /**
-  * Whether an event is a given event or below it
-  *
-  * @param v,e The event and the event it may be below.
-  * @param g Pathway.
-  * @param parent Parent of each event, by pathway, 0 for the root.
-  * @return 1 if `v` is `e` or below it, 0 otherwise.
-  * @ingroup epidisttree
-  */
-int epidisttree_in_subtree(int v, int e, int g, array[,] int parent) {
-  int a = v;
-  while (a > 0) {
-    if (a == e) {
-      return 1;
-    }
-    a = parent[g, a];
-  }
-  return 0;
-}
-
-/**
   * Days a child of the root's table covers, whatever its depth
   *
   * As epidisttree_kid_window(), for a child and all the events below it.
@@ -780,4 +760,106 @@ vector epidisttree_grid_msgs_shared(array[] int dates, int g, int tobs,
     }
   }
   return out;
+}
+
+/**
+  * Table of the message of a child of the root and all below it, with events
+  * at the nodes of their day
+  *
+  * epidisttree_grid_kid_table() through epidisttree_quad_pass(). The table
+  * has a column of `len` days for each node of the root if the root is at
+  * its nodes (epidisttree_scoped()), and one column otherwise.
+  *
+  * @param e,start,len,reach,g,dates,tlim,pmf,cdf,perror,pu,pmiss,active,parent,pdelay,order,D,entry,win
+  *   As in epidisttree_grid_kid_table().
+  * @param kern For each delay, the kernels from epidisttree_node_kernel().
+  * @return The columns one after another.
+  * @ingroup epidisttree
+  */
+vector epidisttree_quad_kid_table(int e, int start, int len, int reach, int g,
+                                 array[] int dates, int tlim,
+                                 array[] vector pmf, array[] vector cdf,
+                                 array[,] matrix kern, vector perror,
+                                 real pu, vector pmiss, array[,] int active,
+                                 array[,] int parent, array[,] int pdelay,
+                                 array[,] int order, int D, int entry,
+                                 int win) {
+  int E = size(dates);
+  array[E] int obs = epidisttree_recorded(dates, active[g]);
+  array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
+  int near = tlim < epidisttree_inf_time();
+  int n = near ? min(len, tlim - start + 1) : len + reach;
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
+  if (entry > 0) {
+    int a = entry;
+    while (a > 0) {
+      sub[2, a] = 1;
+      a = parent[g, a];
+    }
+  }
+  // No kernel: patterns with local errors are not shared.
+  array[sc[order[g, 1]] ? cols(kern[1, 1]) : 1] vector[n] msgs
+    = epidisttree_quad_pass(
+    dates, g, tlim, pmf, cdf, kern, perror, pu, rep_matrix(0, 0, 1),
+    rep_vector(0, 0), pmiss, parent, pdelay, order, D, entry, 0, win, 0,
+    start, n, obs, sc, sub, e
+  );
+  int ncol = size(msgs);
+  vector[len * ncol] out;
+  int m = min(len, n);
+  for (j in 1:ncol) {
+    out[((j - 1) * len + 1):((j - 1) * len + m)] = msgs[j][1:m];
+    if (m < len) {
+      out[((j - 1) * len + m + 1):(j * len)] = rep_vector(msgs[j][m], len - m);
+    }
+  }
+  return out;
+}
+
+/**
+  * Messages to the root on the grid with events at the nodes of their day,
+  * from tables shared by patterns
+  *
+  * epidisttree_quad_msgs() without local errors, from the tables of
+  * epidisttree_quad_kid_table().
+  *
+  * @param dates,g,tobs,active,parent,order,depth,reach As in
+  *   epidisttree_quad_msgs().
+  * @param wroot The weights of the root's nodes.
+  * @param store,kt As in epidisttree_grid_msgs_shared(), with each table
+  *   holding a column of its length for each node of the root if the root
+  *   is at its nodes.
+  * @return As epidisttree_quad_msgs().
+  * @ingroup epidisttree
+  */
+vector epidisttree_quad_msgs_shared(array[] int dates, int g, int tobs,
+                                   array[,] int active, array[,] int parent,
+                                   array[,] int order, array[] int depth,
+                                   array[] int reach, vector wroot,
+                                   vector store, array[,] int kt) {
+  int E = size(dates);
+  int Q = num_elements(wroot);
+  array[E] int obs = epidisttree_recorded(dates, active[g]);
+  array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
+  array[3] int bounds = epidisttree_grid(
+    dates, epidisttree_grid_records(obs, order[g, 1], 0), reach[g] + depth[g],
+    tobs, -epidisttree_inf_time(), tobs, 0
+  );
+  int n = max(0, bounds[2] - bounds[1] + 1);
+  int ncol = sc[order[g, 1]] ? Q : 1;
+  array[ncol] vector[n] bel = rep_array(rep_vector(0, n), ncol);
+  if (n == 0) {
+    return bel[1];
+  }
+  for (q in 1:E) {
+    if (kt[q, 2] > 0) {
+      for (j in 1:ncol) {
+        bel[j] += epidisttree_kid_run(
+          store, kt[q, 1] + (j - 1) * kt[q, 2], kt[q, 2],
+          bounds[1] - kt[q, 3], n
+        );
+      }
+    }
+  }
+  return sc[order[g, 1]] ? epidisttree_node_root(bel, wroot) : bel[1];
 }
