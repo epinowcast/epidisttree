@@ -69,10 +69,11 @@ library(tidybayes)
 
 # Simulated line lists
 
-This section simulates four line lists.
+This section simulates five line lists.
 Each follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
-The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5 or 0.8 days.
+The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5, 0.8 or 2 days.
+The largest is closer to real delays, which often have a standard deviation of 2 to 4 days.
 The delay means are 1.5, 2 and 3 days.
 Admission is missing for 60% of people and each other date for 5%.
 Every recorded date is right, and each list holds 2000 people with onsets spread evenly over 90 days.
@@ -85,7 +86,7 @@ delays <- epidisttree_delays(
   name = c("report", "hosp", "death")
 )
 delay_names <- c("onset to report", "onset to hosp", "hosp to death")
-sds <- c(0.2, 0.3, 0.5, 0.8)
+sds <- c(0.2, 0.3, 0.5, 0.8, 2)
 start <- as.Date("2025-01-01")
 end <- start + 89
 simulate_line_list <- function(sd, seed) {
@@ -170,7 +171,7 @@ fits <- expand_grid(true_sd = sds, models) |>
   )
 ```
 
-The eight fits run four at a time.
+The ten fits run four at a time.
 
 # Delays
 
