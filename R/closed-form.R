@@ -640,60 +640,59 @@
   kws <- .edt_row_kw(kw, ewin)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
-  Dk <- .edt_limits(D, st)
-  closed <- pairs$closed[g] == 1L
   # The observation time a row's messages see, none for a far row.
   near <- far == 0L & !.edt_is_inf(tobs)
   tl <- ifelse(near, tobs, NA_integer_)
   keys <- matrix(NA_character_, n, n_kids)
   size <- matrix(0L, n, n_kids)
-  rows <- seq_len(n)
-  for (q in seq_len(n_kids)) {
-    e <- kids$kids[cbind(g, q)]
-    e[is.na(e)] <- 0L
-    x <- kids$below[cbind(g, pmax(e, 1L))]
-    x[e == 0L] <- 0L
-    k <- st$pdelay[cbind(g, pmax(e, 1L))]
-    kx <- ifelse(x > 0L, st$pdelay[cbind(g, pmax(x, 1L))], 0L)
-    ix_e <- cbind(rows, pmax(e, 1L))
-    ix_x <- cbind(rows, pmax(x, 1L))
-    rec_e <- e > 0L & obs[ix_e]
-    rec_x <- x > 0L & obs[ix_x]
-    # The days from the child's record to its leaf's, signed as the two are
-    # different delays.
-    dd <- ifelse(rec_e & rec_x, dates[ix_x] - dates[ix_e], 0L)
-    first <- pmin(
-      ifelse(rec_e, dates[ix_e], NA_integer_),
-      ifelse(rec_x, dates[ix_x], NA_integer_),
-      na.rm = TRUE
-    )
-    last <- pmax(
-      ifelse(rec_e, dates[ix_e], NA_integer_),
-      ifelse(rec_x, dates[ix_x], NA_integer_),
-      na.rm = TRUE
-    )
-    # The same window as epidisttree_kid_window().
-    reach <- ifelse(k > 0L, Dk[pmax(k, 1L)], 0L) +
-      ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L)
-    lo <- pmin(first, tl, na.rm = TRUE)
-    hi <- pmax(last, tl, na.rm = TRUE)
-    size[, q] <- ifelse(
-      is.na(first) & !near, 1L, hi - lo + reach + 3L + 2L * kws
-    )
-    # Days from the first record to the observation time, or from the
-    # observation time to itself without a record.
-    to_t <- ifelse(near, tl - ifelse(is.na(first), tl, first), NA_integer_)
-    ok <- closed & e > 0L
-    kkey <- rep("", n)
-    if (kw > 0L) {
-      kkey <- .edt_kernel_key(
-        dates, obs, tref, ewin, tl, kw, rep(0L, n), cols = cbind(e, x)
+  for (gi in unique(g)) {
+    rows <- which(g == gi)
+    below <- .edt_subtrees(st, gi, D)
+    for (q in seq_len(n_kids)) {
+      e <- kids$kids[gi, q]
+      if (e == 0L) {
+        next
+      }
+      members <- below$members[[e]]
+      reach <- below$reach[e]
+      # Recorded dates of the child and everything below it.
+      x <- dates[rows, members, drop = FALSE]
+      rec <- obs[rows, members, drop = FALSE]
+      x[!rec] <- NA_integer_
+      first <- suppressWarnings(apply(x, 1, min, na.rm = TRUE))
+      last <- suppressWarnings(apply(x, 1, max, na.rm = TRUE))
+      first[!is.finite(first)] <- NA_integer_
+      last[!is.finite(last)] <- NA_integer_
+      tr <- tl[rows]
+      near_r <- near[rows]
+      # The same window as epidisttree_kid_window().
+      lo <- pmin(first, tr, na.rm = TRUE)
+      hi <- pmax(last, tr, na.rm = TRUE)
+      size[rows, q] <- ifelse(
+        is.na(first) & !near_r, 1L, hi - lo + reach + 3L + 2L * kws[rows]
+      )
+      # Days from the first record to the observation time, or from the
+      # observation time to itself without a record.
+      to_t <- ifelse(near_r, tr - ifelse(is.na(first), tr, first), NA_integer_)
+      rel <- x - first
+      rel_key <- do.call(paste, c(as.data.frame(unname(rel)), sep = ","))
+      kkey <- rep("", length(rows))
+      if (kw > 0L) {
+        kkey <- .edt_kernel_key(
+          dates[rows, , drop = FALSE], obs[rows, , drop = FALSE], tref[rows],
+          ewin[rows], tl[rows], kw, rep(0L, length(rows)),
+          cols = matrix(
+            c(members, rep(0L, ncol(dates) - length(members))),
+            length(rows), ncol(dates),
+            byrow = TRUE
+          )
+        )
+      }
+      keys[rows, q] <- paste(
+        stratum[rows], gi, e, rel_key, to_t, kkey,
+        sep = "\r"
       )
     }
-    keys[ok, q] <- paste(
-      stratum, e, x, k, kx, rec_e, rec_x, dd, to_t, kkey,
-      sep = "\r"
-    )[ok]
   }
   # Numbered in the order the rows reach them, so a stratum's are together.
   flat <- as.vector(t(keys))
@@ -715,6 +714,38 @@
   }
   storage.mode(out) <- "integer"
   return(out)
+}
+
+#' Events below each event of a pathway
+#'
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param g Pathway.
+#' @inheritParams .edt_limits
+#' @return A list with `members`, for each event the event and every event
+#'   below it, and `reach`, for each event the longest sum of the maximum
+#'   delays along a path from its parent's date to an event below it.
+#'   Both are empty or `0` for events outside the pathway.
+#' @keywords internal
+.edt_subtrees <- function(st, g, D) {
+  n_e <- ncol(st$parent)
+  parent <- st$parent[g, ]
+  Dk <- .edt_limits(D, st)
+  members <- lapply(seq_len(n_e), function(e) {
+    return(integer(0))
+  })
+  since <- integer(n_e)
+  ord <- st$order[g, st$order[g, ] > 0]
+  for (e in ord[-1]) {
+    since[e] <- since[parent[e]] + Dk[st$pdelay[g, e]]
+  }
+  for (e in rev(ord)) {
+    members[[e]] <- c(e, unlist(members[which(parent == e)]))
+  }
+  reach <- integer(n_e)
+  for (e in ord[-1]) {
+    reach[e] <- max(since[members[[e]]]) - since[parent[e]]
+  }
+  return(list(members = members, reach = reach))
 }
 
 #' Rows far from their observation time
