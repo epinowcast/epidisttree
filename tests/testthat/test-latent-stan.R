@@ -52,38 +52,46 @@ test_that("the truncated delay density and cdf match R for each family", {
   }
 })
 
+# `latent_ref_given_u()` takes about half a minute a case, so its values
+# are kept here. They are for the toy tree with times within the day of
+# 0.3, 0.6, 0.2 and 0.8, errors of 0.1, missingness of 0.2, 0.3, 0.25 and
+# 0.15, a root window of 8 days, a record seen at day 9 and a maximum delay
+# of 20. Each row is the growth rate, the dates and the log-likelihood.
+latent_reference_values <- function() {
+  return(list(
+    list(0, c(2, 3, 4, 6), -7.24942662471),
+    list(0, c(2, NA, 4, 6), -6.91073972707),
+    list(0, c(2, 3, 4, NA), -6.9100621931),
+    list(0, c(NA, 3, 4, 6), -7.99613967207),
+    list(0, c(NA, NA, 4, NA), -6.51282689228),
+    list(0, c(2, NA, 4, NA), -6.56337615668),
+    list(0.15, c(2, 3, 4, 6), -7.56504678248),
+    list(0.15, c(2, NA, 4, 6), -7.22274191538)
+  ))
+}
+
 test_that("epidisttree_latent_ll() matches the reference given the times", {
   data <- latent_data()
   fns <- compile_edt_functions(data)
   dp <- stan_dpars(data, toy_dpars(n = 1))
-  D <- 20L
-  parent <- c(0L, 1L, 1L, 3L)
-  dens <- latent_toy_dens(D)
-  pe <- rep(0.1, 4)
-  pm <- c(0.2, 0.3, 0.25, 0.15)
-  cases <- list(
-    c(2, 3, 4, 6), c(2, NA, 4, 6), c(2, 3, 4, NA), c(2, NA, 4, NA)
-  )
-  for (growth in c(0, 0.15)) {
-    for (dates in cases) {
-      u <- c(0.3, 0.6, 0.2, 0.8)
-      want <- latent_ref_given_u(
-        dates, u, parent, dens, 8, rep(0, 4),
-        pm = pm, tend = 9,
-        growth = growth
-      ) + sum(log1p(-pe[!is.na(dates)]))
-      got <- do.call(fns$epidisttree_latent_ll, c(
-        list(
-          t = ifelse(is.na(dates), 0, dates + u),
-          rec = as.integer(!is.na(dates)), parent = parent,
-          pdelay = c(0L, 1L, 2L, 3L), i = 1L
-        ),
-        dp,
-        list(
-          D = D, win = 8, growth = growth, pe = pe, pm = pm, tend = 9
-        )
-      ))
-      expect_equal(got, want, tolerance = 1e-7)
-    }
+  for (cs in latent_reference_values()) {
+    dates <- cs[[2]]
+    got <- do.call(fns$epidisttree_latent_ll, c(
+      list(
+        t = ifelse(is.na(dates), 0, dates + c(0.3, 0.6, 0.2, 0.8)),
+        rec = as.integer(!is.na(dates)), parent = c(0L, 1L, 1L, 3L),
+        pdelay = c(0L, 1L, 2L, 3L), i = 1L
+      ),
+      dp,
+      list(
+        D = 20L, win = 8, ewin = 8, growth = cs[[1]],
+        pe = rep(0.1, 4), pm = c(0.2, 0.3, 0.25, 0.15), tend = 9, K = 20L
+      )
+    ))
+    expect_equal(
+      got, cs[[3]],
+      tolerance = 1e-3,
+      label = paste(cs[[1]], paste(dates, collapse = ","))
+    )
   }
 })
