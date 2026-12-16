@@ -1439,18 +1439,15 @@ int epidisttree_n_children(int e, int g, array[,] int parent) {
   * The days from the parent of an event at its nodes to the child of the
   * event, summed over the nodes of the event. A message through the event
   * to a child that is a leaf is the leaf's message with this pmf, so the
-  * event's nodes need not be carried over the grid. The pmf has `2 D - 1`
-  * days, packed into the `D` rows and first two columns of a matrix of the
-  * size of a kernel, so it can sit with the kernels.
+  * event's nodes need not be carried over the grid.
   *
   * @param kern Kernels of each delay, as in epidisttree_quad_msgs().
   * @param k1,k2 The delay into the event and the delay out of it.
   * @param D Maximum delay.
-  * @return A matrix with the first `D` days of the pmf in its first column
-  *   and the other `D - 1` in the second, with zeros elsewhere.
+  * @return A pmf on the days from 0 to `2 D - 2`.
   * @ingroup epidisttree
   */
-matrix epidisttree_scoped_pair(array[,] matrix kern, int k1, int k2, int D) {
+vector epidisttree_scoped_pair(array[,] matrix kern, int k1, int k2, int D) {
   int Q = cols(kern[1, 1]);
   vector[2 * D - 1] pmf = rep_vector(0, 2 * D - 1);
   for (j in 1:Q) {
@@ -1465,6 +1462,21 @@ matrix epidisttree_scoped_pair(array[,] matrix kern, int k1, int k2, int D) {
       );
     }
   }
+  return pmf;
+}
+
+/**
+  * A pmf of `2 D - 1` days packed into the size of a kernel
+  *
+  * @param pmf The pmf, such as from epidisttree_scoped_pair().
+  * @param D Maximum delay.
+  * @param Q Number of nodes, at least 2.
+  * @return A matrix with `D` rows and `Q` columns with the first `D` days
+  *   in its first column and the other `D - 1` in the second, and zeros
+  *   elsewhere, so it can sit with the kernels.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_pack_pair(vector pmf, int D, int Q) {
   matrix[D, Q] out = rep_matrix(0, D, Q);
   out[:, 1] = pmf[1:D];
   out[1:(D - 1), 2] = pmf[(D + 1):(2 * D - 1)];
@@ -1472,19 +1484,22 @@ matrix epidisttree_scoped_pair(array[,] matrix kern, int k1, int k2, int D) {
 }
 
 /**
-  * The pmf of epidisttree_scoped_pair() for a pair of delays
+  * A pmf from epidisttree_pack_pair() for a pair of delays
   *
   * @param kern Kernels of each delay, with the packed pairs after the
-  *   kernels into and out of the nodes: delay `k2` after delay `k1` is
-  *   entry `1 + 2 Q + k2` of delay `k1`.
+  *   kernels into and out of the nodes: the pmf of delay `k2` after delay
+  *   `k1` is entry `1 + 2 Q + k2` of delay `k1` and its cumulative sum is
+  *   entry `1 + 2 Q + K + k2`, where `K` is the number of delays.
   * @param k1,k2 The delay into the event and the delay out of it.
   * @param D Maximum delay.
-  * @return A pmf on the days from 0 to `2 D - 2`.
+  * @param cum Whether to return the cumulative sum rather than the pmf.
+  * @return A vector on the days from 0 to `2 D - 2`.
   * @ingroup epidisttree
   */
 vector epidisttree_scoped_pair_at(array[,] matrix kern, int k1, int k2,
-                                 int D) {
-  matrix[D, cols(kern[1, 1])] m = kern[k1, 1 + 2 * cols(kern[1, 1]) + k2];
+                                 int D, int cum) {
+  int Q = cols(kern[1, 1]);
+  matrix[D, Q] m = kern[k1, 1 + 2 * Q + (cum ? size(kern) : 0) + k2];
   return append_row(m[:, 1], m[1:(D - 1), 2]);
 }
 
@@ -1584,13 +1599,16 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
       // are summed in the pmf from the event's parent to the leaf.
       int pp = parent[g, p];
       vector[2 * D - 1] pm2 = epidisttree_scoped_pair_at(
-        kern, pdelay[g, p], k, D
+        kern, pdelay[g, p], k, D, 0
+      );
+      vector[2 * D - 1] cd2 = epidisttree_scoped_pair_at(
+        kern, pdelay[g, p], k, D, 1
       );
       incoming[pp] += epidisttree_evidence(
         n, lo, dates[p], obs[p], log_kept[p], log_err[p], log_ok[p],
         log_miss[p]
       ) + epidisttree_leaf_msg(
-        n, lo, dates[e], obs[e], e != entry, pm2, cumulative_sum(pm2),
+        n, lo, dates[e], obs[e], e != entry, pm2, cd2,
         2 * D - 1, tobs, perror[e], pmiss[e], log_kept[e], log_err[e],
         ke > 0 ? epidisttree_smooth(kap, pm2) : pm2, ke
       );
@@ -1645,8 +1663,8 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
   *   column 1 for a parent that is not at its nodes and a child at them,
   *   then for each node of the parent the child's day, and then the
   *   child's nodes. After those, entry `k2` for delay `k1` has the pmf of
-  *   delay `k2` after delay `k1` through an event at its nodes, from
-  *   epidisttree_scoped_pair().
+  *   delay `k2` after delay `k1` through an event at its nodes, and then
+  *   its cumulative sum, both from epidisttree_pack_pair().
   * @param wroot The weights of the root's nodes.
   * @return As epidisttree_grid_msgs().
   * @ingroup epidisttree

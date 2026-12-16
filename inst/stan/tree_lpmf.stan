@@ -218,8 +218,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   int nq = rows(epidisttree_quad_nodes());
   // For each delay the kernels of epidisttree_quad_msgs(): into the nodes
   // from a day, then from each node into a day, and into the nodes.
-  array[K, nq > 0 ? 1 + 2 * nq + K : 0] matrix[D, nq] kern
-    = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq + K : 0);
+  array[K, nq > 0 ? 1 + 2 * nq + 2 * K : 0] matrix[D, nq] kern
+    = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq + 2 * K : 0);
   // The pairs of delays either side of a parent and child, to sum through
   // an event at its nodes.
   array[K, K] int in_pair = rep_array(0, K, K);
@@ -676,8 +676,12 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 for (k1 in 1:K) {
                   for (k2 in 1:K) {
                     if (in_pair[k1, k2] && used[k1] && used[k2]) {
-                      kern[k1, 1 + 2 * nq + k2]
+                      vector[2 * D - 1] pm2
                         = epidisttree_scoped_pair(kern, k1, k2, D);
+                      kern[k1, 1 + 2 * nq + k2]
+                        = epidisttree_pack_pair(pm2, D, nq);
+                      kern[k1, 1 + 2 * nq + K + k2]
+                        = epidisttree_pack_pair(cumulative_sum(pm2), D, nq);
                     }
                   }
                 }

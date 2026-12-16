@@ -83,15 +83,17 @@ scoped_kernels <- function(fns, D, nodes, specs) {
     ))
   })
   # Then, for each delay, the pmf of every delay after it through an event
-  # at its nodes.
+  # at its nodes, and the cumulative sums of those.
   K <- length(specs)
   kern <- lapply(kern, function(k) {
-    return(c(k, rep(list(matrix(0, D, Q)), K)))
+    return(c(k, rep(list(matrix(0, D, Q)), 2 * K)))
   })
   for (k1 in seq_len(K)) {
     for (k2 in seq_len(K)) {
-      kern[[k1]][[1 + 2 * Q + k2]] <- fns$epidisttree_scoped_pair(
-        kern, k1, k2, D
+      pm <- fns$epidisttree_scoped_pair(kern, k1, k2, D)
+      kern[[k1]][[1 + 2 * Q + k2]] <- fns$epidisttree_pack_pair(pm, D, Q)
+      kern[[k1]][[1 + 2 * Q + K + k2]] <- fns$epidisttree_pack_pair(
+        cumsum(pm), D, Q
       )
     }
   }
@@ -131,9 +133,14 @@ test_that("the pmf through a scoped event sums its nodes", {
           type = "open"
         )
       }
-      got <- fns$epidisttree_scoped_pair_at(kern, ks[1], ks[2], D)
+      got <- fns$epidisttree_scoped_pair_at(kern, ks[1], ks[2], D, 0L)
       expect_equal(as.vector(got), want, tolerance = 1e-6)
       expect_equal(sum(got), 1, tolerance = 1e-8)
+      expect_equal(
+        as.vector(fns$epidisttree_scoped_pair_at(kern, ks[1], ks[2], D, 1L)),
+        cumsum(want),
+        tolerance = 1e-6
+      )
     }
   }
 })

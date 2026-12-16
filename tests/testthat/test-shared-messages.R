@@ -686,9 +686,11 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
     ev, tabled_base(),
     shifts = c(0, 0, 3, 9, 25, 40, 60)
   )
-  # The daily R reference has no nodes, so it checks only one node.
-  # Sharing must not change the result with nodes either.
-  for (qn in c(1L, 5L)) {
+  # The R reference carries the nodes of scoped events, so it checks the
+  # collapsed pmf of an unrecorded event with one leaf child (the rows with
+  # an unrecorded hosp and a recorded death) against the scoped events
+  # carried over the grid. Sharing must not change the result either.
+  for (qn in c(1L, 3L, 5L)) {
     for (error in list("laplace", c("uniform", "normal"))) {
       for (obs in list(as.Date("2025-04-15"), as.Date("2025-05-20"), Inf)) {
         data <- suppressMessages(as_epidist_tree_model(
@@ -708,11 +710,9 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
         label <- paste(toString(error), format(obs), qn)
         expect_gt(sum(ix$kmsg[, c(1, 4)] > 0), 0)
         out <- shared_lpmfs(data, dp, fns)
-        if (qn == 1L) {
-          expect_equal(out[["shared"]], out[["expected"]],
-            tolerance = 1e-8, label = label
-          )
-        }
+        expect_equal(out[["shared"]], out[["expected"]],
+          tolerance = 1e-8, label = label
+        )
         expect_equal(out[["shared"]], out[["alone"]],
           tolerance = 1e-12, label = label
         )
