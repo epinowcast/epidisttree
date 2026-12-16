@@ -1,6 +1,6 @@
 ---
 title: "epidisttree and cfrnow: the case fatality ratio and its delays"
-description: "cfrnow and epidisttree on a simulated outbreak with deaths and recoveries, retrospectively, in real time and with missing and wrong dates"
+description: "cfrnow and epidisttree on a simulated outbreak with deaths and recoveries, as outcomes become known, with and without missing and wrong dates"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -28,19 +28,21 @@ A case with no outcome by the extraction date is *right censored*: it may still 
 A case whose outcome is not known is *open*: it may follow either pathway.
 `epidisttree` sums over both pathways for an open case, weighted by the pathway probabilities, so the CFR is the probability of the died pathway.
 
-We build up from a retrospective line list with every date right, to real time, and then to missing and wrong dates.
+We fit a line list with every date right and one with missing and wrong dates, each on day 40, day 60 and at a final cut once every outcome has happened.
 
 ## What are we going to do in this article
 
 1. Simulate a growing outbreak with known delays and a known CFR.
 2. Estimate the CFR with the naive ratio, `cfrnow` and `epidisttree`.
-3. Fit retrospectively and in real time, with and without missing and wrong dates.
+3. Fit each on day 40, day 60 and at the final cut, with and without missing and wrong dates.
 4. Compare the CFR and the delay from onset to death with the truth.
+
+
 
 ## What you will learn
 
 - How `cfrnow` and `epidisttree` estimate the case fatality ratio from the same line list.
-- How the naive CFR, `cfrnow` and `epidisttree` compare on real-time and retrospective line lists.
+- How the naive CFR, `cfrnow` and `epidisttree` compare as more outcomes become known.
 - How missing and wrong dates change each estimate.
 
 ## What might I need to know before starting
@@ -120,10 +122,7 @@ Both `cfrnow` and `epidisttree` read it from the death and recovery dates.
 errors <- "Missing and wrong dates"
 scenarios <- bind_rows(
   tibble(
-    scenario = "Retrospective", day = "final", pmiss = 0, perror = 0
-  ),
-  tibble(
-    scenario = "Real time", day = c("day 40", "day 60"), pmiss = 0,
+    scenario = "Every date right", day = names(cut_days), pmiss = 0,
     perror = 0
   ),
   tibble(
@@ -149,8 +148,8 @@ cfrnow_linelist <- function(sim) {
 
 
 
-The outbreak has 1000 cases, of whom 301 die.
-The line lists of days 40 and 60 hold 341 and 1000 cases.
+The outbreak has 341 cases, of whom 96 die.
+The line lists of days 40 and 60 hold 1000 and 1000 cases.
 
 # Fits {#fits}
 
@@ -186,6 +185,7 @@ We give both delays the same weak priors, and by default we assume a `Beta(1, 1)
 `epidisttree` takes `pathway = NA` for every case, so each case may follow either pathway.
 A recorded death or recovery date then fixes the pathway, and a case with neither stays open.
 
+
 ``` r
 fit_epidisttree <- function(sim, day) {
   obs_date <- if (day == "final") Inf else sim_start + cut_days[[day]]
@@ -207,11 +207,11 @@ fit_epidisttree <- function(sim, day) {
 }
 ```
 
-
 "died" is the first pathway, so `ppathrecovered` is the log-odds of recovery against death.
 A formula for `ppathrecovered` puts it in the model even when no case is open.
 `epidisttree_pathway_draws()` gives the probability of each pathway, and the CFR is that of "died".
 Both delays use the default `max_delay`.
+
 
 ``` r
 fits <- scenarios |>
@@ -279,6 +279,13 @@ plot_draws <- draws |>
     scenario = factor(scenario, unique(scenarios$scenario)),
     day = factor(day, names(cut_days))
   )
+# The naive CFR, deaths over cases, for the CFR panels.
+naive <- scenarios |>
+  transmute(
+    scenario = factor(scenario, unique(scenarios$scenario)),
+    day = factor(day, names(cut_days)), quantity = "CFR",
+    value = map_dbl(sim, \(s) mean(!is.na(s$observed$death)))
+  )
 p_estimates <- ggplot(
   plot_draws, aes(x = value, y = day, colour = fit)
 ) +
@@ -286,12 +293,16 @@ p_estimates <- ggplot(
     data = truth, aes(xintercept = value),
     linetype = "dashed", colour = "grey50"
   ) +
+  geom_point(
+    data = naive, aes(x = value, y = day), inherit.aes = FALSE,
+    shape = 4, size = 2.5, colour = "grey30"
+  ) +
   stat_pointinterval(
     .width = c(0.66, 0.9), position = position_dodge(width = 0.5)
   ) +
-  facet_grid(
-    rows = vars(scenario), cols = vars(quantity), scales = "free_x"
-  ) +
+  # Each panel has its own axes, so a scenario shows only the days it was
+  # fitted on and one wide estimate does not squeeze the others.
+  facet_wrap(vars(scenario, quantity), ncol = 3, scales = "free") +
   scale_y_discrete(limits = rev) +
   scale_colour_epidist() +
   labs(x = NULL, y = NULL, colour = NULL) +
@@ -303,49 +314,19 @@ p_estimates <- ggplot(
 
 
 <div class="figure">
-<img src="figures/cfrnow-estimates-plot-1.png" alt="Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values."  />
-<p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values.</p>
+<img src="figures/cfrnow-estimates-plot-1.png" alt="Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values and the crosses the naive CFR, deaths over cases."  />
+<p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values and the crosses the naive CFR, deaths over cases.</p>
 </div>
 
-Figure \@ref(fig:estimates-plot) shows the estimates in every scenario, and Table \@ref(tab:estimates) gives the numbers.
+Figure \@ref(fig:estimates-plot) shows the estimates on each day, with and without missing and wrong dates.
 
-Table: (\#tab:estimates)Posterior median and 90% interval of the CFR and of the mean delay from onset to death, in days, by scenario and day. The naive CFR is deaths over cases. Figure \@ref(fig:estimates-plot) also shows the delay to recovery.
+With every date right, `cfrnow` and `epidisttree` agree on every day.
+Both correct the naive CFR, which is too low while outcomes are still to come, and their intervals narrow as outcomes become known.
 
-|Scenario                |Day    |Naive CFR |cfrnow CFR          |epidisttree CFR     |cfrnow death (days) |epidisttree death (days) |
-|:-----------------------|:------|:---------|:-------------------|:-------------------|:-------------------|:------------------------|
-|Retrospective           |final  |0.30      |0.30 (0.28 to 0.32) |0.30 (0.28 to 0.32) |10.3 (9.9 to 10.8)  |10.3 (9.9 to 10.8)       |
-|Real time               |day 40 |0.17      |0.32 (0.26 to 0.38) |0.32 (0.25 to 0.38) |11.1 (9.6 to 13.0)  |11.1 (9.5 to 13.5)       |
-|Real time               |day 60 |0.18      |0.30 (0.27 to 0.33) |0.30 (0.27 to 0.33) |10.3 (9.6 to 11.1)  |10.3 (9.6 to 11.2)       |
-|Missing and wrong dates |day 40 |0.16      |0.50 (0.37 to 0.59) |0.34 (0.27 to 0.42) |41.9 (26.2 to 69.6) |12.6 (9.9 to 19.0)       |
-|Missing and wrong dates |day 60 |0.17      |0.46 (0.41 to 0.50) |0.30 (0.27 to 0.34) |42.5 (33.3 to 56.4) |11.0 (9.9 to 12.4)       |
-|Missing and wrong dates |final  |0.25      |0.25 (0.22 to 0.28) |0.30 (0.27 to 0.33) |10.7 (10.0 to 11.5) |10.5 (9.7 to 11.2)       |
-
-- The `epidisttree` CFR intervals cover the true 0.3 in every scenario and on every day.
-- With missing and wrong dates, the `cfrnow` CFR falls below 0.3 retrospectively and rises above it in real time.
-- With true dates both fits put the mean onset to recovery slightly below its true 15 days.
-
-## Retrospective {#retrospective}
-
-- With true dates both fits recover the true CFR and the true mean onset to death, with the same intervals.
-- The naive CFR is also right here, 0.30, because every outcome has happened.
-
-## Real time {#real-time}
-
-- The naive CFR is too low early, 0.17 on day 40, because cases with no outcome count as survivors.
-- Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.
-- Their intervals are wide on day 40 and narrow by day 60, as more outcomes become known.
-
-## Missing and wrong dates {#missing-and-wrong}
-
-- A death whose date is missing looks to `cfrnow` like a case with no outcome.
-  Retrospectively it counts as a recovery, so the CFR falls to 0.25 (90% interval 0.22 to 0.28), against a true 0.3.
-- `epidisttree` keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives 0.30 (90% interval 0.27 to 0.33).
-- In real time a recovery whose date is missing stays without an outcome.
-  `cfrnow` reads a case that stays without an outcome for long as more likely to die, as its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing) notes.
-  Its CFR is too high, 0.50 (90% interval 0.37 to 0.59) on day 40.
-- Wrong death dates far after onset lengthen the `cfrnow` mean onset to death to 41.9 (90% interval 26.2 to 69.6) days on day 40, against a true 10.
-- `epidisttree` reads an open case as possibly missing its outcome date, and gives each recorded date a probability of being wrong.
-  Its estimates stay near the truth, with a CFR of 0.34 (90% interval 0.27 to 0.42) on day 40.
+With missing and wrong dates the two part.
+`cfrnow` reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time, as a case that stays without an outcome for long looks more likely to die (see its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
+Wrong death dates also lengthen its delay to death.
+`epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the true 0.3 on every day, 0.34 (90% interval 0.26 to 0.42) on day 40.
 
 # Limits
 

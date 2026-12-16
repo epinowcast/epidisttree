@@ -576,9 +576,12 @@
       st$order[g, 1]
     )
   }
+  # Whether the root is recorded decides which events a scoped row
+  # integrates over their time within the day.
+  root_obs <- obs[cbind(seq_along(g), st$order[g, 1])]
   key <- paste(
     closed, stratum, g, do.call(paste, unname(as.data.frame(below))), tkey,
-    kkey,
+    kkey, scoped, root_obs & scoped > 0L,
     sep = "\r"
   )
   id <- match(key, unique(key))
