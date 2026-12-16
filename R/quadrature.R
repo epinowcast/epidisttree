@@ -36,8 +36,8 @@
 #'
 #' @param n Number of nodes.
 #' @return Stan code for the body of `epidisttree_quad_nodes()`, a matrix
-#'   with the nodes and their weights in two columns, and no rows for one
-#'   node.
+#'   with a row for each node and its weight in two columns, and no rows for
+#'   one node.
 #' @keywords internal
 .edt_quad_stan <- function(n) {
   if (n == 1L) {
@@ -48,7 +48,7 @@
     return(toString(format(x, digits = 17)))
   }
   return(sprintf(
-    "  return [%s]';",
+    "  return [%s];",
     toString(sprintf("[%s]", vapply(seq_len(n), function(j) {
       return(num(c(nodes$u[j], nodes$glw[j])))
     }, character(1))))

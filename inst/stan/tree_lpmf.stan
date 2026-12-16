@@ -701,10 +701,15 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             int lk = crow[u, 5];
             int L = reach[gc] + 1;
             if (lk > 0 && gstep[lk] != step) {
-              gtail[lk][1:L] = epidisttree_grid_tail(
-                di, gc, pmf, pe, pu, pm, ewin[i], active, parent, pdelay,
-                order, L, D, entry
-              );
+              gtail[lk][1:L] = scoped
+                ? epidisttree_quad_tail(
+                  di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,
+                  parent, pdelay, order, L, D, entry
+                )
+                : epidisttree_grid_tail(
+                  di, gc, pmf, pe, pu, pm, ewin[i], active, parent, pdelay,
+                  order, L, D, entry
+                );
               gstep[lk] = step;
             }
             lp = epidisttree_grid_ll(
@@ -720,7 +725,11 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                          D, entry, tref[i], ewin[i]
                        ) : nomsgs),
               mp > 0 ? moff : 0,
-              lk > 0 ? gtail[lk][1:L] : nomsgs
+              lk > 0 ? gtail[lk][1:L]
+                     : (scoped ? epidisttree_quad_tail(
+                         di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,
+                         parent, pdelay, order, L, D, entry
+                       ) : nomsgs)
             );
           }
           lpc[u - u0 + 1] = lp;

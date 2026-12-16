@@ -95,35 +95,46 @@ test_that("the Stan messages with nodes match the R reference", {
     kern <- scoped_kernels(fns, D, nodes, specs)
     for (tobs_inf in c(TRUE, FALSE)) {
       pars <- scoped_pars_toy(D, Q)
-      for (case in c("hosp_missing", "onset_missing", "all_observed")) {
-        x <- toy_cases()[[case]]
-        dates <- x$dates[match(toy$st$events, ev)]
-        tobs <- if (tobs_inf) .edt_inf_time else x$tobs
-        up <- .edt_upward(dates, 1L, tobs, 0L, 1L, pars, toy$st, D)
-        sd <- dates
-        sd[is.na(sd)] <- .edt_missing_date
-        pmf <- lapply(pars$pmf, function(m) m[1, ])
-        reach <- toy$st$depth * (D - 1L)
-        pe <- rep(pars$perror, 4)
-        pm <- rep(pars$pmiss, 4)
-        msgs <- fns$epidisttree_quad_msgs(
-          sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
-          nok, numeric(0), pm, rows(toy$st$active),
-          rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
-          toy$st$depth, reach, D, 0L, 0L, 1L
-        )
-        got <- fns$epidisttree_grid_ll(
-          sd, 1L, tobs, 0L, 1L, 1L, pmf, lapply(pmf, cumsum), pe, 1,
-          nok, numeric(0), pm, 0, 0L, numeric(1),
-          c(0, 1), rows(toy$st$active), rows(toy$st$parent),
-          rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
-          0L, msgs, 0L, numeric(0)
-        )
-        expect_equal(
-          got, up$loglik + up$lnorm,
-          tolerance = 1e-8,
-          label = paste(Q, tobs_inf, case)
-        )
+      # A wide root window leaves roots off the grid, whose message when
+      # every date is wrong takes the nodes too.
+      for (wt in list(c(0L, 1L), c(-20L, 40L))) {
+        tref <- wt[1]
+        win <- wt[2]
+        for (case in c("hosp_missing", "onset_missing", "all_observed")) {
+          x <- toy_cases()[[case]]
+          dates <- x$dates[match(toy$st$events, ev)]
+          tobs <- if (tobs_inf) .edt_inf_time else x$tobs
+          up <- .edt_upward(dates, 1L, tobs, tref, win, pars, toy$st, D)
+          sd <- dates
+          sd[is.na(sd)] <- .edt_missing_date
+          pmf <- lapply(pars$pmf, function(m) m[1, ])
+          reach <- toy$st$depth * (D - 1L)
+          pe <- rep(pars$perror, 4)
+          pm <- rep(pars$pmiss, 4)
+          msgs <- fns$epidisttree_quad_msgs(
+            sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
+            nok, numeric(0), pm, rows(toy$st$active),
+            rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
+            toy$st$depth, reach, D, 0L, tref, win
+          )
+          hr <- fns$epidisttree_quad_tail(
+            sd, 1L, pmf, kern, nodes$w[1, ], pe, 1, pm, win,
+            rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+            rows(toy$st$order), reach[1] + 1L, D, 0L
+          )
+          got <- fns$epidisttree_grid_ll(
+            sd, 1L, tobs, tref, win, win, pmf, lapply(pmf, cumsum), pe, 1,
+            nok, numeric(0), pm, 0, 0L, numeric(1),
+            c(0, 1), rows(toy$st$active), rows(toy$st$parent),
+            rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
+            0L, msgs, 0L, hr
+          )
+          expect_equal(
+            got, up$loglik + up$lnorm,
+            tolerance = 1e-8,
+            label = paste(Q, tobs_inf, win, case)
+          )
+        }
       }
     }
   }
@@ -182,5 +193,26 @@ test_that("the generated lpmf integrates a scoped event over its time", {
         tolerance = 1e-6, label = paste(Q, case)
       )
     }
+  }
+})
+
+test_that("the generated nodes are the Gauss-Legendre rule", {
+  toy <- toy_structure()
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  for (Q in c(2L, 5L)) {
+    data <- as_epidist_tree_model(
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = 6L,
+      primary = "uniform", quad_nodes = Q
+    )
+    nodes <- .edt_quad_nodes(Q)
+    expect_equal(
+      compile_edt_functions(data)$epidisttree_quad_nodes(),
+      cbind(nodes$u, nodes$glw),
+      tolerance = 1e-12
+    )
   }
 })
