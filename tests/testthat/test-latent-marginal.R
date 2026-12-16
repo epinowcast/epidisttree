@@ -76,17 +76,20 @@ test_that("the latent likelihood integrated over its times is the marginal", {
     for (case in c("all_observed", "hosp_missing", "onset_missing")) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      one <- rbind(dates)
+      # Two half-weight rows, as the Stan arrays need more than one.
+      two <- rbind(dates, dates)
       ix <- .edt_row_index(
-        one, 1L, x$tobs, toy$st, D, 3L, split = FALSE, nodes = Q
+        two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L, split = FALSE,
+        nodes = Q
       )
       args <- edt_lpmf_args(
         marginal, dp,
-        dates = one,
-        strata = list(c(1L, 1L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))),
+        dates = two,
+        strata = list(c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
-        y = sum(!is.na(dates)), g = 1L, tobs = x$tobs, tref = 0L, win = win,
-        ewin = x$tobs + 1L, stratum = 1L, w = 1, entry = 0L
+        y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(x$tobs, 2),
+        tref = c(0L, 0L), win = c(win, win), ewin = rep(x$tobs + 1L, 2),
+        stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
       )
       want <- do.call(mfns$tree_lpmf, args)
       got <- latent_integrated(lfns, dp, dates, x$tobs, win, Q, D)
