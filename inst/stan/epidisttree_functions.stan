@@ -1417,6 +1417,55 @@ vector epidisttree_node_root(array[] vector bel, vector wroot) {
 }
 
 /**
+  * Number of children of an event
+  *
+  * @param e The event.
+  * @param g The pathway.
+  * @param parent Parent of each event of each pathway, `0` for the root.
+  * @return The number of events whose parent is `e`.
+  * @ingroup epidisttree
+  */
+int epidisttree_n_children(int e, int g, array[,] int parent) {
+  int out = 0;
+  for (v in 1:dims(parent)[2]) {
+    out += parent[g, v] == e;
+  }
+  return out;
+}
+
+/**
+  * Pmf of two delays in sequence through an event at its nodes
+  *
+  * The days from the parent of an event at its nodes to the child of the
+  * event, summed over the nodes of the event. A message through the event
+  * to a child that is a leaf is the leaf's message with this pmf, so the
+  * event's nodes need not be carried over the grid.
+  *
+  * @param kern Kernels of each delay, as in epidisttree_quad_msgs().
+  * @param k1,k2 The delay into the event and the delay out of it.
+  * @param D Maximum delay.
+  * @return A pmf on the days from 0 to `2 D - 2`.
+  * @ingroup epidisttree
+  */
+vector epidisttree_scoped_pair(array[,] matrix kern, int k1, int k2, int D) {
+  int Q = cols(kern[1, 1]);
+  vector[2 * D - 1] out = rep_vector(0, 2 * D - 1);
+  for (j in 1:Q) {
+    // Entry `m` is the dot product of the days into the event with the
+    // days out of it, that sum to `m - 1`.
+    vector[D] rev = reverse(kern[k2, 1 + j][:, 1]);
+    for (m in 1:(2 * D - 1)) {
+      int a_lo = max(1, m - D + 1);
+      int a_hi = min(D, m);
+      out[m] += dot_product(
+        kern[k1, 1][a_lo:a_hi, j], rev[(D - m + a_lo):(D - m + a_hi)]
+      );
+    }
+  }
+  return out;
+}
+
+/**
   * Upward pass on the grid with events at the nodes of their day
   *
   * The loop of epidisttree_quad_msgs(), over every event or only those of one
@@ -1457,6 +1506,7 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
   vector[E] log_miss = log(pmiss);
   array[E] vector[n] incoming;
   array[E, Q] vector[n] at_node;
+  array[E] int through = rep_array(0, E);
   for (e in 1:E) {
     incoming[e] = rep_vector(0, n);
     for (j in 1:Q) {
@@ -1471,6 +1521,11 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
     }
     int p = parent[g, e];
     int k = pdelay[g, e];
+    if (through[e]) {
+      // The event is a scoped event with this leaf as its only child, and
+      // its message went to its parent with this leaf's.
+      continue;
+    }
     int ke = obs[e] ? kw : 0;
     vector[2 * ke + 1] kap;
     if (ke > 0) {
@@ -1499,6 +1554,24 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
       } else {
         incoming[p] += epidisttree_node_msg(bel, kern[k, 1]);
       }
+    } else if (sc[p] && !sub[1, e]
+               && epidisttree_n_children(p, g, parent) == 1
+               && !sc[parent[g, p]]) {
+      // The only child of a scoped event is a leaf, so the event's nodes
+      // are summed in the pmf from the event's parent to the leaf.
+      int pp = parent[g, p];
+      vector[2 * D - 1] pm2 = epidisttree_scoped_pair(
+        kern, pdelay[g, p], k, D
+      );
+      incoming[pp] += epidisttree_evidence(
+        n, lo, dates[p], obs[p], log_kept[p], log_err[p], log_ok[p],
+        log_miss[p]
+      ) + epidisttree_leaf_msg(
+        n, lo, dates[e], obs[e], e != entry, pm2, cumulative_sum(pm2),
+        2 * D - 1, tobs, perror[e], pmiss[e], log_kept[e], log_err[e],
+        ke > 0 ? epidisttree_smooth(kap, pm2) : pm2, ke
+      );
+      through[p] = 1;
     } else if (sc[p]) {
       for (i2 in 1:Q) {
         vector[D] pm_i = kern[k, 1 + i2][:, 1];

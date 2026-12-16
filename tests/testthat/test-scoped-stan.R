@@ -84,6 +84,46 @@ scoped_kernels <- function(fns, D, nodes, specs) {
   }))
 }
 
+test_that("the pmf through a scoped event sums its nodes", {
+  toy <- toy_structure()
+  D <- 6L
+  data <- as_epidist_tree_model(
+    toy_linelist(), toy$delays,
+    max_delay = D, obs_date = as.Date("2025-01-10"), primary = "uniform"
+  )
+  fns <- compile_edt_functions(data)
+  specs <- list(
+    list(family = "lognormal", params = c(0.8, 0.5)),
+    list(family = "gamma", params = c(2, 2 / 2)),
+    list(family = "weibull", params = c(1.5, 2.5 / gamma(1 + 1 / 1.5)))
+  )
+  dp <- list(list(0.8, 0.5), list(2, 2), list(2.5, 1.5))
+  for (Q in c(2L, 4L)) {
+    nodes <- .edt_node_weights(Q)
+    kern <- scoped_kernels(fns, D, nodes, specs)
+    for (ks in list(c(2L, 3L), c(1L, 3L))) {
+      into <- .edt_qkernel(
+        specs[[ks[1]]]$family, dp[[ks[1]]], D, nodes,
+        FALSE, TRUE
+      )
+      out <- .edt_qkernel(
+        specs[[ks[2]]]$family, dp[[ks[2]]], D, nodes,
+        TRUE, FALSE
+      )
+      want <- numeric(2 * D - 1)
+      for (j in seq_len(Q)) {
+        want <- want + stats::convolve(
+          into[1, , 1, j], rev(out[1, , j, 1]),
+          type = "open"
+        )
+      }
+      got <- fns$epidisttree_scoped_pair(kern, ks[1], ks[2], D)
+      expect_equal(as.vector(got), want, tolerance = 1e-6)
+      expect_equal(sum(got), 1, tolerance = 1e-8)
+    }
+  }
+})
+
 test_that("the Stan messages with nodes match the R reference", {
   toy <- toy_structure()
   D <- 6L
