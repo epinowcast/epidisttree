@@ -467,6 +467,8 @@ When the event is unrecorded and dates on at least two sides of it are recorded,
 For these events the messages through it integrate over the time $u \in [0, 1)$ at $Q$ Gauss-Legendre nodes $u_j$ with weights $g_j$ (Figure \@ref(fig:nodes)B).
 The delay between two nodes is the difference of its cdf over a narrow cell around them, and the nodes of a root are tilted by the growth of its primary.
 All other rows keep the daily likelihood, which is exact for them.
+The default `quad_nodes = 1` uses the daily pmfs for every row.
+Set `quad_nodes = 5` to remove the bias, at roughly 20 to 30 times the time per gradient on the Ebola data.
 
 ## Sharing work across individuals {#sharing}
 
@@ -539,7 +541,7 @@ In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/
   The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.
 - True dates are whole days.
   An event in the middle of a chain has one time within its day.
-  When it is unrecorded but dates on at least two sides of it are recorded, the messages through it integrate over that time at $Q$ Gauss-Legendre nodes, with `quad_nodes` setting $Q$.
+  When it is unrecorded but dates on at least two sides of it are recorded, the messages through it integrate over that time at $Q$ Gauss-Legendre nodes, with `quad_nodes` setting $Q$ (default 1, which keeps the daily pmfs).
   Elsewhere the delays into and out of it integrate over that time on their own, which is exact for each delay.
 - Each delay is truncated at its maximum $D_k$.
   A recorded delay longer than $D_k - 1$ days can only be explained as a wrong date.
