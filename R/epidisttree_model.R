@@ -227,6 +227,12 @@
 #'   `date` and `incidence` covering every day of the root window, for
 #'   example from `epinowcast` or `EpiNow2`. It replaces the smooth curve of
 #'   `primary = "curve"`, so `primary` must be `"curve"`. See Details.
+#' @param quad_nodes Number of Gauss-Legendre nodes for the time within its
+#'   day of an event whose time is shared by two or more delays. A recorded
+#'   event is pinned to its day, so the nodes matter for an unrecorded event
+#'   with recorded dates on at least two sides of it. Its delays are then
+#'   integrated over its time rather than over each delay's own. `1` keeps
+#'   the daily delay pmfs for every event. The default is `5`.
 #' @param id Optional name of an identifier column, carried through.
 #' @param ... Arguments passed to the method for `data`.
 #' @return A data frame of class `epidist_tree_model`.
@@ -272,6 +278,7 @@ as_epidist_tree_model.data.frame <- function(
   primary = c("curve", "uniform", "expgrowth"),
   root_curve = NULL,
   id = NULL,
+  quad_nodes = .edt_default_nodes,
   ...
 ) {
   if (...length() > 0) {
@@ -280,6 +287,8 @@ as_epidist_tree_model.data.frame <- function(
   assert_data_frame(data, min.rows = 1)
   assert_class(delays, "epidisttree_delays")
   assert_number(obs_time_threshold, lower = 1, finite = TRUE)
+  assert_count(quad_nodes, positive = TRUE)
+  quad_nodes <- as.integer(quad_nodes)
   assert_character(primary)
   primary <- match.arg(primary)
   assert_data_frame(root_curve, null.ok = TRUE)
@@ -362,6 +371,7 @@ as_epidist_tree_model.data.frame <- function(
   attr(out, "max_delay") <- max_delay
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
+  attr(out, "quad_nodes") <- quad_nodes
   # Whether some row has more than one possible pathway.
   attr(out, "edt_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
   if (primary == "curve") {
@@ -1156,7 +1166,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 .edt_attrs <- function() {
   return(c(
     "delays", "structure", "obs_date", "date_min",
-    "max_delay", "primary",
+    "max_delay", "primary", "quad_nodes",
     "entry", "edt_W", "root_lq", "edt_fixed", "error", "error_reach"
   ))
 }
@@ -2518,7 +2528,9 @@ epidist_stancode.epidist_tree_model <- function(
     # components of each individual in turn.
     edt_crow = list(cbind(comp$crow, .edt_scatter(
       cbind(ix$far, ix$late), comp$crow[, 3]
-    ), comp$unit), "edt_NU, 6"),
+    ), comp$unit, .edt_scatter(
+      cbind(ix$scoped), comp$crow[, 3]
+    )), "edt_NU, 7"),
     # Each pathway's children of each event, then the events below them.
     edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
     edt_cmp = list(comp$cmp, "N, 4")
@@ -3091,6 +3103,8 @@ epidist_stancode.epidist_tree_model <- function(
   is_fixed <- spec$dpars %in% names(fixed)
   subs <- c(
     edt_delay_pmf_cases = .edt_delay_pmf_cases(data, spec),
+    edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
+    edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),
     edt_dpar_cases = .edt_stan_cases("j", .edt_dpar_ref(spec$dpars, data)),
     edt_dpars_decl = toString(
       paste(ifelse(is_fixed, "real", "vector"), spec$dpars)
@@ -3163,7 +3177,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' @param spec The model's parameters from [.edt_dpar_spec()].
 #' @return Stan code as a string.
 #' @keywords internal
-.edt_delay_pmf_cases <- function(data, spec) {
+.edt_delay_pmf_cases <- function(data, spec, kernel = FALSE) {
   delays <- attr(data, "delays")
   primary <- epidist::epidist_primary_stancode(
     .edt_primary_name(data),
@@ -3176,6 +3190,12 @@ epidist_stancode.epidist_tree_model <- function(
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
     for (i in seq_along(fam$dpars)) {
       native <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], native)
+    }
+    if (kernel) {
+      return(sprintf(
+        "epidisttree_node_kernel(D, %d, {%s}, %s, from, u, glw, to_nodes)",
+        fam$pcd_id, native, primary
+      ))
     }
     return(sprintf(
       "epidisttree_delay_pmf(D, %d, {%s}, %s)", fam$pcd_id, native, primary

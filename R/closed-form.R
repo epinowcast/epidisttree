@@ -405,7 +405,8 @@
                            far = .edt_row_far(dates, g, tobs, st, D, kw),
                            split = TRUE, stratum = rep(1L, nrow(dates)),
                            curve = FALSE, kw = 0L, tref = rep(0L, nrow(dates)),
-                           ewin = rep(.edt_inf_time, nrow(dates))) {
+                           ewin = rep(.edt_inf_time, nrow(dates)),
+                           nodes = 1L) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -431,12 +432,13 @@
       .edt_row_pattern(dates, g, st), 0L
     ))
   )
+  ix$scoped <- .edt_row_scope(dates, g, st, nodes)
   ix$mpat <- .edt_row_patterns(
     dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw, tref,
-    ewin
+    ewin, ix$scoped
   )
   ix$kmsg <- .edt_row_kid_tables(
-    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin
+    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin, ix$scoped
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -486,7 +488,8 @@
     stratum = data$edt_stratum,
     curve = identical(attr(data, "primary"), "curve"),
     kw = .edt_error_reach_of(data),
-    tref = data$edt_tref, ewin = data$edt_ewin
+    tref = data$edt_tref, ewin = data$edt_ewin,
+    nodes = .edt_quad_of(data)
   ))
 }
 
@@ -524,9 +527,11 @@
                               stratum = rep(1L, nrow(dates)), curve = FALSE,
                               late = rep(0L, nrow(dates)), kw = 0L,
                               tref = rep(0L, nrow(dates)),
-                              ewin = rep(.edt_inf_time, nrow(dates))) {
+                              ewin = rep(.edt_inf_time, nrow(dates)),
+                              scoped = rep(0L, nrow(dates))) {
   n <- nrow(dates)
-  closed <- pairs$closed[g] == 1L
+  # A scoped row passes its messages on the grid, whatever its pathway.
+  closed <- pairs$closed[g] == 1L & scoped == 0L
   # Rows with a kernel share only on the closed-form path.
   if (kw > 0L && !all(closed)) {
     out <- matrix(0L, n, 3L)
@@ -534,7 +539,7 @@
       out[closed, ] <- .edt_row_patterns(
         dates[closed, , drop = FALSE], g[closed], tobs[closed], far[closed],
         st, D, pairs, stratum[closed], curve, late[closed], kw, tref[closed],
-        ewin[closed]
+        ewin[closed], scoped[closed]
       )
     }
     return(out)
@@ -629,7 +634,8 @@
 .edt_row_kid_tables <- function(dates, g, tobs, far, st, D, stratum,
                                 pairs = .edt_pairs(st), kw = 0L,
                                 tref = rep(0L, nrow(dates)),
-                                ewin = rep(.edt_inf_time, nrow(dates))) {
+                                ewin = rep(.edt_inf_time, nrow(dates)),
+                                scoped = rep(0L, nrow(dates))) {
   n <- nrow(dates)
   kids <- .edt_kids(st)
   n_kids <- max(rowSums(kids$kids > 0L))
@@ -689,8 +695,50 @@
         )
       }
       keys[rows, q] <- paste(
-        stratum[rows], gi, e, rel_key, to_t, kkey,
+        stratum[rows], scoped[rows], gi, e, rel_key, to_t, kkey,
         sep = "\r"
+||||||| c2498060
+  rows <- seq_len(n)
+  for (q in seq_len(n_kids)) {
+    e <- kids$kids[cbind(g, q)]
+    e[is.na(e)] <- 0L
+    x <- kids$below[cbind(g, pmax(e, 1L))]
+    x[e == 0L] <- 0L
+    k <- st$pdelay[cbind(g, pmax(e, 1L))]
+    kx <- ifelse(x > 0L, st$pdelay[cbind(g, pmax(x, 1L))], 0L)
+    ix_e <- cbind(rows, pmax(e, 1L))
+    ix_x <- cbind(rows, pmax(x, 1L))
+    rec_e <- e > 0L & obs[ix_e]
+    rec_x <- x > 0L & obs[ix_x]
+    # The days from the child's record to its leaf's, signed as the two are
+    # different delays.
+    dd <- ifelse(rec_e & rec_x, dates[ix_x] - dates[ix_e], 0L)
+    first <- pmin(
+      ifelse(rec_e, dates[ix_e], NA_integer_),
+      ifelse(rec_x, dates[ix_x], NA_integer_),
+      na.rm = TRUE
+    )
+    last <- pmax(
+      ifelse(rec_e, dates[ix_e], NA_integer_),
+      ifelse(rec_x, dates[ix_x], NA_integer_),
+      na.rm = TRUE
+    )
+    # The same window as epidisttree_kid_window().
+    reach <- ifelse(k > 0L, Dk[pmax(k, 1L)], 0L) +
+      ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L)
+    lo <- pmin(first, tl, na.rm = TRUE)
+    hi <- pmax(last, tl, na.rm = TRUE)
+    size[, q] <- ifelse(
+      is.na(first) & !near, 1L, hi - lo + reach + 3L + 2L * kws
+    )
+    # Days from the first record to the observation time, or from the
+    # observation time to itself without a record.
+    to_t <- ifelse(near, tl - ifelse(is.na(first), tl, first), NA_integer_)
+    ok <- closed & e > 0L
+    kkey <- rep("", n)
+    if (kw > 0L) {
+      kkey <- .edt_kernel_key(
+        dates, obs, tref, ewin, tl, kw, rep(0L, n), cols = cbind(e, x)
       )
     }
   }

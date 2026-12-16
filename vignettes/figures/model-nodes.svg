@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="880" height="400" fill="white"/>
+  <text x="20" y="28" font-weight="bold">A. A missing event with a record on each side, summed day by day</text>
+  <rect x="80" y="68" width="140" height="70" fill="#e8eef7" stroke="#bbb"/>
+  <text x="150" y="160" font-size="12" text-anchor="middle" fill="#555">day 0</text>
+  <rect x="220" y="68" width="140" height="70" fill="#f6f6f6" stroke="#bbb"/>
+  <text x="290" y="160" font-size="12" text-anchor="middle" fill="#555">day 1</text>
+  <rect x="360" y="68" width="140" height="70" fill="#fff3dc" stroke="#bbb"/>
+  <text x="430" y="160" font-size="12" text-anchor="middle" fill="#555">day 2</text>
+  <rect x="500" y="68" width="140" height="70" fill="#f6f6f6" stroke="#bbb"/>
+  <text x="570" y="160" font-size="12" text-anchor="middle" fill="#555">day 3</text>
+  <rect x="640" y="68" width="140" height="70" fill="#e8eef7" stroke="#bbb"/>
+  <text x="710" y="160" font-size="12" text-anchor="middle" fill="#555">day 4</text>
+  <line x1="60" y1="138" x2="860" y2="138" stroke="#333" stroke-width="1.2" marker-end="url(#arr)"/>
+  <circle cx="150" cy="103" r="6" fill="#335c99"/>
+  <text x="150" y="62" font-size="12" text-anchor="middle" fill="#335c99">onset, recorded</text>
+  <circle cx="710" cy="103" r="6" fill="#335c99"/>
+  <text x="710" y="62" font-size="12" text-anchor="middle" fill="#335c99">death, recorded</text>
+  <text x="430" y="62" font-size="12" text-anchor="middle" fill="#7a4b00">hospitalisation, missing</text>
+  <line x1="396" y1="76" x2="396" y2="130" stroke="#b03030" stroke-width="2"/>
+  <line x1="464" y1="76" x2="464" y2="130" stroke="#b03030" stroke-width="2"/>
+  <path d="M150,98 Q273,68 396,96" fill="none" stroke="#333" marker-end="url(#arr)"/>
+  <path d="M464,96 Q587,68 710,98" fill="none" stroke="#333" marker-end="url(#arr)"/>
+  <text x="430" y="184" font-size="12" text-anchor="middle" fill="#b03030">the delay in and the delay out each use their own time within the day</text>
+  <text x="20" y="222" font-weight="bold">B. The same event with one time within the day, at three nodes</text>
+  <rect x="80" y="262" width="140" height="70" fill="#e8eef7" stroke="#bbb"/>
+  <text x="150" y="354" font-size="12" text-anchor="middle" fill="#555">day 0</text>
+  <rect x="220" y="262" width="140" height="70" fill="#f6f6f6" stroke="#bbb"/>
+  <text x="290" y="354" font-size="12" text-anchor="middle" fill="#555">day 1</text>
+  <rect x="360" y="262" width="140" height="70" fill="#fff3dc" stroke="#bbb"/>
+  <text x="430" y="354" font-size="12" text-anchor="middle" fill="#555">day 2</text>
+  <rect x="500" y="262" width="140" height="70" fill="#f6f6f6" stroke="#bbb"/>
+  <text x="570" y="354" font-size="12" text-anchor="middle" fill="#555">day 3</text>
+  <rect x="640" y="262" width="140" height="70" fill="#e8eef7" stroke="#bbb"/>
+  <text x="710" y="354" font-size="12" text-anchor="middle" fill="#555">day 4</text>
+  <line x1="60" y1="332" x2="860" y2="332" stroke="#333" stroke-width="1.2" marker-end="url(#arr)"/>
+  <circle cx="150" cy="297" r="6" fill="#335c99"/>
+  <text x="150" y="256" font-size="12" text-anchor="middle" fill="#335c99">onset, recorded</text>
+  <circle cx="710" cy="297" r="6" fill="#335c99"/>
+  <text x="710" y="256" font-size="12" text-anchor="middle" fill="#335c99">death, recorded</text>
+  <text x="430" y="256" font-size="12" text-anchor="middle" fill="#7a4b00">hospitalisation, missing</text>
+  <line x1="375.8" y1="270" x2="375.8" y2="324" stroke="#2a7a3b" stroke-width="2"/>
+  <line x1="430.0" y1="270" x2="430.0" y2="324" stroke="#2a7a3b" stroke-width="2"/>
+  <line x1="484.2" y1="270" x2="484.2" y2="324" stroke="#2a7a3b" stroke-width="2"/>
+  <path d="M150,292 Q273,262 430,290" fill="none" stroke="#333" marker-end="url(#arr)"/>
+  <path d="M430,290 Q587,262 710,292" fill="none" stroke="#333" marker-end="url(#arr)"/>
+  <text x="430" y="378" font-size="12" text-anchor="middle" fill="#2a7a3b">one time within the day, summed over the nodes, shared by both delays</text>
+</svg>

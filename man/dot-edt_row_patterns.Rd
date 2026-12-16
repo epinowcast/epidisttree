@@ -17,7 +17,8 @@
   late = rep(0L, nrow(dates)),
   kw = 0L,
   tref = rep(0L, nrow(dates)),
-  ewin = rep(.edt_inf_time, nrow(dates))
+  ewin = rep(.edt_inf_time, nrow(dates)),
+  scoped = rep(0L, nrow(dates))
 )
 }
 \arguments{
