@@ -32,9 +32,31 @@ on:
   workflow_dispatch:
 
 jobs:
-  check-cmdstan:
+  # The slow test files each run in their own job, and the rest run
+  # together, so the files run in parallel. `stan` matches `test-stan.R`
+  # only, as the filter is matched on the file's name without `test-` and
+  # `.R`.
+  tests:
     if: "! contains(github.event.head_commit.message, '[ci skip]')"
     runs-on: ubuntu-latest
+    name: tests (${{ matrix.group }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: shared-messages
+            filter: '^shared-messages$'
+          - group: stan
+            filter: '^stan$'
+          - group: predict
+            filter: '^predict$'
+          - group: open-pathways
+            filter: '^open-pathways$'
+          - group: root-curve
+            filter: '^root-curve$'
+          - group: rest
+            filter: '^(?!(shared-messages|stan|predict|open-pathways|root-curve)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -73,6 +95,7 @@ jobs:
           num-cores: 2
 
       - name: Check model syntax
+        if: matrix.group == 'rest'
         run: |
           check <- function(delays, family = brms::lognormal(), ...) {
             ll <- data.frame(
@@ -110,17 +133,38 @@ jobs:
           )
         shell: Rscript {0}
 
-      # Every test file, as any of them may compile Stan. Tests that need
-      # CmdStan skip in the jobs without it. The progress reporter stops
-      # after 10 failures by default, which leaves later files unrun, so
-      # the limit is lifted and the job fails once every file has run.
+      # Every test file runs in one of the groups, as any of them may
+      # compile Stan. Tests that need CmdStan skip in the jobs without it.
+      # The progress reporter stops after 10 failures by default, which
+      # leaves later files unrun, so the limit is lifted and the job fails
+      # once every file in the group has run.
       - name: Run the tests with CmdStan
         env:
           NOT_CRAN: true
+          TEST_FILTER: ${{ matrix.filter }}
         run: |
           options(testthat.progress.max_fails = Inf)
-          testthat::test_local(stop_on_failure = TRUE)
+          testthat::test_local(
+            filter = Sys.getenv("TEST_FILTER"), perl = TRUE,
+            stop_on_failure = TRUE
+          )
         shell: Rscript {0}
+
+  # One check for the branch rules to require, and the scheduled run's
+  # issue on failure.
+  check-cmdstan:
+    if: always()
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every group passed
+        run: |
+          result="${{ needs.tests.result }}"
+          if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
+            echo "A test group did not pass: $result"
+            exit 1
+          fi
+        shell: bash
 
       - name: Create issue on failure
         if: failure() && github.event_name == 'schedule'
