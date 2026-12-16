@@ -31,7 +31,7 @@ How the model works and how it relates to other packages.
 
 ### Case studies
 
-Worked fits to line lists, with real data or a simulated outbreak.
+Worked fits to line lists with real data.
 
 - [Ebola: comparing epidisttree with
   chronofix](https://epidisttree.epinowcast.org/articles/ebola.md):
@@ -51,13 +51,6 @@ Worked fits to line lists, with real data or a simulated outbreak.
   Cuts of the West African Ebola line list chosen by how many events are
   still to come, and how fits with and without the right censoring and
   truncation adjustment compare with a retrospective fit
-
-- [Real-time delays: adjusting for right censoring and
-  truncation](https://epidisttree.epinowcast.org/articles/real-time.md):
-
-  How fits to the line list available on a date recover the delays of a
-  retrospective fit to the same people, with and without the right
-  censoring and truncation adjustment, in a simulated outbreak
 
 ### Simulation studies
 
@@ -88,3 +81,10 @@ Simulated line lists that show when a modelling choice matters.
   cfrnow and epidisttree on a simulated outbreak with deaths and
   recoveries, as outcomes become known, with and without missing and
   wrong dates
+
+- [Real-time delays: adjusting for right censoring and
+  truncation](https://epidisttree.epinowcast.org/articles/real-time.md):
+
+  How fits to the line list available on a date recover the delays of a
+  retrospective fit to the same people, with and without the right
+  censoring and truncation adjustment, in a simulated outbreak
