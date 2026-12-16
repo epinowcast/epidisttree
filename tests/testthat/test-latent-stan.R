@@ -46,7 +46,7 @@ test_that("the truncated delay density and cdf match R for each family", {
         tolerance = 1e-4
       )
     }
-    expect_equal(do.call(fns$epidisttree_delay_ltrunc_k, c(
+    expect_identical(do.call(fns$epidisttree_delay_ltrunc_k, c(
       list(k = k, i = 1L), dp, list(x = 0, D = D)
     )), -Inf)
   }
