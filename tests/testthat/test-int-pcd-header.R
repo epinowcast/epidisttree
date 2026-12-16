@@ -67,7 +67,9 @@ test_that("the header is linked and leaves the cmdstanr density unchanged", {
   # The executables, not the model methods, as cmdstanr compiles the methods
   # without the user header. `diagnose()` runs an executable at an init and
   # gives its log density and its autodiff gradient (`model`), which do not
-  # depend on the finite differences it also reports.
+  # depend on the finite differences it also reports. It exits with an
+  # error when those differ from the gradient by more than `error`, which is
+  # raised from 1e-6 as the differences carry rounding of about 3e-6.
   mods <- list(
     plain = compile_cmdstan_model(code, methods = FALSE),
     header = compile_cmdstan_model(
@@ -85,7 +87,7 @@ test_that("the header is linked and leaves the cmdstanr density unchanged", {
     init <- list(draw_init(fit, mods$plain, j))
     out <- lapply(mods, function(mod) {
       return(suppressMessages(mod$diagnose(
-        data = sdata, init = init, seed = 1
+        data = sdata, init = init, seed = 1, error = 1e-4
       )))
     })
     expect_lt(abs(out$header$lp() - out$plain$lp()), 1e-8)
