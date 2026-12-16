@@ -671,7 +671,13 @@ Dates are stored relative to each individual’s earliest recorded date.
     error the message also depends on how far each record is from the
     ends of the root window and from the observation time, up to twice
     the kernel’s reach. Beyond that the cut does not change the kernel,
-    so rows away from the window’s ends share tables and patterns.
+    so rows away from the window’s ends share tables and patterns. The
+    same holds for pathways the closed form does not cover. A child of
+    the root and everything below it, at any depth, send one message
+    that depends only on their dates relative to each other and to the
+    observation time. A pattern’s messages on the grid are the sum of
+    its children’s tables. Rows that integrate an event over its time
+    within the day build their own messages.
 
 ## 8 Priors
 

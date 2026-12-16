@@ -604,7 +604,11 @@ It does not depend on the other dates of the row.
 So patterns that differ only in another date, such as the report date, read one table of that message instead of computing it again.
 For a row near its observation time the message also depends on the days from the child’s first record to that time, so patterns share it when those match.
 With a kernel error the message also depends on how far each record is from the ends of the root window and from the observation time, up to twice the kernel’s reach.
-Beyond that the cut does not change the kernel, so rows away from the window’s ends share tables and patterns.</li>
+Beyond that the cut does not change the kernel, so rows away from the window’s ends share tables and patterns.
+The same holds for pathways the closed form does not cover.
+A child of the root and everything below it, at any depth, send one message that depends only on their dates relative to each other and to the observation time.
+A pattern’s messages on the grid are the sum of its children’s tables.
+Rows that integrate an event over its time within the day build their own messages.</li>
 </ol>
 </div>
 </div>
