@@ -295,6 +295,38 @@ test_that("shared grid messages condition on the entry event", {
   }
 })
 
+test_that("shared grid messages match brute force at depth three", {
+  skip_if_no_cmdstan()
+  delays <- deep_delays()
+  D <- 6L
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30))
+  for (obs in list(as.Date("2025-02-20"), Inf)) {
+    data <- suppressMessages(as_epidist_tree_model(
+      ll, delays,
+      obs_date = obs, max_delay = D, primary = "uniform", quad_nodes = 1L
+    ))
+    st <- attr(data, "structure")
+    fns <- compile_edt_functions(data)
+    dp <- deep_dpars(data)
+    dp <- dp[setdiff(names(dp), names(.edt_fixed(data)))]
+    prep <- mock_prep(data, dp)
+    cache <- .edt_cache_of(prep)
+    brute <- sum(vapply(seq_len(nrow(data)), function(i) {
+      rw <- .edt_prep_row(i, prep, cache)
+      tobs <- if (.edt_is_inf(rw$tobs)) Inf else rw$tobs
+      return(rw$n * brute_loglik(
+        rw$dates, rw$g, tobs, rw$tref, rw$win, rw$pars, st, D,
+        entry = rw$entry, ewin = rw$ewin
+      ))
+    }, numeric(1)))
+    ix <- .edt_data_index(data)
+    expect_lt(max(ix$mpat[, 1]), nrow(data))
+    lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
+    expect_equal(lp, brute, tolerance = 1e-8, label = format(obs))
+  }
+})
+
 test_that("rows with different offsets never share messages", {
   skip_if_no_cmdstan()
   cases <- list(
