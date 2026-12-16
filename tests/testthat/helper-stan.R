@@ -127,7 +127,7 @@ stan_index <- function(ix, g = 0L) {
     basis = slabs(ix$basis), term_offset = slabs(ix$offset),
     crow = rows(cbind(
       rep_len(g, length(ix$far)), 1L, seq_along(ix$far), ix$far, ix$late,
-      seq_along(ix$far)
+      seq_along(ix$far), rep_len(ix$scoped, length(ix$far))
     )),
     mpat = rows(ix$mpat), kmsg = rows(ix$kmsg)
   ))
@@ -161,7 +161,7 @@ data_idx_args <- function(data, near_only = FALSE) {
   out <- c(stan_index(ix, cdata$edt_pathway), stan_kids(st))
   out$crow <- rows(cbind(comp$crow, .edt_scatter(
     cbind(ix$far, ix$late), comp$crow[, 3]
-  ), comp$unit))
+  ), comp$unit, .edt_scatter(cbind(ix$scoped), comp$crow[, 3])))
   out$cmp <- rows(comp$cmp)
   return(out)
 }

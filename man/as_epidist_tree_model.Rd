@@ -22,6 +22,7 @@ as_epidist_tree_model(data, ...)
   primary = c("curve", "uniform", "expgrowth"),
   root_curve = NULL,
   id = NULL,
+  quad_nodes = .edt_default_nodes,
   ...
 )
 }
@@ -92,6 +93,13 @@ example from \code{epinowcast} or \code{EpiNow2}. It replaces the smooth curve o
 \code{primary = "curve"}, so \code{primary} must be \code{"curve"}. See Details.}
 
 \item{id}{Optional name of an identifier column, carried through.}
+
+\item{quad_nodes}{Number of Gauss-Legendre nodes for the time within its
+day of an event whose time is shared by two or more delays. A recorded
+event is pinned to its day, so the nodes matter for an unrecorded event
+with recorded dates on at least two sides of it. Its delays are then
+integrated over its time rather than over each delay's own. \code{1} keeps
+the daily delay pmfs for every event. The default is \code{5}.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.

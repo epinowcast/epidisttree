@@ -22,6 +22,40 @@ edt_delay_pmf_cases
 }
 
 /**
+  * Delay probabilities between the times of two events, on a row
+  *
+  * Filled in by .edt_stan_lpmf() with one case per delay, as for
+  * epidisttree_delay_pmf_k(), from epidisttree_node_kernel().
+  *
+  * @param k Delay.
+  * @param i Row.
+  * @param D Maximum delay.
+  * @param primary_params Parameters of the primary event distribution.
+  * @param from,u,glw,to_nodes As in epidisttree_node_kernel().
+  * @return The probabilities of each lag and child node.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_delay_kernel_k(int k, int i, edt_dpars_decl, data int D,
+                                 array[] real primary_params,
+                                 data real from, data vector u,
+                                 data vector glw, data int to_nodes) {
+edt_delay_kernel_cases
+}
+
+/**
+  * Nodes within a day and their weights
+  *
+  * Filled in by .edt_stan_lpmf().
+  *
+  * @return A matrix with the nodes and their Gauss-Legendre weights in two
+  *   columns, and no rows if the time within the day is not integrated.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_quad_nodes() {
+edt_quad_nodes
+}
+
+/**
   * One distributional parameter on one row
   *
   * Filled in by .edt_stan_lpmf() with one case per distributional parameter,
@@ -179,6 +213,15 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   int K = dims(spmf)[2];
   int P = size(pairs);
   int NT = size(lags) + size(tails) + 1;
+  // Nodes for the time within the day of an event shared by two or more
+  // delays, none for the daily pmfs alone.
+  int nq = rows(epidisttree_quad_nodes());
+  // For each delay the kernels of epidisttree_quad_msgs(): into the nodes
+  // from a day, then from each node into a day, and into the nodes.
+  array[K, nq > 0 ? 1 + 2 * nq : 0] matrix[D, nq] kern
+    = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq : 0);
+  int kern_step = 0;
+  vector[nq] wroot = rep_vector(0, nq);
   // Children of the root that can have a table.
   int nt = (dims(mpat)[2] - 3) %/% 3;
   // Delays a slice never uses stay at zero.
@@ -456,7 +499,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             continue;
           }
           real lp;
-          if (closed[gc]) {
+          int scoped = nq > 0 && crow[u, 7] > 0;
+          if (closed[gc] && !scoped) {
             // A far row sums its early roots with no observation time. A near
             // row sums its roots up to its latest record. Both look up the
             // later roots, which make every record wrong.
@@ -589,6 +633,44 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             );
           } else {
             int mp = mpat[ci, 1];
+            if (scoped && kern_step != step) {
+              profile("edt_nodes") {
+                for (k in 1:K) {
+                  if (!used[k]) {
+                    continue;
+                  }
+                  kern[k, 1][1:Dk[k], :] = epidisttree_delay_kernel_k(
+                    k, r, edt_dpars_pack, Dk[k], primary_params, -1,
+                    epidisttree_quad_nodes()[:, 1],
+                    epidisttree_quad_nodes()[:, 2], 1
+                  );
+                  for (j in 1:nq) {
+                    kern[k, 1 + j][1:Dk[k], :]
+                      = epidisttree_delay_kernel_k(
+                        k, r, edt_dpars_pack, Dk[k], primary_params,
+                        epidisttree_quad_nodes()[j, 1],
+                        epidisttree_quad_nodes()[:, 1],
+                        epidisttree_quad_nodes()[:, 2], 0
+                      );
+                    kern[k, 1 + nq + j][1:Dk[k], :]
+                      = epidisttree_delay_kernel_k(
+                        k, r, edt_dpars_pack, Dk[k], primary_params,
+                        epidisttree_quad_nodes()[j, 1],
+                        epidisttree_quad_nodes()[:, 1],
+                        epidisttree_quad_nodes()[:, 2], 1
+                      );
+                  }
+                }
+              }
+              // Only the root's time follows the growth prior.
+              wroot = epidisttree_quad_nodes()[:, 2];
+              if (root_prior == 1) {
+                wroot = wroot .* exp(rho * epidisttree_quad_nodes()[:, 1]);
+                wroot /= sum(wroot);
+              }
+              kern_step = step;
+            }
+
             int moff = mpat[ci, 2] - m_lo;
             if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
               int sz = epidisttree_grid_size(
@@ -598,11 +680,19 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 reject("epidisttree: too little room for a row's messages.");
               }
               profile("edt_msgs") {
-                mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs(
-                  di, gc, tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
-                  parent, pdelay, order, depth, reach, D, entry, tref[i],
-                  ewin[i]
-                );
+                if (scoped) {
+                  mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs(
+                    di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt, kth,
+                    pm, active, parent, pdelay, order, depth, reach, D,
+                    entry, tref[i], ewin[i]
+                  );
+                } else {
+                  mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs(
+                    di, gc, tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
+                    parent, pdelay, order, depth, reach, D, entry, tref[i],
+                    ewin[i]
+                  );
+                }
               }
               mbuilt[mp - p_lo + 1] = 1;
             }
@@ -622,7 +712,14 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               kwt, kth,
               pm, rho,
               root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
-              entry, mp > 0 ? mstore : nomsgs, moff,
+              entry,
+              mp > 0 ? mstore
+                     : (scoped ? epidisttree_quad_msgs(
+                         di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt,
+                         kth, pm, active, parent, pdelay, order, depth, reach,
+                         D, entry, tref[i], ewin[i]
+                       ) : nomsgs),
+              mp > 0 ? moff : 0,
               lk > 0 ? gtail[lk][1:L] : nomsgs
             );
           }
