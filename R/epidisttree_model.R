@@ -3052,6 +3052,9 @@ epidist_stancode.epidist_tree_model <- function(
 #' The placeholders are:
 #' - `edt_delay_pmf_cases`, one case per delay in
 #'   `epidisttree_delay_pmf_k()`, with its `primarycensored` parameters;
+#' - `edt_delay_lpdf_cases` and `edt_delay_lcdf_cases`, one case per delay
+#'   in `epidisttree_delay_ltrunc_k()` and `epidisttree_delay_ctrunc_k()`,
+#'   with the family's own density and distribution function;
 #' - `edt_dpar_cases`, one case per distributional parameter in
 #'   `epidisttree_dpar()`;
 #' - `edt_dpars_decl` and `edt_dpars_pack`, the distributional parameters as
@@ -3104,6 +3107,8 @@ epidist_stancode.epidist_tree_model <- function(
   subs <- c(
     edt_delay_pmf_cases = .edt_delay_pmf_cases(data, spec),
     edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
+    edt_delay_lpdf_cases = .edt_delay_density_cases(data, spec, "lpdf"),
+    edt_delay_lcdf_cases = .edt_delay_density_cases(data, spec, "lcdf"),
     edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),
     edt_dpar_cases = .edt_stan_cases("j", .edt_dpar_ref(spec$dpars, data)),
     edt_dpars_decl = toString(
@@ -3202,6 +3207,40 @@ epidist_stancode.epidist_tree_model <- function(
     ))
   }, character(1))
   return(.edt_stan_cases("k", pmfs))
+}
+
+#' One case per delay of the family's density or distribution function
+#'
+#' The delay's own Stan density or distribution function, in the family's
+#' parameterisation, written in terms of the model's distributional
+#' parameters on row `i`. The cases return the log density, or the
+#' distribution function divided by its value at `D`.
+#' @param data An `epidist_tree_model`.
+#' @param spec The model's parameters from [.edt_dpar_spec()].
+#' @param what `"lpdf"` or `"lcdf"`.
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_density_cases <- function(data, spec, what) {
+  delays <- attr(data, "delays")
+  cases <- vapply(seq_len(nrow(delays)), function(k) {
+    fam <- delays$family[[k]]
+    refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    args <- fam$param
+    for (i in seq_along(fam$dpars)) {
+      args <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], args)
+    }
+    if (what == "lpdf") {
+      return(sprintf(
+        "%s_lpdf(x | %s) - %s_lcdf(D | %s)",
+        fam$family, args, fam$family, args
+      ))
+    }
+    return(sprintf(
+      "exp(%s_lcdf(x | %s) - %s_lcdf(D | %s))",
+      fam$family, args, fam$family, args
+    ))
+  }, character(1))
+  return(.edt_stan_cases("k", cases))
 }
 
 #' Stan code returning one of several values by an index

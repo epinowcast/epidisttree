@@ -43,6 +43,105 @@ edt_delay_kernel_cases
 }
 
 /**
+  * Log density of a delay at a lag, truncated at its maximum
+  *
+  * Filled in by .edt_stan_lpmf() with one case per delay, from the
+  * family's own Stan density and distribution function, so every family
+  * the model supports works.
+  *
+  * @param k Delay.
+  * @param i Row.
+  * @param x Lag in days.
+  * @param D Maximum delay.
+  * @return The log density given the delay is below `D`, negative infinity
+  *   outside `(0, D)`.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_ltrunc_k(int k, int i, edt_dpars_decl, real x,
+                               data int D) {
+  if (x <= 0 || x >= D) {
+    return negative_infinity();
+  }
+edt_delay_lpdf_cases
+}
+
+/**
+  * Distribution function of a delay at a lag, truncated at its maximum
+  *
+  * As epidisttree_delay_ltrunc_k().
+  *
+  * @return The probability the delay is at most `x` given it is below `D`.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_ctrunc_k(int k, int i, edt_dpars_decl, real x,
+                               data int D) {
+  if (x <= 0) {
+    return 0;
+  }
+  if (x >= D) {
+    return 1;
+  }
+edt_delay_lcdf_cases
+}
+
+/**
+  * Log density of a record given the time of each event
+  *
+  * Every recorded event has a correct date and a time, `t`. An unrecorded
+  * event is a leaf, and has a closed form factor. The root's time is
+  * uniform over `win` days, or tilted by the growth rate `r`.
+  *
+  * @param t Time of each event, in days from the start of the root window.
+  *   Only read for recorded events.
+  * @param rec Whether each event is recorded.
+  * @param parent,pdelay Parent of each event, 0 for the root, and the delay
+  *   into it.
+  * @param i Row.
+  * @param D Maximum delay.
+  * @param win Days of the root window.
+  * @param growth Growth rate of the root.
+  * @param pe,pm Probability of each event's date being wrong and
+  *   of it being missing.
+  * @param tend Time the record is seen.
+  * @return The log density.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_ll(vector t, array[] int rec, array[] int parent,
+                          array[] int pdelay, int i, edt_dpars_decl,
+                          int D, real win, real growth, vector pe,
+                          vector pm, real tend) {
+  int E = num_elements(t);
+  real out = 0;
+  for (e in 1:E) {
+    if (rec[e]) {
+      if (t[e] >= tend) {
+        return negative_infinity();
+      }
+      out += log1m(pe[e]) + log1m(pm[e]);
+    }
+    if (parent[e] == 0) {
+      if (!rec[e]) {
+        reject("An unrecorded root is not supported yet");
+      }
+      out += growth == 0
+             ? -log(win)
+             : log(growth) + growth * t[e] - log(expm1(growth * win));
+    } else if (rec[e]) {
+      out += epidisttree_delay_ltrunc_k(
+        pdelay[e], i, edt_dpars_pack, t[e] - t[parent[e]], D
+      );
+    } else {
+      out += log1m(
+        (1 - pm[e]) * epidisttree_delay_ctrunc_k(
+          pdelay[e], i, edt_dpars_pack, tend - t[parent[e]], D
+        )
+      );
+    }
+  }
+  return out;
+}
+
+/**
   * Nodes within a day and their weights
   *
   * Filled in by .edt_stan_lpmf().

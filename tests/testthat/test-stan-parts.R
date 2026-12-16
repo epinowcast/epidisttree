@@ -17,17 +17,6 @@ parts_data <- function(error = "uniform", free = character(0)) {
   return(out)
 }
 
-# The distributional parameters as the Stan functions take them, in the
-# model's order: a vector over rows each, or one value if fixed.
-stan_dpars <- function(data, dpars) {
-  out <- lapply(dpars, rep_len, length.out = nrow(data))
-  fixed <- .edt_fixed(data)
-  out[setdiff(names(fixed), names(dpars))] <- fixed[
-    setdiff(names(fixed), names(dpars))
-  ]
-  return(out[.edt_dpar_spec(data)$dpars])
-}
-
 test_that("epidisttree_event_prob() moves each event by its own offset", {
   offsets <- .edt_offset_dpars(attr(parts_data(), "structure")$events)$perror
   data <- parts_data(free = offsets[2])
