@@ -1012,3 +1012,8 @@ test_that("a delay name that ends a parameter name does not trip the check", {
     fixed = TRUE
   )
 })
+
+test_that("%||% is imported, as base R has it only from 4.4", {
+  imports <- parent.env(asNamespace("epidisttree"))
+  expect_true(exists("%||%", envir = imports, inherits = FALSE))
+})
