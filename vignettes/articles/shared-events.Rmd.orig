@@ -236,7 +236,6 @@ ratio <- cost |>
 
 Five nodes take `r sprintf("%.1f", min(ratio))` to `r sprintf("%.1f", max(ratio))` times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Five nodes add work for every row with an unrecorded shared event.
-On the Ebola data, with more events and pathways, it is roughly 20 to 30 times as long.
 Each fit is a single run on a shared machine, so only large differences say something.
 
 # When to use five nodes
