@@ -192,7 +192,25 @@ fits |>
   theme(legend.position = "none")
 ```
 
-INTERPRETATION
+```{r numbers, include = FALSE}
+# Posterior median standard deviation as text.
+est <- function(s, m, d) {
+  out <- fits |>
+    filter(true_sd == s, model == m) |>
+    pull(draws) |>
+    pluck(1) |>
+    filter(delay == d) |>
+    pull(sd) |>
+    median()
+  return(sprintf("%.2f", out))
+}
+```
+
+Figure \@ref(fig:delays-plot) shows the estimates.
+
+- The delay from onset to report does not pass through admission, and both models recover it at every spread.
+- The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread. For a true 0.3 the daily model gives `r est(0.3, "daily", "onset to hosp")` for onset to admission and `r est(0.3, "daily", "hosp to death")` for admission to death, against `r est(0.3, "5 nodes", "onset to hosp")` and `r est(0.3, "5 nodes", "hosp to death")` with five nodes.
+- The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is `r est(0.2, "daily", "hosp to death")` against `r est(0.2, "5 nodes", "hosp to death")` with five nodes, and at 0.8 it is `r est(0.8, "daily", "hosp to death")` against `r est(0.8, "5 nodes", "hosp to death")`.
 
 # Cost
 
@@ -209,8 +227,22 @@ ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
   theme_epidist()
 ```
 
-COST
+```{r cost-numbers, include = FALSE}
+ratio <- cost |>
+  select(true_sd, model, per_gradient) |>
+  pivot_wider(names_from = model, values_from = per_gradient) |>
+  mutate(ratio = `5 nodes` / daily) |>
+  pull(ratio)
+```
+
+Five nodes take `r sprintf("%.1f", min(ratio))` to `r sprintf("%.1f", max(ratio))` times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+The cost comes from the nodes of each unrecorded shared event, so it grows with the size of the tree and with the number of rows that have one.
+On the Ebola data, with more events and pathways, it is roughly 20 to 30 times as long.
+Each fit is a single run on a shared machine, so only large differences say something.
 
 # When to use five nodes
 
-WHEN
+- The default `quad_nodes = 1` is enough when delays are long, or when shared events are rarely unrecorded between two records. The bias is then a small share of the spread.
+- Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded. Here the daily model understated the spread by 7 to 14%, more for shorter delays.
+- The standard deviations, not the means, are affected. The means were recovered by both models.
+- Five nodes cost more, so fit the default first and set five nodes to check whether the standard deviations of delays through a shared event move.
