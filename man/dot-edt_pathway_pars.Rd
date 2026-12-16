@@ -4,7 +4,7 @@
 \alias{.edt_pathway_pars}
 \title{The parameters of an individual under each pathway}
 \usage{
-.edt_pathway_pars(prep, comps, rw, cache = .edt_cache_of(prep))
+.edt_pathway_pars(prep, comps, rw, cache = .edt_cache_of(prep), nodes = FALSE)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
@@ -14,6 +14,9 @@
 \item{rw}{Output of \code{\link[=.edt_prep_row]{.edt_prep_row()}} for the individual's row.}
 
 \item{cache}{An environment of delay pmfs, as for \code{\link[=.edt_row_pars]{.edt_row_pars()}}.}
+
+\item{nodes}{Whether to add the nodes of the time within the day (see
+\code{\link[=.edt_node_pars]{.edt_node_pars()}}).}
 }
 \value{
 A list with the parameters under each pathway, those of the

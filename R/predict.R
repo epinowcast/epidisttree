@@ -52,13 +52,14 @@ NULL
     comps <- .edt_unit_comps(prep, i, rw$g)
     return(rw$n * .edt_mix_loglik(
       rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
-      rw$win, .edt_pathway_pars(prep, comps, rw, cache), st,
+      rw$win, .edt_pathway_pars(prep, comps, rw, cache, nodes = TRUE), st,
       rw$info$max_delay,
       entry = rw$entry, ewin = rw$ewin
     ))
   }
   up <- .edt_upward(
-    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+    rw$dates, rw$g, rw$tobs, rw$tref, rw$win,
+    .edt_node_pars(rw$pars, prep, i, rw, rw$g, cache),
     rw$info$structure, rw$info$max_delay,
     entry = rw$entry, ewin = rw$ewin
   )
@@ -93,13 +94,25 @@ NULL
 #' @param comps Output of [.edt_unit_comps()].
 #' @param rw Output of [.edt_prep_row()] for the individual's row.
 #' @param cache An environment of delay pmfs, as for [.edt_row_pars()].
+#' @param nodes Whether to add the nodes of the time within the day (see
+#'   [.edt_node_pars()]).
 #' @return A list with the parameters under each pathway, those of the
 #'   individual's own row for pathways without a component.
 #' @keywords internal
-.edt_pathway_pars <- function(prep, comps, rw, cache = .edt_cache_of(prep)) {
+.edt_pathway_pars <- function(prep, comps, rw, cache = .edt_cache_of(prep),
+                              nodes = FALSE) {
   pars <- rep(list(rw$pars), length(rw$info$structure$pathways))
   for (j in seq_len(nrow(comps))) {
     pars[[comps$pathway[j]]] <- .edt_row_pars(prep, comps$row[j], cache)
+  }
+  if (nodes) {
+    # The row of each pathway's parameters is its component's, or the
+    # individual's own row without one.
+    rows <- rep(rw$row, length(pars))
+    rows[comps$pathway] <- comps$row
+    for (k in seq_along(pars)) {
+      pars[[k]] <- .edt_node_pars(pars[[k]], prep, rows[k], rw, k, cache)
+    }
   }
   return(pars)
 }
@@ -439,7 +452,7 @@ NULL
     dates = dates, g = vint[["edt_pathway"]], tobs = vint[["edt_tobs"]],
     tref = vint[["edt_tref"]], win = vint[["edt_win"]],
     ewin = vint[["edt_ewin"]],
-    n = prep$data$vreal1[i],
+    n = prep$data$vreal1[i], row = i,
     entry = .edt_entry_index(info$entry, info$structure),
     pars = .edt_row_pars(prep, i, cache), info = info
   ))

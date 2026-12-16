@@ -111,11 +111,15 @@ jobs:
         shell: Rscript {0}
 
       # Every test file, as any of them may compile Stan. Tests that need
-      # CmdStan skip in the jobs without it.
+      # CmdStan skip in the jobs without it. The progress reporter stops
+      # after 10 failures by default, which leaves later files unrun, so
+      # the limit is lifted and the job fails once every file has run.
       - name: Run the tests with CmdStan
         env:
           NOT_CRAN: true
-        run: testthat::test_local(stop_on_failure = TRUE)
+        run: |
+          options(testthat.progress.max_fails = Inf)
+          testthat::test_local(stop_on_failure = TRUE)
         shell: Rscript {0}
 
       - name: Create issue on failure

@@ -1597,6 +1597,130 @@ vector epidisttree_quad_msgs(array[] int dates, int g, int tobs,
 }
 
 /**
+  * Root message when every recorded date is wrong, with events at nodes
+  *
+  * epidisttree_far_root() with the time within the day of the events of
+  * epidisttree_scoped() integrated over the nodes. The delays into and out
+  * of such an event are those of epidisttree_node_kernel(), and the event
+  * has happened by the observation time when its day has.
+  *
+  * @param pmf Daily pmf of each delay over 0 to D - 1 days.
+  * @param kern,wroot As in epidisttree_quad_msgs().
+  * @param sc Whether each event is at its nodes.
+  * @param parent,pdelay,order,b,late,L,D As in epidisttree_far_root().
+  * @return h at the root for 0 to L - 1 days before the observation time.
+  * @ingroup epidisttree
+  */
+vector epidisttree_far_root_nodes(array[] vector pmf, array[,] matrix kern,
+                                 vector wroot, array[] int sc,
+                                 array[] int parent, array[] int pdelay,
+                                 array[] int order, vector b, vector late,
+                                 int L, int D) {
+  int E = size(parent);
+  int Q = num_elements(wroot);
+  array[E] vector[L] h;
+  array[E, Q] vector[L] hn;
+  vector[E] after = late;
+  for (e in 1:E) {
+    h[e] = rep_vector(b[e], L);
+    for (j in 1:Q) {
+      hn[e, j] = rep_vector(b[e], L);
+    }
+  }
+  for (i in 1:E) {
+    int e = order[E - i + 1];
+    if (e == 0 || parent[e] == 0) {
+      continue;
+    }
+    int p = parent[e];
+    int k = pdelay[e];
+    if (sc[e]) {
+      for (i2 in 1:(sc[p] ? Q : 1)) {
+        matrix[D, Q] kk = sc[p] ? kern[k, 1 + Q + i2] : kern[k, 1];
+        vector[L] msg = rep_vector(0, L);
+        for (j in 1:Q) {
+          msg += epidisttree_convolve_fwd(hn[e, j], kk[:, j], L);
+        }
+        vector[D] ck = cumulative_sum(kk * rep_vector(1, Q));
+        for (x in 0:(L - 1)) {
+          msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
+        }
+        if (sc[p]) {
+          hn[p, i2] = hn[p, i2] .* msg;
+        } else {
+          h[p] = h[p] .* msg;
+        }
+      }
+    } else if (sc[p]) {
+      for (i2 in 1:Q) {
+        vector[D] pk = kern[k, 1 + i2][:, 1];
+        vector[D] ck = cumulative_sum(pk);
+        vector[L] msg = epidisttree_convolve_fwd(h[e], pk, L);
+        for (x in 0:(L - 1)) {
+          msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
+        }
+        hn[p, i2] = hn[p, i2] .* msg;
+      }
+    } else {
+      vector[D] pk = pmf[k];
+      vector[D] ck = cumulative_sum(pk);
+      vector[L] msg = epidisttree_convolve_fwd(h[e], pk, L);
+      for (x in 0:(L - 1)) {
+        msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
+      }
+      h[p] = h[p] .* msg;
+    }
+    after[p] *= after[e];
+  }
+  int r = order[1];
+  if (sc[r]) {
+    vector[L] top = rep_vector(0, L);
+    for (j in 1:Q) {
+      top += wroot[j] * hn[r, j];
+    }
+    return top;
+  }
+  return h[r];
+}
+
+/**
+  * Message to the root of a grid row when every recorded date is wrong, with
+  * events at nodes
+  *
+  * epidisttree_grid_tail() for rows with an event of
+  * epidisttree_scoped().
+  *
+  * @param dates,g,pmf,perror,pu,pmiss,win,active,parent,pdelay,order,L,D,entry
+  *   As in epidisttree_grid_tail().
+  * @param kern,wroot As in epidisttree_quad_msgs().
+  * @return As epidisttree_far_root_nodes().
+  * @ingroup epidisttree
+  */
+vector epidisttree_quad_tail(array[] int dates, int g, array[] vector pmf,
+                            array[,] matrix kern, vector wroot,
+                            vector perror, real pu, vector pmiss, int win,
+                            array[,] int active, array[,] int parent,
+                            array[,] int pdelay, array[,] int order, int L,
+                            int D, int entry) {
+  int E = size(dates);
+  array[E] int obs = epidisttree_recorded(dates, active[g]);
+  array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
+  vector[E] log_err = log(perror) + log(pu) - log(win);
+  vector[E] b = rep_vector(1, E);
+  vector[E] late = rep_vector(0, E);
+  for (e in 1:E) {
+    if (active[g, e]) {
+      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
+      late[e] = !obs[e] && e != entry;
+    }
+  }
+  b[order[g, 1]] = 1;
+  return epidisttree_far_root_nodes(
+    pmf, kern, wroot, sc, parent[g], pdelay[g], order[g], b, late, L, D
+  );
+}
+
+/**
   * Log-likelihood of one individual's recorded dates from a shared grid
   *
   * epidisttree_ll() with the grid messages of epidisttree_grid_msgs() and the
