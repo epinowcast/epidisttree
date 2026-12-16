@@ -697,48 +697,6 @@
       keys[rows, q] <- paste(
         stratum[rows], scoped[rows], gi, e, rel_key, to_t, kkey,
         sep = "\r"
-||||||| c2498060
-  rows <- seq_len(n)
-  for (q in seq_len(n_kids)) {
-    e <- kids$kids[cbind(g, q)]
-    e[is.na(e)] <- 0L
-    x <- kids$below[cbind(g, pmax(e, 1L))]
-    x[e == 0L] <- 0L
-    k <- st$pdelay[cbind(g, pmax(e, 1L))]
-    kx <- ifelse(x > 0L, st$pdelay[cbind(g, pmax(x, 1L))], 0L)
-    ix_e <- cbind(rows, pmax(e, 1L))
-    ix_x <- cbind(rows, pmax(x, 1L))
-    rec_e <- e > 0L & obs[ix_e]
-    rec_x <- x > 0L & obs[ix_x]
-    # The days from the child's record to its leaf's, signed as the two are
-    # different delays.
-    dd <- ifelse(rec_e & rec_x, dates[ix_x] - dates[ix_e], 0L)
-    first <- pmin(
-      ifelse(rec_e, dates[ix_e], NA_integer_),
-      ifelse(rec_x, dates[ix_x], NA_integer_),
-      na.rm = TRUE
-    )
-    last <- pmax(
-      ifelse(rec_e, dates[ix_e], NA_integer_),
-      ifelse(rec_x, dates[ix_x], NA_integer_),
-      na.rm = TRUE
-    )
-    # The same window as epidisttree_kid_window().
-    reach <- ifelse(k > 0L, Dk[pmax(k, 1L)], 0L) +
-      ifelse(x > 0L, Dk[pmax(kx, 1L)], 0L)
-    lo <- pmin(first, tl, na.rm = TRUE)
-    hi <- pmax(last, tl, na.rm = TRUE)
-    size[, q] <- ifelse(
-      is.na(first) & !near, 1L, hi - lo + reach + 3L + 2L * kws
-    )
-    # Days from the first record to the observation time, or from the
-    # observation time to itself without a record.
-    to_t <- ifelse(near, tl - ifelse(is.na(first), tl, first), NA_integer_)
-    ok <- closed & e > 0L
-    kkey <- rep("", n)
-    if (kw > 0L) {
-      kkey <- .edt_kernel_key(
-        dates, obs, tref, ewin, tl, kw, rep(0L, n), cols = cbind(e, x)
       )
     }
   }

@@ -265,6 +265,36 @@ test_that("shared grid messages leave the lpmf unchanged", {
   }
 })
 
+test_that("shared grid messages condition on the entry event", {
+  skip_if_no_cmdstan()
+  delays <- deep_delays()
+  D <- 8L
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  # Everyone in the line list has had the entry event, here hosp.
+  base <- Filter(function(x) !is.na(x[3]), deep_shift_base())
+  ll <- shifted_linelist(ev, base, shifts = c(0, 0, 4, 30, 45))
+  for (obs in list(as.Date("2025-03-01"), Inf)) {
+    data <- suppressMessages(as_epidist_tree_model(
+      ll, delays,
+      obs_date = obs, max_delay = D, primary = "expgrowth", entry = "hosp",
+      quad_nodes = 1L
+    ))
+    fns <- compile_edt_functions(data)
+    dp <- deep_dpars(data)
+    dp$pgrowth <- -0.03
+    ix <- .edt_data_index(data)
+    expect_lt(max(ix$mpat[, 1]), nrow(data))
+    out <- shared_lpmfs(data, dp, fns)
+    label <- format(obs)
+    expect_equal(out[["shared"]], out[["expected"]],
+      tolerance = 1e-7, label = label
+    )
+    expect_equal(out[["shared"]], out[["alone"]],
+      tolerance = 1e-12, label = label
+    )
+  }
+})
+
 test_that("rows with different offsets never share messages", {
   skip_if_no_cmdstan()
   cases <- list(
