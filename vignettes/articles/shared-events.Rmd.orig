@@ -72,8 +72,8 @@ library(tidybayes)
 This section simulates one line list.
 It follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
-Each delay has a standard deviation of 0.5 days, so a delay is short and its spread is a fraction of a day.
-Admission is missing for 40% of people and each other date for 10%.
+Each delay has a standard deviation of 0.3 days, so a delay is short and its spread is a fraction of a day.
+Admission is missing for 60% of people and each other date for 5%.
 Every recorded date is right.
 
 <details><summary>Click to expand for code to simulate the line list</summary>
@@ -85,16 +85,16 @@ delays <- epidisttree_delays(
 )
 true_delays <- tibble(
   delay = c("onset to report", "onset to hosp", "hosp to death"),
-  mean = c(2, 3, 4), sd = 0.5
+  mean = c(1.5, 2, 3), sd = 0.3
 )
 start <- as.Date("2025-01-01")
 end <- start + 89
 set.seed(1)
 sim <- simulate_epidisttree(
-  3000, delays,
+  4000, delays,
   mean = pull(true_delays, mean), sd = pull(true_delays, sd),
   start = start, end = end,
-  pmiss = c(onset = 0.1, report = 0.1, hosp = 0.4, death = 0.1),
+  pmiss = c(onset = 0.05, report = 0.05, hosp = 0.6, death = 0.05),
   perror = 0, obs_date = end, max_delay = 20
 )
 line_list <- sim |>
