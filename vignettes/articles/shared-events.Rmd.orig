@@ -1,0 +1,239 @@
+---
+title: "Events shared by several delays"
+description: "When an unrecorded event between two records biases the delay spread, and when to set quad_nodes to 5"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE,
+  error = FALSE,
+  fig.width = 8,
+  fig.path = file.path("figures", "shared-events-")
+)
+```
+
+# Introduction
+
+This article is for people whose delays are short, and who see hospital admissions or other middle events missing from their line list.
+A person's true dates are whole days, but each event happens at some time within its day.
+An event in the middle of a chain has one time within its day, shared by the delay into it and the delay out of it.
+When that event is unrecorded and the person has records on both sides of it, the default `quad_nodes = 1` treats its time within the day as independent for each delay.
+That lowers the estimated spread of the delays when they are short.
+Setting `quad_nodes = 5` integrates over the shared time.
+The [model article](model.html#quadrature) gives the maths and the figure that shows how the two differ.
+Here we simulate a line list built to show the effect, fit it at 1 and 5 nodes, and compare the estimates and the cost.
+
+## What are we going to do in this article
+
+1. Simulate a line list with short delays and many missing hospital admissions.
+2. Fit it with `quad_nodes = 1` and `quad_nodes = 5`.
+3. Compare the delay means and standard deviations with the truth.
+4. Compare the cost of each fit.
+
+## What you will learn
+
+- When an unrecorded shared event biases the delays.
+- How to set the number of nodes.
+- What five nodes cost.
+
+## What might I need to know before starting
+
+Read the [getting started article](epidisttree.html) and the [shared events section](model.html#quadrature) of the model article.
+The [missing and wrong dates article](missing-and-wrong-dates.html) covers other settings for missing dates.
+
+## Packages used in this article
+
+We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+
+```{r packages}
+library(epidisttree)
+library(epidist)
+library(brms)
+library(posterior)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(tidybayes)
+```
+
+# Simulated line list
+
+This section simulates one line list.
+It follows people from onset to report, from onset to hospital admission, and from admission to death.
+Admission is the shared event, as it sits between onset and death.
+Each delay has a standard deviation of 0.5 days, so a delay is short and its spread is a fraction of a day.
+Admission is missing for 40% of people and each other date for 10%.
+Every recorded date is right.
+
+<details><summary>Click to expand for code to simulate the line list</summary>
+
+```{r simulate}
+delays <- epidisttree_delays(
+  c("onset", "onset", "hosp"), c("report", "hosp", "death"),
+  name = c("report", "hosp", "death")
+)
+true_delays <- tibble(
+  delay = c("onset to report", "onset to hosp", "hosp to death"),
+  mean = c(2, 3, 4), sd = 0.5
+)
+start <- as.Date("2025-01-01")
+end <- start + 89
+set.seed(1)
+sim <- simulate_epidisttree(
+  3000, delays,
+  mean = pull(true_delays, mean), sd = pull(true_delays, sd),
+  start = start, end = end,
+  pmiss = c(onset = 0.1, report = 0.1, hosp = 0.4, death = 0.1),
+  perror = 0, obs_date = end, max_delay = 20
+)
+line_list <- sim |>
+  pluck("observed") |>
+  mutate(id = row_number())
+```
+
+</details>
+
+```{r sizes, include = FALSE}
+n_people <- nrow(line_list)
+n_both_sides <- line_list |>
+  filter(is.na(hosp), !is.na(death), !is.na(onset) | !is.na(report)) |>
+  nrow()
+```
+
+The line list holds `r n_people` people with onsets spread evenly over 90 days, and it is extracted on the last day.
+Of them, `r n_both_sides` have no recorded admission but have a date before it and a date after it.
+These are the rows where the shared time within the day matters.
+
+# Fits
+
+This section fits the model at one and at five nodes.
+
+<details><summary>Click to expand for code to fit and summarise a model</summary>
+
+```{r fit-function}
+fit_nodes <- function(nodes) {
+  model_data <- as_epidist_tree_model(
+    line_list, delays,
+    obs_date = end, date_min = start, primary = "uniform",
+    quad_nodes = nodes, id = "id"
+  )
+  fit <- epidist(
+    model_data,
+    formula = bf(mu ~ 1, pmisshosp ~ 1), family = lognormal(),
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
+    refresh = 0, silent = 2
+  )
+  draws <- epidisttree_delay_summary_draws(fit) |>
+    filter(delay %in% pull(true_delays, delay)) |>
+    select(delay, .draw, mean, sd)
+  # Seconds of sampling per gradient evaluation, over both chains.
+  elapsed <- rstan::get_elapsed_time(fit$fit)
+  gradients <- sum(nuts_params(fit, pars = "n_leapfrog__")$Value)
+  return(list(
+    draws = draws,
+    seconds = max(elapsed[, "sample"]),
+    per_gradient = sum(elapsed[, "sample"]) / gradients
+  ))
+}
+```
+
+</details>
+
+```{r fit, cache = TRUE, results = "hide"}
+fits <- tibble(nodes = c(1L, 5L)) |>
+  mutate(
+    model = factor(
+      paste("quad_nodes =", nodes), paste("quad_nodes =", c(1, 5))
+    ),
+    res = map(nodes, fit_nodes)
+  )
+```
+
+The two fits share every setting except `quad_nodes`.
+Each runs two chains in parallel with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.
+
+# Delays
+
+This section compares the estimated delays with the truth.
+
+```{r delays-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, at one and at five nodes. The dashed lines are the true values."}
+truth_long <- true_delays |>
+  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value")
+fits |>
+  select(model, res) |>
+  mutate(draws = map(res, "draws")) |>
+  select(model, draws) |>
+  unnest(draws) |>
+  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
+  ggplot(aes(x = value, y = model, colour = model)) +
+  geom_vline(
+    data = truth_long, aes(xintercept = value),
+    linetype = "dashed", colour = "grey50"
+  ) +
+  stat_pointinterval(.width = c(0.66, 0.95)) +
+  facet_grid(rows = vars(summary), cols = vars(delay), scales = "free_x") +
+  scale_y_discrete(limits = rev) +
+  scale_colour_epidist() +
+  labs(x = "Days", y = NULL) +
+  theme_epidist() +
+  theme(legend.position = "none")
+```
+
+```{r numbers, include = FALSE}
+# Posterior median of one estimate as text.
+est <- function(nodes_value, d, what) {
+  out <- fits |>
+    filter(nodes == nodes_value) |>
+    pluck("res", 1, "draws") |>
+    filter(delay == d) |>
+    pull(.data[[what]]) |>
+    median()
+  return(sprintf("%.2f", out))
+}
+```
+
+INTERPRETATION
+
+# Cost
+
+This section compares the time each fit took.
+
+```{r cost-plot, fig.height = 2.5, fig.cap = "Seconds of sampling per gradient evaluation, summed over both chains, by number of nodes."}
+fits |>
+  mutate(per_gradient = map_dbl(res, "per_gradient")) |>
+  ggplot(aes(x = per_gradient, y = model, colour = model)) +
+  geom_point(size = 3) +
+  scale_x_log10() +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Seconds per gradient (log scale)", y = NULL) +
+  scale_colour_epidist() +
+  theme_epidist() +
+  theme(legend.position = "none")
+```
+
+```{r cost-numbers, include = FALSE}
+cost <- fits |>
+  mutate(per_gradient = map_dbl(res, "per_gradient"))
+cost_ratio <- sprintf(
+  "%.0f",
+  pull(filter(cost, nodes == 5L), per_gradient) /
+    pull(filter(cost, nodes == 1L), per_gradient)
+)
+```
+
+COST
+
+# When to use five nodes
+
+WHEN
