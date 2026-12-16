@@ -33,22 +33,27 @@ test_that("the truncated delay density and cdf match R for each family", {
   dp <- stan_dpars(data, toy_dpars(n = 1))
   D <- 8L
   dens <- latent_toy_dens(D)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = rep(D, 3))
+  ))
   for (k in 1:3) {
     for (x in c(0.3, 1.7, 7.9)) {
-      args <- c(list(k = k, i = 1L), dp, list(x = x, D = D))
+      args <- c(
+        list(k = k, i = 1L), dp, list(x = x, D = D, lnorm = lnorm[k])
+      )
       expect_equal(
-        do.call(fns$epidisttree_delay_ltrunc_k, args), log(dens[[k]](x)),
+        do.call(fns$epidisttree_latent_dens, args), dens[[k]](x),
         tolerance = 1e-8
       )
       cdf <- stats::integrate(dens[[k]], 0, x)$value
       expect_equal(
-        do.call(fns$epidisttree_delay_ctrunc_k, args), cdf,
+        do.call(fns$epidisttree_latent_cum, args), cdf,
         tolerance = 1e-4
       )
     }
-    expect_identical(do.call(fns$epidisttree_delay_ltrunc_k, c(
-      list(k = k, i = 1L), dp, list(x = 0, D = D)
-    )), -Inf)
+    expect_identical(do.call(fns$epidisttree_latent_dens, c(
+      list(k = k, i = 1L), dp, list(x = 0, D = D, lnorm = lnorm[k])
+    )), 0)
   }
 })
 
@@ -74,8 +79,11 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
   data <- latent_data()
   fns <- compile_edt_functions(data)
   dp <- stan_dpars(data, toy_dpars(n = 1))
-  lag <- do.call(fns$epidisttree_latent_lags, c(
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
     list(i = 1L), dp, list(Dk = rep(20L, 3))
+  ))
+  lag <- do.call(fns$epidisttree_latent_lags, c(
+    list(i = 1L), dp, list(Dk = rep(20L, 3), lnorm = lnorm)
   ))
   for (cs in latent_reference_values()) {
     dates <- cs[[2]]
@@ -88,7 +96,7 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
       ),
       dp,
       list(
-        Dk = rep(20L, 3), lag = lag, win = 8L, ewin = 8, growth = cs[[1]],
+        Dk = rep(20L, 3), lnorm = lnorm, lag = lag, win = 8L, ewin = 8, growth = cs[[1]],
         pe = rep(0.1, 4), pm = c(0.2, 0.3, 0.25, 0.15), tend = 9L
       )
     ))

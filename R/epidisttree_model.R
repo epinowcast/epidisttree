@@ -3225,7 +3225,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' The delay's own Stan density or distribution function, in the family's
 #' parameterisation, written in terms of the model's distributional
 #' parameters on row `i`. The cases return the log density, or the
-#' distribution function divided by its value at `D`.
+#' log distribution function.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].
 #' @param what `"lpdf"` or `"lcdf"`.
@@ -3240,16 +3240,7 @@ epidist_stancode.epidist_tree_model <- function(
     for (i in seq_along(fam$dpars)) {
       args <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], args)
     }
-    if (what == "lpdf") {
-      return(sprintf(
-        "%s_lpdf(x | %s) - %s_lcdf(D | %s)",
-        fam$family, args, fam$family, args
-      ))
-    }
-    return(sprintf(
-      "exp(%s_lcdf(x | %s) - %s_lcdf(D | %s))",
-      fam$family, args, fam$family, args
-    ))
+    return(sprintf("%s_%s(x | %s)", fam$family, what, args))
   }, character(1))
   return(.edt_stan_cases("k", cases))
 }
