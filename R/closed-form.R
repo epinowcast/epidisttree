@@ -629,6 +629,9 @@
 #' @param stratum Stratum of each row. Rows of different strata never share
 #'   a table.
 #' @param kw,tref,ewin As in [.edt_row_index()].
+#' @param scoped Output of [.edt_row_scope()].
+#' @param nodes Number of nodes of the time within the day. A table of a
+#'   scoped root has one column for each.
 #' @return An integer matrix with one row per row of data and three columns
 #'   for each child of the root of the pathway with the most: the number of
 #'   the child's table, `0` for none, the position before it in the Stan
