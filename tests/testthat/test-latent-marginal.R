@@ -1,0 +1,98 @@
+skip_if_no_cmdstan()
+
+# The latent likelihood of a record with the times within the day summed out
+# by quadrature, over the probability of being in the line list, as the
+# generated lpmf of a model with `Q` nodes gives it.
+latent_integrated <- function(fns, dp, dates, tobs, win, Q, D, q = 6L) {
+  quad <- latent_gauss(q)
+  rec <- !is.na(dates)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = rep(D, 3))
+  ))
+  lag <- do.call(fns$epidisttree_latent_lags, c(
+    list(i = 1L), dp, list(Dk = rep(D, 3), lnorm = lnorm)
+  ))
+  pe <- rep(dp$perror, 4)
+  pm <- rep(dp$pmiss, 4)
+  call_ll <- function(day, frac, rec) {
+    return(do.call(fns$epidisttree_latent_ll, c(
+      list(
+        day = as.integer(day), frac = frac, rec = as.integer(rec),
+        parent = c(0L, 1L, 1L, 3L), pdelay = 0:3, active = rep(1L, 4),
+        i = 1L
+      ),
+      dp,
+      list(
+        Dk = rep(D, 3), lnorm = lnorm, lag = lag, win = win,
+        ewin = tobs + 1, growth = 0, pe = pe, pm = pm, tend = tobs + 1L
+      )
+    )))
+  }
+  grid <- if (any(rec)) {
+    expand.grid(rep(list(seq_len(q)), sum(rec)))
+  } else {
+    data.frame(row.names = 1L)
+  }
+  total <- 0
+  for (r in seq_len(nrow(grid))) {
+    frac <- rep(0, 4)
+    weight <- 1
+    for (j in seq_len(sum(rec))) {
+      frac[which(rec)[j]] <- quad$x[grid[r, j]]
+      weight <- weight * quad$w[grid[r, j]]
+    }
+    total <- total + weight * exp(call_ll(
+      ifelse(rec, dates, 0), frac, rec
+    ))
+  }
+  none <- call_ll(rep(0, 4), rep(0, 4), rep(FALSE, 4))
+  return(log(total) - log1p(-exp(none)))
+}
+
+test_that("the latent likelihood integrated over its times is the marginal", {
+  toy <- toy_structure()
+  D <- 20L
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  dp <- list(
+    mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
+    shapehd = 1.5, perror = 0.1, pmiss = 0.2
+  )
+  win <- 2L
+  for (Q in c(5L, 10L)) {
+    marginal <- as_epidist_tree_model(
+      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      primary = "uniform", quad_nodes = Q
+    )
+    latent <- as_epidist_tree_latent_model(
+      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      primary = "uniform", quad_nodes = Q
+    )
+    mfns <- compile_edt_functions(marginal)
+    lfns <- compile_edt_functions(latent)
+    for (case in c("all_observed", "hosp_missing", "onset_missing")) {
+      x <- toy_cases()[[case]]
+      dates <- x$dates[match(toy$st$events, ev)]
+      one <- rbind(dates)
+      ix <- .edt_row_index(
+        one, 1L, x$tobs, toy$st, D, 3L, split = FALSE, nodes = Q
+      )
+      args <- edt_lpmf_args(
+        marginal, dp,
+        dates = one,
+        strata = list(c(1L, 1L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))),
+        index = c(stan_index(ix, 1L), stan_kids(toy$st)),
+        y = sum(!is.na(dates)), g = 1L, tobs = x$tobs, tref = 0L, win = win,
+        ewin = x$tobs + 1L, stratum = 1L, w = 1, entry = 0L
+      )
+      want <- do.call(mfns$tree_lpmf, args)
+      got <- latent_integrated(lfns, dp, dates, x$tobs, win, Q, D)
+      expect_equal(
+        got, want, tolerance = 2e-3, label = paste(Q, case)
+      )
+    }
+  }
+})

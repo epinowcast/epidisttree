@@ -7,9 +7,8 @@
 #' [as_epidist_tree_model()], other than the root prior, which is flat or
 #' exponential growth.
 #'
-#' The model does not yet take rows with more than one possible pathway,
-#' an entry event, an error family other than the uniform one or a
-#' root curve.
+#' The model does not yet take an entry event, an error family other than
+#' the uniform one or a root curve.
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"uniform"` or `"expgrowth"`.
 #' @return An `epidist_tree_latent_model`, which is an
@@ -21,11 +20,6 @@ as_epidist_tree_latent_model <- function(data, delays,
                                          ...) {
   primary <- match.arg(primary)
   out <- as_epidist_tree_model(data, delays, primary = primary, ...)
-  if (isTRUE(attr(out, "edt_open"))) {
-    cli_abort(
-      "The latent time model needs one possible pathway for each row."
-    )
-  }
   if (!is.null(attr(out, "entry"))) {
     cli_abort("The latent time model does not take an {.arg entry} event.")
   }
@@ -49,6 +43,14 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
     all.vars(brms::brmsterms(formula)$allvars), c("y", "n", vint)
   )
   data <- .edt_fill_pathway_covariates(data, intersect(vars, names(data)))
+  derived <- .edt_used_pathway_covariates(data, formula)
+  if (length(derived) > 0) {
+    cli_abort(c(
+      "The latent time model does not yet take parameters that use
+      {.var {derived}}, which follows the pathway.",
+      i = "Each individual would need a row for each possible pathway."
+    ))
+  }
   # Each row keeps its own times within the day, so rows are not combined.
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
@@ -70,8 +72,8 @@ epidist_family_model.epidist_tree_latent_model <- function(
   n_e <- length(attr(data, "structure")$events)
   fam$vars <- c(
     paste0("vint", seq_len(5L + n_e), "[start:end]"),
-    "vreal1[start:end]", "edt_tree", "edt_Dk", "start", "primary_params",
-    "edt_u[start:end]"
+    "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
+    "start", "primary_params", "edt_u[start:end]"
   )
   return(fam)
 }
@@ -92,6 +94,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
   )
   sizes <- c(scalars, list(N = nrow(data)))
   arrays <- list(
+    edt_paths = list(as.array(data$edt_paths), "N"),
     edt_tree = list(.edt_pack_tree(st), "edt_G, 4, edt_E"),
     edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K")
   )

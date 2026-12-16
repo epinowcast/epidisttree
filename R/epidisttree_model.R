@@ -3132,6 +3132,7 @@ epidist_stancode.epidist_tree_model <- function(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),
     edt_mix_id = as.character(as.integer(.edt_mixing(data))),
+    edt_ppath_count = as.character(length(spec$ppath)),
     edt_ppath_dp = if (length(spec$ppath) > 0) {
       sprintf("{%s}", toString(dp_index(spec$ppath)))
     } else {

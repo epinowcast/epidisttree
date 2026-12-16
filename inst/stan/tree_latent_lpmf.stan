@@ -345,17 +345,40 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
 }
 
 /**
+  * Index of a pathway, root window and last day in a list, 0 if absent
+  *
+  * @param seen Pathway, root window and last day of each entry.
+  * @param n Number of entries.
+  * @param key Pathway, root window and last day to find.
+  * @return The index, or 0.
+  * @ingroup epidisttree
+  */
+int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
+  for (j in 1:n) {
+    if (seen[j, 1] == key[1] && seen[j, 2] == key[2]
+        && seen[j, 3] == key[3]) {
+      return j;
+    }
+  }
+  return 0;
+}
+
+/**
   * Log-likelihood of a slice of rows with the time within the day latent
   *
   * Each row's recorded dates are at `u`, a time within their day, a
   * parameter of the model. The likelihood is that of the row's record given
   * the times, from epidisttree_latent_ll(), over the probability that the
-  * pathway is in the line list.
+  * pathway is in the line list. A row with more than one possible pathway
+  * is the likelihood of each, weighted by the pathway's probability, over
+  * the probability of being in the line list averaged over every pathway,
+  * as epidisttree_path_mix().
   *
   * @param y Number of recorded dates of each row.
   * @param g,tobs,tref,win,ewin Pathway, observation day, first day and
   *   number of days of the root window, and days a wrong date can fall on,
   *   by row. A row not observed to a time is seen to `ewin` days.
+  * @param paths The possible pathways of each row, as a bit for each.
   * @param tree Each pathway's `active`, `parent`, `pdelay` and `order`.
   * @param Dk Maximum delay of each delay.
   * @param w Number of individuals of each row.
@@ -367,12 +390,14 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
 real tree_lpmf(array[] int y, edt_dpars_decl,
                array[] int g, array[] int tobs, array[] int tref,
                array[] int win, array[] int ewin, edt_dates_decl,
-               data array[] real w, data array[,,] int tree,
-               array[] int Dk, int start,
+               data array[] real w, array[] int paths,
+               data array[,,] int tree, array[] int Dk, int start,
                array[] real primary_params, matrix u) {
   int N = size(g);
   int E = dims(tree)[3];
+  int G = dims(tree)[1];
   array[E, N] int dates = {edt_dates_pack};
+  array[edt_ppath_count] int ppath_dp = edt_ppath_dp;
   real tgt = 0;
   // The lags between nodes, built again only when the parameters change.
   int held = 0;
@@ -380,8 +405,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   // The probability of no record, by pathway, root window and last day,
   // for the parameters of the lags.
   int nk = 0;
-  array[N, 3] int seen;
-  vector[N] lnone;
+  array[N * G, 3] int seen;
+  vector[N * G] lnone;
   array[size(Dk), max(Dk) + 1] matrix[rows(epidisttree_quad_nodes()),
                                       rows(epidisttree_quad_nodes())] lag;
   for (n in 1:N) {
@@ -410,30 +435,43 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     vector[E] pm = epidisttree_event_prob(
       edt_pmiss_dp, {edt_pmiss_off}, i, edt_dpars_pack
     );
-    real ll = epidisttree_latent_ll(
-      day, u[n]', rec, tree[g[n], 2], tree[g[n], 3], tree[g[n], 1], i,
-      edt_dpars_pack, Dk, lnorm, lag, win[n], ewin[n], growth, pe, pm, tend
-    );
-    int at = 0;
-    for (j in 1:nk) {
-      if (seen[j, 1] == g[n] && seen[j, 2] == win[n]
-          && seen[j, 3] == tend) {
-        at = j;
-        break;
+    vector[G] lc = rep_vector(negative_infinity(), G);
+    vector[G] nc = rep_vector(0, G);
+    for (h in 1:G) {
+      int possible = (paths[n] %/% to_int(2^(h - 1))) % 2 == 1;
+      if (!edt_mix_id && h != g[n]) {
+        continue;
       }
+      if (possible) {
+        lc[h] = epidisttree_latent_ll(
+          day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
+          edt_dpars_pack, Dk, lnorm, lag, win[n], ewin[n], growth, pe, pm,
+          tend
+        );
+      }
+      int at = epidisttree_latent_find(seen, nk, {h, win[n], tend});
+      if (at == 0) {
+        nk += 1;
+        at = nk;
+        seen[at] = {h, win[n], tend};
+        lnone[at] = epidisttree_latent_ll(
+          rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
+          tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, win[n],
+          ewin[n], growth, pe, pm, tend
+        );
+      }
+      nc[h] = log1m_exp(lnone[at]);
     }
-    if (at == 0) {
-      nk += 1;
-      at = nk;
-      seen[at] = {g[n], win[n], tend};
-      lnone[at] = epidisttree_latent_ll(
-        rep_array(0, E), rep_vector(0, E), rep_array(0, E),
-        tree[g[n], 2], tree[g[n], 3], tree[g[n], 1], i, edt_dpars_pack, Dk,
-        lnorm, lag, win[n], ewin[n], growth, pe, pm, tend
-      );
+    if (!edt_mix_id) {
+      tgt += w[n] * (lc[g[n]] - nc[g[n]]);
+      continue;
     }
-    real none = lnone[at];
-    tgt += w[n] * (ll - log1m_exp(none));
+    vector[G] eta = rep_vector(0, G);
+    for (h in 2:G) {
+      eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
+    }
+    vector[G] lpp = log_softmax(eta);
+    tgt += w[n] * (log_sum_exp(lpp + lc) - log_sum_exp(lpp + nc));
   }
   return tgt;
 }
