@@ -105,19 +105,20 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
 }
 
 /**
-  * Likelihood of a record given which dates are correct
+  * Log density of a record given the time of each recorded event
   *
-  * Each event's status is 1 for a recorded date that is correct, so the
-  * event is at the time `t`, 2 for a recorded date that is wrong, and 3 for
-  * an unrecorded event. A wrong or unrecorded event has its time integrated
-  * out on a grid of `K` steps a day, by the trapezoid rule, over the
-  * record's days. Events at or after `tend` are not seen. A subtree whose
-  * events are all unrecorded is also summed for the events after `tend`,
-  * with the delay's distribution function.
+  * A recorded date is correct, so the event is at its time `t`, or wrong, so
+  * the event is at any time. Both are carried through the message passing,
+  * and a message to a parent is the sum of the two. The time of a wrong or
+  * unrecorded event is integrated out at the Gauss-Legendre nodes
+  * of each day of the record, as epidisttree_quad_nodes(). Events at or
+  * after `tend` are not
+  * seen. A subtree whose events are all unrecorded also has the events after
+  * `tend`, from the delay's distribution function.
   *
   * @param t Time of each event in days from the start of the root window,
-  *   read for events with status 1.
-  * @param status Status of each event.
+  *   read for recorded events.
+  * @param rec Whether each event is recorded.
   * @param parent,pdelay Parent of each event, 0 for the root, and the delay
   *   into it. Parents come before their children.
   * @param i Row.
@@ -127,32 +128,35 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
   * @param growth Growth rate of the root.
   * @param pe,pm Probability of each event's date being wrong and missing.
   * @param tend Time the record is seen. It is a whole number of days.
-  * @param K Grid steps a day.
-  * @return The likelihood.
+  * @return The log density.
   * @ingroup epidisttree
   */
-real epidisttree_latent_subset(vector t, array[] int status,
-                              array[] int parent, array[] int pdelay, int i,
-                              edt_dpars_decl, int D, real win, real ewin,
-                              real growth, vector pe, vector pm,
-                              data real tend, data int K) {
+real epidisttree_latent_ll(vector t, array[] int rec, array[] int parent,
+                          array[] int pdelay, int i, edt_dpars_decl,
+                          int D, real win, real ewin, real growth,
+                          vector pe, vector pm, data real tend) {
   int E = num_elements(t);
-  int M = to_int(floor(tend * K)) + 1;
-  real h = 1.0 / K;
-  vector[M] x;
-  for (j in 1:M) {
-    x[j] = (j - 1) * h;
+  if (rows(epidisttree_quad_nodes()) == 0) {
+    reject("The latent time mode needs at least 2 nodes a day");
   }
-  vector[M] w = rep_vector(h, M);
-  w[1] = h / 2;
-  w[M] = h / 2;
-  array[E] vector[M] acc;
-  vector[E] fix = rep_vector(1, E);
+  int Q = cols(epidisttree_quad_nodes());
+  matrix[2, Q] nodes = epidisttree_quad_nodes();
+  int M = to_int(floor(tend)) * Q;
+  vector[M] x;
+  vector[M] w;
+  for (j in 1:M) {
+    x[j] = (j - 1) %/% Q + nodes[1, (j - 1) % Q + 1];
+    w[j] = nodes[2, (j - 1) % Q + 1];
+  }
+  // The product of the messages from an event's children, at its time if it
+  // is recorded and correct, and on the grid.
+  vector[E] at_t = rep_vector(1, E);
+  array[E] vector[M] at_x;
   // Whether the event and every event below it are unrecorded.
   array[E] int clear;
   for (e in 1:E) {
-    acc[e] = rep_vector(1, M);
-    clear[e] = status[e] == 3;
+    at_x[e] = rep_vector(1, M);
+    clear[e] = !rec[e];
   }
   for (e in 1:E) {
     int ee = E - e + 1;
@@ -163,134 +167,76 @@ real epidisttree_latent_subset(vector t, array[] int status,
   for (e in 1:E) {
     int ee = E - e + 1;
     int p = parent[ee];
-    vector[M] below;
-    real below_fixed = 1;
-    if (status[ee] == 1) {
-      if (t[ee] >= tend) {
-        return 0;
+    real right = 0;
+    vector[M] wrong;
+    if (rec[ee]) {
+      if (t[ee] < tend) {
+        right = at_t[ee] * (1 - pe[ee]) * (1 - pm[ee]);
       }
-      below_fixed = fix[ee] * (1 - pe[ee]) * (1 - pm[ee]);
-    } else if (status[ee] == 2) {
-      below = acc[ee] * (pe[ee] / ewin) * (1 - pm[ee]);
+      wrong = at_x[ee] * (pe[ee] / ewin) * (1 - pm[ee]);
     } else {
-      below = acc[ee] * pm[ee];
+      wrong = at_x[ee] * pm[ee];
     }
     if (p == 0) {
-      vector[M] rt;
+      real out = clear[ee]
+                 ? epidisttree_latent_root_after(win, growth, tend) : 0;
       for (j in 1:M) {
-        rt[j] = x[j] > win ? 0 : (
-          growth == 0 ? 1.0 / win
-          : growth * exp(growth * x[j]) / expm1(growth * win)
-        );
-        if (x[j] == win) {
-          rt[j] = rt[j] / 2;
+        if (x[j] <= win) {
+          out += w[j] * wrong[j] * (
+            growth == 0 ? 1.0 / win
+            : growth * exp(growth * x[j]) / expm1(growth * win)
+          );
         }
       }
-      if (status[ee] == 1) {
-        return below_fixed * (
+      if (rec[ee]) {
+        out += right * (
           growth == 0 ? 1.0 / win
           : growth * exp(growth * t[ee]) / expm1(growth * win)
         );
       }
-      return dot_product(w .* rt, below)
-             + (clear[ee] ? epidisttree_latent_root_after(win, growth, tend)
-                          : 0);
+      return log(out);
     }
-    // The message to the parent, as a function of its time.
-    if (status[p] == 1) {
-      real s = t[p];
-      if (status[ee] == 1) {
-        fix[p] *= exp(epidisttree_delay_ltrunc_k(
-          pdelay[ee], i, edt_dpars_pack, t[ee] - s, D
-        )) * below_fixed;
-      } else {
-        real tot = 0;
-        for (j in 1:M) {
-          tot += w[j] * exp(epidisttree_delay_ltrunc_k(
-            pdelay[ee], i, edt_dpars_pack, x[j] - s, D
-          )) * below[j];
-        }
-        if (clear[ee]) {
-          tot += 1 - epidisttree_delay_ctrunc_k(
-            pdelay[ee], i, edt_dpars_pack, tend - s, D
-          );
-        }
-        fix[p] *= tot;
+    // The message to a parent at time s.
+    if (rec[p]) {
+      real tot = 0;
+      if (rec[ee]) {
+        tot += exp(epidisttree_delay_ltrunc_k(
+          pdelay[ee], i, edt_dpars_pack, t[ee] - t[p], D
+        )) * right;
       }
-    } else {
-      vector[M] lag;
-      for (l in 1:M) {
-        lag[l] = exp(epidisttree_delay_ltrunc_k(
-          pdelay[ee], i, edt_dpars_pack, (l - 1) * h, D
-        ));
+      for (j in 1:M) {
+        tot += w[j] * exp(epidisttree_delay_ltrunc_k(
+          pdelay[ee], i, edt_dpars_pack, x[j] - t[p], D
+        )) * wrong[j];
       }
-      for (k in 1:M) {
-        real val = 0;
-        if (status[ee] == 1) {
-          val = exp(epidisttree_delay_ltrunc_k(
-            pdelay[ee], i, edt_dpars_pack, t[ee] - x[k], D
-          )) * below_fixed;
-        } else {
-          for (j in k:M) {
-            val += w[j] * lag[j - k + 1] * below[j];
-          }
-          if (clear[ee]) {
-            val += 1 - epidisttree_delay_ctrunc_k(
-              pdelay[ee], i, edt_dpars_pack, tend - x[k], D
-            );
-          }
-        }
-        acc[p][k] *= val;
+      if (clear[ee]) {
+        tot += 1 - epidisttree_delay_ctrunc_k(
+          pdelay[ee], i, edt_dpars_pack, tend - t[p], D
+        );
       }
+      at_t[p] *= tot;
+    }
+    for (k in 1:M) {
+      real val = 0;
+      if (rec[ee]) {
+        val += exp(epidisttree_delay_ltrunc_k(
+          pdelay[ee], i, edt_dpars_pack, t[ee] - x[k], D
+        )) * right;
+      }
+      for (j in k:M) {
+        val += w[j] * exp(epidisttree_delay_ltrunc_k(
+          pdelay[ee], i, edt_dpars_pack, x[j] - x[k], D
+        )) * wrong[j];
+      }
+      if (clear[ee]) {
+        val += 1 - epidisttree_delay_ctrunc_k(
+          pdelay[ee], i, edt_dpars_pack, tend - x[k], D
+        );
+      }
+      at_x[p][k] *= val;
     }
   }
-  return 0;
-}
-
-/**
-  * Log density of a record given the time of each recorded event
-  *
-  * The sum of epidisttree_latent_subset() over the recorded events whose
-  * dates are correct and those whose dates are wrong.
-  *
-  * @param t Time of each event, in days from the start of the root window,
-  *   read for recorded events.
-  * @param rec Whether each event is recorded.
-  * @param ewin,K As in epidisttree_latent_subset().
-  * @inheritParams epidisttree_latent_subset
-  * @return The log density.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_ll(vector t, array[] int rec, array[] int parent,
-                          array[] int pdelay, int i, edt_dpars_decl,
-                          int D, real win, real ewin, real growth,
-                          vector pe, vector pm, data real tend, data int K) {
-  int E = num_elements(t);
-  int R = sum(rec);
-  array[R] int idx;
-  int NS = 1;
-  {
-    int n = 0;
-    for (e in 1:E) {
-      if (rec[e]) {
-        n += 1;
-        idx[n] = e;
-        NS *= 2;
-      }
-    }
-  }
-  vector[NS] lps;
-  for (code in 0:(NS - 1)) {
-    array[E] int status = rep_array(3, E);
-    for (r in 1:R) {
-      status[idx[r]] = (code %/% to_int(2^(r - 1))) % 2 == 1 ? 1 : 2;
-    }
-    lps[code + 1] = log(epidisttree_latent_subset(
-      t, status, parent, pdelay, i, edt_dpars_pack, D, win, ewin, growth,
-      pe, pm, tend, K
-    ));
-  }
-  return log_sum_exp(lps);
+  return negative_infinity();
 }
 
 /**
