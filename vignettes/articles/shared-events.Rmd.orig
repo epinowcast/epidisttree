@@ -24,20 +24,20 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-This article is for people whose delays are short, and who see hospital admissions or other middle events missing from their line list.
+This article is for people whose line lists have short delays and missing middle events, such as hospital admissions.
 A person's true dates are whole days, but each event happens at some time within its day.
 An event in the middle of a chain has one time within its day, shared by the delay into it and the delay out of it.
 When that event is unrecorded and the person has records on both sides of it, the default `quad_nodes = 1` treats its time within the day as independent for each delay.
-That lowers the estimated spread of the delays when they are short.
+That adds variance to the estimated delays, so the estimated standard deviations are too small when the delays are short.
 Setting `quad_nodes = 5` integrates over the shared time.
-The [model article](model.html#quadrature) gives the maths and the figure that shows how the two differ.
-Here we simulate a line list built to show the effect, fit it at 1 and 5 nodes, and compare the estimates and the cost.
+The [model article](model.html#quadrature) gives the maths and a figure of how the two differ.
+Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and the cost.
 
 ## What are we going to do in this article
 
-1. Simulate a line list with short delays and many missing hospital admissions.
-2. Fit it with `quad_nodes = 1` and `quad_nodes = 5`.
-3. Compare the delay means and standard deviations with the truth.
+1. Simulate line lists that differ only in the spread of the delays, with many missing admissions.
+2. Fit each with the default and with five nodes.
+3. Compare the estimated standard deviations with the truth.
 4. Compare the cost of each fit.
 
 ## What you will learn
@@ -67,64 +67,71 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-# Simulated line list
+# Simulated line lists
 
-This section simulates one line list.
-It follows people from onset to report, from onset to hospital admission, and from admission to death.
+This section simulates four line lists.
+Each follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
-Each delay has a standard deviation of 0.3 days, so a delay is short and its spread is a fraction of a day.
+The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5 or 0.8 days.
+The delay means are 1.5, 2 and 3 days.
 Admission is missing for 60% of people and each other date for 5%.
-Every recorded date is right.
+Every recorded date is right, and each list holds 2000 people with onsets spread evenly over 90 days.
 
-<details><summary>Click to expand for code to simulate the line list</summary>
+<details><summary>Click to expand for code to simulate the line lists</summary>
 
 ```{r simulate}
 delays <- epidisttree_delays(
   c("onset", "onset", "hosp"), c("report", "hosp", "death"),
   name = c("report", "hosp", "death")
 )
-true_delays <- tibble(
-  delay = c("onset to report", "onset to hosp", "hosp to death"),
-  mean = c(1.5, 2, 3), sd = 0.3
-)
+delay_names <- c("onset to report", "onset to hosp", "hosp to death")
+sds <- c(0.2, 0.3, 0.5, 0.8)
 start <- as.Date("2025-01-01")
 end <- start + 89
-set.seed(1)
-sim <- simulate_epidisttree(
-  4000, delays,
-  mean = pull(true_delays, mean), sd = pull(true_delays, sd),
-  start = start, end = end,
-  pmiss = c(onset = 0.05, report = 0.05, hosp = 0.6, death = 0.05),
-  perror = 0, obs_date = end, max_delay = 20
-)
-line_list <- sim |>
-  pluck("observed") |>
-  mutate(id = row_number())
+simulate_line_list <- function(sd, seed) {
+  set.seed(seed)
+  sim <- simulate_epidisttree(
+    2000, delays,
+    mean = c(1.5, 2, 3), sd = sd,
+    start = start, end = end,
+    pmiss = c(onset = 0.05, report = 0.05, hosp = 0.6, death = 0.05),
+    perror = 0, obs_date = end, max_delay = 20
+  )
+  out <- sim |>
+    pluck("observed") |>
+    mutate(id = row_number())
+  return(out)
+}
+line_lists <- map2(sds, seq_along(sds), simulate_line_list) |>
+  set_names(sds)
 ```
 
 </details>
 
 ```{r sizes, include = FALSE}
-n_people <- nrow(line_list)
-n_both_sides <- line_list |>
-  filter(is.na(hosp), !is.na(death), !is.na(onset) | !is.na(report)) |>
-  nrow()
+n_scoped <- line_lists |>
+  map_int(\(x) {
+    filter(x, is.na(hosp), !is.na(death), !is.na(onset) | !is.na(report)) |>
+      nrow()
+  })
 ```
 
-The line list holds `r n_people` people with onsets spread evenly over 90 days, and it is extracted on the last day.
-Of them, `r n_both_sides` have no recorded admission but have a date before it and a date after it.
-These are the rows where the shared time within the day matters.
+Of the `r min(n_scoped)` to `r max(n_scoped)` people in each list with no recorded admission, all have a date before it and a date after it.
+These are the people for whom the shared time within the day matters.
 
 # Fits
 
-This section fits the daily model and the model with five nodes.
+This section fits the daily model and the model with five nodes to every line list.
+The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
+The two share every other setting.
+Each fit runs two chains with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
 ```{r fit-function}
-fit_nodes <- function(nodes) {
+fit_nodes <- function(sd, nodes) {
   model_data <- as_epidist_tree_model(
-    line_list, delays,
+    line_lists[[as.character(sd)]], delays,
     obs_date = end, date_min = start, primary = "uniform",
     quad_nodes = nodes, id = "id"
   )
@@ -135,16 +142,13 @@ fit_nodes <- function(nodes) {
     refresh = 0, silent = 2
   )
   draws <- epidisttree_delay_summary_draws(fit) |>
-    filter(delay %in% pull(true_delays, delay)) |>
+    filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
-  # Draws of each delay and the cost of sampling. Any other model returns
-# the same list, so it adds a row to `models` and a method to this function.
-# Seconds of sampling per gradient evaluation, over both chains.
+  # Seconds of sampling per gradient evaluation, over both chains.
   elapsed <- rstan::get_elapsed_time(fit$fit)
   gradients <- sum(nuts_params(fit, pars = "n_leapfrog__")$Value)
   return(list(
     draws = draws,
-    seconds = max(elapsed[, "sample"]),
     per_gradient = sum(elapsed[, "sample"]) / gradients
   ))
 }
@@ -153,56 +157,39 @@ fit_nodes <- function(nodes) {
 </details>
 
 ```{r fit, cache = TRUE, results = "hide"}
+# Any other model adds a row to `models` and a method to `fit_nodes()`.
 models <- tibble(
   model = factor(c("daily", "5 nodes"), c("daily", "5 nodes")),
   nodes = c(1L, 5L)
 )
-fits <- models |>
-  mutate(res = map(nodes, fit_nodes))
+fits <- expand_grid(true_sd = sds, models) |>
+  mutate(
+    res = parallel::mclapply(
+      seq_len(n()), \(i) fit_nodes(true_sd[i], nodes[i]), mc.cores = 4
+    )
+  )
 ```
 
-The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
-The two fits share every other setting.
-Each runs two chains in parallel with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.
+The eight fits run four at a time.
 
 # Delays
 
-This section compares the estimated delays with the truth.
+This section compares the estimated standard deviations with the truth.
 
-```{r delays-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by model. The dashed lines are the true values."}
-truth_long <- true_delays |>
-  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value")
+```{r delays-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the standard deviation of each delay, by true standard deviation and model. The dashed lines are the true values."}
 fits |>
-  select(model, res) |>
   mutate(draws = map(res, "draws")) |>
-  select(model, draws) |>
+  select(true_sd, model, draws) |>
   unnest(draws) |>
-  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
-  ggplot(aes(x = value, y = model, colour = model)) +
-  geom_vline(
-    data = truth_long, aes(xintercept = value),
-    linetype = "dashed", colour = "grey50"
-  ) +
+  ggplot(aes(x = sd, y = model, colour = model)) +
+  geom_vline(aes(xintercept = true_sd), linetype = "dashed", colour = "grey50") +
   stat_pointinterval(.width = c(0.66, 0.95)) +
-  facet_grid(rows = vars(summary), cols = vars(delay), scales = "free_x") +
+  facet_grid(rows = vars(true_sd), cols = vars(delay), scales = "free_x") +
   scale_y_discrete(limits = rev) +
   scale_colour_epidist() +
-  labs(x = "Days", y = NULL) +
+  labs(x = "Standard deviation (days)", y = NULL) +
   theme_epidist() +
   theme(legend.position = "none")
-```
-
-```{r numbers, include = FALSE}
-# Posterior median of one estimate as text.
-est <- function(m, d, what) {
-  out <- fits |>
-    filter(model == m) |>
-    pluck("res", 1, "draws") |>
-    filter(delay == d) |>
-    pull(.data[[what]]) |>
-    median()
-  return(sprintf("%.2f", out))
-}
 ```
 
 INTERPRETATION
@@ -211,27 +198,15 @@ INTERPRETATION
 
 This section compares the time each fit took.
 
-```{r cost-plot, fig.height = 2.5, fig.cap = "Seconds of sampling per gradient evaluation, summed over both chains, by model."}
-fits |>
-  mutate(per_gradient = map_dbl(res, "per_gradient")) |>
-  ggplot(aes(x = per_gradient, y = model, colour = model)) +
-  geom_point(size = 3) +
-  scale_x_log10() +
-  scale_y_discrete(limits = rev) +
-  labs(x = "Seconds per gradient (log scale)", y = NULL) +
-  scale_colour_epidist() +
-  theme_epidist() +
-  theme(legend.position = "none")
-```
-
-```{r cost-numbers, include = FALSE}
+```{r cost-plot, fig.height = 2.5, fig.cap = "Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model."}
 cost <- fits |>
   mutate(per_gradient = map_dbl(res, "per_gradient"))
-cost_ratio <- sprintf(
-  "%.0f",
-  pull(filter(cost, model == "5 nodes"), per_gradient) /
-    pull(filter(cost, model == "daily"), per_gradient)
-)
+ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
+  geom_point(size = 3) +
+  scale_x_log10() +
+  labs(x = "Seconds per gradient (log scale)", y = "True sd", colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
 ```
 
 COST
