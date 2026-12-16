@@ -8,6 +8,7 @@
 #' @importFrom checkmate assert_scalar assert_set_equal assert_string
 #' @importFrom checkmate assert_subset
 #' @importFrom cli cli_abort cli_inform cli_warn
+#' @importFrom rlang %||%
 ## usethis namespace: end
 NULL
 
