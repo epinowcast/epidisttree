@@ -298,10 +298,15 @@ test_that("the shared smoothed pmfs give the messages of an uncut kernel", {
     kern <- scoped_kernels(fns, D, nodes, specs)
     pars <- scoped_pars_toy(D, Q)
     pmf <- lapply(pars$pmf, function(m) m[1, ])
-    skn <- lapply(kern, function(k) {
-      return(lapply(seq_len(Q), function(j) {
-        return(as.vector(fns$epidisttree_smooth(k0, k[[1 + j]][, 1])))
-      }))
+    skn <- lapply(seq_along(kern), function(d) {
+      return(c(
+        lapply(seq_len(Q), function(j) {
+          return(as.vector(
+            fns$epidisttree_smooth(k0, kern[[d]][[1 + j]][, 1])
+          ))
+        }),
+        list(as.vector(fns$epidisttree_smooth(k0, pmf[[d]])))
+      ))
     })
     reach <- toy$st$depth * (D - 1L)
     # An unrecorded root with the three other events recorded, and with

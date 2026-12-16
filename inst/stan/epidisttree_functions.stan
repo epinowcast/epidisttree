@@ -1505,7 +1505,8 @@ vector epidisttree_scoped_pair_at(array[,] matrix kern, int k1, int k2,
   * @param k0,skn The evidence of a kernel error that the window does not
   *   cut (epidisttree_kernel_k0()), empty without one, and for each delay
   *   and node of its parent that kernel smoothing the delay's pmf from the
-  *   node. A recorded date that the window leaves uncut reads these
+  *   node, then for each delay the kernel smoothing its daily pmf. A
+  *   recorded date that the window leaves uncut reads these
   *   instead of building its own evidence.
   * @return The log message into the root on each day: one vector per node
   *   of the root if it is at its nodes, and one vector otherwise.
@@ -1630,7 +1631,8 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
       incoming[p] += epidisttree_leaf_msg(
         n, lo, dates[e], obs[e], e != entry, pmf[k], cdf[k], D, tobs,
         perror[e], pmiss[e], log_kept[e], log_err[e],
-        ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke
+        ke > 0 ? (uncut ? kc * skn[k, Q + 1] : epidisttree_smooth(kap, pmf[k]))
+               : pmf[k], ke
       );
     }
   }

@@ -271,7 +271,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   array[P] vector[NK > 0 ? 2 * D - 1 + 2 * error_reach : 0] sk2;
   vector[0] nok0;
   // Each delay's pmf from each node of its parent, smoothed by k0.
-  array[K, NK > 0 ? nq : 0] vector[NK > 0 ? D + 2 * error_reach : 0] skn;
+  array[K, NK > 0 ? nq + 1 : 0] vector[NK > 0 ? D + 2 * error_reach : 0] skn;
   array[0, 0] vector[0] noskn;
   real rho;
   real lwin;
@@ -690,6 +690,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                       for (j in 1:nq) {
                         skn[k, j] = epidisttree_smooth(k0, kern[k, 1 + j][:, 1]);
                       }
+                      skn[k, nq + 1] = sk[k];
                     }
                   }
                 }
