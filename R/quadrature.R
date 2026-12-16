@@ -47,11 +47,11 @@
   num <- function(x) {
     return(toString(format(x, digits = 17)))
   }
+  # Built from two columns, as a transposed array of row vectors is read
+  # differently across Stan versions.
   return(sprintf(
-    "  return [%s]';",
-    toString(sprintf("[%s]", vapply(seq_len(n), function(j) {
-      return(num(c(nodes$u[j], nodes$glw[j])))
-    }, character(1))))
+    "  return append_col([%s]', [%s]');",
+    num(nodes$u), num(nodes$glw)
   ))
 }
 
