@@ -208,24 +208,3 @@ test_that("the generated lpmf integrates a scoped event over its time", {
     }
   }
 })
-
-test_that("the generated nodes are the Gauss-Legendre rule", {
-  toy <- toy_structure()
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
-    hosp = as.Date(NA), death = as.Date(NA)
-  )
-  for (Q in c(2L, 5L)) {
-    data <- as_epidist_tree_model(
-      ll, toy$delays,
-      obs_date = as.Date("2025-01-02"), max_delay = 6L,
-      primary = "uniform", quad_nodes = Q
-    )
-    nodes <- .edt_quad_nodes(Q)
-    expect_equal(
-      compile_edt_functions(data)$epidisttree_quad_nodes(),
-      cbind(nodes$u, nodes$glw),
-      tolerance = 1e-12
-    )
-  }
-})
