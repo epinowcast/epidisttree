@@ -119,8 +119,10 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_inf.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_zero.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_cache.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_key.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_lw.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_of.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_key.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kids.html</loc></url>
@@ -137,6 +139,8 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_model_dates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_name_key.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_new_delay_draws.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_node_pars.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_node_weights.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded_root.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_obs_time.html</loc></url>
@@ -175,6 +179,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_prob_label.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_prob_long.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_prob_panel.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_qkernel.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_quad_nodes.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_quad_of.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_quad_stan.html</loc></url>

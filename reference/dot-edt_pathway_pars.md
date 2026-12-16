@@ -5,7 +5,7 @@ The parameters of an individual under each pathway
 ## Usage
 
 ``` r
-.edt_pathway_pars(prep, comps, rw, cache = .edt_cache_of(prep))
+.edt_pathway_pars(prep, comps, rw, cache = .edt_cache_of(prep), nodes = FALSE)
 ```
 
 ## Arguments
@@ -29,6 +29,11 @@ The parameters of an individual under each pathway
 
   An environment of delay pmfs, as for
   [`.edt_row_pars()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_pars.md).
+
+- nodes:
+
+  Whether to add the nodes of the time within the day (see
+  [`.edt_node_pars()`](https://epidisttree.epinowcast.org/reference/dot-edt_node_pars.md)).
 
 ## Value
 

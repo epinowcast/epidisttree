@@ -113,7 +113,12 @@ delay), <code>perror</code> and <code>pmiss</code> (each a vector of draws, or a
 event matrix when they differ by event), <code>pgrowth</code>
 (<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
 curve; otherwise a draw by day matrix of the log root prior over the
-root window, normalised over it).</p></dd>
+root window, normalised over it).
+With <code>nodes</code> (see <code><a href="dot-edt_node_pars.html">.edt_node_pars()</a></code>) an event whose time within its
+day is shared by two or more delays and that is unrecorded between
+records is integrated over that time at the nodes, and its beliefs are
+a list with a matrix for each node. Only the log-likelihood is meant
+to use them.</p></dd>
 
 
 <dt id="arg-st">st<a class="anchor" aria-label="anchor" href="#arg-st"></a></dt>
