@@ -60,6 +60,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_lroot.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_max_delay.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_newdata.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_nodes.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_delay_dpars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_delay_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_delay_families.html</loc></url>
@@ -174,6 +175,9 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_prob_label.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_prob_long.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_prob_panel.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_quad_nodes.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_quad_of.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_quad_stan.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_rbind_fill.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_rchild.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_rdelay.html</loc></url>
@@ -201,10 +205,12 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_pars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_pattern.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_patterns.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_row_scope.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_rwithin.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_sample.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_scale_bound.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_scatter.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_scoped_events.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_set_attrs.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_set_families.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_sim_dist.html</loc></url>

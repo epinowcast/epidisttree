@@ -25,7 +25,8 @@ its own root window. A row far from its observation time ignores it.
   late = rep(0L, nrow(dates)),
   kw = 0L,
   tref = rep(0L, nrow(dates)),
-  ewin = rep(.edt_inf_time, nrow(dates))
+  ewin = rep(.edt_inf_time, nrow(dates)),
+  scoped = rep(0L, nrow(dates))
 )
 ```
 

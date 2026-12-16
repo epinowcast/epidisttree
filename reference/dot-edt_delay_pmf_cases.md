@@ -8,7 +8,7 @@ parameters on row `i`.
 ## Usage
 
 ``` r
-.edt_delay_pmf_cases(data, spec)
+.edt_delay_pmf_cases(data, spec, kernel = FALSE)
 ```
 
 ## Arguments

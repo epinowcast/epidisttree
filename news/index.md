@@ -277,6 +277,11 @@ Compared with `chronofix`, it:
   as `bf(muhosp ~ x)`, which would put `x` on the first delay’s `mu`.
   Use `bf(mu ~ 1) + lf(muhosp ~ x)`
   ([\#552](https://github.com/epinowcast/epidisttree/issues/552)).
+- integrates the time within the day of an unrecorded event shared by
+  several delays, when dates on at least two sides of it are recorded,
+  at `quad_nodes` Gauss-Legendre nodes (default 5), which removes the
+  downward bias in the delay sds that independent daily delays give
+  ([\#503](https://github.com/epinowcast/epidisttree/issues/503)).
 - simulates each event once, as a continuous time that its date is the
   day of, so the delays into and out of a middle event share its time
   within the day

@@ -507,7 +507,7 @@ day of the event before it.
 
 Each is computed over a grid of days near the recorded dates (Section
 [7.2](#grid)). Work that does not change between individuals is done
-once (Section [7.5](#sharing)).
+once (Section [7.6](#sharing)).
 
 ### 7.1 Summing up the tree
 
@@ -610,7 +610,35 @@ forward in time with a reversed pmf. Here the message runs back from a
 child’s date to its parent’s, so the forward pmf is used and no reversal
 is needed.
 
-### 7.5 Sharing work across individuals
+### 7.5 Events shared by several delays
+
+![An unrecorded event with a record on each side. A: summing each
+delay's daily pmf gives the delay into the event and the delay out of it
+each their own time within the day, which adds about \$1/12\$ day\$^2\$
+of variance to the total delay. B: the event has one time \$u\$ within
+its day, and the sum runs over \$Q\$ nodes \$u_j\$ with weights \$g_j\$,
+shared by both delays.](figures/model-nodes.svg)
+
+Figure 7.3: An unrecorded event with a record on each side. A: summing
+each delay’s daily pmf gives the delay into the event and the delay out
+of it each their own time within the day, which adds about \\1/12\\
+day\\^2\\ of variance to the total delay. B: the event has one time
+\\u\\ within its day, and the sum runs over \\Q\\ nodes \\u_j\\ with
+weights \\g_j\\, shared by both delays.
+
+An event with a parent and children has one time within its day, shared
+by the delay into it and the delays out of it. When the event is
+unrecorded and dates on at least two sides of it are recorded, summing
+daily pmfs treats the time within its day as independent for each delay,
+which biases the delay sds down (Figure [7.3](#fig:nodes)A). For these
+events the messages through it integrate over the time \\u \in \[0, 1)\\
+at \\Q\\ Gauss-Legendre nodes \\u_j\\ with weights \\g_j\\ (Figure
+[7.3](#fig:nodes)B). The delay between two nodes is the difference of
+its cdf over a narrow cell around them, and the nodes of a root are
+tilted by the growth of its primary. All other rows keep the daily
+likelihood, which is exact for them.
+
+### 7.6 Sharing work across individuals
 
 Dates are stored relative to each individual’s earliest recorded date.
 
@@ -704,10 +732,11 @@ flags the errors.
   probabilities and the missingness of events that only some pathways
   have cannot all be estimated from the data.
 - True dates are whole days. An event in the middle of a chain has one
-  time within its day, but the delays into and out of it each integrate
-  over that time on their own, which slightly widens the total delay
-  through it
-  ([\#503](https://github.com/epinowcast/epidisttree/issues/503)).
+  time within its day. When it is unrecorded but dates on at least two
+  sides of it are recorded, the messages through it integrate over that
+  time at \\Q\\ Gauss-Legendre nodes, with `quad_nodes` setting \\Q\\.
+  Elsewhere the delays into and out of it integrate over that time on
+  their own, which is exact for each delay.
 - Each delay is truncated at its maximum \\D_k\\. A recorded delay
   longer than \\D_k - 1\\ days can only be explained as a wrong date.
 - The line list is defined by its root event, or by one entry event. The

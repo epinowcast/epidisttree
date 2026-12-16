@@ -479,7 +479,7 @@ Its probability sums over its own day, weighting its delay by what its children 
 It combines its children’s probabilities with the root prior (Equation <a href="#eq:root">(7.2)</a>).</li>
 </ul>
 <p>Each is computed over a grid of days near the recorded dates (Section <a href="#grid">7.2</a>).
-Work that does not change between individuals is done once (Section <a href="#sharing">7.5</a>).</p>
+Work that does not change between individuals is done once (Section <a href="#sharing">7.6</a>).</p>
 <div class="section level3" number="7.1">
 <h3 id="messages">
 <span class="header-section-number">7.1</span> Summing up the tree<a class="anchor" aria-label="anchor" href="#messages"></a>
@@ -564,8 +564,24 @@ The evidence is first scaled by its maximum to avoid underflow.</p>
 Here the message runs back from a child’s date to its parent’s, so the forward pmf is used and no reversal is needed.</p>
 </div>
 <div class="section level3" number="7.5">
+<h3 id="quadrature">
+<span class="header-section-number">7.5</span> Events shared by several delays<a class="anchor" aria-label="anchor" href="#quadrature"></a>
+</h3>
+<div class="figure">
+<span style="display:block;" id="fig:nodes"></span>
+<img src="figures/model-nodes.svg" alt="An unrecorded event with a record on each side. A: summing each delay's daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about $1/12$ day$^2$ of variance to the total delay. B: the event has one time $u$ within its day, and the sum runs over $Q$ nodes $u_j$ with weights $g_j$, shared by both delays." width="90%"><p class="caption">
+Figure 7.3: An unrecorded event with a record on each side. A: summing each delay’s daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about <span class="math inline">\(1/12\)</span> day<span class="math inline">\(^2\)</span> of variance to the total delay. B: the event has one time <span class="math inline">\(u\)</span> within its day, and the sum runs over <span class="math inline">\(Q\)</span> nodes <span class="math inline">\(u_j\)</span> with weights <span class="math inline">\(g_j\)</span>, shared by both delays.
+</p>
+</div>
+<p>An event with a parent and children has one time within its day, shared by the delay into it and the delays out of it.
+When the event is unrecorded and dates on at least two sides of it are recorded, summing daily pmfs treats the time within its day as independent for each delay, which biases the delay sds down (Figure <a href="#fig:nodes">7.3</a>A).
+For these events the messages through it integrate over the time <span class="math inline">\(u \in [0, 1)\)</span> at <span class="math inline">\(Q\)</span> Gauss-Legendre nodes <span class="math inline">\(u_j\)</span> with weights <span class="math inline">\(g_j\)</span> (Figure <a href="#fig:nodes">7.3</a>B).
+The delay between two nodes is the difference of its cdf over a narrow cell around them, and the nodes of a root are tilted by the growth of its primary.
+All other rows keep the daily likelihood, which is exact for them.</p>
+</div>
+<div class="section level3" number="7.6">
 <h3 id="sharing">
-<span class="header-section-number">7.5</span> Sharing work across individuals<a class="anchor" aria-label="anchor" href="#sharing"></a>
+<span class="header-section-number">7.6</span> Sharing work across individuals<a class="anchor" aria-label="anchor" href="#sharing"></a>
 </h3>
 <p>Dates are stored relative to each individual’s earliest recorded date.</p>
 <ol style="list-style-type: decimal">
@@ -663,7 +679,9 @@ In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttre
 <li>A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section <a href="#pathways">5.5</a>).
 The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.</li>
 <li>True dates are whole days.
-An event in the middle of a chain has one time within its day, but the delays into and out of it each integrate over that time on their own, which slightly widens the total delay through it (<a href="https://github.com/epinowcast/epidisttree/issues/503" class="external-link">#503</a>).</li>
+An event in the middle of a chain has one time within its day.
+When it is unrecorded but dates on at least two sides of it are recorded, the messages through it integrate over that time at <span class="math inline">\(Q\)</span> Gauss-Legendre nodes, with <code>quad_nodes</code> setting <span class="math inline">\(Q\)</span>.
+Elsewhere the delays into and out of it integrate over that time on their own, which is exact for each delay.</li>
 <li>Each delay is truncated at its maximum <span class="math inline">\(D_k\)</span>.
 A recorded delay longer than <span class="math inline">\(D_k - 1\)</span> days can only be explained as a wrong date.</li>
 <li>The line list is defined by its root event, or by one entry event.

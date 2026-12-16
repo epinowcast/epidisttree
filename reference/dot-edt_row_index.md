@@ -21,7 +21,8 @@ in epidist's marginal model, Stan then only looks these up.
   curve = FALSE,
   kw = 0L,
   tref = rep(0L, nrow(dates)),
-  ewin = rep(.edt_inf_time, nrow(dates))
+  ewin = rep(.edt_inf_time, nrow(dates)),
+  nodes = 1L
 )
 ```
 
