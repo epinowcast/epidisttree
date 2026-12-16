@@ -636,7 +636,9 @@ at \\Q\\ Gauss-Legendre nodes \\u_j\\ with weights \\g_j\\ (Figure
 [7.3](#fig:nodes)B). The delay between two nodes is the difference of
 its cdf over a narrow cell around them, and the nodes of a root are
 tilted by the growth of its primary. All other rows keep the daily
-likelihood, which is exact for them.
+likelihood, which is exact for them. The default `quad_nodes = 1` uses
+the daily pmfs for every row. Set `quad_nodes = 5` to remove the bias,
+at roughly 20 to 30 times the time per gradient on the Ebola data.
 
 ### 7.6 Sharing work across individuals
 
@@ -741,9 +743,10 @@ flags the errors.
 - True dates are whole days. An event in the middle of a chain has one
   time within its day. When it is unrecorded but dates on at least two
   sides of it are recorded, the messages through it integrate over that
-  time at \\Q\\ Gauss-Legendre nodes, with `quad_nodes` setting \\Q\\.
-  Elsewhere the delays into and out of it integrate over that time on
-  their own, which is exact for each delay.
+  time at \\Q\\ Gauss-Legendre nodes, with `quad_nodes` setting \\Q\\
+  (default 1, which keeps the daily pmfs). Elsewhere the delays into and
+  out of it integrate over that time on their own, which is exact for
+  each delay.
 - Each delay is truncated at its maximum \\D_k\\. A recorded delay
   longer than \\D_k - 1\\ days can only be explained as a wrong date.
 - The line list is defined by its root event, or by one entry event. The

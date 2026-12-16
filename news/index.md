@@ -283,9 +283,12 @@ Compared with `chronofix`, it:
   ([\#552](https://github.com/epinowcast/epidisttree/issues/552)).
 - integrates the time within the day of an unrecorded event shared by
   several delays, when dates on at least two sides of it are recorded,
-  at `quad_nodes` Gauss-Legendre nodes (default 5), which removes the
-  downward bias in the delay sds that independent daily delays give
-  ([\#503](https://github.com/epinowcast/epidisttree/issues/503)).
+  at `quad_nodes` Gauss-Legendre nodes, which removes the downward bias
+  in the delay sds that independent daily delays give
+  ([\#503](https://github.com/epinowcast/epidisttree/issues/503)). The
+  default is `quad_nodes = 1`, which keeps the daily delay pmfs. Set
+  `quad_nodes = 5` to remove the bias, which makes each gradient roughly
+  20 to 30 times slower on the Ebola data.
 - simulates each event once, as a continuous time that its date is the
   day of, so the delays into and out of a middle event share its time
   within the day
