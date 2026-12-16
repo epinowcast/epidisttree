@@ -270,6 +270,9 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   array[K] vector[NK > 0 ? D + 2 * error_reach : 0] sk;
   array[P] vector[NK > 0 ? 2 * D - 1 + 2 * error_reach : 0] sk2;
   vector[0] nok0;
+  // Each delay's pmf from each node of its parent, smoothed by k0.
+  array[K, NK > 0 ? nq : 0] vector[NK > 0 ? D + 2 * error_reach : 0] skn;
+  array[0, 0] vector[0] noskn;
   real rho;
   real lwin;
   real tgt = 0;
@@ -681,6 +684,15 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                     }
                   }
                 }
+                if (kws > 0 && wide) {
+                  for (k in 1:K) {
+                    if (used[k]) {
+                      for (j in 1:nq) {
+                        skn[k, j] = epidisttree_smooth(k0, kern[k, 1 + j][:, 1]);
+                      }
+                    }
+                  }
+                }
               }
               // Only the root's time follows the growth prior.
               wroot = epidisttree_quad_nodes()[:, 2];
@@ -791,7 +803,9 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                      : (scoped ? epidisttree_quad_msgs(
                          di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt,
                          kth, pm, active, parent, pdelay, order, depth, reach,
-                         D, entry, tref[i], ewin[i]
+                         D, entry, tref[i], ewin[i],
+                         kws > 0 && wide ? k0 : nok0,
+                         kws > 0 && wide ? skn : noskn
                        ) : nomsgs),
               mp > 0 ? moff : 0,
               lk > 0 ? gtail[lk][1:L]

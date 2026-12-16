@@ -1502,6 +1502,11 @@ vector epidisttree_scoped_pair_at(array[,] matrix kern, int k1, int k2,
   *   epidisttree_scoped() and epidisttree_subtrees() for the row.
   * @param only A child of the root, to pass only its subtree, or 0 for
   *   every event.
+  * @param k0,skn The evidence of a kernel error that the window does not
+  *   cut (epidisttree_kernel_k0()), empty without one, and for each delay
+  *   and node of its parent that kernel smoothing the delay's pmf from the
+  *   node. A recorded date that the window leaves uncut reads these
+  *   instead of building its own evidence.
   * @return The log message into the root on each day: one vector per node
   *   of the root if it is at its nodes, and one vector otherwise.
   * @ingroup epidisttree
@@ -1515,7 +1520,8 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
                                     array[,] int order, int D, int entry,
                                     int tref, int win, int kw, int lo, int n,
                                     array[] int obs, array[] int sc,
-                                    array[,] int sub, int only) {
+                                    array[,] int sub, int only, vector k0,
+                                    array[,] vector skn) {
   int E = size(dates);
   int Q = cols(kern[1, 1]);
   int tend = tref + win - 1;
@@ -1551,11 +1557,15 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
     }
     int ke = obs[e] ? kw : 0;
     vector[2 * ke + 1] kap;
+    real kc = exp(log_kept[e]) * perror[e];
+    int uncut = ke > 0 && num_elements(k0) == 2 * ke + 1
+                && epidisttree_kernel_uncut(dates[e], ke, tref, tend, tobs);
     if (ke > 0) {
-      kap = epidisttree_kernel_ev(
-        dates[e], exp(log_kept[e]) * perror[e], kwt[1:ke], kth, tref, tend,
-        tobs
-      );
+      kap = uncut
+              ? kc * k0
+              : epidisttree_kernel_ev(
+                  dates[e], kc, kwt[1:ke], kth, tref, tend, tobs
+                );
     }
     vector[n] ev = epidisttree_evidence(
       n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
@@ -1607,7 +1617,8 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
           at_node[p, i2] += epidisttree_leaf_msg(
             n, lo, dates[e], obs[e], e != entry, pm_i, cd_i, D, tobs,
             perror[e], pmiss[e], log_kept[e], log_err[e],
-            ke > 0 ? epidisttree_smooth(kap, pm_i) : pm_i, ke
+            ke > 0 ? (uncut ? kc * skn[k, i2] : epidisttree_smooth(kap, pm_i))
+                   : pm_i, ke
           );
         }
       }
@@ -1648,6 +1659,7 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
   *   delay `k2` after delay `k1` through an event at its nodes, from
   *   epidisttree_scoped_pair().
   * @param wroot The weights of the root's nodes.
+  * @param k0,skn As in epidisttree_quad_pass().
   * @return As epidisttree_grid_msgs().
   * @ingroup epidisttree
   */
@@ -1659,7 +1671,7 @@ vector epidisttree_quad_msgs(array[] int dates, int g, int tobs,
                             array[,] int parent, array[,] int pdelay,
                             array[,] int order, array[] int depth,
                             array[] int reach, int D, int entry, int tref,
-                            int win) {
+                            int win, vector k0, array[,] vector skn) {
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
@@ -1685,7 +1697,7 @@ vector epidisttree_quad_msgs(array[] int dates, int g, int tobs,
   array[sc[r] ? num_elements(wroot) : 1] vector[n] top_msgs
     = epidisttree_quad_pass(
     dates, g, tobs, pmf, cdf, kern, perror, pu, kwt, kth, pmiss, parent,
-    pdelay, order, D, entry, tref, win, kw, lo, n, obs, sc, sub, 0
+    pdelay, order, D, entry, tref, win, kw, lo, n, obs, sc, sub, 0, k0, skn
   );
   vector[n] top = top_msgs[1];
   if (sc[r]) {

@@ -802,7 +802,8 @@ vector epidisttree_quad_kid_table(int e, int start, int len, int reach, int g,
     = epidisttree_quad_pass(
     dates, g, tlim, pmf, cdf, kern, perror, pu, rep_matrix(0, 0, 1),
     rep_vector(0, 0), pmiss, parent, pdelay, order, D, entry, 0, win, 0,
-    start, n, obs, sc, sub, e
+    start, n, obs, sc, sub, e, rep_vector(0, 0),
+    rep_array(rep_vector(0, 0), 0, 0)
   );
   int ncol = size(msgs);
   vector[len * ncol] out;

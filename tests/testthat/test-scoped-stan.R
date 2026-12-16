@@ -182,7 +182,8 @@ test_that("the Stan messages with nodes match the R reference", {
             sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
             nok, numeric(0), pm, rows(toy$st$active),
             rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
-            toy$st$depth, reach, D, 0L, tref, win
+            toy$st$depth, reach, D, 0L, tref, win, numeric(0),
+            list()
           )
           hr <- fns$epidisttree_quad_tail(
             sd, 1L, pmf, kern, nodes$w[1, ], pe, 1, pm, win,
@@ -264,6 +265,67 @@ test_that("the generated lpmf integrates a scoped event over its time", {
         lp, 3 * up$loglik,
         tolerance = 1e-6, label = paste(Q, case)
       )
+    }
+  }
+})
+
+test_that("the shared smoothed pmfs give the messages of an uncut kernel", {
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
+  )
+  fns <- compile_edt_functions(data)
+  specs <- list(
+    list(family = "lognormal", params = c(0.8, 0.5)),
+    list(family = "gamma", params = c(2, 2 / 2)),
+    list(family = "weibull", params = c(1.5, 2.5 / gamma(1 + 1 / 1.5)))
+  )
+  kwt <- matrix(c(0.6, 0.4), 2, 1)
+  kth <- 1
+  k0 <- as.vector(fns$epidisttree_kernel_k0(kwt, kth))
+  tref <- 0L
+  win <- 60L
+  pe <- rep(0.1, 4)
+  pm <- rep(0.2, 4)
+  for (Q in c(2L, 3L)) {
+    nodes <- .edt_node_weights(Q)
+    kern <- scoped_kernels(fns, D, nodes, specs)
+    pars <- scoped_pars_toy(D, Q)
+    pmf <- lapply(pars$pmf, function(m) m[1, ])
+    skn <- lapply(kern, function(k) {
+      return(lapply(seq_len(Q), function(j) {
+        return(as.vector(fns$epidisttree_smooth(k0, k[[1 + j]][, 1])))
+      }))
+    })
+    reach <- toy$st$depth * (D - 1L)
+    # An unrecorded root with the three other events recorded, and with
+    # the leaf missing, in the middle of the window and not cut by the
+    # observation time. The last has a record the window cuts.
+    for (rec in list(
+      c(20L, 23L, 28L), c(20L, 23L, NA), c(3L, 23L, 28L), c(20L, 23L, 62L)
+    )) {
+      sd <- c(.edt_missing_date, rec)
+      sd[is.na(sd)] <- .edt_missing_date
+      for (tobs in c(.edt_inf_time, 70L)) {
+        args <- function(k0, skn) {
+          return(fns$epidisttree_quad_msgs(
+            sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 0.3,
+            kwt, kth, pm, rows(toy$st$active),
+            rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
+            toy$st$depth, reach, D, 0L, tref, win, k0, skn
+          ))
+        }
+        expect_equal(
+          args(k0, skn), args(numeric(0), list()),
+          tolerance = 1e-12, label = paste(Q, toString(rec), tobs)
+        )
+      }
     }
   }
 })
