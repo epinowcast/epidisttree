@@ -265,6 +265,68 @@ test_that("shared grid messages leave the lpmf unchanged", {
   }
 })
 
+test_that("shared grid messages condition on the entry event", {
+  skip_if_no_cmdstan()
+  delays <- deep_delays()
+  D <- 8L
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  # Everyone in the line list has had the entry event, here hosp.
+  base <- Filter(function(x) !is.na(x[3]), deep_shift_base())
+  ll <- shifted_linelist(ev, base, shifts = c(0, 0, 4, 30, 45))
+  for (obs in list(as.Date("2025-03-01"), Inf)) {
+    data <- suppressMessages(as_epidist_tree_model(
+      ll, delays,
+      obs_date = obs, max_delay = D, primary = "expgrowth", entry = "hosp",
+      quad_nodes = 1L
+    ))
+    fns <- compile_edt_functions(data)
+    dp <- deep_dpars(data)
+    dp$pgrowth <- -0.03
+    ix <- .edt_data_index(data)
+    expect_lt(max(ix$mpat[, 1]), nrow(data))
+    out <- shared_lpmfs(data, dp, fns)
+    label <- format(obs)
+    expect_equal(out[["shared"]], out[["expected"]],
+      tolerance = 1e-7, label = label
+    )
+    expect_equal(out[["shared"]], out[["alone"]],
+      tolerance = 1e-12, label = label
+    )
+  }
+})
+
+test_that("shared grid messages match brute force at depth three", {
+  skip_if_no_cmdstan()
+  delays <- deep_delays()
+  D <- 6L
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30))
+  for (obs in list(as.Date("2025-02-20"), Inf)) {
+    data <- suppressMessages(as_epidist_tree_model(
+      ll, delays,
+      obs_date = obs, max_delay = D, primary = "uniform", quad_nodes = 1L
+    ))
+    st <- attr(data, "structure")
+    fns <- compile_edt_functions(data)
+    dp <- deep_dpars(data)
+    dp <- dp[setdiff(names(dp), names(.edt_fixed(data)))]
+    prep <- mock_prep(data, dp)
+    cache <- .edt_cache_of(prep)
+    brute <- sum(vapply(seq_len(nrow(data)), function(i) {
+      rw <- .edt_prep_row(i, prep, cache)
+      tobs <- if (.edt_is_inf(rw$tobs)) Inf else rw$tobs
+      return(rw$n * brute_loglik(
+        rw$dates, rw$g, tobs, rw$tref, rw$win, rw$pars, st, D,
+        entry = rw$entry, ewin = rw$ewin
+      ))
+    }, numeric(1)))
+    ix <- .edt_data_index(data)
+    expect_lt(max(ix$mpat[, 1]), nrow(data))
+    lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
+    expect_equal(lp, brute, tolerance = 1e-8, label = format(obs))
+  }
+})
+
 test_that("rows differing in whether the root is recorded share no pattern", {
   deep <- .edt_delay_structure(deep_delays())
   D <- 6L
@@ -436,6 +498,42 @@ test_that("rows share the table of a child of the root they have in common", {
   expect_identical(
     .edt_row_kid_tables(dates, g, rep(500L, n), far_t, st, D, rep(1L, n)), km
   )
+})
+
+test_that("rows share the table of a subtree of any depth", {
+  deep <- .edt_delay_structure(deep_delays())
+  D <- 6L
+  ev <- deep$events
+  # onset is the root, with hosp, icu and death below it in a chain and
+  # report beside them.
+  dates <- rbind(
+    c(0L, 2L, 3L, 5L, 9L), c(0L, 2L, 3L, 7L, 9L), c(1L, 3L, 4L, 5L, 10L),
+    c(0L, 2L, 4L, 5L, 9L), c(0L, 2L, 3L, 5L, 8L)
+  )
+  colnames(dates) <- ev
+  n <- nrow(dates)
+  g <- rep(1L, n)
+  tobs <- rep(Inf, n)
+  far <- .edt_row_far(dates, g, tobs, deep, D)
+  kt <- .edt_row_kid_tables(dates, g, tobs, far, deep, D, rep(1L, n))
+  kids <- .edt_kids(deep)$kids[1, ]
+  q <- match(match("hosp", ev), kids[kids > 0])
+  at <- 3L * (q - 1L) + 1L
+  # Rows 1 to 3 differ only in the report date or a shift of everything,
+  # so share the table of the chain hosp, icu, death.
+  expect_identical(kt[1:3, at], rep(kt[1, at], 3))
+  # A change inside the chain is another table.
+  expect_false(kt[4, at] == kt[1, at])
+  expect_false(kt[5, at] == kt[1, at])
+  # The table runs a reach of three delays before the first record.
+  expect_identical(kt[1, at + 2L], 9L - 2L + 3L * D + 3L)
+  # Without a record below or an observation time it is one value.
+  none <- matrix(.edt_missing_date, 1, ncol(dates))
+  none[1, 1] <- 0L
+  kn <- .edt_row_kid_tables(
+    none, 1L, Inf, .edt_row_far(none, 1L, Inf, deep, D), deep, D, 1L
+  )
+  expect_identical(kn[1, at + 2L], 1L)
 })
 
 test_that("kernel errors share tables of rows the window does not cut", {

@@ -679,18 +679,51 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
                 reject("epidisttree: too little room for a row's messages.");
               }
+              // Patterns with a child of the root table share it, as the
+              // closed form does. Scoped rows integrate over the time within
+              // the day, so build their own.
+              array[E, 3] int gkt = rep_array(0, E, 3);
+              // A row far from its observation time sees none.
+              int t_g = crow[u, 4] > 0 ? epidisttree_inf_time() : tobs[i];
+              if (!scoped) {
+                array[E] int gobs = epidisttree_recorded(di, active[gc]);
+                for (q in 1:nt) {
+                  int tid = mpat[ci, 4 + 3 * (q - 1)];
+                  if (tid == 0) {
+                    continue;
+                  }
+                  int e = kids[gc, q];
+                  array[3] int win_k = epidisttree_subtree_window(
+                    e, gc, di, gobs, parent, pdelay, order, Dk, t_g
+                  );
+                  int len = mpat[ci, 6 + 3 * (q - 1)];
+                  if (win_k[2] != len) {
+                    reject("epidisttree: a subtree's table has the wrong length.");
+                  }
+                  int at_k = mpat[ci, 5 + 3 * (q - 1)] - k_lo;
+                  if (!kbuilt[tid - t_lo + 1]) {
+                    profile("edt_msgs") {
+                      kstore[(at_k + 1):(at_k + len)] = epidisttree_grid_kid_table(
+                        e, win_k[1], len, win_k[3], gc, di, t_g, pmf, cdf,
+                        pe, pu, pm, active, parent, pdelay, order, D, entry,
+                        ewin[i]
+                      );
+                    }
+                    kbuilt[tid - t_lo + 1] = 1;
+                  }
+                  gkt[q] = {at_k, len, win_k[1]};
+                }
+              }
               profile("edt_msgs") {
-                if (scoped) {
+                if (!scoped) {
+                  mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs_shared(
+                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt
+                  );
+                } else {
                   mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs(
                     di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt, kth,
                     pm, active, parent, pdelay, order, depth, reach, D,
                     entry, tref[i], ewin[i]
-                  );
-                } else {
-                  mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs(
-                    di, gc, tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
-                    parent, pdelay, order, depth, reach, D, entry, tref[i],
-                    ewin[i]
                   );
                 }
               }
