@@ -181,7 +181,10 @@ test_that("the generated lpmf integrates a scoped event over its time", {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
       up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
-      two <- rbind(dates, dates)
+      # Stan reads a missing date as a date far in the past.
+      sd <- dates
+      sd[is.na(sd)] <- .edt_missing_date
+      two <- rbind(sd, sd)
       dp <- list(
         mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
         shapehd = 1.5, perror = pars$perror, pmiss = pars$pmiss
@@ -194,7 +197,9 @@ test_that("the generated lpmf integrates a scoped event over its time", {
       lpmf_args <- edt_lpmf_args(
         data, dp,
         dates = two,
-        strata = list(c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))),
+        strata = list(strata = list(
+          c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))
+        )),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
         y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2),
         tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L),
