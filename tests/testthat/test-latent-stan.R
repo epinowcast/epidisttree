@@ -1,7 +1,7 @@
 skip_if_no_cmdstan()
 
 latent_data <- function() {
-  return(as_epidist_tree_model(
+  return(as_epidist_tree_latent_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   ))
@@ -78,14 +78,15 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
     dates <- cs[[2]]
     got <- do.call(fns$epidisttree_latent_ll, c(
       list(
-        t = ifelse(is.na(dates), 0, dates + c(0.3, 0.6, 0.2, 0.8)),
+        day = as.integer(ifelse(is.na(dates), 0, dates)),
+        frac = c(0.3, 0.6, 0.2, 0.8),
         rec = as.integer(!is.na(dates)), parent = c(0L, 1L, 1L, 3L),
-        pdelay = c(0L, 1L, 2L, 3L), i = 1L
+        pdelay = c(0L, 1L, 2L, 3L), active = rep(1L, 4), i = 1L
       ),
       dp,
       list(
-        D = 20L, win = 8, ewin = 8, growth = cs[[1]],
-        pe = rep(0.1, 4), pm = c(0.2, 0.3, 0.25, 0.15), tend = 9
+        Dk = rep(20L, 3), win = 8L, ewin = 8, growth = cs[[1]],
+        pe = rep(0.1, 4), pm = c(0.2, 0.3, 0.25, 0.15), tend = 9L
       )
     ))
     expect_equal(

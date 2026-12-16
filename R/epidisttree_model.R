@@ -3137,7 +3137,17 @@ epidist_stancode.epidist_tree_model <- function(
       "rep_array(0, 0)"
     }
   )
-  code <- .edt_stan_chunk("tree_lpmf.stan")
+  code <- paste(
+    .edt_stan_chunk("tree_helpers.stan"),
+    .edt_stan_chunk(
+      if (inherits(data, "epidist_tree_latent_model")) {
+        "tree_latent_lpmf.stan"
+      } else {
+        "tree_lpmf.stan"
+      }
+    ),
+    sep = "\n"
+  )
   for (placeholder in names(subs)) {
     code <- gsub(placeholder, subs[[placeholder]], code, fixed = TRUE)
   }
