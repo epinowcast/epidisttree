@@ -61,6 +61,57 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
 }
 
 /**
+  * The delays between the nodes of two days
+  *
+  * The delay between a node of one day and a node of another depends on the
+  * days' difference only. Each delay's densities are built once, as a matrix
+  * for each difference up to its maximum, with the parent's nodes in rows
+  * and the child's in columns.
+  *
+  * @param i Row.
+  * @param Dk Maximum delay of each delay.
+  * @return For each delay and difference from 0, the densities of the lags
+  *   between the nodes. Differences past a delay's maximum are 0.
+  * @ingroup epidisttree
+  */
+array[,] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
+                                       array[] int Dk) {
+  int Q = cols(epidisttree_quad_nodes());
+  vector[Q] un = epidisttree_quad_nodes()[1]';
+  array[size(Dk), max(Dk) + 1] matrix[Q, Q] out
+    = rep_array(rep_matrix(0, Q, Q), size(Dk), max(Dk) + 1);
+  for (k in 1:size(Dk)) {
+    for (dd in 0:Dk[k]) {
+      for (a in 1:Q) {
+        for (b in 1:Q) {
+          out[k, dd + 1, a, b] = exp(epidisttree_delay_ltrunc_k(
+            k, i, edt_dpars_pack, dd + un[b] - un[a], Dk[k]
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+  * Whether two rows have the same distributional parameters
+  *
+  * @param i,j Rows.
+  * @return 1 if every distributional parameter is the same, 0 otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_same_dpars(int i, int j, edt_dpars_decl) {
+  for (k in 1:edt_dpar_count) {
+    if (epidisttree_dpar(k, i, edt_dpars_pack)
+        != epidisttree_dpar(k, j, edt_dpars_pack)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
   * Log density of a record given the time of each recorded event
   *
   * A recorded date is correct, so the event is at its time, or wrong, so
@@ -84,6 +135,8 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
   *   before their children. An event the pathway lacks is never recorded.
   * @param i Row.
   * @param Dk Maximum delay of each delay.
+  * @param lag Densities of the lags between nodes, from
+  *   epidisttree_latent_lags().
   * @param win,ewin Days of the root window and of the window a wrong date
   *   can fall in.
   * @param growth Growth rate of the root.
@@ -95,8 +148,9 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
 real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
                           array[] int parent, array[] int pdelay,
                           array[] int active, int i, edt_dpars_decl,
-                          array[] int Dk, int win, real ewin, real growth,
-                          vector pe, vector pm, int tend) {
+                          array[] int Dk, array[,] matrix lag, int win,
+                          real ewin, real growth, vector pe, vector pm,
+                          int tend) {
   int E = num_elements(frac);
   if (rows(epidisttree_quad_nodes()) == 0) {
     reject("The latent time mode needs at least 2 nodes a day");
@@ -211,20 +265,9 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         }
       }
     }
-    // The delay between two nodes depends on the days' difference only.
-    array[Dm + 1] matrix[Q, Q] lag;
-    for (dd in 0:Dm) {
-      for (a in 1:Q) {
-        for (b in 1:Q) {
-          lag[dd + 1, a, b] = exp(epidisttree_delay_ltrunc_k(
-            k, i, edt_dpars_pack, dd + un[b] - un[a], Dm
-          ));
-        }
-      }
-    }
     for (d in 0:(tend - 1)) {
       for (dd in 0:min(Dm, tend - 1 - d)) {
-        val[(d * Q + 1):(d * Q + Q)] += lag[dd + 1]
+        val[(d * Q + 1):(d * Q + Q)] += lag[k, dd + 1]
           * ww[((d + dd) * Q + 1):((d + dd) * Q + Q)];
       }
     }
@@ -263,8 +306,22 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   int E = dims(tree)[3];
   array[E, N] int dates = {edt_dates_pack};
   real tgt = 0;
+  // The lags between nodes, built again only when the parameters change.
+  int held = 0;
+  // The probability of no record, by pathway, root window and last day,
+  // for the parameters of the lags.
+  int nk = 0;
+  array[N, 3] int seen;
+  vector[N] lnone;
+  array[size(Dk), max(Dk) + 1] matrix[cols(epidisttree_quad_nodes()),
+                                      cols(epidisttree_quad_nodes())] lag;
   for (n in 1:N) {
     int i = start + n - 1;
+    if (held == 0 || !epidisttree_same_dpars(i, held, edt_dpars_pack)) {
+      lag = epidisttree_latent_lags(i, edt_dpars_pack, Dk);
+      held = i;
+      nk = 0;
+    }
     array[E] int rec;
     array[E] int day = rep_array(0, E);
     for (e in 1:E) {
@@ -285,13 +342,27 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     );
     real ll = epidisttree_latent_ll(
       day, u[n]', rec, tree[g[n], 2], tree[g[n], 3], tree[g[n], 1], i,
-      edt_dpars_pack, Dk, win[n], ewin[n], growth, pe, pm, tend
+      edt_dpars_pack, Dk, lag, win[n], ewin[n], growth, pe, pm, tend
     );
-    real none = epidisttree_latent_ll(
-      rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[g[n], 2],
-      tree[g[n], 3], tree[g[n], 1], i, edt_dpars_pack, Dk, win[n], ewin[n],
-      growth, pe, pm, tend
-    );
+    int at = 0;
+    for (j in 1:nk) {
+      if (seen[j, 1] == g[n] && seen[j, 2] == win[n]
+          && seen[j, 3] == tend) {
+        at = j;
+        break;
+      }
+    }
+    if (at == 0) {
+      nk += 1;
+      at = nk;
+      seen[at] = {g[n], win[n], tend};
+      lnone[at] = epidisttree_latent_ll(
+        rep_array(0, E), rep_vector(0, E), rep_array(0, E),
+        tree[g[n], 2], tree[g[n], 3], tree[g[n], 1], i, edt_dpars_pack, Dk,
+        lag, win[n], ewin[n], growth, pe, pm, tend
+      );
+    }
+    real none = lnone[at];
     tgt += w[n] * (ll - log1m_exp(none));
   }
   return tgt;

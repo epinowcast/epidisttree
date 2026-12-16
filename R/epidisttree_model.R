@@ -3115,6 +3115,7 @@ epidist_stancode.epidist_tree_model <- function(
       paste(ifelse(is_fixed, "real", "vector"), spec$dpars)
     ),
     edt_dpars_pack = toString(spec$dpars),
+    edt_dpar_count = as.character(length(spec$dpars)),
     edt_dates_decl = toString(paste("array[] int", dates)),
     edt_dates_pack = toString(dates),
     edt_lq_decl = if (root_prior == 2L) ", matrix lq" else "",
