@@ -35,6 +35,8 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 3. Fit each with `epidist` per delay, `epidist` jointly and `epidisttree`.
 4. Compare the estimates with each other and with the truth.
 
+
+
 ## What you will learn
 
 - How to fit one delay and a chain of delays with `epidist` and `epidisttree`.

@@ -361,6 +361,28 @@ test_that("shared tables of scoped rows leave the lpmf unchanged", {
   }
 })
 
+test_that("rows differing in whether the root is recorded share no pattern", {
+  deep <- .edt_delay_structure(deep_delays())
+  D <- 6L
+  ev <- deep$events
+  # A hosp that is unrecorded with icu recorded below it is integrated over
+  # its time within the day only when something outside its subtree is
+  # recorded, here the root.
+  dates <- rbind(
+    c(0L, NA, 3L, NA, NA), c(NA, NA, 3L, NA, NA)
+  )
+  colnames(dates) <- ev
+  dates <- dates[, ev]
+  dates[is.na(dates)] <- .edt_missing_date
+  g <- rep(1L, 2)
+  tobs <- rep(Inf, 2)
+  far <- .edt_row_far(dates, g, tobs, deep, D)
+  scoped <- .edt_row_scope(dates, g, deep, 3L)
+  expect_identical(scoped, c(1L, 0L))
+  m <- .edt_row_patterns(dates, g, tobs, far, deep, D, scoped = scoped)
+  expect_false(m[1, 1] == m[2, 1])
+})
+
 test_that("rows with different offsets never share messages", {
   skip_if_no_cmdstan()
   cases <- list(
