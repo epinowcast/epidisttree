@@ -117,7 +117,7 @@ These are the rows where the shared time within the day matters.
 
 # Fits
 
-This section fits the model at one and at five nodes.
+This section fits the daily model and the model with five nodes.
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
@@ -137,7 +137,9 @@ fit_nodes <- function(nodes) {
   draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% pull(true_delays, delay)) |>
     select(delay, .draw, mean, sd)
-  # Seconds of sampling per gradient evaluation, over both chains.
+  # Draws of each delay and the cost of sampling. Any other model returns
+# the same list, so it adds a row to `models` and a method to this function.
+# Seconds of sampling per gradient evaluation, over both chains.
   elapsed <- rstan::get_elapsed_time(fit$fit)
   gradients <- sum(nuts_params(fit, pars = "n_leapfrog__")$Value)
   return(list(
@@ -151,23 +153,23 @@ fit_nodes <- function(nodes) {
 </details>
 
 ```{r fit, cache = TRUE, results = "hide"}
-fits <- tibble(nodes = c(1L, 5L)) |>
-  mutate(
-    model = factor(
-      paste("quad_nodes =", nodes), paste("quad_nodes =", c(1, 5))
-    ),
-    res = map(nodes, fit_nodes)
-  )
+models <- tibble(
+  model = factor(c("daily", "5 nodes"), c("daily", "5 nodes")),
+  nodes = c(1L, 5L)
+)
+fits <- models |>
+  mutate(res = map(nodes, fit_nodes))
 ```
 
-The two fits share every setting except `quad_nodes`.
+The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
+The two fits share every other setting.
 Each runs two chains in parallel with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.
 
 # Delays
 
 This section compares the estimated delays with the truth.
 
-```{r delays-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, at one and at five nodes. The dashed lines are the true values."}
+```{r delays-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by model. The dashed lines are the true values."}
 truth_long <- true_delays |>
   pivot_longer(c(mean, sd), names_to = "summary", values_to = "value")
 fits |>
@@ -192,9 +194,9 @@ fits |>
 
 ```{r numbers, include = FALSE}
 # Posterior median of one estimate as text.
-est <- function(nodes_value, d, what) {
+est <- function(m, d, what) {
   out <- fits |>
-    filter(nodes == nodes_value) |>
+    filter(model == m) |>
     pluck("res", 1, "draws") |>
     filter(delay == d) |>
     pull(.data[[what]]) |>
@@ -209,7 +211,7 @@ INTERPRETATION
 
 This section compares the time each fit took.
 
-```{r cost-plot, fig.height = 2.5, fig.cap = "Seconds of sampling per gradient evaluation, summed over both chains, by number of nodes."}
+```{r cost-plot, fig.height = 2.5, fig.cap = "Seconds of sampling per gradient evaluation, summed over both chains, by model."}
 fits |>
   mutate(per_gradient = map_dbl(res, "per_gradient")) |>
   ggplot(aes(x = per_gradient, y = model, colour = model)) +
@@ -227,8 +229,8 @@ cost <- fits |>
   mutate(per_gradient = map_dbl(res, "per_gradient"))
 cost_ratio <- sprintf(
   "%.0f",
-  pull(filter(cost, nodes == 5L), per_gradient) /
-    pull(filter(cost, nodes == 1L), per_gradient)
+  pull(filter(cost, model == "5 nodes"), per_gradient) /
+    pull(filter(cost, model == "daily"), per_gradient)
 )
 ```
 
