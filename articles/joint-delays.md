@@ -112,8 +112,8 @@ outbreak, which the [real-time
 article](https://epidisttree.epinowcast.org/articles/real-time.md)
 covers.
 
-The line list holds 585 people. Of their 1755 dates, 1260 are recorded
-and 69 of those are wrong.
+The line list holds 580 people. Of their 1740 dates, 1258 are recorded
+and 54 of those are wrong.
 
 ## 3 Data and fits
 
@@ -218,7 +218,7 @@ fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
 ```
 
 Every fit uses its default `max_delay`. For `epidisttree` with missing
-and wrong dates these are 23 days for onset to hosp and 37 days for hosp
+and wrong dates these are 21 days for onset to hosp and 35 days for hosp
 to death.
 
 ## 4 Estimates
@@ -307,7 +307,7 @@ With true dates, all three fits agree in every scenario (Figure
 [4.1](#fig:estimates-plot)). With missing and wrong dates, `epidist`
 uses only the pairs with both dates recorded, and fits a wrong date as a
 delay. This lengthens both delays and widens their spread, so the mean
-onset to hospitalisation is 6.3 (90% interval 5.8 to 6.9) days against a
+onset to hospitalisation is 5.8 (90% interval 5.4 to 6.2) days against a
 true 5, whether fitted per delay or jointly. `epidisttree` uses every
 recorded date and gives each a probability of being wrong, so its
 estimates stay near the truth.
