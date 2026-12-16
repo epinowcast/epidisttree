@@ -113,3 +113,177 @@
   }
   return(out)
 }
+
+#' Nodes of the time within the day and their weights
+#'
+#' The weights of the nodes of a root follow the primary event
+#' distribution, so they are flat without growth and rise with
+#' `exp(rate * u)` with it. A child's weights are the plain Gauss-Legendre
+#' weights.
+#'
+#' @param n Number of nodes.
+#' @param pgrowth Growth rates, one per draw, or `NULL`.
+#' @return A list with the nodes `u`, their plain weights `glw` and `w`, a
+#'   draw by node matrix of the weights of a root.
+#' @keywords internal
+.edt_node_weights <- function(n, pgrowth = NULL) {
+  nodes <- .edt_quad_nodes(n)
+  n_s <- max(length(pgrowth), 1L)
+  w <- matrix(nodes$glw, n_s, n, byrow = TRUE)
+  if (!is.null(pgrowth)) {
+    ddist <- .edt_primary(1)$ddist
+    w <- t(vapply(pgrowth, function(r) {
+      return(nodes$glw * ddist(nodes$u, min = 0, max = 1, r = r))
+    }, numeric(n)))
+    w <- w / rowSums(w)
+  }
+  return(list(u = nodes$u, glw = nodes$glw, w = w))
+}
+
+#' Delay probabilities between the times of two events
+#'
+#' For a delay out of an event at a node and into an event at a node, the
+#' probability of each lag in days and child node. A parent that is not at
+#' a node has its time integrated out by the primary event distribution. A
+#' child that is not at a node falls in a day, and a child at a node in a
+#' small interval around each node, so a lag of nearly zero is a
+#' difference of the distribution function rather than a density. Each
+#' parent's row is divided by its sum over the lags below `D`, which
+#' truncates the delay. This is `epidisttree_node_kernel()` in Stan.
+#'
+#' @param family Name of the delay's family.
+#' @param dpars List of the delay's parameters, a vector of draws each.
+#' @param D Maximum delay.
+#' @param nodes Output of [.edt_node_weights()].
+#' @param parent,child Whether the parent and child are at nodes.
+#' @param pgrowth Growth rates of the primary event, or `NULL`.
+#' @return A draw by lag by parent node by child node array.
+#' @keywords internal
+.edt_qkernel <- function(family, dpars, D, nodes, parent, child,
+                         pgrowth = NULL) {
+  n_s <- length(dpars[[1]])
+  Q <- length(nodes$u)
+  if (!parent && !child) {
+    pmf <- .edt_pmf(family, dpars, D, D, pgrowth)
+    return(array(pmf, c(n_s, D, 1L, 1L)))
+  }
+  delay_dist <- epidist::epidist_family_dist(family)
+  primary <- .edt_primary(pgrowth)
+  half <- nodes$glw / 8
+  Qp <- if (parent) Q else 1L
+  Qc <- if (child) Q else 1L
+  out <- array(0, c(n_s, D, Qp, Qc))
+  days <- 0:(D - 1L)
+  for (s in seq_len(n_s)) {
+    ds <- lapply(dpars, function(x) x[s])
+    pars_d <- delay_dist$args(stats::setNames(ds, delay_dist$dpars))
+    cdf <- function(x) {
+      x <- pmax(x, 0)
+      if (parent) {
+        return(do.call(delay_dist$p, c(list(x), pars_d)))
+      }
+      return(do.call(primarycensored::ppcens, c(
+        list(
+          q = x, pdist = delay_dist$p, pwindow = 1, L = 0, D = Inf,
+          dprimary = primary$ddist,
+          primary_args = lapply(primary$values, function(v) v[s]),
+          check = FALSE
+        ), pars_d
+      )))
+    }
+    for (i in seq_len(Qp)) {
+      from <- if (parent) nodes$u[i] else 0
+      for (j in seq_len(Qc)) {
+        if (child) {
+          mid <- days + nodes$u[j] - from
+          mass <- cdf(mid + half[j]) - cdf(mid - half[j])
+          out[s, , i, j] <- nodes$glw[j] / (2 * half[j]) * mass
+        } else {
+          out[s, , i, j] <- cdf(days + 1 - from) - cdf(days - from)
+        }
+      }
+      block <- out[s, , i, , drop = FALSE]
+      out[s, , i, ] <- block / sum(block)
+    }
+  }
+  return(out)
+}
+
+#' Delay probabilities for one delay of an upward pass
+#'
+#' The daily pmf of `pars` when neither event is at a node, and otherwise
+#' [.edt_qkernel()] from `pars$qspec`, a list with the `family` of each
+#' delay, its `dpars`, `pgrowth` and a `cache` environment, which holds
+#' each kernel once.
+#'
+#' @param pars Parameters as in [.edt_upward()], with `nodes` and `qspec`.
+#' @param k The delay.
+#' @param parent,child Whether the parent and child are at nodes.
+#' @param D Maximum delay of the delay.
+#' @return A draw by lag by parent node by child node array.
+#' @keywords internal
+.edt_kernel_of <- function(pars, k, parent, child, D) {
+  if (!parent && !child) {
+    pmf <- pars$pmf[[k]][, seq_len(D), drop = FALSE]
+    return(array(pmf, c(nrow(pmf), D, 1L, 1L)))
+  }
+  spec <- pars$qspec
+  key <- paste(
+    k, parent, child, D, length(pars$nodes$u),
+    rlang::hash(list(spec$dpars[[k]], spec$pgrowth))
+  )
+  if (is.null(spec$cache[[key]])) {
+    spec$cache[[key]] <- .edt_qkernel(
+      spec$family[k], spec$dpars[[k]], D, pars$nodes, parent, child,
+      spec$pgrowth
+    )
+  }
+  return(spec$cache[[key]])
+}
+
+#' Add the nodes of the time within the day to a row's parameters
+#'
+#' Only rows with an event that [.edt_scoped_events()] integrates get them.
+#'
+#' @param pars Output of [.edt_row_pars()].
+#' @param prep A `brmsprep` object.
+#' @param i The row whose parameters `pars` holds.
+#' @param rw Output of [.edt_prep_row()], for the row's dates and pathway.
+#' @param g The pathway of `pars`.
+#' @param cache An environment of delay pmfs, as for [.edt_row_pars()].
+#' @return `pars`, with `nodes` and `qspec` added where they apply.
+#' @keywords internal
+.edt_node_pars <- function(pars, prep, i, rw, g, cache = .edt_cache_of(prep)) {
+  info <- rw$info
+  n <- if (is.null(info$quad_nodes)) 1L else as.integer(info$quad_nodes)
+  st <- info$structure
+  obs <- st$active[g, ] == 1L & !is.na(rw$dates)
+  if (n < 2L || !any(.edt_scoped_events(g, st, obs))) {
+    return(pars)
+  }
+  spec <- info$spec
+  pars$nodes <- .edt_node_weights(n, pars$pgrowth)
+  pars$qspec <- list(
+    family = info$delays$dist,
+    dpars = lapply(spec$delay, function(x) {
+      return(lapply(x, function(d) .edt_get_dpar(prep, d, i)))
+    }),
+    pgrowth = pars$pgrowth,
+    cache = .edt_kernel_cache(cache)
+  )
+  return(pars)
+}
+
+#' The environment that keeps the kernels of a call
+#' @param cache An environment of delay pmfs, or `NULL`.
+#' @return An environment.
+#' @keywords internal
+.edt_kernel_cache <- function(cache) {
+  if (is.null(cache)) {
+    return(new.env())
+  }
+  if (is.null(cache$kernels)) {
+    cache$kernels <- new.env()
+  }
+  return(cache$kernels)
+}

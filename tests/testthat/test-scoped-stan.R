@@ -11,7 +11,7 @@ scoped_fns <- function() {
 test_that("epidisttree_node_kernel() matches the R kernel", {
   fns <- scoped_fns()
   D <- 7L
-  nodes <- ref_nodes(3L)
+  nodes <- .edt_node_weights(3L)
   cases <- list(
     list("lognormal", list(0.3, 0.5), c(0.3, 0.5)),
     list("gamma", list(2, 1.5), c(1.5, 0.75))
@@ -21,7 +21,7 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
     for (parent in c(FALSE, TRUE)) {
       for (child in c(FALSE, TRUE)) {
         if (!parent && !child) next
-        want <- ref_qkernel(cs[[1]], cs[[2]], D, nodes, parent, child)
+        want <- .edt_qkernel(cs[[1]], cs[[2]], D, nodes, parent, child)
         for (i in seq_len(if (parent) 3L else 1L)) {
           got <- fns$epidisttree_node_kernel(
             D, id, cs[[3]], 1L, numeric(0), if (parent) nodes$u[i] else -1,
@@ -41,7 +41,7 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
 # toy_pars() with Q nodes for the scoped events of the toy tree.
 scoped_pars_toy <- function(D, Q) {
   pars <- toy_pars(D, n = 1)
-  pars$nodes <- ref_nodes(Q)
+  pars$nodes <- .edt_node_weights(Q)
   pars$qspec <- list(
     family = c("lognormal", "gamma", "weibull"),
     dpars = list(list(0.8, 0.5), list(2, 2), list(2.5, 1.5)),
@@ -91,7 +91,7 @@ test_that("the Stan messages with nodes match the R reference", {
   )
   nok <- matrix(0, 0, 0)
   for (Q in 2:3) {
-    nodes <- ref_nodes(Q)
+    nodes <- .edt_node_weights(Q)
     kern <- scoped_kernels(fns, D, nodes, specs)
     for (tobs_inf in c(TRUE, FALSE)) {
       pars <- scoped_pars_toy(D, Q)
@@ -99,7 +99,7 @@ test_that("the Stan messages with nodes match the R reference", {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
         tobs <- if (tobs_inf) .edt_inf_time else x$tobs
-        up <- ref_upward(dates, 1L, tobs, 0L, 1L, pars, toy$st, D)
+        up <- .edt_upward(dates, 1L, tobs, 0L, 1L, pars, toy$st, D)
         sd <- dates
         sd[is.na(sd)] <- .edt_missing_date
         pmf <- lapply(pars$pmf, function(m) m[1, ])
@@ -146,7 +146,7 @@ test_that("the generated lpmf integrates a scoped event over its time", {
     fns <- compile_edt_functions(data)
     pars <- toy_pars(D, n = 1)
     if (Q > 1L) {
-      pars$nodes <- ref_nodes(Q)
+      pars$nodes <- .edt_node_weights(Q)
       pars$qspec <- list(
         family = c("lognormal", "gamma", "weibull"),
         dpars = list(list(0.8, 0.5), list(2, 2), list(2.5, 1.5)),
@@ -156,7 +156,7 @@ test_that("the generated lpmf integrates a scoped event over its time", {
     for (case in c("hosp_missing", "all_observed", "onset_missing")) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      up <- ref_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+      up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
       two <- rbind(dates, dates)
       dp <- list(
         mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
