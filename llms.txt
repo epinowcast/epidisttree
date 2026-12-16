@@ -467,6 +467,12 @@ Simulated line lists that show when a modelling choice matters.
   How to model missing dates and wrong dates, and when a simpler model
   biases the delays
 
+- [Events shared by several
+  delays](https://epidisttree.epinowcast.org/articles/shared-events.md):
+
+  When an unrecorded event between two records biases the delay spread,
+  and when to set quad_nodes to 5
+
 - [epidisttree and cfrnow: the case fatality ratio and its
   delays](https://epidisttree.epinowcast.org/articles/cfrnow.md):
 
