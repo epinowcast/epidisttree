@@ -218,8 +218,20 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   int nq = rows(epidisttree_quad_nodes());
   // For each delay the kernels of epidisttree_quad_msgs(): into the nodes
   // from a day, then from each node into a day, and into the nodes.
-  array[K, nq > 0 ? 1 + 2 * nq : 0] matrix[D, nq] kern
-    = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq : 0);
+  array[K, nq > 0 ? 1 + 2 * nq + K : 0] matrix[D, nq] kern
+    = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq + K : 0);
+  // The pairs of delays either side of a parent and child, to sum through
+  // an event at its nodes.
+  array[K, K] int in_pair = rep_array(0, K, K);
+  for (h in 1:G) {
+    for (v in 1:E) {
+      int pv = parent[h, v];
+      if (pv > 0 && parent[h, pv] > 0 && pdelay[h, v] > 0
+          && pdelay[h, pv] > 0) {
+        in_pair[pdelay[h, pv], pdelay[h, v]] = 1;
+      }
+    }
+  }
   int kern_step = 0;
   vector[nq] wroot = rep_vector(0, nq);
   // Children of the root that can have a table.
@@ -659,6 +671,14 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                         epidisttree_quad_nodes()[:, 1],
                         epidisttree_quad_nodes()[:, 2], 1
                       );
+                  }
+                }
+                for (k1 in 1:K) {
+                  for (k2 in 1:K) {
+                    if (in_pair[k1, k2] && used[k1] && used[k2]) {
+                      kern[k1, 1 + 2 * nq + k2]
+                        = epidisttree_scoped_pair(kern, k1, k2, D);
+                    }
                   }
                 }
               }

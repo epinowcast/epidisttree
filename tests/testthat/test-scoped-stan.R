@@ -69,7 +69,7 @@ scoped_pars_toy <- function(D, Q) {
 # to the child's nodes.
 scoped_kernels <- function(fns, D, nodes, specs) {
   Q <- length(nodes$u)
-  return(lapply(specs, function(s) {
+  kern <- lapply(specs, function(s) {
     id <- primarycensored::pcd_stan_dist_id(s$family)
     one <- function(from, to) {
       return(fns$epidisttree_node_kernel(
@@ -81,7 +81,21 @@ scoped_kernels <- function(fns, D, nodes, specs) {
       lapply(nodes$u, one, to = 0L),
       lapply(nodes$u, one, to = 1L)
     ))
-  }))
+  })
+  # Then, for each delay, the pmf of every delay after it through an event
+  # at its nodes.
+  K <- length(specs)
+  kern <- lapply(kern, function(k) {
+    return(c(k, rep(list(matrix(0, D, Q)), K)))
+  })
+  for (k1 in seq_len(K)) {
+    for (k2 in seq_len(K)) {
+      kern[[k1]][[1 + 2 * Q + k2]] <- fns$epidisttree_scoped_pair(
+        kern, k1, k2, D
+      )
+    }
+  }
+  return(kern)
 }
 
 test_that("the pmf through a scoped event sums its nodes", {
@@ -117,7 +131,7 @@ test_that("the pmf through a scoped event sums its nodes", {
           type = "open"
         )
       }
-      got <- fns$epidisttree_scoped_pair(kern, ks[1], ks[2], D)
+      got <- fns$epidisttree_scoped_pair_at(kern, ks[1], ks[2], D)
       expect_equal(as.vector(got), want, tolerance = 1e-6)
       expect_equal(sum(got), 1, tolerance = 1e-8)
     }
