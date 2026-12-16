@@ -197,8 +197,7 @@ fits |>
 est <- function(s, m, d) {
   out <- fits |>
     filter(true_sd == s, model == m) |>
-    pull(draws) |>
-    pluck(1) |>
+    pluck("res", 1, "draws") |>
     filter(delay == d) |>
     pull(sd) |>
     median()
