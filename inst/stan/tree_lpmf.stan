@@ -220,6 +220,30 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // from a day, then from each node into a day, and into the nodes.
   array[K, nq > 0 ? 1 + 2 * nq : 0] matrix[D, nq] kern
     = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq : 0);
+  // The kernels a delay can need. A kernel into the nodes of its child
+  // is for a child with children of its own, and one out of the nodes of
+  // its parent is for a parent that has a parent or two children.
+  array[K] int kern_into = rep_array(0, K);
+  array[K] int kern_from = rep_array(0, K);
+  for (kh in 1:G) {
+    for (kv in 1:E) {
+      int kp = parent[kh, kv];
+      int kd = pdelay[kh, kv];
+      if (kp == 0 || kd == 0) {
+        continue;
+      }
+      int n_kids = 0;
+      int n_sibs = 0;
+      for (kx in 1:E) {
+        if (pdelay[kh, kx] > 0) {
+          n_kids += parent[kh, kx] == kv;
+          n_sibs += parent[kh, kx] == kp;
+        }
+      }
+      kern_into[kd] = kern_into[kd] || n_kids > 0;
+      kern_from[kd] = kern_from[kd] || parent[kh, kp] > 0 || n_sibs >= 2;
+    }
+  }
   int kern_step = 0;
   vector[nq] wroot = rep_vector(0, nq);
   // Children of the root that can have a table.
@@ -639,11 +663,16 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   if (!used[k]) {
                     continue;
                   }
-                  kern[k, 1][1:Dk[k], :] = epidisttree_delay_kernel_k(
-                    k, r, edt_dpars_pack, Dk[k], primary_params, -1,
-                    epidisttree_quad_nodes()[:, 1],
-                    epidisttree_quad_nodes()[:, 2], 1
-                  );
+                  if (kern_into[k]) {
+                    kern[k, 1][1:Dk[k], :] = epidisttree_delay_kernel_k(
+                      k, r, edt_dpars_pack, Dk[k], primary_params, -1,
+                      epidisttree_quad_nodes()[:, 1],
+                      epidisttree_quad_nodes()[:, 2], 1
+                    );
+                  }
+                  if (!kern_from[k]) {
+                    continue;
+                  }
                   for (j in 1:nq) {
                     kern[k, 1 + j][1:Dk[k], :]
                       = epidisttree_delay_kernel_k(
@@ -652,13 +681,15 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                         epidisttree_quad_nodes()[:, 1],
                         epidisttree_quad_nodes()[:, 2], 0
                       );
-                    kern[k, 1 + nq + j][1:Dk[k], :]
-                      = epidisttree_delay_kernel_k(
-                        k, r, edt_dpars_pack, Dk[k], primary_params,
-                        epidisttree_quad_nodes()[j, 1],
-                        epidisttree_quad_nodes()[:, 1],
-                        epidisttree_quad_nodes()[:, 2], 1
-                      );
+                    if (kern_into[k]) {
+                      kern[k, 1 + nq + j][1:Dk[k], :]
+                        = epidisttree_delay_kernel_k(
+                          k, r, edt_dpars_pack, Dk[k], primary_params,
+                          epidisttree_quad_nodes()[j, 1],
+                          epidisttree_quad_nodes()[:, 1],
+                          epidisttree_quad_nodes()[:, 2], 1
+                        );
+                    }
                   }
                 }
               }
