@@ -59,6 +59,7 @@ propto
 rfloor
 rstb
 sd
+sds
 seabbs
 smooth's
 softmax
@@ -69,6 +70,7 @@ svg
 th
 tibble
 tibbles
+u
 unnormalised
 untruncated
 zenodo

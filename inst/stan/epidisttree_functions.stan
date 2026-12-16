@@ -142,6 +142,102 @@ vector epidisttree_delay_pmf(data int D, data int dist_id,
 }
 
 /**
+  * Distribution function of a delay at a lag
+  *
+  * With `day_level` the delay is primary event censored over the parent's
+  * day, so the lag is from the start of the parent's day. Otherwise the
+  * parent is at an exact time and it is the delay's own distribution
+  * function. Both are 0 at lags of 0 or less.
+  *
+  * @param x Lag in days.
+  * @param dist_id,params,primary_id,primary_params As in
+  *   epidisttree_delay_pmf().
+  * @param day_level Whether the parent's time within its day is integrated
+  *   out by the primary event distribution.
+  * @return The probability the delay is at most `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_cum(data real x, data int dist_id,
+                          array[] real params, data int primary_id,
+                          array[] real primary_params, data int day_level) {
+  if (x <= 0) {
+    return 0;
+  }
+  if (day_level) {
+    return primarycensored_cdf(
+      x | dist_id, params, 1, 0, positive_infinity(), primary_id,
+      primary_params
+    );
+  }
+  return exp(dist_lcdf(x | params, dist_id));
+}
+
+/**
+  * Probabilities of the lags of a delay between two events' times
+  *
+  * An event whose time within its day is shared by the delay into it and
+  * the delays out of it is at one of `Q` nodes of the day. The delay's
+  * probability of each lag in days, and each child node, given the parent
+  * at an exact time `from` within its day, or with its time integrated out
+  * if `from` is negative. A child that has no nodes falls in a day, with
+  * the exact difference of the distribution function over the day. A child
+  * at the nodes falls in a small interval around each, so a lag of nearly
+  * zero is a difference of the distribution function and not a density.
+  * The probabilities are divided by their sum, which truncates the delay
+  * at `D` days.
+  *
+  * @param D Maximum delay.
+  * @param dist_id,params,primary_id,primary_params As in
+  *   epidisttree_delay_pmf().
+  * @param from The parent's time within its day, in `[0, 1)`, or -1 for a
+  *   parent that is not at a node.
+  * @param u,glw Nodes of the day and their Gauss-Legendre weights.
+  * @param to_nodes Whether the child is at the nodes. If not, the matrix
+  *   has one column.
+  * @return A matrix with a row for each lag from 0 to `D - 1` and a column
+  *   for each child node. A child that has no nodes has its day in the
+  *   first column, and the others are 0.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_node_kernel(data int D, data int dist_id,
+                              array[] real params, data int primary_id,
+                              array[] real primary_params, data real from,
+                              data vector u, data vector glw,
+                              data int to_nodes) {
+  int cols = to_nodes ? num_elements(u) : 1;
+  int day_level = from < 0;
+  matrix[D, num_elements(u)] out = rep_matrix(0, D, num_elements(u));
+  // The lags are built from data in place, as an argument that is a local
+  // variable counts as depending on the parameters.
+  for (l in 1:D) {
+    for (j in 1:cols) {
+      if (to_nodes) {
+        // The weight of a child's node is its Gauss-Legendre weight over
+        // the width of the interval.
+        out[l, j] = 4 * (
+          epidisttree_delay_cum(
+            l - 1 + u[j] + glw[j] / 8 - (day_level ? 0 : from), dist_id,
+            params, primary_id, primary_params, day_level
+          ) - epidisttree_delay_cum(
+            l - 1 + u[j] - glw[j] / 8 - (day_level ? 0 : from), dist_id,
+            params, primary_id, primary_params, day_level
+          )
+        );
+      } else {
+        out[l, j] = epidisttree_delay_cum(
+          l - (day_level ? 0 : from), dist_id, params, primary_id,
+          primary_params, day_level
+        ) - epidisttree_delay_cum(
+          l - 1 - (day_level ? 0 : from), dist_id, params, primary_id,
+          primary_params, day_level
+        );
+      }
+    }
+  }
+  return out / sum(out);
+}
+
+/**
   * Log normalising constant of the exponential growth root prior
   *
   * @param r Daily growth rate.
@@ -1200,6 +1296,223 @@ vector epidisttree_grid_msgs(array[] int dates, int g, int tobs,
         perror[e], pmiss[e], log_kept[e], log_err[e],
         ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke
       );
+    }
+  }
+  return incoming[r][1:(bounds[2] - lo + 1)];
+}
+
+/**
+  * Events whose time is integrated over its place in the day
+  *
+  * An event shares its time between the delay into it and the delays out of
+  * it if it has a parent and children, or is a root with two children. It
+  * is integrated over its time within the day when it is unrecorded and
+  * has recorded dates on two sides of it: outside its subtree and under
+  * each child. A recorded event is pinned to its day, and with records on
+  * one side only the daily messages are exact.
+  *
+  * @param obs Output of epidisttree_recorded().
+  * @param active,parent,order Pathway tree structure.
+  * @return 1 for each such event, 0 otherwise.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_scoped(array[] int obs, array[] int active,
+                              array[] int parent, array[] int order) {
+  int E = size(obs);
+  array[E] int kids = rep_array(0, E);
+  array[E] int below = obs;
+  array[E] int sides = rep_array(0, E);
+  for (i in 1:E) {
+    int e = order[E - i + 1];
+    if (e > 0 && parent[e] > 0) {
+      kids[parent[e]] += 1;
+      below[parent[e]] += below[e];
+      sides[parent[e]] += below[e] > 0;
+    }
+  }
+  int total = sum(obs);
+  array[E] int out = rep_array(0, E);
+  for (e in 1:E) {
+    if (active[e] == 1 && !obs[e]
+        && ((parent[e] > 0 && kids[e] >= 1) || (parent[e] == 0 && kids[e] >= 2))) {
+      out[e] = sides[e] + (total - below[e] > 0) >= 2;
+    }
+  }
+  return out;
+}
+
+/**
+  * Log message from an event at the nodes of its day to its parent
+  *
+  * @param bel The log belief over the event's date at each node.
+  * @param kern The delay's probabilities of each lag and node, one column
+  *   per node of the event.
+  * @return The log message to the parent's day.
+  * @ingroup epidisttree
+  */
+vector epidisttree_node_msg(array[] vector bel, matrix kern) {
+  int n = num_elements(bel[1]);
+  real m = max(bel[1]);
+  for (j in 2:size(bel)) {
+    m = fmax(m, max(bel[j]));
+  }
+  if (is_inf(m)) {
+    return rep_vector(negative_infinity(), n);
+  }
+  vector[n] conv = rep_vector(0, n);
+  for (j in 1:size(bel)) {
+    conv += epidisttree_convolve(exp(bel[j] - m), kern[:, j]);
+  }
+  vector[n] out;
+  for (j in 1:n) {
+    out[j] = epidisttree_log(conv[j]) + m;
+  }
+  return out;
+}
+
+/**
+  * Messages to the root on the grid, with events at the nodes of their day
+  *
+  * epidisttree_grid_msgs() with the time within the day integrated over
+  * Gauss-Legendre nodes for the events of epidisttree_scoped(). Their
+  * messages have one entry per node and day. The delay into a node, and out
+  * of it, is that of epidisttree_node_kernel(). The other events keep the
+  * daily pmfs. A scoped root sums its nodes here, as its evidence does not
+  * depend on its time within the day.
+  *
+  * @param dates,g,tobs,pmf,cdf,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,depth,reach,D,entry,tref,win
+  *   As in epidisttree_grid_msgs().
+  * @param kern For each delay, the kernels from epidisttree_node_kernel():
+  *   column 1 for a parent that is not at its nodes and a child at them,
+  *   then for each node of the parent the child's day, and then the
+  *   child's nodes.
+  * @param wroot The weights of the root's nodes.
+  * @return As epidisttree_grid_msgs().
+  * @ingroup epidisttree
+  */
+vector epidisttree_quad_msgs(array[] int dates, int g, int tobs,
+                            array[] vector pmf, array[] vector cdf,
+                            array[,] matrix kern, vector wroot,
+                            vector perror, real pu, matrix kwt, vector kth,
+                            vector pmiss, array[,] int active,
+                            array[,] int parent, array[,] int pdelay,
+                            array[,] int order, array[] int depth,
+                            array[] int reach, int D, int entry, int tref,
+                            int win) {
+  int E = size(dates);
+  int Q = num_elements(wroot);
+  array[E] int obs = epidisttree_recorded(dates, active[g]);
+  array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
+  int kw = epidisttree_error_kw(perror, pu, kwt, win);
+  int tend = tref + win - 1;
+  int r = order[g, 1];
+  array[3] int bounds = epidisttree_grid(
+    dates, epidisttree_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
+    -epidisttree_inf_time(), tobs, kw
+  );
+  if (bounds[2] < bounds[1]) {
+    return rep_vector(0, 0);
+  }
+  int lo = bounds[1];
+  int n = bounds[3] - lo + 1;
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
+  if (entry > 0) {
+    int a = entry;
+    while (a > 0) {
+      sub[2, a] = 1;
+      a = parent[g, a];
+    }
+  }
+  vector[E] log_err = log(perror) + log(pu) - log(win);
+  vector[E] log_ok;
+  for (e in 1:E) {
+    log_ok[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+  }
+  vector[E] log_kept = log1m(pmiss);
+  vector[E] log_miss = log(pmiss);
+  array[E] vector[n] incoming;
+  array[E, Q] vector[n] at_node;
+  for (e in 1:E) {
+    incoming[e] = rep_vector(0, n);
+    for (j in 1:Q) {
+      at_node[e, j] = rep_vector(0, n);
+    }
+  }
+  for (i in 1:E) {
+    int e = order[g, E - i + 1];
+    if (e == 0 || parent[g, e] == 0) {
+      continue;
+    }
+    int p = parent[g, e];
+    int k = pdelay[g, e];
+    int ke = obs[e] ? kw : 0;
+    vector[2 * ke + 1] kap;
+    if (ke > 0) {
+      kap = epidisttree_kernel_ev(
+        dates[e], exp(log_kept[e]) * perror[e], kwt[1:ke], kth, tref, tend,
+        tobs
+      );
+    }
+    vector[n] ev = epidisttree_evidence(
+      n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
+      log_miss[e]
+    );
+    if (ke > 0) {
+      ev = epidisttree_add_near(ev, lo, dates[e] - ke, kap);
+    }
+    if (sc[e]) {
+      // The event is at its nodes, so its belief and message are too.
+      array[Q] vector[n] bel;
+      for (j in 1:Q) {
+        bel[j] = at_node[e, j] + ev;
+      }
+      if (sc[p]) {
+        for (i2 in 1:Q) {
+          at_node[p, i2] += epidisttree_node_msg(bel, kern[k, 1 + Q + i2]);
+        }
+      } else {
+        incoming[p] += epidisttree_node_msg(bel, kern[k, 1]);
+      }
+    } else if (sc[p]) {
+      for (i2 in 1:Q) {
+        vector[D] pm_i = kern[k, 1 + i2][:, 1];
+        vector[D] cd_i = cumulative_sum(pm_i);
+        if (sub[1, e]) {
+          at_node[p, i2] += epidisttree_inner_msg(
+            incoming[e] + ev, pm_i, cd_i, D, sub[2, e]
+          );
+        } else {
+          at_node[p, i2] += epidisttree_leaf_msg(
+            n, lo, dates[e], obs[e], e != entry, pm_i, cd_i, D, tobs,
+            perror[e], pmiss[e], log_kept[e], log_err[e],
+            ke > 0 ? epidisttree_smooth(kap, pm_i) : pm_i, ke
+          );
+        }
+      }
+    } else if (sub[1, e]) {
+      incoming[p] += epidisttree_inner_msg(
+        incoming[e] + ev, pmf[k], cdf[k], D, sub[2, e]
+      );
+    } else {
+      incoming[p] += epidisttree_leaf_msg(
+        n, lo, dates[e], obs[e], e != entry, pmf[k], cdf[k], D, tobs,
+        perror[e], pmiss[e], log_kept[e], log_err[e],
+        ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke
+      );
+    }
+  }
+  if (sc[r]) {
+    array[Q] vector[n] root_bel = at_node[r];
+    vector[n] top = rep_vector(0, n);
+    real m = max(root_bel[1]);
+    for (j in 2:Q) {
+      m = fmax(m, max(root_bel[j]));
+    }
+    for (j in 1:Q) {
+      top += wroot[j] * exp(root_bel[j] - m);
+    }
+    for (j in 1:n) {
+      incoming[r][j] = epidisttree_log(top[j]) + m;
     }
   }
   return incoming[r][1:(bounds[2] - lo + 1)];
@@ -2437,6 +2750,121 @@ real epidisttree_free_table(int g, int n_kids, array[,] int kids,
 }
 
 /**
+  * Largest shift of the local errors of a closed-form row
+  *
+  * A kernel moves a recorded date by up to its reach, and by less than the
+  * window.
+  *
+  * @param cfcol,ri Evidence coefficient column of each event by row, built
+  *   in R, and the row. Above the number of events means a recorded date.
+  * @param E Number of events.
+  * @param cf Output of epidisttree_cf_kinds().
+  * @param kwt Weights of each shift of each error kernel.
+  * @param ewin As in epidisttree_ll().
+  * @return The shift, 0 when no recorded date can have a kernel error.
+  * @ingroup epidisttree
+  */
+int epidisttree_row_kw(array[,] int cfcol, int ri, int E, matrix cf,
+                      matrix kwt, int ewin) {
+  int kw = 0;
+  for (e in 1:E) {
+    if (cfcol[ri, e] > E && cf[4, cfcol[ri, e]] > 0) {
+      int nr = rows(kwt);
+      kw = nr < ewin - 1 ? nr : ewin - 1;
+    }
+  }
+  return kw;
+}
+
+/**
+  * Local errors of the children of the root and the leaves below them
+  *
+  * Each recorded date's kernel, smoothed by the pmf into it, for the
+  * messages from the children of the root. A child with a leaf below it
+  * weighs each day it may truly fall on by the leaf's message.
+  *
+  * @param g,n_kids,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,D
+  *   As in epidisttree_closed_ll().
+  * @param tref,tend First and last day a wrong date can fall on.
+  * @param tobs Observation time.
+  * @param kw Largest shift, above 0.
+  * @param wk,kth The weights of the first `kw` shifts of each error kernel
+  *   and the kernels' mixing weights.
+  * @param k0,sk,sk2 As in epidisttree_closed_ll(). An empty `k0` builds
+  *   every kernel here.
+  * @return The `ks` of epidisttree_root_msg() for each event, then its
+  *   `ks2`, each padded to the length of `ks2`.
+  * @ingroup epidisttree
+  */
+array[] vector epidisttree_closed_kernel(int g, int n_kids,
+                                        array[,] int kids,
+                                        array[,] int below,
+                                        array[,] int pair,
+                                        array[,] int pdelay,
+                                        array[] int dates,
+                                        array[,] int cfcol, int ri,
+                                        matrix cf, array[] vector pmf,
+                                        array[] vector cdf,
+                                        array[] vector conv, int D, int tref,
+                                        int tend, int tobs, int kw,
+                                        matrix wk, vector kth, vector k0,
+                                        array[] vector sk,
+                                        array[] vector sk2) {
+  int E = size(dates);
+  array[E] vector[D + 2 * kw] ks = rep_array(rep_vector(0, D + 2 * kw), E);
+  array[E] vector[2 * D - 1 + 2 * kw] ks2
+    = rep_array(rep_vector(0, 2 * D - 1 + 2 * kw), E);
+  int tabled = num_elements(k0) == 2 * kw + 1;
+  for (j in 1:n_kids) {
+    int e = kids[g, j];
+    int x = below[g, e];
+    if (x > 0 && cfcol[ri, x] > E) {
+      real c = cf[4, cfcol[ri, x]];
+      if (tabled && epidisttree_kernel_uncut(dates[x], kw, tref, tend, tobs)) {
+        ks[x] = c * sk[pdelay[g, x]];
+        ks2[x] = c * sk2[pair[g, e]];
+      } else {
+        vector[2 * kw + 1] kap = epidisttree_kernel_ev(
+          dates[x], c, wk, kth, tref, tend, tobs
+        );
+        ks[x] = epidisttree_smooth(kap, pmf[pdelay[g, x]]);
+        ks2[x] = epidisttree_smooth(kap, conv[pair[g, e]]);
+      }
+    }
+    if (cfcol[ri, e] > E) {
+      real c = cf[4, cfcol[ri, e]];
+      int uncut = tabled
+                  && epidisttree_kernel_uncut(dates[e], kw, tref, tend, tobs);
+      if (uncut && x == 0) {
+        ks[e] = c * sk[pdelay[g, e]];
+      } else {
+        vector[2 * kw + 1] kap = uncut
+                                   ? c * k0
+                                   : epidisttree_kernel_ev(
+                                       dates[e], c, wk, kth, tref, tend, tobs
+                                     );
+        for (i in 1:(x > 0 ? 2 * kw + 1 : 0)) {
+          if (kap[i] > 0) {
+            int kx = pdelay[g, x];
+            kap[i] *= epidisttree_leaf_at(
+              dates[e] - kw + i - 1, x, dates, cfcol, ri, cf, pmf[kx],
+              cdf[kx], D, tobs, ks[x], kw
+            );
+          }
+        }
+        ks[e] = epidisttree_smooth(kap, pmf[pdelay[g, e]]);
+      }
+    }
+  }
+  array[2 * E] vector[2 * D - 1 + 2 * kw] out;
+  for (e in 1:E) {
+    out[e] = append_row(ks[e], rep_vector(0, D - 1));
+    out[E + e] = ks2[e];
+  }
+  return out;
+}
+
+/**
   * Log-likelihood of one individual's recorded dates, in closed form
   *
   * The same likelihood as epidisttree_ll() for trees of depth one or two in
@@ -2540,13 +2968,7 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   int tend = tref + ewin - 1;
   // A kernel moves a recorded date by up to its reach, and by less than the
   // window.
-  int kw = 0;
-  for (e in 1:E) {
-    if (cfcol[ri, e] > E && cf[4, cfcol[ri, e]] > 0) {
-      int nr = rows(kwt);
-      kw = nr < ewin - 1 ? nr : ewin - 1;
-    }
-  }
+  int kw = epidisttree_row_kw(cfcol, ri, E, cf, kwt, ewin);
   // rstan rejects the slice `kwt[1:0]`, so slice only when a kernel applies.
   matrix[kw, cols(kwt)] wk;
   if (kw > 0) {
@@ -2558,48 +2980,14 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   // kernel, and the stratum's smoothed pmfs, times the record's probability.
   int tabled = num_elements(k0) == 2 * kw + 1;
   if (kw > 0) {
-    for (j in 1:n_kids) {
-      int e = kids[g, j];
-      int x = below[g, e];
-      if (x > 0 && cfcol[ri, x] > E) {
-        real c = cf[4, cfcol[ri, x]];
-        if (tabled && epidisttree_kernel_uncut(dates[x], kw, tref, tend, tobs)) {
-          ks[x] = c * sk[pdelay[g, x]];
-          ks2[x] = c * sk2[pair[g, e]];
-        } else {
-          vector[2 * kw + 1] kap = epidisttree_kernel_ev(
-            dates[x], c, wk, kth, tref, tend, tobs
-          );
-          ks[x] = epidisttree_smooth(kap, pmf[pdelay[g, x]]);
-          ks2[x] = epidisttree_smooth(kap, conv[pair[g, e]]);
-        }
-      }
-      if (cfcol[ri, e] > E) {
-        real c = cf[4, cfcol[ri, e]];
-        int uncut = tabled
-                    && epidisttree_kernel_uncut(dates[e], kw, tref, tend, tobs);
-        if (uncut && x == 0) {
-          ks[e] = c * sk[pdelay[g, e]];
-        } else {
-          vector[2 * kw + 1] kap = uncut
-                                     ? c * k0
-                                     : epidisttree_kernel_ev(
-                                         dates[e], c, wk, kth, tref, tend, tobs
-                                       );
-          // An event with a leaf below it weighs each day it may truly fall
-          // on by the leaf's message.
-          for (i in 1:(x > 0 ? 2 * kw + 1 : 0)) {
-            if (kap[i] > 0) {
-              int kx = pdelay[g, x];
-              kap[i] *= epidisttree_leaf_at(
-                dates[e] - kw + i - 1, x, dates, cfcol, ri, cf, pmf[kx],
-                cdf[kx], D, tobs, ks[x], kw
-              );
-            }
-          }
-          ks[e] = epidisttree_smooth(kap, pmf[pdelay[g, e]]);
-        }
-      }
+    array[2 * E] vector[2 * D - 1 + 2 * kw] kt = epidisttree_closed_kernel(
+      g, n_kids, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
+      conv, D, tref, tend, tobs, kw, wk, kth, tabled ? k0 : rep_vector(0, 0),
+      sk, sk2
+    );
+    for (e in 1:E) {
+      ks[e] = kt[e][1:(D + 2 * kw)];
+      ks2[e] = kt[E + e];
     }
   }
   real lik = 0;

@@ -97,7 +97,8 @@ test_that("simulated delays match primarycensored's pmf", {
     expect_delays_match_dpcens(
       as.numeric(tr$death - tr$hosp), stats::plnorm,
       list(meanlog = log(mean[2]) - sdlog^2 / 2, sdlog = sdlog),
-      D = 12, growth = growth
+      # The middle event's time in its day is not tilted by growth.
+      D = 12, growth = 0
     )
   }
 })
@@ -228,14 +229,19 @@ test_that("simulated kernel errors fall near the true date", {
   )
   shift <- as.integer(sim$observed$onset - sim$true$onset)
   expect_true(all(sim$error$onset))
-  # The reach is 14 days, as in the model.
-  expect_true(all(abs(shift) >= 1 & abs(shift) <= 14))
+  # No shift is longer than the reach of the kernel, as in the model.
+  expect_true(all(
+    abs(shift) >= 1 & abs(shift) <= .edt_error_reach("laplace")
+  ))
   # Away from the ends of the window the shifts follow the kernel.
   true <- as.integer(sim$true$onset - start)
   inside <- true >= 14 & true <= as.integer(obs_date - start) - 14
   k <- abs(shift[inside])
-  p <- exp(-(1:14) / 2)
-  test <- stats::chisq.test(tabulate(k, nbins = 14), p = p / sum(p))
+  p <- exp(-(1:10) / 2)
+  test <- stats::chisq.test(
+    tabulate(k[k <= 10], nbins = 10),
+    p = p / sum(p)
+  )
   expect_gt(test$p.value, 0.001)
 })
 
@@ -362,4 +368,32 @@ test_that("simulate_epidisttree() checks the values of dpars", {
     ),
     "mean"
   )
+})
+
+test_that("a middle event has one time within its day", {
+  withr::local_seed(528)
+  delays <- epidisttree_delays(c("onset", "hosp"), c("hosp", "death"))
+  sim <- simulate_epidisttree(
+    20000, delays,
+    mean = c(0.5, 0.5), sd = c(0.01, 0.01),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    pmiss = 0, perror = 0, obs_date = as.Date("2025-06-01"),
+    max_delay = 5
+  )
+  tr <- sim$true
+  first <- as.numeric(tr$hosp - tr$onset)
+  second <- as.numeric(tr$death - tr$hosp)
+  total <- as.numeric(tr$death - tr$onset)
+  # Each delay is half a day, so each is 0 or 1 days depending on where the
+  # event falls in its day.
+  expect_setequal(unique(first), c(0, 1))
+  expect_setequal(unique(second), c(0, 1))
+  # With one time per event the two half days add to one day, up to the
+  # spread of the delays. Independent times in the day would give a
+  # variance of 1/2.
+  expect_lt(stats::var(total), 0.05)
+  expect_equal(mean(total), 1, tolerance = 0.05)
+  # The total is one draw, so the variance of the first delay is that of
+  # its time within the day, 1/4.
+  expect_equal(stats::var(first), 0.25, tolerance = 0.05)
 })

@@ -52,7 +52,7 @@ the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give so
 \item{start, end}{First and last possible dates of the root event.}
 
 \item{pgrowth}{Daily exponential growth rate of root events. It is also the
-growth rate of each delay's primary event within its day, as with
+growth rate of the root event within its day, as with
 \code{primary = "expgrowth"} in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.}
 
 \item{pathway_probs}{Probabilities of each pathway in \code{delays}. Named
@@ -97,10 +97,12 @@ event.
 }
 \description{
 Simulates true event dates on the delay trees of \code{delays}, then records
-them as \code{chronofix} does. Each daily delay is drawn with
-\code{\link[primarycensored:rpcens]{primarycensored::rpcens()}} as the likelihood assumes: the earlier event
-is uniform within its day, or follows \code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} at
-rate \code{pgrowth}, and the delay is truncated at \code{max_delay}. Each date that
+them as \code{chronofix} does. Each event has one continuous time and its date
+is the day it falls on. The root is uniform within its day, or follows
+\code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} at rate \code{pgrowth}. Each child is its
+parent's time plus a continuous delay, so the delays into and out of a
+middle event share its time within the day. The daily delay between two
+events is truncated at \code{max_delay}. Each date that
 has happened by \code{obs_date} is missing with probability \code{pmiss} and
 otherwise wrong with probability \code{perror}. A wrong date is drawn from the
 error family \code{error}, as in \code{\link[=epidisttree_family]{epidisttree_family()}}, between \code{date_min}
