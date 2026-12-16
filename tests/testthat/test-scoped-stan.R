@@ -8,6 +8,19 @@ scoped_fns <- function() {
   return(compile_edt_functions(toy))
 }
 
+test_that("the nodes in Stan are one row per node with the weights", {
+  for (Q in c(2L, 3L, 5L)) {
+    data <- as_epidist_tree_model(
+      toy_linelist(), toy_structure()$delays,
+      max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform",
+      quad_nodes = Q
+    )
+    got <- compile_edt_functions(data)$epidisttree_quad_nodes()
+    nodes <- .edt_quad_nodes(Q)
+    expect_equal(unname(got), cbind(nodes$u, nodes$glw), tolerance = 1e-12)
+  }
+})
+
 test_that("epidisttree_node_kernel() matches the R kernel", {
   fns <- scoped_fns()
   D <- 7L

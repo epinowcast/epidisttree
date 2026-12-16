@@ -9,7 +9,6 @@ Garske
 Lifecycle
 ORCID
 Quickstart
-Rhat
 allcontributors
 bitmask
 bmj
@@ -35,7 +34,6 @@ frac
 gengamma
 infty
 knitr
-laplace
 lfloor
 lik
 lpmf
@@ -47,10 +45,8 @@ nowcast
 nowcasting
 obs
 pcbi
-perror
 pmf
 pmfs
-pmiss
 postprocess
 primarycensored
 primarycensored’
@@ -59,7 +55,9 @@ propto
 rfloor
 rstb
 sd
+sds
 seabbs
+sim
 smooth's
 softmax
 softplus
@@ -69,6 +67,7 @@ svg
 th
 tibble
 tibbles
+u
 unnormalised
 untruncated
 zenodo
