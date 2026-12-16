@@ -9,7 +9,7 @@ scoped_fns <- function() {
 }
 
 test_that("the nodes in Stan are one row per node with the weights", {
-  for (Q in c(2L, 3L, 5L)) {
+  for (Q in c(1L, 3L, 5L)) {
     data <- as_epidist_tree_model(
       toy_linelist(), toy_structure()$delays,
       max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform",
@@ -17,7 +17,9 @@ test_that("the nodes in Stan are one row per node with the weights", {
     )
     got <- compile_edt_functions(data)$epidisttree_quad_nodes()
     nodes <- .edt_quad_nodes(Q)
-    expect_equal(unname(got), cbind(nodes$u, nodes$glw), tolerance = 1e-12)
+    # One node is the daily pmfs, with no rows.
+    want <- if (Q == 1L) matrix(0, 0, 2) else cbind(nodes$u, nodes$glw)
+    expect_equal(unname(got), want, tolerance = 1e-12)
   }
 })
 
