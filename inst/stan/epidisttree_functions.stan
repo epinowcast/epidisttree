@@ -1148,13 +1148,18 @@ real epidisttree_inf_lnorm(vector pmiss, array[] int active) {
   * needed. The code is written afresh, not copied.
   *
   * @param b Belief over the child's date (natural scale).
-  * @param pmf Delay pmf over 0 to D - 1 days.
+  * @param pmf Delay pmf over 0 to D - 1 days. Trailing zeros are skipped.
   * @return For each parent day p, sum_d pmf[d] * b[p + d].
   * @ingroup epidisttree
   */
 vector epidisttree_convolve(vector b, vector pmf) {
   int n = num_elements(b);
   int D = num_elements(pmf);
+  // Trailing zeros of the pmf, such as a delay shorter than the longest,
+  // add nothing, so they are left out of the sums.
+  while (D > 1 && pmf[D] == 0) {
+    D -= 1;
+  }
   vector[n] conv;
   for (j in 1:n) {
     int len = min(D, n - j + 1);
