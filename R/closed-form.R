@@ -666,7 +666,7 @@
     )
     sc <- do.call(rbind, lapply(
       unique(pat), function(p) {
-        return(.edt_scoped_events(gi, st, strsplit(p, "")[[1]] == "1"))
+        return(.edt_scoped_events(gi, st, strsplit(p, "", fixed = TRUE)[[1]] == "1"))
       }
     ))[match(pat, unique(pat)), , drop = FALSE]
     root_sc <- sc[, root] & scoped[rows] > 0L
