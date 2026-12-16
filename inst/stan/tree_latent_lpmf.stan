@@ -76,8 +76,8 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
   */
 array[,] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
                                        array[] int Dk) {
-  int Q = cols(epidisttree_quad_nodes());
-  vector[Q] un = epidisttree_quad_nodes()[1]';
+  int Q = rows(epidisttree_quad_nodes());
+  vector[Q] un = epidisttree_quad_nodes()[:, 1];
   array[size(Dk), max(Dk) + 1] matrix[Q, Q] out
     = rep_array(rep_matrix(0, Q, Q), size(Dk), max(Dk) + 1);
   for (k in 1:size(Dk)) {
@@ -155,9 +155,9 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
   if (rows(epidisttree_quad_nodes()) == 0) {
     reject("The latent time mode needs at least 2 nodes a day");
   }
-  int Q = cols(epidisttree_quad_nodes());
-  vector[Q] un = epidisttree_quad_nodes()[1]';
-  vector[Q] gw = epidisttree_quad_nodes()[2]';
+  int Q = rows(epidisttree_quad_nodes());
+  vector[Q] un = epidisttree_quad_nodes()[:, 1];
+  vector[Q] gw = epidisttree_quad_nodes()[:, 2];
   int M = tend * Q;
   vector[E] time = rep_vector(0, E);
   for (e in 1:E) {
@@ -313,8 +313,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   int nk = 0;
   array[N, 3] int seen;
   vector[N] lnone;
-  array[size(Dk), max(Dk) + 1] matrix[cols(epidisttree_quad_nodes()),
-                                      cols(epidisttree_quad_nodes())] lag;
+  array[size(Dk), max(Dk) + 1] matrix[rows(epidisttree_quad_nodes()),
+                                      rows(epidisttree_quad_nodes())] lag;
   for (n in 1:N) {
     int i = start + n - 1;
     if (held == 0 || !epidisttree_same_dpars(i, held, edt_dpars_pack)) {
