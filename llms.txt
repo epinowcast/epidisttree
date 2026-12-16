@@ -478,5 +478,5 @@ Simulated line lists that show when a modelling choice matters.
   delays](https://epidisttree.epinowcast.org/articles/cfrnow.md):
 
   cfrnow and epidisttree on a simulated outbreak with deaths and
-  recoveries, retrospectively, in real time and with missing and wrong
-  dates
+  recoveries, as outcomes become known, with and without missing and
+  wrong dates

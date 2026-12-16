@@ -233,33 +233,33 @@ summary(fit)
 #>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     0.78      0.59     0.05     2.15 1.00      676
+#> sds(lroot_sroot_day_1)     0.78      0.57     0.04     2.07 1.00      842
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      324
+#> sds(lroot_sroot_day_1)      537
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.97      0.06     0.85     1.08 1.00     1040
-#> sigma_Intercept             -0.42      0.08    -0.57    -0.27 1.00     1262
-#> muonsethosp_Intercept        1.36      0.06     1.24     1.47 1.00     1601
-#> sigmaonsethosp_Intercept    -0.71      0.11    -0.92    -0.49 1.00     1436
-#> muhospdeath_Intercept        1.96      0.06     1.85     2.06 1.00     1290
-#> sigmahospdeath_Intercept    -0.79      0.10    -0.98    -0.60 1.01      731
-#> perror_Intercept            -3.18      0.26    -3.71    -2.73 1.00     1424
-#> pmiss_Intercept             -1.23      0.09    -1.42    -1.06 1.01     1217
+#> Intercept                    0.96      0.06     0.85     1.08 1.01     1207
+#> sigma_Intercept             -0.42      0.08    -0.55    -0.25 1.01     1389
+#> muonsethosp_Intercept        1.35      0.06     1.24     1.46 1.00     1277
+#> sigmaonsethosp_Intercept    -0.71      0.10    -0.90    -0.52 1.00     1359
+#> muhospdeath_Intercept        1.96      0.05     1.85     2.07 1.00     1036
+#> sigmahospdeath_Intercept    -0.79      0.10    -0.98    -0.58 1.00     1119
+#> perror_Intercept            -3.19      0.25    -3.69    -2.73 1.00     1285
+#> pmiss_Intercept             -1.24      0.10    -1.43    -1.06 1.00     1512
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1            0.25      0.05     0.16     0.35 1.00     1547
+#> lroot_sroot_day_1            0.25      0.05     0.15     0.35 1.00     1556
 #>                          Tail_ESS
-#> Intercept                     545
-#> sigma_Intercept               634
-#> muonsethosp_Intercept         793
-#> sigmaonsethosp_Intercept      640
-#> muhospdeath_Intercept         622
-#> sigmahospdeath_Intercept      665
-#> perror_Intercept              739
-#> pmiss_Intercept               819
+#> Intercept                     820
+#> sigma_Intercept               788
+#> muonsethosp_Intercept         788
+#> sigmaonsethosp_Intercept      628
+#> muhospdeath_Intercept         768
+#> sigmahospdeath_Intercept      627
+#> perror_Intercept              799
+#> pmiss_Intercept               692
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             938
+#> lroot_sroot_day_1             720
 #>
 #> Further Distributional Parameters:
 #>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
@@ -297,12 +297,12 @@ head(draws)
 #> # A tibble: 6 × 13
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
-#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.813
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 1.05
-#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.847
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 1.07
-#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.898
-#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.964
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 1.03
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.921
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 1.00
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.884
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.964
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.953
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
@@ -440,7 +440,7 @@ draws |>
 #> # A tibble: 4 × 7
 #>      id event  recorded   p_error estimate   lower      upper
 #>   <int> <chr>  <date>       <dbl> <date>     <date>     <date>
-#> 1     1 death  NA           NA    2025-03-02 2025-02-19 2025-03-12
+#> 1     1 death  NA           NA    2025-03-02 2025-02-21 2025-03-16
 #> 2     1 hosp   NA           NA    2025-02-18 2025-02-15 2025-02-26
 #> 3     1 onset  2025-02-14    0    2025-02-14 2025-02-14 2025-02-14
 #> 4     1 report 2025-02-18    0.01 2025-02-18 2025-02-18 2025-02-18
@@ -478,7 +478,7 @@ check <- dates |>
   )
 ```
 
-Of the 31 simulated errors, 14 have an error probability of at least
+Of the 31 simulated errors, 13 have an error probability of at least
 0.5. So do 3 of the 595 correct dates. Errors that land close to the
 true date are hard to detect, as they fit the delays almost as well.
 
@@ -502,7 +502,7 @@ wrong recorded dates, with arrows to their estimates. Estimates and
 imputed dates have thin 95% intervals. Open triangles mark events that
 have probably not happened by the observation time, the dashed line.
 
-Figure [6.2](#fig:dates-plot) shows the 17 people with at least one
+Figure [6.2](#fig:dates-plot) shows the 16 people with at least one
 likely error, each wrong date moved to its estimate.
 [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md)
 summarises the draws itself. A likely error has an error probability of
@@ -527,11 +527,11 @@ head(imputed)
 #> # A tibble: 6 × 7
 #>   .draw    id pathway  onset      hosp       report     death
 #>   <int> <int> <chr>    <date>     <date>     <date>     <date>
-#> 1     1     1 hospital 2025-02-14 2025-02-18 2025-02-18 2025-02-23
-#> 2     2     1 hospital 2025-02-14 2025-02-24 2025-02-18 NA
-#> 3     3     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA
+#> 1     1     1 hospital 2025-02-14 2025-02-18 2025-02-18 2025-02-25
+#> 2     2     1 hospital 2025-02-14 2025-02-23 2025-02-18 NA
+#> 3     3     1 hospital 2025-02-14 2025-02-17 2025-02-18 NA
 #> 4     4     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA
-#> 5     5     1 hospital 2025-02-14 2025-02-19 2025-02-18 NA
+#> 5     5     1 hospital 2025-02-14 2025-02-18 2025-02-18 NA
 #> 6     6     1 hospital 2025-02-14 2025-02-18 2025-02-18 NA
 ```
 
@@ -676,7 +676,7 @@ whose pathway includes it. Crosses show the line list and intervals the
 
 Later events are recorded less often because some have not happened by 1
 March (Figure [7.2](#fig:missing-check)). Deaths are recorded for 59% of
-people in the hospital pathway, and the replicates give 50% to 61% (90%
+people in the hospital pathway, and the replicates give 49% to 60% (90%
 interval), so the recorded share lies inside the replicates.
 
 ## 8 Learning more

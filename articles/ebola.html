@@ -118,9 +118,8 @@ For a first fit, see the <a href="epidisttree.html">getting started article</a> 
 </h3>
 <ol style="list-style-type: decimal">
 <li>Load 500 cases from the line list.</li>
-<li>Fit <code>epidisttree</code> with its defaults and with the settings of <code>chronofix</code>.</li>
-<li>Fit <code>chronofix</code> to the cases whose pathway is known.</li>
-<li>Compare delays, pathway probabilities, flagged dates and imputed onsets.</li>
+<li>Fit <code>epidisttree</code> with its defaults, <code>epidisttree</code> with the settings of <code>chronofix</code> and <code>chronofix</code> to the cases that chronofix-analysis keeps.</li>
+<li>Compare delays, flagged dates and imputed onsets.</li>
 <li>Compare speed as the line list grows.</li>
 </ol>
 </div>
@@ -129,9 +128,8 @@ For a first fit, see the <a href="epidisttree.html">getting started article</a> 
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>How to fit <code>epidisttree</code> and <code>chronofix</code> to the same Ebola line list.</li>
+<li>How to fit <code>epidisttree</code> and <code>chronofix</code> to the same Ebola cases.</li>
 <li>How their delays, imputed onset dates and error probabilities compare.</li>
-<li>How <code>epidisttree</code> estimates pathway probabilities for cases with an unknown outcome.</li>
 <li>How fast each fit is as the line list grows.</li>
 </ul>
 </div>
@@ -145,7 +143,7 @@ For a first fit, see the <a href="epidisttree.html">getting started article</a> 
 <h3 id="packages-used-in-this-article">
 <span class="header-section-number">1.4</span> Packages used in this article<a class="anchor" aria-label="anchor" href="#packages-used-in-this-article"></a>
 </h3>
-<p>We use <code>epidisttree</code>, <code>epidist</code>, <code>chronofix</code> (<code>remotes::install_github("epic-ic/chronofix")</code>), CmdStan, <code>brms</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code>, <code>tidybayes</code> and <code>posterior</code>.</p>
+<p>We use <code>epidisttree</code>, <code>epidist</code>, <code>chronofix</code> (<code>remotes::install_github("epic-ic/chronofix")</code>), CmdStan, <code>brms</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code>, <code>patchwork</code>, <code>tidybayes</code> and <code>posterior</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidisttree.epinowcast.org/">epidisttree</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidist.epinowcast.org/" class="external-link">epidist</a></span><span class="op">)</span></span>
@@ -155,7 +153,8 @@ For a first fit, see the <a href="epidisttree.html">getting started article</a> 
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://purrr.tidyverse.org/" class="external-link">purrr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mjskay.github.io/tidybayes/" class="external-link">tidybayes</a></span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mjskay.github.io/tidybayes/" class="external-link">tidybayes</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span></code></pre></div>
 </details>
 </div>
 </div>
@@ -164,7 +163,7 @@ For a first fit, see the <a href="epidisttree.html">getting started article</a> 
 <span class="header-section-number">2</span> Data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
 <p>The line list is the supplementary data of Garske et al. (2017), compiled by the WHO Ebola Response Team.
-We download it from chronofix-analysis and filter it as chronofix-analysis does.
+We download it from chronofix-analysis and select cases as chronofix-analysis does.
 Each case has up to four dates and follows one of four pathways: community or hospitalised, alive or dead.</p>
 <details><summary>
 Click to expand for code to download and prepare the line list
@@ -181,7 +180,8 @@ Click to expand for code to download and prepare the line list
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span></span>
 <span>    <span class="va">row_id</span>,</span>
 <span>    country <span class="op">=</span> <span class="va">Country</span>,</span>
-<span>    <span class="co"># An unknown hospitalisation or outcome stays NA.</span></span>
+<span>    <span class="co"># An unknown hospitalisation or outcome stays NA, so that the cases</span></span>
+<span>    <span class="co"># chronofix-analysis drops can be kept as open rows.</span></span>
 <span>    setting <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">HospitalizedEver</span> <span class="op">==</span> <span class="st">"Yes"</span>, <span class="st">"hospitalised"</span>, <span class="st">"community"</span><span class="op">)</span>,</span>
 <span>    outcome <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">FinalStatus</span> <span class="op">==</span> <span class="st">"Dead"</span>, <span class="st">"dead"</span>, <span class="st">"alive"</span><span class="op">)</span>,</span>
 <span>    onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="va">DateOnset</span><span class="op">)</span>,</span>
@@ -205,7 +205,8 @@ Click to expand for code to download and prepare the line list
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">setting</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">if_any</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># The cases whose pathway is known, with it as a character column.</span></span>
+<span><span class="co"># The cases whose pathway is known, with it as a character column. These</span></span>
+<span><span class="co"># are the cases that `filter_data()` of chronofix-analysis keeps.</span></span>
 <span><span class="va">known</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">cases</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">pathway</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -228,14 +229,21 @@ Click to expand for code to download and prepare the line list
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">.row</span>, <span class="op">-</span><span class="va">.key</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="va">cases</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="fl">500</span><span class="op">)</span></span>
+<span><span class="co"># The main comparison uses known pathways, as chronofix-analysis does.</span></span>
+<span><span class="va">cases</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="fl">500</span>, <span class="fu">known</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># Sizes of the line lists of known-pathway cases for the speed comparison.</span></span>
-<span><span class="va">sizes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">500</span>, <span class="fl">1000</span>, <span class="fl">2000</span>, <span class="fl">5000</span><span class="op">)</span></span></code></pre></div>
-</details></details><p>The main comparison uses a sample of 499 of the 13202 cases.
-The <a href="#speed">speed section</a> fits larger line lists, up to all 13202 cases for <code>epidisttree</code>.
-218 of them have an unknown outcome or hospitalisation.
-<code>epidisttree</code> keeps each of these as an <em>open row</em>, a case whose possible pathways are those that agree with what is known.
-<code>chronofix</code> needs a known pathway, so it is fitted to the 281 cases of the sample whose pathway is known.</p>
+<span><span class="va">sizes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">500</span>, <span class="fl">1000</span>, <span class="fl">2000</span>, <span class="fl">5000</span><span class="op">)</span></span>
+<span><span class="co"># Cases whose pathway is open, as chronofix-analysis drops them.</span></span>
+<span><span class="va">n_open_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">$</span><span class="va">pathway</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+</details></details><p>Of the 13202 cases, 7439 have a known outcome and hospitalisation.
+These are the cases chronofix-analysis keeps, and the main comparison fits all three models to a sample of 500 of them.
+The other 5763 cases have an unknown outcome or hospitalisation.
+<code>epidisttree</code> can keep each as an <em>open row</em>, a case whose possible pathways are those that agree with what is known.
+The <a href="#speed">speed section</a> fits larger line lists, up to all 13202 cases for <code>epidisttree</code>.</p>
+<p>chronofix-analysis drops cases with an unknown outcome or hospitalisation.
+Dropping them can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways.
+The <code>epidisttree</code> defaults can keep these cases as cases with several possible pathways.
+The <a href="cfrnow.html">cfrnow article</a> shows this, and the <a href="model.html#pathways">pathways section of the model vignette</a> explains the model.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="model">
@@ -254,13 +262,19 @@ The <a href="#speed">speed section</a> fits larger line lists, up to all 13202 c
 <span>  <span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"outcome"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">formula</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span>
+<span><span class="va">formula_known</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span>
+<span>  <span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>, <span class="va">shape</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>,</span>
+<span>  <span class="va">muhosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>, <span class="va">shapehosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>,</span>
+<span>  <span class="va">muoutcome</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>, <span class="va">shapeoutcome</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>,</span>
+<span>  <span class="va">mudeath</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">shapedeath</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">perror</span> <span class="op">~</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co"># Which events of an open row are missing depends on its pathway, so the fits</span></span>
+<span><span class="co"># of the full line list also model the probability that a date is missing.</span></span>
+<span><span class="va">formula_open</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span>
 <span>  <span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>, <span class="va">shape</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>,</span>
 <span>  <span class="va">muhosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>, <span class="va">shapehosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>,</span>
 <span>  <span class="va">muoutcome</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>, <span class="va">shapeoutcome</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>,</span>
 <span>  <span class="va">mudeath</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">shapedeath</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">perror</span> <span class="op">~</span> <span class="fl">1</span>,</span>
-<span>  <span class="co"># Which events of an open row are missing depends on its pathway, so the</span></span>
-<span>  <span class="co"># probability that a date is missing is modelled.</span></span>
 <span>  <span class="va">pmiss</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmissoutcomereport</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">place</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co"># `0 + x` terms have flat priors by default.</span></span>
@@ -284,8 +298,8 @@ The <a href="#speed">speed section</a> fits larger line lists, up to all 13202 c
 <p>Both <code>epidisttree</code> fits share these settings.</p>
 <ul>
 <li>No right censoring (<code>obs_date = Inf</code>), as in <code>chronofix</code>. The <a href="ebola-real-time.html">Ebola real-time article</a> fits cuts of this line list in real time.</li>
-<li>One probability that a date is missing, with an offset for outcome reports by place of care, as community outcomes are reported less often. The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html#covariates-and-open-pathways">missing and wrong dates article</a> explains why the offset cannot also differ by outcome.</li>
-<li>The default maximum delay for each delay: onset to case report 27, onset to hospitalisation 25, hospitalisation to outcome report 51, and onset to outcome report 81 days.</li>
+<li>Known pathways, so there is no missingness term. A recorded or missing date does not depend on the true dates when nothing is censored, so the probability that a date is missing leaves the model.</li>
+<li>The default maximum delay for each delay: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.</li>
 <li>The pathway formulas above, which share delays across pathways.</li>
 <li>Two chains in parallel.</li>
 </ul>
@@ -369,7 +383,7 @@ Click to expand for code to fit epidisttree
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">places</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="va">places</span> <span class="kw">else</span> <span class="cn">NA_character_</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">formula</span> <span class="op">=</span> <span class="va">formula_known</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="va">cases</span>, place <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_chr</a></span><span class="op">(</span><span class="va">pathway</span>, <span class="va">place_of_care</span><span class="op">)</span><span class="op">)</span>, <span class="va">delays</span>,</span>
 <span>    pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, id <span class="op">=</span> <span class="st">"row_id"</span>,</span>
@@ -394,8 +408,7 @@ Click to expand for code to fit epidisttree
 <span>    primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>    date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  <span class="co"># chronofix needs a known pathway, so it takes those cases.</span></span>
-<span>  chronofix <span class="op">=</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="fu">known</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span><span class="op">)</span></span>
+<span>  chronofix <span class="op">=</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details>
 </div>
@@ -428,64 +441,19 @@ Click to expand for code to plot the delays
 Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by pathway and fit. Each panel has its own axis.
 </p>
 </div>
-<p>All three fits give nearly the same delays (Figure <a href="#fig:delay-plot">4.1</a>, Table <a href="#tab:summary-table">6.1</a>).
+<p>All three fits give nearly the same delays (Figure <a href="#fig:delay-plot">4.1</a>, Table <a href="#tab:summary-table">5.1</a>).
 The line list is retrospective, so every event has happened and right censoring does not apply.
-The fits differ mainly in where they impute missing onsets (Figure <a href="#fig:onset-plot">6.2</a>).
-<code>chronofix</code> also estimates a lower probability that a recorded date is wrong (Table <a href="#tab:summary-table">6.1</a>).</p>
+The fits differ mainly in where they impute missing onsets (Figure <a href="#fig:onset-plot">5.2</a>).
+<code>chronofix</code> also estimates a lower probability that a recorded date is wrong (Table <a href="#tab:summary-table">5.1</a>).</p>
 </div>
 <div class="section level2" number="5">
-<h2 id="pathway-probabilities">
-<span class="header-section-number">5</span> Pathway probabilities<a class="anchor" aria-label="anchor" href="#pathway-probabilities"></a>
-</h2>
-<p>This section shows how likely each pathway is in the <code>epidisttree</code> fits, which estimate the pathway of the cases with an unknown outcome or hospitalisation.</p>
-<details><summary>
-Click to expand for code to plot the pathway probabilities
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Probability of each pathway in each epidisttree fit.</span></span>
-<span><span class="va">path_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_pathway_draws.html">epidisttree_pathway_draws</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">.draw</span>, <span class="va">pathway</span>, <span class="va">prob</span><span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span>.id <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># Share of each pathway among the cases whose pathway is known.</span></span>
-<span><span class="va">known_share</span> <span class="op">&lt;-</span> <span class="fu">known</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">pathway</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>share <span class="op">=</span> <span class="va">n</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">p_paths</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">path_draws</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">prob</span>, y <span class="op">=</span> <span class="fu">label</span><span class="op">(</span><span class="va">pathway</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_pointinterval.html" class="external-link">stat_pointinterval</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span>,</span>
-<span>    position <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/position_dodge.html" class="external-link">position_dodge</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">known_share</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">share</span><span class="op">)</span>, shape <span class="op">=</span> <span class="fl">4</span>, size <span class="op">=</span> <span class="fl">3</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_y_discrete</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="va">rev</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Probability"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">p_paths</span></span></code></pre></div>
-</details><div class="figure">
-<span style="display:block;" id="fig:pathway-plot"></span>
-<img src="figures/ebola-pathway-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of the probability of each pathway in each epidisttree fit. Crosses mark the share of each pathway among the cases whose pathway is known."><p class="caption">
-Figure 5.1: Posterior median and 66% and 95% credible intervals of the probability of each pathway in each epidisttree fit. Crosses mark the share of each pathway among the cases whose pathway is known.
-</p>
-</div>
-<p>Figure <a href="#fig:pathway-plot">5.1</a> shows the probability of each pathway in both <code>epidisttree</code> fits, against the share of each pathway among the cases whose pathway is known.
-With <code>epidisttree</code> defaults, community survivors have probability 0.044 (90% interval 0.024 to 0.074), against a share of 0.014 among known cases.
-Hospitalised cases have probability 0.69 (90% interval 0.65 to 0.72) in total, against 0.85 among known cases.
-The largest posterior correlation between a pathway probability and a missingness term is 0.22.</p>
-</div>
-<div class="section level2" number="6">
 <h2 id="flagged-errors-and-imputed-onsets">
-<span class="header-section-number">6</span> Flagged errors and imputed onsets<a class="anchor" aria-label="anchor" href="#flagged-errors-and-imputed-onsets"></a>
+<span class="header-section-number">5</span> Flagged errors and imputed onsets<a class="anchor" aria-label="anchor" href="#flagged-errors-and-imputed-onsets"></a>
 </h2>
 <p>This section compares which recorded dates each fit flags as wrong, then the onsets each fit imputes for cases with no onset date.</p>
 <details><summary>
 Click to expand for code to plot the flagged dates
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_error</span> <span class="op">&lt;-</span> <span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span><span class="op">$</span><span class="va">p_error</span></span>
 <span><span class="va">flags</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -493,7 +461,6 @@ Click to expand for code to plot the flagged dates
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">event</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>p_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">error</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="co"># chronofix fitted only the known-pathway cases.</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span><span class="va">cf_error</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">event</span>, <span class="va">p_error</span>, <span class="va">p_error_cf</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
@@ -507,23 +474,22 @@ Click to expand for code to plot the flagged dates
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"P(error), chronofix"</span>, y <span class="op">=</span> <span class="st">"P(error), epidisttree"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_flags</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:flags-plot"></span>
 <img src="figures/ebola-flags-plot-1.png" alt="Probability that each recorded date is wrong in each epidisttree fit against chronofix, by event. The dashed line marks equal probabilities."><p class="caption">
-Figure 6.1: Probability that each recorded date is wrong in each epidisttree fit against chronofix, by event. The dashed line marks equal probabilities.
+Figure 5.1: Probability that each recorded date is wrong in each epidisttree fit against chronofix, by event. The dashed line marks equal probabilities.
 </p>
 </div>
-<p>Figure <a href="#fig:flags-plot">6.1</a> plots each recorded date’s probability of being wrong in each <code>epidisttree</code> fit against <code>chronofix</code>.
-At a probability of at least 0.5, <code>epidisttree</code> defaults flags 18, <code>epidisttree</code> with the settings of <code>chronofix</code> 18 and <code>chronofix</code> 4 of the 938 recorded dates of cases whose pathway is known.
-At that threshold both <code>epidisttree</code> fits agree with <code>chronofix</code> on at least 98% of recorded dates.</p>
+<p>Figure <a href="#fig:flags-plot">5.1</a> plots each recorded date’s probability of being wrong in each <code>epidisttree</code> fit against <code>chronofix</code>.
+At a probability of at least 0.5, <code>epidisttree</code> defaults flags 26, <code>epidisttree</code> with the settings of <code>chronofix</code> 30 and <code>chronofix</code> 17 of the 1643 recorded dates.
+At that threshold both <code>epidisttree</code> fits agree with <code>chronofix</code> on at least 99% of recorded dates.</p>
 <details><summary>
 Click to expand for code to plot the imputed onsets
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># The cases chronofix fitted, so the fits are compared on the same cases.</span></span>
-<span><span class="va">no_onset</span> <span class="op">&lt;-</span> <span class="fu">known</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>first <span class="op">=</span> <span class="fu">first_recorded</span><span class="op">(</span><span class="fu">known</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>, <span class="va">events</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">no_onset</span> <span class="op">&lt;-</span> <span class="va">cases</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>first <span class="op">=</span> <span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span>, <span class="va">events</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">row_id</span>, <span class="va">first</span><span class="op">)</span></span>
 <span><span class="co"># Draws of each imputed onset, as days since 1970-01-01.</span></span>
@@ -544,34 +510,49 @@ Click to expand for code to plot the imputed onsets
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
 <span>    onset <span class="op">=</span> <span class="va">onset</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">first</span><span class="op">)</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
-<span><span class="va">p_onset</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">imputed</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">first</span>, y <span class="op">=</span> <span class="op">-</span><span class="va">onset</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="co"># Both panels share the x axis, the first recorded date of each case.</span></span>
+<span><span class="va">first_range</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">p_gap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">imputed</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">first</span>, y <span class="op">=</span> <span class="op">-</span><span class="va">onset</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="va">first_range</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
-<span>    x <span class="op">=</span> <span class="st">"First recorded date"</span>, y <span class="op">=</span> <span class="st">"Days from imputed onset"</span>,</span>
+<span>    x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Days from imputed onset\nto first recorded date"</span>,</span>
 <span>    colour <span class="op">=</span> <span class="cn">NULL</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span></span>
+<span>    axis.text.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, axis.ticks.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="co"># The epidemic curve of the sample, in weekly counts.</span></span>
+<span><span class="va">p_curve</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>first <span class="op">=</span> <span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">first</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">first</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_histogram</a></span><span class="op">(</span>binwidth <span class="op">=</span> <span class="fl">7</span>, boundary <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="va">first_range</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"First recorded date"</span>, y <span class="op">=</span> <span class="st">"Cases per week"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">p_onset</span> <span class="op">&lt;-</span> <span class="va">p_gap</span> <span class="op">/</span> <span class="va">p_curve</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_onset</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:onset-plot"></span>
-<img src="figures/ebola-onset-plot-1.png" alt="Days from the imputed onset to the first recorded date for each case with no onset date whose pathway is known, against that first date. Each point is the posterior mean over draws."><p class="caption">
-Figure 6.2: Days from the imputed onset to the first recorded date for each case with no onset date whose pathway is known, against that first date. Each point is the posterior mean over draws.
+<img src="figures/ebola-onset-plot-1.png" alt="Top: days from the imputed onset to the first recorded date for each case with no onset date, against that first date. Each point is the posterior mean over draws. Bottom: weekly counts of cases in the sample by first recorded date, on the same axis."><p class="caption">
+Figure 5.2: Top: days from the imputed onset to the first recorded date for each case with no onset date, against that first date. Each point is the posterior mean over draws. Bottom: weekly counts of cases in the sample by first recorded date, on the same axis.
 </p>
 </div>
-<p>The fits impute onsets differently over the epidemic (Figure <a href="#fig:onset-plot">6.2</a>). The default curve follows the rise and fall of cases, so it moves onsets for cases recorded when incidence changes fast, while the flat prior of the other two fits treats every day alike. On average the imputed onsets fall 7.3 to 8.2 days before the first recorded date.
-The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
+<p>The fits impute onsets differently over the epidemic (Figure <a href="#fig:onset-plot">5.2</a>).
+The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike.
 The <a href="growth-rates.html">growth-rate article</a> shows on simulated data how a flat prior, as in <code>chronofix</code>, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
-<p>Table <a href="#tab:summary-table">6.1</a> brings the main measures of the three fits together.</p>
+<p>Table <a href="#tab:summary-table">5.1</a> brings the main measures of the three fits together.</p>
 <table class="table">
 <caption>
-<span id="tab:summary-table">Table 6.1: </span>Posterior median and 90% interval of each measure by fit, and ESS per second relative to chronofix.</caption>
+<span id="tab:summary-table">Table 5.1: </span>Posterior median and 90% interval of each measure by fit, and ESS per second relative to chronofix.</caption>
 <colgroup>
 <col width="36%">
-<col width="20%">
-<col width="20%">
+<col width="21%">
+<col width="21%">
 <col width="21%">
 </colgroup>
 <thead><tr class="header">
@@ -583,42 +564,42 @@ For the limits of the root curve, see the <a href="model.html#root-limitations">
 <tbody>
 <tr class="odd">
 <td align="left">Community-death mean onset to outcome report (days)</td>
-<td align="left">13 (90% interval 9.5 to 19)</td>
-<td align="left">13 (90% interval 9.4 to 19)</td>
-<td align="left">13 (90% interval 9.1 to 19)</td>
+<td align="left">24 (90% interval 12 to 37)</td>
+<td align="left">21 (90% interval 10 to 34)</td>
+<td align="left">15 (90% interval 9.4 to 29)</td>
 </tr>
 <tr class="even">
 <td align="left">P(recorded date is wrong)</td>
-<td align="left">0.02 (90% interval 0.014 to 0.027)</td>
-<td align="left">0.02 (90% interval 0.014 to 0.027)</td>
-<td align="left">0.0071 (90% interval 0.003 to 0.014)</td>
+<td align="left">0.019 (90% interval 0.014 to 0.026)</td>
+<td align="left">0.021 (90% interval 0.015 to 0.028)</td>
+<td align="left">0.014 (90% interval 0.0087 to 0.02)</td>
 </tr>
 <tr class="odd">
 <td align="left">Days from imputed onset to first recorded date</td>
-<td align="left">8.2 (90% interval 4.3 to 14)</td>
-<td align="left">7.7 (90% interval 4 to 13)</td>
-<td align="left">7.3 (90% interval 3.8 to 13)</td>
+<td align="left">3.8 (90% interval 2.2 to 6.9)</td>
+<td align="left">3.7 (90% interval 1.8 to 7)</td>
+<td align="left">3.2 (90% interval 1.6 to 5.9)</td>
 </tr>
 <tr class="even">
 <td align="left">ESS per second relative to chronofix, 500 known-pathway cases</td>
-<td align="left">15</td>
-<td align="left">67</td>
+<td align="left">26</td>
+<td align="left">68</td>
 <td align="left">1</td>
 </tr>
 </tbody>
 </table>
 </div>
-<div class="section level2" number="7">
+<div class="section level2" number="6">
 <h2 id="speed">
-<span class="header-section-number">7</span> Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
+<span class="header-section-number">6</span> Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
 </h2>
 <p>This section compares how fast each fit samples, and how that changes with the size of the line list.
 We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known, so the comparison is like for like.
-We also fit both <code>epidisttree</code> fits to all 13202 cases, open rows included (Figure <a href="#fig:scaling-plot">7.1</a>).
+We also fit both <code>epidisttree</code> fits to all 13202 cases, open rows included (Figure <a href="#fig:scaling-plot">6.1</a>).
 We do not fit <code>chronofix</code> to the full line list, as it needs a known pathway and would take hours.</p>
 <details><summary>
 Click to expand for code to fit each size
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># chronofix needs a known pathway, so all three fits use known-pathway cases.</span></span>
 <span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sizes</span>, \<span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="va">n</span>, <span class="fu">known</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span><span class="op">)</span></span>
@@ -637,9 +618,9 @@ Click to expand for code to fit each size
 <span><span class="va">full</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>,</span>
 <span>  fits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>,</span>
+<span>    <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">ebola</span>, <span class="va">formula_open</span><span class="op">)</span>,</span>
 <span>    <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
-<span>      <span class="va">ebola</span>,</span>
+<span>      <span class="va">ebola</span>, <span class="va">formula_open</span>,</span>
 <span>      primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>      date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
 <span>    <span class="op">)</span></span>
@@ -648,7 +629,7 @@ Click to expand for code to fit each size
 <span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">scaling</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">full</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details></details><details><summary>
 Click to expand for code to measure speed and plot it
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ess_per_second</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"chronofix_summary"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">ess</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">ess</span></span>
@@ -691,20 +672,17 @@ Click to expand for code to measure speed and plot it
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Cases in the line list"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_speed</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:scaling-plot"></span>
 <img src="figures/ebola-scaling-plot-1.png" alt="Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The sizes up to the dashed line are cases whose pathway is known. The dashed line marks the full line list, open rows included, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale."><p class="caption">
-Figure 7.1: Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The sizes up to the dashed line are cases whose pathway is known. The dashed line marks the full line list, open rows included, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale.
+Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The sizes up to the dashed line are cases whose pathway is known. The dashed line marks the full line list, open rows included, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale.
 </p>
 </div>
-<p>Figure <a href="#fig:scaling-plot">7.1</a> shows run time and ESS per second at each size, and Table <a href="#tab:speed-table">7.1</a> gives the comparison.
-Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-<code>epidisttree</code> is faster than <code>chronofix</code> at every size.</p>
 <table class="table">
 <caption>
-<span id="tab:speed-table">Table 7.1: </span>Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.</caption>
+<span id="tab:speed-table">Table 6.1: </span>Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.</caption>
 <colgroup>
 <col width="17%">
 <col width="20%">
@@ -722,36 +700,35 @@ Here we measure speed as the smallest bulk effective sample size (ESS) of the de
 <tbody>
 <tr class="odd">
 <td align="left">epidisttree, defaults</td>
-<td align="left">5 to 17</td>
-<td align="left">13.7x</td>
-<td align="left">1873</td>
-<td align="left">0.71</td>
+<td align="left">9 to 26</td>
+<td align="left">13x</td>
+<td align="left">3654</td>
+<td align="left">0.26</td>
 </tr>
 <tr class="even">
 <td align="left">epidisttree, chronofix settings</td>
-<td align="left">18 to 104</td>
-<td align="left">7.4x</td>
-<td align="left">1045</td>
-<td align="left">0.91</td>
+<td align="left">31 to 95</td>
+<td align="left">5.9x</td>
+<td align="left">2188</td>
+<td align="left">0.34</td>
 </tr>
 <tr class="odd">
 <td align="left">chronofix</td>
 <td align="left">1</td>
-<td align="left">15x</td>
+<td align="left">14.4x</td>
 <td align="left">Not fitted</td>
 <td align="left">Not fitted</td>
 </tr>
 </tbody>
 </table>
-<p>The full line list costs more per case, as each of its 5763 open rows has a row for every possible pathway: 28172 rows in the fit, of which 7043 hold a case. These fits also run without threading.
-<code>chronofix</code> updates every case’s dates at each step, so its cost grows with the number of cases.
-<code>epidisttree</code> sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
-Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
-A root curve with a larger <code>k</code> follows faster changes but is slower to fit (see the <a href="growth-rates.html">growth-rate article</a>).</p>
+<p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size, and Table <a href="#tab:speed-table">6.1</a> gives the comparison.
+Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
+<code>epidisttree</code> is faster than <code>chronofix</code> at every size.
+The full line list is slower per case, as each case with an unknown pathway is fitted once for each possible pathway.</p>
 </div>
-<div class="section level2" number="8">
+<div class="section level2" number="7">
 <h2 id="going-further">
-<span class="header-section-number">8</span> Going further<a class="anchor" aria-label="anchor" href="#going-further"></a>
+<span class="header-section-number">7</span> Going further<a class="anchor" aria-label="anchor" href="#going-further"></a>
 </h2>
 <ul>
 <li>The <a href="ebola-covariates.html">Ebola covariates article</a> for onset to hospitalisation over time and by country on this line list.</li>
@@ -764,16 +741,16 @@ A root curve with a larger <code>k</code> follows faster changes but is slower t
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/faq.html" class="external-link">FAQ</a> and <a href="https://epidist.epinowcast.org/articles/approx-inference.html" class="external-link">approximate inference vignette</a> for fitting questions and faster fits.</li>
 </ul>
 </div>
-<div class="section level2" number="9">
+<div class="section level2" number="8">
 <h2 id="acknowledgements">
-<span class="header-section-number">9</span> Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
+<span class="header-section-number">8</span> Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
 </h2>
 <p>The data are from Garske et al. (2017), the WHO Ebola Response Team and the ministries of health of Guinea, Liberia and Sierra Leone who collected them.
 The data selection, model structure and <code>chronofix</code> settings are those of <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a> (MIT licence) and <a href="https://github.com/epic-ic/chronofix" class="external-link">chronofix</a> by Ed Knock and Rebecca Nash.</p>
 </div>
-<div class="section level2" number="10">
+<div class="section level2" number="9">
 <h2 id="references">
-<span class="header-section-number">10</span> References<a class="anchor" aria-label="anchor" href="#references"></a>
+<span class="header-section-number">9</span> References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
 <li>Garske T, et al. (2017). Heterogeneities in the case fatality ratio in the West African Ebola outbreak 2013-2016. <em>Philosophical Transactions of the Royal Society B</em> 372: 20160308. <a href="https://doi.org/10.1098/rstb.2016.0308" class="external-link">doi:10.1098/rstb.2016.0308</a>.</li>

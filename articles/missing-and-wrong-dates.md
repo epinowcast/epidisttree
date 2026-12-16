@@ -438,7 +438,7 @@ Figure [4.1](#fig:pmiss-plot) shows the probability that each event is
 missing.
 
 - In the shared line list the default recovers the true missing
-  probability of 0.2, estimating 0.2 (0.19 to 0.22).
+  probability of 0.2, estimating 0.21 (0.19 to 0.22).
 - Where events are missing at different rates, the default puts every
   event at one rate, 0.22 (0.21 to 0.24), between the true rates.
 - The per-event fit recovers each event’s rate.
@@ -605,10 +605,10 @@ date is wrong.
 - The mixture and the Laplace kernel alone estimate more of them, and
   the mixture comes closest.
 
-The mixture puts 0.77 (0.65 to 0.84) of wrong dates near the true date,
-against a truth of 0.7, with a kernel scale of 2.8 (1.96 to 4.16) days
-against 2. The Laplace kernel alone has a scale of 26.16 (20.34 to
-35.57) days, as it must also explain the dates that are far off.
+The mixture puts 0.76 (0.65 to 0.84) of wrong dates near the true date,
+against a truth of 0.7, with a kernel scale of 2.83 (1.98 to 4.28) days
+against 2. The Laplace kernel alone has a scale of 26.38 (20.41 to
+35.83) days, as it must also explain the dates that are far off.
 
 Code
 
@@ -640,28 +640,30 @@ Figure [5.2](#fig:err-delays-plot) shows the delays.
 
 This section compares the time each fit took.
 
-| Line list           | Fit               | Seconds | Max Rhat | Min bulk ESS |
-|:--------------------|:------------------|--------:|---------:|-------------:|
-| shared              | default           |     333 |    1.002 |         2042 |
-| per-event missing   | default           |     177 |    1.003 |         2244 |
-| per-event missing   | pmiss by event    |     187 |    1.003 |         1811 |
-| two sites           | default           |     164 |    1.005 |         2476 |
-| two sites           | pmiss by site     |     191 |    1.005 |         2236 |
-| per-event errors    | default           |     208 |    1.006 |         3184 |
-| per-event errors    | perror by event   |     228 |    1.007 |         1602 |
-| near and far errors | default           |     168 |    1.003 |         2281 |
-| near and far errors | laplace           |    7437 |    1.003 |         2441 |
-| near and far errors | uniform + laplace |    2121 |    1.004 |         1804 |
+Code
 
-Table 6.1: Sampling time with two chains in parallel, and convergence,
-by line list and fit. {.table}
+``` r
 
-Table [6.1](#tab:cost) shows the time each fit took. Each is a single
-run, and the default alone took from 164 to 333 seconds on different
-line lists, so only large differences say something. On the same line
-list the error kernels took 44.3 and 12.6 times as long as the uniform
-default: 7437 seconds for the Laplace kernel and 2121 for the mixture,
-against 168.
+fits |>
+  mutate(seconds = map_dbl(res, "seconds")) |>
+  ggplot(aes(x = seconds, y = line_list, colour = fit)) +
+  geom_point(size = 2) +
+  scale_x_log10() +
+  labs(x = "Seconds (log scale)", y = NULL, colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
+```
+
+![Sampling time with two chains in parallel, by line list and fit. Each
+point is a single run.](figures/missing-and-wrong-dates-cost-plot-1.png)
+
+Figure 6.1: Sampling time with two chains in parallel, by line list and
+fit. Each point is a single run.
+
+Richer models take longer, and error kernels most of all (Figure
+[6.1](#fig:cost-plot)). On the same line list the mixture of a uniform
+and a Laplace kernel took 13.7 times as long as the default. Each fit is
+a single run, so only large differences say something.
 
 ## 7 Summary
 

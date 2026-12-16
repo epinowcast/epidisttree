@@ -362,14 +362,14 @@ real-time unadjusted and real-time adjusted fits at each cut. The dashed
 lines are the true means.
 
 | Cut     | Truth | Retrospective      | Real-time, unadjusted | Real-time, adjusted |
-|:--------|:------|:-------------------|:----------------------|:--------------------|
-| Day 40  | 10    | 10.9 (9.7 to 12.2) | 8.3 (7.4 to 9.4)      | 9.3 (8.2 to 11.1)   |
-| Day 70  | 10    | 10.0 (9.6 to 10.6) | 8.9 (8.4 to 9.5)      | 10.3 (9.6 to 11.1)  |
-| Day 100 | 10    | 10.0 (9.7 to 10.5) | 9.8 (9.4 to 10.2)     | 10.1 (9.6 to 10.5)  |
+|:--------|------:|:-------------------|:----------------------|:--------------------|
+| Day 40  |    10 | 11.0 (9.8 to 12.4) | 8.3 (7.3 to 9.4)      | 9.4 (8.1 to 11.1)   |
+| Day 70  |    10 | 10.1 (9.6 to 10.6) | 8.9 (8.4 to 9.4)      | 10.3 (9.6 to 11.1)  |
+| Day 100 |    10 | 10.1 (9.6 to 10.5) | 9.8 (9.4 to 10.2)     | 10.1 (9.6 to 10.6)  |
 
-Posterior median and 95% interval of the mean hospitalisation to death
-delay in days in the simulated outbreak, for each fit at each cut.
-{.table}
+Table 2.1: Posterior median and 95% interval of the mean hospitalisation
+to death delay in days in the simulated outbreak, for each fit at each
+cut. {.table}
 
 Hospitalisation to death is the last delay of the hospital pathway, so
 its events are the most likely to fall after a cut (Figure
