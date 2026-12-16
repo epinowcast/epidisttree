@@ -98,6 +98,35 @@ test_that("a missing middle event matches the integral over its time", {
   }
 })
 
+test_that("a missing middle event matches the continuous-time likelihood", {
+  st <- scoped_chain()
+  fam <- c("lognormal", "lognormal")
+  dp <- list(list(-0.2, 0.5), list(-0.2, 0.5))
+  pm <- 0.2
+  win <- 8L
+  f <- function(x) {
+    return(stats::dlnorm(pmax(x, 1e-12), -0.2, 0.5) * (x > 0))
+  }
+  cdf <- function(x) {
+    return(stats::plnorm(pmax(x, 0), -0.2, 0.5))
+  }
+  # Onset on day 2 and death on day 4 with the hospitalisation unrecorded.
+  p <- stats::integrate(Vectorize(function(r) {
+    return(stats::integrate(Vectorize(function(h) {
+      return(f(h - r) * (cdf(5 - h) - cdf(4 - h)))
+    }), r, r + 30, rel.tol = 1e-10)$value / win)
+  }), 2, 3, rel.tol = 1e-10)$value
+  exact <- log(p) + log((1 - pm)^2 * pm) - log1p(-pm^3)
+  run <- function(Q) {
+    return(ref_upward(
+      c(2L, NA, 4L), 1L, Inf, 0L, win,
+      scoped_pars(fam, dp, 30L, Q, pmiss = pm), st, 30L
+    )$loglik)
+  }
+  expect_equal(run(5L), exact, tolerance = 1e-3)
+  expect_gt(abs(run(1L) - exact), 10 * abs(run(5L) - exact))
+})
+
 test_that("a missing root with two recorded children matches the integral", {
   st <- .edt_delay_structure(epidisttree_delays(
     from = c("a", "a"), to = c("b", "c"), name = c("ab", "ac")
