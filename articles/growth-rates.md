@@ -371,9 +371,9 @@ These three sets of fits differ only in the root prior, so any
 difference in imputed onsets between them comes from it.
 
 Each delay uses its default `max_delay`, set from the recorded delays,
-wrong dates included. With short delays it is 17 to 33 days for onset to
-report and 27 to 37 days for onset to hospitalisation. With long delays
-it is 43 to 77 and 55 to 82 days. Each fit runs two chains in parallel.
+wrong dates included. With short delays it is 19 to 29 days for onset to
+report and 27 to 33 days for onset to hospitalisation. With long delays
+it is 42 to 64 and 46 to 76 days. Each fit runs two chains in parallel.
 
 To let the curve change faster, give `lroot` its own formula with a
 larger `k`. We do this for the line list with a peak, where the growth
@@ -397,8 +397,12 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
 ```
 
 These two fits show what a more flexible curve gains at a peak and what
-it costs. The default root curve is `lroot ~ s(root_day, k = 3)`. `k` is
-the number of basis functions, so a larger `k` lets the curve bend more.
+it costs. The default root curve is `lroot ~ s(root_day, k = 4)`. The
+whole formula can be replaced, for example by
+`lroot ~ s(root_day, k = 3)` for a smoother curve,
+`lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential
+growth. `k` is the number of basis functions, so a larger `k` lets the
+curve bend more.
 
 Click to expand for code to combine the fits
 
@@ -490,19 +494,19 @@ Figure [4.1](#fig:onset-plot) shows the average error of the imputed
 onsets over everyone, with 90% intervals.
 
 - A flat prior puts onsets too early in growth and too late in decline.
-  With long delays and 5% growth it is -3.9 (-5.3 to -2.4) days out, and
-  with a 5% decline 5.3 (4.1 to 6.5).
+  With long delays and 5% growth it is -4.9 (-6.2 to -3.5) days out, and
+  with a 5% decline 6 (4.5 to 7.4).
 - The default curve and exponential growth stay closer to the truth in
   both.
 
 Exponential growth assumes one growth rate over the whole root window.
 
 - In a decline at 5% a day exponential growth comes close to the
-  simulated rate of -0.05, at -0.052 (-0.058 to -0.047) with long
+  simulated rate of -0.05, at -0.051 (-0.057 to -0.045) with long
   delays.
 - In growth at 5% a day it is 0.049 (0.044 to 0.054) with long delays,
   against 0.05.
-- Its imputed onsets over everyone are within 0.9 days of the truth in
+- Its imputed onsets over everyone are within 2.4 days of the truth in
   every line list (Figure [4.1](#fig:onset-plot)).
 
 The growth rate differs between the start, the middle and the end of the
@@ -531,10 +535,10 @@ Figure [4.2](#fig:onset-when-plot) shows the error for each group.
 - The first two weeks of growth hold few people, so the intervals there
   are wide.
 - In growth at 5% with long delays, people first recorded then have
-  imputed onsets -23.8 (-37.7 to -10.1) days out with a flat prior,
-  against -3.3 (-14.2 to 5.3) with the default curve.
+  imputed onsets -29.1 (-45.8 to -13.8) days out with a flat prior,
+  against -3.2 (-18.6 to 7.2) with the default curve.
 - In a decline at 5%, people first recorded in the last two weeks have
-  onsets 4 (-4 to 8.8) days late with a flat prior and long delays. Few
+  onsets 5 (-1 to 10.4) days late with a flat prior and long delays. Few
   people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close
@@ -593,11 +597,11 @@ the line lists by delay length. The dashed lines are the true values.
 
 Figure [5.1](#fig:estimates-plot) shows that the root prior moves the
 delays little, except in a decline with long delays. With long delays at
-5% growth, the mean onset to report delay is 13 (90% interval 12 to 15)
+5% growth, the mean onset to report delay is 14 (90% interval 12 to 16)
 days with the default curve and 15 (90% interval 13 to 18) with a flat
 prior, against a truth of 15. In a decline at 5% with long delays it is
-16 (90% interval 15 to 18) days with the default curve, 14 (90% interval
-13 to 15) with a flat prior and 16 (90% interval 15 to 18) with
+14 (90% interval 13 to 16) days with the default curve, 12 (90% interval
+10 to 13) with a flat prior and 14 (90% interval 13 to 16) with
 exponential growth. A flat prior puts the onsets of that decline too
 late, which shortens the delays from onset.
 
@@ -657,12 +661,12 @@ shape of the true onsets in each line list.
 
 - The curve smooths the sharpest changes, such as the end of growth at
   5% a day and the peak.
-- In the week around the peak it holds 13% (90% interval 12% to 14%) of
-  onsets, against 15% of the true onsets.
+- In the week around the peak it holds 14% (90% interval 13% to 15%) of
+  onsets, against 21% of the true onsets.
 - A larger `k` holds slightly more of them.
-- Near the peak the imputed onsets were -0.6 (-1.6 to 0.3) days out with
-  `k = 3` and -0.6 (-1.5 to 0.3) with `k = 15`, so the more flexible
-  curve did not move them.
+- Near the peak the imputed onsets were -0.1 (-0.9 to 0.8) days out with
+  `k = 4` and -0.1 (-1 to 0.9) with `k = 15`, so the more flexible curve
+  did not move them.
 
 For the limits of the root curve, see the [model
 vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations).
@@ -674,11 +678,11 @@ Table [7.1](#tab:cost).
 
 | Fit | Line lists | Seconds, short delays | Seconds, long delays | ESS per second | Leapfrog steps | Largest R-hat | Divergent transitions |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| curve | 8 | 36 | 75 | 34 | 9.7 | 1.006 | 0 |
-| uniform | 8 | 18 | 63 | 76 | 7.4 | 1.004 | 0 |
-| expgrowth | 8 | 51 | 142 | 29 | 7.7 | 1.005 | 0 |
-| curve, k = 5 | 1 | 74 | NA | 20 | 21.4 | 1.004 | 0 |
-| curve, k = 15 | 1 | 162 | NA | 8 | 47.6 | 1.002 | 0 |
+| curve | 8 | 38 | 63 | 29 | 17.1 | 1.009 | 30 |
+| uniform | 8 | 12 | 41 | 121 | 7.4 | 1.009 | 0 |
+| expgrowth | 8 | 34 | 86 | 45 | 7.7 | 1.004 | 0 |
+| curve, k = 5 | 1 | 59 | NA | 27 | 25.2 | 1.003 | 0 |
+| curve, k = 15 | 1 | 124 | NA | 17 | 60.0 | 1.005 | 0 |
 
 Table 7.1: Cost and sampling of each fit, averaged over its line lists.
 Seconds are the wall time of sampling with two chains in parallel. ESS
@@ -689,12 +693,12 @@ coefficients per second. Leapfrog steps are per iteration after warm-up.
 Table [7.1](#tab:cost) shows that a flat prior is the cheapest root
 prior and exponential growth the dearest.
 
-- The default curve takes 1.5 times as long as a flat prior, and
+- The default curve takes 2.1 times as long as a flat prior, and
   exponential growth takes longer still.
 - Long delays add days to sum over, so the default curve takes longer
   with long delays.
-- On the peaked line list the curve took 29 seconds with the default
-  `k = 3` and 162 with `k = 15`, so raise `k` when following changes in
+- On the peaked line list the curve took 54 seconds with the default
+  `k = 4` and 124 with `k = 15`, so raise `k` when following changes in
   the growth rate matters more than speed.
-- Every fit had an R-hat of at most 1.006.
-- The number of divergent transitions over all fits was 0.
+- Every fit had an R-hat of at most 1.009.
+- The number of divergent transitions over all fits was 30.

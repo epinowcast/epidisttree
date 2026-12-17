@@ -211,7 +211,7 @@ Figure [4.1](#fig:delays-plot) shows the estimates.
   admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it
   is 0.74 against 0.77.
 - At a true 2, close to the spread of real delays, the daily admission
-  to death is 1.96 against 2.01 with five nodes, so the gap is within
+  to death is 1.97 against 2.01 with five nodes, so the gap is within
   2%.
 
 ## 5 Cost
@@ -238,7 +238,7 @@ standard deviation and model.](figures/shared-events-cost-plot-1.png)
 Figure 5.1: Seconds of sampling per gradient evaluation, over both
 chains, by true standard deviation and model.
 
-Five nodes take 2.6 to 5.9 times as long per gradient as the daily model
+Five nodes take 1.5 to 3.1 times as long per gradient as the daily model
 here (Figure [5.1](#fig:cost-plot)). Five nodes add work for every row
 with an unrecorded shared event. Each fit is a single run on a shared
 machine, so only large differences say something.

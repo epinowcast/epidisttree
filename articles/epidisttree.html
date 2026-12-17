@@ -164,7 +164,7 @@ If it differed between pathways we would say so in its formula, for example <cod
 <span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_epidisttree.html">simulate_epidisttree</a></span><span class="op">(</span></span>
-<span>  <span class="fl">300</span>, <span class="va">delays</span>,</span>
+<span>  <span class="fl">1000</span>, <span class="va">delays</span>,</span>
 <span>  mean <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">mean</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">sd</span><span class="op">)</span>,</span>
 <span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>,</span>
 <span>  pgrowth <span class="op">=</span> <span class="fl">0.02</span>, pmiss <span class="op">=</span> <span class="fl">0.2</span>, perror <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -172,11 +172,11 @@ If it differed between pathways we would say so in its formula, for example <cod
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   id   pathway      onset       hosp     report      death</span></span>
-<span><span class="co">#&gt; 1  1  hospital 2025-02-14 2025-02-17       &lt;NA&gt; 2025-02-26</span></span>
-<span><span class="co">#&gt; 2  2  hospital 2025-02-28       &lt;NA&gt; 2025-03-01       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3  3 community 2025-01-26       &lt;NA&gt; 2025-01-29       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4  4  hospital 2025-01-30       &lt;NA&gt; 2025-01-31 2025-02-14</span></span>
-<span><span class="co">#&gt; 5  5  hospital 2025-02-20 2025-02-23 2025-02-20       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 1  1  hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
+<span><span class="co">#&gt; 2  2 community 2025-02-28       &lt;NA&gt;       &lt;NA&gt;       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3  3  hospital       &lt;NA&gt; 2025-01-30 2025-01-28 2025-02-04</span></span>
+<span><span class="co">#&gt; 4  4 community 2025-01-30       &lt;NA&gt;       &lt;NA&gt;       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 5  5  hospital 2025-02-20 2025-02-26       &lt;NA&gt;       &lt;NA&gt;</span></span>
 <span><span class="co">#&gt; 6  6 community 2025-02-18       &lt;NA&gt; 2025-02-19       &lt;NA&gt;</span></span></code></pre></div>
 </details><p>Each date is missing with probability 0.2 and wrong with probability 0.05.
 We draw each wrong date uniformly over the outbreak.
@@ -191,8 +191,8 @@ The simulation also returns the true dates and which recorded dates are wrong.</
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span>na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  onset report   hosp  death</span></span>
-<span><span class="co">#&gt;     10      9      8      3</span></span></code></pre></div>
-</details><p>30 of the 638 recorded dates are wrong, about one in twenty as simulated.</p>
+<span><span class="co">#&gt;     49     34     12     16</span></span></code></pre></div>
+</details><p>111 of the 2124 recorded dates are wrong, about one in twenty as simulated.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="data">
@@ -210,7 +210,7 @@ We give the pathway column, the date the line list was extracted (<code>obs_date
 </details><p>By default we assume that a wrong date is equally likely to fall on any day from <code>date_min</code> to <code>obs_date</code>.
 We also assume that the date of each person’s first event follows a smooth curve over time, which is estimated with the delays.
 Each delay has a longest possible value, <code>max_delay</code>, set by default from its recorded delays.
-Here these are 13 days for onset to report, 13 days for onset to hosp and 38 days for hosp to death.</p>
+Here these are 15 days for onset to report, 15 days for onset to hosp and 24 days for hosp to death.</p>
 <p>To read more:</p>
 <ul>
 <li>
@@ -249,8 +249,8 @@ For an analysis, run more chains and iterations.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  Family: tree</span></span>
 <span><span class="co">#&gt;   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit</span></span>
-<span><span class="co">#&gt; Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve) ~ 1</span></span>
-<span><span class="co">#&gt;          lroot ~ s(root_day, k = 3)</span></span>
+<span><span class="co">#&gt; Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tcens, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve) ~ 1</span></span>
+<span><span class="co">#&gt;          lroot ~ s(root_day, k = 4)</span></span>
 <span><span class="co">#&gt;          sigma ~ 1</span></span>
 <span><span class="co">#&gt;          muonsethosp ~ 1</span></span>
 <span><span class="co">#&gt;          sigmaonsethosp ~ 1</span></span>
@@ -267,39 +267,39 @@ For an analysis, run more chains and iterations.</p>
 <span><span class="co">#&gt;          pmissreport = 0</span></span>
 <span><span class="co">#&gt;          pmissdeath = 0</span></span>
 <span><span class="co">#&gt;          ppathhospital = 0</span></span>
-<span><span class="co">#&gt;    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 316)</span></span>
+<span><span class="co">#&gt;    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 782)</span></span>
 <span><span class="co">#&gt;   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;</span></span>
 <span><span class="co">#&gt;          total post-warmup draws = 1000</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Smoothing Spline Hyperparameters:</span></span>
 <span><span class="co">#&gt;                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; sds(lroot_sroot_day_1)     0.79      0.61     0.02     2.24 1.00      521</span></span>
+<span><span class="co">#&gt; sds(lroot_sroot_day_1)     0.51      0.42     0.02     1.54 1.00      282</span></span>
 <span><span class="co">#&gt;                        Tail_ESS</span></span>
-<span><span class="co">#&gt; sds(lroot_sroot_day_1)      394</span></span>
+<span><span class="co">#&gt; sds(lroot_sroot_day_1)      325</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; Intercept                    0.86      0.05     0.76     0.95 1.00     1005</span></span>
-<span><span class="co">#&gt; sigma_Intercept             -0.58      0.07    -0.72    -0.44 1.00     1053</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept        1.25      0.05     1.16     1.34 1.00     1115</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.88      0.09    -1.04    -0.71 1.00     1036</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept        2.07      0.07     1.94     2.21 1.00      958</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.59      0.10    -0.78    -0.38 1.00      896</span></span>
-<span><span class="co">#&gt; perror_Intercept            -3.04      0.23    -3.50    -2.62 1.00      946</span></span>
-<span><span class="co">#&gt; pmiss_Intercept             -1.36      0.10    -1.56    -1.17 1.00      986</span></span>
+<span><span class="co">#&gt; Intercept                    0.94      0.03     0.88     1.00 1.01      693</span></span>
+<span><span class="co">#&gt; sigma_Intercept             -0.45      0.04    -0.53    -0.37 1.00      690</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept        1.26      0.03     1.20     1.32 1.01      757</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.80      0.06    -0.92    -0.69 1.01      903</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept        1.98      0.03     1.92     2.03 1.00      865</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.91      0.05    -1.02    -0.80 1.00     1015</span></span>
+<span><span class="co">#&gt; perror_Intercept            -2.86      0.11    -3.10    -2.64 1.00      657</span></span>
+<span><span class="co">#&gt; pmiss_Intercept             -1.33      0.05    -1.44    -1.23 1.00      841</span></span>
 <span><span class="co">#&gt; lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA</span></span>
-<span><span class="co">#&gt; lroot_sroot_day_1            0.24      0.05     0.15     0.34 1.00      865</span></span>
+<span><span class="co">#&gt; lroot_sroot_day_1            4.13      0.77     2.66     5.86 1.00      263</span></span>
 <span><span class="co">#&gt;                          Tail_ESS</span></span>
-<span><span class="co">#&gt; Intercept                     796</span></span>
-<span><span class="co">#&gt; sigma_Intercept               810</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept         774</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept      597</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept         610</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept      745</span></span>
-<span><span class="co">#&gt; perror_Intercept              684</span></span>
-<span><span class="co">#&gt; pmiss_Intercept               684</span></span>
+<span><span class="co">#&gt; Intercept                     646</span></span>
+<span><span class="co">#&gt; sigma_Intercept               564</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept         426</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept      525</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept         550</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept      700</span></span>
+<span><span class="co">#&gt; perror_Intercept              496</span></span>
+<span><span class="co">#&gt; pmiss_Intercept               494</span></span>
 <span><span class="co">#&gt; lroot_Intercept                NA</span></span>
-<span><span class="co">#&gt; lroot_sroot_day_1             638</span></span>
+<span><span class="co">#&gt; lroot_sroot_day_1             194</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Further Distributional Parameters:</span></span>
 <span><span class="co">#&gt;               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
@@ -331,12 +331,12 @@ We draw each delay’s parameters from the fit, with its mean and standard devia
 <span><span class="co">#&gt; # A tibble: 6 × 13</span></span>
 <span><span class="co">#&gt;    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;      &lt;int&gt; &lt;int&gt; &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;          &lt;chr&gt;  &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.860</span></span>
-<span><span class="co">#&gt; 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.881</span></span>
-<span><span class="co">#&gt; 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.866</span></span>
-<span><span class="co">#&gt; 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.837</span></span>
-<span><span class="co">#&gt; 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.890</span></span>
-<span><span class="co">#&gt; 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.838</span></span>
+<span><span class="co">#&gt; 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.971</span></span>
+<span><span class="co">#&gt; 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.932</span></span>
+<span><span class="co">#&gt; 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.975</span></span>
+<span><span class="co">#&gt; 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.907</span></span>
+<span><span class="co">#&gt; 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.941</span></span>
+<span><span class="co">#&gt; 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.929</span></span>
 <span><span class="co">#&gt; # ℹ 3 more variables: sigma &lt;dbl&gt;, mean &lt;dbl&gt;, sd &lt;dbl&gt;</span></span></code></pre></div>
 </details><p>We plot the posterior density of each delay’s parameters, with the values we simulated as dashed lines.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -347,7 +347,7 @@ We draw each delay’s parameters from the fit, with its mean and standard devia
 Figure 5.1: Posterior density of each delay’s parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.
 </p>
 </div>
-<p>The true mean of some delays sits outside its 90% credible interval (Figure <a href="#fig:param-plot">5.1</a>).</p>
+<p>The true mean of every delay sits within its 90% credible interval (Figure <a href="#fig:param-plot">5.1</a>).</p>
 <p>We can also plot the delay distributions these parameters imply.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">draws</span>, type <span class="op">=</span> <span class="st">"delay"</span>, true_values <span class="op">=</span> <span class="va">truth</span><span class="op">)</span></span></code></pre></div>
@@ -406,7 +406,7 @@ Click to expand for code to plot one person’s dates
 Figure 6.1: One person’s true dates in each of 10 posterior draws.
 </p>
 </div>
-<p>3 of this person’s 4 events have the same date in all 10 draws, and the others vary (Figure <a href="#fig:linelist">6.1</a>).</p>
+<p>4 of this person’s 4 events have the same date in all 10 draws (Figure <a href="#fig:linelist">6.1</a>).</p>
 <p>We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">summarise_dates</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">draws</span><span class="op">)</span> <span class="op">{</span></span>
@@ -427,10 +427,10 @@ Figure 6.1: One person’s true dates in each of 10 posterior draws.
 <span><span class="co">#&gt; # A tibble: 4 × 7</span></span>
 <span><span class="co">#&gt;      id event  recorded   p_error estimate   lower      upper</span></span>
 <span><span class="co">#&gt;   &lt;int&gt; &lt;chr&gt;  &lt;date&gt;       &lt;dbl&gt; &lt;date&gt;     &lt;date&gt;     &lt;date&gt;</span></span>
-<span><span class="co">#&gt; 1     1 death  2025-02-26    0.01 2025-02-26 2025-02-26 2025-02-26</span></span>
-<span><span class="co">#&gt; 2     1 hosp   2025-02-17    0    2025-02-17 2025-02-17 2025-02-17</span></span>
+<span><span class="co">#&gt; 1     1 death  2025-02-24    0.02 2025-02-24 2025-02-24 2025-02-24</span></span>
+<span><span class="co">#&gt; 2     1 hosp   2025-02-18    0    2025-02-18 2025-02-18 2025-02-18</span></span>
 <span><span class="co">#&gt; 3     1 onset  2025-02-14    0    2025-02-14 2025-02-14 2025-02-14</span></span>
-<span><span class="co">#&gt; 4     1 report NA           NA    2025-02-16 2025-02-14 2025-02-22</span></span></code></pre></div>
+<span><span class="co">#&gt; 4     1 report 2025-02-15    0.01 2025-02-15 2025-02-15 2025-02-15</span></span></code></pre></div>
 </details>
 </div>
 <div class="section level3" number="6.2">
@@ -455,8 +455,8 @@ Click to expand for code to match the flags with the simulated errors
 <span>    correct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="va">error</span><span class="op">)</span>,</span>
 <span>    false_flags <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">p_error</span> <span class="op">&gt;=</span> <span class="fl">0.5</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">error</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
-</details></details><p>Of the 30 simulated errors, 17 have an error probability of at least 0.5.
-So do 4 of the 608 correct dates.
+</details></details><p>Of the 111 simulated errors, 70 have an error probability of at least 0.5.
+So do 13 of the 2013 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.</p>
 <p>We plot the corrected dates of the people with a likely error.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
@@ -467,7 +467,7 @@ Errors that land close to the true date are hard to detect, as they fit the dela
 Figure 6.2: Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.
 </p>
 </div>
-<p>Figure <a href="#fig:dates-plot">6.2</a> shows the 21 people with at least one likely error, each wrong date moved to its estimate.
+<p>Of the 79 people with at least one likely error, Figure <a href="#fig:dates-plot">6.2</a> shows the first 30, each wrong date moved to its estimate.
 <code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code> summarises the draws itself.
 A likely error has an error probability of at least 0.5, and <em>not yet happened</em> marks unrecorded events that probably had not happened by the observation time.</p>
 </div>
@@ -486,12 +486,12 @@ To analyse them, we drop the events that have not happened by the observation da
 <span><span class="co">#&gt; # A tibble: 6 × 7</span></span>
 <span><span class="co">#&gt;   .draw    id pathway  onset      hosp       report     death</span></span>
 <span><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;chr&gt;    &lt;date&gt;     &lt;date&gt;     &lt;date&gt;     &lt;date&gt;</span></span>
-<span><span class="co">#&gt; 1     1     1 hospital 2025-02-14 2025-02-17 2025-02-16 2025-02-26</span></span>
-<span><span class="co">#&gt; 2     2     1 hospital 2025-02-14 2025-02-17 2025-02-20 2025-02-26</span></span>
-<span><span class="co">#&gt; 3     3     1 hospital 2025-02-14 2025-02-17 2025-02-16 2025-02-26</span></span>
-<span><span class="co">#&gt; 4     4     1 hospital 2025-02-14 2025-02-17 2025-02-16 2025-02-26</span></span>
-<span><span class="co">#&gt; 5     5     1 hospital 2025-02-14 2025-02-17 2025-02-19 2025-02-26</span></span>
-<span><span class="co">#&gt; 6     6     1 hospital 2025-02-14 2025-02-17 2025-02-14 2025-02-26</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     1     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
+<span><span class="co">#&gt; 2     2     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
+<span><span class="co">#&gt; 3     3     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
+<span><span class="co">#&gt; 4     4     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
+<span><span class="co">#&gt; 5     5     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
+<span><span class="co">#&gt; 6     6     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span></code></pre></div>
 </details><div class="alert alert-warning">
 <p>There is no single corrected line list.
 Run your analysis on each imputed line list and pool the results, for example with Rubin’s rules as in <code>mice::pool()</code>.</p>
@@ -588,7 +588,7 @@ Click to expand for code to plot the checks
 Figure 7.1: Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails, which are cut off beyond 30 days.
 </p>
 </div>
-<p>The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 8.8 days (90% interval), so the recorded median lies inside the replicates (Figure <a href="#fig:delays-check">7.1</a>).</p>
+<p>The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 8 days (90% interval), so the recorded median lies inside the replicates (Figure <a href="#fig:delays-check">7.1</a>).</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_missing_check</span></span></code></pre></div>
 </details><div class="figure">
@@ -598,7 +598,7 @@ Figure 7.2: Share of each event’s dates that are recorded, among people whose 
 </p>
 </div>
 <p>Later events are recorded less often because some have not happened by 1 March (Figure <a href="#fig:missing-check">7.2</a>).
-Deaths are recorded for 51% of people in the hospital pathway, and the replicates give 49% to 60% (90% interval), so the recorded share lies inside the replicates.</p>
+Deaths are recorded for 55% of people in the hospital pathway, and the replicates give 52% to 58% (90% interval), so the recorded share lies inside the replicates.</p>
 </div>
 <div class="section level2" number="8">
 <h2 id="learning-more">

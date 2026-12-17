@@ -352,7 +352,7 @@ outcome for long looks more likely to die (see its [getting started
 vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death. `epidisttree` keeps
 such cases open and gives each recorded date a probability of being
-wrong, so its CFR stays near the true 0.3 on every day, 0.31 (90%
+wrong, so its CFR stays near the true 0.3 on every day, 0.32 (90%
 interval 0.25 to 0.39) on day 40.
 
 ## 5 Limits
