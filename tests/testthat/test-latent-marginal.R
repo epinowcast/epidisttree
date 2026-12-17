@@ -96,7 +96,8 @@ test_that("the latent likelihood integrated over its times is the marginal", {
         stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
       )
       want <- do.call(mfns$tree_lpmf, args)
-      got <- latent_integrated(lfns, dp, dates, x$tobs, win, Q, D)
+      got <- latent_integrated(
+        lfns, stan_dpars(latent, dp), dates, x$tobs, win, Q, D)
       expect_equal(
         got, want, tolerance = 2e-3, label = paste(Q, case)
       )
