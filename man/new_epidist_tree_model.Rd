@@ -41,6 +41,7 @@ Other epidisttree_model:
 \code{\link[=epidist_stancode.epidist_tree_model]{epidist_stancode.epidist_tree_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_model]{epidist_transform_data_model.epidist_tree_model()}},
 \code{\link{epidisttree-model}},
+\code{\link[=epidisttree_centred_brm]{epidisttree_centred_brm()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}}
 }
 \concept{epidisttree_model}

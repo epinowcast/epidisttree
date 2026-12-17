@@ -116,3 +116,36 @@ test_that("fitted root curves of other brms terms match brms's", {
     )
   }
 })
+
+test_that("a centred fit gives the curve brms predicts and the same model", {
+  withr::local_seed(2)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    60, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 20
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    family = brms::lognormal(), backend = "cmdstanr", chains = 1,
+    iter = 60, refresh = 0, seed = 1, sig_figs = 18,
+    fn = epidisttree_centred_brm
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_false(any(grepl("^zs_lroot", colnames(draws))))
+  expect_true(any(grepl("^s_lroot_1_1", colnames(draws))))
+  # The curve the likelihood used is the curve brms predicts from the draws.
+  prep <- brms::prepare_predictions(fit)
+  W <- attr(data, "edt_W")
+  i <- which(fit$data$n > 0)[1]
+  expected <- .edt_root_curve(prep, i = i)
+  stan <- draws[, sprintf("edt_lq[%d,1]", seq_len(W)), drop = FALSE]
+  stan <- matrix(as.numeric(stan), nrow(stan))
+  expect_equal(stan, unname(expected), tolerance = 1e-10)
+  expect_s3_class(epidisttree_root_draws(fit), "data.frame")
+})
