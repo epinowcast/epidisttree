@@ -10,7 +10,7 @@
 \item{data}{An \code{epidist_tree_model}.}
 }
 \value{
-\code{TRUE} when every row has \code{obs_date = Inf} and no censoring date.
+\code{TRUE} when every row has \code{obs_date = Inf} and no last contact date.
 }
 \description{
 A row is censored unless its observation time is \code{Inf}, set by

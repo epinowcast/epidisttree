@@ -1,10 +1,10 @@
-test_that("a censoring date at the observation time changes nothing", {
+test_that("a last contact date at the observation time changes nothing", {
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")
   pars <- toy_pars(D)
   pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
-  # The log likelihoods of the main branch before the censoring date, by
+  # The log likelihoods of the main branch before the last contact date, by
   # case and draw, for a root window of 3 days.
   main <- c(
     -7.0647627402051318, -7.6023109123151569, -6.8029214261517277,
@@ -29,7 +29,7 @@ test_that("a censoring date at the observation time changes nothing", {
   expect_equal(censored, main, tolerance = 1e-12)
 })
 
-test_that("a censoring date before the observation time matches brute force", {
+test_that("a last contact date before the observation time matches brute force", {
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")
@@ -80,7 +80,7 @@ test_that("an unrecorded entry event is censored like any other", {
   }
 })
 
-test_that("an earlier censoring date leaves unrecorded events uninformative", {
+test_that("an earlier last contact date leaves unrecorded events uninformative", {
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")
@@ -161,21 +161,21 @@ censor_data <- function(...) {
   ))
 }
 
-test_that("without a censoring date unrecorded events censor at obs_date", {
+test_that("without a last contact date unrecorded events censor at obs_date", {
   d <- suppressMessages(censor_data())
   expect_identical(d$edt_tcens, d$edt_tobs)
 })
 
-test_that("a column of censoring dates gives each row's censoring time", {
-  d <- suppressMessages(censor_data(censor_date = "last_contact"))
+test_that("a column of last contact dates gives each row's censoring time", {
+  d <- suppressMessages(censor_data(last_contact = "last_contact"))
   # Days from each row's first recorded date, and `obs_date` for `NA`.
   expect_identical(d$edt_tcens, c(4L, d$edt_tobs[2], 1L))
   expect_identical(d$edt_tobs, c(9L, 8L, 7L))
-  # A recorded date after the censoring date is kept.
+  # A recorded date after the last contact date is kept.
   expect_identical(d$edt_d3[3], 5L)
 })
 
-test_that("censoring dates after the observation time are an error", {
+test_that("last contact dates after the observation time are an error", {
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     contact = as.Date("2025-01-20")
@@ -184,13 +184,13 @@ test_that("censoring dates after the observation time are an error", {
     as_epidist_tree_model(
       ll, epidisttree_delays("onset", "report"),
       obs_date = as.Date("2025-01-10"), max_delay = 5,
-      primary = "uniform", censor_date = "contact"
+      primary = "uniform", last_contact = "contact"
     ),
     "on or before"
   )
 })
 
-test_that("censoring dates before the first recorded date are an error", {
+test_that("last contact dates before the first recorded date are an error", {
   ll <- data.frame(
     onset = as.Date("2025-01-05"), report = as.Date("2025-01-07"),
     contact = as.Date("2025-01-02")
@@ -199,13 +199,13 @@ test_that("censoring dates before the first recorded date are an error", {
     as_epidist_tree_model(
       ll, epidisttree_delays("onset", "report"),
       obs_date = as.Date("2025-01-10"), max_delay = 5,
-      primary = "uniform", censor_date = "contact"
+      primary = "uniform", last_contact = "contact"
     ),
     "first recorded"
   )
 })
 
-test_that("a censoring date before the entry event's date is an error", {
+test_that("a last contact date before the entry event's date is an error", {
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-07"),
     contact = as.Date("2025-01-05")
@@ -214,13 +214,13 @@ test_that("a censoring date before the entry event's date is an error", {
     as_epidist_tree_model(
       ll, epidisttree_delays("onset", "report"),
       obs_date = as.Date("2025-01-10"), max_delay = 5,
-      primary = "uniform", entry = "report", censor_date = "contact"
+      primary = "uniform", entry = "report", last_contact = "contact"
     ),
     "entry"
   )
 })
 
-test_that("a censoring date without an observation date makes rows censored", {
+test_that("a last contact date without an observation date makes rows censored", {
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     contact = as.Date("2025-01-04")
@@ -228,14 +228,14 @@ test_that("a censoring date without an observation date makes rows censored", {
   d <- as_epidist_tree_model(
     ll, epidisttree_delays("onset", "report"),
     obs_date = Inf, max_delay = 5, primary = "uniform",
-    censor_date = "contact"
+    last_contact = "contact"
   )
   expect_true(.edt_is_inf(d$edt_tobs))
   expect_identical(d$edt_tcens, 3L)
   expect_false(.edt_uncensored(d))
 })
 
-test_that("the Stan lpmf censors rows at their censoring dates", {
+test_that("the Stan lpmf censors rows at their last contact dates", {
   skip_if_no_cmdstan()
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   data <- suppressMessages(as_epidist_tree_model(
@@ -247,7 +247,7 @@ test_that("the Stan lpmf censors rows at their censoring dates", {
     ),
     with_families(delays),
     obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform",
-    censor_date = "last_contact"
+    last_contact = "last_contact"
   ))
   expect_true(any(data$edt_tcens < data$edt_tobs))
   st <- attr(data, "structure")
@@ -284,7 +284,7 @@ test_that("a fixed pmiss does not keep the pattern of a censored row", {
   data <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = Inf, max_delay = 5L, primary = "uniform",
-    censor_date = "contact"
+    last_contact = "contact"
   ))
   expect_true(all(.edt_is_inf(data$edt_tobs)))
   expect_false(all(.edt_is_inf(data$edt_tcens)))
@@ -312,7 +312,7 @@ test_that("a fixed pmiss does not keep the pattern of a censored row", {
   }
 })
 
-test_that("the Stan lpmf without censoring dates is the main branch's", {
+test_that("the Stan lpmf without last contact dates is the main branch's", {
   skip_if_no_cmdstan()
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   ll <- data.frame(
@@ -331,11 +331,11 @@ test_that("the Stan lpmf without censoring dates is the main branch's", {
   dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2))
   fns <- compile_edt_functions(data)
   lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
-  # The value the main branch gave before the censoring date.
+  # The value the main branch gave before the last contact date.
   expect_equal(lp, -21.694228031134436, tolerance = 1e-12)
 })
 
-test_that("the lpmf matches log_lik with censoring dates and entry events", {
+test_that("the lpmf matches log_lik with last contact dates and entry events", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   ll <- toy_linelist()
@@ -350,7 +350,7 @@ test_that("the lpmf matches log_lik with censoring dates and entry events", {
           ll, toy$delays,
           max_delay = 6L, entry = entry, quad_nodes = qn,
           obs_date = as.Date("2025-01-10"), primary = "uniform",
-          censor_date = "contact"
+          last_contact = "contact"
         ))
         expect_true(any(data$edt_tcens < data$edt_tobs))
         attr(data, "error") <- error
@@ -404,7 +404,7 @@ test_that("the lpmf with open rows censors them as the R mixture does", {
   data <- suppressMessages(as_epidist_tree_model(
     ll, with_families(censor_open_delays()),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
-    max_delay = 12, primary = "uniform", censor_date = "contact"
+    max_delay = 12, primary = "uniform", last_contact = "contact"
   ))
   expect_true(any(data$edt_tcens < data$edt_tobs))
   st <- attr(data, "structure")
@@ -436,7 +436,7 @@ test_that("the lpmf with open rows censors them as the R mixture does", {
   expect_equal(lp, expected, tolerance = 1e-8)
 })
 
-test_that("the lpmf matches log_lik with censoring dates and growth", {
+test_that("the lpmf matches log_lik with last contact dates and growth", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   ll <- toy_linelist()
@@ -444,7 +444,7 @@ test_that("the lpmf matches log_lik with censoring dates and growth", {
   data <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"),
-    primary = "expgrowth", censor_date = "contact"
+    primary = "expgrowth", last_contact = "contact"
   ))
   expect_true(any(data$edt_tcens < data$edt_tobs))
   data$n <- c(1, 3, 2)
