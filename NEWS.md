@@ -8,6 +8,7 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
 Compared with `chronofix`, it:
 
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
+- uses `lroot ~ s(root_day, k = 4)` as the default root curve, so a window needs four days for a curve and shorter windows use a flat prior ([#371](https://github.com/epinowcast/epidisttree/issues/371)).
 - takes any `brms` term in the root curve's formula `lroot`, such as `gp()`, `t2()`, `poly()` or random effects. Covariates such as `s(root_day, by = site)` give one curve per value ([#391](https://github.com/epinowcast/epidisttree/pull/391)).
 - takes the default rows of the draws functions and the fit check from the rows with individuals when a parameter uses a covariate derived from the pathway, so they hold no combination of covariates that no pathway gives, such as the outcome of one pathway with the place of another ([#472](https://github.com/epinowcast/epidisttree/issues/472)).
 - finds a covariate derived from the pathway even when its value is unknown for some row with a known pathway, which takes its pathway's value, so the other rows of an open individual use the right covariate and no individual is dropped ([#493](https://github.com/epinowcast/epidisttree/issues/493)).
