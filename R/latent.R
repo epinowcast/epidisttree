@@ -82,7 +82,24 @@ epidist_family_model.epidist_tree_latent_model <- function(
     "start", "edt_error_reach", "primary_params", "edt_u[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
+  # The functions of the model with the times summed out read another data
+  # layout, so a latent fit stops rather than returns wrong numbers.
+  fam$log_lik <- .edt_latent_unsupported("log_lik")
+  fam$posterior_predict <- .edt_latent_unsupported("posterior_predict")
+  fam$posterior_epred <- .edt_latent_unsupported("posterior_epred")
   return(fam)
+}
+
+#' A function that stops for a latent time model
+#' @param what The name of the unsupported function.
+#' @return A function with any arguments that stops with an error.
+#' @keywords internal
+.edt_latent_unsupported <- function(what) {
+  return(function(...) {
+    cli_abort(
+      "{.fn {what}} is not yet supported for latent time model fits."
+    )
+  })
 }
 
 #' @rdname epidist_stancode.epidist_tree_model

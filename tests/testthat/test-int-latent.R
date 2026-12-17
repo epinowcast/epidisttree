@@ -65,3 +65,22 @@ test_that("the latent time model passes each data column to its argument", {
     )
   }
 })
+
+test_that("a latent time model fit refuses what it cannot yet do", {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    data.frame(
+      onset = as.Date(c("2025-01-01", "2025-01-03", "2025-01-02")),
+      report = as.Date(c("2025-01-03", "2025-01-04", NA)),
+      hosp = as.Date(c(NA, "2025-01-06", "2025-01-05"))
+    ),
+    delays, obs_date = as.Date("2025-01-10"), max_delay = 8,
+    primary = "uniform"
+  ))
+  fam <- epidist::epidist_family_model(
+    data, epidist::epidist_family(data)
+  )
+  expect_error(fam$log_lik(1, NULL), "not yet supported")
+  expect_error(fam$posterior_predict(1, NULL), "not yet supported")
+  expect_error(fam$posterior_epred(NULL), "not yet supported")
+})
