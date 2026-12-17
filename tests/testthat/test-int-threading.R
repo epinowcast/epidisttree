@@ -17,7 +17,11 @@ density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
         return(cmdstanr::cmdstan_model(
           cmdstanr::write_stan_file(code, dir = model_dir),
           compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE,
-          cpp_options = if (threads) list(stan_threads = TRUE) else list()
+          cpp_options = c(
+            # A log density at a few points does not need optimised code,
+            # which takes a quarter longer to build.
+            list(O = 0), if (threads) list(stan_threads = TRUE)
+          )
         ))
       }
       run <- function(mod, sdata, threads) {
