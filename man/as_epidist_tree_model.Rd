@@ -289,6 +289,13 @@ for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
 
+\code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
+the \code{lroot} formula, as \code{brms} has no interface for a distributional
+parameter's predictor on chosen rows. The parser is tested with \code{brms}
+2.23.0 and checked weekly against its development version. A formula whose
+code it does not recognise stops with an error that names the \code{brms}
+version and the formula.
+
 The default priors are on the link scale of each parameter.
 \itemize{
 \item Delay parameters take \code{epidist}'s family priors. Any it leaves out take

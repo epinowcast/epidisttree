@@ -164,6 +164,13 @@
 #' values, with no individuals, to the data `brms` sees. They add nothing to
 #' the likelihood but are counted by `loo()` and shown by `pp_check()`.
 #'
+#' `epidisttree` computes the curve in Stan from the code `brms` writes for
+#' the `lroot` formula, as `brms` has no interface for a distributional
+#' parameter's predictor on chosen rows. The parser is tested with `brms`
+#' 2.23.0 and checked weekly against its development version. A formula whose
+#' code it does not recognise stops with an error that names the `brms`
+#' version and the formula.
+#'
 #' The default priors are on the link scale of each parameter.
 #' - Delay parameters take `epidist`'s family priors. Any it leaves out take
 #'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
