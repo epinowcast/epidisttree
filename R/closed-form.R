@@ -537,18 +537,6 @@
   n <- nrow(dates)
   # A scoped row passes its messages on the grid, whatever its pathway.
   closed <- pairs$closed[g] == 1L & scoped == 0L
-  # Rows with a kernel share only on the closed-form path.
-  if (kw > 0L && !all(closed)) {
-    out <- matrix(0L, n, 3L)
-    if (any(closed)) {
-      out[closed, ] <- .edt_row_patterns(
-        dates[closed, , drop = FALSE], g[closed], tobs[closed], far[closed],
-        st, D, pairs, stratum[closed], curve, late[closed], kw, tref[closed],
-        ewin[closed], scoped[closed]
-      )
-    }
-    return(out)
-  }
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
   rec <- dates
