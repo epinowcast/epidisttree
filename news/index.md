@@ -285,8 +285,19 @@ Compared with `chronofix`, it:
   pathway, missingness and error probabilities
   ([\#523](https://github.com/epinowcast/epidisttree/pull/523)).
 - documents `date_min` as the outbreak start when it is known, because
-  the default root window starts before the first recorded date. Under a
-  growth or curve root prior it includes days before the outbreak
+  the default root window starts before the first recorded date when
+  some row has an unrecorded root.
+- starts the default root window on the earliest day any row’s root can
+  fall on, which is the earliest recorded root date or, for a row with
+  an unrecorded root, its recorded dates less the longest path of
+  maximum delays to them. The window is shorter, and results move
+  slightly because it also sets the range of wrong dates.
+- reports the start of the default root window when the model data are
+  built.
+- warns after a fit when a delay has more than 0.1% of its mass beyond
+  its `max_delay` at the posterior median, as recorded delays that long
+  are read as wrong dates. Under a growth or curve root prior it
+  includes days before the outbreak
   ([\#538](https://github.com/epinowcast/epidisttree/issues/538)).
 - errors when the main formula names a parameter of a later delay, such
   as `bf(muhosp ~ x)`, which would put `x` on the first delay’s `mu`.

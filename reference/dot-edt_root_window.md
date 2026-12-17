@@ -12,7 +12,7 @@ growing root prior puts its most mass there.
 ## Usage
 
 ``` r
-.edt_root_window(data, date_mat, obs_date, date_min, reach)
+.edt_root_window(data, date_mat, obs_date, date_min, start)
 ```
 
 ## Arguments
@@ -31,9 +31,12 @@ growing root prior puts its most mass there.
   As in
   [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 
-- reach:
+- start:
 
-  The furthest a root can fall before a recorded date, in days.
+  The first day of the window when `date_min` is `NULL`, from
+  [`.edt_root_first()`](https://epidisttree.epinowcast.org/reference/dot-edt_root_first.md).
+  It is the earliest day any row's root can fall on, or the earliest
+  recorded date if that is earlier.
 
 ## Value
 

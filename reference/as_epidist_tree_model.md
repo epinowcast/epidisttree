@@ -67,15 +67,15 @@ as_epidist_tree_model(
 - date_min:
 
   The earliest date an erroneous date can take, and the first day of the
-  root window (see Details). Defaults to the earliest recorded date less
-  the longest sum of maximum delays along a path, the furthest a root
-  can fall before a recorded date. This widens the range of wrong dates
-  beyond the recorded dates. Erroneous dates are uniform over `date_min`
-  to the row's observation time, or to the latest recorded date when
-  that is `Inf`. The default starts the root window before the first
-  recorded date. Under a growth or curve root prior that window includes
-  days before the outbreak began. Set `date_min` to the outbreak start
-  when it is known.
+  root window (see Details). Defaults to the earliest day any row's root
+  can fall on, or the earliest recorded date if that is earlier. A row
+  with a recorded root has it on that date. A row without one has its
+  root on or after each recorded date less the longest sum of maximum
+  delays along the path to that event. Erroneous dates are uniform over
+  `date_min` to the row's observation time, or to the latest recorded
+  date when that is `Inf`. So the default range of wrong dates depends
+  on the maximum delays and on rows with an unrecorded root. Set
+  `date_min` to the outbreak start when it is known.
 
 - max_delay:
 
@@ -397,11 +397,14 @@ as_epidist_tree_model(ll, delays)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
+#> Starting the root window and the range of wrong dates on 2024-12-30, the
+#> earliest day a root can fall on.
+#> ℹ Give `date_min` to start it on another day.
 #> # A tibble: 2 × 17
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
-#> 1 2025-01-01 2025-01-06           1        5         5       -7      13       13
-#> 2 2025-01-05 2025-01-06           1        1         1      -11      13       13
+#> 1 2025-01-01 2025-01-06           1        5         5       -2       8        8
+#> 2 2025-01-05 2025-01-06           1        1         1       -6       8        8
 #> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # Observed up to a later date
@@ -410,6 +413,9 @@ as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
+#> Starting the root window and the range of wrong dates on 2024-12-30, the
+#> earliest day a root can fall on.
+#> ℹ Give `date_min` to start it on another day.
 #> ℹ Treating 1 row as not censored, as their observation time is at least their
 #>   pathway's longest possible delay after their latest recorded date.
 #> ℹ This does not change the likelihood, as no delay is longer than its
@@ -418,8 +424,8 @@ as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> # A tibble: 2 × 17
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
-#> 1 2025-01-01 2025-01-10           1        9         9       -7      17       17
-#> 2 2025-01-05 2025-01-10           1        5         5      -11      17       17
+#> 1 2025-01-01 2025-01-10           1        9         9       -2      12       12
+#> 2 2025-01-05 2025-01-10           1        5         5       -6      12       12
 #> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # No right censoring or truncation
@@ -428,11 +434,14 @@ as_epidist_tree_model(ll, delays, obs_date = Inf)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
+#> Starting the root window and the range of wrong dates on 2024-12-30, the
+#> earliest day a root can fall on.
+#> ℹ Give `date_min` to start it on another day.
 #> # A tibble: 2 × 17
 #>   .anchor    .obs_date edt_pathway  edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>          <int>     <int>     <int>    <int>   <int>    <int>
-#> 1 2025-01-01 Inf                 1       1e9       1e9       -7      12       13
-#> 2 2025-01-05 Inf                 1       1e9       1e9      -11      12       13
+#> 1 2025-01-01 Inf                 1       1e9       1e9       -2       7        8
+#> 2 2025-01-05 Inf                 1       1e9       1e9       -6       7        8
 #> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 ```

@@ -74,6 +74,9 @@ data <- as_epidist_tree_model(sim$observed, delays)
 #> from every recorded delay.
 #> ℹ Delays still to be recorded may be longer. Give `max_delay` to set it
 #>   yourself.
+#> Starting the root window and the range of wrong dates on 2024-12-24, the
+#> earliest day a root can fall on.
+#> ℹ Give `date_min` to start it on another day.
 #> ℹ Treating 72 rows as not censored, as their observation time is at least their
 #>   pathway's longest possible delay after their latest recorded date.
 #> ℹ This does not change the likelihood, as no delay is longer than its
