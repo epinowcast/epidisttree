@@ -534,9 +534,12 @@ p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
 
 
 
-The fit that ignores the contact dates counts every date after a person's last contact as missing at random.
+The fit that ignores the contact dates counts every unrecorded date after a person's last contact as missing at random.
 Its missingness probability is 0.25 (95% interval 0.24 to 0.27), against 0.21 (95% interval 0.19 to 0.23) for the fit that uses them and a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
-Using the contact dates removes that inflation, because the dates after a contact no longer count against the probability of recording a date.
+Using the contact dates removes most of that inflation, because the dates after a contact no longer count against the probability of recording a date.
+The same fit gives 5.4 (95% interval 4.8 to 6.2) for the mean onset to hospitalisation delay and 9.5 (95% interval 8.5 to 10.9) for hospitalisation to death, against true means of 5 and 10 days.
+The fit that ignores the contact dates gives 4.3 (95% interval 4.0 to 4.6) and 29.5 (95% interval 17.7 to 70.6).
+Onset to report is the delay to the entry event, and both fits give 4.1 (95% interval 3.9 to 4.3) and 4.1 (95% interval 4.0 to 4.3) for a true mean of 4 days.
 
 # Limits
 
