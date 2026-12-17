@@ -266,6 +266,8 @@ vector epidisttree_latent_wrong(int y, int L, int ewin, real pe, real pm,
   * @param growth Growth rate of the root.
   * @param pe,pm Probability of each event's date being wrong and missing.
   * @param pu,kth,kwt,kw As in epidisttree_latent_wrong().
+  * @param tcens Last day an unrecorded event can be recorded, from the start
+  *   of the window.
   * @param wq Probability of the root on each day from a root curve, or
   *   empty for a flat or growing root.
   * @param tend Day the record is seen to, the end of its last day.
@@ -278,7 +280,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
                           array[] int Dk, vector lnorm, array[] matrix lag,
                           array[] vector tails, int win, int ewin, real growth,
                           vector pe, vector pm, real pu, vector kth,
-                          matrix kwt, int kw, vector wq, int tend) {
+                          matrix kwt, int kw, vector wq, int tcens, int tend) {
   int E = num_elements(frac);
   if (rows(epidisttree_quad_nodes()) == 0) {
     reject("The latent time mode needs at least 2 nodes a day");
@@ -336,22 +338,31 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     // it is unrecorded, before its children.
     real own;
     // With an error kernel, the probability for each day of the true date.
-    vector[kw > 0 ? L : 0] ownv;
+    // A row censored before the end of the record has an unrecorded event
+    // after its censoring day not recorded, however it happened.
+    int cens = tcens < tend - 1;
+    int useown = rec[ee] ? kw > 0 : cens;
+    vector[useown ? L : 0] ownv;
     if (rec[ee]) {
       if (day[ee] < tend) {
         right = at_t[ee] * (1 - pe[ee]) * (1 - pm[ee]);
       }
       own = (pe[ee] / ewin) * (1 - pm[ee]);
-      if (kw > 0) {
+      if (useown) {
         ownv = epidisttree_latent_wrong(
           day[ee], L, ewin, pe[ee], pm[ee], pu, kth, kwt, kw
         );
       }
     } else {
       own = pm[ee];
+      if (useown) {
+        ownv = rep_vector(1, L);
+        int nc = max(0, min(L, tcens + 1));
+        ownv[1:nc] = rep_vector(pm[ee], nc);
+      }
     }
     vector[M] wrong = at_x[ee] * own;
-    if (kw > 0 && rec[ee]) {
+    if (useown) {
       for (d in 1:L) {
         wrong[((d - 1) * Q + 1):(d * Q)]
           = at_x[ee][((d - 1) * Q + 1):(d * Q)] * ownv[d];
@@ -399,7 +410,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         real cdf = epidisttree_latent_cum(
           k, i, edt_dpars_pack, tend - time[p], Dm, lnorm[k]
         );
-        if (kw > 0 && rec[ee]) {
+        if (useown) {
           // The mass of the wrong date's true time on each day.
           real lo = 0;
           real mass = 0;
@@ -437,7 +448,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       }
     }
     if (kids[ee] == 0) {
-      if (kw > 0 && rec[ee]) {
+      if (useown) {
         // The mass of the wrong date's true time on each day after the
         // parent's node, from the distribution functions at the days'
         // edges.
@@ -460,7 +471,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       for (d in max(0, tend - Dm):(L - 1)) {
         for (a in 1:Q) {
           real cdf = tails[k, (tend - d - 1) * Q + a];
-          if (!(kw > 0 && rec[ee])) {
+          if (!useown) {
             val[d * Q + a] += own * (cdf - 1);
           }
           val[d * Q + a] += clear[ee] ? 1 - cdf : 0;
@@ -525,7 +536,8 @@ int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
   * as epidisttree_path_mix().
   *
   * @param y Number of recorded dates of each row.
-  * @param g,tobs,tref,win,ewin Pathway, observation day, first day and
+  * @param g,tobs,tcens,tref,win,ewin Pathway, observation day, censoring
+  *   day of the unrecorded events, first day and
   *   number of days of the root window, and days a wrong date can fall on,
   *   by row. A row not observed to a time is seen to `ewin` days.
   * @param paths The possible pathways of each row, as a bit for each.
@@ -539,8 +551,8 @@ int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
   * @ingroup epidisttree
   */
 real tree_lpmf(array[] int y, edt_dpars_decl,
-               array[] int g, array[] int tobs, array[] int tref,
-               array[] int win, array[] int ewin, edt_dates_decl,
+               array[] int g, array[] int tobs, array[] int tcens,
+               array[] int tref, array[] int win, array[] int ewin, edt_dates_decl,
                data array[] real w, array[] int paths,
                data array[,,] int tree, array[] int Dk, int start, data int error_reach,
                array[] real primary_params, matrix u edt_lq_decl) {
@@ -659,7 +671,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           lc[h] = epidisttree_latent_ll(
             day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
             edt_dpars_pack, Dk, lnorm, lag, tails, win[n], ewin[n], growth,
-            pe, pm, pu, kth, kwt, kw, wq, tend
+            pe, pm, pu, kth, kwt, kw, wq, tcens[n] - tref[n], tend
           );
         }
       }
@@ -671,7 +683,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         lnone[at] = epidisttree_latent_ll(
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
           tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
-          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq, tend
+          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq,
+          tcens[n] - tref[n], tend
         );
       }
       nc[h] = log1m_exp(lnone[at]);

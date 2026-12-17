@@ -77,7 +77,7 @@ epidist_family_model.epidist_tree_latent_model <- function(
   fam <- NextMethod()
   n_e <- length(attr(data, "structure")$events)
   fam$vars <- c(
-    paste0("vint", seq_len(5L + n_e), "[start:end]"),
+    paste0("vint", seq_len(6L + n_e), "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
     "start", "edt_error_reach", "primary_params", "edt_u[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
