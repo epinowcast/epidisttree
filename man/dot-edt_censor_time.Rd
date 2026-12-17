@@ -4,10 +4,10 @@
 \alias{.edt_censor_time}
 \title{Censoring time of each row of a line list}
 \usage{
-.edt_censor_time(censor_date, data, date_mat, win, out, st, entry)
+.edt_censor_time(last_contact, data, date_mat, win, out, st, entry)
 }
 \arguments{
-\item{censor_date}{\code{NULL} or the name of a column of \code{data} of censoring
+\item{last_contact}{\code{NULL} or the name of a column of \code{data} of last contact
 dates, \code{NA} for the row's observation time.}
 
 \item{data}{The line list.}
@@ -24,7 +24,7 @@ dates, \code{NA} for the row's observation time.}
 }
 \value{
 An integer vector of censoring times in days from each row's
-anchor, the row's \code{edt_tobs} where there is no censoring date.
+anchor, the row's \code{edt_tobs} where there is no last contact date.
 }
 \description{
 Censoring time of each row of a line list
