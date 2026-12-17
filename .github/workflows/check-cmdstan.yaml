@@ -33,9 +33,11 @@ on:
 
 jobs:
   # The slow test files each run in their own job, and the rest run
-  # together, so the files run in parallel. `stan` matches `test-stan.R`
-  # only, as the filter is matched on the file's name without `test-` and
-  # `.R`.
+  # together, so the files run in parallel. A filter is matched on the
+  # file's name without `test-` and `.R`. The largest files are split by
+  # topic into `-1`, `-2`, `-toy` style parts that share their helpers, so
+  # that each job takes about 15 minutes or less. Add a new file to a
+  # group here when it is slow, as an unlisted file runs in `rest`.
   tests:
     if: "! contains(github.event.head_commit.message, '[ci skip]')"
     runs-on: ubuntu-latest
@@ -45,25 +47,38 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - group: shared-messages
-            filter: '^shared-messages$'
-          - group: stan
-            filter: '^stan$'
+          - group: shared-messages-1
+            filter: '^shared-messages-1$'
+          - group: shared-messages-2
+            filter: '^shared-messages-2$'
+          - group: stan-toy
+            filter: '^stan-toy$'
+          - group: stan-ebola
+            filter: '^stan-ebola$'
+          - group: stan-direct
+            filter: '^stan-direct$'
           - group: predict
             filter: '^predict$'
-          - group: open-pathways
-            filter: '^open-pathways$'
+          - group: open-pathways-1
+            filter: '^open-pathways-1$'
+          - group: open-pathways-2
+            filter: '^open-pathways-2$'
           - group: root-curve
             filter: '^root-curve$'
-          # The integration files fit models. From the times of the last
-          # full run, `int-threading` is about 22 minutes on its own and
-          # these four together about 16.
-          - group: int-threading
-            filter: '^int-threading$'
+          - group: last-contact
+            filter: '^last-contact$'
+          - group: int-threading-fit
+            filter: '^int-threading-fit$'
+          - group: int-threading-curve
+            filter: '^int-threading-curve$'
+          - group: int-threading-open
+            filter: '^int-threading-open$'
           - group: int-fits
             filter: '^int-(root-curve|epidisttree_model|impossible|pcd-header)$'
+          - group: model-fits
+            filter: '^(int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$'
           - group: rest
-            filter: '^(?!(shared-messages|stan|predict|open-pathways|root-curve|int-threading|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header)$)'
+            filter: '^(?!(shared-messages-1|shared-messages-2|stan-toy|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

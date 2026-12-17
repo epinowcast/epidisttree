@@ -193,10 +193,10 @@ faster.
 
 A row is treated as not censored, as
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats a row as not truncated,
-when its observation time is at least its pathway's reach after
-its latest recorded date. The reach is the longest sum along a path of
-each delay's \code{max_delay} less one day. A message reports how many rows
-this applies to. Unlike \code{epidist}, \code{obs_time_threshold} scales each
+when its observation time is at least its pathway's longest possible
+delay after its latest recorded date. That delay is the longest sum along
+a path of each delay's \code{max_delay} less one day. A message reports how
+many rows this applies to. Unlike \code{epidist}, \code{obs_time_threshold} scales each
 delay's 95th percentile rather than the longest delay, and each delay is
 also capped at its \code{max_delay} because the likelihood sums over a daily
 grid. So treating these rows as not censored does not change the
@@ -288,6 +288,13 @@ for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
+
+\code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
+the \code{lroot} formula, as \code{brms} has no interface for a distributional
+parameter's predictor on chosen rows. The parser is tested with \code{brms}
+2.23.0 and checked weekly against its development version. A formula whose
+code it does not recognise stops with an error that names the \code{brms}
+version and the formula.
 
 The default priors are on the link scale of each parameter.
 \itemize{

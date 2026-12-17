@@ -7,16 +7,19 @@
 .edt_epred_row(rw)
 }
 \arguments{
-\item{rw}{One row, from \code{\link[=.edt_prep_row]{.edt_prep_row()}}, with no entry event.}
+\item{rw}{One row, from \code{\link[=.edt_prep_row]{.edt_prep_row()}}.}
 }
 \value{
 A vector with one value per draw.
 }
 \description{
-\verb{sum_e F_e(x) (1 - pmiss_e) / (1 - h(x))}, each part averaged over the
-root's posterior, where the root falls \code{x} days before the observation
-time, \code{F_e} is the cdf of the delays from the root to \code{e} and \code{h} is
-from \code{\link[=.edt_none_recorded_root]{.edt_none_recorded_root()}}. With \code{pmiss} fixed and no censoring the
-likelihood takes the recorded events as given, so the count is theirs.
+\verb{sum_e (1 - pmiss_e) J_e(x) / I(x)}, each part averaged over the root's
+posterior, where the root falls \code{x} days before the observation time.
+\code{J_e} is the probability that event \code{e} and the entry event have both
+happened, and \code{I} the probability that the entry event has happened and
+some date is recorded, from \code{\link[=.edt_none_recorded_root]{.edt_none_recorded_root()}}. Without an entry
+event \code{J_e} is the cdf of the delays from the root to \code{e} and \code{I} is
+\code{1 - h(x)}. With \code{pmiss} fixed and no censoring the likelihood takes the
+recorded events as given, so the count is theirs.
 }
 \keyword{internal}

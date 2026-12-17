@@ -5,7 +5,7 @@ skip_if_not_installed("callr")
 
 # The log density and gradient at `a` of a model that sums terms which are
 # all -Inf with one that is finite. The model methods are loaded in a new R
-# session, as in test-int-threading.R.
+# session, as in the int-threading tests.
 impossible_density <- function(body, a) {
   dat <- suppressMessages(as_epidist_tree_model(
     data.frame(
