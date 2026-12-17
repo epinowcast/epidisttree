@@ -34,7 +34,13 @@ jobs:
           extra-packages: |
             local::.
             any::testthat
-            github::paul-buerkner/brms
+
+      # Development brms suggests stanli, which is not on CRAN, so only its
+      # required packages are installed.
+      - name: Install brms development
+        run: |
+          pak::pkg_install("github::paul-buerkner/brms", dependencies = NA)
+        shell: Rscript {0}
 
       - name: Install cmdstanr
         run: |
