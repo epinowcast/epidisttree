@@ -50,10 +50,10 @@ stan_kernel_tables <- function(fns, err, pmf, conv, use = TRUE) {
 
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
 stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
-                    ewin = win) {
+                    ewin = win, tcens = tobs) {
   return(fns$epidisttree_ll(
     dates, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
-    rep_len(perror, length(dates)), ...
+    rep_len(perror, length(dates)), ..., tcens
   ))
 }
 
@@ -141,8 +141,9 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     data, dp,
     dates = two, strata = one_stratum(2L, nrow(toy$st$active), 3L),
     index = idx_args(two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L),
-    y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2), tref = c(0L, 0L),
-    win = c(1L, 1L), ewin = c(1L, 1L), stratum = c(1L, 1L), w = c(1, 2),
+    y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2), tcens = rep(x$tobs, 2),
+    tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L),
+    stratum = c(1L, 1L), w = c(1, 2),
     entry = 0L
   )
   lp <- do.call(fns$tree_lpmf, lpmf_args)
@@ -755,7 +756,7 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
   # Arguments by row. The rest the lpmf takes whole, as brms passes it with
   # and without threading.
   by_rows <- c(
-    "y", names(dp), "g", "tobs", "tref", "win", "ewin",
+    "y", names(dp), "g", "tobs", "tcens", "tref", "win", "ewin",
     paste0("d", seq_along(st$events)), "stratum", "w"
   )
   # The rows `i` alone, as a `reduce_sum` slice starting at row `min(i)`.

@@ -182,7 +182,10 @@ fits |>
   theme(legend.position = "none")
 ```
 
-![Posterior median and 66% and 95% credible intervals of the standard deviation of each delay, by true standard deviation and model. The dashed lines are the true values.](figures/shared-events-delays-plot-1.png)
+<div class="figure">
+<img src="figures/shared-events-delays-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of the standard deviation of each delay, by true standard deviation and model. The dashed lines are the true values."  />
+<p class="caption">(\#fig:delays-plot)Posterior median and 66% and 95% credible intervals of the standard deviation of each delay, by true standard deviation and model. The dashed lines are the true values.</p>
+</div>
 
 
 
@@ -209,7 +212,10 @@ ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
   theme_epidist()
 ```
 
-![Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model.](figures/shared-events-cost-plot-1.png)
+<div class="figure">
+<img src="figures/shared-events-cost-plot-1.png" alt="Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model."  />
+<p class="caption">(\#fig:cost-plot)Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model.</p>
+</div>
 
 
 

@@ -709,7 +709,7 @@ vector epidisttree_grid_kid_table(int e, int start, int len, int reach, int g,
     } else {
       incoming[parent[g, v]] += epidisttree_leaf_msg(
         n, start, dates[v], obs[v], v != entry, pmf[k], cdf[k], D, tlim,
-        perror[v], pmiss[v], log_kept[v], log_err[v], pmf[k], 0
+        perror[v], pmiss[v], log_kept[v], log_err[v], pmf[k], 0, tlim
       );
     }
   }
@@ -802,7 +802,7 @@ vector epidisttree_quad_kid_table(int e, int start, int len, int reach, int g,
     = epidisttree_quad_pass(
     dates, g, tlim, pmf, cdf, kern, perror, pu, rep_matrix(0, 0, 1),
     rep_vector(0, 0), pmiss, parent, pdelay, order, D, entry, 0, win, 0,
-    start, n, obs, sc, sub, e
+    start, n, obs, sc, sub, e, tlim
   );
   int ncol = size(msgs);
   vector[len * ncol] out;

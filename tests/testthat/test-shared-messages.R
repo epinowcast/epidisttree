@@ -5,6 +5,17 @@
 # Toy line list rows with the same dates relative to their earliest, placed
 # at several calendar positions and some repeated, in onset, report, hosp
 # and death order.
+# The data with `pmiss` a parameter rather than fixed. Data with no row
+# censored fixes it, which compiles a different model. Leaving it free
+# gives every observation time of a model the same Stan code, so the tests
+# compile it once.
+free_pmiss <- function(data) {
+  fixed <- .edt_fixed(data)
+  fixed$pmiss <- NULL
+  attr(data, "edt_fixed") <- fixed
+  return(data)
+}
+
 shifted_linelist <- function(events, base, shifts = c(0, 0, 3, 7, 12)) {
   day0 <- as.Date("2025-01-01")
   out <- do.call(rbind, lapply(shifts, function(s) {
@@ -57,8 +68,8 @@ deep_dpars <- function(data) {
 sliced_lpmf <- function(fns, args, dpars, slices) {
   n_e <- sum(grepl("^d[0-9]+$", names(args)))
   by_rows <- c(
-    "y", "g", "tobs", "tref", "win", "ewin", paste0("d", seq_len(n_e)),
-    "stratum", "w", dpars
+    "y", "g", "tobs", "tcens", "tref", "win", "ewin",
+    paste0("d", seq_len(n_e)), "stratum", "w", dpars
   )
   return(sum(vapply(slices, function(i) {
     sl <- args
@@ -195,6 +206,11 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
         obs_date = obs, max_delay = D, primary = primary,
         quad_nodes = 1L
       ))
+      # Uncensored data with a uniform primary keeps pmiss fixed, so this
+      # test still compiles that scalar form.
+      if (!(primary == "uniform" && is.infinite(obs))) {
+        data <- free_pmiss(data)
+      }
       fns <- compile_edt_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
         "pgrowth"
@@ -237,6 +253,7 @@ test_that("shared grid messages leave the lpmf unchanged", {
         obs_date = obs, max_delay = D, primary = primary,
         quad_nodes = 1L
       ))
+      data <- free_pmiss(data)
       expect_false(any(.edt_pairs(attr(data, "structure"))$closed == 1L))
       fns <- compile_edt_functions(data)
       dp <- deep_dpars(data)
@@ -279,6 +296,7 @@ test_that("shared grid messages condition on the entry event", {
       obs_date = obs, max_delay = D, primary = "expgrowth", entry = "hosp",
       quad_nodes = 1L
     ))
+    data <- free_pmiss(data)
     fns <- compile_edt_functions(data)
     dp <- deep_dpars(data)
     dp$pgrowth <- -0.03
@@ -306,6 +324,7 @@ test_that("shared grid messages match brute force at depth three", {
       ll, delays,
       obs_date = obs, max_delay = D, primary = "uniform", quad_nodes = 1L
     ))
+    data <- free_pmiss(data)
     st <- attr(data, "structure")
     fns <- compile_edt_functions(data)
     dp <- deep_dpars(data)
@@ -339,6 +358,7 @@ test_that("shared tables of scoped rows leave the lpmf unchanged", {
         ll, delays,
         obs_date = obs, max_delay = D, primary = primary, quad_nodes = 3L
       ))
+      data <- free_pmiss(data)
       fns <- compile_edt_functions(data)
       dp <- deep_dpars(data)
       if (primary == "expgrowth") dp$pgrowth <- -0.03
@@ -656,6 +676,7 @@ test_that("shared tables of the root children leave the lpmf unchanged", {
         obs_date = obs, max_delay = D, primary = primary,
         quad_nodes = 1L
       ))
+      data <- free_pmiss(data)
       fns <- compile_edt_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
         "pgrowth"
@@ -701,6 +722,7 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
           obs_date = obs, max_delay = D, primary = "uniform",
           quad_nodes = qn
         ))
+        data <- free_pmiss(data)
         attr(data, "error") <- error
         attr(data, "error_reach") <- .edt_error_reach(error)
         fns <- compile_edt_functions(data)

@@ -91,12 +91,18 @@
 #' @param ewin Number of days from `tref` a wrong date can fall on. It is
 #'   `win` unless the row is not censored, when wrong dates can fall after
 #'   the last possible root.
+#' @param tcens Censoring time of the unrecorded events, on or before
+#'   `tobs`. An unrecorded event after it may or may not have been recorded
+#'   if it happened, so it carries no evidence beyond having happened, or not
+#'   yet, by `tobs`. This holds for the root and the entry event too. The
+#'   entry event must still have happened by `tobs`. Recorded dates, the root
+#'   window and the normalising constant use `tobs`.
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.edt_cond_lnorm()]), the grid and the
 #'   beliefs.
 #' @keywords internal
 .edt_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                        ewin = win) {
+                        ewin = win, tcens = tobs) {
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .edt_limits(D, st)
@@ -117,8 +123,14 @@
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])
     } else {
-      ev <- outer(pmiss[, e], as.numeric(days <= tobs)) +
-        matrix(as.numeric(days > tobs & e != entry), n_s, n, byrow = TRUE)
+      # The recording of any unrecorded event is censored at `tcens`. The
+      # entry event must still have happened by `tobs`.
+      ev <- outer(pmiss[, e], as.numeric(days <= tcens)) +
+        matrix(
+          as.numeric(days > tcens & (days <= tobs | e != entry)),
+          n_s, n,
+          byrow = TRUE
+        )
     }
     return(ev)
   }
@@ -537,7 +549,7 @@
 #' @return The log-likelihood per draw.
 #' @keywords internal
 .edt_mix_loglik <- function(dates, set, lpp, tobs, tref, win, pars, st, D,
-                            entry = 0L, ewin = win) {
+                            entry = 0L, ewin = win, tcens = tobs) {
   n_g <- length(st$pathways)
   lpp <- matrix(lpp, ncol = n_g)
   lse <- function(x) {
@@ -547,7 +559,7 @@
   lnum <- vapply(set, function(k) {
     up <- .edt_upward(
       dates, k, tobs, tref, win, pars[[k]], st, D,
-      entry = entry, ewin = ewin
+      entry = entry, ewin = ewin, tcens = tcens
     )
     return(lpp[, k] + up$loglik + up$lnorm)
   }, numeric(nrow(lpp)))

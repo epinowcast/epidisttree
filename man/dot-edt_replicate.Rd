@@ -17,7 +17,8 @@
   entry = 0L,
   max_tries = 100L,
   copies = 1L,
-  ewin = win
+  ewin = win,
+  tcens = tobs
 )
 }
 \arguments{
@@ -64,6 +65,12 @@ replicated independently for every draw.}
 \item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
 \code{win} unless the row is not censored, when wrong dates can fall after
 the last possible root.}
+
+\item{tcens}{Censoring time of the unrecorded events, on or before
+\code{tobs}. An unrecorded event after it, other than the entry event, may or
+may not have happened and is not recorded, so it carries no evidence.
+Recorded dates, the root window and the normalising constant use
+\code{tobs}.}
 }
 \value{
 A matrix of replicated recorded dates relative to the anchor,

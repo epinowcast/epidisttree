@@ -384,6 +384,25 @@ array[] int epidisttree_grid(array[] int dates, array[] int obs, int span,
 }
 
 /**
+  * The daily grid of a row censored before its observation time
+  *
+  * Every root of the window is on the grid, so no root is summed off it.
+  * The shortcuts for roots off the grid assume every event has happened
+  * by the observation time or that none has, which a censoring time before
+  * it breaks.
+  *
+  * @param span The pathway's reach plus its depth.
+  * @param tobs Observation time.
+  * @param wstart,wend First and last day of the root window.
+  * @return {first grid day, last root day, last grid day}.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_full_grid(int span, int tobs, int wstart, int wend) {
+  int rhi = min(wend, tobs);
+  return {wstart, rhi, min(tobs, rhi + span)};
+}
+
+/**
   * Recorded events that set a row's grid
   *
   * Without local errors the grid follows the recorded dates below the root,
@@ -689,6 +708,28 @@ vector epidisttree_evidence(int n, int lo, int date, int obs, real log_kept,
 }
 
 /**
+  * Take away the evidence of unrecorded days after the censoring time
+  *
+  * An unrecorded event after the censoring time may or may not have
+  * happened and would not be recorded, so it carries no evidence.
+  *
+  * @param ev Log evidence of an unrecorded event on the grid.
+  * @param lo First grid day.
+  * @param tcens Censoring time.
+  * @return `ev`, with 0 (log 1) on the days after `tcens`.
+  * @ingroup epidisttree
+  */
+vector epidisttree_censor_ev(vector ev, int lo, int tcens) {
+  int n = num_elements(ev);
+  vector[n] out = ev;
+  int from = tcens - lo + 2;
+  if (from <= n) {
+    out[max(1, from):n] = rep_vector(0, n - max(1, from) + 1);
+  }
+  return out;
+}
+
+/**
   * Add mass near a recorded date to a log function on the grid
   *
   * @param lf Log values on the grid.
@@ -762,20 +803,25 @@ vector epidisttree_leaf_fill(vector msg, int from, int to, int lo, int date,
   * @param ks The pmf smoothed by the leaf's local errors
   *   (epidisttree_smooth()), used when `kw` is above 0.
   * @param kw Largest shift of a local error, 0 without local errors.
+  * @param tcens Censoring time of an unrecorded leaf, at most `tlim`.
   * @return Log message for each parent grid day.
   * @ingroup epidisttree
   */
 vector epidisttree_leaf_msg(int n, int lo, int date, int obs, int late,
                            vector pmf, vector cdf, int D, int tlim,
                            real perror, real pmiss, real log_kept,
-                           real log_err, vector ks, int kw) {
+                           real log_err, vector ks, int kw, int tcens) {
   // Days whose children may fall after the observation time.
   int near_t = max(1, tlim - D + 3 - lo);
   if (!obs) {
+    // The recording of an unrecorded event is censored at `tcens`. The
+    // entry event must still have happened by `tlim`.
+    int near_u = max(1, tcens - D + 3 - lo);
     vector[n] msg = rep_vector(log(pmiss), n);
-    for (j in near_t:n) {
-      real fc = epidisttree_dcdf(cdf, tlim - lo - j + 1, D);
-      msg[j] = epidisttree_log(pmiss * fc + late * (1 - fc));
+    for (j in near_u:n) {
+      real fc = epidisttree_dcdf(cdf, tcens - lo - j + 1, D);
+      real fo = late ? 1 : epidisttree_dcdf(cdf, tlim - lo - j + 1, D);
+      msg[j] = epidisttree_log(pmiss * fc + (fo - fc));
     }
     return msg;
   }
@@ -1156,13 +1202,18 @@ real epidisttree_inf_lnorm(vector pmiss, array[] int active) {
   * needed. The code is written afresh, not copied.
   *
   * @param b Belief over the child's date (natural scale).
-  * @param pmf Delay pmf over 0 to D - 1 days.
+  * @param pmf Delay pmf over 0 to D - 1 days. Trailing zeros are skipped.
   * @return For each parent day p, sum_d pmf[d] * b[p + d].
   * @ingroup epidisttree
   */
 vector epidisttree_convolve(vector b, vector pmf) {
   int n = num_elements(b);
   int D = num_elements(pmf);
+  // Trailing zeros of the pmf, such as a delay shorter than the longest,
+  // add nothing, so they are left out of the sums.
+  while (D > 1 && pmf[D] == 0) {
+    D -= 1;
+  }
   vector[n] conv;
   for (j in 1:n) {
     int len = min(D, n - j + 1);
@@ -1235,14 +1286,18 @@ vector epidisttree_grid_msgs(array[] int dates, int g, int tobs,
                             array[,] int parent, array[,] int pdelay,
                             array[,] int order, array[] int depth,
                             array[] int reach, int D, int entry, int tref,
-                            int win) {
+                            int win, int tcens) {
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   int kw = epidisttree_error_kw(perror, pu, kwt, win);
   int tend = tref + win - 1;
   int r = order[g, 1];
   // No root window cuts the grid, and roots run to the observation time.
-  array[3] int bounds = epidisttree_grid(
+  // A row censored before its observation time sums every root, as the
+  // roots off the grid see the censoring time.
+  array[3] int bounds = tcens < tobs
+    ? epidisttree_full_grid(reach[g] + depth[g], tobs, tref, tend)
+    : epidisttree_grid(
     dates, epidisttree_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
     -epidisttree_inf_time(), tobs, kw
   );
@@ -1292,6 +1347,9 @@ vector epidisttree_grid_msgs(array[] int dates, int g, int tobs,
         n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
         log_miss[e]
       );
+      if (!obs[e]) {
+        ev = epidisttree_censor_ev(ev, lo, tcens);
+      }
       if (ke > 0) {
         ev = epidisttree_add_near(ev, lo, dates[e] - ke, kap);
       }
@@ -1302,7 +1360,7 @@ vector epidisttree_grid_msgs(array[] int dates, int g, int tobs,
       incoming[parent[g, e]] += epidisttree_leaf_msg(
         n, lo, dates[e], obs[e], e != entry, pmf[k], cdf[k], D, tobs,
         perror[e], pmiss[e], log_kept[e], log_err[e],
-        ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke
+        ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke, tcens
       );
     }
   }
@@ -1451,7 +1509,7 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
                                     array[,] int order, int D, int entry,
                                     int tref, int win, int kw, int lo, int n,
                                     array[] int obs, array[] int sc,
-                                    array[,] int sub, int only) {
+                                    array[,] int sub, int only, int tcens) {
   int E = size(dates);
   int Q = cols(kern[1, 1]);
   int tend = tref + win - 1;
@@ -1491,6 +1549,9 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
       n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
       log_miss[e]
     );
+    if (!obs[e]) {
+      ev = epidisttree_censor_ev(ev, lo, tcens);
+    }
     if (ke > 0) {
       ev = epidisttree_add_near(ev, lo, dates[e] - ke, kap);
     }
@@ -1519,7 +1580,7 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
           at_node[p, i2] += epidisttree_leaf_msg(
             n, lo, dates[e], obs[e], e != entry, pm_i, cd_i, D, tobs,
             perror[e], pmiss[e], log_kept[e], log_err[e],
-            ke > 0 ? epidisttree_smooth(kap, pm_i) : pm_i, ke
+            ke > 0 ? epidisttree_smooth(kap, pm_i) : pm_i, ke, tcens
           );
         }
       }
@@ -1531,7 +1592,7 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
       incoming[p] += epidisttree_leaf_msg(
         n, lo, dates[e], obs[e], e != entry, pmf[k], cdf[k], D, tobs,
         perror[e], pmiss[e], log_kept[e], log_err[e],
-        ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke
+        ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke, tcens
       );
     }
   }
@@ -1569,13 +1630,15 @@ vector epidisttree_quad_msgs(array[] int dates, int g, int tobs,
                             array[,] int parent, array[,] int pdelay,
                             array[,] int order, array[] int depth,
                             array[] int reach, int D, int entry, int tref,
-                            int win) {
+                            int win, int tcens) {
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
   int kw = epidisttree_error_kw(perror, pu, kwt, win);
   int r = order[g, 1];
-  array[3] int bounds = epidisttree_grid(
+  array[3] int bounds = tcens < tobs
+    ? epidisttree_full_grid(reach[g] + depth[g], tobs, tref, tref + win - 1)
+    : epidisttree_grid(
     dates, epidisttree_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
     -epidisttree_inf_time(), tobs, kw
   );
@@ -1595,7 +1658,7 @@ vector epidisttree_quad_msgs(array[] int dates, int g, int tobs,
   array[sc[r] ? num_elements(wroot) : 1] vector[n] top_msgs
     = epidisttree_quad_pass(
     dates, g, tobs, pmf, cdf, kern, perror, pu, kwt, kth, pmiss, parent,
-    pdelay, order, D, entry, tref, win, kw, lo, n, obs, sc, sub, 0
+    pdelay, order, D, entry, tref, win, kw, lo, n, obs, sc, sub, 0, tcens
   );
   vector[n] top = top_msgs[1];
   if (sc[r]) {
@@ -1758,7 +1821,8 @@ real epidisttree_grid_ll(array[] int dates, int g, int tobs, int tref,
                         array[,] int active, array[,] int parent,
                         array[,] int pdelay, array[,] int order,
                         array[] int depth, array[] int reach, int D,
-                        int entry, vector msgs, int moff, vector hr) {
+                        int entry, vector msgs, int moff, vector hr,
+                        int tcens) {
   int E = size(dates);
   int r = order[g, 1];
   int wstart = tref;
@@ -1768,7 +1832,9 @@ real epidisttree_grid_ll(array[] int dates, int g, int tobs, int tref,
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   int kw = epidisttree_error_kw(perror, pu, kwt, ewin);
   array[E] int gobs = epidisttree_grid_records(obs, r, kw);
-  array[3] int bounds = epidisttree_grid(
+  array[3] int bounds = tcens < tobs
+    ? epidisttree_full_grid(reach[g] + depth[g], tobs, wstart, wend)
+    : epidisttree_grid(
     dates, gobs, reach[g] + depth[g], tobs, wstart, wend, kw
   );
   int lo = bounds[1];
@@ -1787,7 +1853,7 @@ real epidisttree_grid_ll(array[] int dates, int g, int tobs, int tref,
   if (rhi >= lo) {
     int n = rhi - lo + 1;
     // The shared grid starts before any root window can.
-    int o = lo - epidisttree_grid(
+    int o = tcens < tobs ? 0 : lo - epidisttree_grid(
       dates, gobs, reach[g] + depth[g], tobs, -epidisttree_inf_time(), tobs,
       kw
     )[1];
@@ -1796,11 +1862,14 @@ real epidisttree_grid_ll(array[] int dates, int g, int tobs, int tref,
                     : epidisttree_grid_msgs(
                       dates, g, tobs, pmf, cdf, perror, pu, kwt, kth, pmiss,
                       active, parent, pdelay, order, depth, reach, D, entry,
-                      tref, ewin
+                      tref, ewin, tcens
                     )[(o + 1):(o + n)];
     vector[n] ev_r = epidisttree_evidence(
       n, lo, dates[r], obs[r], log_kept, log_err[r], log_ok, log(pmiss[r])
     );
+    if (!obs[r]) {
+      ev_r = epidisttree_censor_ev(ev_r, lo, tcens);
+    }
     if (obs[r] && kw > 0) {
       ev_r = epidisttree_add_near(
         ev_r, lo, dates[r] - kw, epidisttree_kernel_ev(
@@ -1924,13 +1993,14 @@ real epidisttree_ll(array[] int dates, int g, int tobs, int tref, int win,
                    real pgrowth, int root_prior, vector lq,
                    array[,] int active, array[,] int parent,
                    array[,] int pdelay, array[,] int order,
-                   array[] int depth, array[] int reach, int D, int entry) {
+                   array[] int depth, array[] int reach, int D, int entry,
+                   int tcens) {
   vector[0] none;
   return epidisttree_grid_ll(
     dates, g, tobs, tref, win, ewin, pmf, cdf, perror, pu, kwt, kth, pmiss,
     pgrowth, root_prior,
     lq, append_row(0, cumulative_sum(exp(lq))), active, parent, pdelay,
-    order, depth, reach, D, entry, none, 0, none
+    order, depth, reach, D, entry, none, 0, none, tcens
   );
 }
 

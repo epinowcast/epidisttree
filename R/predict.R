@@ -54,14 +54,14 @@ NULL
       rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
       rw$win, .edt_pathway_pars(prep, comps, rw, cache, nodes = TRUE), st,
       rw$info$max_delay,
-      entry = rw$entry, ewin = rw$ewin
+      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
     ))
   }
   up <- .edt_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win,
     .edt_node_pars(rw$pars, prep, i, rw, rw$g, cache),
     rw$info$structure, rw$info$max_delay,
-    entry = rw$entry, ewin = rw$ewin
+    entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
   )
   return(rw$n * up$loglik)
 }
@@ -163,7 +163,7 @@ NULL
     rep_dates <- .edt_replicate(
       rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]],
       info$structure, info$max_delay,
-      entry = rw$entry, ewin = rw$ewin
+      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
     )
     return(as.integer(rowSums(!is.na(rep_dates))))
   }, integer(prep$ndraws))
@@ -175,7 +175,7 @@ NULL
     return(.edt_upward(
       rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]], info$structure,
       info$max_delay,
-      entry = rw$entry, ewin = rw$ewin
+      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
     ))
   })
   pick <- .edt_pick_pathway(set, ups, lpp)
@@ -209,7 +209,7 @@ NULL
     rep_dates <- .edt_replicate(
       rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
       rw$info$structure, rw$info$max_delay,
-      entry = rw$entry, copies = copies, ewin = rw$ewin
+      entry = rw$entry, copies = copies, ewin = rw$ewin, tcens = rw$tcens
     )
     # Draws vary fastest, so each column holds one copy of every draw.
     counts <- matrix(rowSums(!is.na(rep_dates)), nrow = prep$ndraws)
@@ -236,7 +236,7 @@ NULL
   on <- which(st$active[g, ] == 1L)
   pmiss <- .edt_event_matrix(pars$pmiss, n_s, ncol(st$active))
   pmiss <- pmiss[, on, drop = FALSE]
-  if (.edt_is_inf(rw$tobs)) {
+  if (.edt_is_inf(rw$tobs) && .edt_is_inf(rw$tcens)) {
     if (isTRUE(pars$pmiss_fixed)) {
       return(rep(sum(!is.na(rw$dates[on])), n_s))
     }
@@ -245,7 +245,7 @@ NULL
   limits <- .edt_limits(rw$info$max_delay, st)
   up <- .edt_upward(
     rw$dates, g, rw$tobs, rw$tref, rw$win, pars, st, limits,
-    ewin = rw$ewin
+    ewin = rw$ewin, tcens = rw$tcens
   )
   w <- up$bel[[up$order[1]]]
   w[!is.finite(w)] <- 0
@@ -294,8 +294,11 @@ NULL
 #' @keywords internal
 .edt_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
                            err_end = tref + ewin - 1L, entry = 0L,
-                           max_tries = 100L, copies = 1L, ewin = win) {
-  up <- .edt_upward(dates, g, tobs, tref, win, pars, st, D, entry, ewin)
+                           max_tries = 100L, copies = 1L, ewin = win,
+                           tcens = tobs) {
+  up <- .edt_upward(
+    dates, g, tobs, tref, win, pars, st, D, entry, ewin, tcens
+  )
   draws <- rep(seq_len(NROW(pars$perror)), copies)
   n_s <- length(draws)
   n_e <- length(dates)
@@ -321,7 +324,8 @@ NULL
   perror <- .edt_event_matrix(pars$perror, NROW(pars$perror), n_e)
   # Without censoring the likelihood takes which events are recorded as
   # given, so the replicates do too.
-  keep_pattern <- isTRUE(pars$pmiss_fixed) && .edt_is_inf(tobs)
+  keep_pattern <- isTRUE(pars$pmiss_fixed) && .edt_is_inf(tobs) &&
+    .edt_is_inf(tcens)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
     happened <- !is.na(true) & true <= tobs
@@ -451,7 +455,7 @@ NULL
   return(list(
     dates = dates, g = vint[["edt_pathway"]], tobs = vint[["edt_tobs"]],
     tref = vint[["edt_tref"]], win = vint[["edt_win"]],
-    ewin = vint[["edt_ewin"]],
+    ewin = vint[["edt_ewin"]], tcens = vint[["edt_tcens"]],
     n = prep$data$vreal1[i], row = i,
     entry = .edt_entry_index(info$entry, info$structure),
     pars = .edt_row_pars(prep, i, cache), info = info

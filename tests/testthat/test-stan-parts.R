@@ -188,7 +188,7 @@ test_that("epidisttree_leaf_msg() matches its terms worked out in R", {
   msg <- function(date, obs, late) {
     return(as.numeric(fns$epidisttree_leaf_msg(
       n, lo, date, obs, late, pmf, cumsum(pmf), D, tlim, perror, pmiss,
-      log_kept, log_err, numeric(0), 0L
+      log_kept, log_err, numeric(0), 0L, tlim
     )))
   }
   # A recorded leaf: its delay, or a wrong date with it not yet past the
@@ -225,7 +225,7 @@ grid_args <- function(dates, g, tobs, pars, st, D) {
     root_prior = 0L, lq = numeric(1), active = rows(st$active),
     parent = rows(st$parent), pdelay = rows(st$pdelay),
     order = rows(st$order), depth = st$depth,
-    reach = st$depth * (D - 1L), D = D, entry = 0L
+    reach = st$depth * (D - 1L), D = D, entry = 0L, tcens = tobs
   ))
 }
 
@@ -245,7 +245,7 @@ test_that("the grid likelihood is the same from its stored parts and R", {
     msg_args <- a[c(
       "dates", "g", "tobs", "pmf", "cdf", "perror", "pu", "kwt", "kth",
       "pmiss", "active", "parent", "pdelay", "order", "depth", "reach", "D",
-      "entry", "tref"
+      "entry", "tref", "tcens"
     )]
     msg_args$win <- a$ewin
     msgs <- do.call(fns$epidisttree_grid_msgs, msg_args)
@@ -263,7 +263,7 @@ test_that("the grid likelihood is the same from its stored parts and R", {
         )],
         list(cw = c(0, cumsum(exp(a$lq)))),
         a[c("active", "parent", "pdelay", "order", "depth", "reach", "D")],
-        list(entry = 0L, msgs = msgs, moff = 0L, hr = hr)
+        list(entry = 0L, msgs = msgs, moff = 0L, hr = hr, tcens = a$tcens)
       )))
     }
     up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, st, D)
