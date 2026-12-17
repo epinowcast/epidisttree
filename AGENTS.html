@@ -121,26 +121,26 @@
 </ol></div>
 <div class="section level2">
 <h2 id="prose">Prose<a class="anchor" aria-label="anchor" href="#prose"></a></h2>
-<ol start="6" style="list-style-type: decimal"><li>Write in UK English with short sentences, one sentence per line in Markdown and R Markdown, and no adjective padding. Do not use these words: comprehensive, cornerstone, current approaches, facilitate, foster, framework, harness, landscape, leverage, multifaceted, novel, nuanced, overarching, pivotal, practitioner, robust, streamline, synergy, utilise, utilize. <code>framework</code> and <code>harness</code> are fine when they name a specific thing.</li>
+<ol start="6" style="list-style-type: decimal"><li>Write in UK English with short sentences, one sentence per line in Markdown and R Markdown, and no adjective padding. Do not use these words: comprehensive, cornerstone, current approaches, facilitate, foster, framework, harness, landscape, leverage, multifaceted, novel, nuanced, overarching, pivotal, practitioner, robust, streamline, synergy, utilise, utilize. <code>framework</code> and <code>harness</code> are fine when they name a specific thing. No sentence is longer than 40 words. Run <code>/humanizer</code> over new prose.</li>
 <li>A page opens with what it is for and who it is for, and points readers who need something else to the right page.</li>
 <li>A tutorial or how-to lists what it assumes (packages, CmdStan, data) before its first step.</li>
 <li>After each code block, one sentence says what the reader should take from it.</li>
 <li>Asides get their own sentence, not dashes or brackets in the middle of an instruction.</li>
-<li>A new term is italicised and defined in the sentence where it first appears.</li>
+<li>A new term is italicised and defined in the sentence where it first appears. Do not coin terms. Describe the idea in plain words or use the standard term of the field.</li>
 <li>Comments say why, not what. A comment records a decision or a constraint that the code does not show.</li>
 <li>Comments, roxygen and docs say what is true now. They carry no issue or pull request numbers and no account of what the code used to do. <code>git blame</code> and the pull request hold that.</li>
 <li>Release notes go in <code>NEWS.md</code> under the development version, one bullet per user-facing change, with the pull request linked.</li>
 </ol></div>
 <div class="section level2">
 <h2 id="articles">Articles<a class="anchor" aria-label="anchor" href="#articles"></a></h2>
-<ol start="15" style="list-style-type: decimal"><li>Each section opens with a short overview of what follows. The overview, both “What are we going to do” and “What you will learn”, holds no tables. “What are we going to do” describes the scenarios and fits in short sentences. “What you will learn” gives lessons with at most one number each. A results table goes in the results section, directly after the figure it summarises. Results are figure-led, with a few short findings after each figure that say what happens and why. A finding has at most one key number and does not repeat the table. Dense comparative numbers, such as run times or estimates across fits, go in a table, not in prose.</li>
-<li>Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline.</li>
+<ol start="15" style="list-style-type: decimal"><li>Each section opens with a short overview of what follows. The overview, both “What are we going to do” and “What you will learn”, holds no tables. “What are we going to do” describes the scenarios and fits in short sentences. “What you will learn” gives lessons with at most one number each. A results table goes in the results section, directly after the figure it summarises. Results are figure-led, with a few short findings after each figure that say what happens and why. A finding has at most one key number and does not repeat the table. Dense comparative numbers, such as estimates across fits, go in a table, not in prose. Cost, run time and compute results are plots. The model and methods vignette holds no results.</li>
+<li>Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline. Plots of delays show the spread as well as the mean. A schematic explains model detail better than prose.</li>
 <li>Every model is named wherever its numbers are given. Report the default fit and the simpler setup side by side. <code>epidisttree</code> fitted with the assumptions of <code>chronofix</code> is “epidisttree, chronofix settings”, never an approximation.</li>
-<li>Where <code>epidisttree</code> is strictly more general than an alternative, say so. Do not balance a comparison that the numbers do not balance.</li>
-<li>No filler or hedging sentences, and keep paragraphs short.</li>
+<li>Where <code>epidisttree</code> is strictly more general than an alternative, say so. Do not balance a comparison that the numbers do not balance. Compare with <code>chronofix</code> in facts with numbers, credit it first, and say where it does better. Describe differences as design choices, without “naive” or “wrong”.</li>
+<li>No filler or hedging sentences, and keep paragraphs short. Leave out detail users do not need, such as convergence diagnostics (R-hat, divergences) and internals. Show the outputs a user looks at, such as <code>summary(fit)</code>.</li>
 <li>Use the default <code>max_delay</code> and print its values inline. Do not set a lower one because of how a simulation was built.</li>
 <li>Plots of several delays use free scales.</li>
-<li>Every section follows the same order. A short, plain introduction says what we do and why, with no defaults, argument lists or links. The code follows. After the code, state the choices and defaults plainly, and say “we assume” only for modelling assumptions such as a prior or a date model and give signposts to other pages, ideally as one short list. Use a callout only for a genuine warning.</li>
+<li>Every section follows the same order. A short, plain introduction says what we do and why, with no defaults, argument lists or links. The code follows. After the code, state the choices and defaults plainly, and say “we assume” only for modelling assumptions such as a prior or a date model and give signposts to other pages, ideally as one short list. Use a callout only for a genuine warning. Getting started is a tutorial, not a hub of signposts. Vignette code uses tidyverse wrangling and the post-processing functions of <code>epidist</code>, not base R or bespoke wrappers.</li>
 </ol></div>
 <div class="section level2">
 <h2 id="code">Code<a class="anchor" aria-label="anchor" href="#code"></a></h2>
