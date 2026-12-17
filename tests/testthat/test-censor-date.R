@@ -435,3 +435,26 @@ test_that("the lpmf with open rows censors them as the R mixture does", {
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-8)
 })
+
+test_that("the lpmf matches log_lik with censoring dates and growth", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  ll$contact <- as.Date(c("2025-01-08", "2025-01-05", "2025-01-04"))
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
+    primary = "expgrowth", censor_date = "contact"
+  ))
+  expect_true(any(data$edt_tcens < data$edt_tobs))
+  data$n <- c(1, 3, 2)
+  fns <- compile_edt_functions(data)
+  dp <- c(toy_dpars(n = 1), pgrowth = 0.05)
+  prep <- mock_prep(data, dp)
+  r <- vapply(
+    seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+    prep = prep
+  )
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
+  expect_equal(sum(r), lp, tolerance = 1e-6)
+})
