@@ -141,8 +141,8 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     data, dp,
     dates = two, strata = one_stratum(2L, nrow(toy$st$active), 3L),
     index = idx_args(two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L),
-    y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2), tref = c(0L, 0L),
-    win = c(1L, 1L), ewin = c(1L, 1L), stratum = c(1L, 1L), w = c(1, 2),
+    y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2), tcens = rep(x$tobs, 2),
+    tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L), stratum = c(1L, 1L), w = c(1, 2),
     entry = 0L
   )
   lp <- do.call(fns$tree_lpmf, lpmf_args)

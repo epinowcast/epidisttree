@@ -199,7 +199,7 @@ test_that("epidisttree_leaf_msg() matches its terms worked out in R", {
   msg <- function(date, obs, late) {
     return(as.numeric(fns$epidisttree_leaf_msg(
       n, lo, date, obs, late, pmf, cumsum(pmf), D, tlim, perror, pmiss,
-      log_kept, log_err, numeric(0), 0L
+      log_kept, log_err, numeric(0), 0L, tlim
     )))
   }
   # A recorded leaf: its delay, or a wrong date with it not yet past the
