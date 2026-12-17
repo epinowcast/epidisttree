@@ -246,6 +246,9 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     }
   }
   int kern_step = 0;
+  // The pmf each delay's kernels were built for, so a stratum that shares a
+  // delay's parameters with the one before keeps its kernels.
+  array[K] int kern_held = rep_array(0, K);
   vector[nq] wroot = rep_vector(0, nq);
   // Children of the root that can have a table.
   int nt = (dims(mpat)[2] - 3) %/% 3;
@@ -664,9 +667,10 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             if (scoped && kern_step != step) {
               profile("edt_nodes") {
                 for (k in 1:K) {
-                  if (!used[k]) {
+                  if (!used[k] || spmf[s, k] == kern_held[k]) {
                     continue;
                   }
+                  kern_held[k] = spmf[s, k];
                   if (kern_into[k]) {
                     kern[k, 1][1:Dk[k], :] = epidisttree_delay_kernel_k(
                       k, r, edt_dpars_pack, Dk[k], primary_params, -1,
