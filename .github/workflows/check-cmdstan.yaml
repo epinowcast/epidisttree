@@ -55,8 +55,15 @@ jobs:
             filter: '^open-pathways$'
           - group: root-curve
             filter: '^root-curve$'
+          # The integration files fit models. From the times of the last
+          # full run, `int-threading` is about 22 minutes on its own and
+          # these four together about 16.
+          - group: int-threading
+            filter: '^int-threading$'
+          - group: int-fits
+            filter: '^int-(root-curve|epidisttree_model|impossible|pcd-header)$'
           - group: rest
-            filter: '^(?!(shared-messages|stan|predict|open-pathways|root-curve)$)'
+            filter: '^(?!(shared-messages|stan|predict|open-pathways|root-curve|int-threading|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
