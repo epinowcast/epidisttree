@@ -150,12 +150,13 @@ as_epidist_tree_model(
   a death can reach the line list after contact is lost. `NA` in a row,
   and `NULL` (the default), censors the row at its `obs_date`. Entry
   into the line list is still truncated at `obs_date`. The last contact
-  date must not depend on the events it censors, or the delays are
-  biased. It must be on or before the row's `obs_date`, and on or after
-  its first recorded date and the recorded date of `entry`. A row
-  censored before its `obs_date` does not share its calculations with
-  other rows, so a column of distinct last contact dates is slower to
-  fit.
+  date must depend only on recorded information, such as a recorded
+  date. It must not depend on when unrecorded events happened, or the
+  delays are biased. It must be on or before the row's `obs_date`, and
+  on or after its first recorded date and the recorded date of `entry`.
+  A row censored before its `obs_date` does not share its calculations
+  with other rows, so a column of distinct last contact dates is slower
+  to fit.
 
 ## Value
 
