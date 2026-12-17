@@ -68,8 +68,8 @@ deep_dpars <- function(data) {
 sliced_lpmf <- function(fns, args, dpars, slices) {
   n_e <- sum(grepl("^d[0-9]+$", names(args)))
   by_rows <- c(
-    "y", "g", "tobs", "tref", "win", "ewin", paste0("d", seq_len(n_e)),
-    "stratum", "w", dpars
+    "y", "g", "tobs", "tcens", "tref", "win", "ewin",
+    paste0("d", seq_len(n_e)), "stratum", "w", dpars
   )
   return(sum(vapply(slices, function(i) {
     sl <- args

@@ -756,7 +756,7 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
   # Arguments by row. The rest the lpmf takes whole, as brms passes it with
   # and without threading.
   by_rows <- c(
-    "y", names(dp), "g", "tobs", "tref", "win", "ewin",
+    "y", names(dp), "g", "tobs", "tcens", "tref", "win", "ewin",
     paste0("d", seq_along(st$events)), "stratum", "w"
   )
   # The rows `i` alone, as a `reduce_sum` slice starting at row `min(i)`.
