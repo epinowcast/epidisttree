@@ -323,7 +323,7 @@ We plot the corrected dates of the people with a likely error.
 plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
 ```
 
-Figure \@ref(fig:dates-plot) shows the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, each wrong date moved to its estimate.
+Of the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 30, each wrong date moved to its estimate.
 `plot_epidisttree_dates()` summarises the draws itself.
 A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
