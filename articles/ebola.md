@@ -392,9 +392,13 @@ mean and standard deviation of each delay, by pathway and fit. Each
 panel has its own axis.
 
 All three fits give nearly the same delays (Figure
-[4.1](#fig:delay-plot), Table [5.1](#tab:summary-table)). The line list
-is retrospective, so every event has happened and right censoring does
-not apply. The fits differ mainly in where they impute missing onsets
+[4.1](#fig:delay-plot), Table [5.1](#tab:summary-table)). The exception
+is the mean of the community-death delay from onset to outcome report,
+which rests on 27 cases, 3 of them with a delay of 100 days or more. The
+fits give those long delays different probabilities of being wrong
+dates, so compare the medians for this delay. The line list is
+retrospective, so every event has happened and right censoring does not
+apply. The fits differ mainly in where they impute missing onsets
 (Figure [5.2](#fig:onset-plot)). `chronofix` also estimates a lower
 probability that a recorded date is wrong (Table
 [5.1](#tab:summary-table)).
