@@ -31,8 +31,8 @@ summarise_draws_by <- function(draws, truth, chains) {
     return(tibble(
       parameter = name, truth = truth[[name]], median = median(x),
       lower = q[1], upper = q[2],
-      ess = ess_bulk(matrix(x, ncol = chains)),
-      rhat = rhat(matrix(x, ncol = chains))
+      ess = posterior::ess_bulk(matrix(x, ncol = chains)),
+      rhat = posterior::rhat(matrix(x, ncol = chains))
     ))
   })
   return(bind_rows(out))
@@ -59,14 +59,15 @@ fit_epidisttree <- function(sim, seed, chains = design$edt_chains,
 }
 
 summarise_epidisttree <- function(fit) {
+  # The delays are named by their end event, as in `delay_names`.
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
-    filter(delay %in% delay_names)
+    filter(to %in% delay_names)
   perror <- epidisttree_prob_draws(fit) |>
     group_by(.draw) |>
     summarise(perror = mean(perror))
   draws <- c(
-    split(delay_draws$mean, paste0("mean_", delay_draws$delay)),
-    split(delay_draws$sd, paste0("sd_", delay_draws$delay)),
+    split(delay_draws$mean, paste0("mean_", delay_draws$to)),
+    split(delay_draws$sd, paste0("sd_", delay_draws$to)),
     list(perror = perror$perror)
   )
   np <- nuts_params(fit)

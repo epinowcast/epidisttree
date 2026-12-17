@@ -1,0 +1,90 @@
+# Summarises the fits saved by `fit.R`: bias and coverage of each parameter
+# and the minimum effective sample size per second, by tool and size.
+# Writes `summary.csv`, `ess-per-second.csv` and `summary.png` to the
+# results folder (`$CC_OUT`, default `results`).
+#
+# Bias is the mean over replicates of the posterior median minus the truth.
+# Coverage is the share of replicates whose central 90% interval holds the
+# truth, with its Monte Carlo standard error. The minimum effective sample
+# size is the smallest bulk ESS of the reported parameters (the delay means
+# and standard deviations and perror) divided by the time the fit took on
+# one core, with its chains one after another.
+args <- commandArgs(FALSE)
+here <- dirname(sub("^--file=", "", args[grepl("^--file=", args)][1]))
+library(dplyr)
+library(purrr)
+library(tidyr)
+library(ggplot2)
+
+out_dir <- Sys.getenv("CC_OUT", unset = file.path(here, "results"))
+fits <- list.files(file.path(out_dir, "fits"), "[.]rds$", full.names = TRUE) |>
+  map(readRDS) |>
+  bind_rows()
+stopifnot(nrow(fits) > 0)
+
+fits <- fits |>
+  mutate(
+    covered = lower <= truth & truth <= upper,
+    tool = factor(tool, c("epidisttree", "chronofix"))
+  )
+
+summary_by <- fits |>
+  group_by(tool, size, parameter) |>
+  summarise(
+    reps = n(),
+    truth = first(truth),
+    bias = mean(median - truth),
+    relative_bias = bias / truth,
+    coverage = mean(covered),
+    coverage_se = sqrt(coverage * (1 - coverage) / reps),
+    width = mean(upper - lower),
+    max_rhat = max(rhat),
+    .groups = "drop"
+  )
+write.csv(summary_by, file.path(out_dir, "summary.csv"), row.names = FALSE)
+
+ess_by <- fits |>
+  group_by(tool, size, rep) |>
+  summarise(
+    min_ess = min(ess), seconds = first(seconds),
+    divergences = first(divergences), .groups = "drop"
+  ) |>
+  mutate(min_ess_per_second = min_ess / seconds) |>
+  group_by(tool, size) |>
+  summarise(
+    reps = n(),
+    median_seconds = median(seconds),
+    median_min_ess = median(min_ess),
+    median_min_ess_per_second = median(min_ess_per_second),
+    total_divergences = sum(divergences),
+    .groups = "drop"
+  )
+write.csv(ess_by, file.path(out_dir, "ess-per-second.csv"), row.names = FALSE)
+
+p <- summary_by |>
+  pivot_longer(
+    c(relative_bias, coverage),
+    names_to = "measure", values_to = "value"
+  ) |>
+  mutate(
+    measure = if_else(measure == "coverage", "90% interval coverage",
+      "Relative bias of the posterior median"
+    )
+  ) |>
+  ggplot(aes(x = factor(size), y = value, colour = tool)) +
+  geom_point(position = position_dodge(width = 0.5)) +
+  facet_grid(vars(measure), vars(parameter), scales = "free_y") +
+  geom_hline(
+    data = tibble(
+      measure = c("90% interval coverage", "Relative bias of the posterior median"),
+      y = c(0.9, 0)
+    ),
+    aes(yintercept = y), linetype = "dashed", inherit.aes = FALSE
+  ) +
+  labs(x = "Line list size", y = NULL, colour = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+ggsave(file.path(out_dir, "summary.png"), p, width = 14, height = 5)
+
+print(as.data.frame(ess_by), row.names = FALSE)
+print(as.data.frame(summary_by), row.names = FALSE, digits = 2)

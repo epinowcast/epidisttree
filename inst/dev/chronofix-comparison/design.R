@@ -38,8 +38,8 @@ design <- list(
   edt_chains = env_num("CC_EDT_CHAINS", 4),
   edt_iter = env_num("CC_EDT_ITER", 2000),
   # chronofix: the settings of the Ebola article, which are those of
-  # chronofix-analysis, with the chains run one after another on one core.
-  cf_chains = env_num("CC_CF_CHAINS", 4),
+  # chronofix-analysis, with 2 chains run one after another on one core.
+  cf_chains = env_num("CC_CF_CHAINS", 2),
   cf_steps = env_num("CC_CF_STEPS", 6000),
   cf_burnin = env_num("CC_CF_BURNIN", 2000),
   cf_thin = env_num("CC_CF_THIN", 8),
