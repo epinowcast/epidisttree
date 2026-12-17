@@ -56,7 +56,8 @@ When a parameter uses a covariate derived from the pathway, each
 individual has a row for each pathway (see
 [`.edt_pathway_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_pathway_rows.md)).
 The likelihood of an individual then needs all of its rows, which
-threading can split, so these models fit without threading and say so.
+threading can split, so `threads` is dropped with a message and the
+chains still run in parallel.
 
 ## See also
 

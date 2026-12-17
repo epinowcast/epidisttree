@@ -133,7 +133,8 @@ model has rows per pathway.</p>
     <p>When a parameter uses a covariate derived from the pathway, each
 individual has a row for each pathway (see <code><a href="dot-edt_pathway_rows.html">.edt_pathway_rows()</a></code>). The
 likelihood of an individual then needs all of its rows, which threading
-can split, so these models fit without threading and say so.</p>
+can split, so <code>threads</code> is dropped with a message and the chains still run
+in parallel.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

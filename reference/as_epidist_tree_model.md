@@ -266,7 +266,13 @@ and
 returns them. A covariate derived from the pathway, such as the outcome,
 is constant within each pathway among the rows whose pathway is known,
 and may enter any term of any parameter. Each individual then has a row
-for each pathway in the fit, which then runs without threading.
+for each pathway in the fit.
+
+Such a fit runs without within-chain threading. An individual's
+likelihood sums over its rows, and `reduce_sum` could split them across
+slices. So `threads` is dropped with a message, and the chains still run
+in parallel. A fit with per-pathway delays or per-event offsets, and no
+covariate derived from the pathway, keeps threading.
 
 With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither
