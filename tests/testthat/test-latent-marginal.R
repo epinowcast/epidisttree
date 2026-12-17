@@ -63,7 +63,10 @@ test_that("the latent likelihood integrated over its times is the marginal", {
     shapehd = 1.5, perror = 0.1, pmiss = 0.2
   )
   # The root window ends at the observation time, the last day of the window.
-  win <- 8L
+  win <- 12L
+  # Dates start a few days into the window, as real data do, since the
+  # marginal model is less exact for the first day of a window.
+  shift <- 3L
   tobs <- win - 1L
   for (Q in c(5L, 10L)) {
     marginal <- as_epidist_tree_model(
@@ -76,9 +79,9 @@ test_that("the latent likelihood integrated over its times is the marginal", {
     )
     mfns <- compile_edt_functions(marginal)
     lfns <- compile_edt_functions(latent)
-    for (case in c("all_observed", "hosp_missing")) {
+    for (case in c("all_observed", "hosp_missing", "onset_missing")) {
       x <- toy_cases()[[case]]
-      dates <- x$dates[match(toy$st$events, ev)]
+      dates <- x$dates[match(toy$st$events, ev)] + shift
       # Two half-weight rows, as the Stan arrays need more than one.
       sd <- dates
       sd[is.na(sd)] <- .edt_missing_date
@@ -106,19 +109,18 @@ test_that("the latent likelihood integrated over its times is the marginal", {
         got, want, tolerance = 2e-3, label = paste(Q, case)
       )
     }
-    # An unrecorded root with two recorded children is not exact in the
-    # marginal model, which treats its time within the day as independent
-    # for each delay, so the latent model is compared with an independent
-    # numerical integral, for no wrong dates.
-    # It converges with the nodes, so the tolerance is looser at 5.
+    # The marginal model treats the time within the day of a recorded event
+    # between others as independent for its delays in and out, so the latent
+    # model is also compared with an independent numerical integral, for
+    # no wrong dates.
     dp0 <- within(dp, perror <- 0)
     got <- latent_integrated(
       lfns, toy$st, stan_dpars(latent, dp0),
-      toy_cases()$onset_missing$dates[match(toy$st$events, ev)],
+      toy_cases()$onset_missing$dates[match(toy$st$events, ev)] + shift,
       tobs, win, Q, D
     )
     expect_equal(
-      got, -9.8843, tolerance = if (Q == 5L) 2e-3 else 1e-3,
+      got, -8.3400, tolerance = if (Q == 5L) 2e-3 else 1e-3,
       label = paste(Q, "onset_missing")
     )
   }
