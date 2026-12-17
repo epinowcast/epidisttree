@@ -45,29 +45,17 @@ truth <- c(
   perror = design$perror
 )
 
-# epidisttree with its defaults. `template` is a fit whose compiled model is
-# reused, so no replicate compiles Stan again.
-fit_epidisttree <- function(sim, seed, template = NULL) {
+# epidisttree with its defaults. brms names the Stan file after a hash of its
+# code, so fits whose code is the same share one compiled model in a session.
+fit_epidisttree <- function(sim, seed, chains = design$edt_chains,
+                            iter = design$edt_iter) {
   model_data <- as_epidist_tree_model(sim, delays, obs_date = Inf, id = "id")
-  fit_args <- list(
-    chains = design$edt_chains, cores = 1, iter = design$edt_iter,
+  return(epidist(
+    model_data,
+    formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
+    backend = "cmdstanr", chains = chains, cores = 1, iter = iter,
     seed = seed, refresh = 0, silent = 2
-  )
-  if (is.null(template)) {
-    fit <- do.call(epidist, c(
-      list(
-        model_data,
-        formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
-        backend = "cmdstanr"
-      ),
-      fit_args
-    ))
-  } else {
-    fit <- do.call(update, c(
-      list(template, newdata = model_data, recompile = FALSE), fit_args
-    ))
-  }
-  return(fit)
+  ))
 }
 
 summarise_epidisttree <- function(fit) {
@@ -140,13 +128,16 @@ cat("design:", paste(
   collapse = "; "
 ), "\n")
 
-# Compile the model once. Each fit then updates this one with its data.
-template <- NULL
+# Compile the model once, with a short fit, before the fits are forked. They
+# share its tempdir and so its compiled model.
 if (any(jobs$tool == "epidisttree")) {
   started <- Sys.time()
   first <- jobs[jobs$tool == "epidisttree", ][1, ]
-  template <- fit_epidisttree(simulate_rep(first$size, first$rep), seed = 1)
-  cat("compiled the model and fitted a template in", format(Sys.time() - started), "\n")
+  invisible(fit_epidisttree(
+    simulate_rep(first$size, first$rep),
+    seed = 1, chains = 1, iter = 100
+  ))
+  cat("compiled the model in", format(Sys.time() - started), "\n")
 }
 
 run_job <- function(i) {
@@ -155,7 +146,7 @@ run_job <- function(i) {
   seed <- rep_seed(job$size, job$rep)
   res <- tryCatch(
     if (job$tool == "epidisttree") {
-      summarise_epidisttree(fit_epidisttree(sim, seed, template))
+      summarise_epidisttree(fit_epidisttree(sim, seed))
     } else {
       fit_chronofix(sim, seed)
     },
@@ -179,5 +170,9 @@ run_job <- function(i) {
 done <- parallel::mclapply(
   order(-jobs$size, jobs$tool), run_job,
   mc.cores = n_cores, mc.preschedule = FALSE
+)
+cat(
+  "Stan files compiled:",
+  length(list.files(tempdir(), pattern = "[.]stan$", recursive = TRUE)), "\n"
 )
 cat("finished,", sum(!vapply(done, isTRUE, logical(1))), "failed\n")
