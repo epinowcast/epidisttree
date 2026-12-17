@@ -97,7 +97,36 @@ test_that("posterior_epred matches the mean of many replicates", {
   }
 })
 
-test_that("posterior_epred with an entry event averages replicates", {
+test_that("posterior_epred with an entry event matches many replicates", {
+  toy <- toy_structure()
+  # Entry events at, above and beside the events they are paired with.
+  for (entry in c("hosp", "death", "report")) {
+    data <- as_epidist_tree_model(
+      toy_linelist(), toy$delays,
+      max_delay = 6L, obs_date = as.Date("2025-01-10"),
+      entry = entry, primary = "uniform"
+    )
+    data <- data[!is.na(toy_linelist()[[entry]]), ]
+    withr::local_seed(8)
+    prep <- mock_prep(data, toy_dpars(n = 3))
+    epred <- prep$family$posterior_epred(prep)
+    expect_identical(dim(epred), c(3L, nrow(data)))
+    for (i in seq_len(nrow(data))) {
+      rw <- .edt_prep_row(i, prep)
+      reps <- .edt_replicate(
+        rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+        rw$info$structure, rw$info$max_delay,
+        entry = rw$entry, copies = 5000L, ewin = rw$ewin
+      )
+      expect_equal(
+        epred[, i], rowMeans(matrix(rowSums(!is.na(reps)), nrow = 3)),
+        tolerance = 0.02, info = paste(entry, i)
+      )
+    }
+  }
+})
+
+test_that("posterior_epred is the same on repeated calls with an entry event", {
   toy <- toy_structure()
   data <- as_epidist_tree_model(
     toy_linelist(), toy$delays,
@@ -105,17 +134,10 @@ test_that("posterior_epred with an entry event averages replicates", {
     entry = "hosp", primary = "uniform"
   )
   data <- data[!is.na(toy_linelist()$hosp), ]
-  ndraws <- 4
-  withr::local_seed(8)
-  prep <- mock_prep(data, toy_dpars(n = ndraws))
-  epred <- prep$family$posterior_epred(prep)
-  expect_identical(dim(epred), c(as.integer(ndraws), nrow(data)))
-  for (i in seq_len(nrow(data))) {
-    yrep <- vapply(seq_len(200), function(j) {
-      return(prep$family$posterior_predict(i, prep))
-    }, numeric(ndraws))
-    expect_equal(epred[, i], rowMeans(yrep), tolerance = 0.1)
-  }
+  prep <- mock_prep(data, toy_dpars(n = 3))
+  expect_identical(
+    prep$family$posterior_epred(prep), prep$family$posterior_epred(prep)
+  )
 })
 
 test_that("posterior_predict reflects missingness and censoring", {

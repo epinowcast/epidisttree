@@ -185,47 +185,34 @@ NULL
 #' Expected number of recorded dates for `brms`
 #'
 #' The `posterior_epred` of the custom family: the expectation of the count
-#' `posterior_predict` replicates, exact without an entry event (see
-#' [.edt_epred_row()]). With an entry event it needs the joint probability
-#' that each event and the entry event have happened, which the likelihood
-#' code does not compute, so these rows average 100 replicates and carry
-#' Monte Carlo noise.
+#' `posterior_predict` replicates, exact for every row (see
+#' [.edt_epred_row()]).
 #' @param prep A `brmsprep` object.
-#' @param copies Number of replicates averaged for each draw of a row with
-#'   an entry event.
 #' @return A matrix with one row per draw and one column per row of `prep`.
 #' @keywords internal
-.edt_posterior_epred <- function(prep, copies = 100L) {
+.edt_posterior_epred <- function(prep) {
   cache <- .edt_cache_of(prep)
   on.exit(.edt_cache_clear(cache))
   out <- vapply(seq_len(prep$nobs), function(i) {
     if (prep$data$vreal1[i] == 0) {
       return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
     }
-    rw <- .edt_prep_row(i, prep, cache)
-    if (rw$entry == 0L) {
-      return(.edt_epred_row(rw))
-    }
-    rep_dates <- .edt_replicate(
-      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-      rw$info$structure, rw$info$max_delay,
-      entry = rw$entry, copies = copies, ewin = rw$ewin, tcens = rw$tcens
-    )
-    # Draws vary fastest, so each column holds one copy of every draw.
-    counts <- matrix(rowSums(!is.na(rep_dates)), nrow = prep$ndraws)
-    return(rowMeans(counts))
+    return(.edt_epred_row(.edt_prep_row(i, prep, cache)))
   }, numeric(prep$ndraws))
   return(matrix(out, nrow = prep$ndraws))
 }
 
 #' Expected number of recorded dates of one row
 #'
-#' `sum_e F_e(x) (1 - pmiss_e) / (1 - h(x))`, each part averaged over the
-#' root's posterior, where the root falls `x` days before the observation
-#' time, `F_e` is the cdf of the delays from the root to `e` and `h` is
-#' from [.edt_none_recorded_root()]. With `pmiss` fixed and no censoring the
-#' likelihood takes the recorded events as given, so the count is theirs.
-#' @param rw One row, from [.edt_prep_row()], with no entry event.
+#' `sum_e (1 - pmiss_e) J_e(x) / I(x)`, each part averaged over the root's
+#' posterior, where the root falls `x` days before the observation time.
+#' `J_e` is the probability that event `e` and the entry event have both
+#' happened, and `I` the probability that the entry event has happened and
+#' some date is recorded, from [.edt_none_recorded_root()]. Without an entry
+#' event `J_e` is the cdf of the delays from the root to `e` and `I` is
+#' `1 - h(x)`. With `pmiss` fixed and no censoring the likelihood takes the
+#' recorded events as given, so the count is theirs.
+#' @param rw One row, from [.edt_prep_row()].
 #' @return A vector with one value per draw.
 #' @keywords internal
 .edt_epred_row <- function(rw) {
@@ -245,27 +232,97 @@ NULL
   limits <- .edt_limits(rw$info$max_delay, st)
   up <- .edt_upward(
     rw$dates, g, rw$tobs, rw$tref, rw$win, pars, st, limits,
-    ewin = rw$ewin, tcens = rw$tcens
+    entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
   )
   w <- up$bel[[up$order[1]]]
   w[!is.finite(w)] <- 0
   w <- w / rowSums(w)
   x <- as.integer(rw$tobs - up$grid)
+  L <- .edt_reach(st, limits)[g] + 1L
   kept <- 0
   for (j in seq_along(on)) {
-    path <- matrix(1, n_s, 1L)
-    for (k in .edt_entry_path(g, on[j], st)) {
-      path <- .edt_conv_pmf(path, pars$pmf[[k]])
-    }
-    happened <- .edt_lookup(.edt_row_cumsum(path), x, cdf = TRUE)
+    happened <- .edt_lookup(
+      .edt_joint_happened(pars, g, on[j], rw$entry, st, L), x, cdf = TRUE
+    )
     kept <- kept + (1 - pmiss[, j]) * happened
   }
-  L <- .edt_reach(st, limits)[g] + 1L
-  h <- .edt_none_recorded_root(pars, g, 0L, st, limits, L)
+  # Entry into the line list needs the entry event and one recorded date.
+  entered <- if (rw$entry == 0L) {
+    matrix(as.numeric(x >= 0L), n_s, length(x), byrow = TRUE)
+  } else {
+    .edt_lookup(
+      .edt_joint_happened(pars, g, rw$entry, rw$entry, st, L), x, cdf = TRUE
+    )
+  }
+  h <- .edt_none_recorded_root(pars, g, rw$entry, st, limits, L)
   # Before the root nothing has happened, and past the reach `h` is flat.
   none <- h[, pmin(pmax(x, 0L), L - 1L) + 1L, drop = FALSE]
-  none[, x < 0L] <- 1
-  return(rowSums(w * kept) / rowSums(w * (1 - none)))
+  none[, x < 0L] <- 0
+  return(rowSums(w * kept) / rowSums(w * (entered - none)))
+}
+
+#' Probability that an event and the entry event have both happened
+#'
+#' Both events' times are the root's plus the sum of the delays on their
+#' path. They share the path to their lowest common ancestor `a`, and then
+#' each has its own delays from `a`. With the root `x` days before the
+#' observation time the probability is `sum_t pa(t) Fe(x - t) Fn(x - t)`,
+#' where `pa` is the pmf of the delays from the root to `a` and `Fe` and `Fn`
+#' are the cdfs of the delays from `a` to the event and to the entry event.
+#' It is the cdf of the event's own path when the entry event is the root or
+#' above the event, and of the entry event's when the event is the root or
+#' above it. Without an entry event (`entry` is `0`) it is the event's cdf.
+#' @inheritParams .edt_upward
+#' @param e The event.
+#' @param L Number of days to compute, from `0` to `L - 1`. From the
+#'   pathway's reach plus one day on every event has happened.
+#' @return A draw by day matrix with the probability for each day the root
+#'   falls before the observation time.
+#' @keywords internal
+.edt_joint_happened <- function(pars, g, e, entry, st, L) {
+  n_s <- NROW(pars$perror)
+  chain <- function(v) {
+    out <- v
+    while (st$parent[g, v] > 0L) {
+      v <- st$parent[g, v]
+      out <- c(out, v)
+    }
+    return(out)
+  }
+  # Cdf from `0` of the delays into the events `from`, with no delays one.
+  path_cdf <- function(events) {
+    path <- matrix(1, n_s, 1L)
+    for (v in events) {
+      path <- .edt_conv_pmf(path, pars$pmf[[st$pdelay[g, v]]])
+    }
+    return(.edt_row_cumsum(path))
+  }
+  # The cdf of the path from `v` to `a`, over `L` days from 0.
+  cdf_to <- function(events) {
+    return(.edt_lookup(path_cdf(events), seq_len(L) - 1L, cdf = TRUE))
+  }
+  if (entry == 0L) {
+    return(cdf_to(setdiff(chain(e), st$order[g, 1])))
+  }
+  up_e <- chain(e)
+  up_n <- chain(entry)
+  a <- up_e[up_e %in% up_n][1]
+  below_e <- up_e[seq_len(match(a, up_e) - 1L)]
+  below_n <- up_n[seq_len(match(a, up_n) - 1L)]
+  common <- setdiff(up_e[match(a, up_e):length(up_e)], st$order[g, 1])
+  both <- cdf_to(below_e) * cdf_to(below_n)
+  # The pmf of the common path, from `0`, as the root's delays to `a`.
+  pa <- matrix(1, n_s, 1L)
+  for (v in common) {
+    pa <- .edt_conv_pmf(pa, pars$pmf[[st$pdelay[g, v]]])
+  }
+  pa <- pa[, seq_len(min(ncol(pa), L)), drop = FALSE]
+  out <- matrix(0, n_s, L)
+  for (t in seq_len(ncol(pa)) - 1L) {
+    idx <- (t + 1L):L
+    out[, idx] <- out[, idx] + pa[, t + 1L] * both[, seq_len(L - t)]
+  }
+  return(out)
 }
 
 #' Replicate the recorded dates of one individual
