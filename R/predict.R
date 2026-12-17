@@ -236,7 +236,7 @@ NULL
   on <- which(st$active[g, ] == 1L)
   pmiss <- .edt_event_matrix(pars$pmiss, n_s, ncol(st$active))
   pmiss <- pmiss[, on, drop = FALSE]
-  if (.edt_is_inf(rw$tobs)) {
+  if (.edt_is_inf(rw$tobs) && .edt_is_inf(rw$tcens)) {
     if (isTRUE(pars$pmiss_fixed)) {
       return(rep(sum(!is.na(rw$dates[on])), n_s))
     }
@@ -324,7 +324,8 @@ NULL
   perror <- .edt_event_matrix(pars$perror, NROW(pars$perror), n_e)
   # Without censoring the likelihood takes which events are recorded as
   # given, so the replicates do too.
-  keep_pattern <- isTRUE(pars$pmiss_fixed) && .edt_is_inf(tobs)
+  keep_pattern <- isTRUE(pars$pmiss_fixed) && .edt_is_inf(tobs) &&
+    .edt_is_inf(tcens)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
     happened <- !is.na(true) & true <= tobs

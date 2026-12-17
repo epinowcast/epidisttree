@@ -263,3 +263,38 @@ test_that("the Stan lpmf censors rows at their censoring dates", {
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-8)
 })
+
+test_that("a fixed pmiss does not keep the pattern of a censored row", {
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  ll$contact <- as.Date(c("2025-01-04", NA, "2025-01-03"))
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = Inf, max_delay = 5L, primary = "uniform",
+    censor_date = "contact"
+  ))
+  expect_true(all(.edt_is_inf(data$edt_tobs)))
+  expect_true(any(!.edt_is_inf(data$edt_tcens)))
+  dp <- toy_dpars(n = 3)
+  dp$pmiss <- NULL
+  attr(data, "edt_fixed") <- c(.edt_fixed(data), list(pmiss = 0.3))
+  withr::local_seed(3)
+  prep <- mock_prep(data, dp)
+  epred <- prep$family$posterior_epred(prep)
+  mc <- function(i) {
+    rw <- .edt_prep_row(i, prep)
+    reps <- .edt_replicate(
+      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+      rw$info$structure, rw$info$max_delay,
+      entry = rw$entry, copies = 4000L, ewin = rw$ewin, tcens = rw$tcens
+    )
+    return(rowMeans(matrix(rowSums(!is.na(reps)), nrow = prep$ndraws)))
+  }
+  for (i in which(!.edt_is_inf(data$edt_tcens))) {
+    expect_equal(epred[, i], mc(i), tolerance = 0.03, info = i)
+    # Not the number recorded, which an uncensored row with a fixed pmiss has.
+    expect_false(isTRUE(all.equal(
+      epred[, i], rep(sum(!is.na(.edt_prep_row(i, prep)$dates)), 3)
+    )))
+  }
+})
