@@ -24,12 +24,17 @@ done
 export PATH="$shim:$PATH"
 Rscript -e '
   lib <- Sys.getenv("CC_LIB")
+  # monty is named so that the pinned source replaces any released version.
   install.packages(
-    "chronofix", lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
+    c("monty", "chronofix"), lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
     type = "source", Ncpus = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK"))
   )
   library(chronofix)
   cat("chronofix", as.character(packageVersion("chronofix")), "OK\n")
 '
-R CMD INSTALL -l "$CC_LIB" "$CC_PKG"
+# CC_INSTALL_EPIDISTTREE=0 leaves epidisttree alone, as fits that are
+# running use it.
+if [ "${CC_INSTALL_EPIDISTTREE:-1}" = 1 ]; then
+  R CMD INSTALL -l "$CC_LIB" "$CC_PKG"
+fi
 echo "INSTALL DONE"

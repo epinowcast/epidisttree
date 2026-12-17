@@ -5,7 +5,7 @@
 # Run from any folder with `Rscript fit.R`. `CC_CORES` is the number of fits
 # that run at once, each on one core (default: the cores available). The
 # design, and the `CC_*` variables that shrink it for a smoke test, are in
-# `design.R`.
+# `design.R`. `CC_TOOLS` (default `epidisttree,chronofix`) limits the tools.
 args <- commandArgs(FALSE)
 here <- dirname(sub("^--file=", "", args[grepl("^--file=", args)][1]))
 source(file.path(here, "design.R"))
@@ -117,7 +117,10 @@ fit_chronofix <- function(sim, seed) {
 
 # The fits to run: every tool, size and replicate not yet saved.
 jobs <- expand_grid(
-  tool = c("epidisttree", "chronofix"), size = design$sizes,
+  tool = strsplit(
+    Sys.getenv("CC_TOOLS", unset = "epidisttree,chronofix"), ","
+  )[[1]],
+  size = design$sizes,
   rep = seq_len(design$reps)
 ) |>
   mutate(path = file.path(fit_dir, sprintf("%s-%d-%02d.rds", tool, size, rep))) |>

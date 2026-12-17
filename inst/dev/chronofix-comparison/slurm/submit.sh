@@ -19,6 +19,8 @@
 #   CC_PKG       clone of epidisttree to install (the clone of this script)
 #   CC_OUT       results folder ($HOME/chronofix-comparison/results)
 #   CC_LOGS      log folder ($HOME/chronofix-comparison/logs)
+#   CC_TOOLS     tools to fit, comma separated (epidisttree,chronofix)
+#   CC_INSTALL_EPIDISTTREE  0 to leave epidisttree alone in `install` (1)
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 job=${1:?usage: submit.sh install|n100|n300|n1000 [sbatch options]}
