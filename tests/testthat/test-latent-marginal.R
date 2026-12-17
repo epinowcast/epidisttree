@@ -12,6 +12,10 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L) {
   lag <- do.call(fns$epidisttree_latent_lags, c(
     list(i = 1L), dp, list(Dk = rep(D, 3), lnorm = lnorm)
   ))
+  tails <- do.call(fns$epidisttree_latent_tails, c(
+    list(i = 1L), dp,
+    list(Dk = rep(D, 3), lnorm = lnorm, tend = tobs + 1L)
+  ))
   pe <- rep(dp$perror, 4)
   pm <- rep(dp$pmiss, 4)
   call_ll <- function(day, frac, rec) {
@@ -24,7 +28,7 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L) {
       ),
       dp,
       list(
-        Dk = rep(D, 3), lnorm = lnorm, lag = lag, win = win,
+        Dk = rep(D, 3), lnorm = lnorm, lag = lag, tails = tails, win = win,
         ewin = tobs + 1, growth = 0, pe = pe, pm = pm, tend = tobs + 1L
       )
     )))

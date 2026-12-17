@@ -139,6 +139,42 @@ array[,] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
 }
 
 /**
+  * Distribution functions of the delays at the nodes before a record's end
+  *
+  * Events whose children are not recorded need, for each node a delay's
+  * maximum or less before the end of the record, the probability the delay
+  * ends after it. These depend on the end only, so every row with the same
+  * parameters and end shares them.
+  *
+  * @param i Row.
+  * @param Dk Maximum delay of each delay.
+  * @param lnorm From epidisttree_latent_lnorm().
+  * @param tend Day the record is seen to.
+  * @return For each delay, the distribution function at `j - un[a]`, in
+  *   position `(j - 1) * Q + a`, for the days `j` from 1 to its maximum.
+  *   Positions past the maximum are 0.
+  * @ingroup epidisttree
+  */
+array[] vector epidisttree_latent_tails(int i, edt_dpars_decl,
+                                       array[] int Dk, vector lnorm,
+                                       int tend) {
+  int Q = rows(epidisttree_quad_nodes());
+  vector[Q] un = epidisttree_quad_nodes()[:, 1];
+  array[size(Dk)] vector[max(Dk) * Q] out
+    = rep_array(rep_vector(0, max(Dk) * Q), size(Dk));
+  for (k in 1:size(Dk)) {
+    for (j in 1:min(Dk[k], tend)) {
+      for (a in 1:Q) {
+        out[k, (j - 1) * Q + a] = epidisttree_latent_cum(
+          k, i, edt_dpars_pack, j - un[a], Dk[k], lnorm[k]
+        );
+      }
+    }
+  }
+  return out;
+}
+
+/**
   * Whether two rows have the same distributional parameters
   *
   * @param i,j Rows.
@@ -181,8 +217,8 @@ int epidisttree_same_dpars(int i, int j, edt_dpars_decl) {
   *   before their children. An event the pathway lacks is never recorded.
   * @param i Row.
   * @param Dk Maximum delay of each delay.
-  * @param lnorm,lag From epidisttree_latent_lnorm() and
-  *   epidisttree_latent_lags().
+  * @param lnorm,lag,tails From epidisttree_latent_lnorm(),
+  *   epidisttree_latent_lags() and epidisttree_latent_tails().
   * @param win,ewin Days of the root window and of the window a wrong date
   *   can fall in.
   * @param growth Growth rate of the root.
@@ -195,7 +231,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
                           array[] int parent, array[] int pdelay,
                           array[] int active, int i, edt_dpars_decl,
                           array[] int Dk, vector lnorm, array[,] matrix lag,
-                          int win, real ewin, real growth, vector pe,
+                          array[] vector tails, int win, real ewin, real growth, vector pe,
                           vector pm, int tend) {
   int E = num_elements(frac);
   if (rows(epidisttree_quad_nodes()) == 0) {
@@ -323,9 +359,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       val += rep_vector(own, M);
       for (d in max(0, tend - Dm):(L - 1)) {
         for (a in 1:Q) {
-          real cdf = epidisttree_latent_cum(
-            k, i, edt_dpars_pack, tend - (d + un[a]), Dm, lnorm[k]
-          );
+          real cdf = tails[k, (tend - d - 1) * Q + a];
           val[d * Q + a] += own * (cdf - 1)
                             + (clear[ee] ? 1 - cdf : 0);
         }
@@ -345,9 +379,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       if (clear[ee]) {
         for (d in max(0, tend - Dm):(L - 1)) {
           for (a in 1:Q) {
-            val[d * Q + a] += 1 - epidisttree_latent_cum(
-              k, i, edt_dpars_pack, tend - (d + un[a]), Dm, lnorm[k]
-            );
+            val[d * Q + a] += 1 - tails[k, (tend - d - 1) * Q + a];
           }
         }
       }
@@ -420,6 +452,12 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   int nk = 0;
   array[N * G, 3] int seen;
   vector[N * G] lnone;
+  // The distribution functions before the end of the record, by end day.
+  int cap = min(N, 16);
+  int nt = 0;
+  array[cap] int tkey;
+  array[cap, size(Dk)] vector[max(Dk) * rows(epidisttree_quad_nodes())]
+    tcache;
   array[size(Dk), max(Dk) + 1] matrix[rows(epidisttree_quad_nodes()),
                                       rows(epidisttree_quad_nodes())] lag;
   for (n in 1:N) {
@@ -431,6 +469,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       }
       held = i;
       nk = 0;
+      nt = 0;
     }
     array[E] int rec;
     array[E] int day = rep_array(0, E);
@@ -450,6 +489,24 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     vector[E] pm = epidisttree_event_prob(
       edt_pmiss_dp, {edt_pmiss_off}, i, edt_dpars_pack
     );
+    array[size(Dk)] vector[max(Dk) * rows(epidisttree_quad_nodes())] tails;
+    int slot = 0;
+    for (j in 1:nt) {
+      if (tkey[j] == tend) {
+        slot = j;
+        break;
+      }
+    }
+    if (slot > 0) {
+      tails = tcache[slot];
+    } else {
+      tails = epidisttree_latent_tails(i, edt_dpars_pack, Dk, lnorm, tend);
+      if (nt < cap) {
+        nt += 1;
+        tkey[nt] = tend;
+        tcache[nt] = tails;
+      }
+    }
     vector[G] lc = rep_vector(negative_infinity(), G);
     vector[G] nc = rep_vector(0, G);
     for (h in 1:G) {
@@ -461,8 +518,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         profile("lat_lc") {
           lc[h] = epidisttree_latent_ll(
             day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
-            edt_dpars_pack, Dk, lnorm, lag, win[n], ewin[n], growth, pe, pm,
-            tend
+            edt_dpars_pack, Dk, lnorm, lag, tails, win[n], ewin[n], growth,
+            pe, pm, tend
           );
         }
       }
@@ -473,8 +530,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         seen[at] = {h, win[n], tend};
         lnone[at] = epidisttree_latent_ll(
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
-          tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, win[n],
-          ewin[n], growth, pe, pm, tend
+          tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
+          win[n], ewin[n], growth, pe, pm, tend
         );
       }
       nc[h] = log1m_exp(lnone[at]);
