@@ -386,7 +386,8 @@ Figure 4.1: Posterior median and 66% and 90% credible intervals of the CFR and o
 <p>With every date right, <code>cfrnow</code> and <code>epidisttree</code> agree on every day.
 Both correct the naive CFR, which is too low while outcomes are still to come, and their intervals narrow as outcomes become known.</p>
 <p>With missing and wrong dates the two part.
-<code>cfrnow</code> reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time, as a case that stays without an outcome for long looks more likely to die (see its <a href="https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing" class="external-link">getting started vignette</a>).
+<code>cfrnow</code> reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
+A case that stays without an outcome for long looks more likely to die (see its <a href="https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing" class="external-link">getting started vignette</a>).
 Wrong death dates also lengthen its delay to death.
 <code>epidisttree</code> keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the true 0.3 on every day, 0.31 (90% interval 0.25 to 0.39) on day 40.</p>
 </div>

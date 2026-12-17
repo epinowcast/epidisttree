@@ -347,7 +347,7 @@ come, and their intervals narrow as outcomes become known.
 
 With missing and wrong dates the two part. `cfrnow` reads a death with a
 missing date as a case with no outcome, so its CFR is too low at the
-final cut and too high in real time, as a case that stays without an
+final cut and too high in real time. A case that stays without an
 outcome for long looks more likely to die (see its [getting started
 vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death. `epidisttree` keeps

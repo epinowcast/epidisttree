@@ -120,7 +120,7 @@ cannot be named here, as it takes <code>family</code>.</p></dd>
     <p>The error families are <code>"uniform"</code> (the default), over the row's root
 window, and the kernels <code>"laplace"</code> (scale <code>errorscale</code>) and <code>"normal"</code>
 (standard deviation <code>errorsd</code>), centred on the true date. A kernel
-reaches where it falls below 1% of its peak at the 90th percentile of
+extends to where it falls below 1% of its peak at the 90th percentile of
 the prior on its scale, 27 (Laplace) or 18 (normal) days under the
 default priors, so it is usually mixed with <code>"uniform"</code>. The model
 article gives the formulas.</p>

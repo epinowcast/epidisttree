@@ -554,8 +554,8 @@ The messages in Figure [7.1](#fig:messages) are functions of the
 parent’s day. The root can fall on any day of the root window. Near the
 recorded dates the sums run over a daily grid (Figure [7.2](#fig:grid)).
 The grid runs from \\\min_e y_e - h - d\\ to \\\max_e y_e + h + d\\ over
-the recorded dates below the root, where \\h\\ is the latest an event
-can fall after the root (Section [5.2](#missing)) and \\d\\ the depth of
+the recorded dates below the root. Here \\h\\ is the latest an event can
+fall after the root (Section [5.2](#missing)) and \\d\\ is the depth of
 its tree. It stops at \\T\\. The root’s own record is added to the
 root’s message day by day.
 

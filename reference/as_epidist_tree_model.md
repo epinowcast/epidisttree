@@ -229,13 +229,13 @@ raise one delay without slowing the others. Lower a value to fit faster.
 A row is treated as not censored, as
 [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
 treats a row as not truncated, when its observation time is at least its
-pathway's reach after its latest recorded date. The reach is the longest
-sum along a path of each delay's `max_delay` less one day. A message
-reports how many rows this applies to. Unlike `epidist`,
-`obs_time_threshold` scales each delay's 95th percentile rather than the
-longest delay, and each delay is also capped at its `max_delay` because
-the likelihood sums over a daily grid. So treating these rows as not
-censored does not change the likelihood.
+pathway's longest possible delay after its latest recorded date. That
+delay is the longest sum along a path of each delay's `max_delay` less
+one day. A message reports how many rows this applies to. Unlike
+`epidist`, `obs_time_threshold` scales each delay's 95th percentile
+rather than the longest delay, and each delay is also capped at its
+`max_delay` because the likelihood sums over a daily grid. So treating
+these rows as not censored does not change the likelihood.
 
 Every event shares one error probability, `perror`, and one missingness
 probability, `pmiss`. Each event adds an offset to each on the logit
@@ -327,6 +327,13 @@ of its values, with no individuals, to the data `brms` sees. They add
 nothing to the likelihood but are counted by `loo()` and shown by
 `pp_check()`.
 
+`epidisttree` computes the curve in Stan from the code `brms` writes for
+the `lroot` formula, as `brms` has no interface for a distributional
+parameter's predictor on chosen rows. The parser is tested with `brms`
+2.23.0 and checked weekly against its development version. A formula
+whose code it does not recognise stops with an error that names the
+`brms` version and the formula.
+
 The default priors are on the link scale of each parameter.
 
 - Delay parameters take `epidist`'s family priors. Any it leaves out
@@ -403,7 +410,7 @@ as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
 #> ℹ Treating 1 row as not censored, as their observation time is at least their
-#>   pathway's reach after their latest recorded date.
+#>   pathway's longest possible delay after their latest recorded date.
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.

@@ -17,7 +17,8 @@ Compared with `chronofix`, it:
 
 - gives the date of each person’s first event a smooth curve over time
   rather than a flat prior, which reduces bias in the imputed dates when
-  cases are growing or falling.
+  cases are growing or falling
+  ([\#89](https://github.com/epinowcast/epidisttree/pull/89)).
 - uses `lroot ~ s(root_day, k = 4)` as the default root curve, so a
   window needs four days for a curve and shorter windows use a flat
   prior ([\#371](https://github.com/epinowcast/epidisttree/issues/371)).
@@ -29,14 +30,14 @@ Compared with `chronofix`, it:
   ([\#391](https://github.com/epinowcast/epidisttree/pull/391)).
 - takes the default rows of the draws functions and the fit check from
   the rows with individuals when a parameter uses a covariate derived
-  from the pathway, so they hold no combination of covariates that no
+  from the pathway. They then hold no combination of covariates that no
   pathway gives, such as the outcome of one pathway with the place of
   another
   ([\#472](https://github.com/epinowcast/epidisttree/issues/472)).
 - finds a covariate derived from the pathway even when its value is
-  unknown for some row with a known pathway, which takes its pathway’s
-  value, so the other rows of an open individual use the right covariate
-  and no individual is dropped
+  unknown for some row with a known pathway. That row takes its
+  pathway’s value, so the other rows of an open individual use the right
+  covariate and no individual is dropped
   ([\#493](https://github.com/epinowcast/epidisttree/issues/493)).
 - warns when a missingness parameter uses a covariate derived from the
   pathway that some open rows do not know, as the data then inform only
@@ -52,7 +53,7 @@ Compared with `chronofix`, it:
   ([\#438](https://github.com/epinowcast/epidisttree/pull/438)).
 - computes the message of each child of the root once per stratum and
   shares it between patterns that differ only in other dates, which cuts
-  the work for line lists with many distinct patterns, including rows
+  the work for line lists with many distinct patterns. This covers rows
   near their observation time, rows with kernel errors, pathways of any
   depth and rows whose unrecorded shared events are integrated over
   quadrature nodes
@@ -61,7 +62,8 @@ Compared with `chronofix`, it:
   [\#562](https://github.com/epinowcast/epidisttree/pull/562),
   [\#571](https://github.com/epinowcast/epidisttree/pull/571)).
 - sums out the true dates rather than sampling them, so fits are faster
-  and the gap grows with the size of the line list.
+  and the gap grows with the size of the line list
+  ([\#64](https://github.com/epinowcast/epidisttree/pull/64)).
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted
   with `brms`, so every delay, the error probability and the missingness
   probability take a formula, including smooths and random effects.
@@ -70,7 +72,8 @@ Compared with `chronofix`, it:
   formula names it
   ([\#272](https://github.com/epinowcast/epidisttree/pull/272)).
 - corrects for events that have not happened by the observation date, so
-  it can be used during an outbreak.
+  it can be used during an outbreak
+  ([\#71](https://github.com/epinowcast/epidisttree/pull/71)).
 - gives a row that no parameter value can explain a log-likelihood of
   `-Inf` in Stan as in R, rather than about -690
   ([\#424](https://github.com/epinowcast/epidisttree/issues/424)).
@@ -82,15 +85,15 @@ Compared with `chronofix`, it:
   the true date, or a mixture of these as in
   [`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html)
   ([\#288](https://github.com/epinowcast/epidisttree/pull/288)).
-- sets the reach of an error kernel from the prior on its scale that the
-  fit uses, which is 27 days for `"laplace"` and 18 for `"normal"` under
-  the default priors, and warns when the posterior needs a longer reach
-  ([\#383](https://github.com/epinowcast/epidisttree/pull/383)).
+- sets how far an error kernel extends from the prior on its scale that
+  the fit uses, which is 27 days for `"laplace"` and 18 for `"normal"`
+  under the default priors. It warns when the posterior needs a longer
+  range ([\#383](https://github.com/epinowcast/epidisttree/pull/383)).
 - stops before fitting when an error family has no uniform component and
   some individuals could only be explained by a wrong date beyond the
-  kernel’s reach. It names how many individuals, the reach, and the
-  remedies: a wider prior on the kernel’s scale or a mixture with
-  uniform errors
+  kernel’s range. It names how many individuals, the range and the
+  remedies, which are a wider prior on the kernel’s scale or a mixture
+  with uniform errors
   ([\#470](https://github.com/epinowcast/epidisttree/pull/470)).
 - returns the error and missingness probabilities, kernel scales and
   mixing weights from
@@ -100,16 +103,19 @@ Compared with `chronofix`, it:
   ([\#335](https://github.com/epinowcast/epidisttree/pull/335),
   [\#362](https://github.com/epinowcast/epidisttree/pull/362)).
 - `epidisttree_family("gengamma")` returns the gengamma family. Before,
-  it gave a plain list that `epidist` rejected.
+  it gave a plain list that `epidist` rejected
+  ([\#430](https://github.com/epinowcast/epidisttree/pull/430)).
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support,
   such as lognormal, gamma and Weibull, with a different family for each
-  delay if needed.
+  delay if needed
+  ([\#97](https://github.com/epinowcast/epidisttree/pull/97)).
 - works with the `brms` ecosystem, so priors, posterior predictive
   checks, model comparison with `loo` and the other inference algorithms
   of `cmdstanr` are all available.
 - returns draws and plots in the style of `epidist` and `tidybayes`,
-  including posterior predictive draws of the recorded dates.
+  including posterior predictive draws of the recorded dates
+  ([\#72](https://github.com/epinowcast/epidisttree/pull/72)).
 - returns delay draws from
   [`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md)
   and
@@ -208,11 +214,11 @@ Compared with `chronofix`, it:
   before taking the 95th percentile, as wrong dates give both
   ([\#332](https://github.com/epinowcast/epidisttree/pull/332)).
 - with a finite `obs_date`, takes the 95th percentile behind the default
-  `max_delay` from a Kaplan-Meier estimate that counts rows still
-  waiting for a delay’s later date as followed up to the observation
-  date, so delays the observation date cuts short no longer cap it, and
-  warns when too few delays are recorded or an entry event after the
-  root cuts the delays up to it short
+  `max_delay` from a Kaplan-Meier estimate. The estimate counts rows
+  still waiting for a delay’s later date as followed up to the
+  observation date, so delays the observation date cuts short no longer
+  cap it. It warns when too few delays are recorded or an entry event
+  after the root cuts the delays up to it short
   ([\#455](https://github.com/epinowcast/epidisttree/pull/455)).
 - matches named `pathway_probs` in
   [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
@@ -274,13 +280,13 @@ Compared with `chronofix`, it:
   and [Ebola
   real-time](https://epidisttree.epinowcast.org/articles/ebola-real-time.html)
   articles that cut a line list on dates, keep the people reported by
-  each cut and compare real-time fits, with and without the adjustment,
-  with a retrospective fit, including the pathway, missingness and error
-  probabilities
+  each cut and compare real-time fits with a retrospective fit. The fits
+  are with and without the adjustment, and the comparison includes the
+  pathway, missingness and error probabilities
   ([\#523](https://github.com/epinowcast/epidisttree/pull/523)).
-- documents `date_min` as the outbreak start when it is known, as the
-  default root window starts before the first recorded date and includes
-  days before the outbreak under a growth or curve root prior
+- documents `date_min` as the outbreak start when it is known, because
+  the default root window starts before the first recorded date. Under a
+  growth or curve root prior it includes days before the outbreak
   ([\#538](https://github.com/epinowcast/epidisttree/issues/538)).
 - errors when the main formula names a parameter of a later delay, such
   as `bf(muhosp ~ x)`, which would put `x` on the first delay’s `mu`.
@@ -301,6 +307,12 @@ Compared with `chronofix`, it:
   ([\#528](https://github.com/epinowcast/epidisttree/issues/528)).
   [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
   gives different draws for the same seed.
+
+`chronofix` does better in three ways. It models the true, wrong and
+missing dates of a person jointly, so each date is checked against all
+the others. Its true times are continuous, so it has no daily
+approximation within a chain of delays. It returns a corrected line list
+that field teams can use.
 
 See [epidisttree and
 chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)

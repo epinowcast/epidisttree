@@ -13,10 +13,10 @@ probability `pmiss` and otherwise wrong with probability `perror`. A
 wrong date is drawn from the error family `error`, as in
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md),
 between `date_min` and `obs_date`. As in the model, a uniform wrong date
-may be the true date, and a kernel moves a date by up to its reach.
-Events after `obs_date` have not happened yet and are not recorded.
-Individuals whose root event is after `obs_date`, or who have no
-recorded date, are not in the line list. With an `entry` event, only
+may be the true date, and a kernel moves a date by up to the distance it
+extends. Events after `obs_date` have not happened yet and are not
+recorded. Individuals whose root event is after `obs_date`, or who have
+no recorded date, are not in the line list. With an `entry` event, only
 individuals whose entry event is on or before `obs_date` are in the line
 list.
 

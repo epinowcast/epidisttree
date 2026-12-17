@@ -16,7 +16,7 @@ has happened by obs_date is missing with probability pmiss and
 otherwise wrong with probability perror. A wrong date is drawn from the
 error family error, as in epidisttree_family(), between date_min
 and obs_date. As in the model, a uniform wrong date may be the true
-date, and a kernel moves a date by up to its reach.
+date, and a kernel moves a date by up to the distance it extends.
 Events after obs_date have not happened yet and are not recorded.
 Individuals whose root event is after obs_date, or who have no recorded
 date, are not in the line list. With an entry event, only individuals
@@ -31,7 +31,7 @@ has happened by obs_date is missing with probability pmiss and
 otherwise wrong with probability perror. A wrong date is drawn from the
 error family error, as in epidisttree_family(), between date_min
 and obs_date. As in the model, a uniform wrong date may be the true
-date, and a kernel moves a date by up to its reach.
+date, and a kernel moves a date by up to the distance it extends.
 Events after obs_date have not happened yet and are not recorded.
 Individuals whose root event is after obs_date, or who have no recorded
 date, are not in the line list. With an entry event, only individuals
@@ -110,7 +110,7 @@ has happened by <code>obs_date</code> is missing with probability <code>pmiss</c
 otherwise wrong with probability <code>perror</code>. A wrong date is drawn from the
 error family <code>error</code>, as in <code><a href="epidisttree_family.html">epidisttree_family()</a></code>, between <code>date_min</code>
 and <code>obs_date</code>. As in the model, a uniform wrong date may be the true
-date, and a kernel moves a date by up to its reach.
+date, and a kernel moves a date by up to the distance it extends.
 Events after <code>obs_date</code> have not happened yet and are not recorded.
 Individuals whose root event is after <code>obs_date</code>, or who have no recorded
 date, are not in the line list. With an <code>entry</code> event, only individuals

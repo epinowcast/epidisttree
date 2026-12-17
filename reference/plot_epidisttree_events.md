@@ -75,7 +75,7 @@ data <- as_epidist_tree_model(sim$observed, delays)
 #> ℹ Delays still to be recorded may be longer. Give `max_delay` to set it
 #>   yourself.
 #> ℹ Treating 72 rows as not censored, as their observation time is at least their
-#>   pathway's reach after their latest recorded date.
+#>   pathway's longest possible delay after their latest recorded date.
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.

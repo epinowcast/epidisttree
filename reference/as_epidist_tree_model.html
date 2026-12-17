@@ -288,10 +288,10 @@ you raise one delay without slowing the others. Lower a value to fit
 faster.</p>
 <p>A row is treated as not censored, as
 <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> treats a row as not truncated,
-when its observation time is at least its pathway's reach after
-its latest recorded date. The reach is the longest sum along a path of
-each delay's <code>max_delay</code> less one day. A message reports how many rows
-this applies to. Unlike <code>epidist</code>, <code>obs_time_threshold</code> scales each
+when its observation time is at least its pathway's longest possible
+delay after its latest recorded date. That delay is the longest sum along
+a path of each delay's <code>max_delay</code> less one day. A message reports how
+many rows this applies to. Unlike <code>epidist</code>, <code>obs_time_threshold</code> scales each
 delay's 95th percentile rather than the longest delay, and each delay is
 also capped at its <code>max_delay</code> because the likelihood sums over a daily
 grid. So treating these rows as not censored does not change the
@@ -376,6 +376,12 @@ for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given i
 <code>root_curve</code>. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data <code>brms</code> sees. They add nothing to
 the likelihood but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
+<p><code>epidisttree</code> computes the curve in Stan from the code <code>brms</code> writes for
+the <code>lroot</code> formula, as <code>brms</code> has no interface for a distributional
+parameter's predictor on chosen rows. The parser is tested with <code>brms</code>
+2.23.0 and checked weekly against its development version. A formula whose
+code it does not recognise stops with an error that names the <code>brms</code>
+version and the formula.</p>
 <p>The default priors are on the link scale of each parameter.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
 <code>normal(1.5, 1)</code> for the location and <code>normal(0, 1)</code> otherwise.</p></li>
 <li><p><code>perror</code>: <code>normal(-3, 1)</code>.</p></li>
@@ -437,7 +443,7 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Treating 1 row as not censored, as their observation time is at least their</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   pathway's reach after their latest recorded date.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   pathway's longest possible delay after their latest recorded date.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` to treat fewer rows this way.</span>
