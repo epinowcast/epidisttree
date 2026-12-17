@@ -91,9 +91,11 @@ expose_in_session <- function(path, key) {
       # without optimisation, which takes less than half the time. The flags
       # are in a Makevars file that only this build reads.
       makevars <- tempfile("Makevars")
+      # The flags are appended, as the last `-O` wins, so the others a site
+      # sets are kept.
       writeLines(c(
-        "CXXFLAGS = -O0 -g0", "CXX17FLAGS = -O0 -g0", "CXX14FLAGS = -O0 -g0",
-        "CXX11FLAGS =", "LDFLAGS ="
+        "CXXFLAGS += -O0 -g0", "CXX17FLAGS += -O0 -g0",
+        "CXX14FLAGS += -O0 -g0"
       ), makevars)
       user <- Sys.getenv("R_MAKEVARS_USER", unset = NA)
       Sys.setenv(R_MAKEVARS_USER = makevars)
