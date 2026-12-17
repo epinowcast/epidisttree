@@ -242,7 +242,8 @@ NULL
   kept <- 0
   for (j in seq_along(on)) {
     happened <- .edt_lookup(
-      .edt_joint_happened(pars, g, on[j], rw$entry, st, L), x, cdf = TRUE
+      .edt_joint_happened(pars, g, on[j], rw$entry, st, L), x,
+      cdf = TRUE
     )
     kept <- kept + (1 - pmiss[, j]) * happened
   }
@@ -251,7 +252,8 @@ NULL
     matrix(as.numeric(x >= 0L), n_s, length(x), byrow = TRUE)
   } else {
     .edt_lookup(
-      .edt_joint_happened(pars, g, rw$entry, rw$entry, st, L), x, cdf = TRUE
+      .edt_joint_happened(pars, g, rw$entry, rw$entry, st, L), x,
+      cdf = TRUE
     )
   }
   h <- .edt_none_recorded_root(pars, g, rw$entry, st, limits, L)

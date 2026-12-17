@@ -4,23 +4,17 @@
 \alias{.edt_posterior_epred}
 \title{Expected number of recorded dates for \code{brms}}
 \usage{
-.edt_posterior_epred(prep, copies = 100L)
+.edt_posterior_epred(prep)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
-
-\item{copies}{Number of replicates averaged for each draw of a row with
-an entry event.}
 }
 \value{
 A matrix with one row per draw and one column per row of \code{prep}.
 }
 \description{
 The \code{posterior_epred} of the custom family: the expectation of the count
-\code{posterior_predict} replicates, exact without an entry event (see
-\code{\link[=.edt_epred_row]{.edt_epred_row()}}). With an entry event it needs the joint probability
-that each event and the entry event have happened, which the likelihood
-code does not compute, so these rows average 100 replicates and carry
-Monte Carlo noise.
+\code{posterior_predict} replicates, exact for every row (see
+\code{\link[=.edt_epred_row]{.edt_epred_row()}}).
 }
 \keyword{internal}
