@@ -29,7 +29,7 @@ test_that("a last contact date at the observation time changes nothing", {
   expect_equal(censored, main, tolerance = 1e-12)
 })
 
-test_that("a last contact date before the observation time matches brute force", {
+test_that("a last contact before the observation time matches brute force", {
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")
@@ -80,7 +80,7 @@ test_that("an unrecorded entry event is censored like any other", {
   }
 })
 
-test_that("an earlier last contact date leaves unrecorded events uninformative", {
+test_that("an earlier last contact leaves unrecorded events uninformative", {
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")
@@ -220,7 +220,7 @@ test_that("a last contact date before the entry event's date is an error", {
   )
 })
 
-test_that("a last contact date without an observation date makes rows censored", {
+test_that("a last contact without an observation date makes rows censored", {
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     contact = as.Date("2025-01-04")
