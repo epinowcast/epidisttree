@@ -450,7 +450,7 @@ A line list is not always followed up to its extraction date.
 A person may have been last contacted days earlier, so events after that contact are absent even though they happened.
 By default `epidisttree` treats a date that is absent by the extraction date as missing with probability `pmiss`.
 Contact dates tell it that a date can only be recorded up to the contact.
-`censor_date` names the column that holds them.
+`last_contact` names the column that holds them.
 An unrecorded date after a person's contact date then carries no evidence of being missing.
 Recorded dates are kept whatever the contact date.
 Rows with a contact date before the extraction date do not share calculations across rows, so they fit more slowly.
@@ -458,7 +458,8 @@ Rows with a contact date before the extraction date do not share calculations ac
 ## Simulation {#contact-simulation}
 
 We use the day 70 cut of the simulated outbreak.
-Each person is last contacted a number of days after their report, drawn from a Poisson distribution with a mean of 3 days, and no later than the cut.
+Each person is last contacted a number of days after their true report date, drawn from a Poisson distribution with a mean of 3 days, and no later than the cut.
+The contact date depends on the report, which is the entry event, and not on the later events it censors.
 Dates after the last contact are removed, so a person's pathway is known only from the dates that remain.
 
 <details><summary>Click to expand for code to add the last contact dates</summary>
@@ -468,13 +469,11 @@ contact_day <- 70
 contact_cut <- sim_start + contact_day
 set.seed(contact_day)
 contact_cases <- cut_simulation(contact_cut) |>
-  mutate(
-    first_date = pmin(onset, report, hosp, death, na.rm = TRUE),
-    contact = pmin(
-      contact_cut, coalesce(report, first_date) + rpois(n(), 3)
-    )
+  left_join(
+    select(sim_true, id, true_report = report),
+    by = "id"
   ) |>
-  filter(!is.na(contact)) |>
+  mutate(contact = pmin(contact_cut, true_report + rpois(n(), 3))) |>
   mutate(across(
     all_of(sim_events), \(x) if_else(x > contact, as.Date(NA), x)
   )) |>
@@ -490,7 +489,7 @@ contact_cases <- cut_simulation(contact_cut) |>
 
 We fit the day 70 cut twice with the same extraction date.
 The first fit ignores the contact dates.
-The second fit sets `censor_date = "contact"`.
+The second fit sets `last_contact = "contact"`.
 
 ```{r contact-fits, results = "hide"}
 contact_levels <- c("contact ignored", "contact date used")
@@ -499,7 +498,7 @@ contact_fits <- tibble(fit = contact_levels) |>
     model_data <- as_epidist_tree_model(
       contact_cases, sim_delays,
       pathway = "pathway", obs_date = contact_cut,
-      censor_date = if (f == "contact date used") "contact",
+      last_contact = if (f == "contact date used") "contact",
       date_min = sim_start, entry = "report", id = "id"
     )
     return(fit_sim(model_data))
@@ -562,9 +561,13 @@ contact_summ <- contact_draws |>
   ungroup() |>
   rename(mean = value)
 contact_pmiss <- function(f) {
-  return(summ_text(
-    contact_summ, fit == f, quantity == "Missingness probability"
-  ))
+  out <- contact_summ |>
+    filter(fit == f, quantity == "Missingness probability") |>
+    mutate(text = sprintf(
+      "%.2f (95%% interval %.2f to %.2f)", mean, .lower, .upper
+    )) |>
+    pull(text)
+  return(out)
 }
 ```
 
