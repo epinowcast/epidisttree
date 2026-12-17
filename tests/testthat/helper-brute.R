@@ -34,10 +34,13 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
       } else if (real_time) {
         # The recording of an unrecorded event after the censoring date is
         # uninformative. The entry event must have happened by `tobs`.
-        ifelse(
-          te <= tcens, pm[e],
-          ifelse(te <= tlim, 1, as.numeric(e != entry))
-        )
+        if (te <= tcens) {
+          pm[e]
+        } else if (te <= tlim) {
+          1
+        } else {
+          as.numeric(e != entry)
+        }
       } else {
         1
       }

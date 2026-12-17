@@ -12,8 +12,8 @@ test_that("a censoring date at the observation time changes nothing", {
     -4.8743849368192800, -5.1209957033510731, -9.1365111619417814,
     -7.4040886945149849, -9.2021055010185808, -8.5542743589158885
   )
-  default <- c()
-  censored <- c()
+  default <- numeric()
+  censored <- numeric()
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
@@ -287,7 +287,7 @@ test_that("a fixed pmiss does not keep the pattern of a censored row", {
     censor_date = "contact"
   ))
   expect_true(all(.edt_is_inf(data$edt_tobs)))
-  expect_true(any(!.edt_is_inf(data$edt_tcens)))
+  expect_false(all(.edt_is_inf(data$edt_tcens)))
   dp <- toy_dpars(n = 3)
   dp$pmiss <- NULL
   attr(data, "edt_fixed") <- c(.edt_fixed(data), list(pmiss = 0.3))
