@@ -197,12 +197,13 @@
 #'   usual evidence whether it is before or after the last contact date, as a
 #'   death can reach the line list after contact is lost. `NA` in a row, and
 #'   `NULL` (the default), censors the row at its `obs_date`. Entry into the
-#'   line list is still truncated at `obs_date`. The last contact date must not
-#'   depend on the events it censors, or the delays are biased. It must be on
-#'   or before the row's `obs_date`, and on or after its first recorded date
-#'   and the recorded date of `entry`. A row censored before its `obs_date`
-#'   does not share its calculations with other rows, so a column of
-#'   distinct last contact dates is slower to fit.
+#'   line list is still truncated at `obs_date`. The last contact date must
+#'   depend only on recorded information, such as a recorded date. It must not
+#'   depend on when unrecorded events happened, or the delays are biased. It
+#'   must be on or before the row's `obs_date`, and on or after its first
+#'   recorded date and the recorded date of `entry`. A row censored before
+#'   its `obs_date` does not share its calculations with other rows, so a
+#'   column of distinct last contact dates is slower to fit.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   recorded date less the longest sum of maximum delays along a path, the
