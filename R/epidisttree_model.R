@@ -67,10 +67,10 @@
 #'
 #' A row is treated as not censored, as
 #' [epidist::as_epidist_marginal_model()] treats a row as not truncated,
-#' when its observation time is at least its pathway's reach after
-#' its latest recorded date. The reach is the longest sum along a path of
-#' each delay's `max_delay` less one day. A message reports how many rows
-#' this applies to. Unlike `epidist`, `obs_time_threshold` scales each
+#' when its observation time is at least its pathway's longest possible
+#' delay after its latest recorded date. That delay is the longest sum along
+#' a path of each delay's `max_delay` less one day. A message reports how
+#' many rows this applies to. Unlike `epidist`, `obs_time_threshold` scales each
 #' delay's 95th percentile rather than the longest delay, and each delay is
 #' also capped at its `max_delay` because the likelihood sums over a daily
 #' grid. So treating these rows as not censored does not change the
@@ -385,8 +385,8 @@ as_epidist_tree_model.data.frame <- function(
   if (any(uncensored)) {
     msg <- c(
       "Treating {sum(uncensored)} row{?s} as not censored, as their
-      observation time is at least their pathway's reach after their latest
-      recorded date.",
+      observation time is at least their pathway's longest possible delay
+      after their latest recorded date.",
       "This does not change the likelihood, as no delay is longer than its
       {.arg max_delay}.",
       "Raise {.arg max_delay} to treat fewer rows this way."
@@ -1501,7 +1501,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   }
   if (!is.null(limit) && reach > limit) {
     cli::cli_warn(c(
-      "The error kernel's prior reaches {reach} days, longer than the
+      "The error kernel's prior extends {reach} days, longer than the
       window of wrong dates, so it is cut to {limit} days.",
       i = "Narrow the prior on the kernel's scale if wrong dates cannot
       fall that far from the true date."
@@ -1551,9 +1551,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     !grepl("^(s|t2|te|gp|mo|me|mi|cs)\\(", terms_rhs)]
   if (length(fixed) < length(terms_rhs)) {
     cli::cli_warn(c(
-      "Only the fixed effects of {.code {dpar}} bound the error kernel's
-      reach.",
-      i = "Its other terms can lengthen the kernel past the reach."
+      "Only the fixed effects of {.code {dpar}} bound how far the error
+      kernel extends.",
+      i = "Its other terms can lengthen the kernel past that."
     ))
   }
   if (length(fixed) == 0L) {
@@ -1571,7 +1571,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     if (length(pr) == 0L || !nzchar(pr)) {
       cli::cli_warn(c(
         "The coefficient {.val {coef}} of {.code {dpar}} has a flat prior,
-        so it cannot bound the error kernel's reach.",
+        so it cannot bound how far the error kernel extends.",
         i = "Give it a proper prior, such as
         {.code prior(normal(0, 1), class = \"b\", dpar = \"{dpar}\")}."
       ))
@@ -1609,8 +1609,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     return(pars[[2]] + pars[[3]] * stats::qt(p, pars[[1]]))
   }
   return(cli::cli_abort(c(
-    "The error kernel's reach is set from a normal, Student t or constant
-    prior on its scale, not {.code {prior}}.",
+    "How far the error kernel extends is set from a normal, Student t or
+    constant prior on its scale, not {.code {prior}}.",
     i = "Use {.code normal()}, {.code student_t()} or {.code constant()} for
     the scale's intercept and coefficients."
   )))
@@ -1643,9 +1643,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   scale_dpar <- c(laplace = "errorscale", normal = "errorsd")[[kernels[1]]]
   return(cli::cli_abort(c(
     "{n_bad} individual{?s} cannot be explained by the error kernel alone:
-    a recorded date would have to be wrong by more than its reach of
-    {reach} days.",
-    i = "The reach is set from the prior on the kernel's scale. Widen it
+    a recorded date would have to be wrong by more than the {reach} days
+    that it extends.",
+    i = "That distance is set from the prior on the kernel's scale. Widen it
     with a prior on {.code {scale_dpar}}, such as
     {.code prior(normal(log(10), 0.5), class = \"Intercept\",
     dpar = \"{scale_dpar}\")}, or",

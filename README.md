@@ -58,7 +58,7 @@ event.
 - Some recorded dates are wrong, and fitting a wrong date as a delay
   lengthens and widens it.
 - During an outbreak recent cases have not had time for long delays, so
-  naive estimates are too short.
+  estimates that ignore this are too short.
 - A person’s delays share events, so a missing date in the middle of a
   chain is still informed by the dates either side.
 - You get the delays, the probability that each date is wrong and a
@@ -170,7 +170,8 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 ## Related packages
 
 - [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list
-  dates and estimates delays by data augmentation. The [comparison
+  dates and estimates delays by data augmentation.
+  The [comparison
   article](https://epidisttree.epinowcast.org/articles/chronofix.html)
   sets out how the two packages differ.
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
