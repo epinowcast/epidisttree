@@ -62,7 +62,9 @@ test_that("the latent likelihood integrated over its times is the marginal", {
     mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
     shapehd = 1.5, perror = 0.1, pmiss = 0.2
   )
-  win <- 2L
+  # The root window ends at the observation time, the last day of the window.
+  win <- 8L
+  tobs <- win - 1L
   for (Q in c(5L, 10L)) {
     marginal <- as_epidist_tree_model(
       ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
@@ -82,7 +84,7 @@ test_that("the latent likelihood integrated over its times is the marginal", {
       sd[is.na(sd)] <- .edt_missing_date
       two <- rbind(sd, sd)
       ix <- .edt_row_index(
-        two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L, split = FALSE,
+        two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE,
         nodes = Q
       )
       args <- edt_lpmf_args(
@@ -92,13 +94,13 @@ test_that("the latent likelihood integrated over its times is the marginal", {
           c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))
         )),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
-        y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(x$tobs, 2),
-        tref = c(0L, 0L), win = c(win, win), ewin = rep(x$tobs + 1L, 2),
+        y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(tobs, 2),
+        tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
         stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
       )
       want <- do.call(mfns$tree_lpmf, args)
       got <- latent_integrated(
-        lfns, toy$st, stan_dpars(latent, dp), dates, x$tobs, win, Q, D
+        lfns, toy$st, stan_dpars(latent, dp), dates, tobs, win, Q, D
       )
       expect_equal(
         got, want, tolerance = 2e-3, label = paste(Q, case)
