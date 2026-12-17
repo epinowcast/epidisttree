@@ -10,7 +10,8 @@
 #' The model does not yet take an entry event, an error family other than
 #' the uniform one or a root curve.
 #' @inheritParams as_epidist_tree_model
-#' @param primary The root prior, `"uniform"` or `"expgrowth"`.
+#' @param primary The root prior, `"uniform"`, `"expgrowth"` or `"curve"`
+#'   with a fixed `root_curve`.
 #' @param quad_nodes Gauss-Legendre nodes a day for the events summed out
 #'   that have children, 2 or more.
 #' @return An `epidist_tree_latent_model`, which is an
@@ -18,12 +19,18 @@
 #' @family epidisttree_model
 #' @export
 as_epidist_tree_latent_model <- function(data, delays,
-                                         primary = c("uniform", "expgrowth"),
+                                         primary = c("uniform", "expgrowth", "curve"),
                                          quad_nodes = 5L, ...) {
   primary <- match.arg(primary)
   out <- as_epidist_tree_model(
     data, delays, primary = primary, quad_nodes = quad_nodes, ...
   )
+  if (.edt_smooth_curve(out)) {
+    cli_abort(c(
+      "The latent time model takes a fixed root curve, not a smooth one.",
+      i = "Pass {.arg root_curve}."
+    ))
+  }
   if (!is.null(attr(out, "entry"))) {
     cli_abort("The latent time model does not take an {.arg entry} event.")
   }
@@ -72,7 +79,8 @@ epidist_family_model.epidist_tree_latent_model <- function(
   fam$vars <- c(
     paste0("vint", seq_len(5L + n_e), "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
-    "start", "edt_error_reach", "primary_params", "edt_u[start:end]"
+    "start", "edt_error_reach", "primary_params", "edt_u[start:end]",
+    if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
   return(fam)
 }
@@ -121,6 +129,9 @@ epidist_stancode.epidist_tree_latent_model <- function(
     unname(Map(function(name, a) {
       return(.edt_int_array_stanvar(a[[1]], name, a[[2]], sizes))
     }, names(arrays), arrays)),
+    if (identical(attr(data, "primary"), "curve")) {
+      list(.edt_stan_lq(data, formula, family))
+    },
     list(
       brms::stanvar(
         block = "parameters", scode = "array[0] real primary_params;",

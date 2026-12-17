@@ -266,6 +266,8 @@ vector epidisttree_latent_wrong(int y, int L, int ewin, real pe, real pm,
   * @param growth Growth rate of the root.
   * @param pe,pm Probability of each event's date being wrong and missing.
   * @param pu,kth,kwt,kw As in epidisttree_latent_wrong().
+  * @param wq Probability of the root on each day from a root curve, or
+  *   empty for a flat or growing root.
   * @param tend Day the record is seen to, the end of its last day.
   * @return The log density.
   * @ingroup epidisttree
@@ -276,7 +278,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
                           array[] int Dk, vector lnorm, array[] matrix lag,
                           array[] vector tails, int win, int ewin, real growth,
                           vector pe, vector pm, real pu, vector kth,
-                          matrix kwt, int kw, int tend) {
+                          matrix kwt, int kw, vector wq, int tend) {
   int E = num_elements(frac);
   if (rows(epidisttree_quad_nodes()) == 0) {
     reject("The latent time mode needs at least 2 nodes a day");
@@ -356,18 +358,26 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       }
     }
     if (p == 0) {
-      real out = clear[ee]
-                 ? epidisttree_latent_root_after(win, growth, tend) : 0;
+      // The root is on a day with the weight of the root curve, if there is
+      // one, flat within the day.
+      int curve = num_elements(wq) > 0;
+      real out = 0;
+      if (clear[ee]) {
+        out = curve ? (tend < num_elements(wq) ? 1 - sum(wq[1:tend]) : 0)
+                    : epidisttree_latent_root_after(win, growth, tend);
+      }
       for (j in 1:min(M, win * Q)) {
         real x = (j - 1) %/% Q + un[(j - 1) % Q + 1];
         out += gw[(j - 1) % Q + 1] * wrong[j] * (
-          growth == 0 ? 1.0 / win
+          curve ? wq[(j - 1) %/% Q + 1]
+          : growth == 0 ? 1.0 / win
           : growth * exp(growth * x) / expm1(growth * win)
         );
       }
-      if (rec[ee]) {
+      if (rec[ee] && day[ee] >= 0 && day[ee] < win) {
         out += right * (
-          growth == 0 ? 1.0 / win
+          curve ? wq[day[ee] + 1]
+          : growth == 0 ? 1.0 / win
           : growth * exp(growth * time[ee]) / expm1(growth * win)
         );
       }
@@ -533,12 +543,17 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                array[] int win, array[] int ewin, edt_dates_decl,
                data array[] real w, array[] int paths,
                data array[,,] int tree, array[] int Dk, int start, data int error_reach,
-               array[] real primary_params, matrix u) {
+               array[] real primary_params, matrix u edt_lq_decl) {
   int N = size(g);
   int E = dims(tree)[3];
   int G = dims(tree)[1];
   array[E, N] int dates = {edt_dates_pack};
   array[edt_ppath_count] int ppath_dp = edt_ppath_dp;
+  // The root curve, one column for each, as weights by day.
+  matrix[rows(edt_lq_pass), cols(edt_lq_pass)] lqs = edt_lq_pass;
+  int curved = edt_root_prior_id == 2;
+  matrix[curved ? rows(lqs) : 0, curved ? cols(lqs) : 0] wqs
+    = curved ? exp(lqs) : rep_matrix(0, 0, 0);
   // The error families, 1 for uniform, 2 for Laplace and 3 for normal, and
   // each one's kernel parameter and mixing weight among the dpars.
   array[size({edt_error_kind})] int error_kind = {edt_error_kind};
@@ -630,6 +645,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         tcache[nt] = tails;
       }
     }
+    vector[curved ? rows(lqs) : 0] wq = curved ? col(wqs, 1)
+                                                : rep_vector(0, 0);
     vector[G] lc = rep_vector(negative_infinity(), G);
     vector[G] nc = rep_vector(0, G);
     for (h in 1:G) {
@@ -642,7 +659,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           lc[h] = epidisttree_latent_ll(
             day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
             edt_dpars_pack, Dk, lnorm, lag, tails, win[n], ewin[n], growth,
-            pe, pm, pu, kth, kwt, kw, tend
+            pe, pm, pu, kth, kwt, kw, wq, tend
           );
         }
       }
@@ -654,7 +671,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         lnone[at] = epidisttree_latent_ll(
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
           tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
-          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, tend
+          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq, tend
         );
       }
       nc[h] = log1m_exp(lnone[at]);
