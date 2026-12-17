@@ -185,7 +185,7 @@ test_that("the latent likelihood with an error kernel is the marginal", {
     two <- rbind(sd, sd)
     ix <- .edt_row_index(
       two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE,
-      nodes = Q
+      kw = min(reach, tobs), ewin = rep(tobs + 1L, 2), nodes = Q
     )
     args <- edt_lpmf_args(
       marginal, dp,
