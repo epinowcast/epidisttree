@@ -96,7 +96,7 @@ event into an <code>epidist_tree_model</code> object for <code><a href="https://
 <span>  root_curve <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  quad_nodes <span class="op">=</span> <span class="va">.edt_default_nodes</span>,</span>
-<span>  censor_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  last_contact <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -209,22 +209,22 @@ gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.</p></dd>
 
 
-<dt id="arg-censor-date">censor_date<a class="anchor" aria-label="anchor" href="#arg-censor-date"></a></dt>
+<dt id="arg-last-contact">last_contact<a class="anchor" aria-label="anchor" href="#arg-last-contact"></a></dt>
 <dd><p>Optional name of a column of per-row dates after which
 an unrecorded event is censored. It is for follow-up data, where a person
 can leave contact before <code>obs_date</code>. An unrecorded event after the
-censoring date may or may not have happened and is not recorded, so it
+last contact date may or may not have happened and is not recorded, so it
 says nothing about the delays. An unrecorded event on or before it is
 missing or has not happened, as for any row. A recorded date keeps its
-usual evidence whether it is before or after the censoring date, as a
+usual evidence whether it is before or after the last contact date, as a
 death can reach the line list after contact is lost. <code>NA</code> in a row, and
 <code>NULL</code> (the default), censors the row at its <code>obs_date</code>. Entry into the
-line list is still truncated at <code>obs_date</code>. The censoring date must not
+line list is still truncated at <code>obs_date</code>. The last contact date must not
 depend on the events it censors, or the delays are biased. It must be on
 or before the row's <code>obs_date</code>, and on or after its first recorded date
 and the recorded date of <code>entry</code>. A row censored before its <code>obs_date</code>
 does not share its calculations with other rows, so a column of
-distinct censoring dates is slower to fit.</p></dd>
+distinct last contact dates is slower to fit.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -5,15 +5,15 @@ Censoring time of each row of a line list
 ## Usage
 
 ``` r
-.edt_censor_time(censor_date, data, date_mat, win, out, st, entry)
+.edt_censor_time(last_contact, data, date_mat, win, out, st, entry)
 ```
 
 ## Arguments
 
-- censor_date:
+- last_contact:
 
-  `NULL` or the name of a column of `data` of censoring dates, `NA` for
-  the row's observation time.
+  `NULL` or the name of a column of `data` of last contact dates, `NA`
+  for the row's observation time.
 
 - data:
 
@@ -45,4 +45,4 @@ Censoring time of each row of a line list
 ## Value
 
 An integer vector of censoring times in days from each row's anchor, the
-row's `edt_tobs` where there is no censoring date.
+row's `edt_tobs` where there is no last contact date.

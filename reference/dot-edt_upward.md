@@ -82,9 +82,11 @@ dates.
 - tcens:
 
   Censoring time of the unrecorded events, on or before `tobs`. An
-  unrecorded event after it, other than the entry event, may or may not
-  have happened and is not recorded, so it carries no evidence. Recorded
-  dates, the root window and the normalising constant use `tobs`.
+  unrecorded event after it may or may not have been recorded if it
+  happened, so it carries no evidence beyond having happened, or not
+  yet, by `tobs`. This holds for the root and the entry event too. The
+  entry event must still have happened by `tobs`. Recorded dates, the
+  root window and the normalising constant use `tobs`.
 
 ## Value
 
