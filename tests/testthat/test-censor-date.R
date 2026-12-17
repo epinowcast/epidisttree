@@ -57,7 +57,7 @@ test_that("a censoring date before the observation time matches brute force", {
   }
 })
 
-test_that("an entry event is not censored by the censoring date", {
+test_that("an unrecorded entry event is censored like any other", {
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")
@@ -333,4 +333,105 @@ test_that("the Stan lpmf without censoring dates is the main branch's", {
   lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
   # The value the main branch gave before the censoring date.
   expect_equal(lp, -21.694228031134436, tolerance = 1e-12)
+})
+
+test_that("the lpmf matches log_lik with censoring dates and entry events", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  ll$contact <- as.Date(c("2025-01-08", "2025-01-05", "2025-01-04"))
+  # An unrecorded root, an unrecorded entry event and entry events that
+  # are the root or an ancestor of unrecorded events.
+  for (entry in list(NULL, "hosp", "report")) {
+    # Nodes and the grid, and error kernels, take different Stan paths.
+    for (qn in c(1L, 5L)) {
+      for (error in list("uniform", c("uniform", "normal"))) {
+        data <- suppressMessages(as_epidist_tree_model(
+          ll, toy$delays,
+          max_delay = 6L, entry = entry, quad_nodes = qn,
+          obs_date = as.Date("2025-01-10"), primary = "uniform",
+          censor_date = "contact"
+        ))
+        expect_true(any(data$edt_tcens < data$edt_tobs))
+        attr(data, "error") <- error
+        attr(data, "error_reach") <- .edt_error_reach(error)
+        data$n <- c(1, 3, 2)
+        fns <- compile_edt_functions(data)
+        dp <- toy_dpars(n = 1)
+        dp$perror <- 0.3
+        spec <- .edt_dpar_spec(data)
+        extra <- list(errorscale = 2, errorsd = 1.5, errorthetanormal = 0.4)
+        dp <- c(dp, extra[intersect(names(extra), spec$dpars)])
+        prep <- mock_prep(data, dp)
+        r <- vapply(
+          seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+          prep = prep
+        )
+        lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
+        expect_equal(
+          sum(r), lp,
+          tolerance = 1e-6, label = paste(toString(entry), qn, toString(error))
+        )
+      }
+    }
+  }
+})
+
+censor_open_delays <- function() {
+  return(epidisttree_delays(
+    from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
+    pathway = list(c("alive", "dead"), "dead", "alive"),
+    name = c("hosp", "death", "discharge")
+  ))
+}
+
+censor_open_linelist <- function() {
+  return(data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03", NA)),
+    hosp = as.Date(c("2025-01-04", "2025-01-05", "2025-01-06", "2025-01-07")),
+    death = as.Date(c("2025-01-10", NA, NA, NA)),
+    discharge = as.Date(c(NA, "2025-01-20", NA, NA))
+  ))
+}
+
+test_that("the lpmf with open rows censors them as the R mixture does", {
+  skip_if_no_cmdstan()
+  ll <- censor_open_linelist()
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  ll$contact <- as.Date(
+    c("2025-01-12", "2025-01-08", "2025-01-05", "2025-01-09")
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, with_families(censor_open_delays()),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform", censor_date = "contact"
+  ))
+  expect_true(any(data$edt_tcens < data$edt_tobs))
+  st <- attr(data, "structure")
+  D <- attr(data, "max_delay")
+  delay_dpars <- unlist(.edt_delay_dpars(attr(data, "delays")))
+  dpars <- stats::setNames(
+    rep(list(1.2, 0.5), length(delay_dpars) / 2), delay_dpars
+  )
+  dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2, ppathdead = -0.4))
+  fns <- compile_edt_functions(data)
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
+  pars <- list(
+    pmf = lapply(seq_along(D), function(k) {
+      return(.edt_pmf("lognormal", list(1.2, 0.5), D[k], max(D)))
+    }),
+    perror = 0.05, pmiss = 0.2
+  )
+  lpp <- c(0, -0.4) - log(sum(exp(c(0, -0.4))))
+  dates <- data_dates(data)
+  dates[dates == .edt_missing_date] <- NA
+  expected <- sum(vapply(seq_len(nrow(data)), function(i) {
+    set <- which(bitwAnd(data$edt_paths[i], c(1L, 2L)) > 0)
+    return(data$n[i] * .edt_mix_loglik(
+      dates[i, ], set, lpp, data$edt_tobs[i], data$edt_tref[i],
+      data$edt_win[i], list(pars, pars), st, D,
+      ewin = data$edt_ewin[i], tcens = data$edt_tcens[i]
+    ))
+  }, numeric(1)))
+  expect_equal(lp, expected, tolerance = 1e-8)
 })
