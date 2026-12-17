@@ -113,20 +113,23 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
   *
   * @param i Row.
   * @param Dk Maximum delay of each delay.
+  * @param lagmax The greatest difference in days of each delay that a
+  *   message uses, or -1 for a delay whose messages use none.
   * @param lnorm From epidisttree_latent_lnorm().
   * @return For each delay, the densities of the lags between the nodes, with
-  *   the difference `dd` in columns `dd * Q + 1` to `(dd + 1) * Q`.
-  *   Differences past a delay's maximum are 0.
+  *   the difference `dd` in columns `dd * Q + 1` to `(dd + 1) * Q`, up to
+  *   `lagmax`. A delay with a `lagmax` of -1 has no columns.
   * @ingroup epidisttree
   */
 array[] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
-                                       array[] int Dk, vector lnorm) {
+                                       array[] int Dk, array[] int lagmax,
+                                       vector lnorm) {
   int Q = rows(epidisttree_quad_nodes());
   vector[Q] un = epidisttree_quad_nodes()[:, 1];
-  array[size(Dk)] matrix[Q, Q * (max(Dk) + 1)] out
-    = rep_array(rep_matrix(0, Q, Q * (max(Dk) + 1)), size(Dk));
+  array[size(Dk)] matrix[0, 0] out;
   for (k in 1:size(Dk)) {
-    for (dd in 0:Dk[k]) {
+    out[k] = rep_matrix(0, Q, Q * (lagmax[k] + 1));
+    for (dd in 0:lagmax[k]) {
       for (a in 1:Q) {
         for (b in 1:Q) {
           out[k, a, dd * Q + b] = epidisttree_latent_dens(
@@ -153,7 +156,6 @@ array[] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
   * @param tend Day the record is seen to.
   * @return For each delay, the distribution function at `j - un[a]`, in
   *   position `(j - 1) * Q + a`, for the days `j` from 1 to its maximum.
-  *   Positions past the maximum are 0.
   * @ingroup epidisttree
   */
 array[] vector epidisttree_latent_tails(int i, edt_dpars_decl,
@@ -161,9 +163,9 @@ array[] vector epidisttree_latent_tails(int i, edt_dpars_decl,
                                        int tend) {
   int Q = rows(epidisttree_quad_nodes());
   vector[Q] un = epidisttree_quad_nodes()[:, 1];
-  array[size(Dk)] vector[max(Dk) * Q] out
-    = rep_array(rep_vector(0, max(Dk) * Q), size(Dk));
+  array[size(Dk)] vector[0] out;
   for (k in 1:size(Dk)) {
+    out[k] = rep_vector(0, Dk[k] * Q);
     for (j in 1:min(Dk[k], tend)) {
       for (a in 1:Q) {
         out[k, (j - 1) * Q + a] = epidisttree_latent_cum(
@@ -603,16 +605,37 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   int cap = min(N, 16);
   int nt = 0;
   array[cap] int tkey;
-  array[cap, size(Dk)] vector[max(Dk) * rows(epidisttree_quad_nodes())]
-    tcache;
-  array[size(Dk)] matrix[rows(epidisttree_quad_nodes()),
-                         rows(epidisttree_quad_nodes()) * (max(Dk) + 1)] lag;
+  array[cap, size(Dk)] vector[0] tcache;
+  array[size(Dk)] matrix[0, 0] lag;
+  // The longest record of the slice, and from the trees the lags and tails
+  // that messages use. A message from an event with children to a parent on
+  // the grid uses lags.
+  int tmax = 0;
+  for (n in 1:N) {
+    tmax = max(tmax, tobs[n] >= epidisttree_inf_time()
+                     ? max(ewin[n], win[n] + sum(Dk)) : tobs[n] - tref[n] + 1);
+  }
+  array[size(Dk)] int lagmax = rep_array(-1, size(Dk));
+  for (h in 1:G) {
+    for (e in 1:E) {
+      if (tree[h, 2, e] > 0) {
+        int k = tree[h, 3, e];
+        int kids = 0;
+        for (c in 1:E) {
+          kids += tree[h, 2, c] == e;
+        }
+        if (kids > 0) {
+          lagmax[k] = min(Dk[k], tmax - 1);
+        }
+      }
+    }
+  }
   for (n in 1:N) {
     int i = start + n - 1;
     if (held == 0 || !epidisttree_same_dpars(i, held, edt_dpars_pack)) {
       profile("lat_lags") {
         lnorm = epidisttree_latent_lnorm(i, edt_dpars_pack, Dk);
-        lag = epidisttree_latent_lags(i, edt_dpars_pack, Dk, lnorm);
+        lag = epidisttree_latent_lags(i, edt_dpars_pack, Dk, lagmax, lnorm);
       }
       held = i;
       nk = 0;
@@ -655,7 +678,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     matrix[error_reach, NK] kwt
       = epidisttree_error_kwt(error_kind, scale, error_reach);
     int kw = epidisttree_error_kw(pe, pu, kwt, ewin[n]);
-    array[size(Dk)] vector[max(Dk) * rows(epidisttree_quad_nodes())] tails;
+    array[size(Dk)] vector[0] tails;
     int slot = 0;
     for (j in 1:nt) {
       if (tkey[j] == tend) {
