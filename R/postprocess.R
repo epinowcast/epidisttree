@@ -471,6 +471,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
     newdata = newdata, ndraws = ndraws, draw_ids = draw_ids, ...
   )
   .edt_check_reach(prep)
+  .edt_check_delay_tail(prep)
   index <- as.data.frame(
     epidist::epidist_draw_index(object, ndraws = prep$ndraws)
   )
@@ -1105,6 +1106,45 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
         i = "Wrong dates further from their true date than {reach} days
         were read as uniform. Refit with a wider prior on
         {.code {size[[kind]]}}."
+      ))
+    }
+  }
+  return(invisible(NULL))
+}
+
+#' Warn when a fitted delay has mass beyond its maximum delay
+#'
+#' A delay is cut at its `max_delay`, and a recorded delay longer than that
+#' is read as a wrong date. If the fitted delay puts more than 0.1% of its
+#' mass beyond the maximum, the cut matters. The mass is that of the delay
+#' at the posterior median of its parameters, and the largest over the rows
+#' of the data.
+#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @param tail The share of a delay's mass beyond its maximum above which
+#'   to warn.
+#' @return `NULL`, invisibly. It warns for each delay with more mass beyond
+#'   its maximum than `tail`.
+#' @keywords internal
+.edt_check_delay_tail <- function(prep, tail = 0.001) {
+  info <- .edt_family_info(prep)
+  for (k in seq_len(nrow(info$delays))) {
+    fam <- info$delays$family[[k]]
+    delay_dist <- epidist::epidist_family_dist(fam)
+    pars <- lapply(info$spec$delay[[k]], function(dpar) {
+      draws <- as.matrix(brms::get_dpar(prep, dpar))
+      return(apply(draws, 2, stats::median))
+    })
+    mx <- unname(info$max_delay[[k]])
+    mass <- 1 - do.call(delay_dist$p, c(
+      list(mx), delay_dist$args(stats::setNames(pars, delay_dist$dpars))
+    ))
+    if (any(mass > tail, na.rm = TRUE)) {
+      cli::cli_warn(c(
+        "The fitted {.val {info$delays$name[[k]]}} delay has
+        {round(100 * max(mass, na.rm = TRUE), 1)}% of its mass beyond its
+        {.arg max_delay} of {mx} days.",
+        i = "Recorded delays that long were read as wrong dates. Refit
+        with a higher {.arg max_delay} or {.arg obs_time_threshold}."
       ))
     }
   }
