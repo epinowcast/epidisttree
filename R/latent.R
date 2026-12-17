@@ -11,15 +11,19 @@
 #' the uniform one or a root curve.
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"uniform"` or `"expgrowth"`.
+#' @param quad_nodes Gauss-Legendre nodes a day for the events summed out
+#'   that have children, 2 or more.
 #' @return An `epidist_tree_latent_model`, which is an
 #'   `epidist_tree_model`.
 #' @family epidisttree_model
 #' @export
 as_epidist_tree_latent_model <- function(data, delays,
                                          primary = c("uniform", "expgrowth"),
-                                         ...) {
+                                         quad_nodes = 5L, ...) {
   primary <- match.arg(primary)
-  out <- as_epidist_tree_model(data, delays, primary = primary, ...)
+  out <- as_epidist_tree_model(
+    data, delays, primary = primary, quad_nodes = quad_nodes, ...
+  )
   if (!is.null(attr(out, "entry"))) {
     cli_abort("The latent time model does not take an {.arg entry} event.")
   }

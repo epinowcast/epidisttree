@@ -8,6 +8,7 @@ as_epidist_tree_latent_model(
   data,
   delays,
   primary = c("uniform", "expgrowth"),
+  quad_nodes = 5L,
   ...
 )
 }
@@ -17,6 +18,9 @@ as_epidist_tree_latent_model(
 \item{delays}{A \code{\link[=epidisttree_delays]{epidisttree_delays()}} object.}
 
 \item{primary}{The root prior, \code{"uniform"} or \code{"expgrowth"}.}
+
+\item{quad_nodes}{Gauss-Legendre nodes a day for the events summed out
+that have children, 2 or more.}
 
 \item{...}{Arguments passed to the method for \code{data}.}
 }
@@ -33,9 +37,8 @@ and the dates that are wrong. It takes the same arguments as
 exponential growth.
 }
 \details{
-The model does not yet take rows with more than one possible pathway,
-an entry event, an error family other than the uniform one or a
-root curve.
+The model does not yet take an entry event, an error family other than
+the uniform one or a root curve.
 }
 \seealso{
 Other epidisttree_model:

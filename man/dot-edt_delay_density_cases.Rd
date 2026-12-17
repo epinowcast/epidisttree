@@ -20,6 +20,6 @@ Stan code as a string.
 The delay's own Stan density or distribution function, in the family's
 parameterisation, written in terms of the model's distributional
 parameters on row \code{i}. The cases return the log density, or the
-distribution function divided by its value at \code{D}.
+log distribution function.
 }
 \keyword{internal}
