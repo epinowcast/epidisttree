@@ -374,8 +374,9 @@ cut. {.table}
 Hospitalisation to death is the last delay of the hospital pathway, so
 its events are the most likely to fall after a cut (Figure
 [2.2](#fig:sim-estimates)). On day 40 the real-time unadjusted fit is
-below the true mean, and the adjustment moves it back towards the truth.
-The gap narrows by day 100, when few dates fall after the cut.
+below the true mean, and the adjusted fit is above it with a wide
+interval that covers the truth. By day 70 the adjusted fit is at the
+truth. The gap narrows by day 100, when few dates fall after the cut.
 
 For onset to report, the delay to the entry event, the retrospective and
 real-time unadjusted fits agree, as both use people selected for being
