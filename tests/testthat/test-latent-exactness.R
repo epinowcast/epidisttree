@@ -18,8 +18,13 @@ test_that("the latent likelihood does not depend on the order of the delays", { 
   )
   for (case in c("all_observed", "hosp_missing")) {
     dates <- toy_cases()[[case]]$dates
+    # The first delay takes the base names of its family's parameters.
     got <- latent_vs_marginal(
-      swapped, dates, latent_vs_marginal_pars()
+      swapped, dates,
+      list(
+        mu = 2.5, shape = 1.5, muoh = 2, shapeoh = 2, mua = 0.8,
+        sigmaa = 0.5, perror = 0.1, pmiss = 0.2
+      )
     )
     expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
   }
