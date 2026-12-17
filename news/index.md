@@ -18,6 +18,9 @@ Compared with `chronofix`, it:
 - gives the date of each person’s first event a smooth curve over time
   rather than a flat prior, which reduces bias in the imputed dates when
   cases are growing or falling.
+- uses `lroot ~ s(root_day, k = 4)` as the default root curve, so a
+  window needs four days for a curve and shorter windows use a flat
+  prior ([\#371](https://github.com/epinowcast/epidisttree/issues/371)).
 - takes any `brms` term in the root curve’s formula `lroot`, such as
   [`gp()`](https://paulbuerkner.com/brms/reference/gp.html),
   [`t2()`](https://paulbuerkner.com/brms/reference/s.html),

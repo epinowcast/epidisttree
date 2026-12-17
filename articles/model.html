@@ -376,8 +376,8 @@ q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
 where the sum runs over the root window.
 The log curve <span class="math inline">\(\eta\)</span> is a smooth of the day counted from <code>date_min</code>.
-By default it has <span class="math inline">\(k = 3\)</span> basis functions, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
-A window of one or two days is too short for a curve, so the prior is then flat.</p>
+By default it has <span class="math inline">\(k = 4\)</span> basis functions, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+A window of one to three days is too short for a curve, so the prior is then flat.</p>
 <p>This default lets the growth rate change over the window, but slowly, and keeps the fit fast.
 More basis functions or a looser prior follow sharper changes, but fit more slowly and give a noisier curve.</p>
 <p>The curve needs no case counts.

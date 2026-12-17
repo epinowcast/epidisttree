@@ -349,18 +349,20 @@ wrong dates can still fall up to the latest recorded date.</p>
 <p>By default (<code>primary = "curve"</code>) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 <code>lroot</code>, a smooth in <code>root_day</code>, the day of the window counted from zero.
-Its default formula is <code>lroot ~ s(root_day, k = 3)</code>, with a
+Its default formula is <code>lroot ~ s(root_day, k = 4)</code>, with a
 <code>normal(0, 1)</code> prior on the smooth's standard deviation (<code>sds</code>). This lets
 the growth rate change over the window, but slowly, and keeps the fit
-fast. For an outbreak that changes faster,
-raise <code>k</code> through the <code>formula</code> of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>, for example
+fast. The whole formula can be replaced through the <code>formula</code> of
+<code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>. Fewer knots give a smoother curve, for example
+<code>brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))</code>. For an outbreak that
+changes faster, raise <code>k</code>, for example
 <code>brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))</code>, or loosen the prior with
 <code>brms::prior(normal(0, 2), class = "sds", dpar = "lroot")</code>. The <code>lroot</code>
 formula takes any term <code>brms</code> allows for a distributional parameter, such
 as <code>t2()</code>, <code>gp(root_day, k = 10)</code>, <code>poly(root_day, 2)</code> or a linear trend.
 It can also read covariates, for example <code>s(root_day, by = site)</code> or
 <code>(1 | site)</code>, which give one curve per value of <code>site</code>. A window of
-one or two days is too short for a curve, so the prior is then flat, as
+one to three days is too short for a curve, so the prior is then flat, as
 with <code>primary = "uniform"</code>. Each curve is normalised over the window, so
 only its shape is estimated. A fixed curve,
 for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given instead with

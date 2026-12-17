@@ -297,26 +297,28 @@ wrong. Its wrong dates can still fall up to the latest recorded date.
 By default (`primary = "curve"`) the root's date follows a curve over
 the root window. The log of the curve is the distributional parameter
 `lroot`, a smooth in `root_day`, the day of the window counted from
-zero. Its default formula is `lroot ~ s(root_day, k = 3)`, with a
+zero. Its default formula is `lroot ~ s(root_day, k = 4)`, with a
 `normal(0, 1)` prior on the smooth's standard deviation (`sds`). This
 lets the growth rate change over the window, but slowly, and keeps the
-fit fast. For an outbreak that changes faster, raise `k` through the
-`formula` of
-[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html),
-for example `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen
-the prior with
-`brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
-formula takes any term `brms` allows for a distributional parameter,
-such as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear
-trend. It can also read covariates, for example `s(root_day, by = site)`
-or `(1 | site)`, which give one curve per value of `site`. A window of
-one or two days is too short for a curve, so the prior is then flat, as
-with `primary = "uniform"`. Each curve is normalised over the window, so
-only its shape is estimated. A fixed curve, for example from
-`epinowcast` or `EpiNow2`, can be given instead with `root_curve`. A
-curve adds one row per day of the window for each of its values, with no
-individuals, to the data `brms` sees. They add nothing to the likelihood
-but are counted by `loo()` and shown by `pp_check()`.
+fit fast. The whole formula can be replaced through the `formula` of
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
+Fewer knots give a smoother curve, for example
+`brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))`. For an outbreak that
+changes faster, raise `k`, for example
+`brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen the prior
+with `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The
+`lroot` formula takes any term `brms` allows for a distributional
+parameter, such as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)`
+or a linear trend. It can also read covariates, for example
+`s(root_day, by = site)` or `(1 | site)`, which give one curve per value
+of `site`. A window of one to three days is too short for a curve, so
+the prior is then flat, as with `primary = "uniform"`. Each curve is
+normalised over the window, so only its shape is estimated. A fixed
+curve, for example from `epinowcast` or `EpiNow2`, can be given instead
+with `root_curve`. A curve adds one row per day of the window for each
+of its values, with no individuals, to the data `brms` sees. They add
+nothing to the likelihood but are counted by `loo()` and shown by
+`pp_check()`.
 
 The default priors are on the link scale of each parameter.
 

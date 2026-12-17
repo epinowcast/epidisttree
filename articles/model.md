@@ -346,8 +346,8 @@ then falls. The default curve can (Figure [5.3](#fig:root-curve)A). It
 is shared by everyone, \\ q(t) = \frac{\exp\\\eta(t)\\}{\sum\_{s}
 \exp\\\eta(s)\\}, \\ where the sum runs over the root window. The log
 curve \\\eta\\ is a smooth of the day counted from `date_min`. By
-default it has \\k = 3\\ basis functions, and the standard deviation of
-the smooth has a \\\text{Normal}(0, 1)\\ prior. A window of one or two
+default it has \\k = 4\\ basis functions, and the standard deviation of
+the smooth has a \\\text{Normal}(0, 1)\\ prior. A window of one to three
 days is too short for a curve, so the prior is then flat.
 
 This default lets the growth rate change over the window, but slowly,
