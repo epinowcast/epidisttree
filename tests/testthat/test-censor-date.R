@@ -86,3 +86,47 @@ test_that("an earlier censoring date leaves unrecorded events uninformative", {
   expect_true(all(up(1L) >= up(12L) - 1e-12))
   expect_false(isTRUE(all.equal(up(1L), up(12L))))
 })
+
+test_that("the Stan likelihood censors unrecorded events as R does", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
+  )
+  fns <- compile_edt_functions(data)
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D, n = 1)
+  for (win in c(1L, 4L)) {
+    for (case in names(toy_cases())) {
+      x <- toy_cases()[[case]]
+      dates <- x$dates[match(toy$st$events, ev)]
+      sd <- dates
+      sd[is.na(sd)] <- .edt_missing_date
+      for (tc in unique(c(0L, 2L, x$tobs - 1L, x$tobs))) {
+        if (tc < 0L || tc > x$tobs) next
+        up <- .edt_upward(
+          dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
+          tcens = tc
+        )
+        pmf <- lapply(pars$pmf, function(m) m[1, ])
+        ll_stan <- fns$epidisttree_ll(
+          sd, 1L, x$tobs, 0L, win, win, pmf, lapply(pmf, cumsum),
+          rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
+          rep(pars$pmiss, 4), 0, 0L, numeric(1),
+          rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+          rows(toy$st$order), toy$st$depth, toy$st$depth * (D - 1L), D, 0L,
+          tc
+        )
+        expect_equal(ll_stan, up$loglik + up$lnorm,
+          tolerance = 1e-10, label = paste(win, case, tc)
+        )
+      }
+    }
+  }
+})

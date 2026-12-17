@@ -206,7 +206,7 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
   out <- c(
     list(
       y = data$y, g = data$edt_pathway, tobs = data$edt_tobs,
-      tref = data$edt_tref, win = data$edt_win, ewin = data$edt_ewin
+      tcens = data$edt_tcens, tref = data$edt_tref, win = data$edt_win, ewin = data$edt_ewin
     ),
     d,
     list(

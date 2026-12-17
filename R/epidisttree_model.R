@@ -625,6 +625,8 @@ new_epidist_tree_model <- function(data) {
   out$edt_tobs <- as.integer(
     ifelse(win$inf, .edt_inf_time, win$row_end - anchor)
   )
+  # Unrecorded events are censored at the observation time.
+  out$edt_tcens <- out$edt_tobs
   # The first day of the row's root window.
   out$edt_tref <- as.integer(win$start - anchor)
   # Days in the row's root window.
@@ -1026,7 +1028,8 @@ new_epidist_tree_model <- function(data) {
 .edt_vint_cols <- function(st) {
   n_e <- length(st$events)
   return(c(
-    "edt_pathway", "edt_tobs", "edt_tref", "edt_win", "edt_ewin",
+    "edt_pathway", "edt_tobs", "edt_tcens", "edt_tref", "edt_win",
+    "edt_ewin",
     paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve"
   ))
 }
