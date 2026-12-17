@@ -556,7 +556,7 @@ pred <- epidisttree_predicted_draws(fit, ndraws = 50)
 [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
 replicates every person’s recorded dates for a set of posterior draws.
 It is the line list version of
-[`tidybayes::add_predicted_draws()`](https://mjskay.github.io/tidybayes/reference/add_predicted_draws.html),
+[`tidybayes::add_predicted_draws()`](https://rdrr.io/pkg/tidybayes/man/add_predicted_draws.html),
 which `epidist` uses for [posterior predictive
 checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
 

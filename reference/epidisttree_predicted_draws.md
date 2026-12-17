@@ -2,7 +2,7 @@
 
 Replicates the recorded dates of every individual in the line list, for
 each posterior draw, as the date-level counterpart of
-[`tidybayes::add_predicted_draws()`](https://mjskay.github.io/tidybayes/reference/add_predicted_draws.html).
+[`tidybayes::add_predicted_draws()`](https://rdrr.io/pkg/tidybayes/man/add_predicted_draws.html).
 Comparing these replicates with the recorded dates is a posterior
 predictive check of the whole observation model: the delays,
 missingness, errors, right censoring and right truncation.
