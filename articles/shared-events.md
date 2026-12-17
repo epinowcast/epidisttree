@@ -195,11 +195,11 @@ deviation of each delay, by true standard deviation and model. The
 dashed lines are the true
 values.](figures/shared-events-delays-plot-1.png)
 
-Posterior median and 66% and 95% credible intervals of the standard
-deviation of each delay, by true standard deviation and model. The
-dashed lines are the true values.
+Figure 4.1: Posterior median and 66% and 95% credible intervals of the
+standard deviation of each delay, by true standard deviation and model.
+The dashed lines are the true values.
 
-Figure [**??**](#fig:delays-plot) shows the estimates.
+Figure [4.1](#fig:delays-plot) shows the estimates.
 
 - The delay from onset to report does not pass through admission, and
   both models recover it at every spread.
@@ -235,13 +235,13 @@ ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
 ![Seconds of sampling per gradient evaluation, over both chains, by true
 standard deviation and model.](figures/shared-events-cost-plot-1.png)
 
-Seconds of sampling per gradient evaluation, over both chains, by true
-standard deviation and model.
+Figure 5.1: Seconds of sampling per gradient evaluation, over both
+chains, by true standard deviation and model.
 
 Five nodes take 2.6 to 5.9 times as long per gradient as the daily model
-here (Figure [**??**](#fig:cost-plot)). Five nodes add work for every
-row with an unrecorded shared event. Each fit is a single run on a
-shared machine, so only large differences say something.
+here (Figure [5.1](#fig:cost-plot)). Five nodes add work for every row
+with an unrecorded shared event. Each fit is a single run on a shared
+machine, so only large differences say something.
 
 ## 6 When to use five nodes
 
