@@ -3,7 +3,11 @@ skip_if_no_cmdstan()
 # The latent likelihood of a record with the times within the day summed out
 # by quadrature, over the probability of being in the line list, as the
 # generated lpmf of a model with `Q` nodes gives it.
-latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L) {
+latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
+                              err = list(
+                                pu = 1, kth = numeric(0),
+                                kwt = matrix(0, 0, 0), kw = 0L
+                              )) {
   quad <- latent_gauss(q)
   rec <- !is.na(dates)
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
@@ -29,7 +33,8 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L) {
       dp,
       list(
         Dk = rep(D, 3), lnorm = lnorm, lag = lag, tails = tails, win = win,
-        ewin = tobs + 1, growth = 0, pe = pe, pm = pm, tend = tobs + 1L
+        ewin = tobs + 1L, growth = 0, pe = pe, pm = pm, pu = err$pu,
+        kth = err$kth, kwt = err$kwt, kw = err$kw, tend = tobs + 1L
       )
     )))
   }
@@ -127,5 +132,76 @@ test_that("the latent likelihood integrated over its times is the marginal", {
       got, -8.3400, tolerance = if (Q == 5L) 2e-3 else 1e-3,
       label = paste(Q, "onset_missing")
     )
+  }
+})
+
+test_that("the latent likelihood with an error kernel is the marginal", {
+  toy <- toy_structure()
+  D <- 20L
+  Q <- 5L
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  dp <- list(
+    mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
+    shapehd = 1.5, perror = 0.3, pmiss = 0.2, errorscale = 2.5,
+    errorthetalaplace = 0.4
+  )
+  win <- 12L
+  shift <- 3L
+  tobs <- win - 1L
+  reach <- 4L
+  make <- function(f) {
+    data <- f(
+      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      primary = "uniform", quad_nodes = Q
+    )
+    attr(data, "error") <- c("uniform", "laplace")
+    attr(data, "error_reach") <- reach
+    return(data)
+  }
+  marginal <- make(as_epidist_tree_model)
+  latent <- make(as_epidist_tree_latent_model)
+  mfns <- compile_edt_functions(marginal)
+  lfns <- compile_edt_functions(latent)
+  kind <- c(1L, 2L)
+  eta <- c(0, dp$errorthetalaplace)
+  err <- list(
+    pu = lfns$epidisttree_error_pu(eta, kind),
+    kth = lfns$epidisttree_error_kth(eta, kind),
+    kwt = lfns$epidisttree_error_kwt(kind, c(0, dp$errorscale), reach)
+  )
+  err$kw <- lfns$epidisttree_error_kw(
+    rep(dp$perror, 4), err$pu, err$kwt, win
+  )
+  for (case in c("all_observed", "hosp_missing")) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)] + shift
+    sd <- dates
+    sd[is.na(sd)] <- .edt_missing_date
+    two <- rbind(sd, sd)
+    ix <- .edt_row_index(
+      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE,
+      nodes = Q
+    )
+    args <- edt_lpmf_args(
+      marginal, dp,
+      dates = two,
+      strata = list(strata = list(
+        c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))
+      )),
+      index = c(stan_index(ix, 1L), stan_kids(toy$st)),
+      y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(tobs, 2),
+      tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
+      stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
+    )
+    want <- do.call(mfns$tree_lpmf, args)
+    got <- latent_integrated(
+      lfns, toy$st, stan_dpars(latent, dp), dates, tobs, win, Q, D,
+      err = err
+    )
+    expect_equal(got, want, tolerance = 5e-3, label = case)
   }
 })
