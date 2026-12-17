@@ -52,4 +52,3 @@ vector epidisttree_event_prob(int j, data array[] int off, int i,
   }
   return out;
 }
-
