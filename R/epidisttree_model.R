@@ -103,8 +103,15 @@
 #' [epidisttree_pathway_draws()] returns them. A covariate derived from the
 #' pathway, such as the outcome, is constant within each pathway among the
 #' rows whose pathway is known, and may enter any term of any parameter. Each
-#' individual then has a row for each pathway in the fit, which then runs
-#' without threading.
+#' individual then has a row for each pathway in the fit.
+#'
+#' Such a fit runs without within-chain threading.
+#' An individual's likelihood sums over its rows, and `reduce_sum` could
+#' split them across slices.
+#' So `threads` is dropped with a message, and the chains still run in
+#' parallel.
+#' A fit with per-pathway delays or per-event offsets, and no covariate
+#' derived from the pathway, keeps threading.
 #'
 #' With open pathways, the missingness of an event that only some pathways
 #' have is confounded with the pathway probabilities. A row with neither
@@ -197,12 +204,13 @@
 #'   usual evidence whether it is before or after the last contact date, as a
 #'   death can reach the line list after contact is lost. `NA` in a row, and
 #'   `NULL` (the default), censors the row at its `obs_date`. Entry into the
-#'   line list is still truncated at `obs_date`. The last contact date must not
-#'   depend on the events it censors, or the delays are biased. It must be on
-#'   or before the row's `obs_date`, and on or after its first recorded date
-#'   and the recorded date of `entry`. A row censored before its `obs_date`
-#'   does not share its calculations with other rows, so a column of
-#'   distinct last contact dates is slower to fit.
+#'   line list is still truncated at `obs_date`. The last contact date must
+#'   depend only on recorded information, such as a recorded date. It must not
+#'   depend on when unrecorded events happened, or the delays are biased. It
+#'   must be on or before the row's `obs_date`, and on or after its first
+#'   recorded date and the recorded date of `entry`. A row censored before
+#'   its `obs_date` does not share its calculations with other rows, so a
+#'   column of distinct last contact dates is slower to fit.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   recorded date less the longest sum of maximum delays along a path, the
@@ -2349,7 +2357,8 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
 #' likelihood of an individual then needs all of its rows, which threading
-#' can split, so these models fit without threading and say so.
+#' can split, so `threads` is dropped with a message and the chains still run
+#' in parallel.
 #'
 #' @inheritParams epidist::epidist_fit_args
 #' @param family The model's family, from [epidist::epidist_family()].

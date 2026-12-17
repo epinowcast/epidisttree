@@ -40,7 +40,8 @@ sets it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()
 When a parameter uses a covariate derived from the pathway, each
 individual has a row for each pathway (see \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}). The
 likelihood of an individual then needs all of its rows, which threading
-can split, so these models fit without threading and say so.
+can split, so \code{threads} is dropped with a message and the chains still run
+in parallel.
 }
 \seealso{
 Other epidisttree_model:

@@ -115,12 +115,13 @@ missing or has not happened, as for any row. A recorded date keeps its
 usual evidence whether it is before or after the last contact date, as a
 death can reach the line list after contact is lost. \code{NA} in a row, and
 \code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
-line list is still truncated at \code{obs_date}. The last contact date must not
-depend on the events it censors, or the delays are biased. It must be on
-or before the row's \code{obs_date}, and on or after its first recorded date
-and the recorded date of \code{entry}. A row censored before its \code{obs_date}
-does not share its calculations with other rows, so a column of
-distinct last contact dates is slower to fit.}
+line list is still truncated at \code{obs_date}. The last contact date must
+depend only on recorded information, such as a recorded date. It must not
+depend on when unrecorded events happened, or the delays are biased. It
+must be on or before the row's \code{obs_date}, and on or after its first
+recorded date and the recorded date of \code{entry}. A row censored before
+its \code{obs_date} does not share its calculations with other rows, so a
+column of distinct last contact dates is slower to fit.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
@@ -227,8 +228,15 @@ row has several possible pathways, or when the formula names one, and
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}} returns them. A covariate derived from the
 pathway, such as the outcome, is constant within each pathway among the
 rows whose pathway is known, and may enter any term of any parameter. Each
-individual then has a row for each pathway in the fit, which then runs
-without threading.
+individual then has a row for each pathway in the fit.
+
+Such a fit runs without within-chain threading.
+An individual's likelihood sums over its rows, and \code{reduce_sum} could
+split them across slices.
+So \code{threads} is dropped with a message, and the chains still run in
+parallel.
+A fit with per-pathway delays or per-event offsets, and no covariate
+derived from the pathway, keeps threading.
 
 With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither
