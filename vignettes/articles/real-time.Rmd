@@ -425,9 +425,10 @@ Rows with a contact date before the extraction date do not share calculations ac
 ## Simulation {#contact-simulation}
 
 We use the day 70 cut of the simulated outbreak.
-Each person is last contacted a number of days after their true report date, drawn from a Poisson distribution with a mean of 3 days, and no later than the cut.
-The contact date depends on the report, which is the entry event, and not on the later events it censors.
-Dates after the last contact are removed, so a person's pathway is known only from the dates that remain.
+Each person's last contact is their recorded report date plus a Poisson number of days with a mean of 3, no later than the cut, and the cut if the report is unrecorded.
+An event is recorded only if it happened on or before the last contact, and a recorded date keeps its error, wrong or not.
+The last contact must depend only on recorded information and not on when unrecorded events happened, as the likelihood then treats it as fixed.
+A last contact drawn from the true report date would depend on an unrecorded event, so a fit to it would be biased.
 
 <details><summary>Click to expand for code to add the last contact dates</summary>
 
@@ -438,13 +439,19 @@ contact_cut <- sim_start + contact_day
 set.seed(contact_day)
 contact_cases <- cut_simulation(contact_cut) |>
   left_join(
-    select(sim_true, id, true_report = report),
+    sim_true |>
+      select(id, all_of(sim_events)) |>
+      rename_with(\(x) paste0("true_", x), all_of(sim_events)),
     by = "id"
   ) |>
-  mutate(contact = pmin(contact_cut, true_report + rpois(n(), 3))) |>
-  mutate(across(
-    all_of(sim_events), \(x) if_else(x > contact, as.Date(NA), x)
+  mutate(contact = if_else(
+    is.na(report), contact_cut, pmin(contact_cut, report + rpois(n(), 3))
   )) |>
+  mutate(
+    onset = if_else(true_onset > contact, as.Date(NA), onset),
+    hosp = if_else(true_hosp > contact, as.Date(NA), hosp),
+    death = if_else(true_death > contact, as.Date(NA), death)
+  ) |>
   mutate(pathway = map(
     !is.na(hosp) | !is.na(death),
     \(h) if (h) "hospital" else c("community", "hospital")
@@ -528,7 +535,7 @@ p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
 
 
 The fit that ignores the contact dates counts every date after a person's last contact as missing at random.
-Its missingness probability is 0.28 (95% interval 0.26 to 0.30), against 0.15 (95% interval 0.13 to 0.16) for the fit that uses them and a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
+Its missingness probability is 0.25 (95% interval 0.24 to 0.27), against 0.21 (95% interval 0.19 to 0.23) for the fit that uses them and a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
 Using the contact dates removes that inflation, because the dates after a contact no longer count against the probability of recording a date.
 
 # Limits
