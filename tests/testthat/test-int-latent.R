@@ -175,3 +175,48 @@ test_that("a latent time model stops for pathway covariates", {
     "follows the pathway"
   )
 })
+
+test_that("a latent time model starts each event after its parent", {
+  x <- latent_unsupported_data()
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    x$linelist, x$delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "uniform"
+  ))
+  fam <- epidist::epidist_family(data, family = brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1))
+  args <- epidist::epidist_fit_args(data, list(chains = 2), fam, form)
+  expect_length(args$init, 2)
+  u <- args$init[[1]]$edt_u
+  expect_identical(dim(u), c(nrow(data), 3L))
+  expect_true(all(u > 0 & u < 1))
+  # The onset is the root, so each other event starts after it.
+  expect_true(all(u[, 2:3] > u[, 1]))
+  # An init from the user is kept.
+  kept <- epidist::epidist_fit_args(
+    data, list(chains = 2, init = 0.1), fam, form
+  )
+  expect_identical(kept$init, 0.1)
+})
+
+test_that("a latent time model with no wrong dates starts and fits", {
+  withr::local_seed(3)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    20, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-20"),
+    obs_date = as.Date("2025-01-25"), pmiss = 0, perror = 0
+  )
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-01-25"), max_delay = 10, primary = "uniform"
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1, perror = 0), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 40, warmup = 20,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
+})

@@ -110,7 +110,44 @@ epidist_fit_args.epidist_tree_latent_model <- function(
       i = "Remove {.arg threads}."
     ))
   }
-  return(NextMethod())
+  start_given <- !is.null(args$init)
+  args <- NextMethod()
+  if (start_given || is.null(data[["edt_pathway"]])) {
+    return(args)
+  }
+  # A child on the same day as its parent has a density only after it, so
+  # the times start in the order of the tree.
+  u <- .edt_latent_init_u(data)
+  chains <- args$chains %||% 4L
+  args$init <- lapply(seq_len(chains), function(chain) {
+    return(c(if (!is.null(args$init)) args$init[[chain]], list(edt_u = u)))
+  })
+  return(args)
+}
+
+#' Starting times within the day of a latent time model
+#'
+#' Each event starts later in its day than its parent, by its depth in the
+#' pathway's tree. A recorded date that is not after its parent's gives a
+#' zero density whatever the time, and only a wrong date can explain it.
+#' @param data An `epidist_tree_latent_model` with a pathway for each row.
+#' @return A matrix with a row for each row of `data` and a column for each
+#'   event, with values strictly between 0 and 1.
+#' @keywords internal
+.edt_latent_init_u <- function(data) {
+  st <- attr(data, "structure")
+  depth <- matrix(0L, nrow(st$parent), ncol(st$parent))
+  for (g in seq_len(nrow(depth))) {
+    for (e in seq_len(ncol(depth))) {
+      up <- st$parent[g, e]
+      while (up > 0L) {
+        depth[g, e] <- depth[g, e] + 1L
+        up <- st$parent[g, up]
+      }
+    }
+  }
+  d <- depth[data$edt_pathway, , drop = FALSE]
+  return((d + 1) / (max(depth) + 2))
 }
 
 #' A function that stops for a latent time model
