@@ -23,7 +23,7 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
   ))
   pe <- rep(dp$perror, 4)
   pm <- rep(dp$pmiss, 4)
-  call_ll <- function(day, frac, rec) {
+  call_ll <- function(day, frac, rec, tc = tcens) {
     return(do.call(fns$epidisttree_latent_ll, c(
       list(
         day = as.integer(day), frac = frac, rec = as.integer(rec),
@@ -35,7 +35,7 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
       list(
         Dk = rep(D, 3), lnorm = lnorm, lag = lag, tails = tails, win = win,
         ewin = tobs + 1L, growth = 0, pe = pe, pm = pm, pu = err$pu,
-        kth = err$kth, kwt = err$kwt, kw = err$kw, wq = wq, tcens = tcens, tend = tobs + 1L
+        kth = err$kth, kwt = err$kwt, kw = err$kw, wq = wq, tcens = tc, tend = tobs + 1L
       )
     )))
   }
@@ -56,7 +56,8 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
       ifelse(rec, dates, 0), frac, rec
     ))
   }
-  none <- call_ll(rep(0, 4), rep(0, 4), rep(FALSE, 4))
+  # Being in the line list is not conditioned on the censoring.
+  none <- call_ll(rep(0, 4), rep(0, 4), rep(FALSE, 4), tc = tobs)
   return(log(total) - log1p(-exp(none)))
 }
 
@@ -331,7 +332,7 @@ test_that("the latent likelihood with a root curve is the marginal", {
       y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(tobs, 2),
       tcens = rep(tobs, 2), tref = c(0L, 0L), win = c(win, win),
       ewin = rep(tobs + 1L, 2), stratum = c(1L, 1L), w = c(0.5, 0.5),
-      entry = 0L, lqs = lq
+      entry = 0L, lq = lq
     )
     want <- do.call(mfns$tree_lpmf, args)
     got <- latent_integrated(

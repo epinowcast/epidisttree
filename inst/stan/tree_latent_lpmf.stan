@@ -675,6 +675,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           );
         }
       }
+      // Being in the line list is not conditioned on the censoring.
       int at = epidisttree_latent_find(seen, nk, {h, win[n], tend});
       if (at == 0) {
         nk += 1;
@@ -683,8 +684,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         lnone[at] = epidisttree_latent_ll(
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
           tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
-          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq,
-          tcens[n] - tref[n], tend
+          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq, tend - 1,
+          tend
         );
       }
       nc[h] = log1m_exp(lnone[at]);
