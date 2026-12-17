@@ -223,15 +223,23 @@ matrix epidisttree_node_kernel(data int D, data int dist_id,
             params, primary_id, primary_params, day_level
           )
         );
-      } else {
-        out[l, j] = epidisttree_delay_cum(
-          l - (day_level ? 0 : from), dist_id, params, primary_id,
-          primary_params, day_level
-        ) - epidisttree_delay_cum(
-          l - 1 - (day_level ? 0 : from), dist_id, params, primary_id,
-          primary_params, day_level
-        );
       }
+    }
+  }
+  if (!to_nodes) {
+    // Consecutive lags share an end of their interval, so each distribution
+    // function is evaluated once.
+    real prev = epidisttree_delay_cum(
+      -(day_level ? 0 : from), dist_id, params, primary_id, primary_params,
+      day_level
+    );
+    for (l in 1:D) {
+      real cur = epidisttree_delay_cum(
+        l - (day_level ? 0 : from), dist_id, params, primary_id,
+        primary_params, day_level
+      );
+      out[l, 1] = cur - prev;
+      prev = cur;
     }
   }
   return out / sum(out);
