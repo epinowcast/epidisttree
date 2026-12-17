@@ -204,7 +204,18 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
   int Q = rows(epidisttree_quad_nodes());
   vector[Q] un = epidisttree_quad_nodes()[:, 1];
   vector[Q] gw = epidisttree_quad_nodes()[:, 2];
-  int M = tend * Q;
+  // Days on the grid. An event falls less than the delays' maxima after the
+  // root window starts, so later days have no density.
+  array[E] int span = rep_array(0, E);
+  int L = 0;
+  for (e in 1:E) {
+    if (active[e]) {
+      span[e] = parent[e] > 0 ? span[parent[e]] + Dk[pdelay[e]] : win;
+      L = max(L, span[e]);
+    }
+  }
+  L = min(L, tend);
+  int M = L * Q;
   vector[E] time = rep_vector(0, E);
   for (e in 1:E) {
     if (rec[e]) {
@@ -287,7 +298,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         );
         tot += own * cdf + (clear[ee] ? 1 - cdf : 0);
       } else {
-        for (d in max(0, day[p]):min(tend - 1, day[p] + Dm)) {
+        for (d in max(0, day[p]):min(L - 1, day[p] + Dm)) {
           for (a in 1:Q) {
             tot += gw[a] * wrong[d * Q + a] * epidisttree_latent_dens(
               k, i, edt_dpars_pack, d + un[a] - time[p], Dm, lnorm[k]
@@ -300,7 +311,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     // The message to the parent at each node of the grid.
     vector[M] val = rep_vector(0, M);
     if (rec[ee]) {
-      for (d in max(0, day[ee] - Dm):min(tend - 1, day[ee])) {
+      for (d in max(0, day[ee] - Dm):min(L - 1, day[ee])) {
         for (a in 1:Q) {
           val[d * Q + a] += epidisttree_latent_dens(
             k, i, edt_dpars_pack, time[ee] - (d + un[a]), Dm, lnorm[k]
@@ -310,7 +321,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     }
     if (kids[ee] == 0) {
       val += rep_vector(own, M);
-      for (d in max(0, tend - Dm):(tend - 1)) {
+      for (d in max(0, tend - Dm):(L - 1)) {
         for (a in 1:Q) {
           real cdf = epidisttree_latent_cum(
             k, i, edt_dpars_pack, tend - (d + un[a]), Dm, lnorm[k]
@@ -320,17 +331,17 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         }
       }
     } else {
-      matrix[Q, tend] ww = to_matrix(wrong, Q, tend);
-      for (d in 1:tend) {
+      matrix[Q, L] ww = to_matrix(wrong, Q, L);
+      for (d in 1:L) {
         ww[:, d] = ww[:, d] .* gw;
       }
-      matrix[Q, tend] msg = rep_matrix(0, Q, tend);
-      for (dd in 0:min(Dm, tend - 1)) {
-        msg[:, 1:(tend - dd)] += lag[k, dd + 1] * ww[:, (dd + 1):tend];
+      matrix[Q, L] msg = rep_matrix(0, Q, L);
+      for (dd in 0:min(Dm, L - 1)) {
+        msg[:, 1:(L - dd)] += lag[k, dd + 1] * ww[:, (dd + 1):L];
       }
       val += to_vector(msg);
       if (clear[ee]) {
-        for (d in max(0, tend - Dm):(tend - 1)) {
+        for (d in max(0, tend - Dm):(L - 1)) {
           for (a in 1:Q) {
             val[d * Q + a] += 1 - epidisttree_latent_cum(
               k, i, edt_dpars_pack, tend - (d + un[a]), Dm, lnorm[k]
