@@ -85,7 +85,7 @@ truth <- data.frame(
   stringsAsFactors = FALSE
 )
 sim <- simulate_epidisttree(
-  300, delays,
+  1000, delays,
   mean = pull(truth, mean), sd = pull(truth, sd),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
