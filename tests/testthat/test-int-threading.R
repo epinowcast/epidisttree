@@ -46,7 +46,13 @@ density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
   for (x in sessions) {
     x$poll_process(-1)
     res <- x$read()
-    if (!is.null(res$error)) stop(res$error)
+    if (!is.null(res$error)) {
+      stop(
+        "Compiling or fitting a model in a background session failed: ",
+        conditionMessage(res$error),
+        call. = FALSE
+      )
+    }
   }
   # Draws of the threaded model, the one whose log density is of interest.
   upars <- sessions[[2]]$run(function() {
