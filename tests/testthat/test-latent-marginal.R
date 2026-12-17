@@ -14,7 +14,7 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
     list(i = 1L), dp, list(Dk = rep(D, 3))
   ))
-  lag <- do.call(fns$epidisttree_latent_lags, c(
+  lags <- do.call(fns$epidisttree_latent_lags, c(
     list(i = 1L), dp, list(Dk = rep(D, 3), lnorm = lnorm)
   ))
   tails <- do.call(fns$epidisttree_latent_tails, c(
@@ -33,24 +33,25 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
       ),
       dp,
       list(
-        Dk = rep(D, 3), lnorm = lnorm, lag = lag, tails = tails, win = win,
+        Dk = rep(D, 3), lnorm = lnorm, lag = lags, tails = tails, win = win,
         ewin = tobs + 1L, growth = 0, pe = pe, pm = pm_use, pu = err$pu,
-        kth = err$kth, kwt = err$kwt, kw = err$kw, wq = wq, tcens = tc, entry = entry, tend = tobs + 1L
+        kth = err$kth, kwt = err$kwt, kw = err$kw, wq = wq, tcens = tc,
+        entry = entry, tend = tobs + 1L
       )
     )))
   }
-  grid <- if (any(rec)) {
+  pts <- if (any(rec)) {
     expand.grid(rep(list(seq_len(q)), sum(rec)))
   } else {
     data.frame(row.names = 1L)
   }
   total <- 0
-  for (r in seq_len(nrow(grid))) {
+  for (r in seq_len(nrow(pts))) {
     frac <- rep(0, 4)
     weight <- 1
     for (j in seq_len(sum(rec))) {
-      frac[which(rec)[j]] <- quad$x[grid[r, j]]
-      weight <- weight * quad$w[grid[r, j]]
+      frac[which(rec)[j]] <- quad$x[pts[r, j]]
+      weight <- weight * quad$w[pts[r, j]]
     }
     total <- total + weight * exp(call_ll(
       ifelse(rec, dates, 0), frac, rec
@@ -62,7 +63,8 @@ latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
     # In the line list is the entry event having happened and a date
     # recorded.
     happened <- call_ll(
-      rep(0, 4), rep(0, 4), rep(FALSE, 4), tc = tobs, pm_use = rep(1, 4)
+      rep(0, 4), rep(0, 4), rep(FALSE, 4),
+      tc = tobs, pm_use = rep(1, 4)
     )
     return(log(total) - log(exp(happened) - exp(none)))
   }
@@ -89,11 +91,13 @@ test_that("the latent likelihood integrated over its times is the marginal", {
   tobs <- win - 1L
   for (Q in c(5L, 10L)) {
     marginal <- as_epidist_tree_model(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "uniform", quad_nodes = Q
     )
     latent <- as_epidist_tree_latent_model(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "uniform", quad_nodes = Q
     )
     mfns <- compile_edt_functions(marginal)
@@ -106,7 +110,8 @@ test_that("the latent likelihood integrated over its times is the marginal", {
       sd[is.na(sd)] <- .edt_missing_date
       two <- rbind(sd, sd)
       ix <- .edt_row_index(
-        two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE,
+        two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
+        split = FALSE,
         nodes = Q
       )
       args <- edt_lpmf_args(
@@ -126,21 +131,24 @@ test_that("the latent likelihood integrated over its times is the marginal", {
         lfns, toy$st, stan_dpars(latent, dp), dates, tobs, win, Q, D
       )
       expect_equal(
-        got, want, tolerance = 2e-3, label = paste(Q, case)
+        got, want,
+        tolerance = 2e-3, label = paste(Q, case)
       )
     }
     # The marginal model treats the time within the day of a recorded event
     # between others as independent for its delays in and out, so the latent
     # model is also compared with an independent numerical integral, for
     # no wrong dates.
-    dp0 <- within(dp, perror <- 0)
+    dp0 <- dp
+    dp0$perror <- 0
     got <- latent_integrated(
       lfns, toy$st, stan_dpars(latent, dp0),
       toy_cases()$onset_missing$dates[match(toy$st$events, ev)] + shift,
       tobs, win, Q, D
     )
     expect_equal(
-      got, -8.3400, tolerance = if (Q == 5L) 2e-3 else 1e-3,
+      got, -8.3400,
+      tolerance = if (Q == 5L) 2e-3 else 1e-3,
       label = paste(Q, "onset_missing")
     )
   }
@@ -165,13 +173,14 @@ test_that("the latent likelihood with an error kernel is the marginal", {
   tobs <- win - 1L
   reach <- 4L
   make <- function(f) {
-    data <- f(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+    out <- f(
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "uniform", quad_nodes = Q
     )
-    attr(data, "error") <- c("uniform", "laplace")
-    attr(data, "error_reach") <- reach
-    return(data)
+    attr(out, "error") <- c("uniform", "laplace")
+    attr(out, "error_reach") <- reach
+    return(out)
   }
   marginal <- make(as_epidist_tree_model)
   latent <- make(as_epidist_tree_latent_model)
@@ -194,7 +203,8 @@ test_that("the latent likelihood with an error kernel is the marginal", {
     sd[is.na(sd)] <- .edt_missing_date
     two <- rbind(sd, sd)
     ix <- .edt_row_index(
-      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE,
+      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
+      split = FALSE,
       kw = min(reach, tobs), ewin = rep(tobs + 1L, 2), nodes = Q
     )
     args <- edt_lpmf_args(
@@ -237,13 +247,14 @@ test_that("the latent likelihood with a normal error kernel is the marginal", {
   tobs <- win - 1L
   reach <- 4L
   make <- function(f) {
-    data <- f(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+    out <- f(
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "uniform", quad_nodes = Q
     )
-    attr(data, "error") <- c("uniform", "normal")
-    attr(data, "error_reach") <- reach
-    return(data)
+    attr(out, "error") <- c("uniform", "normal")
+    attr(out, "error_reach") <- reach
+    return(out)
   }
   marginal <- make(as_epidist_tree_model)
   latent <- make(as_epidist_tree_latent_model)
@@ -266,7 +277,8 @@ test_that("the latent likelihood with a normal error kernel is the marginal", {
     sd[is.na(sd)] <- .edt_missing_date
     two <- rbind(sd, sd)
     ix <- .edt_row_index(
-      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE,
+      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
+      split = FALSE,
       kw = min(reach, tobs), ewin = rep(tobs + 1L, 2), nodes = Q
     )
     args <- edt_lpmf_args(
@@ -311,7 +323,8 @@ test_that("the latent likelihood with a root curve is the marginal", {
   curve <- data.frame(date = days, incidence = rep(1, length(days)))
   make <- function(f) {
     return(f(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "curve", root_curve = curve, quad_nodes = Q
     ))
   }
@@ -328,7 +341,8 @@ test_that("the latent likelihood with a root curve is the marginal", {
     sd[is.na(sd)] <- .edt_missing_date
     two <- rbind(sd, sd)
     ix <- .edt_row_index(
-      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE, nodes = Q
+      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
+      split = FALSE, nodes = Q
     )
     args <- edt_lpmf_args(
       marginal, dp,
@@ -371,7 +385,8 @@ test_that("the latent likelihood with a last contact date is the marginal", {
   tcens <- 7L
   make <- function(f) {
     return(f(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "uniform", quad_nodes = Q
     ))
   }
@@ -386,7 +401,8 @@ test_that("the latent likelihood with a last contact date is the marginal", {
     sd[is.na(sd)] <- .edt_missing_date
     two <- rbind(sd, sd)
     ix <- .edt_row_index(
-      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE, nodes = Q
+      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
+      split = FALSE, nodes = Q
     )
     args <- edt_lpmf_args(
       marginal, dp,
@@ -428,7 +444,8 @@ test_that("the latent likelihood with an entry event is the marginal", {
   entry <- match("report", toy$st$events)
   make <- function(f) {
     return(f(
-      ll, toy$delays, obs_date = as.Date("2025-01-02"), max_delay = D,
+      ll, toy$delays,
+      obs_date = as.Date("2025-01-02"), max_delay = D,
       primary = "uniform", quad_nodes = Q, entry = "report"
     ))
   }
@@ -443,7 +460,8 @@ test_that("the latent likelihood with an entry event is the marginal", {
     sd[is.na(sd)] <- .edt_missing_date
     two <- rbind(sd, sd)
     ix <- .edt_row_index(
-      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L, split = FALSE, nodes = Q
+      two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
+      split = FALSE, nodes = Q
     )
     args <- edt_lpmf_args(
       marginal, dp,

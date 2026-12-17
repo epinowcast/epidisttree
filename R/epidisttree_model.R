@@ -3321,11 +3321,13 @@ epidist_stancode.epidist_tree_model <- function(
   cases <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
-    args <- fam$param
+    spec_args <- fam$param
     for (i in seq_along(fam$dpars)) {
-      args <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], args)
+      spec_args <- gsub(
+        paste0("\\b", fam$dpars[i], "\\b"), refs[i], spec_args
+      )
     }
-    return(sprintf("%s_%s(x | %s)", fam$family, what, args))
+    return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
   }, character(1))
   return(.edt_stan_cases("k", cases))
 }

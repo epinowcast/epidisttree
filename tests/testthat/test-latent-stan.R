@@ -82,7 +82,7 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
     list(i = 1L), dp, list(Dk = rep(20L, 3))
   ))
-  lag <- do.call(fns$epidisttree_latent_lags, c(
+  lags <- do.call(fns$epidisttree_latent_lags, c(
     list(i = 1L), dp, list(Dk = rep(20L, 3), lnorm = lnorm)
   ))
   tails <- do.call(fns$epidisttree_latent_tails, c(
@@ -99,10 +99,11 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
       ),
       dp,
       list(
-        Dk = rep(20L, 3), lnorm = lnorm, lag = lag, tails = tails,
+        Dk = rep(20L, 3), lnorm = lnorm, lag = lags, tails = tails,
         win = 8L, ewin = 8L, growth = cs[[1]], pe = rep(0.1, 4),
         pm = c(0.2, 0.3, 0.25, 0.15), pu = 1, kth = numeric(0),
-        kwt = matrix(0, 0, 0), kw = 0L, wq = numeric(0), tcens = 8L, entry = 0L, tend = 9L
+        kwt = matrix(0, 0, 0), kw = 0L, wq = numeric(0), tcens = 8L,
+        entry = 0L, tend = 9L
       )
     ))
     expect_equal(

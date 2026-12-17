@@ -23,7 +23,7 @@ test_that("a latent time model fits through brms", {
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
   # The time within each recorded day is a parameter of the model.
-  u <- draws[, grepl("^edt_u\\[", colnames(draws)), drop = FALSE]
+  u <- draws[, startsWith(colnames(draws), "edt_u["), drop = FALSE]
   expect_gt(ncol(u), 0)
   expect_true(all(u >= 0 & u <= 1))
 })
@@ -68,7 +68,8 @@ test_that("the latent time model passes each data column to its argument", {
 
 test_that("a latent time model fit refuses what it cannot yet do", {
   delays <- epidisttree_delays(
-    c("onset", "onset"), c("report", "hosp"), name = c("a", "b")
+    c("onset", "onset"), c("report", "hosp"),
+    name = c("a", "b")
   )
   data <- suppressMessages(as_epidist_tree_latent_model(
     data.frame(
@@ -76,7 +77,8 @@ test_that("a latent time model fit refuses what it cannot yet do", {
       report = as.Date(c("2025-01-03", "2025-01-04", NA)),
       hosp = as.Date(c(NA, "2025-01-06", "2025-01-05"))
     ),
-    delays, obs_date = as.Date("2025-01-10"), max_delay = 8,
+    delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 8,
     primary = "uniform"
   ))
   fit <- suppressMessages(suppressWarnings(epidist::epidist(

@@ -16,12 +16,14 @@
 #'   `epidist_tree_model`.
 #' @family epidisttree_model
 #' @export
-as_epidist_tree_latent_model <- function(data, delays,
-                                         primary = c("uniform", "expgrowth", "curve"),
-                                         quad_nodes = 5L, ...) {
+as_epidist_tree_latent_model <- function(
+  data, delays, primary = c("uniform", "expgrowth", "curve"),
+  quad_nodes = 5L, ...
+) {
   primary <- match.arg(primary)
   out <- as_epidist_tree_model(
-    data, delays, primary = primary, quad_nodes = quad_nodes, ...
+    data, delays,
+    primary = primary, quad_nodes = quad_nodes, ...
   )
   if (.edt_smooth_curve(out)) {
     cli_abort(c(
@@ -74,7 +76,8 @@ epidist_family_model.epidist_tree_latent_model <- function(
   fam$vars <- c(
     paste0("vint", seq_len(6L + n_e), "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
-    "start", "edt_error_reach", "edt_entry", "primary_params", "edt_u[start:end]",
+    "start", "edt_error_reach", "edt_entry", "primary_params",
+    "edt_u[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
   # The functions of the model with the times summed out read another data
@@ -91,9 +94,9 @@ epidist_family_model.epidist_tree_latent_model <- function(
 #' @keywords internal
 .edt_latent_unsupported <- function(what) {
   return(function(...) {
-    cli_abort(
+    return(cli_abort(
       "{.fn {what}} is not yet supported for latent time model fits."
-    )
+    ))
   })
 }
 
