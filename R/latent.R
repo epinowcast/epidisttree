@@ -7,8 +7,6 @@
 #' [as_epidist_tree_model()], other than the root prior, which is flat or
 #' exponential growth.
 #'
-#' The model does not yet take an entry event, an error family other than
-#' the uniform one or a root curve.
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"uniform"`, `"expgrowth"` or `"curve"`
 #'   with a fixed `root_curve`.
@@ -30,9 +28,6 @@ as_epidist_tree_latent_model <- function(data, delays,
       "The latent time model takes a fixed root curve, not a smooth one.",
       i = "Pass {.arg root_curve}."
     ))
-  }
-  if (!is.null(attr(out, "entry"))) {
-    cli_abort("The latent time model does not take an {.arg entry} event.")
   }
   if (.edt_quad_of(out) < 2L) {
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
@@ -79,7 +74,7 @@ epidist_family_model.epidist_tree_latent_model <- function(
   fam$vars <- c(
     paste0("vint", seq_len(6L + n_e), "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
-    "start", "edt_error_reach", "primary_params", "edt_u[start:end]",
+    "start", "edt_error_reach", "edt_entry", "primary_params", "edt_u[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
   # The functions of the model with the times summed out read another data
@@ -123,7 +118,8 @@ epidist_stancode.epidist_tree_latent_model <- function(
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
     edt_K = nrow(attr(data, "delays")),
-    edt_error_reach = .edt_error_reach_of(data)
+    edt_error_reach = .edt_error_reach_of(data),
+    edt_entry = .edt_entry_index(attr(data, "entry"), st)
   )
   sizes <- c(scalars, list(N = nrow(data)))
   arrays <- list(

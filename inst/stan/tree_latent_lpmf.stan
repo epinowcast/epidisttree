@@ -268,6 +268,7 @@ vector epidisttree_latent_wrong(int y, int L, int ewin, real pe, real pm,
   * @param pu,kth,kwt,kw As in epidisttree_latent_wrong().
   * @param tcens Last day an unrecorded event can be recorded, from the start
   *   of the window.
+  * @param entry The event that puts a row in the line list, 0 for the root.
   * @param wq Probability of the root on each day from a root curve, or
   *   empty for a flat or growing root.
   * @param tend Day the record is seen to, the end of its last day.
@@ -280,7 +281,8 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
                           array[] int Dk, vector lnorm, array[] matrix lag,
                           array[] vector tails, int win, int ewin, real growth,
                           vector pe, vector pm, real pu, vector kth,
-                          matrix kwt, int kw, vector wq, int tcens, int tend) {
+                          matrix kwt, int kw, vector wq, int tcens, int entry,
+                          int tend) {
   int E = num_elements(frac);
   if (rows(epidisttree_quad_nodes()) == 0) {
     reject("The latent time mode needs at least 2 nodes a day");
@@ -325,6 +327,15 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       if (!clear[ee]) {
         clear[parent[ee]] = 0;
       }
+    }
+  }
+  // The entry event must have happened by the end of the record, so it and
+  // the events before it have no time after it.
+  if (entry > 0 && parent[entry] > 0) {
+    int up = entry;
+    while (up > 0) {
+      clear[up] = 0;
+      up = parent[up];
     }
   }
   for (e in 1:E) {
@@ -546,6 +557,7 @@ int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
   * @param w Number of individuals of each row.
   * @param start First row of the slice.
   * @param error_reach Largest shift of an error kernel, 0 without one.
+  * @param entry The event that puts a row in the line list, 0 for the root.
   * @param u Each row's time within the day of each event.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
@@ -554,7 +566,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                array[] int g, array[] int tobs, array[] int tcens,
                array[] int tref, array[] int win, array[] int ewin, edt_dates_decl,
                data array[] real w, array[] int paths,
-               data array[,,] int tree, array[] int Dk, int start, data int error_reach,
+               data array[,,] int tree, array[] int Dk, int start, data int error_reach, data int entry,
                array[] real primary_params, matrix u edt_lq_decl) {
   int N = size(g);
   int E = dims(tree)[3];
@@ -585,6 +597,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   int nk = 0;
   array[N * G, 3] int seen;
   vector[N * G] lnone;
+  // The probability the entry event has happened, for the same keys.
+  vector[N * G] lent;
   // The distribution functions before the end of the record, by end day.
   int cap = min(N, 16);
   int nt = 0;
@@ -671,7 +685,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           lc[h] = epidisttree_latent_ll(
             day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
             edt_dpars_pack, Dk, lnorm, lag, tails, win[n], ewin[n], growth,
-            pe, pm, pu, kth, kwt, kw, wq, tcens[n] - tref[n], tend
+            pe, pm, pu, kth, kwt, kw, wq, tcens[n] - tref[n], entry, tend
           );
         }
       }
@@ -685,10 +699,25 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
           tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
           win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq, tend - 1,
-          tend
+          entry, tend
         );
+        lent[at] = 0;
+        if (entry > 0 && tree[h, 2, entry] > 0) {
+          lent[at] = epidisttree_latent_ll(
+            rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
+            tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
+            win[n], ewin[n], growth, pe, rep_vector(1, E), pu, kth, kwt, kw,
+            wq, tend - 1, entry, tend
+          );
+        }
       }
-      nc[h] = log1m_exp(lnone[at]);
+      if (entry > 0 && tree[h, 2, entry] > 0) {
+        // In the line list is the entry event having happened, and a date
+        // recorded.
+        nc[h] = log_diff_exp(lent[at], lnone[at]);
+      } else {
+        nc[h] = log1m_exp(lnone[at]);
+      }
     }
     if (!edt_mix_id) {
       tgt += w[n] * (lc[g[n]] - nc[g[n]]);
