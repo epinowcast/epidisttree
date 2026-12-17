@@ -32,7 +32,7 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
         wrong <- brute_wrong(dates[e], te, tref, ewin, pars, s)
         (te <= tlim) * kept * ((1 - pe[e]) * (te == dates[e]) + pe[e] * wrong)
       } else if (real_time) {
-        # The recording of an unrecorded event after the censoring date is
+        # The recording of an unrecorded event after the last contact date is
         # uninformative. The entry event must have happened by `tobs`.
         pm[e] * (te <= tcens) + (te > tcens & te <= tlim) +
           (te > tlim) * as.numeric(e != entry)
