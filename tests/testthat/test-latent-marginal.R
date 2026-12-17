@@ -77,7 +77,9 @@ test_that("the latent likelihood integrated over its times is the marginal", {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
       # Two half-weight rows, as the Stan arrays need more than one.
-      two <- rbind(dates, dates)
+      sd <- dates
+      sd[is.na(sd)] <- .edt_missing_date
+      two <- rbind(sd, sd)
       ix <- .edt_row_index(
         two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L, split = FALSE,
         nodes = Q
@@ -85,7 +87,9 @@ test_that("the latent likelihood integrated over its times is the marginal", {
       args <- edt_lpmf_args(
         marginal, dp,
         dates = two,
-        strata = list(c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))),
+        strata = list(strata = list(
+          c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))
+        )),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
         y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(x$tobs, 2),
         tref = c(0L, 0L), win = c(win, win), ewin = rep(x$tobs + 1L, 2),
