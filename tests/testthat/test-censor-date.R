@@ -67,7 +67,7 @@ test_that("an entry event is not censored by the censoring date", {
   }
 })
 
-test_that("an earlier censoring date makes unrecorded events less informative", {
+test_that("an earlier censoring date leaves unrecorded events uninformative", {
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")
