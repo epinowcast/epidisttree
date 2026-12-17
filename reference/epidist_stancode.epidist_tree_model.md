@@ -13,6 +13,14 @@ epidist_stancode(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 )
+
+# S3 method for class 'epidist_tree_latent_model'
+epidist_stancode(
+  data,
+  family = epidist::epidist_family(data),
+  formula = epidist::epidist_formula(data, family, mu ~ 1),
+  ...
+)
 ```
 
 ## Arguments
@@ -42,6 +50,7 @@ A `stanvars` object.
 ## See also
 
 Other epidisttree_model:
+[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
 [`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
 [`epidist_family_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md),

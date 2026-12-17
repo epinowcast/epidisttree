@@ -8,6 +8,9 @@ share a likelihood so each is evaluated once, with a weight `n`.
 ``` r
 # S3 method for class 'epidist_tree_model'
 epidist_transform_data_model(data, family, formula, ...)
+
+# S3 method for class 'epidist_tree_latent_model'
+epidist_transform_data_model(data, family, formula, ...)
 ```
 
 ## Arguments
@@ -38,6 +41,7 @@ An `epidist_tree_model` object, ready for `brms`.
 ## See also
 
 Other epidisttree_model:
+[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
 [`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
 [`epidist_family_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md),

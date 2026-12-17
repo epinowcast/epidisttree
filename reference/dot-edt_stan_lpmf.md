@@ -45,6 +45,10 @@ The placeholders are:
 - `edt_delay_pmf_cases`, one case per delay in
   `epidisttree_delay_pmf_k()`, with its `primarycensored` parameters;
 
+- `edt_delay_lpdf_cases` and `edt_delay_lcdf_cases`, one case per delay
+  in `epidisttree_delay_lpdf_k()` and `epidisttree_delay_lcdf_k()`, with
+  the family's own density and distribution function;
+
 - `edt_dpar_cases`, one case per distributional parameter in
   `epidisttree_dpar()`;
 
