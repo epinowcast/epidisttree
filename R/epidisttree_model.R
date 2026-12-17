@@ -3153,6 +3153,9 @@ epidist_stancode.epidist_tree_model <- function(
 #' The placeholders are:
 #' - `edt_delay_pmf_cases`, one case per delay in
 #'   `epidisttree_delay_pmf_k()`, with its `primarycensored` parameters;
+#' - `edt_delay_lpdf_cases` and `edt_delay_lcdf_cases`, one case per delay
+#'   in `epidisttree_delay_lpdf_k()` and `epidisttree_delay_lcdf_k()`,
+#'   with the family's own density and distribution function;
 #' - `edt_dpar_cases`, one case per distributional parameter in
 #'   `epidisttree_dpar()`;
 #' - `edt_dpars_decl` and `edt_dpars_pack`, the distributional parameters as
@@ -3205,12 +3208,15 @@ epidist_stancode.epidist_tree_model <- function(
   subs <- c(
     edt_delay_pmf_cases = .edt_delay_pmf_cases(data, spec),
     edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
+    edt_delay_lpdf_cases = .edt_delay_density_cases(data, spec, "lpdf"),
+    edt_delay_lcdf_cases = .edt_delay_density_cases(data, spec, "lcdf"),
     edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),
     edt_dpar_cases = .edt_stan_cases("j", .edt_dpar_ref(spec$dpars, data)),
     edt_dpars_decl = toString(
       paste(ifelse(is_fixed, "real", "vector"), spec$dpars)
     ),
     edt_dpars_pack = toString(spec$dpars),
+    edt_dpar_count = as.character(length(spec$dpars)),
     edt_dates_decl = toString(paste("array[] int", dates)),
     edt_dates_pack = toString(dates),
     edt_lq_decl = if (root_prior == 2L) ", matrix lq" else "",
@@ -3227,13 +3233,24 @@ epidist_stancode.epidist_tree_model <- function(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),
     edt_mix_id = as.character(as.integer(.edt_mixing(data))),
+    edt_ppath_count = as.character(length(spec$ppath)),
     edt_ppath_dp = if (length(spec$ppath) > 0) {
       sprintf("{%s}", toString(dp_index(spec$ppath)))
     } else {
       "rep_array(0, 0)"
     }
   )
-  code <- .edt_stan_chunk("tree_lpmf.stan")
+  code <- paste(
+    .edt_stan_chunk("tree_helpers.stan"),
+    .edt_stan_chunk(
+      if (inherits(data, "epidist_tree_latent_model")) {
+        "tree_latent_lpmf.stan"
+      } else {
+        "tree_lpmf.stan"
+      }
+    ),
+    sep = "\n"
+  )
   for (placeholder in names(subs)) {
     code <- gsub(placeholder, subs[[placeholder]], code, fixed = TRUE)
   }
@@ -3303,6 +3320,33 @@ epidist_stancode.epidist_tree_model <- function(
     ))
   }, character(1))
   return(.edt_stan_cases("k", pmfs))
+}
+
+#' One case per delay of the family's density or distribution function
+#'
+#' The delay's own Stan density or distribution function, in the family's
+#' parameterisation, written in terms of the model's distributional
+#' parameters on row `i`. The cases return the log density, or the
+#' log distribution function.
+#' @param data An `epidist_tree_model`.
+#' @param spec The model's parameters from [.edt_dpar_spec()].
+#' @param what `"lpdf"` or `"lcdf"`.
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_density_cases <- function(data, spec, what) {
+  delays <- attr(data, "delays")
+  cases <- vapply(seq_len(nrow(delays)), function(k) {
+    fam <- delays$family[[k]]
+    refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    spec_args <- fam$param
+    for (i in seq_along(fam$dpars)) {
+      spec_args <- gsub(
+        paste0("\\b", fam$dpars[i], "\\b"), refs[i], spec_args
+      )
+    }
+    return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
+  }, character(1))
+  return(.edt_stan_cases("k", cases))
 }
 
 #' Stan code returning one of several values by an index
