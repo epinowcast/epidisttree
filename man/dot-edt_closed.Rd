@@ -4,7 +4,19 @@
 \alias{.edt_closed}
 \title{Closed-form likelihood for one individual}
 \usage{
-.edt_closed(dates, g, tobs, tref, win, pars, st, D, entry = 0L, ewin = win)
+.edt_closed(
+  dates,
+  g,
+  tobs,
+  tref,
+  win,
+  pars,
+  st,
+  D,
+  entry = 0L,
+  ewin = win,
+  tcens = tobs
+)
 }
 \arguments{
 \item{dates}{Integer vector of recorded dates relative to the anchor,
@@ -41,6 +53,12 @@ that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_
 \item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
 \code{win} unless the row is not censored, when wrong dates can fall after
 the last possible root.}
+
+\item{tcens}{Censoring time of the unrecorded events, on or before
+\code{tobs}. An unrecorded event after it, other than the entry event, may or
+may not have happened and is not recorded, so it carries no evidence.
+Recorded dates, the root window and the normalising constant use
+\code{tobs}.}
 }
 \value{
 The log-likelihood for each draw. An impossible row gives \code{-Inf},

@@ -117,36 +117,42 @@ test_that("the Stan messages with nodes match the R reference", {
           x <- toy_cases()[[case]]
           dates <- x$dates[match(toy$st$events, ev)]
           tobs <- if (tobs_inf) .edt_inf_time else x$tobs
-          up <- .edt_upward(dates, 1L, tobs, tref, win, pars, toy$st, D)
-          sd <- dates
-          sd[is.na(sd)] <- .edt_missing_date
-          pmf <- lapply(pars$pmf, function(m) m[1, ])
-          reach <- toy$st$depth * (D - 1L)
-          pe <- rep(pars$perror, 4)
-          pm <- rep(pars$pmiss, 4)
-          msgs <- fns$epidisttree_quad_msgs(
-            sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
-            nok, numeric(0), pm, rows(toy$st$active),
-            rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
-            toy$st$depth, reach, D, 0L, tref, win
-          )
-          hr <- fns$epidisttree_quad_tail(
-            sd, 1L, pmf, kern, nodes$w[1, ], pe, 1, pm, win,
-            rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-            rows(toy$st$order), reach[1] + 1L, D, 0L
-          )
-          got <- fns$epidisttree_grid_ll(
-            sd, 1L, tobs, tref, win, win, pmf, lapply(pmf, cumsum), pe, 1,
-            nok, numeric(0), pm, 0, 0L, numeric(1),
-            c(0, 1), rows(toy$st$active), rows(toy$st$parent),
-            rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
-            0L, msgs, 0L, hr
-          )
-          expect_equal(
-            got, up$loglik + up$lnorm,
-            tolerance = 1e-8,
-            label = paste(Q, tobs_inf, win, case)
-          )
+          for (tc in unique(c(tobs, 2L))) {
+            up <- .edt_upward(
+              dates, 1L, tobs, tref, win, pars, toy$st, D,
+              tcens = tc
+            )
+            sd <- dates
+            sd[is.na(sd)] <- .edt_missing_date
+            pmf <- lapply(pars$pmf, function(m) m[1, ])
+            reach <- toy$st$depth * (D - 1L)
+            pe <- rep(pars$perror, 4)
+            pm <- rep(pars$pmiss, 4)
+            msgs <- fns$epidisttree_quad_msgs(
+              sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ],
+              pe, 1,
+              nok, numeric(0), pm, rows(toy$st$active),
+              rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
+              toy$st$depth, reach, D, 0L, tref, win, tc
+            )
+            hr <- fns$epidisttree_quad_tail(
+              sd, 1L, pmf, kern, nodes$w[1, ], pe, 1, pm, win,
+              rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+              rows(toy$st$order), reach[1] + 1L, D, 0L
+            )
+            got <- fns$epidisttree_grid_ll(
+              sd, 1L, tobs, tref, win, win, pmf, lapply(pmf, cumsum), pe, 1,
+              nok, numeric(0), pm, 0, 0L, numeric(1),
+              c(0, 1), rows(toy$st$active), rows(toy$st$parent),
+              rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
+              0L, msgs, 0L, hr, tc
+            )
+            expect_equal(
+              got, up$loglik + up$lnorm,
+              tolerance = 1e-8,
+              label = paste(Q, tobs_inf, win, case, tc)
+            )
+          }
         }
       }
     }
@@ -202,7 +208,8 @@ test_that("the generated lpmf integrates a scoped event over its time", {
         )),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
         y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2),
-        tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L),
+        tcens = rep(x$tobs, 2), tref = c(0L, 0L), win = c(1L, 1L),
+        ewin = c(1L, 1L),
         stratum = c(1L, 1L), w = c(1, 2), entry = 0L
       )
       lp <- do.call(fns$tree_lpmf, lpmf_args)
