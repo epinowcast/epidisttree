@@ -50,10 +50,10 @@ stan_kernel_tables <- function(fns, err, pmf, conv, use = TRUE) {
 
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
 stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
-                    ewin = win) {
+                    ewin = win, tcens = tobs) {
   return(fns$epidisttree_ll(
     dates, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
-    rep_len(perror, length(dates)), ...
+    rep_len(perror, length(dates)), ..., tcens
   ))
 }
 
@@ -2487,5 +2487,51 @@ test_that("the lpmf of six events with open pathways takes at most 65 arguments"
       length(strsplit(sig, ",", fixed = TRUE)[[1]]), 65L,
       label = primary
     )
+  }
+})
+
+test_that("the Stan likelihood censors unrecorded events as R does", {
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
+  )
+  fns <- compile_edt_functions(data)
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D, n = 1)
+  for (win in c(1L, 4L)) {
+    for (case in names(toy_cases())) {
+      x <- toy_cases()[[case]]
+      dates <- x$dates[match(toy$st$events, ev)]
+      sd <- dates
+      sd[is.na(sd)] <- .edt_missing_date
+      for (tc in unique(c(0L, 2L, x$tobs - 1L, x$tobs))) {
+        if (tc < 0L || tc > x$tobs) next
+        up <- .edt_upward(
+          dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
+          tcens = tc
+        )
+        ll_stan <- stan_ll(
+          fns,
+          sd, 1L, x$tobs, 0L, win,
+          lapply(pars$pmf, function(m) m[1, ]),
+          pars$perror, 1, no_kernel(), numeric(0),
+          rep(pars$pmiss, 4), 0, 0L, numeric(1),
+          rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+          rows(toy$st$order),
+          toy$st$depth, toy$st$depth * (D - 1L), D, 0L,
+          tcens = tc
+        )
+        expect_equal(ll_stan, up$loglik + up$lnorm,
+          tolerance = 1e-10,
+          label = paste(win, case, tc)
+        )
+      }
+    }
   }
 })

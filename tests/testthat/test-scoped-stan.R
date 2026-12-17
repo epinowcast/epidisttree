@@ -128,7 +128,7 @@ test_that("the Stan messages with nodes match the R reference", {
             sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ], pe, 1,
             nok, numeric(0), pm, rows(toy$st$active),
             rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
-            toy$st$depth, reach, D, 0L, tref, win
+            toy$st$depth, reach, D, 0L, tref, win, tobs
           )
           hr <- fns$epidisttree_quad_tail(
             sd, 1L, pmf, kern, nodes$w[1, ], pe, 1, pm, win,
@@ -140,7 +140,7 @@ test_that("the Stan messages with nodes match the R reference", {
             nok, numeric(0), pm, 0, 0L, numeric(1),
             c(0, 1), rows(toy$st$active), rows(toy$st$parent),
             rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,
-            0L, msgs, 0L, hr
+            0L, msgs, 0L, hr, tobs
           )
           expect_equal(
             got, up$loglik + up$lnorm,
