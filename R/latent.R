@@ -71,6 +71,16 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
 epidist_family_model.epidist_tree_latent_model <- function(
   data, family, ...
 ) {
+  fams <- .edt_delay_families(family, attr(data, "delays"))
+  is_gg <- vapply(fams, function(f) {
+    return(identical(f$name, "gengamma"))
+  }, logical(1))
+  if (any(is_gg)) {
+    cli_abort(c(
+      "The latent time model does not yet take {.fn gengamma} delays.",
+      i = "Its density is not yet generated for the latent model."
+    ))
+  }
   fam <- NextMethod()
   n_e <- length(attr(data, "structure")$events)
   fam$vars <- c(
@@ -86,6 +96,21 @@ epidist_family_model.epidist_tree_latent_model <- function(
   fam$posterior_predict <- .edt_latent_unsupported("posterior_predict")
   fam$posterior_epred <- .edt_latent_unsupported("posterior_epred")
   return(fam)
+}
+
+#' @rdname epidist_fit_args.epidist_tree_model
+#' @method epidist_fit_args epidist_tree_latent_model
+#' @export
+epidist_fit_args.epidist_tree_latent_model <- function(
+  data, args, family, formula, ...
+) {
+  if (!is.null(args$threads)) {
+    cli_abort(c(
+      "The latent time model does not yet fit with threading.",
+      i = "Remove {.arg threads}."
+    ))
+  }
+  return(NextMethod())
 }
 
 #' A function that stops for a latent time model

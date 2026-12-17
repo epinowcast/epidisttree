@@ -7,7 +7,7 @@
 as_epidist_tree_latent_model(
   data,
   delays,
-  primary = c("uniform", "expgrowth"),
+  primary = c("uniform", "expgrowth", "curve"),
   quad_nodes = 5L,
   ...
 )
@@ -17,7 +17,8 @@ as_epidist_tree_latent_model(
 
 \item{delays}{A \code{\link[=epidisttree_delays]{epidisttree_delays()}} object.}
 
-\item{primary}{The root prior, \code{"uniform"} or \code{"expgrowth"}.}
+\item{primary}{The root prior, \code{"uniform"}, \code{"expgrowth"} or \code{"curve"}
+with a fixed \code{root_curve}.}
 
 \item{quad_nodes}{Gauss-Legendre nodes a day for the events summed out
 that have children, 2 or more.}
@@ -35,10 +36,6 @@ time within its day as a parameter, and sums out the unrecorded events
 and the dates that are wrong. It takes the same arguments as
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, other than the root prior, which is flat or
 exponential growth.
-}
-\details{
-The model does not yet take an entry event, an error family other than
-the uniform one or a root curve.
 }
 \seealso{
 Other epidisttree_model:

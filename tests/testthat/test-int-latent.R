@@ -91,3 +91,87 @@ test_that("a latent time model fit refuses what it cannot yet do", {
   expect_error(fam$posterior_predict(1, NULL), "not yet supported")
   expect_error(fam$posterior_epred(NULL), "not yet supported")
 })
+
+latent_unsupported_data <- function() {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("report", "hosp"),
+    name = c("a", "b")
+  )
+  linelist <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-03", "2025-01-02")),
+    report = as.Date(c("2025-01-03", "2025-01-04", NA)),
+    hosp = as.Date(c(NA, "2025-01-06", "2025-01-05"))
+  )
+  return(list(delays = delays, linelist = linelist))
+}
+
+test_that("a latent time model stops for a smooth root curve", {
+  x <- latent_unsupported_data()
+  expect_error(
+    suppressMessages(as_epidist_tree_latent_model(
+      x$linelist, x$delays,
+      obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "curve"
+    )),
+    "fixed root curve"
+  )
+})
+
+test_that("a latent time model stops for gengamma delays", {
+  x <- latent_unsupported_data()
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    x$linelist, x$delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "uniform"
+  ))
+  expect_error(
+    suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1),
+      family = epidisttree_family(brms::lognormal(), b = "gengamma"),
+      backend = "cmdstanr", empty = TRUE
+    )),
+    "gengamma"
+  )
+})
+
+test_that("a latent time model stops for threading", {
+  x <- latent_unsupported_data()
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    x$linelist, x$delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "uniform"
+  ))
+  expect_error(
+    suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+      backend = "cmdstanr", threads = brms::threading(2), empty = TRUE
+    )),
+    "threading"
+  )
+})
+
+test_that("a latent time model stops for pathway covariates", {
+  delays <- epidisttree_delays(
+    from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
+    pathway = list(c("alive", "dead"), "dead", "alive"),
+    name = c("hosp", "death", "discharge")
+  )
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03", NA)),
+    hosp = as.Date(c("2025-01-04", "2025-01-05", "2025-01-06", "2025-01-07")),
+    death = as.Date(c("2025-01-10", NA, NA, NA)),
+    discharge = as.Date(c(NA, "2025-01-20", NA, NA))
+  )
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  ll$outcome <- c("died", "lived", NA, NA)
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    ll, delays,
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform"
+  ))
+  fam <- epidist::epidist_family(data, family = brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 0 + outcome))
+  expect_error(
+    suppressMessages(epidist::epidist_transform_data_model(data, fam, form)),
+    "follows the pathway"
+  )
+})
