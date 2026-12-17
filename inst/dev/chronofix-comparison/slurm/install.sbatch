@@ -4,21 +4,22 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=8G
 #SBATCH --time=00:45:00
-#SBATCH --output=/home/lshsa2/hpc-logs/%x_%j.out
-# Installs chronofix and the packages it needs into ~/R/4.4 from the local
-# repository that prepare-chronofix.R built on the login node, then installs
-# epidisttree from the clone, which must be on the branch to run.
+# Installs chronofix and the packages it needs into the library `CC_LIB` from
+# the local repository `CC_REPO` that prepare-chronofix.R built on the login
+# node, then installs epidisttree from the clone `CC_PKG`, which must be on
+# the commit to run. The paths come from the environment, set by submit.sh.
 set -euo pipefail
-module load R/4.4.0
-export R_LIBS_USER=~/R/4.4
+if [ -n "${CC_R_MODULE:-}" ]; then module load "$CC_R_MODULE"; fi
+export R_LIBS_USER="$CC_LIB"
+mkdir -p "$CC_LIB"
 Rscript -e '
-  repo <- paste0("file://", path.expand("~/R/dev/chronofix-repo"))
+  lib <- Sys.getenv("CC_LIB")
   install.packages(
-    "chronofix", lib = path.expand("~/R/4.4"), repos = repo, type = "source",
-    Ncpus = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK"))
+    "chronofix", lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
+    type = "source", Ncpus = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK"))
   )
   library(chronofix)
   cat("chronofix", as.character(packageVersion("chronofix")), "OK\n")
 '
-R CMD INSTALL ~/code/epinowcast/epidisttree
+R CMD INSTALL -l "$CC_LIB" "$CC_PKG"
 echo "INSTALL DONE"

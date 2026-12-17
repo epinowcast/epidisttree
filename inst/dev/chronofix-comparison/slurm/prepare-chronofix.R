@@ -3,14 +3,19 @@
 # package repository, so that `install.sbatch` can build them on a
 # compute node without internet.
 #
-#   module load R/4.4.0
-#   Rscript prepare-chronofix.R
+#   Rscript prepare-chronofix.R LIB REPO
+#
+# `LIB` is the R library the packages will be installed into, so those it
+# already holds are skipped. `REPO` is the folder to make the package
+# repository in. They are the `CC_LIB` and `CC_REPO` of `submit.sh`.
 #
 # chronofix is taken at the commit the Ebola article used (see the
 # chronofix-fits release), so the study is repeatable.
 sha <- "18dfb87fc54517b46c1fb83b57c3a17f56a628fb"
-lib <- path.expand("~/R/4.4")
-repo <- path.expand("~/R/dev/chronofix-repo")
+args <- commandArgs(trailingOnly = TRUE)
+stopifnot(length(args) == 2)
+lib <- path.expand(args[1])
+repo <- path.expand(args[2])
 contrib <- file.path(repo, "src", "contrib")
 dir.create(contrib, recursive = TRUE, showWarnings = FALSE)
 repos <- c(

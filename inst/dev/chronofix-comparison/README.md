@@ -67,20 +67,46 @@ Rscript summarise.R
 A shrunk run only tests that the pipeline works.
 Do not read its results.
 
-## Run it on the LSHTM HPC
+## Run it on a Slurm cluster
 
-The compute nodes have no internet, so the sources are fetched on the login node.
+The compute nodes may have no internet, so the sources are fetched on the login node.
+The scripts were written for the LSHTM HPC, whose partition is `normal` and whose R module is `R/4.4.0`.
+Their paths and module come from environment variables, which `slurm/submit.sh` sets.
 
-1. On the login node, run `Rscript slurm/prepare-chronofix.R` after `module load R/4.4.0`.
-   It collects `chronofix` at the commit the articles use, and the packages it needs that the HPC lacks.
-2. Update the clone in `~/code/epinowcast/epidisttree` to the commit to run.
-3. Submit `slurm/install.sbatch`.
-   It installs those packages and `epidisttree` into `~/R/4.4`.
-4. Submit `slurm/fit-n100.sbatch`, `slurm/fit-n300.sbatch` and `slurm/fit-n1000.sbatch`.
-   There is one job per size, and each runs its fits in parallel on its own cores.
-   Logs go to `~/hpc-logs/`, and fits to `~/chronofix-comparison/results/fits`.
-5. Once the jobs end, run `CC_OUT=~/chronofix-comparison/results Rscript summarise.R` on the login node.
+1. On the login node, load R and run `Rscript slurm/prepare-chronofix.R LIB REPO`.
+   It collects `chronofix` at the commit the articles use, and the packages it needs that `LIB` lacks, into a package repository in `REPO`.
+2. Put the clone that holds this folder on the commit to run.
+3. Run `slurm/submit.sh install`.
+   It installs those packages and `epidisttree` into `LIB`.
+4. Run `slurm/submit.sh n100`, `slurm/submit.sh n300` and `slurm/submit.sh n1000`.
+   There is one job per size, and each runs its fits in parallel on its own cores, one per fit.
+5. Once the jobs end, run `CC_OUT=RESULTS Rscript summarise.R` on the login node.
    It only reads the saved summaries.
 
+For example:
+
+```sh
+export CC_LIB=$HOME/R/chronofix-study CC_REPO=$HOME/chronofix-repo
+module load R/4.4.0
+Rscript slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
+slurm/submit.sh install
+slurm/submit.sh n1000 --time=12:00:00   # an sbatch option overrides the default
+```
+
+`submit.sh` reads these variables, and each has a default.
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `CC_R_MODULE` | Module that provides R, empty for none | `R/4.4.0` |
+| `CC_LIB` | R library to install into and use | `$HOME/R/chronofix-study` |
+| `CC_REPO` | Package repository from `prepare-chronofix.R` | `$HOME/chronofix-repo` |
+| `CC_CMDSTAN` | CmdStan folder | newest of `$HOME/.cmdstan/cmdstan-*` |
+| `CC_PKG` | Clone of `epidisttree` to install | the clone that holds the script |
+| `CC_OUT` | Results folder | `$HOME/chronofix-comparison/results` |
+| `CC_LOGS` | Log folder | `$HOME/chronofix-comparison/logs` |
+
+Partition, CPUs, memory and time are defaults in the sbatch files.
+Logs are `CC_LOGS/<job>_<id>.out`.
+`--test-only` after the job name checks a job without submitting it.
 If a job hits its time limit, submit it again.
 It resumes from the fits already saved.
