@@ -461,9 +461,9 @@ test_that("the default root curve fits a short window", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   ))
-  # A curve needs at least three days, so the window holds the three basis
+  # A curve needs at least four days, so the window holds the four basis
   # functions, less the intercept and the linear term.
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 1L)
+  expect_identical(ncol(sdata$Zs_lroot_1_1), 2L)
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {

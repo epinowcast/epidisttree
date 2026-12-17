@@ -260,18 +260,20 @@ wrong dates can still fall up to the latest recorded date.
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 3)}, with a
+Its default formula is \code{lroot ~ s(root_day, k = 4)}, with a
 \code{normal(0, 1)} prior on the smooth's standard deviation (\code{sds}). This lets
 the growth rate change over the window, but slowly, and keeps the fit
-fast. For an outbreak that changes faster,
-raise \code{k} through the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}}, for example
+fast. The whole formula can be replaced through the \code{formula} of
+\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer knots give a smoother curve, for example
+\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))}. For an outbreak that
+changes faster, raise \code{k}, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
 formula takes any term \code{brms} allows for a distributional parameter, such
 as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
 It can also read covariates, for example \code{s(root_day, by = site)} or
 \code{(1 | site)}, which give one curve per value of \code{site}. A window of
-one or two days is too short for a curve, so the prior is then flat, as
+one to three days is too short for a curve, so the prior is then flat, as
 with \code{primary = "uniform"}. Each curve is normalised over the window, so
 only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with

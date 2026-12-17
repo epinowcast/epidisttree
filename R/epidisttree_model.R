@@ -136,18 +136,20 @@
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
 #' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
-#' Its default formula is `lroot ~ s(root_day, k = 3)`, with a
+#' Its default formula is `lroot ~ s(root_day, k = 4)`, with a
 #' `normal(0, 1)` prior on the smooth's standard deviation (`sds`). This lets
 #' the growth rate change over the window, but slowly, and keeps the fit
-#' fast. For an outbreak that changes faster,
-#' raise `k` through the `formula` of [epidist::epidist()], for example
+#' fast. The whole formula can be replaced through the `formula` of
+#' [epidist::epidist()]. Fewer knots give a smoother curve, for example
+#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))`. For an outbreak that
+#' changes faster, raise `k`, for example
 #' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen the prior with
 #' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
 #' formula takes any term `brms` allows for a distributional parameter, such
 #' as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear trend.
 #' It can also read covariates, for example `s(root_day, by = site)` or
 #' `(1 | site)`, which give one curve per value of `site`. A window of
-#' one or two days is too short for a curve, so the prior is then flat, as
+#' one to three days is too short for a curve, so the prior is then flat, as
 #' with `primary = "uniform"`. Each curve is normalised over the window, so
 #' only its shape is estimated. A fixed curve,
 #' for example from `epinowcast` or `EpiNow2`, can be given instead with
@@ -354,9 +356,9 @@ as_epidist_tree_model.data.frame <- function(
   win <- .edt_root_window(
     data, date_mat, obs_date, date_min, max(.edt_path_limit(st, max_delay))
   )
-  # A smooth needs at least three days in the window.
+  # The default smooth has four basis functions, so it needs four days.
   if (primary == "curve" && is.null(root_curve) &&
-    win$root_end - win$start + 1L < 3L) {
+    win$root_end - win$start + 1L < 4L) {
     cli_inform(
       "The root window is too short for a curve, so the root prior is flat."
     )
@@ -2478,11 +2480,11 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
 
 #' The default formula of the root curve
 #'
-#' Three basis functions, as a curve's window has at least three days.
+#' Four basis functions, as a curve's window has at least four days.
 #' @return The `lroot` formula.
 #' @keywords internal
 .edt_default_lroot <- function() {
-  return(lroot ~ s(root_day, k = 3))
+  return(lroot ~ s(root_day, k = 4))
 }
 
 #' Default priors of the root curve
