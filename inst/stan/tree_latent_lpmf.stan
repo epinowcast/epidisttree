@@ -193,6 +193,47 @@ int epidisttree_same_dpars(int i, int j, edt_dpars_decl) {
 }
 
 /**
+  * Probability a recorded date is wrong, by the day of the true date
+  *
+  * A wrong date is uniform over the days a wrong date can fall on, or
+  * near the true date, as in epidisttree_kernel_ev(). The kernel gives
+  * each day other than the record a weight that falls with its distance
+  * from it, normalised over the true dates the window allows.
+  *
+  * @param y Recorded day from the start of the window.
+  * @param L Days of the grid.
+  * @param ewin Days a wrong date can fall on.
+  * @param pe,pm Probability the date is wrong and missing.
+  * @param pu,kth,kwt,kw Mixing weight of the uniform family, of each
+  *   kernel and the weights of each shift from 1 to `kw` days, as in
+  *   epidisttree_error_kwt().
+  * @return The probability the date is recorded, wrong and on `y`, for
+  *   the true date on each day of the grid.
+  * @ingroup epidisttree
+  */
+vector epidisttree_latent_wrong(int y, int L, int ewin, real pe, real pm,
+                               real pu, vector kth, matrix kwt, int kw) {
+  vector[L] out = rep_vector(pe * pu / ewin * (1 - pm), L);
+  if (kw == 0 || y < 0 || y >= ewin) {
+    return out;
+  }
+  for (m in 1:cols(kwt)) {
+    for (s in max(0, y - kw):min(L - 1, y + kw)) {
+      if (s == y) {
+        continue;
+      }
+      int a1 = max(1, s - (ewin - 1));
+      int b1 = min(kw, s);
+      int b2 = min(kw, ewin - 1 - s);
+      real z = (b1 >= a1 ? sum(kwt[a1:b1, m]) : 0)
+               + (b2 >= 1 ? sum(kwt[1:b2, m]) : 0);
+      out[s + 1] += pe * (1 - pm) * kth[m] * kwt[abs(y - s), m] / z;
+    }
+  }
+  return out;
+}
+
+/**
   * Log density of a record given the time of each recorded event
   *
   * A recorded date is correct, so the event is at its time, or wrong, so
@@ -224,6 +265,7 @@ int epidisttree_same_dpars(int i, int j, edt_dpars_decl) {
   *   can fall in.
   * @param growth Growth rate of the root.
   * @param pe,pm Probability of each event's date being wrong and missing.
+  * @param pu,kth,kwt,kw As in epidisttree_latent_wrong().
   * @param tend Day the record is seen to, the end of its last day.
   * @return The log density.
   * @ingroup epidisttree
@@ -232,8 +274,9 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
                           array[] int parent, array[] int pdelay,
                           array[] int active, int i, edt_dpars_decl,
                           array[] int Dk, vector lnorm, array[] matrix lag,
-                          array[] vector tails, int win, real ewin, real growth, vector pe,
-                          vector pm, int tend) {
+                          array[] vector tails, int win, int ewin, real growth,
+                          vector pe, vector pm, real pu, vector kth,
+                          matrix kwt, int kw, int tend) {
   int E = num_elements(frac);
   if (rows(epidisttree_quad_nodes()) == 0) {
     reject("The latent time mode needs at least 2 nodes a day");
@@ -290,15 +333,28 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     // The probability of the event's own record when its date is wrong or
     // it is unrecorded, before its children.
     real own;
+    // With an error kernel, the probability for each day of the true date.
+    vector[kw > 0 ? L : 0] ownv;
     if (rec[ee]) {
       if (day[ee] < tend) {
         right = at_t[ee] * (1 - pe[ee]) * (1 - pm[ee]);
       }
       own = (pe[ee] / ewin) * (1 - pm[ee]);
+      if (kw > 0) {
+        ownv = epidisttree_latent_wrong(
+          day[ee], L, ewin, pe[ee], pm[ee], pu, kth, kwt, kw
+        );
+      }
     } else {
       own = pm[ee];
     }
     vector[M] wrong = at_x[ee] * own;
+    if (kw > 0 && rec[ee]) {
+      for (d in 1:L) {
+        wrong[((d - 1) * Q + 1):(d * Q)]
+          = at_x[ee][((d - 1) * Q + 1):(d * Q)] * ownv[d];
+      }
+    }
     if (p == 0) {
       real out = clear[ee]
                  ? epidisttree_latent_root_after(win, growth, tend) : 0;
@@ -333,7 +389,21 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         real cdf = epidisttree_latent_cum(
           k, i, edt_dpars_pack, tend - time[p], Dm, lnorm[k]
         );
-        tot += own * cdf + (clear[ee] ? 1 - cdf : 0);
+        if (kw > 0 && rec[ee]) {
+          // The mass of the wrong date's true time on each day.
+          real lo = 0;
+          real mass = 0;
+          for (d in max(0, day[p]):min(tend - 1, day[p] + Dm)) {
+            real hi = epidisttree_latent_cum(
+              k, i, edt_dpars_pack, d + 1 - time[p], Dm, lnorm[k]
+            );
+            mass += ownv[d + 1] * (hi - lo);
+            lo = hi;
+          }
+          tot += mass + (clear[ee] ? 1 - cdf : 0);
+        } else {
+          tot += own * cdf + (clear[ee] ? 1 - cdf : 0);
+        }
       } else {
         for (d in max(0, day[p]):min(L - 1, day[p] + Dm)) {
           for (a in 1:Q) {
@@ -357,12 +427,33 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       }
     }
     if (kids[ee] == 0) {
-      val += rep_vector(own, M);
+      if (kw > 0 && rec[ee]) {
+        // The mass of the wrong date's true time on each day after the
+        // parent's node, from the distribution functions at the days'
+        // edges.
+        for (d in 0:(L - 1)) {
+          for (a in 1:Q) {
+            real lo = 0;
+            real mass = 0;
+            for (s in d:min(tend - 1, d + Dm)) {
+              int j = s - d + 1;
+              real hi = j <= Dm ? tails[k, (j - 1) * Q + a] : 1;
+              mass += ownv[s + 1] * (hi - lo);
+              lo = hi;
+            }
+            val[d * Q + a] += mass;
+          }
+        }
+      } else {
+        val += rep_vector(own, M);
+      }
       for (d in max(0, tend - Dm):(L - 1)) {
         for (a in 1:Q) {
           real cdf = tails[k, (tend - d - 1) * Q + a];
-          val[d * Q + a] += own * (cdf - 1)
-                            + (clear[ee] ? 1 - cdf : 0);
+          if (!(kw > 0 && rec[ee])) {
+            val[d * Q + a] += own * (cdf - 1);
+          }
+          val[d * Q + a] += clear[ee] ? 1 - cdf : 0;
         }
       }
     } else {
@@ -432,6 +523,7 @@ int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
   * @param Dk Maximum delay of each delay.
   * @param w Number of individuals of each row.
   * @param start First row of the slice.
+  * @param error_reach Largest shift of an error kernel, 0 without one.
   * @param u Each row's time within the day of each event.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
@@ -440,13 +532,23 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                array[] int g, array[] int tobs, array[] int tref,
                array[] int win, array[] int ewin, edt_dates_decl,
                data array[] real w, array[] int paths,
-               data array[,,] int tree, array[] int Dk, int start,
+               data array[,,] int tree, array[] int Dk, int start, data int error_reach,
                array[] real primary_params, matrix u) {
   int N = size(g);
   int E = dims(tree)[3];
   int G = dims(tree)[1];
   array[E, N] int dates = {edt_dates_pack};
   array[edt_ppath_count] int ppath_dp = edt_ppath_dp;
+  // The error families, 1 for uniform, 2 for Laplace and 3 for normal, and
+  // each one's kernel parameter and mixing weight among the dpars.
+  array[size({edt_error_kind})] int error_kind = {edt_error_kind};
+  array[size(error_kind)] int error_size_dp = {edt_error_size_dp};
+  array[size(error_kind)] int error_theta_dp = {edt_error_theta_dp};
+  int NE = size(error_kind);
+  int NK = 0;
+  for (c in 1:NE) {
+    NK += error_kind[c] != 1;
+  }
   real tgt = 0;
   // The lags between nodes, built again only when the parameters change.
   int held = 0;
@@ -493,6 +595,23 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     vector[E] pm = epidisttree_event_prob(
       edt_pmiss_dp, {edt_pmiss_off}, i, edt_dpars_pack
     );
+    // A wrong date is uniform over the window, or near the true date, with
+    // mixing weights from a softmax with the first family as reference.
+    vector[NE] eta;
+    vector[NE] scale;
+    for (c in 1:NE) {
+      eta[c] = error_theta_dp[c] > 0
+                 ? epidisttree_dpar(error_theta_dp[c], i, edt_dpars_pack)
+                 : 0;
+      scale[c] = error_size_dp[c] > 0
+                   ? epidisttree_dpar(error_size_dp[c], i, edt_dpars_pack)
+                   : 0;
+    }
+    real pu = epidisttree_error_pu(eta, error_kind);
+    vector[NK] kth = epidisttree_error_kth(eta, error_kind);
+    matrix[error_reach, NK] kwt
+      = epidisttree_error_kwt(error_kind, scale, error_reach);
+    int kw = epidisttree_error_kw(pe, pu, kwt, ewin[n]);
     array[size(Dk)] vector[max(Dk) * rows(epidisttree_quad_nodes())] tails;
     int slot = 0;
     for (j in 1:nt) {
@@ -523,7 +642,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           lc[h] = epidisttree_latent_ll(
             day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
             edt_dpars_pack, Dk, lnorm, lag, tails, win[n], ewin[n], growth,
-            pe, pm, tend
+            pe, pm, pu, kth, kwt, kw, tend
           );
         }
       }
@@ -535,7 +654,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         lnone[at] = epidisttree_latent_ll(
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
           tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
-          win[n], ewin[n], growth, pe, pm, tend
+          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, tend
         );
       }
       nc[h] = log1m_exp(lnone[at]);

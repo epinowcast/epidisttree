@@ -67,17 +67,12 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
 epidist_family_model.epidist_tree_latent_model <- function(
   data, family, ...
 ) {
-  if (!identical(.edt_error_or_uniform(family$error), "uniform")) {
-    cli_abort(
-      "The latent time model takes the uniform error family only."
-    )
-  }
   fam <- NextMethod()
   n_e <- length(attr(data, "structure")$events)
   fam$vars <- c(
     paste0("vint", seq_len(5L + n_e), "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
-    "start", "primary_params", "edt_u[start:end]"
+    "start", "edt_error_reach", "primary_params", "edt_u[start:end]"
   )
   return(fam)
 }
@@ -91,10 +86,19 @@ epidist_stancode.epidist_tree_latent_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
+  # The prior the fit uses sets the kernel's reach, which sizes Stan arrays.
+  prior <- list(...)$prior
+  if (!is.null(prior)) {
+    attr(data, "error_reach") <- .edt_error_reach(
+      .edt_error(data), prior, data, formula
+    )
+  }
+  .edt_check_kernel_reach(data, .edt_error_reach_of(data))
   st <- attr(data, "structure")
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
-    edt_K = nrow(attr(data, "delays"))
+    edt_K = nrow(attr(data, "delays")),
+    edt_error_reach = .edt_error_reach_of(data)
   )
   sizes <- c(scalars, list(N = nrow(data)))
   arrays <- list(
