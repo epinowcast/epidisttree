@@ -360,6 +360,11 @@ test_that("shared tables of scoped rows leave the lpmf unchanged", {
       if (primary == "expgrowth") dp$pgrowth <- -0.03
       ix <- .edt_data_index(data)
       expect_gt(sum(ix$scoped), 0)
+      # Scoped rows share the root message of wrong records by pattern,
+      # whatever their observation time.
+      late <- ix$late[ix$scoped > 0]
+      expect_true(all(late > 0))
+      expect_lt(length(unique(late)), length(late))
       # Scoped rows share patterns and tables.
       expect_lt(max(ix$mpat[ix$scoped > 0, 1]), nrow(data))
       expect_gt(sum(ix$kmsg[ix$scoped > 0, c(1, 4)] > 0), 0)

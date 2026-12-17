@@ -426,13 +426,16 @@
   ix <- list(
     cfcol = unname(cfcol), root = unname(root),
     basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L)),
-    far = as.integer(far),
-    late = as.integer(ifelse(
-      !.edt_is_inf(tobs) & (!near | split),
-      .edt_row_pattern(dates, g, st), 0L
-    ))
+    far = as.integer(far)
   )
   ix$scoped <- .edt_row_scope(dates, g, st, nodes)
+  # The root message when every record is wrong is shared by the rows of a
+  # stratum with the same recorded pattern. For a scoped row it does not
+  # depend on the observation time.
+  ix$late <- as.integer(ifelse(
+    (!.edt_is_inf(tobs) & (!near | split)) | ix$scoped > 0L,
+    .edt_row_pattern(dates, g, st), 0L
+  ))
   ix$mpat <- .edt_row_patterns(
     dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw, tref,
     ewin, ix$scoped
