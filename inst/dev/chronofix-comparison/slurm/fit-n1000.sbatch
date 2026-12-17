@@ -2,7 +2,7 @@
 #SBATCH --job-name=cc-fit-n1000
 #SBATCH --partition=normal
 #SBATCH --cpus-per-task=16
-#SBATCH --mem=32G
+#SBATCH --mem=48G
 #SBATCH --time=24:00:00
 #SBATCH --output=/home/lshsa2/hpc-logs/%x_%j.out
 # Fits epidisttree and chronofix to every replicate of the size 1000 line
