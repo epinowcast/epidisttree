@@ -3,7 +3,7 @@ skip_if_no_cmdstan()
 # The latent likelihood of a record with the times within the day summed out
 # by quadrature, over the probability of being in the line list, as the
 # generated lpmf of a model with `Q` nodes gives it.
-latent_integrated <- function(fns, dp, dates, tobs, win, Q, D, q = 6L) {
+latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L) {
   quad <- latent_gauss(q)
   rec <- !is.na(dates)
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
@@ -18,7 +18,8 @@ latent_integrated <- function(fns, dp, dates, tobs, win, Q, D, q = 6L) {
     return(do.call(fns$epidisttree_latent_ll, c(
       list(
         day = as.integer(day), frac = frac, rec = as.integer(rec),
-        parent = c(0L, 1L, 1L, 3L), pdelay = 0:3, active = rep(1L, 4),
+        parent = as.integer(st$parent), pdelay = as.integer(st$pdelay),
+        active = as.integer(st$active),
         i = 1L
       ),
       dp,
@@ -97,7 +98,8 @@ test_that("the latent likelihood integrated over its times is the marginal", {
       )
       want <- do.call(mfns$tree_lpmf, args)
       got <- latent_integrated(
-        lfns, stan_dpars(latent, dp), dates, x$tobs, win, Q, D)
+        lfns, toy$st, stan_dpars(latent, dp), dates, x$tobs, win, Q, D
+      )
       expect_equal(
         got, want, tolerance = 2e-3, label = paste(Q, case)
       )
