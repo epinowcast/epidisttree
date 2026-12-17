@@ -22,6 +22,9 @@ knitr::opts_chunk$set(
 )
 ```
 
+```{r stored-fits-child, child = "../chunks/_stored-fits.Rmd"}
+```
+
 # Introduction
 
 This article is for people choosing how `epidisttree` models dates that are missing or wrong.
@@ -52,7 +55,7 @@ For missingness in a real line list, see the [Ebola article](ebola.html), and fo
 
 We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
-```{r packages}
+```{r packages, chronofix = TRUE}
 library(epidisttree)
 library(epidist)
 library(brms)
@@ -74,7 +77,7 @@ The delays run from onset to report, from onset to hospitalisation and from hosp
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
 One more copy of the per-event missing line list is extracted 120 days later, once every event has happened.
 
-```{r delays}
+```{r delays, chronofix = TRUE}
 delays <- epidisttree_delays(
   c("onset", "onset", "hosp"), c("report", "hosp", "death"),
   name = c("report", "hosp", "death")
@@ -85,7 +88,7 @@ These are the three delays of every line list.
 
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
-```{r simulate}
+```{r simulate, chronofix = TRUE}
 delay_names <- c("onset to report", "onset to hosp", "hosp to death")
 true_delays <- tibble(
   delay = delay_names, mean = c(4, 6, 10), sd = c(2, 3, 5)
@@ -175,8 +178,10 @@ This section defines a function to fit and summarise a model, then fits every mo
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
-```{r fit-function}
-fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
+```{r fit-function, chronofix = TRUE}
+# The formula is given as text, one string per parameter, so a fit's
+# arguments are the same in every R session.
+fit_epidisttree <- function(sim, formula = "mu ~ 1",
                            error = "uniform", obs = end, prior = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
@@ -184,7 +189,8 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
   )
   fit <- epidist(
     model_data,
-    formula = formula, family = epidisttree_family(error = error),
+    formula = do.call(bf, map(formula, as.formula)),
+    family = epidisttree_family(error = error),
     prior = prior, backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
     refresh = 0, silent = 2
   )
@@ -224,43 +230,81 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
 
 </details>
 
-```{r fit-default, cache = TRUE, results = "hide"}
-fit_default <- map(sims, fit_epidisttree)
+```{r stored-fits, chronofix = TRUE}
+# Every fit the article uses. Each runs in its own job of the
+# fit-chronofix workflow, and the knit only reads the stored summaries.
+by_event <- c(
+  "mu ~ 1", "pmissreport ~ 1", "pmisshosp ~ 1", "pmissdeath ~ 1"
+)
+fit_spec <- function(sim, formula = "mu ~ 1", error = "uniform", obs = end,
+                     prior = NULL) {
+  return(list(
+    sim = sim, formula = formula, error = error, obs = obs, prior = prior
+  ))
+}
+fit_specs <- c(
+  set_names(
+    map(sims, fit_spec), paste("default", names(sims))
+  ),
+  list(
+    `pmiss by event` = fit_spec(pluck(sims, "per-event missing"), by_event),
+    `pmiss by site` = fit_spec(
+      pluck(sims, "two sites"), c("mu ~ 1", "pmiss ~ site")
+    ),
+    `perror by event` = fit_spec(
+      pluck(sims, "per-event errors"), c("mu ~ 1", "perroronset ~ 1")
+    ),
+    laplace = fit_spec(
+      pluck(sims, "near and far errors"), error = "laplace",
+      prior = prior(
+        normal(log(10), 0.5),
+        class = "Intercept", dpar = "errorscale"
+      )
+    ),
+    `uniform + laplace` = fit_spec(
+      pluck(sims, "near and far errors"), error = c("uniform", "laplace")
+    ),
+    `retro default` = fit_spec(retro, obs = Inf),
+    `retro by event` = fit_spec(retro, by_event, obs = Inf)
+  )
+)
+chronofix_fits <- list(
+  fn = fit_epidisttree,
+  dir = file.path("chronofix", "missing-and-wrong-dates"),
+  extra = list(delays, delay_names), args = unname(fit_specs),
+  packages = "epidisttree"
+)
+fit_stored <- stored_fits(
+  chronofix_fits$fn, chronofix_fits$dir, chronofix_fits$extra,
+  chronofix_fits$packages
+)
+fit_named <- function(name) {
+  return(do.call(fit_stored, pluck(fit_specs, name)))
+}
+```
+
+```{r fit-default, results = "hide"}
+fit_default <- map(set_names(names(sims)), \(x) fit_named(paste("default", x)))
 ```
 
 The default model, with one shared `pmiss` and `perror` and uniform errors, is fitted to every line list.
 Each fit runs two chains in parallel and uses the default `max_delay` of each delay.
 
-```{r fit-richer, cache = TRUE, results = "hide"}
-by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
-fit_pmiss_event <- fit_epidisttree(pluck(sims, "per-event missing"), by_event)
-fit_pmiss_site <- fit_epidisttree(
-  pluck(sims, "two sites"), bf(mu ~ 1, pmiss ~ site)
-)
-fit_perror_event <- fit_epidisttree(
-  pluck(sims, "per-event errors"), bf(mu ~ 1, perroronset ~ 1)
-)
-fit_laplace <- fit_epidisttree(
-  pluck(sims, "near and far errors"),
-  error = "laplace",
-  prior = prior(
-    normal(log(10), 0.5),
-    class = "Intercept", dpar = "errorscale"
-  )
-)
-fit_mixture <- fit_epidisttree(
-  pluck(sims, "near and far errors"),
-  error = c("uniform", "laplace")
-)
+```{r fit-richer, results = "hide"}
+fit_pmiss_event <- fit_named("pmiss by event")
+fit_pmiss_site <- fit_named("pmiss by site")
+fit_perror_event <- fit_named("perror by event")
+fit_laplace <- fit_named("laplace")
+fit_mixture <- fit_named("uniform + laplace")
 ```
 
 A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
 With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
 The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.
 
-```{r fit-retro, cache = TRUE, results = "hide"}
-fit_retro_default <- fit_epidisttree(retro, obs = Inf)
-fit_retro_event <- fit_epidisttree(retro, by_event, obs = Inf)
+```{r fit-retro, results = "hide"}
+fit_retro_default <- fit_named("retro default")
+fit_retro_event <- fit_named("retro by event")
 ```
 
 Each richer model is fitted to the line list it is built for.

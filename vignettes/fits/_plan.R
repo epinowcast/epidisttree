@@ -2,7 +2,9 @@
 # declares its fits in the chunks it marks with the chunk option
 # `chronofix = TRUE`. Run in order, those chunks must define
 # `chronofix_fits`: a list of `fn`, `dir`, `extra` and `args`, the argument
-# lists of every fit the article uses. Run from the package root.
+# lists of every fit the article uses, and optionally `packages`, what the
+# fit depends on (see `stored_depends()`, `"chronofix"` by default). Run from
+# the package root.
 source(file.path("vignettes", "fits", "_stored-fits.R"))
 
 # The .Rmd.orig files with chunks marked `chronofix = TRUE` whose name,
@@ -44,13 +46,18 @@ chronofix_declaration <- function(file) {
   return(env$chronofix_fits)
 }
 
+# What the fits of a declaration depend on.
+fits_packages <- function(fits) {
+  return(if (is.null(fits$packages)) "chronofix" else fits$packages)
+}
+
 # Every declared fit of the sources matching `pattern`, with its source,
 # index, key and asset name.
 chronofix_jobs <- function(pattern = "") {
   out <- lapply(chronofix_sources(pattern), \(file) {
     fits <- chronofix_declaration(file)
     keys <- vapply(
-      fits$args, \(x) chronofix_key(fits$fn, x, fits$extra),
+      fits$args, \(x) chronofix_key(fits$fn, x, fits$extra, fits_packages(fits)),
       character(1)
     )
     return(data.frame(
@@ -73,7 +80,7 @@ chronofix_jobs <- function(pattern = "") {
 chronofix_fit <- function(file, index, key, out_dir) {
   fits <- chronofix_declaration(file)
   fit_args <- fits$args[[index]]
-  if (chronofix_key(fits$fn, fit_args, fits$extra) != key) {
+  if (chronofix_key(fits$fn, fit_args, fits$extra, fits_packages(fits)) != key) {
     stop("The key of fit ", index, " of ", file, " changed", call. = FALSE)
   }
   out <- do.call(fits$fn, fit_args)

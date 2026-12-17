@@ -1,7 +1,9 @@
-# Fits the chronofix models that the articles compare with.
+# Fits the models that the articles store rather than fit in their knits.
 #
 # chronofix fits do not depend on epidisttree, so they are fitted here rather
-# than in the article knits. Each article that needs them declares its fits
+# than in the article knits. An article with slow epidisttree fits declares
+# them the same way, with `packages = "epidisttree"`, and each runs in its
+# own job. Each article declares its fits
 # in the chunks it marks `chronofix = TRUE`. This workflow runs those chunks,
 # works out the key of every declared fit, as `vignettes/fits/_stored-fits.R`
 # does, and fits only those
@@ -115,6 +117,14 @@ jobs:
             github::epic-ic/chronofix
             local::.
             RcppEigen@0.3.4.0.2
+
+      # The fits of articles that declare their own epidisttree fits need
+      # CmdStan.
+      - name: Install cmdstan
+        uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
 
       - name: Fit
         env:
