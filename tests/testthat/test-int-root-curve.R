@@ -138,7 +138,7 @@ test_that("a centred fit gives the curve brms predicts and the same model", {
   )))
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_false(any(grepl("^zs_lroot", colnames(draws))))
-  expect_true(any(grepl("^s_lroot_1_1", colnames(draws))))
+  expect_true(any(grepl("^s_lroot_sroot_day_1", colnames(draws))))
   # The curve the likelihood used is the curve brms predicts from the draws.
   prep <- brms::prepare_predictions(fit)
   W <- attr(data, "edt_W")
