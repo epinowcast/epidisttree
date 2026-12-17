@@ -87,6 +87,26 @@ expose_in_session <- function(path, key) {
   stan_cache$pid[[key]] <- session$get_pid()
   return(session$run(function(path, key) {
     if (!exists(key, envir = globalenv())) {
+      # The functions are called a handful of times, so they are built
+      # without optimisation, which takes less than half the time. The flags
+      # are in a Makevars file that only this build reads.
+      makevars <- tempfile("Makevars")
+      # The flags are appended, as the last `-O` wins, so the others a site
+      # sets are kept.
+      writeLines(c(
+        "CXXFLAGS += -O0 -g0", "CXX17FLAGS += -O0 -g0",
+        "CXX14FLAGS += -O0 -g0"
+      ), makevars)
+      user <- Sys.getenv("R_MAKEVARS_USER", unset = NA)
+      Sys.setenv(R_MAKEVARS_USER = makevars)
+      on.exit(
+        if (is.na(user)) {
+          Sys.unsetenv("R_MAKEVARS_USER")
+        } else {
+          Sys.setenv(R_MAKEVARS_USER = user)
+        },
+        add = TRUE
+      )
       mod <- cmdstanr::cmdstan_model(
         path,
         # cmdstanr exposes the functions only as it compiles them, which a
@@ -95,6 +115,15 @@ expose_in_session <- function(path, key) {
         compile_standalone = TRUE
       )
       assign(key, mod$functions, envir = globalenv())
+      # Each build leaves tens of megabytes of objects and a library the
+      # session has already loaded. Over a few dozen models they fill the
+      # temporary directory, and then the next build fails with "Error 1
+      # occurred building shared library". An unlinked library stays
+      # loaded.
+      unlink(
+        list.files(tempdir(), "^sourceCpp-", full.names = TRUE),
+        recursive = TRUE
+      )
     }
     fns <- as.list(get(key, envir = globalenv()))
     return(names(Filter(is.function, fns)))
