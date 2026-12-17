@@ -428,7 +428,7 @@ p_flags
 
 
 Figure \@ref(fig:flags-plot) plots each recorded date's probability of being wrong in each `epidisttree` fit against `chronofix`.
-At a probability of at least 0.5, `epidisttree` defaults flags 26, `epidisttree` with the settings of `chronofix` 30 and `chronofix` 17 of the 1643 recorded dates.
+At a probability of at least 0.5, `epidisttree` defaults flags 28, `epidisttree` with the settings of `chronofix` 30 and `chronofix` 17 of the 1643 recorded dates.
 At that threshold both `epidisttree` fits agree with `chronofix` on at least 99% of recorded dates.
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
@@ -509,10 +509,10 @@ Table: (\#tab:summary-table)Posterior median and 90% interval of each measure by
 
 |Measure                                                       |epidisttree, defaults               |epidisttree, chronofix settings     |chronofix                           |
 |:-------------------------------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------|
-|Community-death mean onset to outcome report (days)           |24 (90% interval 12 to 37)          |21 (90% interval 10 to 34)          |15 (90% interval 9.4 to 29)         |
+|Community-death mean onset to outcome report (days)           |23 (90% interval 13 to 36)          |21 (90% interval 10 to 34)          |15 (90% interval 9.4 to 29)         |
 |P(recorded date is wrong)                                     |0.019 (90% interval 0.014 to 0.026) |0.021 (90% interval 0.015 to 0.028) |0.014 (90% interval 0.0087 to 0.02) |
-|Days from imputed onset to first recorded date                |3.8 (90% interval 2.2 to 6.9)       |3.7 (90% interval 1.8 to 7)         |3.2 (90% interval 1.6 to 5.9)       |
-|ESS per second relative to chronofix, 500 known-pathway cases |26                                  |68                                  |1                                   |
+|Days from imputed onset to first recorded date                |3.9 (90% interval 2.1 to 7.5)       |3.7 (90% interval 1.8 to 7)         |3.2 (90% interval 1.6 to 5.9)       |
+|ESS per second relative to chronofix, 500 known-pathway cases |9                                   |63                                  |1                                   |
 
 
 
@@ -626,8 +626,8 @@ Table: (\#tab:speed-table)Speed of each fit. The ESS per second ratio is the ran
 
 |Fit                             |ESS per second relative to chronofix |Run time growth, smallest to largest known-pathway line list |Full line list, seconds |Full line list, ESS per second |
 |:-------------------------------|:------------------------------------|:------------------------------------------------------------|:-----------------------|:------------------------------|
-|epidisttree, defaults           |9 to 26                              |13x                                                          |3654                    |0.26                           |
-|epidisttree, chronofix settings |31 to 95                             |5.9x                                                         |2188                    |0.34                           |
+|epidisttree, defaults           |3 to 9                               |27.6x                                                        |7398                    |0.09                           |
+|epidisttree, chronofix settings |28 to 88                             |5.8x                                                         |2285                    |0.33                           |
 |chronofix                       |1                                    |14.4x                                                        |Not fitted              |Not fitted                     |
 
 
