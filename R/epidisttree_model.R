@@ -198,7 +198,9 @@
 #'   line list is still truncated at `obs_date`. The censoring date must not
 #'   depend on the events it censors, or the delays are biased. It must be on
 #'   or before the row's `obs_date`, and on or after its first recorded date
-#'   and the recorded date of `entry`. See Details.
+#'   and the recorded date of `entry`. A row censored before its `obs_date`
+#'   does not share its calculations with other rows, so a column of
+#'   distinct censoring dates is slower to fit.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   recorded date less the longest sum of maximum delays along a path, the

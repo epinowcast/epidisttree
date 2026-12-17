@@ -118,7 +118,9 @@ death can reach the line list after contact is lost. \code{NA} in a row, and
 line list is still truncated at \code{obs_date}. The censoring date must not
 depend on the events it censors, or the delays are biased. It must be on
 or before the row's \code{obs_date}, and on or after its first recorded date
-and the recorded date of \code{entry}. See Details.}
+and the recorded date of \code{entry}. A row censored before its \code{obs_date}
+does not share its calculations with other rows, so a column of
+distinct censoring dates is slower to fit.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
