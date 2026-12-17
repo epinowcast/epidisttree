@@ -220,17 +220,18 @@
 #'   as in Stan.
 #' @keywords internal
 .edt_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                        ewin = win) {
+                        ewin = win, tcens = tobs) {
   obs <- st$active[g, ] == 1L & !is.na(dates)
   near <- !.edt_is_inf(tobs)
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
   # Under a root curve, or with an error kernel, the reference is the grid,
   # which the Stan closed form is checked against.
-  if (!is.null(pars$lroot) || any(.edt_error_parts(pars) != "uniform")) {
+  if (!is.null(pars$lroot) || any(.edt_error_parts(pars) != "uniform") ||
+    tcens < tobs) {
     return(.edt_upward(
       dates, g, tobs, tref, win, pars, st, D,
-      entry = entry, ewin = ewin
+      entry = entry, ewin = ewin, tcens = tcens
     )$loglik)
   }
   # The root can fall on any day of its window, up to the observation time.

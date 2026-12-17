@@ -186,6 +186,21 @@
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
 #'   right censoring or truncation. As in [epidist::as_epidist_linelist_data()],
 #'   `obs_date` is a date. See Details.
+#' @param censor_date Optional name of a column of per-row dates after which
+#'   an unrecorded event is censored. It is for follow-up data, where a person
+#'   can leave contact before `obs_date`. An unrecorded event after the
+#'   censoring date may or may not have happened and is not recorded, so it
+#'   says nothing about the delays. An unrecorded event on or before it is
+#'   missing or has not happened, as for any row. A recorded date keeps its
+#'   usual evidence whether it is before or after the censoring date, as a
+#'   death can reach the line list after contact is lost. `NA` in a row, and
+#'   `NULL` (the default), censors the row at its `obs_date`. Entry into the
+#'   line list is still truncated at `obs_date`. The censoring date must not
+#'   depend on the events it censors, or the delays are biased. It must be on
+#'   or before the row's `obs_date`, and on or after its first recorded date
+#'   and the recorded date of `entry`. A row censored before its `obs_date`
+#'   does not share its calculations with other rows, so a column of
+#'   distinct censoring dates is slower to fit.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   recorded date less the longest sum of maximum delays along a path, the
@@ -283,6 +298,7 @@ as_epidist_tree_model.data.frame <- function(
   root_curve = NULL,
   id = NULL,
   quad_nodes = .edt_default_nodes,
+  censor_date = NULL,
   ...
 ) {
   if (...length() > 0) {
@@ -350,9 +366,12 @@ as_epidist_tree_model.data.frame <- function(
     data, date_mat, g, win,
     smooth = primary == "curve" && is.null(root_curve)
   )
+  out$edt_tcens <- .edt_censor_time(
+    censor_date, data, date_mat, win, out, st, entry
+  )
   dmat <- as.matrix(out[paste0("edt_d", seq_along(st$events))])
   uncensored <- .edt_row_far(dmat, g, out$edt_tobs, st, max_delay) > 0L &
-    !.edt_is_inf(out$edt_tobs)
+    !.edt_is_inf(out$edt_tobs) & out$edt_tcens >= out$edt_tobs
   if (any(uncensored)) {
     msg <- c(
       "Treating {sum(uncensored)} row{?s} as not censored, as their
@@ -625,6 +644,9 @@ new_epidist_tree_model <- function(data) {
   out$edt_tobs <- as.integer(
     ifelse(win$inf, .edt_inf_time, win$row_end - anchor)
   )
+  # Unrecorded events are censored at the observation time unless
+  # `as_epidist_tree_model()` gives a censoring date.
+  out$edt_tcens <- out$edt_tobs
   # The first day of the row's root window.
   out$edt_tref <- as.integer(win$start - anchor)
   # Days in the row's root window.
@@ -949,6 +971,61 @@ new_epidist_tree_model <- function(data) {
   return(rep(.edt_as_time(obs_date), n))
 }
 
+# The name of the argument for the censoring dates, for messages.
+.edt_censor_arg <- "censor_date"
+
+#' Censoring time of each row of a line list
+#'
+#' @param censor_date `NULL` or the name of a column of `data` of censoring
+#'   dates, `NA` for the row's observation time.
+#' @param data The line list.
+#' @param date_mat Matrix of recorded dates as integers.
+#' @param win The root window from [.edt_root_window()].
+#' @param out The model columns from [.edt_model_columns()].
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param entry `NULL` or an event name.
+#' @return An integer vector of censoring times in days from each row's
+#'   anchor, the row's `edt_tobs` where there is no censoring date.
+#' @keywords internal
+.edt_censor_time <- function(censor_date, data, date_mat, win, out, st,
+                             entry) {
+  if (is.null(censor_date)) {
+    return(out$edt_tobs)
+  }
+  arg <- .edt_censor_arg
+  assert_string(censor_date)
+  if (!censor_date %in% names(data)) {
+    cli_abort("{.arg {arg}} must name a column of the data.")
+  }
+  cdate <- .edt_as_time(data[[censor_date]])
+  if (any(is.infinite(cdate), na.rm = TRUE)) {
+    cli_abort("Column {.val {censor_date}} must hold dates or {.code NA}.")
+  }
+  given <- !is.na(cdate)
+  if (any(cdate[given] > win$row_obs[given])) {
+    cli_abort(
+      "Censoring dates must be on or before {.arg obs_date}."
+    )
+  }
+  anchor <- as.numeric(out$.anchor)
+  if (any(cdate[given] < anchor[given])) {
+    cli_abort(
+      "Censoring dates must be on or after a row's first recorded date."
+    )
+  }
+  e <- match(entry, st$events)
+  if (length(e) == 1L && !is.na(e) && e > 0L) {
+    rec <- !is.na(date_mat[, e]) & given
+    if (any(cdate[rec] < date_mat[rec, e])) {
+      cli_abort(
+        "Censoring dates must be on or after the recorded date of the entry
+        event {.val {entry}}."
+      )
+    }
+  }
+  return(as.integer(ifelse(given, cdate - anchor, out$edt_tobs)))
+}
+
 #' Dates as days since the epoch, keeping `Inf`
 #' @param x Dates, or `Inf`.
 #' @return A numeric vector.
@@ -1026,7 +1103,8 @@ new_epidist_tree_model <- function(data) {
 .edt_vint_cols <- function(st) {
   n_e <- length(st$events)
   return(c(
-    "edt_pathway", "edt_tobs", "edt_tref", "edt_win", "edt_ewin",
+    "edt_pathway", "edt_tobs", "edt_tcens", "edt_tref", "edt_win",
+    "edt_ewin",
     paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve"
   ))
 }
@@ -1719,10 +1797,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' so the value it is fixed at does not matter. The model vignette's
 #' missingness section shows why.
 #' @param data An `epidist_tree_model`.
-#' @return `TRUE` when every row has `obs_date = Inf`.
+#' @return `TRUE` when every row has `obs_date = Inf` and no censoring date.
 #' @keywords internal
 .edt_uncensored <- function(data) {
-  return(all(.edt_is_inf(data$edt_tobs)))
+  return(all(.edt_is_inf(data$edt_tobs) & .edt_is_inf(data$edt_tcens)))
 }
 
 #' Fix parameters unless the formula frees them
