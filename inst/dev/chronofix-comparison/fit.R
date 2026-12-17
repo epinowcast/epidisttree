@@ -1,0 +1,183 @@
+# Fits epidisttree and chronofix to every replicate and saves one summary per
+# fit under `$CC_OUT/fits` (default `results/fits`). Fits already saved are
+# skipped, so an interrupted run resumes where it stopped.
+#
+# Run from any folder with `Rscript fit.R`. `CC_CORES` is the number of fits
+# that run at once, each on one core (default: the cores available). The
+# design, and the `CC_*` variables that shrink it for a smoke test, are in
+# `design.R`.
+args <- commandArgs(FALSE)
+here <- dirname(sub("^--file=", "", args[grepl("^--file=", args)][1]))
+source(file.path(here, "design.R"))
+library(epidisttree)
+library(epidist)
+library(brms)
+library(posterior)
+
+out_dir <- Sys.getenv("CC_OUT", unset = file.path(here, "results"))
+fit_dir <- file.path(out_dir, "fits")
+dir.create(fit_dir, showWarnings = FALSE, recursive = TRUE)
+n_cores <- as.integer(
+  Sys.getenv("CC_CORES", unset = parallelly::availableCores())
+)
+delays <- study_delays()
+
+# The posterior summary, effective sample size and truth of each parameter.
+# `draws` is a list of vectors of draws, the chains one after another.
+summarise_draws_by <- function(draws, truth, chains) {
+  bounds <- c((1 - design$interval) / 2, (1 + design$interval) / 2)
+  out <- imap(draws, \(x, name) {
+    q <- quantile(x, bounds, names = FALSE)
+    return(tibble(
+      parameter = name, truth = truth[[name]], median = median(x),
+      lower = q[1], upper = q[2],
+      ess = ess_bulk(matrix(x, ncol = chains)),
+      rhat = rhat(matrix(x, ncol = chains))
+    ))
+  })
+  return(bind_rows(out))
+}
+
+delay_names <- design$true_delays$delay
+truth <- c(
+  setNames(design$true_delays$mean, paste0("mean_", delay_names)),
+  setNames(design$true_delays$sd, paste0("sd_", delay_names)),
+  perror = design$perror
+)
+
+# epidisttree with its defaults. `template` is a fit whose compiled model is
+# reused, so no replicate compiles Stan again.
+fit_epidisttree <- function(sim, seed, template = NULL) {
+  model_data <- as_epidist_tree_model(sim, delays, obs_date = Inf, id = "id")
+  fit_args <- list(
+    chains = design$edt_chains, cores = 1, iter = design$edt_iter,
+    seed = seed, refresh = 0, silent = 2
+  )
+  if (is.null(template)) {
+    fit <- do.call(epidist, c(
+      list(
+        model_data,
+        formula = bf(mu ~ 1), family = Gamma(link = "log"),
+        backend = "cmdstanr"
+      ),
+      fit_args
+    ))
+  } else {
+    fit <- do.call(update, c(
+      list(template, newdata = model_data, recompile = FALSE), fit_args
+    ))
+  }
+  return(fit)
+}
+
+summarise_epidisttree <- function(fit) {
+  delay_draws <- epidisttree_delay_summary_draws(fit) |>
+    filter(delay %in% delay_names)
+  perror <- epidisttree_prob_draws(fit) |>
+    group_by(.draw) |>
+    summarise(perror = mean(perror))
+  draws <- c(
+    split(delay_draws$mean, paste0("mean_", delay_draws$delay)),
+    split(delay_draws$sd, paste0("sd_", delay_draws$delay)),
+    list(perror = perror$perror)
+  )
+  np <- nuts_params(fit)
+  out <- summarise_draws_by(draws[names(truth)], truth, design$edt_chains)
+  attr(out, "seconds") <- sum(rowSums(rstan::get_elapsed_time(fit$fit)))
+  attr(out, "divergences") <- sum(subset(np, Parameter == "divergent__")$Value)
+  return(out)
+}
+
+# chronofix with the settings of the Ebola article, on one core.
+fit_chronofix <- function(sim, seed) {
+  cf_data <- sim |>
+    transmute(id, group = "all", across(all_of(design$events), as.character)) |>
+    chronofix::chronofix_prepare_data(id = "id")
+  delay_map <- data.frame(
+    from = c("onset", "onset", "hosp"), to = c("report", "hosp", "death"),
+    group = "all", distribution = "gamma"
+  )
+  control <- chronofix::chronofix_mcmc_control(
+    n_steps = design$cf_steps, burnin = design$cf_burnin,
+    thinning_factor = design$cf_thin, date_buffer = design$cf_buffer,
+    n_chains = design$cf_chains, parallel = FALSE
+  )
+  hyper <- chronofix::chronofix_hyperparameters(
+    gamma_shape_prior_shape = 1, gamma_shape_prior_rate = 0.1,
+    gamma_mean_prior_shape = 2, gamma_mean_prior_scale = 10
+  )
+  set.seed(seed)
+  started <- Sys.time()
+  fit <- chronofix::chronofix_mcmc(cf_data, delay_map, hyper, control = control)
+  seconds <- as.numeric(difftime(Sys.time(), started, units = "secs"))
+  pars <- t(fit$pars)
+  i <- seq_along(delay_names)
+  mean_k <- \(k) pars[, paste0("delay", k, "_mean")]
+  # chronofix's gamma has rate shape / mean, so sd is mean / sqrt(shape).
+  sd_k <- \(k) mean_k(k) / sqrt(pars[, paste0("delay", k, "_shape")])
+  draws <- c(
+    setNames(map(i, mean_k), paste0("mean_", delay_names)),
+    setNames(map(i, sd_k), paste0("sd_", delay_names)),
+    list(perror = unname(pars[, "prob_error"]))
+  )
+  out <- summarise_draws_by(draws[names(truth)], truth, design$cf_chains)
+  attr(out, "seconds") <- seconds
+  attr(out, "divergences") <- NA_integer_
+  return(out)
+}
+
+# The fits to run: every tool, size and replicate not yet saved.
+jobs <- expand_grid(
+  tool = c("epidisttree", "chronofix"), size = design$sizes,
+  rep = seq_len(design$reps)
+) |>
+  mutate(path = file.path(fit_dir, sprintf("%s-%d-%02d.rds", tool, size, rep))) |>
+  filter(!file.exists(path))
+cat(nrow(jobs), "fits to run, up to", n_cores, "at once\n")
+cat("design:", paste(
+  names(design), "=",
+  vapply(design, \(x) paste(format(x), collapse = ","), character(1)),
+  collapse = "; "
+), "\n")
+
+# Compile the model once. Each fit then updates this one with its data.
+template <- NULL
+if (any(jobs$tool == "epidisttree")) {
+  started <- Sys.time()
+  first <- jobs[jobs$tool == "epidisttree", ][1, ]
+  template <- fit_epidisttree(simulate_rep(first$size, first$rep), seed = 1)
+  cat("compiled the model and fitted a template in", format(Sys.time() - started), "\n")
+}
+
+run_job <- function(i) {
+  job <- jobs[i, ]
+  sim <- simulate_rep(job$size, job$rep)
+  seed <- rep_seed(job$size, job$rep)
+  res <- tryCatch(
+    if (job$tool == "epidisttree") {
+      summarise_epidisttree(fit_epidisttree(sim, seed, template))
+    } else {
+      fit_chronofix(sim, seed)
+    },
+    error = \(e) e
+  )
+  if (inherits(res, "error")) {
+    cat("FAILED", job$tool, job$size, job$rep, conditionMessage(res), "\n")
+    return(FALSE)
+  }
+  out <- res |>
+    mutate(
+      tool = job$tool, size = job$size, rep = job$rep, n_rows = nrow(sim),
+      seconds = attr(res, "seconds"), divergences = attr(res, "divergences")
+    )
+  saveRDS(out, job$path)
+  cat("done", job$tool, job$size, job$rep, round(attr(res, "seconds")), "s\n")
+  return(TRUE)
+}
+
+# The largest fits first, so the last to finish are the short ones.
+done <- parallel::mclapply(
+  order(-jobs$size, jobs$tool), run_job,
+  mc.cores = n_cores, mc.preschedule = FALSE
+)
+cat("finished,", sum(!vapply(done, isTRUE, logical(1))), "failed\n")
