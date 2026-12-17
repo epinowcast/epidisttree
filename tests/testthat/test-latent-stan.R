@@ -95,7 +95,7 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
         day = as.integer(ifelse(is.na(dates), 0, dates)),
         frac = c(0.3, 0.6, 0.2, 0.8),
         rec = as.integer(!is.na(dates)), parent = c(0L, 1L, 1L, 3L),
-        pdelay = c(0L, 1L, 2L, 3L), active = rep(1L, 4), i = 1L
+        pdelay = c(0L, 1L, 2L, 3L), order = 1:4, i = 1L
       ),
       dp,
       list(

@@ -254,9 +254,9 @@ vector epidisttree_latent_wrong(int y, int L, int ewin, real pe, real pm,
   * @param day,frac Day of each event from the start of the root window and
   *   its time within the day, read for recorded events.
   * @param rec Whether each event is recorded.
-  * @param parent,pdelay,active Parent of each event, 0 for the root, the
-  *   delay into it, and whether the pathway has the event. Parents come
-  *   before their children. An event the pathway lacks is never recorded.
+  * @param parent,pdelay Parent of each event, 0 for the root, and the
+  *   delay into it. An event the pathway lacks is never recorded.
+  * @param order The pathway's events, each after its parent, then zeros.
   * @param i Row.
   * @param Dk Maximum delay of each delay.
   * @param lnorm,lag,tails From epidisttree_latent_lnorm(),
@@ -277,7 +277,7 @@ vector epidisttree_latent_wrong(int y, int L, int ewin, real pe, real pm,
   */
 real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
                           array[] int parent, array[] int pdelay,
-                          array[] int active, int i, edt_dpars_decl,
+                          array[] int order, int i, edt_dpars_decl,
                           array[] int Dk, vector lnorm, array[] matrix lag,
                           array[] vector tails, int win, int ewin, real growth,
                           vector pe, vector pm, real pu, vector kth,
@@ -294,10 +294,13 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
   // root window starts, so later days have no density.
   array[E] int span = rep_array(0, E);
   int L = 0;
+  int n_act = 0;
   for (e in 1:E) {
-    if (active[e]) {
-      span[e] = parent[e] > 0 ? span[parent[e]] + Dk[pdelay[e]] : win;
-      L = max(L, span[e]);
+    if (order[e] > 0) {
+      n_act += 1;
+      int ee = order[e];
+      span[ee] = parent[ee] > 0 ? span[parent[ee]] + Dk[pdelay[ee]] : win;
+      L = max(L, span[ee]);
     }
   }
   L = min(L, tend);
@@ -320,9 +323,9 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     at_x[e] = rep_vector(1, M);
     clear[e] = !rec[e];
   }
-  for (e in 1:E) {
-    int ee = E - e + 1;
-    if (active[ee] && parent[ee] > 0) {
+  for (e in 1:n_act) {
+    int ee = order[n_act - e + 1];
+    if (parent[ee] > 0) {
       kids[parent[ee]] += 1;
       if (!clear[ee]) {
         clear[parent[ee]] = 0;
@@ -338,11 +341,8 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       up = parent[up];
     }
   }
-  for (e in 1:E) {
-    int ee = E - e + 1;
-    if (!active[ee]) {
-      continue;
-    }
+  for (e in 1:n_act) {
+    int ee = order[n_act - e + 1];
     int p = parent[ee];
     real right = 0;
     // The probability of the event's own record when its date is wrong or
@@ -353,7 +353,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     // after its censoring day not recorded, however it happened.
     int cens = tcens < tend - 1;
     int useown = rec[ee] ? kw > 0 : cens;
-    vector[useown ? L : 0] ownv;
+    vector[useown ? tend : 0] ownv;
     if (rec[ee]) {
       if (day[ee] < tend) {
         right = at_t[ee] * (1 - pe[ee]) * (1 - pm[ee]);
@@ -361,14 +361,14 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
       own = (pe[ee] / ewin) * (1 - pm[ee]);
       if (useown) {
         ownv = epidisttree_latent_wrong(
-          day[ee], L, ewin, pe[ee], pm[ee], pu, kth, kwt, kw
+          day[ee], tend, ewin, pe[ee], pm[ee], pu, kth, kwt, kw
         );
       }
     } else {
       own = pm[ee];
       if (useown) {
-        ownv = rep_vector(1, L);
-        int nc = max(0, min(L, tcens + 1));
+        ownv = rep_vector(1, tend);
+        int nc = max(0, min(tend, tcens + 1));
         ownv[1:nc] = rep_vector(pm[ee], nc);
       }
     }
@@ -626,8 +626,10 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         day[e] = dates[e, n] - tref[n];
       }
     }
+    // Without an observation time every event has happened by the end, so
+    // the record is seen past the latest any event can fall.
     int tend = tobs[n] >= epidisttree_inf_time()
-                ? ewin[n] : tobs[n] - tref[n] + 1;
+                ? max(ewin[n], win[n] + sum(Dk)) : tobs[n] - tref[n] + 1;
     real growth = edt_pgrowth_dp > 0
                   ? epidisttree_dpar(edt_pgrowth_dp, i, edt_dpars_pack) : 0;
     vector[E] pe = epidisttree_event_prob(
@@ -683,7 +685,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       if (possible) {
         profile("lat_lc") {
           lc[h] = epidisttree_latent_ll(
-            day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
+            day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 4], i,
             edt_dpars_pack, Dk, lnorm, lag, tails, win[n], ewin[n], growth,
             pe, pm, pu, kth, kwt, kw, wq, tcens[n] - tref[n], entry, tend
           );
@@ -697,7 +699,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         seen[at] = {h, win[n], tend};
         lnone[at] = epidisttree_latent_ll(
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
-          tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
+          tree[h, 3], tree[h, 4], i, edt_dpars_pack, Dk, lnorm, lag, tails,
           win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq, tend - 1,
           entry, tend
         );
@@ -705,7 +707,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         if (entry > 0 && tree[h, 2, entry] > 0) {
           lent[at] = epidisttree_latent_ll(
             rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
-            tree[h, 3], tree[h, 1], i, edt_dpars_pack, Dk, lnorm, lag, tails,
+            tree[h, 3], tree[h, 4], i, edt_dpars_pack, Dk, lnorm, lag, tails,
             win[n], ewin[n], growth, pe, rep_vector(1, E), pu, kth, kwt, kw,
             wq, tend - 1, entry, tend
           );
