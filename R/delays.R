@@ -525,27 +525,69 @@ as_epidisttree_delays <- function(delay_map) {
   return(rep_len(as.integer(D), max(st$pdelay)))
 }
 
-#' Longest sum of per-delay values along a path of each pathway
+#' Sum of per-delay values from the root to each event of each pathway
 #'
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param x One value for every delay, or one per delay.
+#' @return A numeric matrix with a row per pathway and a column per event.
+#'   An event the pathway lacks is `NA`.
+#' @keywords internal
+.edt_event_limit <- function(st, x) {
+  x <- .edt_limits(x, st)
+  since <- matrix(NA_real_, nrow(st$order), ncol(st$order))
+  for (g in seq_len(nrow(st$order))) {
+    ord <- st$order[g, st$order[g, ] > 0]
+    since[g, ord[1]] <- 0
+    for (e in ord[-1]) {
+      since[g, e] <- since[g, st$parent[g, e]] + x[st$pdelay[g, e]]
+    }
+  }
+  return(since)
+}
+
+#' Longest sum of per-delay values along a path of each pathway
+#'
+#' @inheritParams .edt_event_limit
 #' @return An integer vector with one value per pathway.
 #' @keywords internal
 .edt_path_limit <- function(st, x) {
-  x <- .edt_limits(x, st)
-  return(vapply(seq_len(nrow(st$order)), function(g) {
-    ord <- st$order[g, st$order[g, ] > 0]
+  since <- .edt_event_limit(st, x)
+  return(vapply(seq_len(nrow(since)), function(g) {
     # A root-only pathway spans one delay, as `depth` counts it as one, so
     # its grid and window match those of `depth`.
-    if (length(ord) == 1L) {
-      return(max(x))
+    if (sum(st$order[g, ] > 0) == 1L) {
+      return(max(.edt_limits(x, st)))
     }
-    since <- integer(ncol(st$order))
-    for (e in ord[-1]) {
-      since[e] <- since[st$parent[g, e]] + x[st$pdelay[g, e]]
-    }
-    return(max(since))
+    return(as.integer(max(since[g, ], na.rm = TRUE)))
   }, integer(1)))
+}
+
+#' First day a row's root can fall on
+#'
+#' A row with a recorded root can have it on that day. A row without one
+#' has its root at or after each recorded event's date less the longest
+#' path from the root to that event, so on or after the latest of these. A
+#' row with several possible pathways takes the earliest over them.
+#' @param date_mat Matrix of recorded dates, one column per event.
+#' @param paths Possible pathways of each row, as a bit mask.
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param max_delay The maximum delay of each delay.
+#' @return A numeric vector with one day per row.
+#' @keywords internal
+.edt_root_first <- function(date_mat, paths, st, max_delay) {
+  since <- .edt_event_limit(st, max_delay)
+  first <- rep(Inf, nrow(date_mat))
+  for (g in seq_len(nrow(since))) {
+    possible <- bitwAnd(paths, 2L^(g - 1L)) > 0L
+    at <- date_mat - rep(since[g, ], each = nrow(date_mat))
+    at[, is.na(since[g, ])] <- NA
+    root <- st$order[g, 1]
+    latest <- suppressWarnings(apply(at, 1, max, na.rm = TRUE))
+    latest[is.infinite(latest)] <- Inf
+    found <- ifelse(is.na(date_mat[, root]), latest, date_mat[, root])
+    first <- ifelse(possible, pmin(first, found), first)
+  }
+  return(first)
 }
 
 #' Reach of each pathway

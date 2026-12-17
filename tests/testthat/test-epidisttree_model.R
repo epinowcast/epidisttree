@@ -24,8 +24,10 @@ test_that("as_epidist_tree_model() stores relative dates", {
   expect_identical(d$edt_d3, c(.edt_missing_date, 0L))
   expect_identical(d$edt_tobs, c(9L, 5L))
   expect_identical(d$age, c(10, 20))
-  # Wrong dates start a tree's depth of max_delay before the earliest date.
-  expect_identical(d$edt_win[1], 15L)
+  # Wrong dates start on the earliest day a root can fall on. The first row
+  # records its onset on 1 January, and the second row's root is on or after
+  # its report less 5 days.
+  expect_identical(d$edt_win[1], 10L)
 })
 
 test_that("as_epidist_tree_model() keeps distant observation times", {
@@ -40,7 +42,7 @@ test_that("as_epidist_tree_model() keeps distant observation times", {
     obs_date = as.Date("2025-06-01"), max_delay = 5, primary = "uniform"
   )
   expect_identical(d$edt_tobs, 151L)
-  expect_identical(d$edt_win, 157L)
+  expect_identical(d$edt_win, 152L)
   expect_error(
     as_epidist_tree_model(
       ll, delays,
@@ -299,14 +301,14 @@ test_that("an entry event sets the root window and is checked", {
   )
   expect_null(attr(plain, "entry"))
   # The root window spans date_min to obs_date, which defaults to the
-  # latest recorded date. By default it starts a tree's depth of
-  # max_delay before the earliest recorded date.
-  expect_identical(plain$edt_win, c(8L + 2L * 30L, 8L + 2L * 30L))
+  # latest recorded date. By default it starts on the earliest day a root
+  # can fall on, which is the second row's hosp on 6 January less 30 days.
+  expect_identical(plain$edt_win, c(4L + 30L + 1L, 4L + 30L + 1L))
   retro <- as_epidist_tree_model(
     ll, delays,
     max_delay = 30, primary = "uniform"
   )
-  expect_identical(retro$edt_win, c(4L + 2L * 30L, 4L + 2L * 30L))
+  expect_identical(retro$edt_win, c(30L + 1L, 30L + 1L))
   expect_error(
     as_epidist_tree_model(
       ll, delays,
@@ -363,11 +365,10 @@ test_that("every row has an observation time", {
   expect_true(
     "pmissonset" %in% epidist::epidist_model_prior(retro, NULL)$dpar
   )
-  expect_identical(retro$edt_win, c(9L, 9L))
+  expect_identical(retro$edt_win, c(4L, 4L))
   expect_identical(
     as.integer(attr(retro, "obs_date")), as.integer(as.Date("2025-01-04"))
   )
-  expect_identical(retro$edt_win[1], 4L + 5L)
   expect_identical(retro$edt_tobs, c(3L, 2L))
   expect_error(
     as_epidist_tree_model(
@@ -393,7 +394,7 @@ test_that("obs_date can name a column of per-row extraction dates", {
   expect_identical(d$edt_tobs, c(4L, 8L))
   expect_identical(as.integer(d$.obs_date), as.integer(ll$extracted))
   # The root window, and the range of wrong dates, are per row.
-  expect_identical(d$edt_win, c(10L, 15L))
+  expect_identical(d$edt_win, c(5L, 10L))
   expect_identical(
     as.integer(attr(d, "obs_date")), as.integer(as.Date("2025-01-10"))
   )
@@ -457,7 +458,7 @@ test_that("rows with no recorded date do not set the observation time", {
   expect_identical(
     as.integer(attr(d, "obs_date")), as.integer(as.Date("2025-01-05"))
   )
-  expect_identical(d$edt_win[1], 5L + 30L)
+  expect_identical(d$edt_win[1], 5L)
 })
 
 test_that("the default date_min keeps the full root support", {

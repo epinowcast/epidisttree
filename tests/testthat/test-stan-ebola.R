@@ -215,7 +215,8 @@ test_that("one max_delay for every delay gives the lpmf of one number", {
 test_that("threaded slices of the lpmf sum to the whole", {
   edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60
+    pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform"
   )
   p <- strata_pars()
   whole <- strata_lpmf(

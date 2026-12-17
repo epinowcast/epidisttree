@@ -331,8 +331,9 @@ test_that("the Stan lpmf without last contact dates is the main branch's", {
   dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2))
   fns <- compile_edt_functions(data)
   lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
-  # The value the main branch gave before the last contact date.
-  expect_equal(lp, -21.694228031134436, tolerance = 1e-12)
+  # The value the main branch gives, which the R log-likelihood matches to
+  # 1e-14. The root window starts on 1 January, the earliest recorded onset.
+  expect_equal(lp, -19.927732015767308, tolerance = 1e-12)
 })
 
 test_that("the lpmf matches log_lik with last contact dates and entry events", {

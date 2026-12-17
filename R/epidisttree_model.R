@@ -220,14 +220,14 @@
 #'   column of distinct last contact dates is slower to fit.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
-#'   recorded date less the longest sum of maximum delays along a path, the
-#'   furthest a root can fall before a recorded date. This widens the range
-#'   of wrong dates beyond the recorded dates. Erroneous dates are uniform over
-#'   `date_min` to the row's observation time, or to the latest recorded
-#'   date when that is `Inf`. The default starts the root window before the
-#'   first recorded date. Under a growth or curve root prior that window
-#'   includes days before the outbreak began. Set `date_min` to the outbreak
-#'   start when it is known.
+#'   day any row's root can fall on, or the earliest recorded date if that is
+#'   earlier. A row with a recorded root has it on that date. A row without
+#'   one has its root on or after each recorded date less the longest sum of
+#'   maximum delays along the path to that event. Erroneous dates are
+#'   uniform over `date_min` to the row's observation time, or to the latest
+#'   recorded date when that is `Inf`. So the default range of wrong dates
+#'   depends on the maximum delays and on rows with an unrecorded root. Set
+#'   `date_min` to the outbreak start when it is known.
 #' @param max_delay Maximum length of each delay in days. A delay is
 #'   truncated to `0` to `max_delay - 1` days. One number for every delay,
 #'   or a vector named by the delay names of `delays` with one for each.
@@ -369,8 +369,16 @@ as_epidist_tree_model.data.frame <- function(
     .edt_check_max_delay(max_delay, delays$name)
   }
   win <- .edt_root_window(
-    data, date_mat, obs_date, date_min, max(.edt_path_limit(st, max_delay))
+    data, date_mat, obs_date, date_min,
+    min(.edt_root_first(date_mat, paths, st, max_delay))
   )
+  if (is.null(date_min)) {
+    cli_inform(c(
+      "Starting the root window and the range of wrong dates on
+      {.val {as.Date(win$start)}}, the earliest day a root can fall on.",
+      i = "Give {.arg date_min} to start it on another day."
+    ))
+  }
   # The default smooth has four basis functions, so it needs four days.
   if (primary == "curve" && is.null(root_curve) &&
     win$root_end - win$start + 1L < 4L) {
@@ -593,8 +601,9 @@ new_epidist_tree_model <- function(data) {
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.edt_date_matrix()].
 #' @param obs_date,date_min As in [as_epidist_tree_model()].
-#' @param reach The furthest a root can fall before a recorded date, in
-#'   days.
+#' @param start The first day of the window when `date_min` is `NULL`,
+#'   from [.edt_root_first()]. It is the earliest day any row's root can
+#'   fall on, or the earliest recorded date if that is earlier.
 #' @return A list with `row_obs`, each row's observation time (`Inf` for
 #'   no censoring), `inf`, whether it is `Inf`, `row_end`, the last day a
 #'   row's wrong dates can fall on, `row_root_end`, the end of each row's
@@ -602,17 +611,18 @@ new_epidist_tree_model <- function(data) {
 #'   window, and `root_end`, the last day of any root window. Days are
 #'   integers since the epoch.
 #' @keywords internal
-.edt_root_window <- function(data, date_mat, obs_date, date_min, reach) {
+.edt_root_window <- function(data, date_mat, obs_date, date_min, start) {
   row_obs <- .edt_obs_time(obs_date, data, date_mat)
   if (any(date_mat > row_obs, na.rm = TRUE)) {
     cli_abort("Recorded dates must be on or before {.arg obs_date}.")
   }
   inf <- is.infinite(row_obs)
   last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
-  # By default the window starts as far before the earliest recorded date
-  # as a root can fall, so no root is cut off.
+  # By default the window starts on the earliest day a root can fall on,
+  # so no root is cut off, and no later than the earliest recorded date,
+  # as wrong dates fall within the window.
   first <- if (is.null(date_min)) {
-    min(date_mat, na.rm = TRUE) - reach
+    as.integer(min(start, min(date_mat, na.rm = TRUE)))
   } else {
     as.integer(as.Date(date_min))
   }
