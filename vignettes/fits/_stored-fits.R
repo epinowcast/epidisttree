@@ -1,11 +1,11 @@
-# chronofix fits do not depend on epidisttree, so they are fitted by the
-# fit-chronofix workflow and stored as assets of the `chronofix-fits`
-# release. Each article that compares with chronofix declares its fits in
-# the chunks it marks `chronofix = TRUE` (see `_plan.R`). Knits download the
-# summaries into `dir` and read them, so a knit never fits chronofix.
-# An article whose own fits are slow declares them the same way, with
-# `packages = "epidisttree"`, so each fit runs in its own job and is stored
-# under a key that changes with the package.
+# Slow fits are made by the fit-articles workflow, one job each, and stored
+# as assets of the `article-fits` release. An article declares its fits in
+# the chunks it marks `stored = TRUE` (see `_plan.R`). Knits download the
+# summaries into `dir` and read them, so a knit never fits them. chronofix
+# fits, which do not depend on epidisttree, are stored under a key that
+# changes with chronofix. An article's own epidisttree fits are declared with
+# `packages = "epidisttree"` and are stored under a key that changes with the
+# package.
 
 # What a stored fit depends on besides its code and arguments. The default,
 # `"chronofix"`, is the chronofix version. `"epidisttree"` is an md5 of the
@@ -55,7 +55,7 @@ stored_depends <- function(packages = "chronofix") {
 # The key of a fit: an md5 of its arguments, the code of `fn`, `extra` and
 # what it depends on (see `stored_depends()`). `extra` must hold every global
 # that `fn` uses, or a change to one is missed.
-chronofix_key <- function(fn, args, extra = NULL, packages = "chronofix") {
+stored_key <- function(fn, args, extra = NULL, packages = "chronofix") {
   cf_version <- stored_depends(packages)
   # A serialised object starts with a 14 byte header that records the R
   # version. It is dropped, so a new R release does not force a refit.
@@ -73,28 +73,28 @@ chronofix_key <- function(fn, args, extra = NULL, packages = "chronofix") {
 }
 
 # The release asset that holds the summary of `key` for the fits in `dir`.
-chronofix_asset <- function(dir, key) {
+stored_asset <- function(dir, key) {
   return(paste0(basename(dir), "--", key, ".rds"))
 }
 
 # Wraps `fn` so that a call reads the stored summary for its arguments. If
-# there is none, the call fails when `CHRONOFIX_NO_FIT` is set, as in CI
+# there is none, the call fails when `NO_STORED_FIT` is set, as in CI
 # knits, and otherwise fits and stores it, as in a local knit.
 stored_fits <- function(fn, dir, extra = NULL, packages = "chronofix") {
   force(fn)
   force(extra)
   force(packages)
   return(function(...) {
-    key <- chronofix_key(fn, list(...), extra, packages)
+    key <- stored_key(fn, list(...), extra, packages)
     path <- file.path(dir, paste0(key, ".rds"))
     if (file.exists(path)) {
       return(readRDS(path))
     }
-    if (nzchar(Sys.getenv("CHRONOFIX_NO_FIT"))) {
+    if (nzchar(Sys.getenv("NO_STORED_FIT"))) {
       stop(
-        "The chronofix summary ", chronofix_asset(dir, key), " is not ",
-        "on the chronofix-fits release. Declare the fit in the ",
-        "`chronofix_fits` of the article and run the fit-chronofix workflow.",
+        "The stored summary ", stored_asset(dir, key), " is not ",
+        "on the article-fits release. Declare the fit in the ",
+        "`article_fits` of the article and run the fit-articles workflow.",
         call. = FALSE
       )
     }

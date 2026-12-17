@@ -2,18 +2,18 @@
 #
 # chronofix fits do not depend on epidisttree, so they are fitted here rather
 # than in the article knits. An article with slow epidisttree fits declares
-# them the same way, with `packages = "epidisttree"`, and each runs in its
-# own job. Each article declares its fits
-# in the chunks it marks `chronofix = TRUE`. This workflow runs those chunks,
+# them the same way, with `packages = "epidisttree"`, so each runs in its
+# own job. Each article declares its fits in the chunks it marks
+# `stored = TRUE`. This workflow runs those chunks,
 # works out the key of every declared fit, as `vignettes/fits/_stored-fits.R`
 # does, and fits only those
-# whose summary is not yet an asset of the `chronofix-fits` release. Each
+# whose summary is not yet an asset of the `article-fits` release. Each
 # missing fit runs in its own job and uploads its summary as
 # `<article>--<key>.rds`.
 #
 # render-articles calls this workflow before it knits the articles that
-# declare chronofix fits, so a change to the data, the fit code or chronofix
-# is fitted first. It can also be run by hand. The `files` input fits only
+# declare stored fits, so a change to the data, the fit code, chronofix or
+# epidisttree is fitted first. It can also be run by hand. The `files` input fits only
 # the articles whose names or paths match a regular expression.
 on:
   workflow_call:
@@ -29,7 +29,7 @@ on:
         required: false
         default: ''
 
-name: fit-chronofix
+name: fit-articles
 
 jobs:
   plan:
@@ -46,12 +46,12 @@ jobs:
 
       # A prerelease that is never latest, so it stays out of the package
       # releases.
-      - name: Make sure the chronofix-fits release exists
+      - name: Make sure the article-fits release exists
         run: |
-          gh release view chronofix-fits > /dev/null 2>&1 ||
-            gh release create chronofix-fits --prerelease --latest=false \
-              --title "chronofix fits" \
-              --notes "Summaries of the chronofix fits used by the articles. Written by the fit-chronofix workflow."
+          gh release view article-fits > /dev/null 2>&1 ||
+            gh release create article-fits --prerelease --latest=false \
+              --title "article fits" \
+              --notes "Summaries of the fits the articles store. Written by the fit-articles workflow."
 
       - uses: r-lib/actions/setup-r@v2
         with:
@@ -72,11 +72,11 @@ jobs:
         env:
           PATTERN: ${{ inputs.files }}
         run: |
-          gh release view chronofix-fits --json assets \
+          gh release view article-fits --json assets \
             --jq '.assets[].name' > "$RUNNER_TEMP/assets.txt"
           Rscript -e '
             source(file.path("vignettes", "fits", "_plan.R"))
-            jobs <- chronofix_jobs(Sys.getenv("PATTERN"))
+            jobs <- stored_jobs(Sys.getenv("PATTERN"))
             assets <- readLines(file.path(Sys.getenv("RUNNER_TEMP"), "assets.txt"))
             jobs$stored <- jobs$asset %in% assets
             print(jobs, row.names = FALSE)
@@ -142,4 +142,4 @@ jobs:
 
       - name: Upload the summary
         run: |
-          gh release upload chronofix-fits "$(cat "$RUNNER_TEMP/fit-path")"
+          gh release upload article-fits "$(cat "$RUNNER_TEMP/fit-path")"

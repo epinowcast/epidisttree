@@ -7,11 +7,12 @@
 # without fitting anything.
 #
 # Each file is knitted in its own job, so the slowest file sets the run time.
-# `chronofix` fits do not depend on epidisttree, so the fit-chronofix
+# Slow fits are stored. `chronofix` fits do not depend on epidisttree, and
+# an article can store its own slow epidisttree fits. The fit-articles
 # workflow fits those of the matching articles first and stores their
-# summaries as assets of the `chronofix-fits` release, named
+# summaries as assets of the `article-fits` release, named
 # `<name>--<key>.rds`. Knits only download them, and a knit fails if a
-# summary it needs is missing. Articles that declare no chronofix fits knit
+# summary it needs is missing. Articles that declare no stored fits knit
 # without waiting for them.
 #
 # The action runs when:
@@ -32,7 +33,7 @@ on:
       - 'vignettes/articles/*.Rmd.orig'
       - 'vignettes/fits/**'
       - .github/workflows/render-articles.yaml
-      - .github/workflows/fit-chronofix.yaml
+      - .github/workflows/fit-articles.yaml
   schedule:
     - cron: '0 6 1 * *'
   workflow_dispatch:
@@ -54,9 +55,9 @@ jobs:
   list:
     runs-on: ubuntu-latest
     outputs:
-      # Matching files without and with chronofix fits.
+      # Matching files without and with stored fits.
       plain: ${{ steps.list.outputs.plain }}
-      chronofix: ${{ steps.list.outputs.chronofix }}
+      stored: ${{ steps.list.outputs.stored }}
     steps:
       - uses: actions/checkout@v7
 
@@ -80,10 +81,10 @@ jobs:
             echo "::error::No .Rmd.orig file matches '$PATTERN'"
             exit 1
           fi
-          # Files that declare chronofix fits wait for them; the rest knit at
+          # Files that declare stored fits wait for them; the rest knit at
           # once.
           marked=$(
-            grep -l -E '^```\{r .*chronofix *= *TRUE' \
+            grep -l -E '^```\{r .*stored *= *TRUE' \
               vignettes/*.Rmd.orig vignettes/articles/*.Rmd.orig |
               jq -R -s -c 'split("\n") | map(select(length > 0))' || true
           )
@@ -91,14 +92,14 @@ jobs:
           echo "plain=$(jq -c --argjson m "$marked" \
             'map(select(.path as $p | $m | index($p) | not))' <<< "$files")" \
             >> "$GITHUB_OUTPUT"
-          echo "chronofix=$(jq -c --argjson m "$marked" \
+          echo "stored=$(jq -c --argjson m "$marked" \
             'map(select(.path as $p | $m | index($p)))' <<< "$files")" \
             >> "$GITHUB_OUTPUT"
 
   fits:
     needs: list
-    if: needs.list.outputs.chronofix != '[]'
-    uses: ./.github/workflows/fit-chronofix.yaml
+    if: needs.list.outputs.stored != '[]'
+    uses: ./.github/workflows/fit-articles.yaml
     with:
       files: ${{ inputs.files }}
     permissions:
@@ -118,8 +119,8 @@ jobs:
     env: &knit-env
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # A missing chronofix summary fails the knit instead of being fitted.
-      CHRONOFIX_NO_FIT: true
+      # A missing stored summary fails the knit instead of being fitted.
+      NO_STORED_FIT: true
     steps: &knit-steps
       - uses: actions/checkout@v7
 
@@ -148,14 +149,14 @@ jobs:
 
       # Summaries are stored by a hash of what they depend on, so a stale
       # one is never read.
-      - name: Download chronofix summaries
+      - name: Download stored summaries
         env:
           FILE: ${{ matrix.file.path }}
           NAME: ${{ matrix.file.name }}
         run: |
-          dir="$(dirname "$FILE")/chronofix/$NAME"
+          dir="$(dirname "$FILE")/stored/$NAME"
           mkdir -p "$dir"
-          gh release download chronofix-fits --pattern "$NAME--*.rds" \
+          gh release download article-fits --pattern "$NAME--*.rds" \
             --dir "$RUNNER_TEMP/fits" || true
           for f in "$RUNNER_TEMP"/fits/"$NAME"--*.rds; do
             [ -e "$f" ] || continue
@@ -243,27 +244,27 @@ jobs:
           path: knit-${{ matrix.file.name }}.tar.gz
           retention-days: 5
 
-  # As knit, for the files with chronofix fits, once those are stored.
-  knit-chronofix:
+  # As knit, for the files with stored fits, once those are stored.
+  knit-stored:
     needs: [list, fits]
-    if: needs.list.outputs.chronofix != '[]'
+    if: needs.list.outputs.stored != '[]'
     runs-on: ubuntu-latest
     name: knit ${{ matrix.file.name }}
     strategy:
       fail-fast: false
       matrix:
-        file: ${{ fromJSON(needs.list.outputs.chronofix) }}
+        file: ${{ fromJSON(needs.list.outputs.stored) }}
     permissions:
       contents: read
     env: *knit-env
     steps: *knit-steps
 
   commit:
-    needs: [knit, knit-chronofix]
+    needs: [knit, knit-stored]
     # Keep the files that knitted even if another failed.
     if: >-
       ${{ !cancelled() && (needs.knit.result != 'skipped' ||
-      needs.knit-chronofix.result != 'skipped') }}
+      needs.knit-stored.result != 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -313,3 +314,16 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "docs: rebuild precompiled articles"
           git push
+
+  # Removes the stored fits that no article refers to once everything has
+  # knitted, so each refit does not leave its old summaries behind.
+  prune:
+    needs: [knit, knit-stored, commit]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      inputs.files == '' &&
+      needs.commit.result == 'success' &&
+      needs.knit.result != 'failure' && needs.knit-stored.result != 'failure' }}
+    uses: ./.github/workflows/prune-article-fits.yaml
+    permissions:
+      contents: write

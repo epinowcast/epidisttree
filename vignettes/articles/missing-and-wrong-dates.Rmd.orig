@@ -55,7 +55,7 @@ For missingness in a real line list, see the [Ebola article](ebola.html), and fo
 
 We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
-```{r packages, chronofix = TRUE}
+```{r packages, stored = TRUE}
 library(epidisttree)
 library(epidist)
 library(brms)
@@ -77,7 +77,7 @@ The delays run from onset to report, from onset to hospitalisation and from hosp
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
 One more copy of the per-event missing line list is extracted 120 days later, once every event has happened.
 
-```{r delays, chronofix = TRUE}
+```{r delays, stored = TRUE}
 delays <- epidisttree_delays(
   c("onset", "onset", "hosp"), c("report", "hosp", "death"),
   name = c("report", "hosp", "death")
@@ -88,7 +88,7 @@ These are the three delays of every line list.
 
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
-```{r simulate, chronofix = TRUE}
+```{r simulate, stored = TRUE}
 delay_names <- c("onset to report", "onset to hosp", "hosp to death")
 true_delays <- tibble(
   delay = delay_names, mean = c(4, 6, 10), sd = c(2, 3, 5)
@@ -178,7 +178,7 @@ This section defines a function to fit and summarise a model, then fits every mo
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
-```{r fit-function, chronofix = TRUE}
+```{r fit-function, stored = TRUE}
 # The formula is given as text, one string per parameter, so a fit's
 # arguments are the same in every R session.
 fit_epidisttree <- function(sim, formula = "mu ~ 1",
@@ -230,9 +230,9 @@ fit_epidisttree <- function(sim, formula = "mu ~ 1",
 
 </details>
 
-```{r stored-fits, chronofix = TRUE}
+```{r stored-fits, stored = TRUE}
 # Every fit the article uses. Each runs in its own job of the
-# fit-chronofix workflow, and the knit only reads the stored summaries.
+# fit-articles workflow, and the knit only reads the stored summaries.
 by_event <- c(
   "mu ~ 1", "pmissreport ~ 1", "pmisshosp ~ 1", "pmissdeath ~ 1"
 )
@@ -268,15 +268,15 @@ fit_specs <- c(
     `retro by event` = fit_spec(retro, by_event, obs = Inf)
   )
 )
-chronofix_fits <- list(
+article_fits <- list(
   fn = fit_epidisttree,
-  dir = file.path("chronofix", "missing-and-wrong-dates"),
+  dir = file.path("stored", "missing-and-wrong-dates"),
   extra = list(delays, delay_names), args = unname(fit_specs),
   packages = "epidisttree"
 )
 fit_stored <- stored_fits(
-  chronofix_fits$fn, chronofix_fits$dir, chronofix_fits$extra,
-  chronofix_fits$packages
+  article_fits$fn, article_fits$dir, article_fits$extra,
+  article_fits$packages
 )
 fit_named <- function(name) {
   return(do.call(fit_stored, pluck(fit_specs, name)))

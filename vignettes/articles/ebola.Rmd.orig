@@ -30,7 +30,7 @@ knitr::opts_chunk$set(
 ```{r stored-chronofix, child = "../chunks/_stored-fits.Rmd"}
 ```
 
-```{r run-fits, ref.label = c("fit-chronofix", "stored-chronofix-fits", "fit-epidisttree", "fit", "scaling"), include = FALSE, cache = TRUE}
+```{r run-fits, ref.label = c("fit-articles", "stored-article-fits", "fit-epidisttree", "fit", "scaling"), include = FALSE, cache = TRUE}
 ```
 
 ```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "onset-numbers", "speed", "ratio", "summary-table-prep"), include = FALSE}
@@ -77,7 +77,7 @@ Read the [getting started article](epidisttree.html) and [epidisttree and chrono
 
 We use `epidisttree`, `epidist`, `chronofix` (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `brms`, `dplyr`, `tidyr`, `purrr`, `ggplot2`, `patchwork`, `tidybayes` and `posterior`.
 
-```{r packages, chronofix = TRUE}
+```{r packages, stored = TRUE}
 library(epidisttree)
 library(epidist)
 library(brms)
@@ -98,7 +98,7 @@ Each case has up to four dates and follows one of four pathways: community or ho
 
 <details><summary>Click to expand for code to download and prepare the line list</summary>
 
-```{r data, eval = FALSE, chronofix = TRUE}
+```{r data, eval = FALSE, stored = TRUE}
 url <- file.path(
   "https://raw.githubusercontent.com/epic-ic/chronofix-analysis",
   "3c1317d859772a83b46045efc48c47d153bdb808", "src", "ebola_fit",
@@ -186,7 +186,7 @@ The [cfrnow article](cfrnow.html) shows this, and the [pathways section of the m
 chronofix-analysis gives each pathway its own copy of every delay.
 `epidisttree` defines each delay once and puts pathway differences in the formula.
 
-```{r model, eval = FALSE, chronofix = TRUE}
+```{r model, eval = FALSE, stored = TRUE}
 hosp <- c("hospitalised-alive", "hospitalised-dead")
 delays <- epidisttree_delays(
   from = c("onset", "onset", "hospitalisation", "onset"),
@@ -239,7 +239,7 @@ Both `epidisttree` fits share these settings.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
 
-```{r fit-chronofix, eval = FALSE, chronofix = TRUE}
+```{r fit-articles, eval = FALSE, stored = TRUE}
 # Earliest recorded date of each case.
 first_recorded <- function(cases, cols = events) {
   return(reduce(select(cases, all_of(cols)), pmin, na.rm = TRUE))
@@ -309,17 +309,17 @@ fit_chronofix <- function(cases) {
 }
 ```
 
-```{r stored-chronofix-fits, eval = FALSE, include = FALSE, chronofix = TRUE}
+```{r stored-article-fits, eval = FALSE, include = FALSE, stored = TRUE}
 # Every chronofix fit the article uses: one per size of line list of
 # known-pathway cases. The main sample is the one of size 500. The
-# fit-chronofix workflow fits them, and the knit only reads them.
-chronofix_fits <- list(
-  fn = fit_chronofix, dir = file.path("chronofix", "ebola"),
+# fit-articles workflow fits them, and the knit only reads them.
+article_fits <- list(
+  fn = fit_chronofix, dir = file.path("stored", "ebola"),
   extra = list(hosp, events),
   args = map(sizes, \(n) list(sample_cases(n, known(ebola))))
 )
 fit_chronofix <- stored_fits(
-  chronofix_fits$fn, chronofix_fits$dir, chronofix_fits$extra
+  article_fits$fn, article_fits$dir, article_fits$extra
 )
 ```
 
