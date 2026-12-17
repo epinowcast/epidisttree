@@ -3,7 +3,7 @@ toy_data <- function(censored = TRUE, D = 6L) {
   return(as_epidist_tree_model(
     toy_linelist(), toy$delays,
     max_delay = D, obs_date = if (censored) as.Date("2025-01-10") else Inf,
-    primary = "uniform"
+    primary = "uniform", quad_nodes = 5L
   ))
 }
 
@@ -27,6 +27,11 @@ test_that("log_lik is the R likelihood of each row times its count", {
           .edt_pmf("weibull", list(dp$muhd, dp$shapehd), D)
         ),
         perror = dp$perror, pmiss = dp$pmiss
+      )
+      # Scoped rows take the nodes, as log_lik does.
+      pars <- .edt_node_pars(
+        pars, prep, i, .edt_prep_row(i, prep), data$edt_pathway[i],
+        new.env()
       )
       dates <- unlist(
         as.data.frame(data)[i, paste0("edt_d", 1:4)],

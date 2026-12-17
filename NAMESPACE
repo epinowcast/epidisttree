@@ -74,3 +74,4 @@ importFrom(epidist,
   epidist_stancode,
   epidist_transform_data_model
 )
+importFrom(rlang,"%||%")

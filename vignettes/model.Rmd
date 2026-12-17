@@ -492,6 +492,11 @@ Dates are stored relative to each individual's earliest recorded date.
    For a row near its observation time the message also depends on the days from the child's first record to that time, so patterns share it when those match.
    With a kernel error the message also depends on how far each record is from the ends of the root window and from the observation time, up to twice the kernel's reach.
    Beyond that the cut does not change the kernel, so rows away from the window's ends share tables and patterns.
+   The same holds for pathways the closed form does not cover.
+   A child of the root and everything below it, at any depth, send one message that depends only on their dates relative to each other and to the observation time.
+   A pattern's messages on the grid are the sum of its children's tables.
+   An unrecorded event shared by several delays has one value of the message per quadrature node.
+   Its table then has a column for each node, and rows share it in the same way.
 
 # Priors {#priors}
 

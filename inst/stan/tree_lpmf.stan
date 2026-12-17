@@ -165,6 +165,30 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // from a day, then from each node into a day, and into the nodes.
   array[K, nq > 0 ? 1 + 2 * nq : 0] matrix[D, nq] kern
     = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq : 0);
+  // The kernels a delay can need. A kernel into the nodes of its child
+  // is for a child with children of its own, and one out of the nodes of
+  // its parent is for a parent that has a parent or two children.
+  array[K] int kern_into = rep_array(0, K);
+  array[K] int kern_from = rep_array(0, K);
+  for (kh in 1:G) {
+    for (kv in 1:E) {
+      int kp = parent[kh, kv];
+      int kd = pdelay[kh, kv];
+      if (kp == 0 || kd == 0) {
+        continue;
+      }
+      int n_kids = 0;
+      int n_sibs = 0;
+      for (kx in 1:E) {
+        if (pdelay[kh, kx] > 0) {
+          n_kids += parent[kh, kx] == kv;
+          n_sibs += parent[kh, kx] == kp;
+        }
+      }
+      kern_into[kd] = kern_into[kd] || n_kids > 0;
+      kern_from[kd] = kern_from[kd] || parent[kh, kp] > 0 || n_sibs >= 2;
+    }
+  }
   int kern_step = 0;
   vector[nq] wroot = rep_vector(0, nq);
   // Children of the root that can have a table.
@@ -584,11 +608,16 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   if (!used[k]) {
                     continue;
                   }
-                  kern[k, 1][1:Dk[k], :] = epidisttree_delay_kernel_k(
-                    k, r, edt_dpars_pack, Dk[k], primary_params, -1,
-                    epidisttree_quad_nodes()[:, 1],
-                    epidisttree_quad_nodes()[:, 2], 1
-                  );
+                  if (kern_into[k]) {
+                    kern[k, 1][1:Dk[k], :] = epidisttree_delay_kernel_k(
+                      k, r, edt_dpars_pack, Dk[k], primary_params, -1,
+                      epidisttree_quad_nodes()[:, 1],
+                      epidisttree_quad_nodes()[:, 2], 1
+                    );
+                  }
+                  if (!kern_from[k]) {
+                    continue;
+                  }
                   for (j in 1:nq) {
                     kern[k, 1 + j][1:Dk[k], :]
                       = epidisttree_delay_kernel_k(
@@ -597,13 +626,15 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                         epidisttree_quad_nodes()[:, 1],
                         epidisttree_quad_nodes()[:, 2], 0
                       );
-                    kern[k, 1 + nq + j][1:Dk[k], :]
-                      = epidisttree_delay_kernel_k(
-                        k, r, edt_dpars_pack, Dk[k], primary_params,
-                        epidisttree_quad_nodes()[j, 1],
-                        epidisttree_quad_nodes()[:, 1],
-                        epidisttree_quad_nodes()[:, 2], 1
-                      );
+                    if (kern_into[k]) {
+                      kern[k, 1 + nq + j][1:Dk[k], :]
+                        = epidisttree_delay_kernel_k(
+                          k, r, edt_dpars_pack, Dk[k], primary_params,
+                          epidisttree_quad_nodes()[j, 1],
+                          epidisttree_quad_nodes()[:, 1],
+                          epidisttree_quad_nodes()[:, 2], 1
+                        );
+                    }
                   }
                 }
               }
@@ -624,18 +655,67 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
                 reject("epidisttree: too little room for a row's messages.");
               }
+              // Patterns with a child of the root table share it, as the
+              // closed form does. A root at its nodes has a column of the
+              // table for each node.
+              array[E, 3] int gkt = rep_array(0, E, 3);
+              // A row far from its observation time sees none.
+              int t_g = crow[u, 4] > 0 ? epidisttree_inf_time() : tobs[i];
+              array[E] int gobs = epidisttree_recorded(di, active[gc]);
+              int ncol = 1;
+              if (scoped) {
+                array[E] int gsc = epidisttree_scoped(
+                  gobs, active[gc], parent[gc], order[gc]
+                );
+                if (gsc[order[gc, 1]]) {
+                  ncol = nq;
+                }
+              }
+              for (q in 1:nt) {
+                int tid = mpat[ci, 4 + 3 * (q - 1)];
+                if (tid == 0) {
+                  continue;
+                }
+                int e = kids[gc, q];
+                array[3] int win_k = epidisttree_subtree_window(
+                  e, gc, di, gobs, parent, pdelay, order, Dk, t_g
+                );
+                int len = mpat[ci, 6 + 3 * (q - 1)];
+                if (win_k[2] * ncol != len) {
+                  reject("epidisttree: a subtree's table has the wrong length.");
+                }
+                int at_k = mpat[ci, 5 + 3 * (q - 1)] - k_lo;
+                if (!kbuilt[tid - t_lo + 1]) {
+                  profile("edt_msgs") {
+                    if (scoped) {
+                      kstore[(at_k + 1):(at_k + len)]
+                        = epidisttree_quad_kid_table(
+                          e, win_k[1], win_k[2], win_k[3], gc, di, t_g, pmf,
+                          cdf, kern, pe, pu, pm, active, parent, pdelay,
+                          order, D, entry, ewin[i]
+                        );
+                    } else {
+                      kstore[(at_k + 1):(at_k + len)]
+                        = epidisttree_grid_kid_table(
+                          e, win_k[1], len, win_k[3], gc, di, t_g, pmf, cdf,
+                          pe, pu, pm, active, parent, pdelay, order, D,
+                          entry, ewin[i]
+                        );
+                    }
+                  }
+                  kbuilt[tid - t_lo + 1] = 1;
+                }
+                gkt[q] = {at_k, win_k[2], win_k[1]};
+              }
               profile("edt_msgs") {
                 if (scoped) {
-                  mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs(
-                    di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt, kth,
-                    pm, active, parent, pdelay, order, depth, reach, D,
-                    entry, tref[i], ewin[i]
+                  mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs_shared(
+                    di, gc, tobs[i], active, parent, order, depth, reach,
+                    wroot, kstore, gkt
                   );
                 } else {
-                  mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs(
-                    di, gc, tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
-                    parent, pdelay, order, depth, reach, D, entry, tref[i],
-                    ewin[i]
+                  mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs_shared(
+                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt
                   );
                 }
               }
@@ -646,10 +726,15 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             int lk = crow[u, 5];
             int L = reach[gc] + 1;
             if (lk > 0 && gstep[lk] != step) {
-              gtail[lk][1:L] = epidisttree_grid_tail(
-                di, gc, pmf, pe, pu, pm, ewin[i], active, parent, pdelay,
-                order, L, D, entry
-              );
+              gtail[lk][1:L] = scoped
+                ? epidisttree_quad_tail(
+                  di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,
+                  parent, pdelay, order, L, D, entry
+                )
+                : epidisttree_grid_tail(
+                  di, gc, pmf, pe, pu, pm, ewin[i], active, parent, pdelay,
+                  order, L, D, entry
+                );
               gstep[lk] = step;
             }
             lp = epidisttree_grid_ll(
@@ -665,7 +750,11 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                          D, entry, tref[i], ewin[i]
                        ) : nomsgs),
               mp > 0 ? moff : 0,
-              lk > 0 ? gtail[lk][1:L] : nomsgs
+              lk > 0 ? gtail[lk][1:L]
+                     : (scoped ? epidisttree_quad_tail(
+                         di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,
+                         parent, pdelay, order, L, D, entry
+                       ) : nomsgs)
             );
           }
           lpc[u - u0 + 1] = lp;

@@ -11,8 +11,8 @@
 }
 \value{
 Stan code for the body of \code{epidisttree_quad_nodes()}, a matrix
-with the nodes and their weights in two columns, and no rows for one
-node.
+with a row for each node and its weight in two columns, and no rows for
+one node.
 }
 \description{
 Stan code for the nodes of the time within the day

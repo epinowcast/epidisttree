@@ -168,7 +168,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   for (entry in list(NULL, "hosp")) {
     data <- as_epidist_tree_model(
       toy_linelist(), toy$delays,
-      max_delay = D, entry = entry,
+      max_delay = D, entry = entry, quad_nodes = 5L,
       obs_date = as.Date("2025-01-10"), primary = "uniform"
     )
     data$n <- c(1, 3, 2)
@@ -190,7 +190,8 @@ test_that("log_lik sums to the Stan lpmf with error kernels", {
   for (error in list("laplace", c("uniform", "normal"))) {
     data <- as_epidist_tree_model(
       toy_linelist(), toy$delays,
-      max_delay = D, obs_date = as.Date("2025-01-10"), primary = "uniform"
+      max_delay = D, obs_date = as.Date("2025-01-10"), primary = "uniform",
+      quad_nodes = 5L
     )
     attr(data, "error") <- error
     attr(data, "error_reach") <- .edt_error_reach(error)

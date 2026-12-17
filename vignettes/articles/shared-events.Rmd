@@ -1,0 +1,224 @@
+---
+title: "Events shared by several delays"
+description: "When an unrecorded event between two records biases the delay spread, and when to set quad_nodes to 5"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
+---
+
+
+
+# Introduction
+
+This article is for people whose line lists have short delays and missing middle events, such as hospital admissions.
+A person's true dates are whole days, but each event happens at some time within its day.
+An event in the middle of a chain has one time within its day, shared by the delay into it and the delay out of it.
+When that event is unrecorded and the person has records on both sides of it, the default `quad_nodes = 1` treats its time within the day as independent for each delay.
+That adds variance to the modelled delays, so the estimated standard deviations are too small when the delays are short.
+Setting `quad_nodes = 5` integrates over the shared time.
+The [model article](model.html#quadrature) gives the maths and a figure of how the two differ.
+Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and the cost.
+
+## What are we going to do in this article
+
+1. Simulate line lists that differ only in the spread of the delays, with many missing admissions.
+2. Fit each with the default and with five nodes.
+3. Compare the estimated standard deviations with the truth.
+4. Compare the cost of each fit.
+
+## What you will learn
+
+- When an unrecorded shared event biases the delays.
+- How to set the number of nodes.
+- What five nodes cost.
+
+## What might I need to know before starting
+
+Read the [getting started article](epidisttree.html) and the [shared events section](model.html#quadrature) of the model article.
+The [missing and wrong dates article](missing-and-wrong-dates.html) covers other settings for missing dates.
+
+## Packages used in this article
+
+We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+
+
+``` r
+library(epidisttree)
+library(epidist)
+library(brms)
+library(posterior)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(tidybayes)
+```
+
+# Simulated line lists
+
+This section simulates five line lists.
+Each follows people from onset to report, from onset to hospital admission, and from admission to death.
+Admission is the shared event, as it sits between onset and death.
+The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5, 0.8 or 2 days.
+The largest is closer to real delays, which often have a standard deviation of 2 to 4 days.
+The delay means are 1.5, 2 and 3 days.
+Admission is missing for 60% of people and each other date for 5%.
+Every recorded date is right, and each list holds 2000 people with onsets spread evenly over 90 days.
+
+<details><summary>Click to expand for code to simulate the line lists</summary>
+
+
+``` r
+delays <- epidisttree_delays(
+  c("onset", "onset", "hosp"), c("report", "hosp", "death"),
+  name = c("report", "hosp", "death")
+)
+delay_names <- c("onset to report", "onset to hosp", "hosp to death")
+sds <- c(0.2, 0.3, 0.5, 0.8, 2)
+start <- as.Date("2025-01-01")
+end <- start + 89
+simulate_line_list <- function(sd, seed) {
+  set.seed(seed)
+  sim <- simulate_epidisttree(
+    2000, delays,
+    mean = c(1.5, 2, 3), sd = rep(sd, 3),
+    start = start, end = end,
+    pmiss = c(onset = 0.05, report = 0.05, hosp = 0.6, death = 0.05),
+    perror = 0, obs_date = end, max_delay = 20
+  )
+  out <- sim |>
+    pluck("observed") |>
+    mutate(id = row_number())
+  return(out)
+}
+line_lists <- map2(sds, seq_along(sds), simulate_line_list) |>
+  set_names(sds)
+```
+
+</details>
+
+
+
+Of the 1067 to 1091 people in each list with no recorded admission, all have a date before it and a date after it.
+These are the people for whom the shared time within the day matters.
+
+# Fits
+
+This section fits the daily model and the model with five nodes to every line list.
+The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
+The two share every other setting.
+Each fit runs two chains with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.
+
+<details><summary>Click to expand for code to fit and summarise a model</summary>
+
+
+``` r
+fit_nodes <- function(sd, nodes) {
+  model_data <- as_epidist_tree_model(
+    line_lists[[as.character(sd)]], delays,
+    obs_date = end, date_min = start, primary = "uniform",
+    quad_nodes = nodes, id = "id"
+  )
+  fit <- epidist(
+    model_data,
+    formula = bf(mu ~ 1, pmisshosp ~ 1), family = lognormal(),
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
+    refresh = 0, silent = 2
+  )
+  draws <- epidisttree_delay_summary_draws(fit) |>
+    filter(delay %in% delay_names) |>
+    select(delay, .draw, mean, sd)
+  # Seconds of sampling per gradient evaluation, over both chains.
+  elapsed <- rstan::get_elapsed_time(fit$fit)
+  gradients <- sum(nuts_params(fit, pars = "n_leapfrog__")$Value)
+  return(list(
+    draws = draws,
+    per_gradient = sum(elapsed[, "sample"]) / gradients
+  ))
+}
+```
+
+</details>
+
+
+``` r
+# Any other model adds a row to `models` and a method to `fit_nodes()`.
+models <- tibble(
+  model = factor(c("daily", "5 nodes"), c("daily", "5 nodes")),
+  nodes = c(1L, 5L)
+)
+fits <- expand_grid(true_sd = sds, models) |>
+  mutate(
+    res = parallel::mclapply(
+      seq_len(n()), \(i) fit_nodes(true_sd[i], nodes[i]), mc.cores = 4
+    )
+  )
+```
+
+The ten fits run four at a time.
+
+# Delays
+
+This section compares the estimated standard deviations with the truth.
+
+
+``` r
+fits |>
+  mutate(draws = map(res, "draws")) |>
+  select(true_sd, model, draws) |>
+  unnest(draws) |>
+  ggplot(aes(x = sd, y = model, colour = model)) +
+  geom_vline(aes(xintercept = true_sd), linetype = "dashed", colour = "grey50") +
+  stat_pointinterval(.width = c(0.66, 0.95)) +
+  facet_grid(rows = vars(true_sd), cols = vars(delay), scales = "free_x") +
+  scale_y_discrete(limits = rev) +
+  scale_colour_epidist() +
+  labs(x = "Standard deviation (days)", y = NULL) +
+  theme_epidist() +
+  theme(legend.position = "none")
+```
+
+![Posterior median and 66% and 95% credible intervals of the standard deviation of each delay, by true standard deviation and model. The dashed lines are the true values.](figures/shared-events-delays-plot-1.png)
+
+
+
+Figure \@ref(fig:delays-plot) shows the estimates.
+
+- The delay from onset to report does not pass through admission, and both models recover it at every spread.
+- The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread up to 0.8. For a true 0.3 the daily model gives 0.27 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.
+- The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it is 0.74 against 0.77.
+- At a true 2, close to the spread of real delays, the daily admission to death is 1.96 against 2.01 with five nodes, so the gap is within 2%.
+
+# Cost
+
+This section compares the time each fit took.
+
+
+``` r
+cost <- fits |>
+  mutate(per_gradient = map_dbl(res, "per_gradient"))
+ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
+  geom_point(size = 3) +
+  scale_x_log10() +
+  labs(x = "Seconds per gradient (log scale)", y = "True sd", colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
+```
+
+![Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model.](figures/shared-events-cost-plot-1.png)
+
+
+
+Five nodes take 2.6 to 5.9 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+Five nodes add work for every row with an unrecorded shared event.
+Each fit is a single run on a shared machine, so only large differences say something.
+
+# When to use five nodes
+
+- The default `quad_nodes = 1` is enough when delays have a standard deviation of a couple of days or more, or when shared events are rarely unrecorded between two records. The bias is then a small share of the spread.
+- Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded. Here the daily model understated the spread by 13% at 0.2 days, 7% at 0.8 days and 2% at 2 days.
+- Five nodes cost more, so fit the default first and set five nodes to check whether the standard deviations of delays through a shared event move.
