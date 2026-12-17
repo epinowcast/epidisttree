@@ -2384,8 +2384,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       "Fitting without threading.",
       i = "Some parameters use a covariate derived from the pathway, so each
       individual has a row for each pathway, and threading would split
-      them.",
-      i = "Fits with per-pathway delays or per-event offsets, and no
+      them. Fits with per-pathway delays or per-event offsets, and no
       covariate derived from the pathway, keep threading."
     ))
     args$threads <- NULL
