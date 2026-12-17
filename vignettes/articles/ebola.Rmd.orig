@@ -457,6 +457,11 @@ limits_text <- delays |>
   ) |>
   pull(text) |>
   knitr::combine_words()
+# Community deaths with both dates recorded, and the longest of their delays.
+community_rows <- cases |>
+  filter(pathway == "community-dead", !is.na(onset), !is.na(outcome_report))
+n_community <- nrow(community_rows)
+n_long <- sum(community_rows$outcome_report - community_rows$onset >= 100)
 # Mean onset to outcome report in community deaths: median (90% interval).
 community_draws <- draws |>
   filter(delay == "onset to outcome_report", pathway == "community-dead")
@@ -475,6 +480,8 @@ stopifnot(overlap)
 ```
 
 All three fits give nearly the same delays (Figure \@ref(fig:delay-plot), Table \@ref(tab:summary-table)).
+The exception is the mean of the community-death delay from onset to outcome report, which rests on `r n_community` cases, `r n_long` of them with a delay of 100 days or more.
+The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
 The line list is retrospective, so every event has happened and right censoring does not apply.
 The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:onset-plot)).
 `chronofix` also estimates a lower probability that a recorded date is wrong (Table \@ref(tab:summary-table)).
