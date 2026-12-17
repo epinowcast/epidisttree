@@ -1,12 +1,14 @@
 # Expected number of recorded dates of one row
 
-`sum_e F_e(x) (1 - pmiss_e) / (1 - h(x))`, each part averaged over the
-root's posterior, where the root falls `x` days before the observation
-time, `F_e` is the cdf of the delays from the root to `e` and `h` is
-from
+`sum_e (1 - pmiss_e) J_e(x) / I(x)`, each part averaged over the root's
+posterior, where the root falls `x` days before the observation time.
+`J_e` is the probability that event `e` and the entry event have both
+happened, and `I` the probability that the entry event has happened and
+some date is recorded, from
 [`.edt_none_recorded_root()`](https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded_root.md).
-With `pmiss` fixed and no censoring the likelihood takes the recorded
-events as given, so the count is theirs.
+Without an entry event `J_e` is the cdf of the delays from the root to
+`e` and `I` is `1 - h(x)`. With `pmiss` fixed and no censoring the
+likelihood takes the recorded events as given, so the count is theirs.
 
 ## Usage
 
@@ -19,8 +21,7 @@ events as given, so the count is theirs.
 - rw:
 
   One row, from
-  [`.edt_prep_row()`](https://epidisttree.epinowcast.org/reference/dot-edt_prep_row.md),
-  with no entry event.
+  [`.edt_prep_row()`](https://epidisttree.epinowcast.org/reference/dot-edt_prep_row.md).
 
 ## Value
 

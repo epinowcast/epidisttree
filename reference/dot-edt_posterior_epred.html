@@ -6,16 +6,10 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Expected number of recorded dates for brms — .edt_posterior_epred"><meta name="description" content="The posterior_epred of the custom family: the expectation of the count
-posterior_predict replicates, exact without an entry event (see
-.edt_epred_row()). With an entry event it needs the joint probability
-that each event and the entry event have happened, which the likelihood
-code does not compute, so these rows average 100 replicates and carry
-Monte Carlo noise."><meta property="og:description" content="The posterior_epred of the custom family: the expectation of the count
-posterior_predict replicates, exact without an entry event (see
-.edt_epred_row()). With an entry event it needs the joint probability
-that each event and the entry event have happened, which the likelihood
-code does not compute, so these rows average 100 replicates and carry
-Monte Carlo noise."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+posterior_predict replicates, exact for every row (see
+.edt_epred_row())."><meta property="og:description" content="The posterior_epred of the custom family: the expectation of the count
+posterior_predict replicates, exact for every row (see
+.edt_epred_row())."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -80,16 +74,13 @@ Monte Carlo noise."><meta property="og:image" content="https://epidisttree.epino
 
     <div class="ref-description section level2">
     <p>The <code>posterior_epred</code> of the custom family: the expectation of the count
-<code>posterior_predict</code> replicates, exact without an entry event (see
-<code><a href="dot-edt_epred_row.html">.edt_epred_row()</a></code>). With an entry event it needs the joint probability
-that each event and the entry event have happened, which the likelihood
-code does not compute, so these rows average 100 replicates and carry
-Monte Carlo noise.</p>
+<code>posterior_predict</code> replicates, exact for every row (see
+<code><a href="dot-edt_epred_row.html">.edt_epred_row()</a></code>).</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_posterior_epred</span><span class="op">(</span><span class="va">prep</span>, copies <span class="op">=</span> <span class="fl">100L</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_posterior_epred</span><span class="op">(</span><span class="va">prep</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -98,11 +89,6 @@ Monte Carlo noise.</p>
 
 <dl><dt id="arg-prep">prep<a class="anchor" aria-label="anchor" href="#arg-prep"></a></dt>
 <dd><p>A <code>brmsprep</code> object.</p></dd>
-
-
-<dt id="arg-copies">copies<a class="anchor" aria-label="anchor" href="#arg-copies"></a></dt>
-<dd><p>Number of replicates averaged for each draw of a row with
-an entry event.</p></dd>
 
 </dl></div>
     <div class="section level2">

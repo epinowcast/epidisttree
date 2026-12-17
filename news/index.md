@@ -172,8 +172,10 @@ Compared with `chronofix`, it:
 - supports
   [`brms::posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html)
   and [`fitted()`](https://rdrr.io/r/stats/fitted.values.html), which
-  give the expected number of recorded dates of each row
-  ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
+  give the expected number of recorded dates of each row, exactly and
+  also for rows with an entry event
+  ([\#388](https://github.com/epinowcast/epidisttree/pull/388),
+  [\#420](https://github.com/epinowcast/epidisttree/issues/420)).
 - takes `newdata` first in
   [`add_epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md),
   as
