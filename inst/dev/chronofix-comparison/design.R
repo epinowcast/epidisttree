@@ -68,7 +68,7 @@ simulate_rep <- function(size, rep) {
   sim <- epidisttree::simulate_epidisttree(
     size, study_delays(),
     mean = design$true_delays$mean, sd = design$true_delays$sd,
-    family = brms::Gamma(link = "log"),
+    family = stats::Gamma(link = "log"),
     start = design$start, end = design$end,
     pmiss = design$pmiss, perror = design$perror,
     max_delay = design$max_delay

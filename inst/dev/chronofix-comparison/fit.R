@@ -57,7 +57,7 @@ fit_epidisttree <- function(sim, seed, template = NULL) {
     fit <- do.call(epidist, c(
       list(
         model_data,
-        formula = bf(mu ~ 1), family = Gamma(link = "log"),
+        formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
         backend = "cmdstanr"
       ),
       fit_args
