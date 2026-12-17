@@ -91,12 +91,17 @@
 #' @param ewin Number of days from `tref` a wrong date can fall on. It is
 #'   `win` unless the row is not censored, when wrong dates can fall after
 #'   the last possible root.
+#' @param tcens Censoring time of the unrecorded events, on or before
+#'   `tobs`. An unrecorded event after it, other than the entry event, may or
+#'   may not have happened and is not recorded, so it carries no evidence.
+#'   Recorded dates, the root window and the normalising constant use
+#'   `tobs`.
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.edt_cond_lnorm()]), the grid and the
 #'   beliefs.
 #' @keywords internal
 .edt_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                        ewin = win) {
+                        ewin = win, tcens = tobs) {
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .edt_limits(D, st)
@@ -117,8 +122,9 @@
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])
     } else {
-      ev <- outer(pmiss[, e], as.numeric(days <= tobs)) +
-        matrix(as.numeric(days > tobs & e != entry), n_s, n, byrow = TRUE)
+      tc <- if (e == entry) tobs else tcens
+      ev <- outer(pmiss[, e], as.numeric(days <= tc)) +
+        matrix(as.numeric(days > tc & e != entry), n_s, n, byrow = TRUE)
     }
     return(ev)
   }
