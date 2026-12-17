@@ -567,20 +567,24 @@ contact_summ <- contact_draws |>
   median_qi(value, .width = 0.95) |>
   ungroup() |>
   rename(mean = value)
-contact_pmiss <- function(f) {
+contact_text <- function(f, q, digits = 1) {
   out <- contact_summ |>
-    filter(fit == f, quantity == "Missingness probability") |>
+    filter(fit == f, quantity == q) |>
     mutate(text = sprintf(
-      "%.2f (95%% interval %.2f to %.2f)", mean, .lower, .upper
+      paste0("%.", digits, "f (95%% interval %.", digits, "f to %.", digits, "f)"),
+      mean, .lower, .upper
     )) |>
     pull(text)
   return(out)
 }
 ```
 
-The fit that ignores the contact dates counts every date after a person's last contact as missing at random.
-Its missingness probability is `r contact_pmiss("contact ignored")`, against `r contact_pmiss("contact date used")` for the fit that uses them and a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
-Using the contact dates removes that inflation, because the dates after a contact no longer count against the probability of recording a date.
+The fit that ignores the contact dates counts every unrecorded date after a person's last contact as missing at random.
+Its missingness probability is `r contact_text("contact ignored", "Missingness probability", 2)`, against `r contact_text("contact date used", "Missingness probability", 2)` for the fit that uses them and a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
+Using the contact dates removes most of that inflation, because the dates after a contact no longer count against the probability of recording a date.
+The same fit gives `r contact_text("contact date used", "onset to hosp")` for the mean onset to hospitalisation delay and `r contact_text("contact date used", "hosp to death")` for hospitalisation to death, against true means of 5 and 10 days.
+The fit that ignores the contact dates gives `r contact_text("contact ignored", "onset to hosp")` and `r contact_text("contact ignored", "hosp to death")`.
+Onset to report is the delay to the entry event, and both fits give `r contact_text("contact date used", "onset to report")` and `r contact_text("contact ignored", "onset to report")` for a true mean of 4 days.
 
 # Limits
 
