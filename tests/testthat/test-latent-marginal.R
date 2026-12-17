@@ -107,6 +107,7 @@ test_that("the latent likelihood integrated over its times is the marginal", {
         )),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
         y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(tobs, 2),
+        tcens = rep(tobs, 2),
         tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
         stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
       )
@@ -194,7 +195,8 @@ test_that("the latent likelihood with an error kernel is the marginal", {
       )),
       index = c(stan_index(ix, 1L), stan_kids(toy$st)),
       y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(tobs, 2),
-      tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
+      tcens = rep(tobs, 2), tref = c(0L, 0L), win = c(win, win),
+      ewin = rep(tobs + 1L, 2),
       stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
     )
     want <- do.call(mfns$tree_lpmf, args)
