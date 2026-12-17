@@ -202,7 +202,8 @@ test_that("the generated lpmf integrates a scoped event over its time", {
         )),
         index = c(stan_index(ix, 1L), stan_kids(toy$st)),
         y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2),
-        tcens = rep(x$tobs, 2), tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L),
+        tcens = rep(x$tobs, 2), tref = c(0L, 0L), win = c(1L, 1L),
+        ewin = c(1L, 1L),
         stratum = c(1L, 1L), w = c(1, 2), entry = 0L
       )
       lp <- do.call(fns$tree_lpmf, lpmf_args)
