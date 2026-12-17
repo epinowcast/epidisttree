@@ -852,7 +852,7 @@ vector epidisttree_leaf_msg(int n, int lo, int date, int obs, int late,
   * The code is written afresh, not copied.
   *
   * @param a A function of the days from 0, such as the pmf of a delay.
-  * @param pmf Delay pmf over 0 to D - 1 days.
+  * @param pmf Delay pmf over 0 to D - 1 days. Trailing zeros are skipped.
   * @param L Number of days to return.
   * @return For each day x from 0 to L - 1, sum_d pmf[d] * a[x - d], with
   *   `a` taken as 0 outside its days.
@@ -861,7 +861,12 @@ vector epidisttree_leaf_msg(int n, int lo, int date, int obs, int late,
 vector epidisttree_convolve_fwd(vector a, vector pmf, int L) {
   int na = num_elements(a);
   int D = num_elements(pmf);
-  vector[D] rpmf = reverse(pmf);
+  // Trailing zeros of the pmf, such as a delay shorter than the longest,
+  // add nothing, so they are left out of the sums.
+  while (D > 1 && pmf[D] == 0) {
+    D -= 1;
+  }
+  vector[D] rpmf = reverse(pmf[1:D]);
   vector[L] out;
   for (x in 0:(L - 1)) {
     // Delays d0 to d1 reach day x from a day of `a`.
