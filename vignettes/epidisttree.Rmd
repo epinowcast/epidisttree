@@ -83,7 +83,7 @@ truth <- data.frame(
   stringsAsFactors = FALSE
 )
 sim <- simulate_epidisttree(
-  1000, delays,
+  300, delays,
   mean = pull(truth, mean), sd = pull(truth, sd),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
@@ -91,11 +91,11 @@ sim <- simulate_epidisttree(
 )
 head(sim$observed)
 #>   id   pathway      onset       hosp     report      death
-#> 1  1  hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24
-#> 2  2 community 2025-02-28       <NA>       <NA>       <NA>
-#> 3  3  hospital       <NA> 2025-01-30 2025-01-28 2025-02-04
-#> 4  4 community 2025-01-30       <NA>       <NA>       <NA>
-#> 5  5  hospital 2025-02-20 2025-02-26       <NA>       <NA>
+#> 1  1  hospital 2025-02-14 2025-02-17       <NA> 2025-02-26
+#> 2  2  hospital 2025-02-28       <NA> 2025-03-01       <NA>
+#> 3  3 community 2025-01-26       <NA> 2025-01-29       <NA>
+#> 4  4  hospital 2025-01-30       <NA> 2025-01-31 2025-02-14
+#> 5  5  hospital 2025-02-20 2025-02-23 2025-02-20       <NA>
 #> 6  6 community 2025-02-18       <NA> 2025-02-19       <NA>
 ```
 
@@ -115,10 +115,10 @@ sim$error |>
   select(all_of(events)) |>
   colSums(na.rm = TRUE)
 #>  onset report   hosp  death
-#>     49     34     12     16
+#>     10      9      8      3
 ```
 
-111 of the 2124 recorded dates are wrong, about one in twenty as simulated.
+30 of the 638 recorded dates are wrong, about one in twenty as simulated.
 
 # Prepare the data {#data}
 
@@ -140,7 +140,7 @@ data <- as_epidist_tree_model(
 By default we assume that a wrong date is equally likely to fall on any day from `date_min` to `obs_date`.
 We also assume that the date of each person's first event follows a smooth curve over time, which is estimated with the delays.
 Each delay has a longest possible value, `max_delay`, set by default from its recorded delays.
-Here these are 15 days for onset to report, 15 days for onset to hosp and 24 days for hosp to death.
+Here these are 13 days for onset to report, 13 days for onset to hosp and 38 days for hosp to death.
 
 To read more:
 
@@ -199,39 +199,39 @@ summary(fit)
 #>          pmissreport = 0
 #>          pmissdeath = 0
 #>          ppathhospital = 0
-#>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 782)
+#>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 316)
 #>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
 #>          total post-warmup draws = 1000
 #>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     0.69      0.55     0.04     2.13 1.00      621
+#> sds(lroot_sroot_day_1)     0.79      0.61     0.02     2.24 1.00      521
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      520
+#> sds(lroot_sroot_day_1)      394
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.94      0.03     0.89     1.00 1.01      851
-#> sigma_Intercept             -0.45      0.04    -0.53    -0.37 1.00     1146
-#> muonsethosp_Intercept        1.26      0.03     1.20     1.32 1.00      932
-#> sigmaonsethosp_Intercept    -0.79      0.06    -0.91    -0.68 1.01      905
-#> muhospdeath_Intercept        1.98      0.03     1.92     2.03 1.00     1078
-#> sigmahospdeath_Intercept    -0.90      0.06    -1.01    -0.79 1.00      907
-#> perror_Intercept            -2.86      0.12    -3.11    -2.63 1.00     1141
-#> pmiss_Intercept             -1.33      0.05    -1.44    -1.22 1.01     1296
+#> Intercept                    0.86      0.05     0.76     0.95 1.00     1005
+#> sigma_Intercept             -0.58      0.07    -0.72    -0.44 1.00     1053
+#> muonsethosp_Intercept        1.25      0.05     1.16     1.34 1.00     1115
+#> sigmaonsethosp_Intercept    -0.88      0.09    -1.04    -0.71 1.00     1036
+#> muhospdeath_Intercept        2.07      0.07     1.94     2.21 1.00      958
+#> sigmahospdeath_Intercept    -0.59      0.10    -0.78    -0.38 1.00      896
+#> perror_Intercept            -3.04      0.23    -3.50    -2.62 1.00      946
+#> pmiss_Intercept             -1.36      0.10    -1.56    -1.17 1.00      986
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1            0.19      0.02     0.16     0.23 1.00     1240
+#> lroot_sroot_day_1            0.24      0.05     0.15     0.34 1.00      865
 #>                          Tail_ESS
-#> Intercept                     838
-#> sigma_Intercept               593
-#> muonsethosp_Intercept         766
-#> sigmaonsethosp_Intercept      732
-#> muhospdeath_Intercept         688
-#> sigmahospdeath_Intercept      736
-#> perror_Intercept              743
-#> pmiss_Intercept               710
+#> Intercept                     796
+#> sigma_Intercept               810
+#> muonsethosp_Intercept         774
+#> sigmaonsethosp_Intercept      597
+#> muhospdeath_Intercept         610
+#> sigmahospdeath_Intercept      745
+#> perror_Intercept              684
+#> pmiss_Intercept               684
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             721
+#> lroot_sroot_day_1             638
 #>
 #> Further Distributional Parameters:
 #>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
@@ -245,7 +245,7 @@ summary(fit)
 #> pmissdeath        0.00      0.00     0.00     0.00   NA       NA       NA
 #> ppathhospital     0.00      0.00     0.00     0.00   NA       NA       NA
 #>
-#> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
+#> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
 #> scale reduction factor on split chains (at convergence, Rhat = 1).
 ```
@@ -265,12 +265,12 @@ head(draws)
 #> # A tibble: 6 × 13
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
-#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.927
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.940
-#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.943
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.917
-#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.971
-#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.913
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.860
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.881
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.866
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.837
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.890
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.838
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
@@ -281,11 +281,14 @@ We plot the posterior density of each delay's parameters, with the values we sim
 plot(draws, true_values = truth)
 ```
 
-![Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.](figures/epidisttree-param-plot-1.png)
+<div class="figure">
+<img src="figures/epidisttree-param-plot-1.png" alt="Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data."  />
+<p class="caption">(\#fig:param-plot)Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.</p>
+</div>
 
 
 
-The true mean of every delay sits within its 90% credible interval (Figure \@ref(fig:param-plot)).
+The true mean of some delays sits outside its 90% credible interval (Figure \@ref(fig:param-plot)).
 
 We can also plot the delay distributions these parameters imply.
 
@@ -294,7 +297,10 @@ We can also plot the delay distributions these parameters imply.
 plot(draws, type = "delay", true_values = truth)
 ```
 
-![Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.](figures/epidisttree-delay-plot-1.png)
+<div class="figure">
+<img src="figures/epidisttree-delay-plot-1.png" alt="Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data."  />
+<p class="caption">(\#fig:delay-plot)Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.</p>
+</div>
 
 `type = "delay"` plots each delay before daily censoring.
 The draws are in the long format of `tidybayes`, so `ggdist` and `tidybayes` summaries work on them directly.
@@ -350,11 +356,14 @@ p_linelist <- person |>
 p_linelist
 ```
 
-![One person's true dates in each of 10 posterior draws.](figures/epidisttree-linelist-1.png)
+<div class="figure">
+<img src="figures/epidisttree-linelist-1.png" alt="One person's true dates in each of 10 posterior draws."  />
+<p class="caption">(\#fig:linelist)One person's true dates in each of 10 posterior draws.</p>
+</div>
 
 
 
-4 of this person's 4 events have the same date in all 10 draws (Figure \@ref(fig:linelist)).
+3 of this person's 4 events have the same date in all 10 draws, and the others vary (Figure \@ref(fig:linelist)).
 
 We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
 
@@ -378,10 +387,10 @@ draws |>
 #> # A tibble: 4 × 7
 #>      id event  recorded   p_error estimate   lower      upper
 #>   <int> <chr>  <date>       <dbl> <date>     <date>     <date>
-#> 1     1 death  2025-02-24    0.02 2025-02-24 2025-02-24 2025-02-24
-#> 2     1 hosp   2025-02-18    0    2025-02-18 2025-02-18 2025-02-18
+#> 1     1 death  2025-02-26    0.01 2025-02-26 2025-02-26 2025-02-26
+#> 2     1 hosp   2025-02-17    0    2025-02-17 2025-02-17 2025-02-17
 #> 3     1 onset  2025-02-14    0    2025-02-14 2025-02-14 2025-02-14
-#> 4     1 report 2025-02-15    0.01 2025-02-15 2025-02-15 2025-02-15
+#> 4     1 report NA           NA    2025-02-16 2025-02-14 2025-02-22
 ```
 
 ## Everyone {#everyone}
@@ -413,8 +422,8 @@ check <- dates |>
 
 </details>
 
-Of the 111 simulated errors, 69 have an error probability of at least 0.5.
-So do 12 of the 2013 correct dates.
+Of the 30 simulated errors, 17 have an error probability of at least 0.5.
+So do 4 of the 608 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
 
 We plot the corrected dates of the people with a likely error.
@@ -424,9 +433,12 @@ We plot the corrected dates of the people with a likely error.
 plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
 ```
 
-![Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.](figures/epidisttree-dates-plot-1.png)
+<div class="figure">
+<img src="figures/epidisttree-dates-plot-1.png" alt="Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line."  />
+<p class="caption">(\#fig:dates-plot)Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.</p>
+</div>
 
-Of the 78 people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 30, each wrong date moved to its estimate.
+Figure \@ref(fig:dates-plot) shows the 21 people with at least one likely error, each wrong date moved to its estimate.
 `plot_epidisttree_dates()` summarises the draws itself.
 A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
@@ -445,12 +457,12 @@ head(imputed)
 #> # A tibble: 6 × 7
 #>   .draw    id pathway  onset      hosp       report     death
 #>   <int> <int> <chr>    <date>     <date>     <date>     <date>
-#> 1     1     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24
-#> 2     2     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24
-#> 3     3     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24
-#> 4     4     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24
-#> 5     5     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24
-#> 6     6     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24
+#> 1     1     1 hospital 2025-02-14 2025-02-17 2025-02-16 2025-02-26
+#> 2     2     1 hospital 2025-02-14 2025-02-17 2025-02-20 2025-02-26
+#> 3     3     1 hospital 2025-02-14 2025-02-17 2025-02-16 2025-02-26
+#> 4     4     1 hospital 2025-02-14 2025-02-17 2025-02-16 2025-02-26
+#> 5     5     1 hospital 2025-02-14 2025-02-17 2025-02-19 2025-02-26
+#> 6     6     1 hospital 2025-02-14 2025-02-17 2025-02-14 2025-02-26
 ```
 
 ::: {.alert .alert-warning}
@@ -554,21 +566,27 @@ p_missing_check <- ggplot(check_missing, aes(x = share, y = event)) +
 p_delays_check
 ```
 
-![Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails, which are cut off beyond 30 days.](figures/epidisttree-delays-check-1.png)
+<div class="figure">
+<img src="figures/epidisttree-delays-check-1.png" alt="Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails, which are cut off beyond 30 days."  />
+<p class="caption">(\#fig:delays-check)Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails, which are cut off beyond 30 days.</p>
+</div>
 
 
 
-The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 7 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
+The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 8.8 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
 
 
 ``` r
 p_missing_check
 ```
 
-![Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates.](figures/epidisttree-missing-check-1.png)
+<div class="figure">
+<img src="figures/epidisttree-missing-check-1.png" alt="Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates."  />
+<p class="caption">(\#fig:missing-check)Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates.</p>
+</div>
 
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
-Deaths are recorded for 55% of people in the hospital pathway, and the replicates give 51% to 57% (90% interval), so the recorded share lies inside the replicates.
+Deaths are recorded for 51% of people in the hospital pathway, and the replicates give 49% to 60% (90% interval), so the recorded share lies inside the replicates.
 
 # Learning more {#learning-more}
 
