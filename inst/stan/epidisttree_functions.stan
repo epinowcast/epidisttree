@@ -814,13 +814,14 @@ vector epidisttree_leaf_msg(int n, int lo, int date, int obs, int late,
   // Days whose children may fall after the observation time.
   int near_t = max(1, tlim - D + 3 - lo);
   if (!obs) {
-    // An unrecorded event is censored at `tcens`, except the entry event.
-    int tu = late ? tcens : tlim;
-    int near_u = max(1, tu - D + 3 - lo);
+    // The recording of an unrecorded event is censored at `tcens`. The
+    // entry event must still have happened by `tlim`.
+    int near_u = max(1, tcens - D + 3 - lo);
     vector[n] msg = rep_vector(log(pmiss), n);
     for (j in near_u:n) {
-      real fc = epidisttree_dcdf(cdf, tu - lo - j + 1, D);
-      msg[j] = epidisttree_log(pmiss * fc + late * (1 - fc));
+      real fc = epidisttree_dcdf(cdf, tcens - lo - j + 1, D);
+      real fo = late ? 1 : epidisttree_dcdf(cdf, tlim - lo - j + 1, D);
+      msg[j] = epidisttree_log(pmiss * fc + (fo - fc));
     }
     return msg;
   }
@@ -1346,7 +1347,7 @@ vector epidisttree_grid_msgs(array[] int dates, int g, int tobs,
         n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
         log_miss[e]
       );
-      if (!obs[e] && e != entry) {
+      if (!obs[e]) {
         ev = epidisttree_censor_ev(ev, lo, tcens);
       }
       if (ke > 0) {
@@ -1548,7 +1549,7 @@ array[] vector epidisttree_quad_pass(array[] int dates, int g, int tobs,
       n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
       log_miss[e]
     );
-    if (!obs[e] && e != entry) {
+    if (!obs[e]) {
       ev = epidisttree_censor_ev(ev, lo, tcens);
     }
     if (ke > 0) {

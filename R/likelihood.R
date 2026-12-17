@@ -92,10 +92,11 @@
 #'   `win` unless the row is not censored, when wrong dates can fall after
 #'   the last possible root.
 #' @param tcens Censoring time of the unrecorded events, on or before
-#'   `tobs`. An unrecorded event after it, other than the entry event, may or
-#'   may not have happened and is not recorded, so it carries no evidence.
-#'   Recorded dates, the root window and the normalising constant use
-#'   `tobs`.
+#'   `tobs`. An unrecorded event after it may or may not have been recorded
+#'   if it happened, so it carries no evidence beyond having happened, or not
+#'   yet, by `tobs`. This holds for the root and the entry event too. The
+#'   entry event must still have happened by `tobs`. Recorded dates, the root
+#'   window and the normalising constant use `tobs`.
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.edt_cond_lnorm()]), the grid and the
 #'   beliefs.
@@ -122,9 +123,14 @@
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])
     } else {
-      tc <- if (e == entry) tobs else tcens
-      ev <- outer(pmiss[, e], as.numeric(days <= tc)) +
-        matrix(as.numeric(days > tc & e != entry), n_s, n, byrow = TRUE)
+      # The recording of any unrecorded event is censored at `tcens`. The
+      # entry event must still have happened by `tobs`.
+      ev <- outer(pmiss[, e], as.numeric(days <= tcens)) +
+        matrix(
+          as.numeric(days > tcens & (days <= tobs | e != entry)),
+          n_s, n,
+          byrow = TRUE
+        )
     }
     return(ev)
   }
