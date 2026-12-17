@@ -49,6 +49,12 @@ setwd(owd)
 desc_path <- file.path(work, "chronofix", "DESCRIPTION")
 
 ap <- available.packages(repos = repos, type = "source")
+# jpeg needs the libjpeg headers, which some compute nodes lack. It builds in
+# seconds, so it is built here, on the login node, rather than in the job.
+if (!"jpeg" %in% rownames(installed.packages(c(lib, .Library)))) {
+  dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+  install.packages("jpeg", lib = lib, repos = repos, type = "source")
+}
 imports <- trimws(sub(
   "\\s*\\(.*", "",
   strsplit(read.dcf(desc_path, "Imports")[1], ",")[[1]]
