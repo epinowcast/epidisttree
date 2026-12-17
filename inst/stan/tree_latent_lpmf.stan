@@ -663,11 +663,11 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       tgt += w[n] * (lc[g[n]] - nc[g[n]]);
       continue;
     }
-    vector[G] eta = rep_vector(0, G);
+    vector[G] pp_eta = rep_vector(0, G);
     for (h in 2:G) {
-      eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
+      pp_eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
     }
-    vector[G] lpp = log_softmax(eta);
+    vector[G] lpp = log_softmax(pp_eta);
     tgt += w[n] * (log_sum_exp(lpp + lc) - log_sum_exp(lpp + nc));
   }
   return tgt;
