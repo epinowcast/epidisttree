@@ -4,10 +4,12 @@
 \alias{.edt_centre_curve_code}
 \title{Centre the penalised coefficients of the root curve in \code{brms} Stan code}
 \usage{
-.edt_centre_curve_code(code)
+.edt_centre_curve_code(code, dpar = "lroot")
 }
 \arguments{
 \item{code}{The model's Stan code, from \code{\link[brms:make_stancode]{brms::make_stancode()}}.}
+
+\item{dpar}{The distributional parameter whose smooths are centred.}
 }
 \value{
 The Stan code, with each penalised coefficient of \code{lroot} a

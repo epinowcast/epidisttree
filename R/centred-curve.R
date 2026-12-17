@@ -8,17 +8,28 @@
 #' With little data the centred form leaves a funnel in `sds`.
 #' Only the coefficients of the root curve, `lroot`, are changed.
 #' @param code The model's Stan code, from [brms::make_stancode()].
+#' @param dpar The distributional parameter whose smooths are centred.
 #' @return The Stan code, with each penalised coefficient of `lroot` a
 #'   parameter. The code is returned as given when the curve has none.
 #' @keywords internal
-.edt_centre_curve_code <- function(code) {
+.edt_centre_curve_code <- function(code, dpar = "lroot") {
   rows <- strsplit(code, "\n", fixed = TRUE)[[1]]
-  pattern <- paste0(
-    "^\\s*(s_lroot_\\d+_\\d+) = (sds_lroot_\\d+\\[\\d+\\]) \\* ",
-    "(zs_lroot_\\d+_\\d+);\\s*$"
+  pattern <- sprintf(
+    paste0(
+      "^\\s*(s_%1$s_\\d+_\\d+) = (sds_%1$s_\\d+\\[\\d+\\]) \\* ",
+      "(zs_%1$s_\\d+_\\d+);\\s*$"
+    ),
+    dpar
   )
   hits <- grep(pattern, rows)
   if (length(hits) == 0L) {
+    if (grepl(sprintf("zs_%s_", dpar), code, fixed = TRUE)) {
+      cli::cli_abort(c(
+        "Cannot centre the root curve.",
+        i = "Its Stan code from {.pkg brms} has standardised coefficients
+        but not in the form expected."
+      ))
+    }
     return(code)
   }
   gone <- integer()
@@ -51,7 +62,15 @@
       gone <- c(gone, h - 1L)
     }
   }
-  return(paste(rows[-gone], collapse = "\n"))
+  out <- paste(rows[-gone], collapse = "\n")
+  if (grepl(sprintf("zs_%s_", dpar), out, fixed = TRUE)) {
+    cli::cli_abort(c(
+      "Cannot centre the root curve.",
+      i = "Some standardised coefficients of its Stan code from
+      {.pkg brms} are not in the form expected."
+    ))
+  }
+  return(out)
 }
 
 #' Fit a model with the root curve's coefficients centred
@@ -92,7 +111,7 @@ epidisttree_centred_brm <- function(..., stan_model_args = list()) {
     list(stan_file = cmdstanr::write_stan_file(code)), stan_model_args
   )
   if (!is.null(dots$threads$threads)) {
-    compile_dots$cpp_options$stan_threads <- TRUE
+    compile_args$cpp_options$stan_threads <- TRUE
   }
   empty$model <- code
   empty$fit <- structure(
