@@ -9,7 +9,7 @@ test_that("the latent likelihood does not depend on the order of the delays", { 
       to = c("death", "hosp", "report"),
       name = c("hd", "oh", "a")
     ),
-    epidisttree_family("lognormal", oh = "gamma", hd = "weibull")
+    epidisttree_family("weibull", oh = "gamma", a = "lognormal")
   )
   expect_gt(
     max(.edt_delay_structure(swapped)$parent[1, ] -
