@@ -79,9 +79,12 @@ test_that("a latent time model fit refuses what it cannot yet do", {
     delays, obs_date = as.Date("2025-01-10"), max_delay = 8,
     primary = "uniform"
   ))
-  fam <- epidist::epidist_family_model(
-    data, epidist::epidist_family(data)
-  )
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", empty = TRUE
+  )))
+  fam <- fit$family
   expect_error(fam$log_lik(1, NULL), "not yet supported")
   expect_error(fam$posterior_predict(1, NULL), "not yet supported")
   expect_error(fam$posterior_epred(NULL), "not yet supported")
