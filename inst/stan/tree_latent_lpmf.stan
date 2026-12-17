@@ -331,15 +331,17 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         }
       }
     } else {
-      matrix[Q, L] ww = to_matrix(wrong, Q, L);
-      for (d in 1:L) {
-        ww[:, d] = ww[:, d] .* gw;
+      profile("lat_conv") {
+        matrix[Q, L] ww = to_matrix(wrong, Q, L);
+        for (d in 1:L) {
+          ww[:, d] = ww[:, d] .* gw;
+        }
+        matrix[Q, L] msg = rep_matrix(0, Q, L);
+        for (dd in 0:min(Dm, L - 1)) {
+          msg[:, 1:(L - dd)] += lag[k, dd + 1] * ww[:, (dd + 1):L];
+        }
+        val += to_vector(msg);
       }
-      matrix[Q, L] msg = rep_matrix(0, Q, L);
-      for (dd in 0:min(Dm, L - 1)) {
-        msg[:, 1:(L - dd)] += lag[k, dd + 1] * ww[:, (dd + 1):L];
-      }
-      val += to_vector(msg);
       if (clear[ee]) {
         for (d in max(0, tend - Dm):(L - 1)) {
           for (a in 1:Q) {
@@ -423,8 +425,10 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   for (n in 1:N) {
     int i = start + n - 1;
     if (held == 0 || !epidisttree_same_dpars(i, held, edt_dpars_pack)) {
-      lnorm = epidisttree_latent_lnorm(i, edt_dpars_pack, Dk);
-      lag = epidisttree_latent_lags(i, edt_dpars_pack, Dk, lnorm);
+      profile("lat_lags") {
+        lnorm = epidisttree_latent_lnorm(i, edt_dpars_pack, Dk);
+        lag = epidisttree_latent_lags(i, edt_dpars_pack, Dk, lnorm);
+      }
       held = i;
       nk = 0;
     }
@@ -454,11 +458,13 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         continue;
       }
       if (possible) {
-        lc[h] = epidisttree_latent_ll(
-          day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
-          edt_dpars_pack, Dk, lnorm, lag, win[n], ewin[n], growth, pe, pm,
-          tend
-        );
+        profile("lat_lc") {
+          lc[h] = epidisttree_latent_ll(
+            day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 1], i,
+            edt_dpars_pack, Dk, lnorm, lag, win[n], ewin[n], growth, pe, pm,
+            tend
+          );
+        }
       }
       int at = epidisttree_latent_find(seen, nk, {h, win[n], tend});
       if (at == 0) {
