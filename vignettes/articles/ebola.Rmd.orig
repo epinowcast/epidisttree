@@ -480,7 +480,8 @@ stopifnot(overlap)
 ```
 
 All three fits give nearly the same delays (Figure \@ref(fig:delay-plot), Table \@ref(tab:summary-table)).
-The mean of the community-death onset to outcome report delay rests on `r n_community` cases, `r n_long` of them with a delay of 100 days or more, and the fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
+The exception is the mean of the community-death delay from onset to outcome report, which rests on `r n_community` cases, `r n_long` of them with a delay of 100 days or more.
+The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
 The line list is retrospective, so every event has happened and right censoring does not apply.
 The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:onset-plot)).
 `chronofix` also estimates a lower probability that a recorded date is wrong (Table \@ref(tab:summary-table)).
