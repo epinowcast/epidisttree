@@ -63,6 +63,8 @@ jobs:
             filter: '^open-pathways-1$'
           - group: open-pathways-2
             filter: '^open-pathways-2$'
+          - group: open-pathways-3
+            filter: '^open-pathways-3$'
           - group: root-curve
             filter: '^root-curve$'
           - group: last-contact
@@ -73,12 +75,14 @@ jobs:
             filter: '^int-threading-curve$'
           - group: int-threading-open
             filter: '^int-threading-open$'
-          - group: int-fits
-            filter: '^int-(root-curve|epidisttree_model|impossible|pcd-header)$'
+          - group: int-fits-1
+            filter: '^int-(epidisttree_model|pcd-header)$'
+          - group: int-fits-2
+            filter: '^int-(root-curve|impossible)$'
           - group: model-fits
             filter: '^(int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$'
           - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|stan-toy|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$)'
+            filter: '^(?!(shared-messages-1|shared-messages-2|stan-toy|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|open-pathways-3|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
