@@ -88,10 +88,8 @@ its own root window. A row far from its observation time ignores it.
 - tref, ewin:
 
   First day of each row's root window and the number of days from it a
-  wrong date can fall on, as in
-  [`.edt_closed()`](https://epidisttree.epinowcast.org/reference/dot-edt_closed.md).
-  They are only used with a kernel (`kw > 0`), whose cut at the window's
-  ends makes messages depend on them (see
+  wrong date can fall on. They are only used with a kernel (`kw > 0`),
+  whose cut at the window's ends makes messages depend on them (see
   [`.edt_kernel_offsets()`](https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.md)).
 
 ## Value
