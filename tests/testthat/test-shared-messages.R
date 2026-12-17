@@ -206,7 +206,11 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
         obs_date = obs, max_delay = D, primary = primary,
         quad_nodes = 1L
       ))
-      data <- free_pmiss(data)
+      # Uncensored data with a uniform primary keeps pmiss fixed, so this
+      # test still compiles that scalar form.
+      if (!(primary == "uniform" && is.infinite(obs))) {
+        data <- free_pmiss(data)
+      }
       fns <- compile_edt_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
         "pgrowth"
