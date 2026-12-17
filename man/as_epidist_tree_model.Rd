@@ -115,12 +115,13 @@ missing or has not happened, as for any row. A recorded date keeps its
 usual evidence whether it is before or after the last contact date, as a
 death can reach the line list after contact is lost. \code{NA} in a row, and
 \code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
-line list is still truncated at \code{obs_date}. The last contact date must not
-depend on the events it censors, or the delays are biased. It must be on
-or before the row's \code{obs_date}, and on or after its first recorded date
-and the recorded date of \code{entry}. A row censored before its \code{obs_date}
-does not share its calculations with other rows, so a column of
-distinct last contact dates is slower to fit.}
+line list is still truncated at \code{obs_date}. The last contact date must
+depend only on recorded information, such as a recorded date. It must not
+depend on when unrecorded events happened, or the delays are biased. It
+must be on or before the row's \code{obs_date}, and on or after its first
+recorded date and the recorded date of \code{entry}. A row censored before
+its \code{obs_date} does not share its calculations with other rows, so a
+column of distinct last contact dates is slower to fit.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
