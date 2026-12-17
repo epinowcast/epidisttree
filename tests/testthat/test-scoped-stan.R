@@ -247,11 +247,15 @@ test_that("strata that share a delay's parameters keep its node kernels", {
   ))
   expect_gt(length(unique(agg$edt_stratum)), 1L)
   expect_true(any(.edt_data_index(agg)$scoped > 0))
-  dp <- toy_dpars(n = 1)
-  dp <- dp[setdiff(names(dp), c(names(.edt_fixed(agg)), "muoh"))]
+  # Each delay parameter at a value, a mean at 1 and a shape at 0.6.
+  dps <- unlist(.edt_delay_dpars(attr(agg, "delays")))
+  dp <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
+  names(dp) <- dps
+  dp <- c(dp, list(perror = 0.1, pmiss = 0.2))
+  dp <- dp[setdiff(names(dp), names(.edt_fixed(agg)))]
   by_row <- list(muoh = 0.5 + 0.7 * agg$x)
   fns <- compile_edt_functions(agg)
-  args <- edt_lpmf_args(agg, c(dp, by_row))
+  args <- edt_lpmf_args(agg, c(dp[setdiff(names(dp), "muoh")], by_row))
   prep <- mock_prep(agg, dp)
   prep$dpars$muoh <- matrix(by_row$muoh, nrow = 1)
   expected <- sum(vapply(
@@ -263,7 +267,9 @@ test_that("strata that share a delay's parameters keep its node kernels", {
   # A slice of each stratum builds its own kernels, with nothing to keep.
   by_stratum <- split(seq_len(nrow(agg)), agg$edt_stratum)
   expect_equal(
-    sliced_lpmf(fns, args, c(names(dp), "muoh"), unname(by_stratum)), lp,
+    sliced_lpmf(
+      fns, args, c(setdiff(names(dp), "muoh"), "muoh"), unname(by_stratum)
+    ), lp,
     tolerance = 1e-10
   )
 })
