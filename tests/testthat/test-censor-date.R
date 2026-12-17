@@ -130,3 +130,94 @@ test_that("the Stan likelihood censors unrecorded events as R does", {
     }
   }
 })
+
+censor_data <- function(...) {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("report", "hosp")
+  )
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+    report = as.Date(c("2025-01-04", NA, "2025-01-06")),
+    hosp = as.Date(c(NA, NA, "2025-01-08")),
+    last_contact = as.Date(c("2025-01-05", NA, "2025-01-04"))
+  )
+  return(as_epidist_tree_model(
+    ll, delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform",
+    ...
+  ))
+}
+
+test_that("without a censoring date unrecorded events censor at obs_date", {
+  d <- suppressMessages(censor_data())
+  expect_identical(d$edt_tcens, d$edt_tobs)
+})
+
+test_that("a column of censoring dates gives each row's censoring time", {
+  d <- suppressMessages(censor_data(censor_date = "last_contact"))
+  # Days from each row's first recorded date, and `obs_date` for `NA`.
+  expect_identical(d$edt_tcens, c(4L, d$edt_tobs[2], 1L))
+  expect_identical(d$edt_tobs, c(9L, 8L, 7L))
+  # A recorded date after the censoring date is kept.
+  expect_identical(d$edt_d3[3], 5L)
+})
+
+test_that("censoring dates after the observation time are an error", {
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    contact = as.Date("2025-01-20")
+  )
+  expect_error(
+    as_epidist_tree_model(
+      ll, epidisttree_delays("onset", "report"),
+      obs_date = as.Date("2025-01-10"), max_delay = 5,
+      primary = "uniform", censor_date = "contact"
+    ),
+    "on or before"
+  )
+})
+
+test_that("censoring dates before the first recorded date are an error", {
+  ll <- data.frame(
+    onset = as.Date("2025-01-05"), report = as.Date("2025-01-07"),
+    contact = as.Date("2025-01-02")
+  )
+  expect_error(
+    as_epidist_tree_model(
+      ll, epidisttree_delays("onset", "report"),
+      obs_date = as.Date("2025-01-10"), max_delay = 5,
+      primary = "uniform", censor_date = "contact"
+    ),
+    "first recorded"
+  )
+})
+
+test_that("a censoring date before the entry event's date is an error", {
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-07"),
+    contact = as.Date("2025-01-05")
+  )
+  expect_error(
+    as_epidist_tree_model(
+      ll, epidisttree_delays("onset", "report"),
+      obs_date = as.Date("2025-01-10"), max_delay = 5,
+      primary = "uniform", entry = "report", censor_date = "contact"
+    ),
+    "entry"
+  )
+})
+
+test_that("a censoring date without an observation date makes rows censored", {
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
+    contact = as.Date("2025-01-04")
+  )
+  d <- as_epidist_tree_model(
+    ll, epidisttree_delays("onset", "report"),
+    obs_date = Inf, max_delay = 5, primary = "uniform",
+    censor_date = "contact"
+  )
+  expect_true(.edt_is_inf(d$edt_tobs))
+  expect_identical(d$edt_tcens, 3L)
+  expect_false(.edt_uncensored(d))
+})
