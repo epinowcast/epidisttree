@@ -23,7 +23,7 @@ as_epidist_tree_model(data, ...)
   root_curve = NULL,
   id = NULL,
   quad_nodes = .edt_default_nodes,
-  censor_date = NULL,
+  last_contact = NULL,
   ...
 )
 }
@@ -106,21 +106,21 @@ delays give when such events are common. It costs time, as each
 gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.}
 
-\item{censor_date}{Optional name of a column of per-row dates after which
+\item{last_contact}{Optional name of a column of per-row dates after which
 an unrecorded event is censored. It is for follow-up data, where a person
 can leave contact before \code{obs_date}. An unrecorded event after the
-censoring date may or may not have happened and is not recorded, so it
+last contact date may or may not have happened and is not recorded, so it
 says nothing about the delays. An unrecorded event on or before it is
 missing or has not happened, as for any row. A recorded date keeps its
-usual evidence whether it is before or after the censoring date, as a
+usual evidence whether it is before or after the last contact date, as a
 death can reach the line list after contact is lost. \code{NA} in a row, and
 \code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
-line list is still truncated at \code{obs_date}. The censoring date must not
+line list is still truncated at \code{obs_date}. The last contact date must not
 depend on the events it censors, or the delays are biased. It must be on
 or before the row's \code{obs_date}, and on or after its first recorded date
 and the recorded date of \code{entry}. A row censored before its \code{obs_date}
 does not share its calculations with other rows, so a column of
-distinct censoring dates is slower to fit.}
+distinct last contact dates is slower to fit.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
@@ -260,18 +260,20 @@ wrong dates can still fall up to the latest recorded date.
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 3)}, with a
+Its default formula is \code{lroot ~ s(root_day, k = 4)}, with a
 \code{normal(0, 1)} prior on the smooth's standard deviation (\code{sds}). This lets
 the growth rate change over the window, but slowly, and keeps the fit
-fast. For an outbreak that changes faster,
-raise \code{k} through the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}}, for example
+fast. The whole formula can be replaced through the \code{formula} of
+\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer knots give a smoother curve, for example
+\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))}. For an outbreak that
+changes faster, raise \code{k}, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
 formula takes any term \code{brms} allows for a distributional parameter, such
 as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
 It can also read covariates, for example \code{s(root_day, by = site)} or
 \code{(1 | site)}, which give one curve per value of \code{site}. A window of
-one or two days is too short for a curve, so the prior is then flat, as
+one to three days is too short for a curve, so the prior is then flat, as
 with \code{primary = "uniform"}. Each curve is normalised over the window, so
 only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with

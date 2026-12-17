@@ -136,18 +136,20 @@
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
 #' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
-#' Its default formula is `lroot ~ s(root_day, k = 3)`, with a
+#' Its default formula is `lroot ~ s(root_day, k = 4)`, with a
 #' `normal(0, 1)` prior on the smooth's standard deviation (`sds`). This lets
 #' the growth rate change over the window, but slowly, and keeps the fit
-#' fast. For an outbreak that changes faster,
-#' raise `k` through the `formula` of [epidist::epidist()], for example
+#' fast. The whole formula can be replaced through the `formula` of
+#' [epidist::epidist()]. Fewer knots give a smoother curve, for example
+#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))`. For an outbreak that
+#' changes faster, raise `k`, for example
 #' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen the prior with
 #' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
 #' formula takes any term `brms` allows for a distributional parameter, such
 #' as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear trend.
 #' It can also read covariates, for example `s(root_day, by = site)` or
 #' `(1 | site)`, which give one curve per value of `site`. A window of
-#' one or two days is too short for a curve, so the prior is then flat, as
+#' one to three days is too short for a curve, so the prior is then flat, as
 #' with `primary = "uniform"`. Each curve is normalised over the window, so
 #' only its shape is estimated. A fixed curve,
 #' for example from `epinowcast` or `EpiNow2`, can be given instead with
@@ -186,21 +188,21 @@
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
 #'   right censoring or truncation. As in [epidist::as_epidist_linelist_data()],
 #'   `obs_date` is a date. See Details.
-#' @param censor_date Optional name of a column of per-row dates after which
+#' @param last_contact Optional name of a column of per-row dates after which
 #'   an unrecorded event is censored. It is for follow-up data, where a person
 #'   can leave contact before `obs_date`. An unrecorded event after the
-#'   censoring date may or may not have happened and is not recorded, so it
+#'   last contact date may or may not have happened and is not recorded, so it
 #'   says nothing about the delays. An unrecorded event on or before it is
 #'   missing or has not happened, as for any row. A recorded date keeps its
-#'   usual evidence whether it is before or after the censoring date, as a
+#'   usual evidence whether it is before or after the last contact date, as a
 #'   death can reach the line list after contact is lost. `NA` in a row, and
 #'   `NULL` (the default), censors the row at its `obs_date`. Entry into the
-#'   line list is still truncated at `obs_date`. The censoring date must not
+#'   line list is still truncated at `obs_date`. The last contact date must not
 #'   depend on the events it censors, or the delays are biased. It must be on
 #'   or before the row's `obs_date`, and on or after its first recorded date
 #'   and the recorded date of `entry`. A row censored before its `obs_date`
 #'   does not share its calculations with other rows, so a column of
-#'   distinct censoring dates is slower to fit.
+#'   distinct last contact dates is slower to fit.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   recorded date less the longest sum of maximum delays along a path, the
@@ -298,7 +300,7 @@ as_epidist_tree_model.data.frame <- function(
   root_curve = NULL,
   id = NULL,
   quad_nodes = .edt_default_nodes,
-  censor_date = NULL,
+  last_contact = NULL,
   ...
 ) {
   if (...length() > 0) {
@@ -354,9 +356,9 @@ as_epidist_tree_model.data.frame <- function(
   win <- .edt_root_window(
     data, date_mat, obs_date, date_min, max(.edt_path_limit(st, max_delay))
   )
-  # A smooth needs at least three days in the window.
+  # The default smooth has four basis functions, so it needs four days.
   if (primary == "curve" && is.null(root_curve) &&
-    win$root_end - win$start + 1L < 3L) {
+    win$root_end - win$start + 1L < 4L) {
     cli_inform(
       "The root window is too short for a curve, so the root prior is flat."
     )
@@ -367,7 +369,7 @@ as_epidist_tree_model.data.frame <- function(
     smooth = primary == "curve" && is.null(root_curve)
   )
   out$edt_tcens <- .edt_censor_time(
-    censor_date, data, date_mat, win, out, st, entry
+    last_contact, data, date_mat, win, out, st, entry
   )
   dmat <- as.matrix(out[paste0("edt_d", seq_along(st$events))])
   uncensored <- .edt_row_far(dmat, g, out$edt_tobs, st, max_delay) > 0L &
@@ -645,7 +647,7 @@ new_epidist_tree_model <- function(data) {
     ifelse(win$inf, .edt_inf_time, win$row_end - anchor)
   )
   # Unrecorded events are censored at the observation time unless
-  # `as_epidist_tree_model()` gives a censoring date.
+  # `as_epidist_tree_model()` gives a last contact date.
   out$edt_tcens <- out$edt_tobs
   # The first day of the row's root window.
   out$edt_tref <- as.integer(win$start - anchor)
@@ -971,12 +973,12 @@ new_epidist_tree_model <- function(data) {
   return(rep(.edt_as_time(obs_date), n))
 }
 
-# The name of the argument for the censoring dates, for messages.
-.edt_censor_arg <- "censor_date"
+# The name of the argument for the last contact dates, for messages.
+.edt_censor_arg <- "last_contact"
 
 #' Censoring time of each row of a line list
 #'
-#' @param censor_date `NULL` or the name of a column of `data` of censoring
+#' @param last_contact `NULL` or the name of a column of `data` of last contact
 #'   dates, `NA` for the row's observation time.
 #' @param data The line list.
 #' @param date_mat Matrix of recorded dates as integers.
@@ -985,32 +987,32 @@ new_epidist_tree_model <- function(data) {
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param entry `NULL` or an event name.
 #' @return An integer vector of censoring times in days from each row's
-#'   anchor, the row's `edt_tobs` where there is no censoring date.
+#'   anchor, the row's `edt_tobs` where there is no last contact date.
 #' @keywords internal
-.edt_censor_time <- function(censor_date, data, date_mat, win, out, st,
+.edt_censor_time <- function(last_contact, data, date_mat, win, out, st,
                              entry) {
-  if (is.null(censor_date)) {
+  if (is.null(last_contact)) {
     return(out$edt_tobs)
   }
   arg <- .edt_censor_arg
-  assert_string(censor_date)
-  if (!censor_date %in% names(data)) {
+  assert_string(last_contact)
+  if (!last_contact %in% names(data)) {
     cli_abort("{.arg {arg}} must name a column of the data.")
   }
-  cdate <- .edt_as_time(data[[censor_date]])
+  cdate <- .edt_as_time(data[[last_contact]])
   if (any(is.infinite(cdate), na.rm = TRUE)) {
-    cli_abort("Column {.val {censor_date}} must hold dates or {.code NA}.")
+    cli_abort("Column {.val {last_contact}} must hold dates or {.code NA}.")
   }
   given <- !is.na(cdate)
   if (any(cdate[given] > win$row_obs[given])) {
     cli_abort(
-      "Censoring dates must be on or before {.arg obs_date}."
+      "Last contact dates must be on or before {.arg obs_date}."
     )
   }
   anchor <- as.numeric(out$.anchor)
   if (any(cdate[given] < anchor[given])) {
     cli_abort(
-      "Censoring dates must be on or after a row's first recorded date."
+      "Last contact dates must be on or after a row's first recorded date."
     )
   }
   e <- match(entry, st$events)
@@ -1018,7 +1020,7 @@ new_epidist_tree_model <- function(data) {
     rec <- !is.na(date_mat[, e]) & given
     if (any(cdate[rec] < date_mat[rec, e])) {
       cli_abort(
-        "Censoring dates must be on or after the recorded date of the entry
+        "Last contact dates must be on or after the recorded date of the entry
         event {.val {entry}}."
       )
     }
@@ -1797,7 +1799,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' so the value it is fixed at does not matter. The model vignette's
 #' missingness section shows why.
 #' @param data An `epidist_tree_model`.
-#' @return `TRUE` when every row has `obs_date = Inf` and no censoring date.
+#' @return `TRUE` when every row has `obs_date = Inf` and no last contact date.
 #' @keywords internal
 .edt_uncensored <- function(data) {
   return(all(.edt_is_inf(data$edt_tobs) & .edt_is_inf(data$edt_tcens)))
@@ -2478,11 +2480,11 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
 
 #' The default formula of the root curve
 #'
-#' Three basis functions, as a curve's window has at least three days.
+#' Four basis functions, as a curve's window has at least four days.
 #' @return The `lroot` formula.
 #' @keywords internal
 .edt_default_lroot <- function() {
-  return(lroot ~ s(root_day, k = 3))
+  return(lroot ~ s(root_day, k = 4))
 }
 
 #' Default priors of the root curve

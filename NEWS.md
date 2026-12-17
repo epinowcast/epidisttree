@@ -8,6 +8,7 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
 Compared with `chronofix`, it:
 
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
+- uses `lroot ~ s(root_day, k = 4)` as the default root curve, so a window needs four days for a curve and shorter windows use a flat prior ([#371](https://github.com/epinowcast/epidisttree/issues/371)).
 - takes any `brms` term in the root curve's formula `lroot`, such as `gp()`, `t2()`, `poly()` or random effects. Covariates such as `s(root_day, by = site)` give one curve per value ([#391](https://github.com/epinowcast/epidisttree/pull/391)).
 - takes the default rows of the draws functions and the fit check from the rows with individuals when a parameter uses a covariate derived from the pathway, so they hold no combination of covariates that no pathway gives, such as the outcome of one pathway with the place of another ([#472](https://github.com/epinowcast/epidisttree/issues/472)).
 - finds a covariate derived from the pathway even when its value is unknown for some row with a known pathway, which takes its pathway's value, so the other rows of an open individual use the right covariate and no individual is dropped ([#493](https://github.com/epinowcast/epidisttree/issues/493)).
@@ -56,7 +57,7 @@ Compared with `chronofix`, it:
 - documents `date_min` as the outbreak start when it is known, as the default root window starts before the first recorded date and includes days before the outbreak under a growth or curve root prior ([#538](https://github.com/epinowcast/epidisttree/issues/538)).
 - errors when the main formula names a parameter of a later delay, such as `bf(muhosp ~ x)`, which would put `x` on the first delay's `mu`. Use `bf(mu ~ 1) + lf(muhosp ~ x)` ([#552](https://github.com/epinowcast/epidisttree/issues/552)).
 - integrates the time within the day of an unrecorded event shared by several delays, when dates on at least two sides of it are recorded, at `quad_nodes` Gauss-Legendre nodes, which removes the downward bias in the delay sds that independent daily delays give ([#503](https://github.com/epinowcast/epidisttree/issues/503)).
-- takes a per-row censoring date, `censor_date`, for follow-up data. An unrecorded event after it is censored whether or not it happened, and entry into the line list is still truncated at `obs_date` ([#368](https://github.com/epinowcast/epidisttree/issues/368)).
+- takes a per-row last contact date, `last_contact`, for follow-up data. An unrecorded event after it is censored whether or not it happened, and entry into the line list is still truncated at `obs_date` ([#368](https://github.com/epinowcast/epidisttree/issues/368)).
 - simulates each event once, as a continuous time that its date is the day of, so the delays into and out of a middle event share its time within the day ([#528](https://github.com/epinowcast/epidisttree/issues/528)). `simulate_epidisttree()` gives different draws for the same seed.
 
 See [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html) for how the two compare, including where `chronofix` does better.

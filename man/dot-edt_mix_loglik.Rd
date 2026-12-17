@@ -50,10 +50,11 @@ that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_
 the last possible root.}
 
 \item{tcens}{Censoring time of the unrecorded events, on or before
-\code{tobs}. An unrecorded event after it, other than the entry event, may or
-may not have happened and is not recorded, so it carries no evidence.
-Recorded dates, the root window and the normalising constant use
-\code{tobs}.}
+\code{tobs}. An unrecorded event after it may or may not have been recorded
+if it happened, so it carries no evidence beyond having happened, or not
+yet, by \code{tobs}. This holds for the root and the entry event too. The
+entry event must still have happened by \code{tobs}. Recorded dates, the root
+window and the normalising constant use \code{tobs}.}
 }
 \value{
 The log-likelihood per draw.
