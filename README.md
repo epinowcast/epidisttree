@@ -170,8 +170,7 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 ## Related packages
 
 - [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list
-  dates and estimates delays by data augmentation.
-  The [comparison
+  dates and estimates delays by data augmentation. The [comparison
   article](https://epidisttree.epinowcast.org/articles/chronofix.html)
   sets out how the two packages differ.
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
