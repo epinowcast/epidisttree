@@ -4,48 +4,65 @@ skip_if_no_cmdstan()
 skip_if_not_installed("callr")
 
 # The log density and its gradient of the unthreaded and threaded models, at
-# a few draws of the unthreaded one. The model methods are loaded in a new R
-# session, as loading them into one that has loaded rstan, as any brms fit
-# does, segfaults on Linux.
+# a few draws of the threaded one. The model methods are loaded in new R
+# sessions, as loading them into one that has loaded rstan, as any brms fit
+# does, segfaults on Linux. Each model compiles in its own session at the
+# same time, which takes half the time of one after the other. The models are
+# built without optimisation, which a log density at a few points does not
+# need.
 density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
-  return(callr::r(
-    function(code_u, code_t, sdata_u, sdata_t, path) {
-      cmdstanr::set_cmdstan_path(path)
-      compile <- function(code, threads) {
-        model_dir <- tempfile("cd-model-")
-        dir.create(model_dir)
-        return(cmdstanr::cmdstan_model(
-          cmdstanr::write_stan_file(code, dir = model_dir),
-          compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE,
-          cpp_options = if (threads) list(stan_threads = TRUE) else list()
-        ))
-      }
-      run <- function(mod, sdata, threads) {
-        sargs <- list(
-          data = sdata, chains = 1, iter_warmup = 20, iter_sampling = 5,
-          refresh = 0, seed = 1, show_messages = FALSE
-        )
-        # One thread still splits the rows into slices of the grain size.
-        if (threads) sargs$threads_per_chain <- 1
-        return(suppressWarnings(do.call(mod$sample, sargs)))
-      }
-      fit_u <- run(compile(code_u, FALSE), sdata_u, FALSE)
-      fit_t <- run(compile(code_t, TRUE), sdata_t, TRUE)
-      upars <- fit_u$unconstrain_draws(format = "draws_matrix")
-      out <- lapply(seq_len(nrow(upars)), function(j) {
-        u <- as.numeric(upars[j, ])
-        return(list(
-          lp = c(fit_u$log_prob(u), fit_t$log_prob(u)),
-          grad = cbind(fit_u$grad_log_prob(u), fit_t$grad_log_prob(u))
-        ))
-      })
-      return(list(lp_t = as.numeric(fit_t$draws("lp__")), at = out))
-    },
-    args = list(
-      code_u = code_u, code_t = code_t, sdata_u = sdata_u, sdata_t = sdata_t,
-      path = cmdstanr::cmdstan_path()
+  fit_model <- function(code, sdata, threads, path) {
+    cmdstanr::set_cmdstan_path(path)
+    model_dir <- tempfile("cd-model-")
+    dir.create(model_dir)
+    mod <- cmdstanr::cmdstan_model(
+      cmdstanr::write_stan_file(code, dir = model_dir),
+      compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE,
+      cpp_options = c(list(O = 0), if (threads) list(stan_threads = TRUE))
     )
-  ))
+    sargs <- list(
+      data = sdata, chains = 1, iter_warmup = 20, iter_sampling = 5,
+      refresh = 0, seed = 1, show_messages = FALSE
+    )
+    # One thread still splits the rows into slices of the grain size.
+    if (threads) sargs$threads_per_chain <- 1
+    fit <- suppressWarnings(do.call(mod$sample, sargs))
+    assign("fit", fit, envir = globalenv())
+    return(TRUE)
+  }
+  at_draws <- function(upars) {
+    return(lapply(upars, function(u) {
+      return(list(lp = fit$log_prob(u), grad = fit$grad_log_prob(u)))
+    }))
+  }
+  # The functions run in other sessions, so take them out of this frame.
+  environment(fit_model) <- globalenv()
+  environment(at_draws) <- globalenv()
+  sessions <- list(callr::r_session$new(), callr::r_session$new())
+  on.exit(lapply(sessions, function(x) x$close()), add = TRUE)
+  path <- cmdstanr::cmdstan_path()
+  sessions[[1]]$call(fit_model, list(code_u, sdata_u, FALSE, path))
+  sessions[[2]]$call(fit_model, list(code_t, sdata_t, TRUE, path))
+  for (x in sessions) {
+    x$poll_process(-1)
+    res <- x$read()
+    if (!is.null(res$error)) stop(res$error)
+  }
+  # Draws of the threaded model, the one whose log density is of interest.
+  upars <- sessions[[2]]$run(function() {
+    m <- fit$unconstrain_draws(format = "draws_matrix")
+    return(lapply(seq_len(nrow(m)), function(j) as.numeric(m[j, ])))
+  })
+  lp_t <- sessions[[2]]$run(function() as.numeric(fit$draws("lp__")))
+  res_u <- sessions[[1]]$run(at_draws, list(upars))
+  res_t <- sessions[[2]]$run(at_draws, list(upars))
+  out <- lapply(seq_along(upars), function(j) {
+    return(list(
+      lp = c(res_u[[j]]$lp, res_t[[j]]$lp),
+      grad = cbind(res_u[[j]]$grad, res_t[[j]]$grad)
+    ))
+  })
+  return(list(lp_t = lp_t, at = out))
 }
 
 # The threaded and unthreaded models agree in log density and gradient.
