@@ -286,6 +286,10 @@ Compared with `chronofix`, it:
   at `quad_nodes` Gauss-Legendre nodes, which removes the downward bias
   in the delay sds that independent daily delays give
   ([\#503](https://github.com/epinowcast/epidisttree/issues/503)).
+- takes a per-row censoring date, `censor_date`, for follow-up data. An
+  unrecorded event after it is censored whether or not it happened, and
+  entry into the line list is still truncated at `obs_date`
+  ([\#368](https://github.com/epinowcast/epidisttree/issues/368)).
 - simulates each event once, as a continuous time that its date is the
   day of, so the delays into and out of a middle event share its time
   within the day

@@ -96,6 +96,7 @@ event into an <code>epidist_tree_model</code> object for <code><a href="https://
 <span>  root_curve <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  quad_nodes <span class="op">=</span> <span class="va">.edt_default_nodes</span>,</span>
+<span>  censor_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -206,6 +207,24 @@ remove the downward bias in the delay sds that independent daily
 delays give when such events are common. It costs time, as each
 gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.</p></dd>
+
+
+<dt id="arg-censor-date">censor_date<a class="anchor" aria-label="anchor" href="#arg-censor-date"></a></dt>
+<dd><p>Optional name of a column of per-row dates after which
+an unrecorded event is censored. It is for follow-up data, where a person
+can leave contact before <code>obs_date</code>. An unrecorded event after the
+censoring date may or may not have happened and is not recorded, so it
+says nothing about the delays. An unrecorded event on or before it is
+missing or has not happened, as for any row. A recorded date keeps its
+usual evidence whether it is before or after the censoring date, as a
+death can reach the line list after contact is lost. <code>NA</code> in a row, and
+<code>NULL</code> (the default), censors the row at its <code>obs_date</code>. Entry into the
+line list is still truncated at <code>obs_date</code>. The censoring date must not
+depend on the events it censors, or the delays are biased. It must be on
+or before the row's <code>obs_date</code>, and on or after its first recorded date
+and the recorded date of <code>entry</code>. A row censored before its <code>obs_date</code>
+does not share its calculations with other rows, so a column of
+distinct censoring dates is slower to fit.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -395,12 +414,12 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 16</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin root_day</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-06           1        5       -<span style="color: #BB0000;">7</span>      13       13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 2025-01-06           1        1      -<span style="color: #BB0000;">11</span>      13       13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 8 more variables: edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 17</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-06           1        5         5       -<span style="color: #BB0000;">7</span>      13       13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 2025-01-06           1        1         1      -<span style="color: #BB0000;">11</span>      13       13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 9 more variables: root_day &lt;int&gt;, edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_stratum &lt;int&gt;, edt_curve &lt;int&gt;, y &lt;int&gt;, n &lt;dbl&gt;, edt_paths &lt;int&gt;</span></span>
 <span class="r-in"><span><span class="co"># Observed up to a later date</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_tree_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-10"</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -413,12 +432,12 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` to treat fewer rows this way.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 16</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin root_day</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-10           1        9       -<span style="color: #BB0000;">7</span>      17       17        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 2025-01-10           1        5      -<span style="color: #BB0000;">11</span>      17       17        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 8 more variables: edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 17</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-10           1        9         9       -<span style="color: #BB0000;">7</span>      17       17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 2025-01-10           1        5         5      -<span style="color: #BB0000;">11</span>      17       17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 9 more variables: root_day &lt;int&gt;, edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_stratum &lt;int&gt;, edt_curve &lt;int&gt;, y &lt;int&gt;, n &lt;dbl&gt;, edt_paths &lt;int&gt;</span></span>
 <span class="r-in"><span><span class="co"># No right censoring or truncation</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_tree_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></span>
@@ -426,12 +445,12 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 16</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date edt_pathway   edt_tobs edt_tref edt_win edt_ewin root_day</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 Inf                 1 <span style="text-decoration: underline;">1</span>000<span style="text-decoration: underline;">000</span>000       -<span style="color: #BB0000;">7</span>      12       13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 Inf                 1 <span style="text-decoration: underline;">1</span>000<span style="text-decoration: underline;">000</span>000      -<span style="color: #BB0000;">11</span>      12       13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 8 more variables: edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 17</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date edt_pathway  edt_tobs edt_tcens edt_tref edt_win edt_ewin</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 Inf                 1       1<span style="color: #949494;">e</span>9       1<span style="color: #949494;">e</span>9       -<span style="color: #BB0000;">7</span>      12       13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 Inf                 1       1<span style="color: #949494;">e</span>9       1<span style="color: #949494;">e</span>9      -<span style="color: #BB0000;">11</span>      12       13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 9 more variables: root_day &lt;int&gt;, edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_stratum &lt;int&gt;, edt_curve &lt;int&gt;, y &lt;int&gt;, n &lt;dbl&gt;, edt_paths &lt;int&gt;</span></span>
 </code></pre></div>
     </div>

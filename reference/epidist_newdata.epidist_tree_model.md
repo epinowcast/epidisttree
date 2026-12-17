@@ -64,19 +64,20 @@ data <- as_epidist_tree_model(ll, delays)
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
 epidist::epidist_newdata(data)
-#> # A tibble: 1 × 16
-#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin edt_d1
-#>   <date>     <date>           <int>    <int>    <int>   <int>    <int>  <int>
-#> 1 2025-01-01 2025-01-06           1        5       -7      13       13      0
-#> # ℹ 8 more variables: edt_d2 <int>, edt_d3 <int>, edt_stratum <int>,
-#> #   edt_curve <int>, edt_paths <int>, root_day <int>, y <int>, n <dbl>
-epidist::epidist_newdata(data, site)
-#> # A tibble: 2 × 17
-#>   site  .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin
-#>   <chr> <date>     <date>           <int>    <int>    <int>   <int>    <int>
-#> 1 a     2025-01-01 2025-01-06           1        5       -7      13       13
-#> 2 b     2025-01-01 2025-01-06           1        5       -7      13       13
+#> # A tibble: 1 × 17
+#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
+#>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
+#> 1 2025-01-01 2025-01-06           1        5         5       -7      13       13
 #> # ℹ 9 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, edt_paths <int>, root_day <int>,
 #> #   y <int>, n <dbl>
+epidist::epidist_newdata(data, site)
+#> # A tibble: 2 × 18
+#>   site  .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win
+#>   <chr> <date>     <date>           <int>    <int>     <int>    <int>   <int>
+#> 1 a     2025-01-01 2025-01-06           1        5         5       -7      13
+#> 2 b     2025-01-01 2025-01-06           1        5         5       -7      13
+#> # ℹ 10 more variables: edt_ewin <int>, edt_d1 <int>, edt_d2 <int>,
+#> #   edt_d3 <int>, edt_stratum <int>, edt_curve <int>, edt_paths <int>,
+#> #   root_day <int>, y <int>, n <dbl>
 ```

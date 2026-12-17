@@ -26,6 +26,7 @@ as_epidist_tree_model(
   root_curve = NULL,
   id = NULL,
   quad_nodes = .edt_default_nodes,
+  censor_date = NULL,
   ...
 )
 ```
@@ -136,6 +137,24 @@ as_epidist_tree_model(
   in the delay sds that independent daily delays give when such events
   are common. It costs time, as each gradient takes roughly 20 to 30
   times longer at 5 nodes on the Ebola data.
+
+- censor_date:
+
+  Optional name of a column of per-row dates after which an unrecorded
+  event is censored. It is for follow-up data, where a person can leave
+  contact before `obs_date`. An unrecorded event after the censoring
+  date may or may not have happened and is not recorded, so it says
+  nothing about the delays. An unrecorded event on or before it is
+  missing or has not happened, as for any row. A recorded date keeps its
+  usual evidence whether it is before or after the censoring date, as a
+  death can reach the line list after contact is lost. `NA` in a row,
+  and `NULL` (the default), censors the row at its `obs_date`. Entry
+  into the line list is still truncated at `obs_date`. The censoring
+  date must not depend on the events it censors, or the delays are
+  biased. It must be on or before the row's `obs_date`, and on or after
+  its first recorded date and the recorded date of `entry`. A row
+  censored before its `obs_date` does not share its calculations with
+  other rows, so a column of distinct censoring dates is slower to fit.
 
 ## Value
 
@@ -360,12 +379,12 @@ as_epidist_tree_model(ll, delays)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#> # A tibble: 2 × 16
-#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin root_day
-#>   <date>     <date>           <int>    <int>    <int>   <int>    <int>    <int>
-#> 1 2025-01-01 2025-01-06           1        5       -7      13       13        0
-#> 2 2025-01-05 2025-01-06           1        1      -11      13       13        0
-#> # ℹ 8 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
+#> # A tibble: 2 × 17
+#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
+#>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
+#> 1 2025-01-01 2025-01-06           1        5         5       -7      13       13
+#> 2 2025-01-05 2025-01-06           1        1         1      -11      13       13
+#> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # Observed up to a later date
 as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
@@ -378,12 +397,12 @@ as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.
-#> # A tibble: 2 × 16
-#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin root_day
-#>   <date>     <date>           <int>    <int>    <int>   <int>    <int>    <int>
-#> 1 2025-01-01 2025-01-10           1        9       -7      17       17        0
-#> 2 2025-01-05 2025-01-10           1        5      -11      17       17        0
-#> # ℹ 8 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
+#> # A tibble: 2 × 17
+#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
+#>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
+#> 1 2025-01-01 2025-01-10           1        9         9       -7      17       17
+#> 2 2025-01-05 2025-01-10           1        5         5      -11      17       17
+#> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # No right censoring or truncation
 as_epidist_tree_model(ll, delays, obs_date = Inf)
@@ -391,11 +410,11 @@ as_epidist_tree_model(ll, delays, obs_date = Inf)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#> # A tibble: 2 × 16
-#>   .anchor    .obs_date edt_pathway   edt_tobs edt_tref edt_win edt_ewin root_day
-#>   <date>     <date>          <int>      <int>    <int>   <int>    <int>    <int>
-#> 1 2025-01-01 Inf                 1 1000000000       -7      12       13        0
-#> 2 2025-01-05 Inf                 1 1000000000      -11      12       13        0
-#> # ℹ 8 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
+#> # A tibble: 2 × 17
+#>   .anchor    .obs_date edt_pathway  edt_tobs edt_tcens edt_tref edt_win edt_ewin
+#>   <date>     <date>          <int>     <int>     <int>    <int>   <int>    <int>
+#> 1 2025-01-01 Inf                 1       1e9       1e9       -7      12       13
+#> 2 2025-01-05 Inf                 1       1e9       1e9      -11      12       13
+#> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 ```

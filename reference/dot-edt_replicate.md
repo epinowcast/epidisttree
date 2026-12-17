@@ -26,7 +26,8 @@ that every replicate is in the line list.
   entry = 0L,
   max_tries = 100L,
   copies = 1L,
-  ewin = win
+  ewin = win,
+  tcens = tobs
 )
 ```
 
@@ -99,6 +100,13 @@ that every replicate is in the line list.
   Number of days from `tref` a wrong date can fall on. It is `win`
   unless the row is not censored, when wrong dates can fall after the
   last possible root.
+
+- tcens:
+
+  Censoring time of the unrecorded events, on or before `tobs`. An
+  unrecorded event after it, other than the entry event, may or may not
+  have happened and is not recorded, so it carries no evidence. Recorded
+  dates, the root window and the normalising constant use `tobs`.
 
 ## Value
 

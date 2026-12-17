@@ -19,4 +19,4 @@ model vignette's missingness section shows why.
 
 ## Value
 
-`TRUE` when every row has `obs_date = Inf`.
+`TRUE` when every row has `obs_date = Inf` and no censoring date.

@@ -111,7 +111,8 @@ list.</p>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  max_tries <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  copies <span class="op">=</span> <span class="fl">1L</span>,</span>
-<span>  ewin <span class="op">=</span> <span class="va">win</span></span>
+<span>  ewin <span class="op">=</span> <span class="va">win</span>,</span>
+<span>  tcens <span class="op">=</span> <span class="va">tobs</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -183,6 +184,14 @@ replicated independently for every draw.</p></dd>
 <dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
 <code>win</code> unless the row is not censored, when wrong dates can fall after
 the last possible root.</p></dd>
+
+
+<dt id="arg-tcens">tcens<a class="anchor" aria-label="anchor" href="#arg-tcens"></a></dt>
+<dd><p>Censoring time of the unrecorded events, on or before
+<code>tobs</code>. An unrecorded event after it, other than the entry event, may or
+may not have happened and is not recorded, so it carries no evidence.
+Recorded dates, the root window and the normalising constant use
+<code>tobs</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

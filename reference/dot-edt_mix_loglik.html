@@ -103,7 +103,8 @@ outcome of the model.</p>
 <span>  <span class="va">st</span>,</span>
 <span>  <span class="va">D</span>,</span>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  ewin <span class="op">=</span> <span class="va">win</span></span>
+<span>  ewin <span class="op">=</span> <span class="va">win</span>,</span>
+<span>  tcens <span class="op">=</span> <span class="va">tobs</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -156,6 +157,14 @@ that at least one date is recorded (see <code><a href="dot-edt_cond_lnorm.html">
 <dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
 <code>win</code> unless the row is not censored, when wrong dates can fall after
 the last possible root.</p></dd>
+
+
+<dt id="arg-tcens">tcens<a class="anchor" aria-label="anchor" href="#arg-tcens"></a></dt>
+<dd><p>Censoring time of the unrecorded events, on or before
+<code>tobs</code>. An unrecorded event after it, other than the entry event, may or
+may not have happened and is not recorded, so it carries no evidence.
+Recorded dates, the root window and the normalising constant use
+<code>tobs</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

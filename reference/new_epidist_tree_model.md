@@ -50,10 +50,10 @@ data <- as_epidist_tree_model(ll, delays)
 #> `max_delay` to change them, and lower them to fit faster.
 # Restore the class after an operation that drops it
 new_epidist_tree_model(as.data.frame(data))
-#>      .anchor  .obs_date edt_pathway edt_tobs edt_tref edt_win edt_ewin root_day
-#> 1 2025-01-01 2025-01-06           1        5       -7      13       13        0
-#> 2 2025-01-03 2025-01-06           1        3       -9      13       13        0
-#>   edt_d1 edt_d2 edt_stratum edt_curve y n edt_paths
-#> 1      0      3           1         1 2 1         1
-#> 2      0      3           1         1 2 1         1
+#>      .anchor  .obs_date edt_pathway edt_tobs edt_tcens edt_tref edt_win
+#> 1 2025-01-01 2025-01-06           1        5         5       -7      13
+#> 2 2025-01-03 2025-01-06           1        3         3       -9      13
+#>   edt_ewin root_day edt_d1 edt_d2 edt_stratum edt_curve y n edt_paths
+#> 1       13        0      0      3           1         1 2 1         1
+#> 2       13        0      0      3           1         1 2 1         1
 ```
