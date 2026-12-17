@@ -67,7 +67,9 @@ test_that("the latent time model passes each data column to its argument", {
 })
 
 test_that("a latent time model fit refuses what it cannot yet do", {
-  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("report", "hosp"), name = c("a", "b")
+  )
   data <- suppressMessages(as_epidist_tree_latent_model(
     data.frame(
       onset = as.Date(c("2025-01-01", "2025-01-03", "2025-01-02")),
