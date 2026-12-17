@@ -487,5 +487,6 @@ Gaps between the real-time and retrospective fits show what the cut hides about 
 # Limits
 
 - We use one sample of 1500 Ebola cases and three cuts.
-- The delays do not change over time. The [Ebola covariates article](ebola-covariates.html) fits delays that do.
+- The delays do not change over time.
+  The [Ebola covariates article](ebola-covariates.html) fits delays that do.
 - The retrospective fit is itself a model fit, so it shares the model's assumptions about delays and errors.
