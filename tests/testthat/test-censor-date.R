@@ -221,3 +221,45 @@ test_that("a censoring date without an observation date makes rows censored", {
   expect_identical(d$edt_tcens, 3L)
   expect_false(.edt_uncensored(d))
 })
+
+test_that("the Stan lpmf censors rows at their censoring dates", {
+  skip_if_no_cmdstan()
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  data <- suppressMessages(as_epidist_tree_model(
+    data.frame(
+      onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+      report = as.Date(c("2025-01-04", NA, "2025-01-06")),
+      hosp = as.Date(c(NA, NA, "2025-01-08")),
+      last_contact = as.Date(c("2025-01-05", "2025-01-04", NA))
+    ),
+    with_families(delays),
+    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform",
+    censor_date = "last_contact"
+  ))
+  expect_true(any(data$edt_tcens < data$edt_tobs))
+  st <- attr(data, "structure")
+  D <- attr(data, "max_delay")
+  delay_dpars <- unlist(.edt_delay_dpars(attr(data, "delays")))
+  dpars <- stats::setNames(
+    rep(list(1.2, 0.5), length(delay_dpars) / 2), delay_dpars
+  )
+  dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2))
+  fns <- compile_edt_functions(data)
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
+  pars <- list(
+    pmf = lapply(seq_along(D), function(k) {
+      return(.edt_pmf("lognormal", list(1.2, 0.5), D[k], max(D)))
+    }),
+    perror = 0.05, pmiss = 0.2
+  )
+  dates <- data_dates(data)
+  dates[dates == .edt_missing_date] <- NA
+  expected <- sum(vapply(seq_len(nrow(data)), function(i) {
+    return(data$n[i] * .edt_upward(
+      dates[i, ], data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
+      data$edt_win[i], pars, st, D,
+      ewin = data$edt_ewin[i], tcens = data$edt_tcens[i]
+    )$loglik)
+  }, numeric(1)))
+  expect_equal(lp, expected, tolerance = 1e-8)
+})

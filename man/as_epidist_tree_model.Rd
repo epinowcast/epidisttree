@@ -23,6 +23,7 @@ as_epidist_tree_model(data, ...)
   root_curve = NULL,
   id = NULL,
   quad_nodes = .edt_default_nodes,
+  censor_date = NULL,
   ...
 )
 }
@@ -104,6 +105,20 @@ remove the downward bias in the delay sds that independent daily
 delays give when such events are common. It costs time, as each
 gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.}
+
+\item{censor_date}{Optional name of a column of per-row dates after which
+an unrecorded event is censored. It is for follow-up data, where a person
+can leave contact before \code{obs_date}. An unrecorded event after the
+censoring date may or may not have happened and is not recorded, so it
+says nothing about the delays. An unrecorded event on or before it is
+missing or has not happened, as for any row. A recorded date keeps its
+usual evidence whether it is before or after the censoring date, as a
+death can reach the line list after contact is lost. \code{NA} in a row, and
+\code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
+line list is still truncated at \code{obs_date}. The censoring date must not
+depend on the events it censors, or the delays are biased. It must be on
+or before the row's \code{obs_date}, and on or after its first recorded date
+and the recorded date of \code{entry}. See Details.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.

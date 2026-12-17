@@ -543,7 +543,7 @@
 #' @return The log-likelihood per draw.
 #' @keywords internal
 .edt_mix_loglik <- function(dates, set, lpp, tobs, tref, win, pars, st, D,
-                            entry = 0L, ewin = win) {
+                            entry = 0L, ewin = win, tcens = tobs) {
   n_g <- length(st$pathways)
   lpp <- matrix(lpp, ncol = n_g)
   lse <- function(x) {
@@ -553,7 +553,7 @@
   lnum <- vapply(set, function(k) {
     up <- .edt_upward(
       dates, k, tobs, tref, win, pars[[k]], st, D,
-      entry = entry, ewin = ewin
+      entry = entry, ewin = ewin, tcens = tcens
     )
     return(lpp[, k] + up$loglik + up$lnorm)
   }, numeric(nrow(lpp)))

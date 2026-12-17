@@ -764,7 +764,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       return(.edt_upward(
         dates, k, data$edt_tobs[i], data$edt_tref[i], data$edt_win[i],
         pars[[k]], st, max_delay,
-        entry = entry, ewin = data$edt_ewin[i]
+        entry = entry, ewin = data$edt_ewin[i], tcens = data$edt_tcens[i]
       ))
     })
     smps <- Map(function(k, up) {
