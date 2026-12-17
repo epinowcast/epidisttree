@@ -1,4 +1,3 @@
-
 test_that("open pathways combine with a root curve per group", {
   skip_on_cran()
   skip_if_no_cmdstan()
