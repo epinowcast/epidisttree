@@ -85,7 +85,8 @@ expose_in_session <- function(path, key) {
   session <- stan_session()
   if (is.null(stan_cache$pid)) stan_cache$pid <- list()
   stan_cache$pid[[key]] <- session$get_pid()
-  return(session$run(function(path, key) {
+  cargs <- cmdstan_compile_args(standalone = TRUE)
+  return(session$run(function(path, key, cargs) {
     if (!exists(key, envir = globalenv())) {
       # The functions are called a handful of times, so they are built
       # without optimisation, which takes less than half the time. The flags
@@ -107,13 +108,15 @@ expose_in_session <- function(path, key) {
         },
         add = TRUE
       )
-      mod <- cmdstanr::cmdstan_model(
-        path,
+      mod <- do.call(cmdstanr::cmdstan_model, c(
+        list(path),
         # cmdstanr exposes the functions only as it compiles them, which a
         # session started again after one has ended needs.
-        force_recompile = TRUE,
-        compile_standalone = TRUE
-      )
+        list(force_recompile = TRUE), cargs
+      ))
+      if (!("compile_standalone" %in% names(cargs))) {
+        mod$expose_functions(quiet = TRUE)
+      }
       assign(key, mod$functions, envir = globalenv())
       # Each build leaves tens of megabytes of objects and a library the
       # session has already loaded. Over a few dozen models they fill the
@@ -127,7 +130,7 @@ expose_in_session <- function(path, key) {
     }
     fns <- as.list(get(key, envir = globalenv()))
     return(names(Filter(is.function, fns)))
-  }, list(path, key)))
+  }, list(path, key, cargs)))
 }
 
 # Rows of a matrix as a list, as Stan takes a two-dimensional array.
@@ -313,11 +316,38 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
 compile_cmdstan_model <- function(code, methods = FALSE, ...) {
   model_dir <- tempfile("cd-model-")
   dir.create(model_dir)
-  return(cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(code, dir = model_dir),
-    compile_model_methods = methods, force_recompile = TRUE, quiet = TRUE,
-    ...
-  ))
+  return(do.call(cmdstanr::cmdstan_model, c(
+    list(cmdstanr::write_stan_file(code, dir = model_dir)),
+    cmdstan_compile_args(methods),
+    list(force_recompile = TRUE, quiet = TRUE, ...)
+  )))
+}
+
+# Whether the Stan file `path` passes the syntax check, without building it.
+# cmdstanr 1.0.0 dropped `cmdstan_model(compile = FALSE)`, as it builds the
+# model when it creates it, and added `check_syntax_stan_file()`.
+stan_syntax_ok <- function(path) {
+  if ("check_syntax_stan_file" %in% getNamespaceExports("cmdstanr")) {
+    return(isTRUE(cmdstanr::check_syntax_stan_file(path, quiet = TRUE)))
+  }
+  mod <- cmdstanr::cmdstan_model(path, compile = FALSE)
+  return(isTRUE(mod$check_syntax(quiet = TRUE)))
+}
+
+# The arguments of cmdstanr::cmdstan_model() that build the model methods
+# and the standalone functions. cmdstanr 1.0.0 dropped them, as
+# `fit$init_model_methods()` and `mod$expose_functions()` build them when
+# called, and `cmdstan_model()` no longer takes `...`. Older versions need
+# them at compile time.
+cmdstan_compile_args <- function(methods = FALSE, standalone = FALSE) {
+  if (!("..." %in% names(formals(cmdstanr::cmdstan_model)))) {
+    return(list())
+  }
+  out <- list(compile_model_methods = methods)
+  if (standalone) {
+    out$compile_standalone <- TRUE
+  }
+  return(out)
 }
 
 # Draw `j` of `fit` as an init list for `mod`, for each of its parameters.

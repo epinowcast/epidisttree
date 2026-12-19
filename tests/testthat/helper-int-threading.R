@@ -6,20 +6,22 @@
 # does, segfaults on Linux.
 density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
   return(callr::r(
-    function(code_u, code_t, sdata_u, sdata_t, path) {
+    function(code_u, code_t, sdata_u, sdata_t, path, cargs) {
       cmdstanr::set_cmdstan_path(path)
       compile <- function(code, threads) {
         model_dir <- tempfile("cd-model-")
         dir.create(model_dir)
-        return(cmdstanr::cmdstan_model(
-          cmdstanr::write_stan_file(code, dir = model_dir),
-          compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE,
-          cpp_options = c(
-            # A log density at a few points does not need optimised code,
-            # which takes a quarter longer to build.
-            list(O = 0), if (threads) list(stan_threads = TRUE)
+        return(do.call(cmdstanr::cmdstan_model, c(
+          list(cmdstanr::write_stan_file(code, dir = model_dir)), cargs,
+          list(
+            force_recompile = TRUE, quiet = TRUE,
+            cpp_options = c(
+              # A log density at a few points does not need optimised code,
+              # which takes a quarter longer to build.
+              list(O = 0), if (threads) list(stan_threads = TRUE)
+            )
           )
-        ))
+        )))
       }
       run <- function(mod, sdata, threads) {
         sargs <- list(
@@ -44,7 +46,7 @@ density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
     },
     args = list(
       code_u = code_u, code_t = code_t, sdata_u = sdata_u, sdata_t = sdata_t,
-      path = cmdstanr::cmdstan_path()
+      path = cmdstanr::cmdstan_path(), cargs = cmdstan_compile_args(TRUE)
     )
   ))
 }
