@@ -49,6 +49,7 @@ compile_edt_functions <- function(data) {
   skip_if_not_installed("callr")
   path <- cmdstanr::write_stan_file(edt_functions_code(data))
   key <- basename(path)
+  primary <- attr(data, "primary")
   if (is.null(stan_cache[[key]])) {
     fn_names <- expose_in_session(path, key)
     lpmf <- grep("_lpmf$", fn_names, value = TRUE)
@@ -63,6 +64,19 @@ compile_edt_functions <- function(data) {
       stats::setNames(fn_names, fn_names),
       function(name) {
         return(function(...) {
+          # The functions are compiled for one root prior, and data built for
+          # another leave a different room for the messages of a row.
+          args_primary <- stan_cache$args_primary
+          stan_cache$args_primary <- NULL
+          if (grepl("_lpmf$", name) && !is.null(args_primary) &&
+            !identical(args_primary, primary)) {
+            stop(
+              "The functions were compiled for primary = \"", primary,
+              "\" and the data were built with primary = \"", args_primary,
+              "\".",
+              call. = FALSE
+            )
+          }
           # A session that has ended is started again, and the functions
           # exposed in it again from the compiled file.
           session <- stan_session()
@@ -228,6 +242,8 @@ data_dates <- function(data) {
 edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
                           strata = data_strata_args(data),
                           index = data_idx_args(data), ...) {
+  # Checked when the compiled functions are called.
+  stan_cache$args_primary <- attr(data, "primary")
   st <- attr(data, "structure")
   pp <- .edt_pairs(st)
   tabs <- .edt_tables(st, nrow(attr(data, "delays")), TRUE, pp)
