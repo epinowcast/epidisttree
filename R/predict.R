@@ -128,8 +128,7 @@ NULL
 .edt_row_lpp <- function(prep, i) {
   ppath <- .edt_family_info(prep)$spec$ppath
   fixed <- vapply(ppath, function(dp) {
-    x <- prep$dpars[[dp]]
-    return(is.numeric(x) && length(x) == 1L)
+    return(.edt_fixed_dpar(prep$dpars[[dp]]))
   }, logical(1))
   if (length(ppath) == 0 || all(fixed)) {
     return(NULL)
@@ -818,9 +817,20 @@ NULL
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
 .edt_pmiss_fixed <- function(prep, offsets) {
-  x <- prep$dpars$pmiss
   return(
-    is.numeric(x) && length(x) == 1L &&
+    .edt_fixed_dpar(prep$dpars$pmiss) &&
       all(vapply(offsets, .edt_zero_dpar, logical(1), prep = prep))
   )
+}
+
+#' Whether a distributional parameter of a `brmsprep` is fixed
+#'
+#' `brms` gives a parameter the formula fixes as a plain vector, with one
+#' value for each draw. A parameter with a formula is a list or a matrix
+#' with a column for each row.
+#' @param x One element of `prep$dpars`.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.edt_fixed_dpar <- function(x) {
+  return(is.numeric(x) && is.null(dim(x)))
 }
