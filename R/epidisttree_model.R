@@ -751,6 +751,88 @@ new_epidist_tree_model <- function(data) {
   return(out)
 }
 
+#' The 95th percentile of a delay when rows are still waiting for it
+#'
+#' Rows still waiting for the later date are cut short by the observation
+#' date, so they count as followed up to it. The percentile is the
+#' Kaplan-Meier one, taken again with the maximum delay it gives, until it
+#' repeats.
+#' @param x The recorded delays.
+#' @param followed The days each waiting row was followed.
+#' @param q95 The percentile of the recorded delays.
+#' @param limit_of Function that gives the maximum delay of a percentile.
+#' @param min_rows Fewest recorded delays to allow for censoring.
+#' @return A list with the percentile `q95` and whether too `few` rows were
+#'   followed long enough, so it is the one of the recorded delays.
+#' @keywords internal
+.edt_waiting_q95 <- function(x, followed, q95, limit_of, min_rows) {
+  seen <- q95
+  out <- NULL
+  while (is.null(out)) {
+    waiting <- followed[followed < limit_of(q95)]
+    uncut <- .edt_km_quantile(x, waiting, 0.95)
+    if (is.null(uncut) || length(x) < min_rows) {
+      out <- list(q95 = seen[1], few = TRUE)
+    } else if (uncut %in% seen) {
+      out <- list(
+        q95 = max(seen[seq(match(uncut, seen), length(seen))]), few = FALSE
+      )
+    } else {
+      seen <- c(seen, uncut)
+      q95 <- uncut
+    }
+  }
+  return(out)
+}
+
+#' The messages and warnings of the default maximum delays
+#' @param max_delay The named maximum delays.
+#' @param discounted Number of the longest recorded delays left out.
+#' @param filled Delays with no recorded pair, which take the largest.
+#' @param few Delays set from every recorded delay, as too few rows were
+#'   followed long enough.
+#' @param n_values Number of recorded values of each delay.
+#' @param min_rows Fewest recorded delays to allow for censoring.
+#' @return `NULL`, called for its messages.
+#' @keywords internal
+.edt_max_delay_messages <- function(max_delay, discounted, filled, few,
+                                    n_values, min_rows) {
+  delay_names <- names(max_delay)
+  each <- paste0(delay_names, " = ", max_delay, collapse = ", ")
+  msg <- "Using {.arg max_delay} of {each} days, set from the recorded
+    delays. Give {.arg max_delay} to change them, and lower them to fit
+    faster."
+  if (discounted > 0) {
+    msg <- c(msg, i = "{discounted} of the longest recorded delay{?s}
+      {?is/are} left out, as negative delays show that wrong dates likely
+      give some of them.")
+  }
+  if (length(filled) > 0) {
+    msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
+      {?it takes/they take} the largest of the others.")
+  }
+  cli_inform(msg)
+  sparse <- delay_names[n_values > 0L & n_values < min_rows]
+  if (length(sparse) > 0) {
+    cli_warn(c(
+      "The default {.arg max_delay} of {.val {sparse}} comes from fewer than
+      {min_rows} recorded delays.",
+      i = "A few delays give a poor estimate of the longest delay. Give
+      {.arg max_delay} to set it yourself."
+    ), class = "epidisttree_few_delays")
+  }
+  if (length(few) > 0) {
+    cli_warn(c(
+      "Too few rows were followed long enough to set the default
+      {.arg max_delay} of {.val {unique(few)}} from delays the observation
+      date cannot cut short, so it is set from every recorded delay.",
+      i = "Delays still to be recorded may be longer. Give {.arg max_delay}
+      to set it yourself."
+    ))
+  }
+  return(invisible(NULL))
+}
+
 #' Default maximum delay of each delay from the recorded delays
 #'
 #' As described in [as_epidist_tree_model()].
@@ -806,22 +888,11 @@ new_epidist_tree_model <- function(data) {
           st, e
         )
       if (any(pending)) {
-        seen <- q95
-        repeat {
-          waiting <- followed[pending & followed < limit_of(q95)]
-          uncut <- .edt_km_quantile(x, waiting, 0.95)
-          if (is.null(uncut) || length(x) < min_rows) {
-            few <- c(few, names[kk])
-            q95 <- seen[1]
-            break
-          }
-          if (uncut %in% seen) {
-            q95 <- max(seen[seq(match(uncut, seen), length(seen))])
-            break
-          }
-          seen <- c(seen, uncut)
-          q95 <- uncut
-        }
+        waited <- .edt_waiting_q95(
+          x, followed[pending], q95, limit_of, min_rows
+        )
+        q95 <- waited$q95
+        if (waited$few) few <- c(few, names[kk])
       }
       longest[kk] <- q95
     }
@@ -836,38 +907,9 @@ new_epidist_tree_model <- function(data) {
   filled <- names[is.na(longest)]
   longest[is.na(longest)] <- max(longest, na.rm = TRUE)
   max_delay <- stats::setNames(limit_of(longest), names)
-  each <- paste0(names, " = ", max_delay, collapse = ", ")
-  msg <- "Using {.arg max_delay} of {each} days, set from the recorded
-    delays. Give {.arg max_delay} to change them, and lower them to fit
-    faster."
-  if (discounted > 0) {
-    msg <- c(msg, i = "{discounted} of the longest recorded delay{?s}
-      {?is/are} left out, as negative delays show that wrong dates likely
-      give some of them.")
-  }
-  if (length(filled) > 0) {
-    msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
-      {?it takes/they take} the largest of the others.")
-  }
-  cli_inform(msg)
-  sparse <- names[n_values > 0L & n_values < min_rows]
-  if (length(sparse) > 0) {
-    cli_warn(c(
-      "The default {.arg max_delay} of {.val {sparse}} comes from fewer than
-      {min_rows} recorded delays.",
-      i = "A few delays give a poor estimate of the longest delay. Give
-      {.arg max_delay} to set it yourself."
-    ), class = "epidisttree_few_delays")
-  }
-  if (length(few) > 0) {
-    cli_warn(c(
-      "Too few rows were followed long enough to set the default
-      {.arg max_delay} of {.val {unique(few)}} from delays the observation
-      date cannot cut short, so it is set from every recorded delay.",
-      i = "Delays still to be recorded may be longer. Give {.arg max_delay}
-      to set it yourself."
-    ))
-  }
+  .edt_max_delay_messages(
+    max_delay, discounted, filled, few, n_values, min_rows
+  )
   return(max_delay)
 }
 
