@@ -634,11 +634,12 @@ test_that("the Stan code takes each error family", {
     as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
   )
   for (error in list("laplace", c("uniform", "laplace", "normal"))) {
-    code <- suppressMessages(epidist::epidist(
+    # The toy window of wrong dates is shorter than the kernel's prior reach.
+    code <- suppressMessages(expect_warning(epidist::epidist(
       data,
       family = epidisttree_family(error = error),
       formula = brms::bf(mu ~ 1, errorscale ~ 1), fn = brms::make_stancode
-    ))
+    ), "so it is cut to"))
     expect_true(
       stan_syntax_ok(cmdstanr::write_stan_file(code)),
       label = toString(error)

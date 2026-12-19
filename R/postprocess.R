@@ -1146,7 +1146,7 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
         {.arg max_delay} of {mx} days, at most in row {at_row} of the data.",
         i = "Recorded delays that long were read as wrong dates. Refit
         with a higher {.arg max_delay} or {.arg obs_time_threshold}."
-      ))
+      ), class = "epidisttree_delay_tail")
     }
   }
   return(invisible(NULL))

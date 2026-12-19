@@ -4,15 +4,16 @@
 for (derived in c(TRUE, FALSE)) {
   label <- if (derived) "with pathway covariates" else "without"
 
-  test_that(paste("date draws of an open fit,", label), {
+  test_that(paste("date draws of an open fit,", label), quiet_tail({
     of <- open_fit(derived)
     draws <- epidisttree_date_draws(of$fit, ndraws = 5)
     expect_s3_class(draws, "tbl_df")
     expect_setequal(unique(draws$.row), seq_len(nrow(of$data)))
     expect_length(unique(draws$.draw), 5L)
-  })
+  }))
 
-  test_that(paste("delay and probability draws of an open fit,", label), {
+  test_that(paste("delay and probability draws of an open fit,", label),
+    quiet_tail({
     of <- open_fit(derived)
     pars <- epidisttree_delay_parameter_draws(of$fit)
     expect_true(all(is.finite(pars$mu)))
@@ -20,7 +21,7 @@ for (derived in c(TRUE, FALSE)) {
     expect_true(all(is.finite(sums$mean)))
     probs <- epidisttree_prob_draws(of$fit, ndraws = 5)
     expect_true(all(probs$perror > 0 & probs$perror < 1))
-  })
+  }))
 
   test_that(paste("loo and pp_check of an open fit,", label), {
     of <- open_fit(derived)
@@ -30,7 +31,8 @@ for (derived in c(TRUE, FALSE)) {
     )
   })
 
-  test_that(paste("predictions and pathways of an open fit,", label), {
+  test_that(paste("predictions and pathways of an open fit,", label),
+    quiet_tail({
     of <- open_fit(derived)
     # One column per row of the fit with individuals.
     n_ind <- sum(of$fit$data$n > 0)
@@ -58,7 +60,7 @@ for (derived in c(TRUE, FALSE)) {
       newdata = of$data[1:3, ], ndraws = 5
     )
     expect_gt(nrow(paths_new), 0)
-  })
+  }))
 }
 
 test_that("update() of a fit with rows per pathway drops threads", {
@@ -80,7 +82,7 @@ test_that("update() of a fit with rows per pathway drops threads", {
   expect_s3_class(refit, "brmsfit")
 })
 
-test_that("default strata drop rows no pathway can give", {
+test_that("default strata drop rows no pathway can give", quiet_tail({
   of <- open_fit_site()
   # The site is unknown for one known row, and is still derived from the
   # pathway, so no individual is dropped.
@@ -93,4 +95,4 @@ test_that("default strata drop rows no pathway can give", {
   expect_setequal(key(strata), key(seen))
   sums <- epidisttree_delay_summary_draws(of$fit)
   expect_setequal(key(sums), key(seen))
-})
+}))
