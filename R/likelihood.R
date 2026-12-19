@@ -122,7 +122,15 @@
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
-      ev <- kept * pe[, e] * .edt_wrong(dates[e], days, tref, ewin, pars) *
+      # A wrong record of a range is a wrong record of its mean day.
+      wrong <- .edt_wrong(dates[e], days, tref, ewin, pars)
+      if (upper[e] > dates[e]) {
+        for (y in (dates[e] + 1L):upper[e]) {
+          wrong <- wrong + .edt_wrong(y, days, tref, ewin, pars)
+        }
+        wrong <- wrong / (upper[e] - dates[e] + 1L)
+      }
+      ev <- kept * pe[, e] * wrong *
         matrix(as.numeric(days <= tobs), n_s, n, byrow = TRUE)
       # An interval is right on each of its days.
       at <- which(days >= dates[e] & days <= upper[e])

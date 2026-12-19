@@ -1243,16 +1243,6 @@ new_epidist_tree_model <- function(data) {
   return(match(entry, st$events))
 }
 
-#' Whether any recorded date is known only to a range of days
-#' @param data An `epidist_tree_model`.
-#' @return `TRUE` if some row has a last day after its first.
-#' @keywords internal
-.edt_has_intervals <- function(data) {
-  first <- .edt_model_dates(data)
-  last <- .edt_model_dates(data, "edt_u")
-  return(any(first != .edt_missing_date & last > first))
-}
-
 #' Columns the `epidisttree` model passes to Stan
 #'
 #' Their order is the order of the `vint` variables in the model.
@@ -1365,13 +1355,6 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   error <- .edt_error_or_uniform(family$error)
   attr(data, "error") <- .edt_check_error(error)
   attr(data, "error_reach") <- .edt_error_reach(error)
-  if (attr(data, "error_reach") > 0L && .edt_has_intervals(data)) {
-    cli_abort(c(
-      "Dates known to a range of days need a uniform error family.",
-      i = "A Laplace or normal error on a date set by a range is not yet
-      supported."
-    ))
-  }
   spec <- .edt_dpar_spec(data)
   vint_cols <- .edt_vint_cols(attr(data, "structure"))
   n_vint <- length(vint_cols)

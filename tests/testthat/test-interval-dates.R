@@ -229,25 +229,95 @@ test_that("a leaf's message over a range of days sums its pmf over them", {
   }
 })
 
-test_that("a range of days needs a uniform error family", {
-  ll <- interval_linelist()
-  d <- interval_delays()
-  data <- suppressMessages(as_epidist_tree_model(
-    ll, d, upper = c(onset = "onset_end", hosp = "hosp_end"),
-    obs_date = as.Date("2025-01-12"), max_delay = 8L, primary = "uniform"
-  ))
-  expect_no_error(epidist::epidist_family(data, epidisttree_family()))
-  laplace <- epidisttree_family(error = "laplace")
-  expect_error(
-    epidist::epidist_family(data, laplace), "uniform error"
-  )
+test_that("the latent time model does not take ranges of days", {
   expect_error(
     as_epidist_tree_latent_model(
-      ll, d, upper = c(onset = "onset_end"),
+      interval_linelist(), interval_delays(), upper = c(onset = "onset_end"),
       obs_date = as.Date("2025-01-12"), max_delay = 8L
     ),
     "latent"
   )
+})
+
+test_that("a wrong range of days has the mean kernel over its days", {
+  toy <- toy_structure()
+  D <- 5L
+  ev <- c("onset", "report", "hosp", "death")
+  for (kind in list("laplace", c("uniform", "normal"))) {
+    pars <- toy_errors(toy_pars(D, growth = TRUE), kind)
+    for (case in names(toy_cases())) {
+      x <- toy_cases()[[case]]
+      dates <- x$dates[match(toy$st$events, ev)]
+      upper <- dates + c(1L, 0L, 2L, 1L)
+      upper <- pmin(upper, x$tobs)
+      upper[is.na(dates)] <- NA
+      tref <- x$tobs - 14L
+      up <- .edt_upward(
+        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D, upper = upper
+      )
+      for (s in 1:2) {
+        bf <- brute_loglik(
+          dates, 1L, x$tobs, tref, 15L, pars, toy$st, D, s = s,
+          upper = upper
+        )
+        expect_equal(
+          up$loglik[s], bf,
+          tolerance = 1e-8, label = paste(toString(kind), case, s)
+        )
+      }
+      one <- .edt_upward(
+        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D, upper = dates
+      )
+      expect_identical(
+        one$loglik, .edt_upward(
+          dates, 1L, x$tobs, tref, 15L, pars, toy$st, D
+        )$loglik
+      )
+    }
+  }
+})
+
+test_that("the Stan likelihood of ranges of days matches R with kernels", {
+  skip_if_no_cmdstan()
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  withr::local_seed(647)
+  kinds <- list("laplace", c("uniform", "laplace"), c("normal", "uniform"))
+  for (i in 1:40) {
+    D <- sample(c(4L, 7L), 1)
+    growth <- stats::runif(1) < 0.5
+    pars <- random_pars(D, growth, stats::runif(1) < 0.5, 4)
+    kind <- kinds[[sample.int(length(kinds), 1)]]
+    theta <- stats::runif(length(kind))
+    pars <- toy_errors(pars, kind, theta = theta / sum(theta))
+    pars$errorscale <- stats::runif(2, 0.5, 5)
+    pars$errorsd <- stats::runif(2, 0.5, 4)
+    pars$error_reach <- sample.int(8L, 1)
+    x <- random_case(st, D)
+    upper <- pmin(x$dates + sample(0:3, 4, replace = TRUE), x$tobs)
+    tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 10L), 1)
+    win <- x$tobs - tref + 1L
+    up <- .edt_upward(
+      x$dates, 1L, x$tobs, tref, win, pars, st, D, upper = upper
+    )
+    expected <- up$loglik[1] + up$lnorm[1]
+    err <- stan_errors(fns, pars)
+    sd <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
+    su <- ifelse(is.na(upper), .edt_missing_date, upper)
+    pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
+    got <- stan_ll(
+      fns, sd, 1L, x$tobs, tref, win,
+      lapply(pars$pmf, function(m) m[1, ]),
+      .edt_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu,
+      err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
+      as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
+      rows(st$pdelay), rows(st$order), st$depth, st$depth * (D - 1L), D,
+      0L, uppers = su
+    )
+    expect_equal(
+      got, expected, tolerance = 1e-10, label = paste(toString(kind), i)
+    )
+  }
 })
 
 # The Stan lpmf of a model with a covariate and the R likelihood summed over
@@ -298,7 +368,6 @@ test_that("a model with ranges of days matches R and a one day range", {
   ranged <- interval_model_lp(
     ll, c(onset = "onset_end", death = "death_end")
   )
-  expect_true(.edt_has_intervals(ranged$data))
   expect_equal(ranged$stan, ranged$r, tolerance = 1e-8)
   # Ranges of one day are the single dates.
   ll$onset_end <- ll$onset
@@ -307,7 +376,6 @@ test_that("a model with ranges of days matches R and a one day range", {
   single <- interval_model_lp(
     ll[setdiff(names(ll), c("onset_end", "death_end"))], NULL
   )
-  expect_false(.edt_has_intervals(one$data))
   expect_identical(one$stan, single$stan)
   expect_identical(one$r, single$r)
 })
