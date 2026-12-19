@@ -849,33 +849,36 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   int G = size(depth);
   int K = size(Dk);
   int E = dims(tree)[3];
+  int S = dims(strata)[1];
+  int NC = dims(cix)[1];
+  int NU = dims(crow)[1];
   // `cix` holds `mpat` and the tables of the children of the root, `root`
   // and `cfcol` side by side. `nm` is the width of the tables.
   int nm = dims(cix)[2] - 5 - E;
   // The packed arrays, each slice named as in tree_lpmf_impl().
   // `tree`: active, parent, pdelay and order in the second dimension.
-  array[,] int active = tree[:, 1];
-  array[,] int parent = tree[:, 2];
-  array[,] int pdelay = tree[:, 3];
-  array[,] int order = tree[:, 4];
+  array[G, E] int active = tree[:, 1];
+  array[G, E] int parent = tree[:, 2];
+  array[G, E] int pdelay = tree[:, 3];
+  array[G, E] int order = tree[:, 4];
   // `strata`: srange (3 columns), spaths (G) and spmf (K) side by side.
-  array[,] int srange = strata[:, 1:3];
-  array[,] int spaths = strata[:, 4:(3 + G)];
-  array[,] int spmf = strata[:, (4 + G):(3 + G + K)];
+  array[S, 3] int srange = strata[:, 1:3];
+  array[S, G] int spaths = strata[:, 4:(3 + G)];
+  array[S, K] int spmf = strata[:, (4 + G):(3 + G + K)];
   // `cix`: mpat and the tables (3 + nm columns), root (2), then cfcol (E).
-  array[,] int mpat = cix[:, 1:(3 + nm)];
-  array[,] int root = cix[:, (4 + nm):(5 + nm)];
-  array[,] int cfcol = cix[:, (6 + nm):(5 + nm + E)];
+  array[NC, 3 + nm] int mpat = cix[:, 1:(3 + nm)];
+  array[NC, 2] int root = cix[:, (4 + nm):(5 + nm)];
+  array[NC, E] int cfcol = cix[:, (6 + nm):(5 + nm + E)];
   // `basis`: the closed form's basis then its offsets in the second
   // dimension.
-  array[,,] int term_basis = basis[:, 1:2];
-  array[,,] int term_offset = basis[:, 3:4];
+  array[NC, 2, 5] int term_basis = basis[:, 1:2];
+  array[NC, 2, 5] int term_offset = basis[:, 3:4];
   // `kb`: each pathway's kids, then the events below them.
-  array[,] int kids = kb[:, 1];
-  array[,] int below = kb[:, 2];
+  array[G, E] int kids = kb[:, 1];
+  array[G, E] int below = kb[:, 2];
   // `crow`: columns 1 to 5 and 7 are read by tree_lpmf_impl() as they are.
   // Column 6 is each individual's components in turn.
-  array[] int unit = crow[:, 6];
+  array[NU] int unit = crow[:, 6];
   return tree_lpmf_impl(
     edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
     w, active, parent, pdelay, order, depth, reach,
