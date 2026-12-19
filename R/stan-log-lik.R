@@ -9,7 +9,8 @@
 #' to, so it works for any formula `brms` allows and for new data.
 #' The program is compiled once for each version of the Stan code and kept in
 #' the user cache directory, see [tools::R_user_dir()], so it is compiled
-#' again only when the code, the package version or CmdStan changes. The draws are run in blocks of
+#' again only when the code, the package version or CmdStan changes.
+#' The draws are run in blocks of
 #' `getOption("epidisttree.log_lik_block", 100)`.
 #'
 #' It needs `cmdstanr` and CmdStan. Without them, or for a model that is not
