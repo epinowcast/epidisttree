@@ -65,6 +65,12 @@ jobs:
             filter: '^open-pathways-2$'
           - group: open-pathways-3
             filter: '^open-pathways-3$'
+          - group: open-pathways-4
+            filter: '^open-pathways-4$'
+          - group: latent-marginal
+            filter: '^latent-(marginal|stan)$'
+          - group: latent-exactness
+            filter: '^latent-(exactness|reference)$'
           - group: root-curve
             filter: '^root-curve$'
           - group: last-contact
@@ -82,7 +88,7 @@ jobs:
           - group: model-fits
             filter: '^(int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$'
           - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|stan-toy|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|open-pathways-3|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$)'
+            filter: '^(?!(shared-messages-1|shared-messages-2|stan-toy|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-4|latent-marginal|latent-stan|latent-exactness|latent-reference|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
