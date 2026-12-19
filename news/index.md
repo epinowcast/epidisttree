@@ -137,6 +137,21 @@ Compared with `chronofix`, it:
   [\#367](https://github.com/epinowcast/epidisttree/pull/367)).
 - returns tibbles from its post-processing functions, as `epidist` does
   ([\#340](https://github.com/epinowcast/epidisttree/pull/340)).
+- computes
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
+  and so [`loo()`](https://mc-stan.org/loo/reference/loo.html), with the
+  Stan likelihood of the fit, compiled once for each version of the
+  model code and cached with
+  [`tools::R_user_dir()`](https://rdrr.io/r/tools/userdir.html). It is
+  about 8 times faster than the R likelihood on a 1000 case Ebola fit
+  and agrees with it to within 1e-8 for each row.
+  [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
+  and the date draws still use the R likelihood. Set
+  `options(epidisttree.stan_log_lik = FALSE)` to use the R likelihood
+  throughout, which
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
+  also does when `cmdstanr` is missing, the Stan program does not
+  compile or the model is latent.
 - sums the messages from a leaf event to its parent without looping over
   the lags when the leaf’s evidence is a floor with a few spikes, as a
   recorded or missing leaf’s is.
