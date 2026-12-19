@@ -97,12 +97,16 @@
 #'   yet, by `tobs`. This holds for the root and the entry event too. The
 #'   entry event must still have happened by `tobs`. Recorded dates, the root
 #'   window and the normalising constant use `tobs`.
+#' @param upper Integer vector of the last day of each recorded date, as
+#'   `dates`. A date known only to a range of days has the range's last day
+#'   here and its first in `dates`. Its true date is a day of the range, or
+#'   the record is wrong. `dates` by default, a single day.
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.edt_cond_lnorm()]), the grid and the
 #'   beliefs.
 #' @keywords internal
 .edt_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                        ewin = win, tcens = tobs) {
+                        ewin = win, tcens = tobs, upper = dates) {
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .edt_limits(D, st)
@@ -111,7 +115,7 @@
   # A wrong date lets it fall far from every record.
   tc <- min(tref + win - 1L, tobs)
   lo <- min(tref, min(dates[obs]) - span)
-  days <- lo:(max(tc, max(dates[obs])) + span)
+  days <- lo:(max(tc, max(upper[obs])) + span)
   n <- length(days)
   pe <- .edt_event_matrix(pars$perror, n_s, length(dates))
   pmiss <- .edt_event_matrix(pars$pmiss, n_s, length(dates))
@@ -120,7 +124,8 @@
     if (obs[e]) {
       ev <- kept * pe[, e] * .edt_wrong(dates[e], days, tref, ewin, pars) *
         matrix(as.numeric(days <= tobs), n_s, n, byrow = TRUE)
-      at <- which(days == dates[e])
+      # An interval is right on each of its days.
+      at <- which(days >= dates[e] & days <= upper[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])
     } else {
       # The recording of any unrecorded event is censored at `tcens`. The

@@ -79,16 +79,11 @@ test_that("the R likelihood of an interval of one day is the single date's", {
   for (growth in c(FALSE, TRUE)) {
     pars <- toy_pars(D, growth = growth)
     dates <- c(1L, 3L, NA, 7L)
-    for (e in 1:4) {
-      up <- dates
-      single <- .edt_upward(
-        dates, 1L, 12L, 0L, 12L, pars, toy$st, D
-      )$loglik
-      same <- .edt_upward(
-        dates, 1L, 12L, 0L, 12L, pars, toy$st, D, upper = up
-      )$loglik
-      expect_identical(same, single)
-    }
+    single <- .edt_upward(dates, 1L, 12L, 0L, 12L, pars, toy$st, D)$loglik
+    same <- .edt_upward(
+      dates, 1L, 12L, 0L, 12L, pars, toy$st, D, upper = dates
+    )$loglik
+    expect_identical(same, single)
   }
 })
 
