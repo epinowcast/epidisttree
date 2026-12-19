@@ -397,7 +397,7 @@ test_that("shared grid tables match unshared on random rows and shifts", {
   ll <- shifted_linelist(ev, base, shifts = sample(0:40, 4))
   for (primary in c("expgrowth", "curve")) {
     for (error in list("laplace", "uniform")) {
-      for (obs in list(as.Date("2025-01-25"), as.Date("2025-03-01"), Inf)) {
+      for (obs in list(as.Date("2025-03-10"), as.Date("2025-04-20"), Inf)) {
         data <- suppressMessages(as_epidist_tree_model(
           ll, delays,
           obs_date = obs, max_delay = D, primary = primary, quad_nodes = 1L
