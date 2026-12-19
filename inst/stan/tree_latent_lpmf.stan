@@ -1,89 +1,4 @@
 /**
-  * Log density of a delay at a lag
-  *
-  * Filled in by .edt_stan_lpmf() with one case per delay, from the
-  * family's own Stan density, so every family the model supports works.
-  *
-  * @param k Delay.
-  * @param i Row.
-  * @param x Lag in days, above 0.
-  * @return The log density.
-  * @ingroup epidisttree
-  */
-real epidisttree_delay_lpdf_k(int k, int i, edt_dpars_decl, real x) {
-edt_delay_lpdf_cases
-}
-
-/**
-  * Log distribution function of a delay at a lag
-  *
-  * As epidisttree_delay_lpdf_k(), from the family's distribution function.
-  *
-  * @param x Lag in days, above 0.
-  * @return The log probability the delay is at most `x`.
-  * @ingroup epidisttree
-  */
-real epidisttree_delay_lcdf_k(int k, int i, edt_dpars_decl, real x) {
-edt_delay_lcdf_cases
-}
-
-/**
-  * Log probability each delay is below its maximum
-  *
-  * The delays are truncated at their maximum, so their densities and
-  * distribution functions are divided by this.
-  *
-  * @param i Row.
-  * @param Dk Maximum delay of each delay.
-  * @return The log normalising constant of each delay.
-  * @ingroup epidisttree
-  */
-vector epidisttree_latent_lnorm(int i, edt_dpars_decl, array[] int Dk) {
-  int K = size(Dk);
-  vector[K] out;
-  for (k in 1:K) {
-    out[k] = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, Dk[k]);
-  }
-  return out;
-}
-
-/**
-  * Density of a delay truncated at its maximum
-  *
-  * @param k Delay.
-  * @param i Row.
-  * @param x Lag in days.
-  * @param D,lnorm Maximum delay and the log of its probability.
-  * @return The density, 0 outside `(0, D)`.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_dens(int k, int i, edt_dpars_decl, real x, int D,
-                            real lnorm) {
-  if (x <= 0 || x >= D) {
-    return 0;
-  }
-  return exp(epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm);
-}
-
-/**
-  * Distribution function of a delay truncated at its maximum
-  *
-  * @param k,i,x,D,lnorm As epidisttree_latent_dens().
-  * @return The probability the delay is at most `x`.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_cum(int k, int i, edt_dpars_decl, real x, int D,
-                           real lnorm) {
-  if (x <= 0) {
-    return 0;
-  }
-  if (x >= D) {
-    return 1;
-  }
-  return exp(epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, x) - lnorm);
-}
-
-/**
   * Probability the root is at or after the end of the record
   *
   * @param win Days of the root window.
@@ -273,23 +188,6 @@ array[] vector epidisttree_latent_tails(int i, edt_dpars_decl,
     }
   }
   return out;
-}
-
-/**
-  * Whether two rows have the same distributional parameters
-  *
-  * @param i,j Rows.
-  * @return 1 if every distributional parameter is the same, 0 otherwise.
-  * @ingroup epidisttree
-  */
-int epidisttree_same_dpars(int i, int j, edt_dpars_decl) {
-  for (k in 1:edt_dpar_count) {
-    if (epidisttree_dpar(k, i, edt_dpars_pack)
-        != epidisttree_dpar(k, j, edt_dpars_pack)) {
-      return 0;
-    }
-  }
-  return 1;
 }
 
 /**

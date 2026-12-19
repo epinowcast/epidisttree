@@ -5,12 +5,13 @@ stan_cache <- new.env()
 # The functions block of a model for `data`: the primarycensored and
 # epidisttree functions and the lpmf generated for `data`. `...` goes to
 # .edt_stan_lpmf().
-edt_functions_code <- function(data, ...) {
+edt_functions_code <- function(data, ..., extra = "") {
   return(paste(
     "functions {",
     .edt_pcd_stan_functions(),
     .edt_stan_functions(),
     .edt_stan_lpmf(data, ...),
+    extra,
     "}",
     sep = "\n"
   ))
@@ -45,9 +46,9 @@ stan_session <- function() {
 # is an R function that calls the exposed function there. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
-compile_edt_functions <- function(data) {
+compile_edt_functions <- function(data, extra = "") {
   skip_if_not_installed("callr")
-  path <- cmdstanr::write_stan_file(edt_functions_code(data))
+  path <- cmdstanr::write_stan_file(edt_functions_code(data, extra = extra))
   key <- basename(path)
   if (is.null(stan_cache[[key]])) {
     fn_names <- expose_in_session(path, key)
