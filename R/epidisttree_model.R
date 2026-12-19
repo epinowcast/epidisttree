@@ -2392,13 +2392,28 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' can split, so `threads` is dropped with a message and the chains still run
 #' in parallel.
 #'
+#' The sampler adapts a dense metric, `metric = "dense_e"`, rather than the
+#' diagonal one of `brms`. The parameters of the model are strongly
+#' correlated, for example the delay parameters and the root curve, and a
+#' dense metric takes the correlation into account, which cuts the steps per
+#' draw several times over. The metric is estimated from the draws of the
+#' last slow window of warm-up, which is 500 draws in the default warm-up of
+#' 1000 iterations. Estimating a covariance matrix needs many more draws
+#' than parameters, so the dense metric is only the default when the model
+#' has at most 50 sampled parameters, counted as `brms`
+#' counts them, with their random effects and spline coefficients. A larger
+#' model keeps the diagonal metric and says how to change it. A `metric` the
+#' user gives, or a `metric` in the `control` of the `rstan` backend, is
+#' always kept.
+#'
 #' @inheritParams epidist::epidist_fit_args
 #' @param family The model's family, from [epidist::epidist_family()].
 #' @param formula The model's formula, from [epidist::epidist_formula()].
 #' @param ... Not used.
 #' @returns `args`, with `init` set to a list with the initial values of
-#'   each chain when the user gave none, and without `threads` when the
-#'   model has rows per pathway.
+#'   each chain when the user gave none, with the sampler's metric set when
+#'   the user gave none, and without `threads` when the model has rows per
+#'   pathway.
 #' @family epidisttree_model
 #' @method epidist_fit_args epidist_tree_model
 #' @importFrom epidist epidist_fit_args
@@ -2421,6 +2436,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     ))
     args$threads <- NULL
   }
+  args <- .edt_default_metric(data, args, family, formula)
   if (!is.null(args$init)) {
     return(args)
   }
@@ -2435,6 +2451,113 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(as.list(means + x))
   })
   return(args)
+}
+
+#' Most sampled parameters for which a dense metric is the default
+#'
+#' The sampler estimates a dense metric from the draws of the last slow
+#' window of warm-up, which is 500 draws in the default warm-up of 1000
+#' iterations. A covariance matrix of `d` parameters needs many more draws
+#' than `d`, so that its estimate is not dominated by noise. We ask for
+#' at least 10 draws for each parameter, which is 50 parameters.
+#' @keywords internal
+.edt_dense_max_pars <- 50L
+
+#' Set the sampler's metric when the user has not
+#'
+#' The metric is `"dense_e"` when the model has at most
+#' `.edt_dense_max_pars` sampled parameters, and the diagonal one of
+#' `brms` otherwise, with a message. The latent time model sets its own
+#' metric before this is called.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return `args`, with `metric`, or `control$metric` for the `rstan`
+#'   backend, set when the user gave none and the model is small enough.
+#' @keywords internal
+.edt_default_metric <- function(data, args, family, formula) {
+  if (!is.null(.edt_user_metric(args))) {
+    return(args)
+  }
+  n_pars <- .edt_n_sampled_pars(data, family, formula)
+  if (is.na(n_pars)) {
+    return(args)
+  }
+  max_pars <- .edt_dense_max_pars
+  if (n_pars > max_pars) {
+    cli_inform(c(
+      "Sampling with a diagonal metric.",
+      i = "The model has {n_pars} sampled parameters, more than the
+      {.val {max_pars}} that the default warm-up can estimate a
+      dense metric for.",
+      " " = "Pass {.code metric = \"dense_e\"}, or {.code control =
+      list(metric = \"dense_e\")} for the {.code rstan} backend, to
+      {.fn epidist::epidist} to use a dense metric."
+    ))
+    return(args)
+  }
+  return(.edt_with_metric(args, "dense_e"))
+}
+
+#' The metric a user gave to the sampler, if any
+#' @param args The arguments for [brms::brm()].
+#' @return The metric as a string, or `NULL`.
+#' @keywords internal
+.edt_user_metric <- function(args) {
+  return(args$metric %||% args$control$metric)
+}
+
+#' Set the metric in the arguments for the sampler
+#'
+#' The `cmdstanr` backend takes `metric` and the `rstan` backend takes it in
+#' `control`.
+#' @inheritParams .edt_user_metric
+#' @param metric The metric, `"diag_e"`, `"dense_e"` or `"unit_e"`.
+#' @return `args` with the metric set.
+#' @keywords internal
+.edt_with_metric <- function(args, metric) {
+  backend <- args$backend %||% getOption("brms.backend", "rstan")
+  if (identical(backend, "cmdstanr")) {
+    args$metric <- metric
+  } else {
+    args$control <- c(args$control, list(metric = metric))
+  }
+  return(args)
+}
+
+#' Count the parameters the sampler draws
+#'
+#' Counts the parameters of the `brms` model from its Stan data: the
+#' population-level coefficients and intercepts of every parameter, the
+#' coefficients of smooth terms and their standard deviations, and the
+#' coefficients, standard deviations and correlations of random effects.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return The number of parameters, or `NA` if it could not be counted.
+#' @keywords internal
+.edt_n_sampled_pars <- function(data, family, formula) {
+  sdata <- tryCatch(
+    brms::make_standata(
+      formula,
+      data = as.data.frame(data), family = family
+    ),
+    error = function(e) NULL
+  )
+  if (is.null(sdata)) {
+    return(NA_integer_)
+  }
+  total <- function(pattern) {
+    return(sum(unlist(sdata[grepl(pattern, names(sdata))])))
+  }
+  groups <- sub("^M_", "", grep("^M_[0-9]+$", names(sdata), value = TRUE))
+  random <- vapply(groups, function(i) {
+    m <- sdata[[paste0("M_", i)]]
+    n_cor <- sdata[[paste0("NC_", i)]] %||% 0
+    return(m * sdata[[paste0("N_", i)]] + m + n_cor)
+  }, numeric(1))
+  # K counts the intercept and the other coefficients, Ks the fixed part of a
+  # smooth, knots_ its random part and nb_ its standard deviations.
+  return(as.integer(
+    total("^K(_|$)") + total("^Ks(_|$)") + total("^knots_") +
+      total("^nb_") + sum(random)
+  ))
 }
 
 #' Prior means of the intercepts that start a `epidisttree` fit

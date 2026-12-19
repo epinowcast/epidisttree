@@ -24,8 +24,9 @@ which are passed on to \code{fn}.}
 }
 \value{
 \code{args}, with \code{init} set to a list with the initial values of
-each chain when the user gave none, and without \code{threads} when the
-model has rows per pathway.
+each chain when the user gave none, with the sampler's metric set when
+the user gave none, and without \code{threads} when the model has rows per
+pathway.
 }
 \description{
 A chain that starts with a high probability of wrong dates or of missing
@@ -42,6 +43,20 @@ individual has a row for each pathway (see \code{\link[=.edt_pathway_rows]{.edt_
 likelihood of an individual then needs all of its rows, which threading
 can split, so \code{threads} is dropped with a message and the chains still run
 in parallel.
+
+The sampler adapts a dense metric, \code{metric = "dense_e"}, rather than the
+diagonal one of \code{brms}. The parameters of the model are strongly
+correlated, for example the delay parameters and the root curve, and a
+dense metric takes the correlation into account, which cuts the steps per
+draw several times over. The metric is estimated from the draws of the
+last slow window of warm-up, which is 500 draws in the default warm-up of
+1000 iterations. Estimating a covariance matrix needs many more draws
+than parameters, so the dense metric is only the default when the model
+has at most 50 sampled parameters, counted as \code{brms}
+counts them, with their random effects and spline coefficients. A larger
+model keeps the diagonal metric and says how to change it. A \code{metric} the
+user gives, or a \code{metric} in the \code{control} of the \code{rstan} backend, is
+always kept.
 }
 \seealso{
 Other epidisttree_model:
