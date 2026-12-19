@@ -408,11 +408,9 @@ test_that("the lpmf has profile blocks only when asked and still parses", {
       label = stage
     )
   }
-  mod <- cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(edt_functions_code(data, profile = TRUE)),
-    compile = FALSE
-  )
-  expect_true(mod$check_syntax(quiet = TRUE))
+  expect_true(stan_syntax_ok(
+    cmdstanr::write_stan_file(edt_functions_code(data, profile = TRUE))
+  ))
 })
 
 test_that("the Stan likelihood matches R with a root curve", {

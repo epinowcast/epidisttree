@@ -323,6 +323,17 @@ compile_cmdstan_model <- function(code, methods = FALSE, ...) {
   )))
 }
 
+# Whether the Stan file `path` passes the syntax check, without building it.
+# cmdstanr 1.0.0 dropped `cmdstan_model(compile = FALSE)`, as it builds the
+# model when it creates it, and added `check_syntax_stan_file()`.
+stan_syntax_ok <- function(path) {
+  if ("check_syntax_stan_file" %in% getNamespaceExports("cmdstanr")) {
+    return(isTRUE(cmdstanr::check_syntax_stan_file(path, quiet = TRUE)))
+  }
+  mod <- cmdstanr::cmdstan_model(path, compile = FALSE)
+  return(isTRUE(mod$check_syntax(quiet = TRUE)))
+}
+
 # The arguments of cmdstanr::cmdstan_model() that build the model methods
 # and the standalone functions. cmdstanr 1.0.0 dropped them, as
 # `fit$init_model_methods()` and `mod$expose_functions()` build them when

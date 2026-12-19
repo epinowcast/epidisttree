@@ -622,11 +622,10 @@ test_that("the Stan code takes each error family", {
       family = epidisttree_family(error = error),
       formula = brms::bf(mu ~ 1, errorscale ~ 1), fn = brms::make_stancode
     ))
-    mod <- cmdstanr::cmdstan_model(
-      cmdstanr::write_stan_file(code),
-      compile = FALSE
+    expect_true(
+      stan_syntax_ok(cmdstanr::write_stan_file(code)),
+      label = toString(error)
     )
-    expect_true(mod$check_syntax(quiet = TRUE), label = toString(error))
   }
 })
 
