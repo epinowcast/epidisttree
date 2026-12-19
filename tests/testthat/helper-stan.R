@@ -68,7 +68,7 @@ compile_edt_functions <- function(data) {
           # another leave a different room for the messages of a row.
           args_primary <- stan_cache$args_primary
           stan_cache$args_primary <- NULL
-          if (grepl("_lpmf$", name) && !is.null(args_primary) &&
+          if (endsWith(name, "_lpmf") && !is.null(args_primary) &&
             !identical(args_primary, primary)) {
             stop(
               "The functions were compiled for primary = \"", primary,
