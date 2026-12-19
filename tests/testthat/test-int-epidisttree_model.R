@@ -18,7 +18,7 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   data <- suppressMessages(
     as_epidist_tree_model(
       sim$observed, delays,
-      obs_date = as.Date("2025-02-20"), max_delay = 20, primary = "uniform"
+      obs_date = as.Date("2025-02-20"), max_delay = 40, primary = "uniform"
     )
   )
   fit <- suppressMessages(epidist::epidist(
@@ -112,7 +112,7 @@ test_that("a fit with a root curve gives dates and the curve", {
   data <- suppressMessages(
     as_epidist_tree_model(
       sim$observed, delays,
-      obs_date = as.Date("2025-02-20"), max_delay = 15, primary = "curve"
+      obs_date = as.Date("2025-02-20"), max_delay = 40, primary = "curve"
     )
   )
   fit <- suppressMessages(epidist::epidist(
