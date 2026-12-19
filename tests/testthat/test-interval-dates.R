@@ -64,13 +64,40 @@ test_that("upper dates that make no interval are refused", {
     interval_model(lone, upper = c(onset = "onset_end")),
     "first day"
   )
-  # An end after the observation time.
+  # A range that starts after the observation time.
   late <- ll
-  late$onset_end[1] <- as.Date("2025-01-20")
+  late$onset[1] <- as.Date("2025-01-20")
+  late$onset_end[1] <- as.Date("2025-01-21")
   expect_error(
     interval_model(late, upper = c(onset = "onset_end")),
     "on or before"
   )
+})
+
+test_that("an end after the observation time is set to it", {
+  ll <- interval_linelist()
+  ll$onset_end[1] <- as.Date("2025-01-20")
+  expect_message(
+    d <- interval_model(ll, upper = c(onset = "onset_end")),
+    "obs_date"
+  )
+  # The observation date is 2025-01-12, 11 days after the first onset.
+  expect_identical(d$edt_u1[1], 11L)
+})
+
+test_that("columns named <event>_upr are the last days by default", {
+  ll <- interval_linelist()
+  named <- interval_model(
+    ll, upper = c(onset = "onset_end", hosp = "hosp_end")
+  )
+  names(ll)[names(ll) == "onset_end"] <- "onset_upr"
+  names(ll)[names(ll) == "hosp_end"] <- "hosp_upr"
+  default <- interval_model(ll)
+  expect_identical(default, named)
+  # One column can be named while the other is found.
+  names(ll)[names(ll) == "onset_upr"] <- "onset_end"
+  mixed <- interval_model(ll, upper = c(onset = "onset_end"))
+  expect_identical(mixed, named)
 })
 
 test_that("the R likelihood of an interval of one day is the single date's", {

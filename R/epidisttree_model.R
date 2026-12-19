@@ -219,12 +219,15 @@
 #'   its `obs_date` does not share its calculations with other rows, so a
 #'   column of distinct last contact dates is slower to fit.
 #' @param upper Optional named character vector giving, for some events, the
-#'   name of a column of the last day of an interval. The event's own column
-#'   is then the first day. An event known only to a range of days, such as
-#'   a week of onset, has its first and last day in the two columns. `NA` in
-#'   the last day column, or a last day equal to the first, is a single
-#'   date. The last day is included in the interval, so it must be on or
-#'   after the first and on or before the row's `obs_date`. See Details.
+#'   name of a column of the last day of an interval. By default an event
+#'   takes the column `<event>_upr` if `data` has one, as `epidist` names
+#'   the upper bound of an interval. The event's own column is then the first
+#'   day. An event known only to a range of days, such as a week of onset,
+#'   has its first and last day in the two columns. `NA` in the last day
+#'   column, or a last day equal to the first, is a single date. The last
+#'   day is included in the interval, so it must be on or after the first.
+#'   A last day after the row's `obs_date` is set to it, with a message.
+#'   See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   day any row's root can fall on, or the earliest recorded date if that is
@@ -352,7 +355,8 @@ as_epidist_tree_model.data.frame <- function(
   entry <- .edt_check_entry(entry, st)
   assert_names(names(data), must.include = st$events)
   date_mat <- .edt_date_matrix(data, st$events)
-  upper_mat <- .edt_upper_matrix(data, st$events, upper, date_mat)
+  upper <- .edt_upper_columns(data, st$events, upper)
+  upper_mat <- .edt_upper_matrix(data, upper, date_mat, obs_date)
   resolved <- .edt_resolve_pathway(data, pathway, st, date_mat)
   g <- resolved$g
   paths <- resolved$paths
@@ -546,23 +550,45 @@ new_epidist_tree_model <- function(data) {
 #' @param events Event names, which are columns of `data`.
 #' @param upper `NULL`, or the `upper` argument of
 #'   [as_epidist_tree_model()].
+#' @return A named character vector of the column of last days of each event
+#'   that has one. These are the columns `upper` names, and the column
+#'   `<event>_upr` of any other event, if `data` has it.
+#' @keywords internal
+.edt_upper_columns <- function(data, events, upper) {
+  if (!is.null(upper)) {
+    assert_character(upper, any.missing = FALSE, names = "named")
+    if (!all(names(upper) %in% events)) {
+      cli_abort(
+        "The names of {.arg upper} must be events of {.arg delays}, not
+        {.val {setdiff(names(upper), events)}}."
+      )
+    }
+    assert_names(unname(upper), subset.of = names(data))
+  }
+  default <- paste0(events, "_upr")
+  names(default) <- events
+  default <- default[default %in% names(data)]
+  default <- default[!names(default) %in% names(upper)]
+  return(c(upper, default))
+}
+
+#' The last day of each recorded date of a line list
+#'
+#' A date that is a single day ends on itself. An interval ends on the day
+#' given in the column of its event in `upper`. A last day after the
+#' observation time is set to it.
+#' @param data The line list.
+#' @param upper Output of [.edt_upper_columns()].
 #' @param date_mat Matrix of first days from [.edt_date_matrix()].
+#' @param obs_date The `obs_date` of [as_epidist_tree_model()].
 #' @return An integer matrix like `date_mat` with the last day of each
 #'   recorded date.
 #' @keywords internal
-.edt_upper_matrix <- function(data, events, upper, date_mat) {
+.edt_upper_matrix <- function(data, upper, date_mat, obs_date) {
   out <- date_mat
-  if (is.null(upper)) {
+  if (length(upper) == 0L) {
     return(out)
   }
-  assert_character(upper, any.missing = FALSE, names = "named")
-  if (!all(names(upper) %in% events)) {
-    cli_abort(
-      "The names of {.arg upper} must be events of {.arg delays}, not
-      {.val {setdiff(names(upper), events)}}."
-    )
-  }
-  assert_names(unname(upper), subset.of = names(data))
   for (e in names(upper)) {
     end <- as.integer(as.Date(data[[upper[[e]]]]))
     given <- !is.na(end)
@@ -579,6 +605,20 @@ new_epidist_tree_model <- function(data) {
       )
     }
     out[given, e] <- end[given]
+  }
+  if (!is.null(obs_date)) {
+    row_obs <- .edt_obs_time(obs_date, data, date_mat)
+    # A range ending after the observation time is cut to it, unless it
+    # starts after it, which the root window reports.
+    over <- out > row_obs & date_mat <= row_obs
+    over[is.na(over)] <- FALSE
+    if (any(over)) {
+      cli_inform(
+        "Setting {sum(over)} last day{?s} after {.arg obs_date} to
+        {.arg obs_date}."
+      )
+      out[over] <- (matrix(row_obs, nrow(out), ncol(out)))[over]
+    }
   }
   return(out)
 }
