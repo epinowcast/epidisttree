@@ -73,9 +73,10 @@ test_that("the sampled time densities of every record are a distribution", {
     data <- sampled_data(case[[1]], as.Date("2025-01-04"), 5L)
     st <- .edt_delay_structure(case[[1]])
     pars <- stan_dpars(data, case[[2]])
-    total <- sampled_total(data, st, pars, win = 4L, D = 5L, tend = 4L, q = 10L)
+    total <- sampled_total(data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L)
     listed <- exp(sampled_log_listed(data, st, pars, 4L, 5L, 3L, 4L))
-    expect_equal(total / listed, 1, tolerance = 1e-2)
+    # The gap is the quadrature's, 5e-3 on 8 nodes and 7e-4 on 20.
+    expect_equal(total / listed, 1, tolerance = 1e-3)
   }
 })
 
