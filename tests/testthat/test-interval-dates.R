@@ -284,3 +284,64 @@ test_that("a model with ranges of days matches R and a one day range", {
   expect_identical(one$stan, single$stan)
   expect_identical(one$r, single$r)
 })
+
+test_that("the likelihood recovers a delay from dates known to a week", {
+  withr::local_seed(11)
+  delays <- epidisttree_delays("onset", "report")
+  obs_date <- as.Date("2025-04-01")
+  sim <- simulate_epidisttree(
+    600, delays,
+    mean = 4, sd = 2,
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-25"),
+    pmiss = 0.02, perror = 0.01, obs_date = obs_date
+  )
+  ll <- sim$observed
+  # The onset is known only to its week, a range of seven days.
+  week <- as.Date("1970-01-05") + 7 * floor(
+    (as.integer(ll$onset) - as.integer(as.Date("1970-01-05"))) / 7
+  )
+  ranged <- ll
+  ranged$onset <- week
+  ranged$onset_end <- week + 6
+  ranged <- ranged[!is.na(ranged$onset) & ranged$onset_end <= obs_date, ]
+  collapsed <- ranged
+  collapsed$onset <- collapsed$onset + 3
+  collapsed$onset_end <- NULL
+  D <- 14L
+  prep <- function(data, ...) {
+    return(suppressMessages(as_epidist_tree_model(
+      data, delays,
+      obs_date = obs_date, max_delay = D, primary = "uniform", ...
+    )))
+  }
+  rd <- prep(ranged, upper = c(onset = "onset_end"))
+  cd <- prep(collapsed)
+  total_ll <- function(d, sd) {
+    st <- attr(d, "structure")
+    cols <- paste0("edt_d", seq_along(st$events))
+    ucols <- paste0("edt_u", seq_along(st$events))
+    pars <- list(
+      pmf = list(.edt_pmf("lognormal", list(
+        log(4) - log(1 + (sd / 4)^2) / 2, sqrt(log(1 + (sd / 4)^2))
+      ), D)),
+      perror = 0.01, pmiss = 0.02
+    )
+    return(sum(vapply(seq_len(nrow(d)), function(i) {
+      dates <- unlist(as.data.frame(d)[i, cols], use.names = FALSE)
+      upper <- unlist(as.data.frame(d)[i, ucols], use.names = FALSE)
+      dates[dates == .edt_missing_date] <- NA
+      upper[upper == .edt_missing_date] <- NA
+      return(d$n[i] * .edt_upward(
+        dates, d$edt_pathway[i], d$edt_tobs[i], d$edt_tref[i], d$edt_win[i],
+        pars, st, D,
+        ewin = d$edt_ewin[i], upper = upper
+      )$loglik)
+    }, numeric(1))))
+  }
+  grid <- c(1.25, 1.6, 2, 2.5, 3, 3.75)
+  ranged_ll <- vapply(grid, total_ll, d = rd, numeric(1))
+  collapsed_ll <- vapply(grid, total_ll, d = cd, numeric(1))
+  expect_identical(grid[which.max(ranged_ll)], 2)
+  # Collapsing the week to its middle adds its width to the delay's spread.
+  expect_gt(grid[which.max(collapsed_ll)], 2.5)
+})
