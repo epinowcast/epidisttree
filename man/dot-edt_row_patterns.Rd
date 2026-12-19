@@ -4,55 +4,18 @@
 \alias{.edt_row_patterns}
 \title{Rows that share their messages below the root}
 \usage{
-.edt_row_patterns(
-  dates,
-  g,
-  tobs,
-  far,
-  st,
-  D,
-  pairs = .edt_pairs(st),
-  stratum = rep(1L, nrow(dates)),
-  curve = FALSE,
-  late = rep(0L, nrow(dates)),
-  kw = 0L,
-  tref = rep(0L, nrow(dates)),
-  ewin = rep(.edt_inf_time, nrow(dates)),
-  scoped = rep(0L, nrow(dates))
-)
+.edt_row_patterns(ctx)
 }
 \arguments{
-\item{dates}{Integer matrix of recorded dates, one row per row of data and
-one column per event, \code{.edt_missing_date} or \code{NA} where unrecorded.}
-
-\item{g}{Pathway of each row.}
-
-\item{tobs}{Observation time of each row.}
-
-\item{far}{Output of \code{\link[=.edt_row_far]{.edt_row_far()}}.}
-
-\item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
-
-\item{D}{Maximum delay, one for every delay or one per delay.}
-
-\item{pairs}{Output of \code{\link[=.edt_pairs]{.edt_pairs()}}.}
-
-\item{stratum}{Stratum of each row. Rows of different strata are never
-in one pattern.}
-
-\item{curve}{Whether the root prior is a curve, which stores less per
-pattern.}
-
-\item{late}{The \code{late} index of \code{\link[=.edt_row_index]{.edt_row_index()}}.}
-
-\item{kw}{Largest shift of an error kernel (see \code{\link[=.edt_error_reach_of]{.edt_error_reach_of()}}). A
-row is far only when its latest record is also more than this before
-its observation time.}
-
-\item{tref, ewin}{First day of each row's root window and the number of
-days from it a wrong date can fall on. They are only used with a
-kernel (\code{kw > 0}), whose cut at the window's ends makes messages
-depend on them (see \code{\link[=.edt_kernel_offsets]{.edt_kernel_offsets()}}).}
+\item{ctx}{The list \code{\link[=.edt_row_index]{.edt_row_index()}} builds for its helpers. Its
+\code{dates}, \code{g}, \code{tobs}, \code{far}, \code{stratum}, \code{late}, \code{tref}, \code{ewin} and
+\code{scoped} have one entry or row for each row of data. \code{far} is the
+output of \code{\link[=.edt_row_far]{.edt_row_far()}}, \code{late} the \code{late} index of
+\code{\link[=.edt_row_index]{.edt_row_index()}}, \code{stratum} the stratum of each row, which rows of
+different strata never share a pattern across, \code{curve} whether the
+root prior is a curve, which stores less per pattern, and \code{scoped} the
+output of \code{\link[=.edt_row_scope]{.edt_row_scope()}}. \code{st}, \code{D}, \code{pairs}, \code{kw} and \code{nodes} are
+as in \code{\link[=.edt_row_index]{.edt_row_index()}}.}
 }
 \value{
 An integer matrix with one row per row of data and three columns:
