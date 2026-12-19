@@ -7,6 +7,11 @@
 #' [as_epidist_tree_model()], other than the root prior, which is flat or
 #' exponential growth.
 #'
+#' [brms::log_lik()] and [loo::loo()] of a fit are those of
+#' [as_epidist_tree_model()], with the times within the day summed out,
+#' so they mean the same for both models. `posterior_predict()` and
+#' `posterior_epred()` are not yet supported.
+#'
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"uniform"`, `"expgrowth"` or `"curve"`
 #'   with a fixed `root_curve`.
@@ -90,9 +95,8 @@ epidist_family_model.epidist_tree_latent_model <- function(
     "edt_u[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
-  # The functions of the model with the times summed out read another data
-  # layout, so a latent fit stops rather than returns wrong numbers.
-  fam$log_lik <- .edt_latent_unsupported("log_lik")
+  # The functions that simulate read the data layout of the model with the
+  # times summed out, so a latent fit stops rather than returns wrong numbers.
   fam$posterior_predict <- .edt_latent_unsupported("posterior_predict")
   fam$posterior_epred <- .edt_latent_unsupported("posterior_epred")
   return(fam)

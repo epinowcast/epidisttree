@@ -37,6 +37,12 @@ and the dates that are wrong. It takes the same arguments as
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, other than the root prior, which is flat or
 exponential growth.
 }
+\details{
+\code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit are those of
+\code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, with the times within the day summed out,
+so they mean the same for both models. \code{posterior_predict()} and
+\code{posterior_epred()} are not yet supported.
+}
 \seealso{
 Other epidisttree_model:
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}},
