@@ -286,7 +286,8 @@
 #' as_epidist_tree_model(ll, delays, max_delay = 10)
 #' # Observed up to a later date
 #' as_epidist_tree_model(
-#'   ll, delays, obs_date = as.Date("2025-01-10"), max_delay = 10
+#'   ll, delays,
+#'   obs_date = as.Date("2025-01-10"), max_delay = 10
 #' )
 #' # No right censoring or truncation
 #' as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
