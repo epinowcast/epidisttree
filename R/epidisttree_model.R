@@ -67,10 +67,10 @@
 #'
 #' A row is treated as not censored, as
 #' [epidist::as_epidist_marginal_model()] treats a row as not truncated,
-#' when its observation time is at least its pathway's reach after
-#' its latest recorded date. The reach is the longest sum along a path of
-#' each delay's `max_delay` less one day. A message reports how many rows
-#' this applies to. Unlike `epidist`, `obs_time_threshold` scales each
+#' when its observation time is at least its pathway's longest possible
+#' delay after its latest recorded date. That delay is the longest sum along
+#' a path of each delay's `max_delay` less one day. A message reports how
+#' many rows this applies to. Unlike `epidist`, `obs_time_threshold` scales each
 #' delay's 95th percentile rather than the longest delay, and each delay is
 #' also capped at its `max_delay` because the likelihood sums over a daily
 #' grid. So treating these rows as not censored does not change the
@@ -164,6 +164,13 @@
 #' values, with no individuals, to the data `brms` sees. They add nothing to
 #' the likelihood but are counted by `loo()` and shown by `pp_check()`.
 #'
+#' `epidisttree` computes the curve in Stan from the code `brms` writes for
+#' the `lroot` formula, as `brms` has no interface for a distributional
+#' parameter's predictor on chosen rows. The parser is tested with `brms`
+#' 2.23.0 and checked weekly against its development version. A formula whose
+#' code it does not recognise stops with an error that names the `brms`
+#' version and the formula.
+#'
 #' The default priors are on the link scale of each parameter.
 #' - Delay parameters take `epidist`'s family priors. Any it leaves out take
 #'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
@@ -213,14 +220,14 @@
 #'   column of distinct last contact dates is slower to fit.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
-#'   recorded date less the longest sum of maximum delays along a path, the
-#'   furthest a root can fall before a recorded date. This widens the range
-#'   of wrong dates beyond the recorded dates. Erroneous dates are uniform over
-#'   `date_min` to the row's observation time, or to the latest recorded
-#'   date when that is `Inf`. The default starts the root window before the
-#'   first recorded date. Under a growth or curve root prior that window
-#'   includes days before the outbreak began. Set `date_min` to the outbreak
-#'   start when it is known.
+#'   day any row's root can fall on, or the earliest recorded date if that is
+#'   earlier. A row with a recorded root has it on that date. A row without
+#'   one has its root on or after each recorded date less the longest sum of
+#'   maximum delays along the path to that event. Erroneous dates are
+#'   uniform over `date_min` to the row's observation time, or to the latest
+#'   recorded date when that is `Inf`. So the default range of wrong dates
+#'   depends on the maximum delays and on rows with an unrecorded root. Set
+#'   `date_min` to the outbreak start when it is known.
 #' @param max_delay Maximum length of each delay in days. A delay is
 #'   truncated to `0` to `max_delay - 1` days. One number for every delay,
 #'   or a vector named by the delay names of `delays` with one for each.
@@ -362,8 +369,16 @@ as_epidist_tree_model.data.frame <- function(
     .edt_check_max_delay(max_delay, delays$name)
   }
   win <- .edt_root_window(
-    data, date_mat, obs_date, date_min, max(.edt_path_limit(st, max_delay))
+    data, date_mat, obs_date, date_min,
+    min(.edt_root_first(date_mat, paths, st, max_delay))
   )
+  if (is.null(date_min)) {
+    cli_inform(c(
+      "Starting the root window and the range of wrong dates on
+      {.val {as.Date(win$start)}}, the earliest day a root can fall on.",
+      i = "Give {.arg date_min} to start it on another day."
+    ))
+  }
   # The default smooth has four basis functions, so it needs four days.
   if (primary == "curve" && is.null(root_curve) &&
     win$root_end - win$start + 1L < 4L) {
@@ -385,8 +400,8 @@ as_epidist_tree_model.data.frame <- function(
   if (any(uncensored)) {
     msg <- c(
       "Treating {sum(uncensored)} row{?s} as not censored, as their
-      observation time is at least their pathway's reach after their latest
-      recorded date.",
+      observation time is at least their pathway's longest possible delay
+      after their latest recorded date.",
       "This does not change the likelihood, as no delay is longer than its
       {.arg max_delay}.",
       "Raise {.arg max_delay} to treat fewer rows this way."
@@ -586,8 +601,9 @@ new_epidist_tree_model <- function(data) {
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.edt_date_matrix()].
 #' @param obs_date,date_min As in [as_epidist_tree_model()].
-#' @param reach The furthest a root can fall before a recorded date, in
-#'   days.
+#' @param start The first day of the window when `date_min` is `NULL`,
+#'   from [.edt_root_first()]. It is the earliest day any row's root can
+#'   fall on, or the earliest recorded date if that is earlier.
 #' @return A list with `row_obs`, each row's observation time (`Inf` for
 #'   no censoring), `inf`, whether it is `Inf`, `row_end`, the last day a
 #'   row's wrong dates can fall on, `row_root_end`, the end of each row's
@@ -595,17 +611,18 @@ new_epidist_tree_model <- function(data) {
 #'   window, and `root_end`, the last day of any root window. Days are
 #'   integers since the epoch.
 #' @keywords internal
-.edt_root_window <- function(data, date_mat, obs_date, date_min, reach) {
+.edt_root_window <- function(data, date_mat, obs_date, date_min, start) {
   row_obs <- .edt_obs_time(obs_date, data, date_mat)
   if (any(date_mat > row_obs, na.rm = TRUE)) {
     cli_abort("Recorded dates must be on or before {.arg obs_date}.")
   }
   inf <- is.infinite(row_obs)
   last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
-  # By default the window starts as far before the earliest recorded date
-  # as a root can fall, so no root is cut off.
+  # By default the window starts on the earliest day a root can fall on,
+  # so no root is cut off, and no later than the earliest recorded date,
+  # as wrong dates fall within the window.
   first <- if (is.null(date_min)) {
-    min(date_mat, na.rm = TRUE) - reach
+    as.integer(min(start, min(date_mat, na.rm = TRUE)))
   } else {
     as.integer(as.Date(date_min))
   }
@@ -1501,7 +1518,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   }
   if (!is.null(limit) && reach > limit) {
     cli::cli_warn(c(
-      "The error kernel's prior reaches {reach} days, longer than the
+      "The error kernel's prior extends {reach} days, longer than the
       window of wrong dates, so it is cut to {limit} days.",
       i = "Narrow the prior on the kernel's scale if wrong dates cannot
       fall that far from the true date."
@@ -1551,9 +1568,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     !grepl("^(s|t2|te|gp|mo|me|mi|cs)\\(", terms_rhs)]
   if (length(fixed) < length(terms_rhs)) {
     cli::cli_warn(c(
-      "Only the fixed effects of {.code {dpar}} bound the error kernel's
-      reach.",
-      i = "Its other terms can lengthen the kernel past the reach."
+      "Only the fixed effects of {.code {dpar}} bound how far the error
+      kernel extends.",
+      i = "Its other terms can lengthen the kernel past that."
     ))
   }
   if (length(fixed) == 0L) {
@@ -1571,7 +1588,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     if (length(pr) == 0L || !nzchar(pr)) {
       cli::cli_warn(c(
         "The coefficient {.val {coef}} of {.code {dpar}} has a flat prior,
-        so it cannot bound the error kernel's reach.",
+        so it cannot bound how far the error kernel extends.",
         i = "Give it a proper prior, such as
         {.code prior(normal(0, 1), class = \"b\", dpar = \"{dpar}\")}."
       ))
@@ -1609,8 +1626,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     return(pars[[2]] + pars[[3]] * stats::qt(p, pars[[1]]))
   }
   return(cli::cli_abort(c(
-    "The error kernel's reach is set from a normal, Student t or constant
-    prior on its scale, not {.code {prior}}.",
+    "How far the error kernel extends is set from a normal, Student t or
+    constant prior on its scale, not {.code {prior}}.",
     i = "Use {.code normal()}, {.code student_t()} or {.code constant()} for
     the scale's intercept and coefficients."
   )))
@@ -1643,9 +1660,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   scale_dpar <- c(laplace = "errorscale", normal = "errorsd")[[kernels[1]]]
   return(cli::cli_abort(c(
     "{n_bad} individual{?s} cannot be explained by the error kernel alone:
-    a recorded date would have to be wrong by more than its reach of
-    {reach} days.",
-    i = "The reach is set from the prior on the kernel's scale. Widen it
+    a recorded date would have to be wrong by more than the {reach} days
+    that it extends.",
+    i = "That distance is set from the prior on the kernel's scale. Widen it
     with a prior on {.code {scale_dpar}}, such as
     {.code prior(normal(log(10), 0.5), class = \"Intercept\",
     dpar = \"{scale_dpar}\")}, or",
@@ -2384,7 +2401,8 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       "Fitting without threading.",
       i = "Some parameters use a covariate derived from the pathway, so each
       individual has a row for each pathway, and threading would split
-      them."
+      them. Fits with per-pathway delays or per-event offsets, and no
+      covariate derived from the pathway, keep threading."
     ))
     args$threads <- NULL
   }
@@ -3145,6 +3163,9 @@ epidist_stancode.epidist_tree_model <- function(
 #' The placeholders are:
 #' - `edt_delay_pmf_cases`, one case per delay in
 #'   `epidisttree_delay_pmf_k()`, with its `primarycensored` parameters;
+#' - `edt_delay_lpdf_cases` and `edt_delay_lcdf_cases`, one case per delay
+#'   in `epidisttree_delay_lpdf_k()` and `epidisttree_delay_lcdf_k()`,
+#'   with the family's own density and distribution function;
 #' - `edt_dpar_cases`, one case per distributional parameter in
 #'   `epidisttree_dpar()`;
 #' - `edt_dpars_decl` and `edt_dpars_pack`, the distributional parameters as
@@ -3197,12 +3218,15 @@ epidist_stancode.epidist_tree_model <- function(
   subs <- c(
     edt_delay_pmf_cases = .edt_delay_pmf_cases(data, spec),
     edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
+    edt_delay_lpdf_cases = .edt_delay_density_cases(data, spec, "lpdf"),
+    edt_delay_lcdf_cases = .edt_delay_density_cases(data, spec, "lcdf"),
     edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),
     edt_dpar_cases = .edt_stan_cases("j", .edt_dpar_ref(spec$dpars, data)),
     edt_dpars_decl = toString(
       paste(ifelse(is_fixed, "real", "vector"), spec$dpars)
     ),
     edt_dpars_pack = toString(spec$dpars),
+    edt_dpar_count = as.character(length(spec$dpars)),
     edt_dates_decl = toString(paste("array[] int", dates)),
     edt_dates_pack = toString(dates),
     edt_lq_decl = if (root_prior == 2L) ", matrix lq" else "",
@@ -3219,13 +3243,24 @@ epidist_stancode.epidist_tree_model <- function(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),
     edt_mix_id = as.character(as.integer(.edt_mixing(data))),
+    edt_ppath_count = as.character(length(spec$ppath)),
     edt_ppath_dp = if (length(spec$ppath) > 0) {
       sprintf("{%s}", toString(dp_index(spec$ppath)))
     } else {
       "rep_array(0, 0)"
     }
   )
-  code <- .edt_stan_chunk("tree_lpmf.stan")
+  code <- paste(
+    .edt_stan_chunk("tree_helpers.stan"),
+    .edt_stan_chunk(
+      if (inherits(data, "epidist_tree_latent_model")) {
+        "tree_latent_lpmf.stan"
+      } else {
+        "tree_lpmf.stan"
+      }
+    ),
+    sep = "\n"
+  )
   for (placeholder in names(subs)) {
     code <- gsub(placeholder, subs[[placeholder]], code, fixed = TRUE)
   }
@@ -3295,6 +3330,33 @@ epidist_stancode.epidist_tree_model <- function(
     ))
   }, character(1))
   return(.edt_stan_cases("k", pmfs))
+}
+
+#' One case per delay of the family's density or distribution function
+#'
+#' The delay's own Stan density or distribution function, in the family's
+#' parameterisation, written in terms of the model's distributional
+#' parameters on row `i`. The cases return the log density, or the
+#' log distribution function.
+#' @param data An `epidist_tree_model`.
+#' @param spec The model's parameters from [.edt_dpar_spec()].
+#' @param what `"lpdf"` or `"lcdf"`.
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_density_cases <- function(data, spec, what) {
+  delays <- attr(data, "delays")
+  cases <- vapply(seq_len(nrow(delays)), function(k) {
+    fam <- delays$family[[k]]
+    refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    spec_args <- fam$param
+    for (i in seq_along(fam$dpars)) {
+      spec_args <- gsub(
+        paste0("\\b", fam$dpars[i], "\\b"), refs[i], spec_args
+      )
+    }
+    return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
+  }, character(1))
+  return(.edt_stan_cases("k", cases))
 }
 
 #' Stan code returning one of several values by an index

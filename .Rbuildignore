@@ -39,3 +39,4 @@
 ^CRAN-SUBMISSION$
 ^inst/make_hexsticker\.R$
 ^codecov\.yml$
+^inst/dev$

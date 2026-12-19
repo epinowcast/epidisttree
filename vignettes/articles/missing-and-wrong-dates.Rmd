@@ -248,9 +248,9 @@ fit_mixture <- fit_epidisttree(
 )
 ```
 
-A Laplace kernel can only explain a wrong date within its reach, which is set from the prior on its scale.
-With the default prior that reach is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
-The Laplace-only fit therefore uses a prior centred on a 10-day scale, whose reach covers every date in the line list.
+A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
+With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
+The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.
 
 
 ``` r

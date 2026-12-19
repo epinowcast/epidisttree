@@ -135,7 +135,7 @@ test_that("a fit that does not treat every date as wrong passes", {
   )
   data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
-    obs_date = as.Date("2025-02-20"), max_delay = 20, primary = "uniform"
+    obs_date = as.Date("2025-02-20"), max_delay = 40, primary = "uniform"
   ))
   fit <- suppressMessages(epidist::epidist(
     data,

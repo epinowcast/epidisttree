@@ -488,3 +488,21 @@ test_that("post-processing warns when a normal kernel outgrows the reach", {
   dp$errorsd <- c(3, 20, 20)
   expect_warning(.edt_check_reach(mock_prep(data, dp)), "errorsd")
 })
+
+test_that("post-processing warns when a delay has mass beyond its maximum", {
+  data <- as_epidist_tree_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = c(a = 6L, oh = 60L, hd = 60L),
+    obs_date = as.Date("2025-01-10"), primary = "uniform"
+  )
+  dp <- toy_dpars(n = 3)
+  # The first delay is cut at 6 days. A lognormal with a mean log of 0 and
+  # a standard deviation of 0.5 has 0.02% of its mass beyond it, one with a
+  # mean log of 2 has most.
+  dp$mu <- rep(0, 3)
+  expect_no_warning(.edt_check_delay_tail(mock_prep(data, dp)))
+  dp$mu <- c(0, 2, 2)
+  expect_warning(
+    .edt_check_delay_tail(mock_prep(data, dp)), "\"a\" delay.*max_delay"
+  )
+})

@@ -194,7 +194,7 @@ Figure \@ref(fig:delays-plot) shows the estimates.
 - The delay from onset to report does not pass through admission, and both models recover it at every spread.
 - The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread up to 0.8. For a true 0.3 the daily model gives 0.27 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.
 - The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it is 0.74 against 0.77.
-- At a true 2, close to the spread of real delays, the daily admission to death is 1.96 against 2.01 with five nodes, so the gap is within 2%.
+- At a true 2, close to the spread of real delays, the daily admission to death is 1.97 against 2.01 with five nodes, so the gap is within 2%.
 
 # Cost
 
@@ -219,7 +219,7 @@ ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
 
 
 
-Five nodes take 2.6 to 5.9 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+Five nodes take 1.5 to 3.1 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Five nodes add work for every row with an unrecorded shared event.
 Each fit is a single run on a shared machine, so only large differences say something.
 

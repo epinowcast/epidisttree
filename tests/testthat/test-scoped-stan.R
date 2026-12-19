@@ -220,3 +220,79 @@ test_that("the generated lpmf integrates a scoped event over its time", {
     }
   }
 })
+
+test_that("strata that share a delay's parameters keep its node kernels", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  D <- 6L
+  # The hospitalisation is unrecorded between recorded onsets and deaths, so
+  # its time is scoped and its delays use the nodes.
+  ll <- data.frame(
+    onset = as.Date("2025-01-01") + c(0, 1, 2, 3, 4, 5),
+    report = as.Date("2025-01-03") + c(0, 1, NA, 3, 4, NA),
+    hosp = as.Date(NA),
+    death = as.Date("2025-01-07") + c(0, 1, 2, 4, 3, 5),
+    x = c(0, 1, 0, 1, 0, 1)
+  )
+  raw <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = Inf, max_delay = D, primary = "uniform", quad_nodes = 5L
+  ))
+  fam <- epidist::epidist_family(raw, brms::lognormal())
+  # Only the hospitalisation delay depends on the covariate, so the strata
+  # differ in it and share the other delays.
+  f <- brms::bf(mu ~ 1) + brms::lf(muoh ~ x)
+  agg <- suppressMessages(epidist::epidist_transform_data_model(
+    raw, fam, epidist::epidist_formula(raw, fam, f)
+  ))
+  expect_gt(length(unique(agg$edt_stratum)), 1L)
+  expect_true(any(.edt_data_index(agg)$scoped > 0))
+  # Each delay parameter at a value, a mean at 1 and a shape at 0.6.
+  dps <- unlist(.edt_delay_dpars(attr(agg, "delays")))
+  dp <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
+  names(dp) <- dps
+  dp <- c(dp, list(perror = 0.1, pmiss = 0.2))
+  dp <- dp[setdiff(names(dp), names(.edt_fixed(agg)))]
+  by_row <- list(muoh = 0.5 + 0.7 * agg$x)
+  fns <- compile_edt_functions(agg)
+  args <- edt_lpmf_args(agg, c(dp[setdiff(names(dp), "muoh")], by_row))
+  prep <- mock_prep(agg, dp)
+  prep$dpars$muoh <- matrix(by_row$muoh, nrow = 1)
+  expected <- sum(vapply(
+    seq_len(nrow(agg)), .edt_log_lik, numeric(1),
+    prep = prep
+  ))
+  lp <- do.call(fns$tree_lpmf, args)
+  expect_equal(lp, expected, tolerance = 1e-8)
+  # A slice of each stratum builds its own kernels, with nothing to keep.
+  by_stratum <- split(seq_len(nrow(agg)), agg$edt_stratum)
+  expect_equal(
+    sliced_lpmf(
+      fns, args, c(setdiff(names(dp), "muoh"), "muoh"), unname(by_stratum)
+    ), lp,
+    tolerance = 1e-10
+  )
+})
+
+test_that("epidisttree_convolve_fwd() leaves out the trailing zeros of a pmf", {
+  fns <- scoped_fns()
+  conv_ref <- function(a, pmf, L) {
+    return(vapply(0:(L - 1), function(x) {
+      d <- seq_along(pmf) - 1
+      ok <- x - d >= 0 & x - d < length(a)
+      return(sum(pmf[ok] * a[x - d[ok] + 1]))
+    }, numeric(1)))
+  }
+  a <- c(0.2, 0.5, 0.1, 0.9, 0.3, 0.7)
+  short <- c(0.1, 0.4, 0.3, 0.2)
+  for (pmf in list(
+    short, c(short, rep(0, 9)), c(0, short, rep(0, 4)), rep(0, 5), 1
+  )) {
+    for (L in c(3L, 6L, 11L)) {
+      expect_equal(
+        fns$epidisttree_convolve_fwd(a, pmf, L), conv_ref(a, pmf, L),
+        tolerance = 1e-12
+      )
+    }
+  }
+})
