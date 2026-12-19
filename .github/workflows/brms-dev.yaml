@@ -1,0 +1,99 @@
+# Weekly check of the root curve against the development version of brms.
+# The curve reads the Stan code brms writes, so a change in brms shows here
+# before a release. It does not run on pull requests.
+on:
+  schedule:
+    - cron: '35 4 * * 1'
+  workflow_dispatch:
+
+name: brms-dev
+
+jobs:
+  root-curve:
+    runs-on: ubuntu-latest
+    name: root-curve (brms development)
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: cmdstan env vars
+        run: |
+          echo "CMDSTAN_PATH=${HOME}/.cmdstan" >> $GITHUB_ENV
+        shell: bash
+
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            any::testthat
+            github::paul-buerkner/brms
+
+      - name: Install cmdstanr
+        run: |
+          install.packages(
+            "cmdstanr",
+            repos = c("https://stan-dev.r-universe.dev", getOption("repos"))
+          )
+        shell: Rscript {0}
+
+      - name: Install cmdstan
+        uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+
+      - name: Report the brms version
+        run: |
+          cat(as.character(packageVersion("brms")), "\n")
+        shell: Rscript {0}
+
+      - name: Test the root curve
+        run: |
+          options(testthat.progress.max_fails = Inf)
+          testthat::test_local(
+            filter = "^root-curve$", stop_on_failure = TRUE
+          )
+        shell: Rscript {0}
+
+      - name: Create issue on failure
+        if: failure() && github.event_name == 'schedule'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const title = 'Root curve failed against brms development';
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'brms-dev-failure'
+            });
+            if (issues.length === 0) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: title,
+                body: [
+                  'The weekly `brms-dev` workflow failed.',
+                  '',
+                  'The root curve reads the Stan code `brms` writes ' +
+                  '(see #419). The development version of `brms` may ' +
+                  'write it differently.',
+                  '',
+                  `Run: ${context.serverUrl}/${context.repo.owner}` +
+                  `/${context.repo.repo}/actions/runs` +
+                  `/${context.runId}`,
+                  '',
+                  'This was opened by a bot. Please ping ' +
+                  '@seabbs for any questions.'
+                ].join('\n'),
+                labels: ['brms-dev-failure']
+              });
+            }

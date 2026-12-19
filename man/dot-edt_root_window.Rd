@@ -4,7 +4,7 @@
 \alias{.edt_root_window}
 \title{Observation times and root window of a line list}
 \usage{
-.edt_root_window(data, date_mat, obs_date, date_min, reach)
+.edt_root_window(data, date_mat, obs_date, date_min, start)
 }
 \arguments{
 \item{data}{The line list, rows with no recorded date dropped.}
@@ -13,8 +13,9 @@
 
 \item{obs_date, date_min}{As in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.}
 
-\item{reach}{The furthest a root can fall before a recorded date, in
-days.}
+\item{start}{The first day of the window when \code{date_min} is \code{NULL},
+from \code{\link[=.edt_root_first]{.edt_root_first()}}. It is the earliest day any row's root can
+fall on, or the earliest recorded date if that is earlier.}
 }
 \value{
 A list with \code{row_obs}, each row's observation time (\code{Inf} for

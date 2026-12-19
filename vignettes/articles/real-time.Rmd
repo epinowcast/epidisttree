@@ -284,8 +284,8 @@ Every delay is lognormal with an intercept for each parameter.
 `ppathhospital` is the log-odds of the hospital pathway against the community pathway.
 Naming it puts the pathway probability in the retrospective fit, where every pathway is known.
 Each `max_delay` takes its default, which in real time allows for cases still waiting for an event.
-On day 40 the defaults are 17 days for onset to report, 27 days for onset to hosp and 31 days for hosp to death in the real-time fits.
-In the retrospective fit they are 19 days for onset to report, 26 days for onset to hosp and 57 days for hosp to death.
+On day 40 the defaults are 15 days for onset to report, 15 days for onset to hosp and 35 days for hosp to death in the real-time fits.
+In the retrospective fit they are 13 days for onset to report, 25 days for onset to hosp and 34 days for hosp to death.
 
 ## Estimates {#sim-estimates}
 
@@ -338,9 +338,9 @@ Table: (\#tab:sim-table)Posterior median and 95% interval of the mean hospitalis
 
 |Cut     | Truth|Retrospective      |Real-time, unadjusted |Real-time, adjusted |
 |:-------|-----:|:------------------|:---------------------|:-------------------|
-|Day 40  |    10|11.0 (9.8 to 12.4) |8.3 (7.3 to 9.4)      |9.4 (8.1 to 11.1)   |
-|Day 70  |    10|10.1 (9.6 to 10.6) |8.9 (8.4 to 9.4)      |10.3 (9.6 to 11.1)  |
-|Day 100 |    10|10.1 (9.6 to 10.5) |9.8 (9.4 to 10.2)     |10.1 (9.6 to 10.6)  |
+|Day 40  |    10|10.4 (9.3 to 11.7) |8.9 (7.7 to 10.4)     |11.4 (9.6 to 16.7)  |
+|Day 70  |    10|10.3 (9.8 to 10.9) |8.9 (8.4 to 9.4)      |10.3 (9.5 to 11.1)  |
+|Day 100 |    10|10.0 (9.6 to 10.4) |9.8 (9.4 to 10.2)     |10.1 (9.7 to 10.5)  |
 
 
 

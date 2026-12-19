@@ -35,6 +35,7 @@ time within that day, which is an approximation.
 }
 \seealso{
 Other epidisttree_model:
+\code{\link[=as_epidist_tree_latent_model]{as_epidist_tree_latent_model()}},
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}},
 \code{\link[=assert_epidist.epidist_tree_model]{assert_epidist.epidist_tree_model()}},
 \code{\link[=epidist_family_model.epidist_tree_model]{epidist_family_model.epidist_tree_model()}},
