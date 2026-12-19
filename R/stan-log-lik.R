@@ -23,7 +23,6 @@
   if (!isTRUE(getOption("epidisttree.stan_log_lik", TRUE))) {
     return(NULL)
   }
-  info <- .edt_family_info(prep)
   lpmf <- prep$family$edt_store$lpmf
   if (is.null(lpmf) || !rlang::is_installed("cmdstanr")) {
     return(NULL)
@@ -109,12 +108,9 @@
   spec <- info$spec
   vars <- sub("\\[start:end\\]$", "", prep$family$vars)
   vars <- setdiff(vars, "start")
-  # `brms` gives a parameter the formula fixes as a plain vector, one number
-  # for every draw. The others come as a list or a draw by row matrix. The
-  # likelihood takes a fixed parameter as one value.
+  # The likelihood takes a fixed parameter as one value.
   fixed <- vapply(spec$dpars, function(dp) {
-    x <- prep$dpars[[dp]]
-    return(is.numeric(x) && is.null(dim(x)))
+    return(.edt_fixed_dpar(prep$dpars[[dp]]))
   }, logical(1))
   decl <- character(0)
   fixed_vals <- list()
