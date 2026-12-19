@@ -49,7 +49,7 @@ test_that("upper dates that make no interval are refused", {
   )
   expect_error(
     interval_model(ll, upper = c(onset = "nope")),
-    "column"
+    "nope"
   )
   early <- ll
   early$onset_end[1] <- as.Date("2024-12-30")

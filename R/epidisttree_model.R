@@ -218,6 +218,13 @@
 #'   recorded date and the recorded date of `entry`. A row censored before
 #'   its `obs_date` does not share its calculations with other rows, so a
 #'   column of distinct last contact dates is slower to fit.
+#' @param upper Optional named character vector giving, for some events, the
+#'   name of a column of the last day of an interval. The event's own column
+#'   is then the first day. An event known only to a range of days, such as
+#'   a week of onset, has its first and last day in the two columns. `NA` in
+#'   the last day column, or a last day equal to the first, is a single
+#'   date. The last day is included in the interval, so it must be on or
+#'   after the first and on or before the row's `obs_date`. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   day any row's root can fall on, or the earliest recorded date if that is
@@ -320,6 +327,7 @@ as_epidist_tree_model.data.frame <- function(
   id = NULL,
   quad_nodes = .edt_default_nodes,
   last_contact = NULL,
+  upper = NULL,
   ...
 ) {
   if (...length() > 0) {
@@ -344,6 +352,7 @@ as_epidist_tree_model.data.frame <- function(
   entry <- .edt_check_entry(entry, st)
   assert_names(names(data), must.include = st$events)
   date_mat <- .edt_date_matrix(data, st$events)
+  upper_mat <- .edt_upper_matrix(data, st$events, upper, date_mat)
   resolved <- .edt_resolve_pathway(data, pathway, st, date_mat)
   g <- resolved$g
   paths <- resolved$paths
@@ -360,10 +369,11 @@ as_epidist_tree_model.data.frame <- function(
   keep <- n_obs > 0
   data <- data[keep, , drop = FALSE]
   date_mat <- date_mat[keep, , drop = FALSE]
+  upper_mat <- upper_mat[keep, , drop = FALSE]
   g <- g[keep]
   paths <- paths[keep]
   max_delay <- if (is.null(max_delay)) {
-    row_obs <- .edt_obs_time(obs_date, data, date_mat)
+    row_obs <- .edt_obs_time(obs_date, data, upper_mat)
     .edt_check_entry_default(entry, st, row_obs)
     .edt_default_max_delay(
       date_mat, g, st, obs_time_threshold, delays$name,
@@ -374,7 +384,7 @@ as_epidist_tree_model.data.frame <- function(
   }
   win <- .edt_root_window(
     data, date_mat, obs_date, date_min,
-    min(.edt_root_first(date_mat, paths, st, max_delay))
+    min(.edt_root_first(date_mat, paths, st, max_delay)), upper_mat
   )
   if (is.null(date_min)) {
     cli_inform(c(
@@ -393,7 +403,8 @@ as_epidist_tree_model.data.frame <- function(
   }
   out <- .edt_model_columns(
     data, date_mat, g, win,
-    smooth = primary == "curve" && is.null(root_curve)
+    smooth = primary == "curve" && is.null(root_curve),
+    upper_mat = upper_mat, upper = upper
   )
   out$edt_tcens <- .edt_censor_time(
     last_contact, data, date_mat, win, out, st, entry
@@ -527,6 +538,51 @@ new_epidist_tree_model <- function(data) {
   return(matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events)))
 }
 
+#' The last day of each recorded date of a line list
+#'
+#' A date that is a single day ends on itself. An interval ends on the day
+#' given in the column named by `upper`.
+#' @param data The line list.
+#' @param events Event names, which are columns of `data`.
+#' @param upper `NULL`, or the `upper` argument of
+#'   [as_epidist_tree_model()].
+#' @param date_mat Matrix of first days from [.edt_date_matrix()].
+#' @return An integer matrix like `date_mat` with the last day of each
+#'   recorded date.
+#' @keywords internal
+.edt_upper_matrix <- function(data, events, upper, date_mat) {
+  out <- date_mat
+  if (is.null(upper)) {
+    return(out)
+  }
+  assert_character(upper, any.missing = FALSE, names = "named")
+  if (!all(names(upper) %in% events)) {
+    cli_abort(
+      "The names of {.arg upper} must be events of {.arg delays}, not
+      {.val {setdiff(names(upper), events)}}."
+    )
+  }
+  assert_names(unname(upper), subset.of = names(data))
+  for (e in names(upper)) {
+    end <- as.integer(as.Date(data[[upper[[e]]]]))
+    given <- !is.na(end)
+    if (any(given & is.na(date_mat[, e]))) {
+      cli_abort(
+        "Column {.val {upper[[e]]}} has a last day for a row with no first
+        day of {.val {e}}."
+      )
+    }
+    if (any(end[given] < date_mat[given, e])) {
+      cli_abort(
+        "Column {.val {upper[[e]]}} has a last day before the first day in
+        column {.val {e}}."
+      )
+    }
+    out[given, e] <- end[given]
+  }
+  return(out)
+}
+
 #' Possible pathways of each individual in a line list
 #'
 #' Reads each individual's possible pathways from the `pathway` column. A
@@ -604,6 +660,8 @@ new_epidist_tree_model <- function(data) {
 #' growing root prior puts its most mass there.
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.edt_date_matrix()].
+#' @param upper_mat Matrix of the last day of each recorded date, from
+#'   [.edt_upper_matrix()].
 #' @param obs_date,date_min As in [as_epidist_tree_model()].
 #' @param start The first day of the window when `date_min` is `NULL`,
 #'   from [.edt_root_first()]. It is the earliest day any row's root can
@@ -615,13 +673,14 @@ new_epidist_tree_model <- function(data) {
 #'   window, and `root_end`, the last day of any root window. Days are
 #'   integers since the epoch.
 #' @keywords internal
-.edt_root_window <- function(data, date_mat, obs_date, date_min, start) {
-  row_obs <- .edt_obs_time(obs_date, data, date_mat)
-  if (any(date_mat > row_obs, na.rm = TRUE)) {
+.edt_root_window <- function(data, date_mat, obs_date, date_min, start,
+                             upper_mat = date_mat) {
+  row_obs <- .edt_obs_time(obs_date, data, upper_mat)
+  if (any(upper_mat > row_obs, na.rm = TRUE)) {
     cli_abort("Recorded dates must be on or before {.arg obs_date}.")
   }
   inf <- is.infinite(row_obs)
-  last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
+  last <- as.integer(max(c(row_obs[!inf], upper_mat), na.rm = TRUE))
   # By default the window starts on the earliest day a root can fall on,
   # so no root is cut off, and no later than the earliest recorded date,
   # as wrong dates fall within the window.
@@ -661,12 +720,16 @@ new_epidist_tree_model <- function(data) {
 #' @param g Pathway index of each row.
 #' @param win The root window from [.edt_root_window()].
 #' @param smooth Whether the root prior is a smooth curve.
+#' @param upper_mat,upper The last day of each recorded date from
+#'   [.edt_upper_matrix()], and the `upper` argument of
+#'   [as_epidist_tree_model()], whose columns are not kept.
 #' @return A data frame with the columns of `data` that are not event
 #'   dates, and the model's columns.
 #' @keywords internal
-.edt_model_columns <- function(data, date_mat, g, win, smooth) {
+.edt_model_columns <- function(data, date_mat, g, win, smooth,
+                               upper_mat = date_mat, upper = NULL) {
   events <- colnames(date_mat)
-  out <- data[setdiff(names(data), events)]
+  out <- data[setdiff(names(data), c(events, unname(upper)))]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
   out$.anchor <- as.Date(anchor)
@@ -688,9 +751,12 @@ new_epidist_tree_model <- function(data) {
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
   if (smooth) out$root_day <- 0L
+  rel_upper <- upper_mat - anchor
   rel[is.na(rel)] <- .edt_missing_date
+  rel_upper[is.na(rel_upper)] <- .edt_missing_date
   for (e in seq_along(events)) {
     out[[paste0("edt_d", e)]] <- as.integer(rel[, e])
+    out[[paste0("edt_u", e)]] <- as.integer(rel_upper[, e])
   }
   out$edt_stratum <- 1L
   out$edt_curve <- 1L
@@ -991,7 +1057,8 @@ new_epidist_tree_model <- function(data) {
 #' @param obs_date `NULL`, a date, `Inf`, or the name of a column of
 #'   `data`.
 #' @param data The line list.
-#' @param date_mat Matrix of recorded dates as integers.
+#' @param date_mat Matrix of the last day of each recorded date, as
+#'   integers.
 #' @return A numeric vector with one observation time per row, as days
 #'   since the epoch, `Inf` for no censoring. With `obs_date = NULL` every
 #'   row gets the latest recorded date.
@@ -1147,7 +1214,8 @@ new_epidist_tree_model <- function(data) {
   return(c(
     "edt_pathway", "edt_tobs", "edt_tcens", "edt_tref", "edt_win",
     "edt_ewin",
-    paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve"
+    paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve",
+    paste0("edt_u", seq_len(n_e))
   ))
 }
 
