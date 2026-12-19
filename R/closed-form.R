@@ -371,6 +371,17 @@
   # Whether the root is recorded decides which events a scoped row
   # integrates over their time within the day.
   root_obs <- obs[cbind(seq_along(g), st$order[g, 1])]
+  # A kernel spreads the root's own record, so a recorded root outside the
+  # range of the dates below it moves the ends of the grid.
+  if (kw > 0L) {
+    rdate <- dates[cbind(seq_along(g), st$order[g, 1])]
+    kmaxb <- suppressWarnings(apply(below + kmin, 1, max, na.rm = TRUE))
+    rkey <- ifelse(
+      root_obs & !none,
+      paste(pmin(rdate - kmin, 0L), pmax(rdate - kmaxb, 0L)), ""
+    )
+    kkey <- paste(kkey, rkey, sep = ";")
+  }
   key <- paste(
     closed, stratum, g, do.call(paste, unname(as.data.frame(below))), tkey,
     kkey, scoped, root_obs & scoped > 0L,
