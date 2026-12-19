@@ -37,13 +37,13 @@ We compare the same three fits as the real-time article.
 
 ## What are we going to do in this article
 
-1. Choose three cuts of the West African Ebola line list from the share of events still to come.
+1. Cut the West African Ebola line list on three dates.
 2. Fit the three models at each cut and compare the delays.
 3. Compare the pathway, error and missingness probabilities.
 
 ## What you will learn
 
-- How to choose cuts from the data.
+- How the cut date changes the gap between the real-time and retrospective fits.
 - Where the adjusted fit moves towards the retrospective fit.
 - How the pathway, error and missingness probabilities change in real time.
 
@@ -103,7 +103,8 @@ We cut the line list on three dates and compare the three fits at each.
 ## Data {#ebola-model}
 
 The line list, pathways, delays, formula and priors are those of the [Ebola article](ebola.html#data).
-We keep cases whose earliest recorded date is before December 2014, sample 1500 of them and cut the line list on three dates.
+We keep cases whose earliest recorded date is before December 2014, sample 1500 of them and cut the line list on 10 August, 7 September and 30 November 2014.
+Outcome reports still to come are most common in August, while the outbreak is growing, and few remain by the end of November.
 Each cut holds the cases whose case report is recorded by then, and the fits set the case report as the entry event.
 
 <details><summary>Click to expand for code to prepare the line list, delays, formula and priors</summary>
@@ -201,7 +202,6 @@ cut_ebola <- function(cut) {
     cut_linelist(cut, ebola_events)
   return(out)
 }
-# Chosen from the share of later events, shown below.
 ebola_cuts_dates <- as.Date(c("2014-08-10", "2014-09-07", "2014-11-30"))
 ebola_cuts <- map(ebola_cuts_dates, \(cut) {
   return(cut_data(ebola, cut_ebola(cut), cut))
@@ -253,50 +253,6 @@ p_ebola_curve <- ebola_raw |>
 ```{r ebola-epicurve, echo = FALSE, fig.height = 3, fig.cap = "Weekly cases by report date in the sample of the Ebola line list. The dashed lines are the three cuts."}
 p_ebola_curve
 ```
-
-## Choosing the cuts {#ebola-cuts}
-
-A real-time fit differs from the retrospective fit when many events of the reported cases are still to come.
-For fortnightly dates we take the cases reported by the date and find the share of their final hospitalisation and outcome report dates that fall after it.
-This uses the data only.
-
-<details><summary>Click to expand for code to find the share of events after each date</summary>
-
-```{r ebola-share-plot}
-ebola_share <- map(
-  seq(as.Date("2014-06-01"), as.Date("2014-12-01"), by = "14 days"),
-  \(day) {
-    reported <- filter(ebola_raw, case_report <= day)
-    out <- map(c("hospitalisation", "outcome_report"), \(event) {
-      dates <- na.omit(pull(reported, all_of(event)))
-      return(tibble(
-        day = day, event = sub("_", " ", event, fixed = TRUE),
-        share = mean(dates > day)
-      ))
-    })
-    return(bind_rows(out))
-  }
-) |>
-  bind_rows()
-p_ebola_share <- ggplot(ebola_share, aes(x = day, y = share, colour = event)) +
-  geom_line() +
-  geom_point() +
-  geom_vline(xintercept = ebola_cuts_dates, linetype = "dashed") +
-  scale_y_continuous(labels = scales::percent) +
-  scale_colour_epidist() +
-  labs(x = "Date", y = "Final dates after the date", colour = NULL) +
-  theme_epidist()
-```
-
-</details>
-
-```{r ebola-share, echo = FALSE, fig.height = 3, fig.cap = "Share of the final hospitalisation and outcome report dates of the cases reported by each date that fall after it. The dashed lines are the three cuts."}
-p_ebola_share
-```
-
-Hospital admissions are mostly recorded before the case report, so few fall after any date.
-Outcome reports come last, and the share of them still to come is largest in August, while the outbreak is growing, and small by the end of November.
-We cut on 10 August and 7 September, where it is large, and on 30 November as a contrast where it is small.
 
 ## Fits {#ebola-fits}
 
