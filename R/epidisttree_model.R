@@ -2601,7 +2601,11 @@ epidist_stancode.epidist_tree_model <- function(
   strata <- .edt_strata(data, comp)
   kids <- .edt_kids(st)
   # Integer data: scalars, then arrays with their dimensions. The arrays are
-  # passed to the lpmf in this order.
+  # passed to the lpmf in this order. Six arrays hold several logical arrays
+  # side by side, so the lpmf stays under R's 65-argument limit. Each
+  # `.edt_pack_*()` helper documents its layout, and `tree_lpmf()` in
+  # `tree_lpmf.stan` slices them back into the arguments of
+  # `tree_lpmf_impl()` by name.
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
     edt_S = length(.edt_srow(data)), edt_K = ncol(strata$pmf),
@@ -2615,8 +2619,6 @@ epidist_stancode.epidist_tree_model <- function(
     edt_NU = nrow(comp$crow)
   )
   arrays <- list(
-    # Each pathway's active events, parents, parent delays and order,
-    # packed into one array to keep the lpmf under R's 65-argument limit.
     edt_tree = list(.edt_pack_tree(st), "edt_G, 4, edt_E"),
     edt_depth = list(as.array(st$depth), "edt_G"),
     edt_reach = list(
@@ -2627,10 +2629,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_entry_reach = list(
       c(scalars$edt_entry, scalars$edt_error_reach), "2"
     ),
-    # Packed with edt_crow and edt_kb to keep the lpmf under R's 65-argument
-    # limit.
     edt_strata = list(
-      cbind(strata$range, strata$paths, strata$pmf), "edt_S, 3 + edt_G + edt_K"
+      .edt_pack_strata(strata), "edt_S, 3 + edt_G + edt_K"
     ),
     edt_pairs = list(seq_pairs$pairs, "edt_P, 2"),
     edt_pair = list(seq_pairs$index, "edt_G, edt_E"),
@@ -2639,25 +2639,11 @@ epidist_stancode.epidist_tree_model <- function(
     edt_tails = list(tabs$tails, "edt_NR, 2"),
     edt_lagid = list(tabs$lagid, "edt_NB, edt_NB"),
     edt_tailid = list(tabs$tailid, "edt_NB, edt_NB + 1"),
-    # Each component's pattern, the tables of its children of the root, root
-    # range and closed form columns, packed into one array to keep the lpmf
-    # under R's 65-argument limit.
     edt_cix = list(
-      cbind(ix$mpat, ix$kmsg, ix$root, ix$cfcol),
-      sprintf("edt_NC, %d + edt_E", 5L + ncol(ix$kmsg))
+      .edt_pack_cix(ix), sprintf("edt_NC, %d + edt_E", 5L + ncol(ix$kmsg))
     ),
-    # The closed form's basis, then its offsets, packed into one array to
-    # keep the lpmf under R's 65-argument limit.
     edt_basis = list(.edt_pack_basis(ix$basis, ix$offset), "edt_NC, 4, 5"),
-    # Each component's pathway, whether it is possible, its closed form
-    # index or 0, and the keys of its far and late messages, then the
-    # components of each individual in turn.
-    edt_crow = list(cbind(comp$crow, .edt_scatter(
-      cbind(ix$far, ix$late), comp$crow[, 3]
-    ), comp$unit, .edt_scatter(
-      cbind(ix$scoped), comp$crow[, 3]
-    )), "edt_NU, 7"),
-    # Each pathway's children of each event, then the events below them.
+    edt_crow = list(.edt_pack_crow(comp, ix), "edt_NU, 7"),
     edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
     edt_cmp = list(comp$cmp, "N, 4")
   )
@@ -2695,6 +2681,45 @@ epidist_stancode.epidist_tree_model <- function(
     sv <- sv + .edt_stan_lq(data, formula, family)
   }
   return(sv)
+}
+
+#' Strata's ranges, pathways and pmfs as one array
+#' @param strata The output of [.edt_strata()].
+#' @return An integer matrix with a row for each stratum and, side by side,
+#'   columns 1 to 3 for `range`, then one column per pathway for `paths`,
+#'   then one column per delay for `pmf`.
+#' @keywords internal
+.edt_pack_strata <- function(strata) {
+  return(cbind(strata$range, strata$paths, strata$pmf))
+}
+
+#' The closed form's per-component indices as one array
+#' @param ix The output of [.edt_data_index()].
+#' @return An integer matrix with a row for each component and, side by side,
+#'   `mpat` and the tables of the children of the root `kmsg` (together
+#'   columns 1 to 3 plus the `kmsg` columns), the root range (2 columns),
+#'   then the closed form columns `cfcol` (one per event).
+#' @keywords internal
+.edt_pack_cix <- function(ix) {
+  return(cbind(ix$mpat, ix$kmsg, ix$root, ix$cfcol))
+}
+
+#' Each component's keys and each individual's components as one array
+#' @param comp The output of [.edt_components()].
+#' @param ix The output of [.edt_data_index()].
+#' @return An integer matrix with a row for each component and seven
+#'   columns. The columns are the pathway (1), whether it is possible (2),
+#'   its closed form index or 0 (3), the keys of its far and late messages
+#'   (4 and 5), the component of each individual in turn (6, the `unit`
+#'   array) and whether its closed form is scoped (7).
+#' @keywords internal
+.edt_pack_crow <- function(comp, ix) {
+  return(cbind(
+    comp$crow,
+    .edt_scatter(cbind(ix$far, ix$late), comp$crow[, 3]),
+    comp$unit,
+    .edt_scatter(cbind(ix$scoped), comp$crow[, 3])
+  ))
 }
 
 #' A pathway structure's per-event matrices as one array
