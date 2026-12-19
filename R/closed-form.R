@@ -358,9 +358,7 @@
   tkey[far > 0L] <- Inf
   # Grid rows: the observation time until it stops mattering.
   kmax <- suppressWarnings(apply(below, 1, max, na.rm = TRUE)) + kmin
-  tkey[!closed] <- (
-    pmin(tobs, kmax + span + max(D) - 1L + kw) - kmin
-  )[!closed]
+
   # A kernel's cut depends on how far each record is from the ends of the
   # window and from the observation time, up to the kernel's reach.
   kkey <- rep("", n)
@@ -373,6 +371,14 @@
   # Whether the root is recorded decides which events a scoped row
   # integrates over their time within the day.
   root_obs <- obs[cbind(seq_along(g), st$order[g, 1])]
+  # The grid's messages stop changing once the observation time is past
+  # the latest record, the root's included when a kernel spreads it, by
+  # the kernel's shift and every delay from it.
+  rlast <- dates[cbind(seq_along(g), st$order[g, 1])]
+  klast <- ifelse(kw > 0L & root_obs, pmax(kmax, rlast), kmax)
+  tkey[!closed] <- (
+    pmin(tobs, klast + span + max(D) - 1L + kw) - kmin
+  )[!closed]
   # A kernel spreads the root's own record, so a recorded root outside the
   # range of the dates below it moves the ends of the grid.
   if (kw > 0L) {
