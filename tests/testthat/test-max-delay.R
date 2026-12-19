@@ -99,10 +99,11 @@ test_that("the default max_delay uses every delay of every pathway", {
     death = as.Date(ifelse(seq_len(20) %% 2 == 0, onset + 12, NA)),
     stringsAsFactors = FALSE
   )
-  d <- suppressMessages(expect_warning(
-    as_epidist_tree_model(ll, delays, pathway = "pathway"),
-    class = "epidisttree_few_delays"
-  ))
+  build <- function() {
+    return(as_epidist_tree_model(ll, delays, pathway = "pathway"))
+  }
+  expect_warning(suppressMessages(build()), class = "epidisttree_few_delays")
+  d <- suppressWarnings(suppressMessages(build()))
   expect_identical(
     attr(d, "max_delay"), c(onsetreport = 3L, onsethosp = 5L, hospdeath = 21L)
   )
@@ -124,10 +125,11 @@ test_that("delays into the same event are kept apart", {
     death = onset + ifelse(b, 2, 20),
     stringsAsFactors = FALSE
   )
-  d <- suppressMessages(expect_warning(
-    as_epidist_tree_model(ll, delays, pathway = "pathway"),
-    class = "epidisttree_few_delays"
-  ))
+  build <- function() {
+    return(as_epidist_tree_model(ll, delays, pathway = "pathway"))
+  }
+  expect_warning(suppressMessages(build()), class = "epidisttree_few_delays")
+  d <- suppressWarnings(suppressMessages(build()))
   expect_identical(
     attr(d, "max_delay"), c(onsetdeath = 41L, onsethosp = 3L, hospdeath = 3L)
   )
@@ -293,7 +295,10 @@ default_report <- function(ll, obs_date = as.Date("2025-03-01")) {
 
 test_that("fewer than 20 recorded delays keep the default and warn", {
   ll <- waiting_linelist(10, 20, 2)
-  expect_warning(default_report(ll), "onsetreport")
+  expect_warning(
+    expect_warning(default_report(ll), "Too few rows were followed"),
+    class = "epidisttree_few_delays"
+  )
   # Twice the 3 days of every recorded delay, and one more.
   expect_identical(suppressWarnings(default_report(ll)), 7L)
 })

@@ -112,10 +112,11 @@ test_that("a delay with no recorded pair takes the longest default", {
   ll <- data.frame(
     onset = onset, report = onset + 2, death = as.Date(NA)
   )
-  d <- suppressMessages(expect_warning(
-    as_epidist_tree_model(ll, delays),
+  expect_warning(
+    suppressMessages(as_epidist_tree_model(ll, delays)),
     class = "epidisttree_few_delays"
-  ))
+  )
+  d <- suppressWarnings(suppressMessages(as_epidist_tree_model(ll, delays)))
   expect_identical(attr(d, "max_delay"), c(onsetreport = 5L, onsetdeath = 5L))
   expect_message(
     expect_warning(

@@ -635,11 +635,15 @@ test_that("the Stan code takes each error family", {
   )
   for (error in list("laplace", c("uniform", "laplace", "normal"))) {
     # The toy window of wrong dates is shorter than the kernel's prior reach.
-    code <- suppressMessages(expect_warning(epidist::epidist(
-      data,
-      family = epidisttree_family(error = error),
-      formula = brms::bf(mu ~ 1, errorscale ~ 1), fn = brms::make_stancode
-    ), "so it is cut to"))
+    make_code <- function() {
+      return(suppressMessages(epidist::epidist(
+        data,
+        family = epidisttree_family(error = error),
+        formula = brms::bf(mu ~ 1, errorscale ~ 1), fn = brms::make_stancode
+      )))
+    }
+    expect_warning(make_code(), "so it is cut to")
+    code <- suppressWarnings(make_code())
     expect_true(
       stan_syntax_ok(cmdstanr::write_stan_file(code)),
       label = toString(error)
