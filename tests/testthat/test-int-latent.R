@@ -229,11 +229,11 @@ test_that("a latent time model fit has the log likelihood of the marginal model"
     start = as.Date("2025-01-01"), end = as.Date("2025-01-20"),
     obs_date = as.Date("2025-01-25"), pmiss = 0.2, perror = 0.05
   )
-  make <- function(f) {
+  make <- function(f, nodes) {
     return(suppressMessages(f(
       sim$observed, delays,
       obs_date = as.Date("2025-01-25"), max_delay = 10,
-      primary = "uniform", quad_nodes = 5L
+      primary = "uniform", quad_nodes = nodes
     )))
   }
   fit_with <- function(data, ...) {
@@ -244,15 +244,15 @@ test_that("a latent time model fit has the log likelihood of the marginal model"
     ))))
   }
   latent <- fit_with(
-    make(as_epidist_tree_latent_model),
+    make(as_epidist_tree_latent_model, 3L),
     chains = 1, iter = 60, warmup = 30, refresh = 0, seed = 1
   )
   ll <- brms::log_lik(latent)
   expect_identical(nrow(ll), 30L)
   expect_true(all(is.finite(ll)))
-  # The marginal model's own method gives the same values at the same
-  # draws, as the times within the day are summed out in the same way.
-  marginal <- fit_with(make(as_epidist_tree_model), empty = TRUE)
+  # The fit has 3 nodes a day, and the log likelihood uses 5, as the
+  # marginal model with 5 nodes does at the same draws.
+  marginal <- fit_with(make(as_epidist_tree_model, 5L), empty = TRUE)
   marginal$fit <- latent$fit
   expect_equal(
     rowSums(brms::log_lik(marginal)), rowSums(ll),

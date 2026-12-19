@@ -7,10 +7,9 @@
 #' [as_epidist_tree_model()], other than the root prior, which is flat or
 #' exponential growth.
 #'
-#' [brms::log_lik()] and [loo::loo()] of a fit are those of
-#' [as_epidist_tree_model()], with the times within the day summed out,
-#' so they mean the same for both models. `posterior_predict()` and
-#' `posterior_epred()` are not yet supported.
+#' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
+#' likelihood of the rows, whatever `quad_nodes` is.
+#' `posterior_predict()` and `posterior_epred()` are not yet supported.
 #'
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"uniform"`, `"expgrowth"` or `"curve"`
@@ -95,6 +94,7 @@ epidist_family_model.epidist_tree_latent_model <- function(
     "edt_u[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
+  fam$log_lik <- .edt_latent_log_lik
   # The functions that simulate read the data layout of the model with the
   # times summed out, so a latent fit stops rather than returns wrong numbers.
   fam$posterior_predict <- .edt_latent_unsupported("posterior_predict")
@@ -152,6 +152,23 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   }
   d <- depth[data$edt_pathway, , drop = FALSE]
   return((d + 1) / (max(depth) + 2))
+}
+
+#' Nodes a day of the marginal likelihood that `log_lik` of a latent fit uses
+#' @keywords internal
+.edt_latent_log_nodes <- 5L
+
+#' Pointwise log-likelihood of a latent time model fit
+#'
+#' The row likelihood of the model with the times within the day summed out
+#' on [.edt_latent_log_nodes] nodes a day, so `loo` compares with that model
+#' whatever the fit's `quad_nodes`.
+#' @inheritParams epidisttree-predict
+#' @return A vector with one value per draw.
+#' @keywords internal
+.edt_latent_log_lik <- function(i, prep, ...) {
+  prep$family$epidisttree$quad_nodes <- .edt_latent_log_nodes
+  return(.edt_log_lik(i, prep, ...))
 }
 
 #' A function that stops for a latent time model
