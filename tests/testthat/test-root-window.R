@@ -103,7 +103,8 @@ test_that("a default max_delay from few recorded delays warns", {
   )
   expect_warning(
     suppressMessages(epidisttree::as_epidist_tree_model(
-      few, delays, primary = "uniform"
+      few, delays,
+      primary = "uniform"
     )),
     "fewer than 20 recorded delays"
   )
@@ -113,10 +114,12 @@ test_that("a default max_delay from few recorded delays warns", {
   )
   expect_no_warning(
     suppressMessages(epidisttree::as_epidist_tree_model(
-      many, delays, primary = "uniform"
+      many, delays,
+      primary = "uniform"
     ))
   )
   expect_no_warning(suppressMessages(epidisttree::as_epidist_tree_model(
-    few, delays, max_delay = 10, primary = "uniform"
+    few, delays,
+    max_delay = 10, primary = "uniform"
   )))
 })

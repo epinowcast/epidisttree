@@ -200,7 +200,8 @@ test_that("a single pathway has no ppath parameter", {
     hosp = as.Date("2025-01-04")
   )
   data <- as_epidist_tree_model(
-    ll, with_families(delays), max_delay = 12
+    ll, with_families(delays),
+    max_delay = 12
   )
   expect_length(.edt_dpar_spec(data)$ppath, 0)
 })
