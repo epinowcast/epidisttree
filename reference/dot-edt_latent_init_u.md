@@ -18,5 +18,5 @@ zero density whatever the time, and only a wrong date can explain it.
 
 ## Value
 
-A matrix with a row for each row of `data` and a column for each event,
-with values strictly between 0 and 1.
+A matrix with a row for each individual of `data` and a column for each
+event, with values strictly between 0 and 1.

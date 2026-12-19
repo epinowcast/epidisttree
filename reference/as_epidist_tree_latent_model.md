@@ -6,8 +6,7 @@ sums every event's time within its day out of the likelihood. This model
 instead gives each recorded event a time within its day as a parameter,
 and sums out the unrecorded events and the dates that are wrong. It
 takes the same arguments as
-[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
-other than the root prior, which is flat or exponential growth.
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 
 ## Usage
 
@@ -15,7 +14,7 @@ other than the root prior, which is flat or exponential growth.
 as_epidist_tree_latent_model(
   data,
   delays,
-  primary = c("uniform", "expgrowth", "curve"),
+  primary = c("curve", "uniform", "expgrowth"),
   quad_nodes = 5L,
   ...
 )
@@ -35,8 +34,9 @@ as_epidist_tree_latent_model(
 
 - primary:
 
-  The root prior, `"uniform"`, `"expgrowth"` or `"curve"` with a fixed
-  `root_curve`.
+  The root prior, `"curve"` (the default), `"uniform"` or `"expgrowth"`,
+  as in
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 
 - quad_nodes:
 
@@ -50,6 +50,13 @@ as_epidist_tree_latent_model(
 ## Value
 
 An `epidist_tree_latent_model`, which is an `epidist_tree_model`.
+
+## Details
+
+[`brms::log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
+and [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) of a fit
+use the 5-node marginal likelihood of the rows, whatever `quad_nodes`
+is. `posterior_predict()` and `posterior_epred()` are not yet supported.
 
 ## See also
 

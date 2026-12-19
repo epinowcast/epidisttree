@@ -9,13 +9,11 @@
 day out of the likelihood. This model instead gives each recorded event a
 time within its day as a parameter, and sums out the unrecorded events
 and the dates that are wrong. It takes the same arguments as
-as_epidist_tree_model(), other than the root prior, which is flat or
-exponential growth."><meta property="og:description" content="The model of as_epidist_tree_model() sums every event's time within its
+as_epidist_tree_model()."><meta property="og:description" content="The model of as_epidist_tree_model() sums every event's time within its
 day out of the likelihood. This model instead gives each recorded event a
 time within its day as a parameter, and sums out the unrecorded events
 and the dates that are wrong. It takes the same arguments as
-as_epidist_tree_model(), other than the root prior, which is flat or
-exponential growth."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+as_epidist_tree_model()."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -84,8 +82,7 @@ exponential growth."><meta property="og:image" content="https://epidisttree.epin
 day out of the likelihood. This model instead gives each recorded event a
 time within its day as a parameter, and sums out the unrecorded events
 and the dates that are wrong. It takes the same arguments as
-<code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, other than the root prior, which is flat or
-exponential growth.</p>
+<code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>.</p>
     </div>
 
     <div class="section level2">
@@ -93,7 +90,7 @@ exponential growth.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">as_epidist_tree_latent_model</span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
 <span>  <span class="va">delays</span>,</span>
-<span>  primary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uniform"</span>, <span class="st">"expgrowth"</span>, <span class="st">"curve"</span><span class="op">)</span>,</span>
+<span>  primary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"curve"</span>, <span class="st">"uniform"</span>, <span class="st">"expgrowth"</span><span class="op">)</span>,</span>
 <span>  quad_nodes <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -112,8 +109,8 @@ exponential growth.</p>
 
 
 <dt id="arg-primary">primary<a class="anchor" aria-label="anchor" href="#arg-primary"></a></dt>
-<dd><p>The root prior, <code>"uniform"</code>, <code>"expgrowth"</code> or <code>"curve"</code>
-with a fixed <code>root_curve</code>.</p></dd>
+<dd><p>The root prior, <code>"curve"</code> (the default), <code>"uniform"</code> or
+<code>"expgrowth"</code>, as in <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>.</p></dd>
 
 
 <dt id="arg-quad-nodes">quad_nodes<a class="anchor" aria-label="anchor" href="#arg-quad-nodes"></a></dt>
@@ -129,6 +126,12 @@ that have children, 2 or more.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>epidist_tree_latent_model</code>, which is an
 <code>epidist_tree_model</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">brms::log_lik()</a></code> and <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> of a fit use the 5-node marginal
+likelihood of the rows, whatever <code>quad_nodes</code> is.
+<code>posterior_predict()</code> and <code>posterior_epred()</code> are not yet supported.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
