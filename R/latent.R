@@ -6,6 +6,10 @@
 #' and the dates that are wrong. It takes the same arguments as
 #' [as_epidist_tree_model()].
 #'
+#' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
+#' likelihood of the rows, whatever `quad_nodes` is.
+#' `posterior_predict()` and `posterior_epred()` are not yet supported.
+#'
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"curve"` (the default), `"uniform"` or
 #'   `"expgrowth"`, as in [as_epidist_tree_model()].
@@ -93,9 +97,9 @@ epidist_family_model.epidist_tree_latent_model <- function(
     "edt_u_all[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
-  # The functions of the model with the times summed out read another data
-  # layout, so a latent fit stops rather than returns wrong numbers.
-  fam$log_lik <- .edt_latent_unsupported("log_lik")
+  fam$log_lik <- .edt_latent_log_lik
+  # The functions that simulate read the data layout of the model with the
+  # times summed out, so a latent fit stops rather than returns wrong numbers.
   fam$posterior_predict <- .edt_latent_unsupported("posterior_predict")
   fam$posterior_epred <- .edt_latent_unsupported("posterior_epred")
   return(fam)
@@ -151,6 +155,23 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   }
   d <- depth[data$edt_pathway[data$n > 0], , drop = FALSE]
   return((d + 1) / (max(depth) + 2))
+}
+
+#' Nodes a day of the marginal likelihood that `log_lik` of a latent fit uses
+#' @keywords internal
+.edt_latent_log_nodes <- 5L
+
+#' Pointwise log-likelihood of a latent time model fit
+#'
+#' The row likelihood of the model with the times within the day summed out
+#' on `.edt_latent_log_nodes` nodes a day, so `loo` compares with that model
+#' whatever the fit's `quad_nodes`.
+#' @inheritParams epidisttree-predict
+#' @return A vector with one value per draw.
+#' @keywords internal
+.edt_latent_log_lik <- function(i, prep, ...) {
+  prep$family$epidisttree$quad_nodes <- .edt_latent_log_nodes
+  return(.edt_log_lik(i, prep, ...))
 }
 
 #' A function that stops for a latent time model

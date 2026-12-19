@@ -36,6 +36,11 @@ time within its day as a parameter, and sums out the unrecorded events
 and the dates that are wrong. It takes the same arguments as
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
 }
+\details{
+\code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal
+likelihood of the rows, whatever \code{quad_nodes} is.
+\code{posterior_predict()} and \code{posterior_epred()} are not yet supported.
+}
 \seealso{
 Other epidisttree_model:
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}},
