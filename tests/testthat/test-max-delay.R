@@ -99,9 +99,10 @@ test_that("the default max_delay uses every delay of every pathway", {
     death = as.Date(ifelse(seq_len(20) %% 2 == 0, onset + 12, NA)),
     stringsAsFactors = FALSE
   )
-  d <- suppressMessages(
-    as_epidist_tree_model(ll, delays, pathway = "pathway")
-  )
+  d <- suppressMessages(expect_warning(
+    as_epidist_tree_model(ll, delays, pathway = "pathway"),
+    class = "epidisttree_few_delays"
+  ))
   expect_identical(
     attr(d, "max_delay"), c(onsetreport = 3L, onsethosp = 5L, hospdeath = 21L)
   )
@@ -123,9 +124,10 @@ test_that("delays into the same event are kept apart", {
     death = onset + ifelse(b, 2, 20),
     stringsAsFactors = FALSE
   )
-  d <- suppressMessages(
-    as_epidist_tree_model(ll, delays, pathway = "pathway")
-  )
+  d <- suppressMessages(expect_warning(
+    as_epidist_tree_model(ll, delays, pathway = "pathway"),
+    class = "epidisttree_few_delays"
+  ))
   expect_identical(
     attr(d, "max_delay"), c(onsetdeath = 41L, onsethosp = 3L, hospdeath = 3L)
   )
@@ -180,7 +182,7 @@ test_that("the default max_delay takes earlier rows off the censored path", {
   obs <- as.Date("2025-03-01")
   st <- .edt_delay_structure(delays)
   n_far <- function(data) {
-    dates <- as.matrix(data[c("edt_d1", "edt_d2")])
+    dates <- as.matrix(as.data.frame(data)[c("edt_d1", "edt_d2")])
     far <- .edt_row_far(
       dates, data$edt_pathway, data$edt_tobs, st, attr(data, "max_delay")
     )
