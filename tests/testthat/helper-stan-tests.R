@@ -45,9 +45,9 @@ stan_kernel_tables <- function(fns, err, pmf, conv, use = TRUE) {
 
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
 stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
-                    ewin = win, tcens = tobs) {
+                    ewin = win, tcens = tobs, uppers = dates) {
   return(fns$epidisttree_ll(
-    dates, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
+    dates, uppers, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
     rep_len(perror, length(dates)), ..., tcens
   ))
 }
@@ -228,7 +228,8 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
   # and without threading.
   by_rows <- c(
     "y", names(dp), "g", "tobs", "tcens", "tref", "win", "ewin",
-    paste0("d", seq_along(st$events)), "stratum", "w"
+    paste0("d", seq_along(st$events)), "stratum",
+    paste0("u", seq_along(st$events)), "w"
   )
   # The rows `i` alone, as a `reduce_sum` slice starting at row `min(i)`.
   slice_lpmf <- function(i) {

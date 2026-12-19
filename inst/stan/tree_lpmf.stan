@@ -62,6 +62,8 @@ edt_delay_kernel_cases
   *   number of days of the root window, by row.
   * @param ewin Number of days from `tref` a wrong date can fall on, by row.
   *   It is `win` unless the row is not censored.
+  * @param uppers Last day of each recorded date by event and row, as
+  *   `dates`.
   * @param stratum,w Stratum and number of individuals of each row.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
   * @param reach Latest an event can fall after the root, by pathway, as in
@@ -121,7 +123,7 @@ edt_delay_kernel_cases
   * @ingroup epidisttree
   */
 real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
-                          array[] int g, array[] int tobs,
+                          array[,] int uppers, array[] int g, array[] int tobs,
                           array[] int tcens, array[] int tref,
                           array[] int win,
                           array[] int ewin,
@@ -212,6 +214,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
+  array[E] int ui;
   vector[E] pe;
   vector[E] pm;
   matrix[4, 3 * E] cf;
@@ -460,8 +463,12 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
         }
         // Filled element by element: whole-array assignments allocate and
         // check sizes once per row.
+        // A date known only to a range of days takes the same path.
+        int ranged = 0;
         for (e in 1:E) {
           di[e] = dates[e, i];
+          ui[e] = uppers[e, i];
+          ranged = ranged || ui[e] > di[e];
         }
         // One message pass per possible pathway on this row.
         for (u in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
@@ -473,9 +480,10 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
           }
           real lp;
           int scoped = nq > 0 && crow[u, 7] > 0;
-          // A row censored before its observation time takes the grid
-          // with every root summed and shares nothing with other rows.
-          int cens = tcens[i] < tobs[i];
+          // A row censored before its observation time, or with a date
+          // known only to a range of days, takes the grid with every root
+          // summed and shares nothing with other rows.
+          int cens = tcens[i] < tobs[i] || ranged;
           if (closed[gc] && !scoped && !cens) {
             // A far row sums its early roots with no observation time. A near
             // row sums its roots up to its latest record. Both look up the
@@ -746,15 +754,15 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               gstep[lk] = step;
             }
             lp = epidisttree_grid_ll(
-              di, gc, tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,
+              di, ui, gc, tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,
               kwt, kth,
               pm, rho,
               root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
               entry,
               mp > 0 ? mstore
                      : (scoped ? epidisttree_quad_msgs(
-                         di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt,
-                         kth, pm, active, parent, pdelay, order, depth, reach,
+                         di, ui, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu,
+                         kwt, kth, pm, active, parent, pdelay, order, depth, reach,
                          D, entry, tref[i], ewin[i], tcens[i]
                        ) : nomsgs),
               mp > 0 ? moff : 0,
@@ -826,7 +834,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      array[] int g, array[] int tobs, array[] int tcens,
                      array[] int tref, array[] int win, array[] int ewin,
                      edt_dates_decl,
-                     array[] int stratum, data array[] real w,
+                     array[] int stratum, edt_uppers_decl,
+                     data array[] real w,
                      data array[,,] int tree,
                      array[] int depth, array[] int reach,
                      data array[,] int strata,
@@ -843,7 +852,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   // The columns of `cix` that hold the tables of the children of the root.
   int nm = dims(cix)[2] - 5 - dims(tree)[3];
   return tree_lpmf_impl(
-    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
+    edt_dpars_pack, {edt_dates_pack}, {edt_uppers_pack}, g, tobs, tcens, tref,
+    win, ewin, stratum,
     w,
     tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,
     strata[:, 1:3],

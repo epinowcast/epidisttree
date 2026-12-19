@@ -3257,7 +3257,8 @@ epidist_stancode.epidist_tree_model <- function(
 #'   arguments and as the values passed on. They are passed as `brms`
 #'   passes them rather than packed into one array, which would copy them
 #'   on every call;
-#' - `edt_dates_decl` and `edt_dates_pack`, likewise for the recorded dates;
+#' - `edt_dates_decl` and `edt_dates_pack`, likewise for the recorded dates,
+#'   and `edt_uppers_decl` and `edt_uppers_pack` for the last day of each;
 #' - `edt_lq_decl` and `edt_lq_pass`, the root curve argument and the curve
 #'   passed on, a vector of one 0 without a curve;
 #' - `edt_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
@@ -3291,6 +3292,7 @@ epidist_stancode.epidist_tree_model <- function(
   n_e <- length(attr(data, "structure")$events)
   root_prior <- .edt_root_prior_id(attr(data, "primary"))
   dates <- paste0("d", seq_len(n_e))
+  uppers <- paste0("u", seq_len(n_e))
   dp_index <- function(dpar) {
     return(match(dpar, spec$dpars))
   }
@@ -3314,6 +3316,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_dpar_count = as.character(length(spec$dpars)),
     edt_dates_decl = toString(paste("array[] int", dates)),
     edt_dates_pack = toString(dates),
+    edt_uppers_decl = toString(paste("array[] int", uppers)),
+    edt_uppers_pack = toString(uppers),
     edt_lq_decl = if (root_prior == 2L) ", matrix lq" else "",
     edt_lq_pass = if (root_prior == 2L) "lq" else "rep_matrix(0, 1, 1)",
     edt_root_prior_id = as.character(root_prior),
