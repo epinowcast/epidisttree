@@ -24,12 +24,12 @@ two_delay_fit <- function(primary, seed) {
     start = as.Date("2025-01-01"), end = as.Date("2025-02-20"),
     obs_date = as.Date("2025-02-20")
   )
-  data <- suppressMessages(as_epidist_tree_model(
+  model_data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-20"), max_delay = 40, primary = primary
   ))
   return(suppressMessages(suppressWarnings(epidist::epidist(
-    data,
+    model_data,
     family = brms::lognormal(), backend = "cmdstanr", chains = 1,
     iter = 60, warmup = 30, refresh = 0, seed = 1
   ))))
