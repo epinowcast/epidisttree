@@ -3214,6 +3214,9 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   * @param msgs,moff A vector holding epidisttree_closed_msgs() for the row's
   *   pattern from position `moff + 1`, or an empty vector to build them
   *   here.
+  * @param pks,pks2 The row's kernel evidence, smoothed by each delay's pmf
+  *   and each pair's pmf, as epidisttree_closed_kernel() returns it, or
+  *   empty arrays to build it here. Every row of a pattern has the same.
   * @return The log-likelihood, before normalising by the probability of
   *   entry. An impossible row gives -inf.
   * @ingroup epidisttree
@@ -3234,7 +3237,8 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
                           array[,] int tailid, real tail,
                           array[] vector kfree, matrix kwt, vector kth,
                           vector k0, array[] vector sk, array[] vector sk2,
-                          int D, vector msgs, int moff) {
+                          int D, vector msgs, int moff, array[] vector pks,
+                          array[] vector pks2) {
   int E = size(dates);
   int K = size(pmf);
   int P = size(conv);
@@ -3264,7 +3268,10 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   // A kernel the window and observation time do not cut is the stratum's
   // kernel, and the stratum's smoothed pmfs, times the record's probability.
   int tabled = num_elements(k0) == 2 * kw + 1;
-  if (kw > 0) {
+  if (kw > 0 && size(pks) == E) {
+    ks = pks;
+    ks2 = pks2;
+  } else if (kw > 0) {
     array[2 * E] vector[2 * D - 1 + 2 * kw] kt = epidisttree_closed_kernel(
       g, n_kids, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
       conv, D, tref, tend, tobs, kw, wk, kth, tabled ? k0 : rep_vector(0, 0),

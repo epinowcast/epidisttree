@@ -448,6 +448,11 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     }
     vector[m_hi - m_lo] mstore;
     array[p_hi - p_lo + 1] int mbuilt = rep_array(0, p_hi - p_lo + 1);
+    // A pattern's kernel evidence, built with its messages and read by every
+    // row of the pattern, with the kernel's reach it was built for.
+    int ksz = kws > 0 ? E * (D + 2 * kws) + E * (2 * D - 1 + 2 * kws) : 0;
+    array[kws > 0 ? p_hi - p_lo + 1 : 0] vector[ksz] kcache;
+    array[kws > 0 ? p_hi - p_lo + 1 : 0] int kbw = rep_array(0, kws > 0 ? p_hi - p_lo + 1 : 0);
     vector[k_hi - k_lo] kstore;
     array[t_hi - t_lo + 1] int kbuilt = rep_array(0, t_hi - t_lo + 1);
     profile("edt_rows") {
@@ -543,6 +548,20 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   pks2[e] = kk[E + e];
                 }
               }
+              if (kw > 0) {
+                int at_c = 0;
+                for (e in 1:E) {
+                  kcache[mp - p_lo + 1][(at_c + 1):(at_c + D + 2 * kw)]
+                    = pks[e];
+                  at_c += D + 2 * kw;
+                }
+                for (e in 1:E) {
+                  kcache[mp - p_lo + 1][(at_c + 1):(at_c + 2 * D - 1 + 2 * kw)]
+                    = pks2[e];
+                  at_c += 2 * D - 1 + 2 * kw;
+                }
+                kbw[mp - p_lo + 1] = kw;
+              }
               array[2] int ks = epidisttree_kid_span(
                 di, cfcol, ci, order[gc, 1]
               );
@@ -597,6 +616,24 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               }
               mbuilt[mp - p_lo + 1] = 1;
             }
+            // The pattern's kernel evidence, if its messages built it.
+            int kwp = mp > 0 && kws > 0 ? kbw[mp - p_lo + 1] : 0;
+            array[kwp > 0 ? E : 0] vector[kwp > 0 ? D + 2 * kwp : 0] cks;
+            array[kwp > 0 ? E : 0] vector[kwp > 0 ? 2 * D - 1 + 2 * kwp : 0]
+              cks2;
+            if (kwp > 0) {
+              int at_c = 0;
+              for (e in 1:E) {
+                cks[e] = kcache[mp - p_lo + 1][(at_c + 1):(at_c + D + 2 * kwp)];
+                at_c += D + 2 * kwp;
+              }
+              for (e in 1:E) {
+                cks2[e] = kcache[mp - p_lo + 1][
+                  (at_c + 1):(at_c + 2 * D - 1 + 2 * kwp)
+                ];
+                at_c += 2 * D - 1 + 2 * kwp;
+              }
+            }
             lp = epidisttree_closed_ll(
               di, gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
               basis,
@@ -605,7 +642,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               pair,
               pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,
               kws > 0 && wide ? k0 : nok0, sk, sk2, D,
-              mp > 0 ? mstore : nomsgs, moff
+              mp > 0 ? mstore : nomsgs, moff, cks, cks2
             );
           } else {
             int mp = cens ? 0 : mpat[ci, 1];

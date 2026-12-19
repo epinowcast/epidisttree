@@ -378,7 +378,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
     rows(st$pdelay),
     rows(tb$lagid), rows(tb$tailid), late_tail, kfree, err$kwt, err$kth,
-    kt$k0, kt$sk, kt$sk2, D, numeric(0), 0L
+    kt$k0, kt$sk, kt$sk2, D, numeric(0), 0L, list(), list()
   ))
 }
 
