@@ -281,12 +281,15 @@
 #'   report = as.Date(c("2025-01-04", "2025-01-06")),
 #'   hosp = as.Date(c(NA, "2025-01-05"))
 #' )
+#' # A few rows give too few delays for a default `max_delay`, so set it
 #' # Observed up to the latest recorded date
-#' as_epidist_tree_model(ll, delays)
+#' as_epidist_tree_model(ll, delays, max_delay = 10)
 #' # Observed up to a later date
-#' as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
+#' as_epidist_tree_model(
+#'   ll, delays, obs_date = as.Date("2025-01-10"), max_delay = 10
+#' )
 #' # No right censoring or truncation
-#' as_epidist_tree_model(ll, delays, obs_date = Inf)
+#' as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
 as_epidist_tree_model <- function(data, ...) {
   UseMethod("as_epidist_tree_model")
 }
@@ -463,7 +466,7 @@ as_epidist_tree_model.data.frame <- function(
 #'   hosp = as.Date(c(NA, "2025-01-05")),
 #'   site = c("a", "b")
 #' )
-#' data <- as_epidist_tree_model(ll, delays)
+#' data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #' epidist::epidist_newdata(data)
 #' epidist::epidist_newdata(data, site)
 epidist_newdata.epidist_tree_model <- function(data, ...) {
@@ -498,7 +501,7 @@ epidist_newdata.epidist_tree_model <- function(data, ...) {
 #'   onset = as.Date(c("2025-01-01", "2025-01-03")),
 #'   report = as.Date(c("2025-01-04", "2025-01-06"))
 #' )
-#' data <- as_epidist_tree_model(ll, delays)
+#' data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #' # Restore the class after an operation that drops it
 #' new_epidist_tree_model(as.data.frame(data))
 new_epidist_tree_model <- function(data) {
@@ -1182,7 +1185,7 @@ assert_epidist.epidist_tree_model <- function(data, ...) {
 #'   onset = as.Date(c("2025-01-01", "2025-01-03")),
 #'   report = as.Date(c("2025-01-04", "2025-01-06"))
 #' )
-#' is_epidist_tree_model(as_epidist_tree_model(ll, delays))
+#' is_epidist_tree_model(as_epidist_tree_model(ll, delays, max_delay = 10))
 #' is_epidist_tree_model(ll)
 is_epidist_tree_model <- function(data) {
   return(inherits(data, "epidist_tree_model"))

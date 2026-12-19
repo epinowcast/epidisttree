@@ -32,7 +32,7 @@ ll <- data.frame(
   hosp = as.Date(c(NA, "2025-01-05")),
   site = c("a", "b")
 )
-data <- as_epidist_tree_model(ll, delays)
+data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 epidist::epidist_newdata(data)
 epidist::epidist_newdata(data, site)
 }
