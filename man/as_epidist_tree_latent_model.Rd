@@ -7,7 +7,7 @@
 as_epidist_tree_latent_model(
   data,
   delays,
-  primary = c("uniform", "expgrowth", "curve"),
+  primary = c("curve", "uniform", "expgrowth"),
   quad_nodes = 5L,
   ...
 )
@@ -17,8 +17,8 @@ as_epidist_tree_latent_model(
 
 \item{delays}{A \code{\link[=epidisttree_delays]{epidisttree_delays()}} object.}
 
-\item{primary}{The root prior, \code{"uniform"}, \code{"expgrowth"} or \code{"curve"}
-with a fixed \code{root_curve}.}
+\item{primary}{The root prior, \code{"curve"} (the default), \code{"uniform"} or
+\code{"expgrowth"}, as in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.}
 
 \item{quad_nodes}{Gauss-Legendre nodes a day for the events summed out
 that have children, 2 or more.}
@@ -34,8 +34,12 @@ The model of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} sums 
 day out of the likelihood. This model instead gives each recorded event a
 time within its day as a parameter, and sums out the unrecorded events
 and the dates that are wrong. It takes the same arguments as
-\code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, other than the root prior, which is flat or
-exponential growth.
+\code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
+}
+\details{
+\code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal
+likelihood of the rows, whatever \code{quad_nodes} is.
+\code{posterior_predict()} and \code{posterior_epred()} are not yet supported.
 }
 \seealso{
 Other epidisttree_model:
