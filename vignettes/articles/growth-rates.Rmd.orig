@@ -391,7 +391,8 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
 ```
 
 These two fits show what a more flexible curve gains at a peak and what it costs.
-The default root curve is `lroot ~ s(root_day, k = 3)`.
+The default root curve is `lroot ~ s(root_day, k = 4)`.
+The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, `lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential growth.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
 
 <details><summary>Click to expand for code to combine the fits</summary>
@@ -648,7 +649,7 @@ Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of t
 - The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
 - In the week around the peak it holds `r pk_fit[["curve"]]` of onsets, against `r round(100 * pk_true)`% of the true onsets.
 - A larger `k` holds slightly more of them.
-- Near the peak the imputed onsets were `r bi(peaked, "curve", "middle two weeks")` days out with `k = 3` and `r bi(peaked, "curve, k = 15", "middle two weeks")` with `k = 15`, so the more flexible curve did not move them.
+- Near the peak the imputed onsets were `r bi(peaked, "curve", "middle two weeks")` days out with `k = 4` and `r bi(peaked, "curve, k = 15", "middle two weeks")` with `k = 15`, so the more flexible curve did not move them.
 
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
@@ -720,6 +721,6 @@ Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior and exp
 
 - The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior, and exponential growth takes longer still.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 3` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
+- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 4` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
 - Every fit had an R-hat of at most `r round(max(pull(conv, rhat)), 3)`.
 - The number of divergent transitions over all fits was `r sum(pull(conv, divergent))`.

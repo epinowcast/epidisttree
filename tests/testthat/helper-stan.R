@@ -406,3 +406,14 @@ two_delay_data <- function(n = 40) {
     obs_date = obs, max_delay = 15
   )))
 }
+
+# The distributional parameters as the Stan functions take them, in the
+# model's order: a vector over rows each, or one value if fixed.
+stan_dpars <- function(data, dpars) {
+  out <- lapply(dpars, rep_len, length.out = nrow(data))
+  fixed <- .edt_fixed(data)
+  out[setdiff(names(fixed), names(dpars))] <- fixed[
+    setdiff(names(fixed), names(dpars))
+  ]
+  return(out[.edt_dpar_spec(data)$dpars])
+}

@@ -52,11 +52,15 @@ Every exported function appears in the reference index.
 6. Write in UK English with short sentences, one sentence per line in Markdown and R Markdown, and no adjective padding.
    Do not use these words: comprehensive, cornerstone, current approaches, facilitate, foster, framework, harness, landscape, leverage, multifaceted, novel, nuanced, overarching, pivotal, practitioner, robust, streamline, synergy, utilise, utilize.
    `framework` and `harness` are fine when they name a specific thing.
+   No sentence is longer than 40 words.
+   Run `/humanizer` over new prose.
 7. A page opens with what it is for and who it is for, and points readers who need something else to the right page.
 8. A tutorial or how-to lists what it assumes (packages, CmdStan, data) before its first step.
 9. After each code block, one sentence says what the reader should take from it.
 10. Asides get their own sentence, not dashes or brackets in the middle of an instruction.
 11. A new term is italicised and defined in the sentence where it first appears.
+    Do not coin terms.
+    Describe the idea in plain words or use the standard term of the field.
 12. Comments say why, not what.
     A comment records a decision or a constraint that the code does not show.
 13. Comments, roxygen and docs say what is true now.
@@ -73,14 +77,22 @@ Every exported function appears in the reference index.
     A results table goes in the results section, directly after the figure it summarises.
     Results are figure-led, with a few short findings after each figure that say what happens and why.
     A finding has at most one key number and does not repeat the table.
-    Dense comparative numbers, such as run times or estimates across fits, go in a table, not in prose.
+    Dense comparative numbers, such as estimates across fits, go in a table, not in prose.
+    Cost, run time and compute results are plots.
+    The model and methods vignette holds no results.
 16. Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline.
+    Plots of delays show the spread as well as the mean.
+    A schematic explains model detail better than prose.
 17. Every model is named wherever its numbers are given.
     Report the default fit and the simpler setup side by side.
     `epidisttree` fitted with the assumptions of `chronofix` is "epidisttree, chronofix settings", never an approximation.
 18. Where `epidisttree` is strictly more general than an alternative, say so.
     Do not balance a comparison that the numbers do not balance.
+    Compare with `chronofix` in facts with numbers, credit it first, and say where it does better.
+    Describe differences as design choices, without "naive" or "wrong".
 19. No filler or hedging sentences, and keep paragraphs short.
+    Leave out detail users do not need, such as convergence diagnostics (R-hat, divergences) and internals.
+    Show the outputs a user looks at, such as `summary(fit)`.
 20. Use the default `max_delay` and print its values inline.
     Do not set a lower one because of how a simulation was built.
 21. Plots of several delays use free scales.
@@ -89,6 +101,8 @@ Every exported function appears in the reference index.
     The code follows.
     After the code, state the choices and defaults plainly, and say "we assume" only for modelling assumptions such as a prior or a date model and give signposts to other pages, ideally as one short list.
     Use a callout only for a genuine warning.
+    Getting started is a tutorial, not a hub of signposts.
+    Vignette code uses tidyverse wrangling and the post-processing functions of `epidist`, not base R or bespoke wrappers.
 
 ## Code
 

@@ -48,14 +48,14 @@ right censoring or truncation. As in \code{\link[epidist:as_epidist_linelist_dat
 
 \item{date_min}{The earliest date an erroneous date can take, and the
 first day of the root window (see Details). Defaults to the earliest
-recorded date less the longest sum of maximum delays along a path, the
-furthest a root can fall before a recorded date. This widens the range
-of wrong dates beyond the recorded dates. Erroneous dates are uniform over
-\code{date_min} to the row's observation time, or to the latest recorded
-date when that is \code{Inf}. The default starts the root window before the
-first recorded date. Under a growth or curve root prior that window
-includes days before the outbreak began. Set \code{date_min} to the outbreak
-start when it is known.}
+day any row's root can fall on, or the earliest recorded date if that is
+earlier. A row with a recorded root has it on that date. A row without
+one has its root on or after each recorded date less the longest sum of
+maximum delays along the path to that event. Erroneous dates are
+uniform over \code{date_min} to the row's observation time, or to the latest
+recorded date when that is \code{Inf}. So the default range of wrong dates
+depends on the maximum delays and on rows with an unrecorded root. Set
+\code{date_min} to the outbreak start when it is known.}
 
 \item{max_delay}{Maximum length of each delay in days. A delay is
 truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
@@ -115,12 +115,13 @@ missing or has not happened, as for any row. A recorded date keeps its
 usual evidence whether it is before or after the last contact date, as a
 death can reach the line list after contact is lost. \code{NA} in a row, and
 \code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
-line list is still truncated at \code{obs_date}. The last contact date must not
-depend on the events it censors, or the delays are biased. It must be on
-or before the row's \code{obs_date}, and on or after its first recorded date
-and the recorded date of \code{entry}. A row censored before its \code{obs_date}
-does not share its calculations with other rows, so a column of
-distinct last contact dates is slower to fit.}
+line list is still truncated at \code{obs_date}. The last contact date must
+depend only on recorded information, such as a recorded date. It must not
+depend on when unrecorded events happened, or the delays are biased. It
+must be on or before the row's \code{obs_date}, and on or after its first
+recorded date and the recorded date of \code{entry}. A row censored before
+its \code{obs_date} does not share its calculations with other rows, so a
+column of distinct last contact dates is slower to fit.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
@@ -192,10 +193,10 @@ faster.
 
 A row is treated as not censored, as
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats a row as not truncated,
-when its observation time is at least its pathway's reach after
-its latest recorded date. The reach is the longest sum along a path of
-each delay's \code{max_delay} less one day. A message reports how many rows
-this applies to. Unlike \code{epidist}, \code{obs_time_threshold} scales each
+when its observation time is at least its pathway's longest possible
+delay after its latest recorded date. That delay is the longest sum along
+a path of each delay's \code{max_delay} less one day. A message reports how
+many rows this applies to. Unlike \code{epidist}, \code{obs_time_threshold} scales each
 delay's 95th percentile rather than the longest delay, and each delay is
 also capped at its \code{max_delay} because the likelihood sums over a daily
 grid. So treating these rows as not censored does not change the
@@ -227,8 +228,15 @@ row has several possible pathways, or when the formula names one, and
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}} returns them. A covariate derived from the
 pathway, such as the outcome, is constant within each pathway among the
 rows whose pathway is known, and may enter any term of any parameter. Each
-individual then has a row for each pathway in the fit, which then runs
-without threading.
+individual then has a row for each pathway in the fit.
+
+Such a fit runs without within-chain threading.
+An individual's likelihood sums over its rows, and \code{reduce_sum} could
+split them across slices.
+So \code{threads} is dropped with a message, and the chains still run in
+parallel.
+A fit with per-pathway delays or per-event offsets, and no covariate
+derived from the pathway, keeps threading.
 
 With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither
@@ -260,24 +268,33 @@ wrong dates can still fall up to the latest recorded date.
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 3)}, with a
+Its default formula is \code{lroot ~ s(root_day, k = 4)}, with a
 \code{normal(0, 1)} prior on the smooth's standard deviation (\code{sds}). This lets
 the growth rate change over the window, but slowly, and keeps the fit
-fast. For an outbreak that changes faster,
-raise \code{k} through the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}}, for example
+fast. The whole formula can be replaced through the \code{formula} of
+\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer knots give a smoother curve, for example
+\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))}. For an outbreak that
+changes faster, raise \code{k}, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
 formula takes any term \code{brms} allows for a distributional parameter, such
 as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
 It can also read covariates, for example \code{s(root_day, by = site)} or
 \code{(1 | site)}, which give one curve per value of \code{site}. A window of
-one or two days is too short for a curve, so the prior is then flat, as
+one to three days is too short for a curve, so the prior is then flat, as
 with \code{primary = "uniform"}. Each curve is normalised over the window, so
 only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
+
+\code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
+the \code{lroot} formula, as \code{brms} has no interface for a distributional
+parameter's predictor on chosen rows. The parser is tested with \code{brms}
+2.23.0 and checked weekly against its development version. A formula whose
+code it does not recognise stops with an error that names the \code{brms}
+version and the formula.
 
 The default priors are on the link scale of each parameter.
 \itemize{
@@ -316,6 +333,7 @@ as_epidist_tree_model(ll, delays, obs_date = Inf)
 }
 \seealso{
 Other epidisttree_model:
+\code{\link[=as_epidist_tree_latent_model]{as_epidist_tree_latent_model()}},
 \code{\link[=assert_epidist.epidist_tree_model]{assert_epidist.epidist_tree_model()}},
 \code{\link[=epidist_family_model.epidist_tree_model]{epidist_family_model.epidist_tree_model()}},
 \code{\link[=epidist_fit_args.epidist_tree_model]{epidist_fit_args.epidist_tree_model()}},

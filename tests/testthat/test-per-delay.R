@@ -120,17 +120,21 @@ test_that("a delay with no recorded pair takes the longest default", {
   )
 })
 
-test_that("date_min uses the longest sum of limits along a path", {
+test_that("the default date_min uses the longest sum of limits along a path", {
   toy <- toy_structure()
   ll <- toy_linelist()
-  d <- as_epidist_tree_model(
+  d <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-10"), max_delay = toy_limits,
     primary = "uniform"
+  ))
+  # Onset to report is 4 days. Onset to hosp to death is 6 + 3. The second
+  # row has no onset, so its root is on or after each recorded date less
+  # the path to it, the latest of which is the report on 4 January less 4
+  # days. The other rows record their onsets.
+  expect_identical(
+    as.integer(attr(d, "date_min")), as.integer(as.Date("2024-12-31"))
   )
-  # Onset to report is 4 days. Onset to hosp to death is 6 + 3.
-  earliest <- min(unlist(lapply(ll, as.integer)), na.rm = TRUE)
-  expect_identical(as.integer(attr(d, "date_min")), earliest - 9L)
   expect_identical(.edt_path_limit(toy$st, toy_limits), 9L)
   expect_identical(.edt_path_limit(toy$st, toy_limits - 1L), 7L)
 })

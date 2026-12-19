@@ -75,14 +75,15 @@ curve_data <- function(...) {
 
 test_that("a root curve spans date_min to obs_date", {
   data <- curve_data(primary = "curve")
-  # The window starts on date_min, by default a tree's depth of max_delay
-  # before the earliest recorded date.
-  start <- as.Date("2025-01-01") - 2 * 5
+  # The window starts on date_min, by default the earliest day a root can
+  # fall on. The second row has no onset, so its root is on or after its
+  # report on 4 January less 5 days.
+  start <- as.Date("2024-12-30")
   expect_identical(as.numeric(attr(data, "date_min")), as.numeric(start))
-  expect_identical(attr(data, "edt_W"), 20L)
+  expect_identical(attr(data, "edt_W"), 12L)
   anchor <- as.integer(data$.anchor)
   expect_identical(data$edt_tref, as.integer(start) - anchor)
-  expect_identical(data$edt_win, rep(20L, 3))
+  expect_identical(data$edt_win, rep(12L, 3))
   expect_identical(data$root_day, rep(0L, 3))
   given <- curve_data(primary = "curve", date_min = as.Date("2024-12-20"))
   expect_identical(attr(given, "edt_W"), 22L)
@@ -123,16 +124,16 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "matrix edt_lq", fixed = TRUE)
 })
 
-test_that("the default root curve has three basis functions", {
+test_that("the default root curve has four basis functions", {
   data <- curve_data(primary = "curve")
-  expect_gt(attr(data, "edt_W"), 3L)
+  expect_gt(attr(data, "edt_W"), 4L)
   sdata <- epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   )
-  # Three basis functions, less the intercept and the linear term.
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 1L)
+  # Four basis functions, less the intercept and the linear term.
+  expect_identical(ncol(sdata$Zs_lroot_1_1), 2L)
 })
 
 test_that("the default root curve has a normal(0, 1) prior on its sd", {
@@ -316,7 +317,7 @@ test_that("a root curve with a covariate has one curve per value", {
     lroot ~ s(root_day, by = site, k = 3),
     fn = brms::make_standata
   )
-  W <- 20L
+  W <- 12L
   expect_identical(sdata$edt_C, 2L)
   # One block of window rows per site, after the three rows of individuals.
   expect_identical(sdata$N, 3L + 2L * W)
@@ -450,20 +451,21 @@ test_that("date draws drop the rows of the root window", {
 test_that("the default root curve fits a short window", {
   delays <- epidisttree_delays("onset", "report")
   ll <- data.frame(
-    onset = as.Date(c("2025-01-01", "2025-01-01")),
-    report = as.Date(c("2025-01-02", "2025-01-03"))
+    onset = as.Date(c("2025-01-01", "2025-01-04")),
+    report = as.Date(c("2025-01-02", "2025-01-05"))
   )
-  data <- as_epidist_tree_model(ll, delays, max_delay = 3)
+  data <- suppressMessages(as_epidist_tree_model(ll, delays, max_delay = 3))
   W <- attr(data, "edt_W")
+  expect_gte(W, 4L)
   expect_lt(W, 10L)
   sdata <- suppressMessages(epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   ))
-  # A curve needs at least three days, so the window holds the three basis
+  # A curve needs at least four days, so the window holds the four basis
   # functions, less the intercept and the linear term.
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 1L)
+  expect_identical(ncol(sdata$Zs_lroot_1_1), 2L)
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {
