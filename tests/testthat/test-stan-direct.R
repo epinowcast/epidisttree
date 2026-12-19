@@ -377,7 +377,8 @@ test_that("the model defines the primarycensored functions it uses", {
   )
   data <- as_epidist_tree_model(
     ll, delays,
-    primary = "uniform"
+    primary = "uniform",
+    max_delay = 10
   )
   code <- epidist::epidist(
     data,
@@ -528,7 +529,7 @@ test_that("the lpmf of a six-event chain takes at most 65 arguments", {
   # A root curve adds its parameter and the curves themselves.
   for (primary in c("uniform", "curve")) {
     data <- suppressMessages(
-      as_epidist_tree_model(ll, delays, primary = primary)
+      as_epidist_tree_model(ll, delays, primary = primary, max_delay = 10)
     )
     code <- .edt_stan_lpmf(data)
     sig <- regmatches(
@@ -561,7 +562,8 @@ test_that("the lpmf of six events with open pathways takes at most 65 arguments"
   for (primary in c("uniform", "curve")) {
     data <- suppressMessages(as_epidist_tree_model(
       ll, delays,
-      pathway = "pathway", primary = primary
+      pathway = "pathway", primary = primary,
+      max_delay = 10
     ))
     expect_true(attr(data, "edt_open"))
     code <- .edt_stan_lpmf(data)

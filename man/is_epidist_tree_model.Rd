@@ -21,7 +21,7 @@ ll <- data.frame(
   onset = as.Date(c("2025-01-01", "2025-01-03")),
   report = as.Date(c("2025-01-04", "2025-01-06"))
 )
-is_epidist_tree_model(as_epidist_tree_model(ll, delays))
+is_epidist_tree_model(as_epidist_tree_model(ll, delays, max_delay = 10))
 is_epidist_tree_model(ll)
 }
 \seealso{
