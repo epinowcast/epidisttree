@@ -273,3 +273,26 @@ test_that("strata that share a delay's parameters keep its node kernels", {
     tolerance = 1e-10
   )
 })
+
+test_that("epidisttree_convolve_fwd() leaves out the trailing zeros of a pmf", {
+  fns <- scoped_fns()
+  conv_ref <- function(a, pmf, L) {
+    return(vapply(0:(L - 1), function(x) {
+      d <- seq_along(pmf) - 1
+      ok <- x - d >= 0 & x - d < length(a)
+      return(sum(pmf[ok] * a[x - d[ok] + 1]))
+    }, numeric(1)))
+  }
+  a <- c(0.2, 0.5, 0.1, 0.9, 0.3, 0.7)
+  short <- c(0.1, 0.4, 0.3, 0.2)
+  for (pmf in list(
+    short, c(short, rep(0, 9)), c(0, short, rep(0, 4)), rep(0, 5), 1
+  )) {
+    for (L in c(3L, 6L, 11L)) {
+      expect_equal(
+        fns$epidisttree_convolve_fwd(a, pmf, L), conv_ref(a, pmf, L),
+        tolerance = 1e-12
+      )
+    }
+  }
+})

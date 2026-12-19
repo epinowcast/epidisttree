@@ -107,7 +107,7 @@ has happened by \code{obs_date} is missing with probability \code{pmiss} and
 otherwise wrong with probability \code{perror}. A wrong date is drawn from the
 error family \code{error}, as in \code{\link[=epidisttree_family]{epidisttree_family()}}, between \code{date_min}
 and \code{obs_date}. As in the model, a uniform wrong date may be the true
-date, and a kernel moves a date by up to its reach.
+date, and a kernel moves a date by up to the distance it extends.
 Events after \code{obs_date} have not happened yet and are not recorded.
 Individuals whose root event is after \code{obs_date}, or who have no recorded
 date, are not in the line list. With an \code{entry} event, only individuals

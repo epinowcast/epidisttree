@@ -57,9 +57,9 @@ row is far only when its latest record is also more than this before
 its observation time.}
 
 \item{tref, ewin}{First day of each row's root window and the number of
-days from it a wrong date can fall on, as in \code{\link[=.edt_closed]{.edt_closed()}}. They are
-only used with a kernel (\code{kw > 0}), whose cut at the window's ends
-makes messages depend on them (see \code{\link[=.edt_kernel_offsets]{.edt_kernel_offsets()}}).}
+days from it a wrong date can fall on. They are only used with a
+kernel (\code{kw > 0}), whose cut at the window's ends makes messages
+depend on them (see \code{\link[=.edt_kernel_offsets]{.edt_kernel_offsets()}}).}
 }
 \value{
 A list of integer arrays, each with one row per row of data:
