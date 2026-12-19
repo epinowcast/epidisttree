@@ -222,3 +222,65 @@ test_that("a range of days needs a uniform error family", {
     "latent"
   )
 })
+
+# The Stan lpmf of a model with a covariate and the R likelihood summed over
+# its rows, for `ll` with the last days in `upper`.
+interval_model_lp <- function(ll, upper) {
+  toy <- toy_structure()
+  D <- 6L
+  raw <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    obs_date = Inf, max_delay = D, primary = "uniform", quad_nodes = 5L,
+    upper = upper
+  ))
+  fam <- epidist::epidist_family(raw, brms::lognormal())
+  f <- brms::bf(mu ~ 1) + brms::lf(muoh ~ x)
+  agg <- suppressMessages(epidist::epidist_transform_data_model(
+    raw, fam, epidist::epidist_formula(raw, fam, f)
+  ))
+  dps <- unlist(.edt_delay_dpars(attr(agg, "delays")))
+  dp <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
+  names(dp) <- dps
+  dp <- c(dp, list(perror = 0.1, pmiss = 0.2))
+  dp <- dp[setdiff(names(dp), names(.edt_fixed(agg)))]
+  by_row <- list(muoh = 0.5 + 0.7 * agg$x)
+  fns <- compile_edt_functions(agg)
+  args <- edt_lpmf_args(agg, c(dp[setdiff(names(dp), "muoh")], by_row))
+  prep <- mock_prep(agg, dp)
+  prep$dpars$muoh <- matrix(by_row$muoh, nrow = 1)
+  expected <- sum(vapply(
+    seq_len(nrow(agg)), .edt_log_lik, numeric(1),
+    prep = prep
+  ))
+  return(list(
+    stan = do.call(fns$tree_lpmf, args), r = expected, data = agg
+  ))
+}
+
+test_that("a model with ranges of days matches R and a one day range", {
+  skip_if_no_cmdstan()
+  ll <- data.frame(
+    onset = as.Date("2025-01-01") + c(0, 1, 2, 3, 4, 5),
+    report = as.Date("2025-01-03") + c(0, 1, NA, 3, 4, NA),
+    hosp = as.Date(NA),
+    death = as.Date("2025-01-07") + c(0, 1, 2, 4, 3, 5),
+    x = c(0, 1, 0, 1, 0, 1)
+  )
+  ll$onset_end <- ll$onset + c(2, 0, 1, 0, 3, 1)
+  ll$death_end <- ll$death + c(0, 2, 1, 0, 0, 2)
+  ranged <- interval_model_lp(
+    ll, c(onset = "onset_end", death = "death_end")
+  )
+  expect_true(.edt_has_intervals(ranged$data))
+  expect_equal(ranged$stan, ranged$r, tolerance = 1e-8)
+  # Ranges of one day are the single dates.
+  ll$onset_end <- ll$onset
+  ll$death_end <- ll$death
+  one <- interval_model_lp(ll, c(onset = "onset_end", death = "death_end"))
+  single <- interval_model_lp(
+    ll[setdiff(names(ll), c("onset_end", "death_end"))], NULL
+  )
+  expect_false(.edt_has_intervals(one$data))
+  expect_identical(one$stan, single$stan)
+  expect_identical(one$r, single$r)
+})
