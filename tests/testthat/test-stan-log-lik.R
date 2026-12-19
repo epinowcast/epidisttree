@@ -1,9 +1,16 @@
 # The row log-likelihoods of the Stan likelihood against the R likelihood.
 
 # `brms::log_lik()` with the Stan program on or off.
+# With the program on, the R likelihood fails, so a fall back is an error.
 log_lik_with <- function(fit, stan) {
   withr::local_options(epidisttree.stan_log_lik = stan)
-  return(suppressWarnings(brms::log_lik(fit)))
+  if (stan) {
+    testthat::local_mocked_bindings(
+      .edt_upward = function(...) stop("the R likelihood was used", call. = FALSE),
+      .package = "epidisttree"
+    )
+  }
+  return(brms::log_lik(fit))
 }
 
 # The program's values for every row of the fit, `NULL` if it cannot be used.

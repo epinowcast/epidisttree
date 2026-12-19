@@ -109,10 +109,12 @@
   spec <- info$spec
   vars <- sub("\\[start:end\\]$", "", prep$family$vars)
   vars <- setdiff(vars, "start")
-  # `brms` gives a parameter the formula fixes as one number for every draw.
-  # The likelihood takes it as one value.
+  # `brms` gives a parameter the formula fixes as a plain vector, one number
+  # for every draw. The others come as a list or a draw by row matrix. The
+  # likelihood takes a fixed parameter as one value.
   fixed <- vapply(spec$dpars, function(dp) {
-    return(is.numeric(prep$dpars[[dp]]) && !is.list(prep$dpars[[dp]]))
+    x <- prep$dpars[[dp]]
+    return(is.numeric(x) && is.null(dim(x)))
   }, logical(1))
   decl <- character(0)
   fixed_vals <- list()
@@ -272,7 +274,14 @@
   }
   mod <- tryCatch(
     suppressMessages(cmdstanr::cmdstan_model(path, quiet = TRUE)),
-    error = function(e) NULL
+    error = function(e) {
+      cli::cli_warn(c(
+        "The Stan program for the log-likelihood did not compile, so the R
+        likelihood is used.",
+        x = conditionMessage(e)
+      ))
+      return(NULL)
+    }
   )
   # A failure is kept too, so the code is not compiled again.
   assign(key, mod %||% FALSE, envir = .edt_models)
