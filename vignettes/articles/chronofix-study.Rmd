@@ -154,7 +154,8 @@ At 1000 people the mean error is at most `r f(bias$max_1000_edt)` days for *epid
 
 ```{r bias-table, echo = FALSE}
 knitr::kable(
-  bias_table, digits = 3,
+  bias_table,
+  digits = 3,
   caption = "Bias and coverage of the three delay means, by model and size of line list. Bias is the mean over 30 line lists of the posterior median minus the truth, averaged in absolute value over the delays."
 )
 ```
@@ -253,7 +254,8 @@ At 1000 people a fit of either model takes about `r f(spd$hours_1000, 1)` hours,
 
 ```{r speed-table, echo = FALSE}
 knitr::kable(
-  speed_table, digits = c(0, 0, 0, 0, 2),
+  speed_table,
+  digits = c(0, 0, 0, 0, 2),
   caption = "Time, minimum bulk effective sample size and effective sample size per second of each fit on one core, as the median over 30 line lists."
 )
 ```
