@@ -64,11 +64,17 @@ The results are one row per fit and parameter. This code reads them.
 
 ``` r
 
-release <- "https://github.com/epinowcast/epidisttree/releases/download/chronofix-study"
+release <- paste0(
+  "https://github.com/epinowcast/epidisttree/releases/download/",
+  "chronofix-study"
+)
 read_asset <- function(name) {
   path <- file.path(tempdir(), name)
   if (!file.exists(path)) {
-    download.file(file.path(release, name), path, quiet = TRUE)
+    download.file(
+      file.path(release, name), path,
+      quiet = TRUE, mode = "wb"
+    )
   }
   return(as_tibble(read.csv(path)))
 }
@@ -112,7 +118,10 @@ errors <- fits |>
     error = median - truth,
     parameter = factor(
       parameter, delay_means,
-      c("Onset to report", "Onset to hospitalisation", "Hospitalisation to death")
+      c(
+        "Onset to report", "Onset to hospitalisation",
+        "Hospitalisation to death"
+      )
     )
   )
 p_bias <- errors |>
@@ -195,7 +204,7 @@ coverage <- fits |>
   summarise(coverage = mean(covered), reps = n(), .groups = "drop") |>
   mutate(
     se = sqrt(coverage * (1 - coverage) / reps),
-    parameter = sub("_", " ", parameter)
+    parameter = sub("_", " ", parameter, fixed = TRUE)
   )
 p_coverage <- coverage |>
   ggplot(aes(x = factor(size), y = coverage, colour = tool)) +
@@ -206,7 +215,8 @@ p_coverage <- coverage |>
   ) +
   facet_wrap(vars(parameter), nrow = 2) +
   labs(
-    x = "People in the line list", y = "Share of line lists with the truth in the 90% interval",
+    x = "People in the line list",
+    y = "Share of line lists with the truth in the 90% interval",
     colour = NULL
   ) +
   scale_colour_epidist() +
@@ -346,10 +356,11 @@ f <- function(x, digits = 2) format(round(x, digits), nsmall = digits)
 mean_error <- errors |>
   group_by(tool, size, parameter) |>
   summarise(bias = mean(error), sd = sd(error), .groups = "drop")
+edt <- "epidisttree, defaults"
 at_1000 <- filter(mean_error, size == 1000)
 bias <- list(
   max_all = max(abs(mean_error$bias)),
-  max_1000_edt = max(abs(filter(at_1000, tool == "epidisttree, defaults")$bias)),
+  max_1000_edt = max(abs(filter(at_1000, tool == edt)$bias)),
   max_1000_cf = max(abs(filter(at_1000, tool == "chronofix")$bias)),
   sd_100 = mean(filter(mean_error, size == 100)$sd),
   sd_1000 = mean(filter(mean_error, size == 1000)$sd),
@@ -369,14 +380,14 @@ cov <- list(
 )
 speed_of <- \(x, size) filter(speed_table, Model == x, People == size)
 ratio <- \(size) {
-  speed_of("epidisttree, defaults", size)[[5]] / speed_of("chronofix", size)[[5]]
+  return(speed_of(edt, size)[[5]] / speed_of("chronofix", size)[[5]])
 }
 spd <- list(
   ratio_100 = ratio(100), ratio_300 = ratio(300), ratio_1000 = ratio(1000),
   hours_1000 = mean(c(
-    speed_of("epidisttree, defaults", 1000)[[3]], speed_of("chronofix", 1000)[[3]]
+    speed_of(edt, 1000)[[3]], speed_of("chronofix", 1000)[[3]]
   )) / 3600,
-  ess_ratio_1000 = speed_of("epidisttree, defaults", 1000)[[4]] /
+  ess_ratio_1000 = speed_of(edt, 1000)[[4]] /
     speed_of("chronofix", 1000)[[4]]
 )
 ```
