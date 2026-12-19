@@ -71,16 +71,8 @@ Each date is missing with probability 0.2 and, if recorded, wrong with probabili
 Every event has happened when the list is extracted, so neither package needs right censoring or truncation.
 Both packages fit the same list in each replicate.
 
-We fit two models.
-
-- *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the `epidist` and `brms` sampler defaults of 4 chains of 2000 iterations.
-- *chronofix*: `chronofix` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
-
-We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
-Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
-We do not compare `pmiss`, as `chronofix` has no parameter for it.
-
-The results hold one row per fit and parameter, and a table of the minimum effective sample size per second.
+The results are one row per fit and parameter.
+This code reads them.
 
 ```{r data}
 release <- "https://github.com/epinowcast/epidisttree/releases/download/chronofix-study"
@@ -101,6 +93,15 @@ fits <- read_asset("fits.csv") |>
   )
 delay_means <- paste0("mean_", c("report", "hosp", "death"))
 ```
+
+We fit two models.
+
+- *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the `epidist` and `brms` sampler defaults of 4 chains of 2000 iterations.
+- *chronofix*: `chronofix` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
+
+We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
+Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
+We do not compare `pmiss`, as `chronofix` has no parameter for it.
 
 # Bias
 
