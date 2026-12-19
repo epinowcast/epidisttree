@@ -776,6 +776,7 @@ new_epidist_tree_model <- function(data) {
   longest <- rep(NA_real_, length(names))
   discounted <- 0L
   few <- character(0)
+  n_values <- rep(0L, length(names))
   for (e in seq_along(st$events)) {
     rows <- which(st$parent[cbind(g, e)] > 0L)
     p <- st$parent[cbind(g[rows], e)]
@@ -788,6 +789,7 @@ new_epidist_tree_model <- function(data) {
       of_k <- k == kk & !is.na(first)
       x <- .edt_discount_wrong(delay[of_k])
       if (length(x) == 0) next
+      n_values[kk] <- n_values[kk] + length(x)
       discounted <- discounted + attr(x, "discounted")
       q95 <- stats::quantile(x, 0.95, names = FALSE)
       # Rows still waiting for the later date are cut short by the
@@ -844,6 +846,15 @@ new_epidist_tree_model <- function(data) {
       {?it takes/they take} the largest of the others.")
   }
   cli_inform(msg)
+  sparse <- names[n_values > 0L & n_values < min_rows]
+  if (length(sparse) > 0) {
+    cli_warn(c(
+      "The default {.arg max_delay} of {.val {sparse}} comes from fewer than
+      {min_rows} recorded delays.",
+      i = "A few delays give a poor estimate of the longest delay. Give
+      {.arg max_delay} to set {?it/them} yourself."
+    ), class = "epidisttree_few_delays")
+  }
   if (length(few) > 0) {
     cli_warn(c(
       "Too few rows were followed long enough to set the default
