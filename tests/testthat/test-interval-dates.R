@@ -201,3 +201,24 @@ test_that("a leaf's message over a range of days sums its pmf over them", {
     )
   }
 })
+
+test_that("a range of days needs a uniform error family", {
+  ll <- interval_linelist()
+  d <- interval_delays()
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, d, upper = c(onset = "onset_end", hosp = "hosp_end"),
+    obs_date = as.Date("2025-01-12"), max_delay = 8L, primary = "uniform"
+  ))
+  expect_no_error(epidist::epidist_family(data, epidisttree_family()))
+  laplace <- epidisttree_family(error = "laplace")
+  expect_error(
+    epidist::epidist_family(data, laplace), "uniform error"
+  )
+  expect_error(
+    as_epidist_tree_latent_model(
+      ll, d, upper = c(onset = "onset_end"),
+      obs_date = as.Date("2025-01-12"), max_delay = 8L
+    ),
+    "latent"
+  )
+})

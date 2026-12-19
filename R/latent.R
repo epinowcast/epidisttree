@@ -24,6 +24,11 @@ as_epidist_tree_latent_model <- function(
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
+  if ("upper" %in% names(list(...))) {
+    cli_abort(
+      "The latent time model does not take dates known to a range of days."
+    )
+  }
   out <- as_epidist_tree_model(
     data, delays,
     primary = primary, quad_nodes = quad_nodes, ...
