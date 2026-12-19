@@ -18,7 +18,7 @@ A vector with one value per draw.
 }
 \description{
 The row likelihood of the model with the times within the day summed out
-on \link{.edt_latent_log_nodes} nodes a day, so \code{loo} compares with that model
+on \code{.edt_latent_log_nodes} nodes a day, so \code{loo} compares with that model
 whatever the fit's \code{quad_nodes}.
 }
 \keyword{internal}
