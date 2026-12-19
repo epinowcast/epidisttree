@@ -83,7 +83,9 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
     list(i = 1L), dp, list(Dk = rep(20L, 3))
   ))
   lags <- do.call(fns$epidisttree_latent_lags, c(
-    list(i = 1L), dp, list(Dk = rep(20L, 3), lnorm = lnorm)
+    list(i = 1L), dp, list(
+      Dk = rep(20L, 3), lagmax = rep(20L, 3), lnorm = lnorm
+    )
   ))
   tails <- do.call(fns$epidisttree_latent_tails, c(
     list(i = 1L), dp, list(Dk = rep(20L, 3), lnorm = lnorm, tend = 9L)
@@ -111,5 +113,45 @@ test_that("epidisttree_latent_ll() matches the reference given the times", {
       tolerance = 1e-3,
       label = paste(cs[[1]], paste(dates, collapse = ","))
     )
+  }
+})
+
+test_that("epidisttree_latent_conv() is the product with the days after", {
+  fns <- compile_edt_functions(latent_data())
+  q <- 3L
+  dense <- function(lagk, ww, nb) {
+    n_day <- ncol(ww)
+    out <- matrix(0, q, n_day)
+    for (d in seq_len(n_day)) {
+      for (dd in 0:(nb - 1)) {
+        if (d + dd <= n_day) {
+          cols <- dd * q + seq_len(q)
+          out[, d] <- out[, d] + lagk[, cols] %*% ww[, d + dd]
+        }
+      }
+    }
+    return(as.vector(out))
+  }
+  set.seed(5)
+  n_day <- 30L
+  base <- c(0.2, 0.3, 0.25)
+  plateau <- matrix(base, q, n_day)
+  bumps <- plateau
+  bumps[, c(4, 5, 6, 20)] <- matrix(runif(q * 4), q)
+  edge <- plateau
+  edge[, c(1, 29, 30)] <- matrix(runif(q * 3), q)
+  cases <- list(
+    plateau = plateau, bumps = bumps, edge = edge,
+    random = matrix(runif(q * n_day), q)
+  )
+  for (nb in c(1L, 4L, 10L, 30L)) {
+    lagk <- matrix(runif(q * q * nb), q)
+    for (nm in names(cases)) {
+      expect_equal(
+        fns$epidisttree_latent_conv(lagk, cases[[nm]], nb),
+        dense(lagk, cases[[nm]], nb),
+        tolerance = 1e-12, label = paste(nm, nb)
+      )
+    }
   }
 })

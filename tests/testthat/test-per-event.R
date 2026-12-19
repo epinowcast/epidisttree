@@ -186,11 +186,7 @@ test_that("a fit's Stan code fixes and frees parameters by formula", {
   # The freed offset takes its prior, and a fixed one has none.
   expect_match(code, "normal_lpdf(Intercept_pmissonset | 0, 1)", fixed = TRUE)
   expect_no_match(code, "Intercept_pmisshosp", fixed = TRUE)
-  mod <- cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(code),
-    compile = FALSE
-  )
-  expect_true(mod$check_syntax(quiet = TRUE))
+  expect_true(stan_syntax_ok(cmdstanr::write_stan_file(code)))
 })
 
 test_that("simulate_epidisttree() takes an error probability per event", {

@@ -102,7 +102,7 @@ open_sim <- function(n, seed, primary = "uniform") {
   obs$age <- round(stats::runif(nrow(obs), 20, 80))
   out <- suppressMessages(as_epidist_tree_model(
     obs, delays,
-    pathway = "pathway", obs_date = last, max_delay = 15,
+    pathway = "pathway", obs_date = last, max_delay = 30,
     primary = primary
   ))
   return(out)

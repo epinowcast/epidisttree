@@ -3,7 +3,7 @@ test_that("a list-column pathway gives each row its possible pathways", {
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
   data <- as_epidist_tree_model(
     ll, open_delays(),
-    pathway = "pathway", obs_date = as.Date("2025-01-25")
+    pathway = "pathway", obs_date = as.Date("2025-01-25"), max_delay = 12
   )
   expect_identical(
     possible(data),
@@ -22,7 +22,7 @@ test_that("NA in a character pathway means any pathway", {
   ll$pathway <- c("dead", "alive", NA, NA)
   data <- as_epidist_tree_model(
     ll, open_delays(),
-    pathway = "pathway", obs_date = as.Date("2025-01-25")
+    pathway = "pathway", obs_date = as.Date("2025-01-25"), max_delay = 12
   )
   expect_identical(
     possible(data),
@@ -35,7 +35,7 @@ test_that("recorded events narrow the possible pathways", {
   ll$pathway <- NA_character_
   data <- as_epidist_tree_model(
     ll, open_delays(),
-    pathway = "pathway", obs_date = as.Date("2025-01-25")
+    pathway = "pathway", obs_date = as.Date("2025-01-25"), max_delay = 12
   )
   # A death date rules out alive, and a discharge date rules out dead
   expect_identical(
@@ -73,7 +73,7 @@ test_that("rows with one pathway are fitted as before", {
   ll$pathway <- c("dead", "alive", "alive", "dead")
   data <- as_epidist_tree_model(
     ll, open_delays(),
-    pathway = "pathway", obs_date = as.Date("2025-01-25")
+    pathway = "pathway", obs_date = as.Date("2025-01-25"), max_delay = 12
   )
   expect_identical(lengths(possible(data)), rep(1L, 4))
   expect_false(attr(data, "edt_open"))
@@ -199,7 +199,10 @@ test_that("a single pathway has no ppath parameter", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     hosp = as.Date("2025-01-04")
   )
-  data <- as_epidist_tree_model(ll, with_families(delays))
+  data <- as_epidist_tree_model(
+    ll, with_families(delays),
+    max_delay = 12
+  )
   expect_length(.edt_dpar_spec(data)$ppath, 0)
 })
 

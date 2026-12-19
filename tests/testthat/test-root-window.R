@@ -94,3 +94,32 @@ test_that("building the model reports the start of the default window", {
     )
   )
 })
+
+test_that("a default max_delay from few recorded delays warns", {
+  delays <- epidisttree_delays("onset", "report")
+  few <- data.frame(
+    onset = as.Date("2025-01-01") + 0:9,
+    report = as.Date("2025-01-01") + 0:9 + 3
+  )
+  expect_warning(
+    suppressMessages(epidisttree::as_epidist_tree_model(
+      few, delays,
+      primary = "uniform"
+    )),
+    "fewer than 20 recorded delays"
+  )
+  many <- data.frame(
+    onset = as.Date("2025-01-01") + 0:39,
+    report = as.Date("2025-01-01") + 0:39 + rep(1:4, 10)
+  )
+  expect_no_warning(
+    suppressMessages(epidisttree::as_epidist_tree_model(
+      many, delays,
+      primary = "uniform"
+    ))
+  )
+  expect_no_warning(suppressMessages(epidisttree::as_epidist_tree_model(
+    few, delays,
+    max_delay = 10, primary = "uniform"
+  )))
+})

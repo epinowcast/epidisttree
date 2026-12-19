@@ -281,12 +281,16 @@
 #'   report = as.Date(c("2025-01-04", "2025-01-06")),
 #'   hosp = as.Date(c(NA, "2025-01-05"))
 #' )
+#' # A few rows give too few delays for a default `max_delay`, so set it
 #' # Observed up to the latest recorded date
-#' as_epidist_tree_model(ll, delays)
+#' as_epidist_tree_model(ll, delays, max_delay = 10)
 #' # Observed up to a later date
-#' as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
+#' as_epidist_tree_model(
+#'   ll, delays,
+#'   obs_date = as.Date("2025-01-10"), max_delay = 10
+#' )
 #' # No right censoring or truncation
-#' as_epidist_tree_model(ll, delays, obs_date = Inf)
+#' as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
 as_epidist_tree_model <- function(data, ...) {
   UseMethod("as_epidist_tree_model")
 }
@@ -463,7 +467,7 @@ as_epidist_tree_model.data.frame <- function(
 #'   hosp = as.Date(c(NA, "2025-01-05")),
 #'   site = c("a", "b")
 #' )
-#' data <- as_epidist_tree_model(ll, delays)
+#' data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #' epidist::epidist_newdata(data)
 #' epidist::epidist_newdata(data, site)
 epidist_newdata.epidist_tree_model <- function(data, ...) {
@@ -498,7 +502,7 @@ epidist_newdata.epidist_tree_model <- function(data, ...) {
 #'   onset = as.Date(c("2025-01-01", "2025-01-03")),
 #'   report = as.Date(c("2025-01-04", "2025-01-06"))
 #' )
-#' data <- as_epidist_tree_model(ll, delays)
+#' data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #' # Restore the class after an operation that drops it
 #' new_epidist_tree_model(as.data.frame(data))
 new_epidist_tree_model <- function(data) {
@@ -776,6 +780,7 @@ new_epidist_tree_model <- function(data) {
   longest <- rep(NA_real_, length(names))
   discounted <- 0L
   few <- character(0)
+  n_values <- rep(0L, length(names))
   for (e in seq_along(st$events)) {
     rows <- which(st$parent[cbind(g, e)] > 0L)
     p <- st$parent[cbind(g[rows], e)]
@@ -788,6 +793,7 @@ new_epidist_tree_model <- function(data) {
       of_k <- k == kk & !is.na(first)
       x <- .edt_discount_wrong(delay[of_k])
       if (length(x) == 0) next
+      n_values[kk] <- n_values[kk] + length(x)
       discounted <- discounted + attr(x, "discounted")
       q95 <- stats::quantile(x, 0.95, names = FALSE)
       # Rows still waiting for the later date are cut short by the
@@ -844,6 +850,15 @@ new_epidist_tree_model <- function(data) {
       {?it takes/they take} the largest of the others.")
   }
   cli_inform(msg)
+  sparse <- names[n_values > 0L & n_values < min_rows]
+  if (length(sparse) > 0) {
+    cli_warn(c(
+      "The default {.arg max_delay} of {.val {sparse}} comes from fewer than
+      {min_rows} recorded delays.",
+      i = "A few delays give a poor estimate of the longest delay. Give
+      {.arg max_delay} to set it yourself."
+    ), class = "epidisttree_few_delays")
+  }
   if (length(few) > 0) {
     cli_warn(c(
       "Too few rows were followed long enough to set the default
@@ -1171,7 +1186,7 @@ assert_epidist.epidist_tree_model <- function(data, ...) {
 #'   onset = as.Date(c("2025-01-01", "2025-01-03")),
 #'   report = as.Date(c("2025-01-04", "2025-01-06"))
 #' )
-#' is_epidist_tree_model(as_epidist_tree_model(ll, delays))
+#' is_epidist_tree_model(as_epidist_tree_model(ll, delays, max_delay = 10))
 #' is_epidist_tree_model(ll)
 is_epidist_tree_model <- function(data) {
   return(inherits(data, "epidist_tree_model"))

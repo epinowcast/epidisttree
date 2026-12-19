@@ -324,12 +324,16 @@ ll <- data.frame(
   report = as.Date(c("2025-01-04", "2025-01-06")),
   hosp = as.Date(c(NA, "2025-01-05"))
 )
+# A few rows give too few delays for a default `max_delay`, so set it
 # Observed up to the latest recorded date
-as_epidist_tree_model(ll, delays)
+as_epidist_tree_model(ll, delays, max_delay = 10)
 # Observed up to a later date
-as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
+as_epidist_tree_model(
+  ll, delays,
+  obs_date = as.Date("2025-01-10"), max_delay = 10
+)
 # No right censoring or truncation
-as_epidist_tree_model(ll, delays, obs_date = Inf)
+as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
 }
 \seealso{
 Other epidisttree_model:

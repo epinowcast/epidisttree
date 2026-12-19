@@ -1139,13 +1139,14 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
       list(mx), delay_dist$args(stats::setNames(pars, delay_dist$dpars))
     ))
     if (any(mass > tail, na.rm = TRUE)) {
+      at_row <- which.max(mass)
       cli::cli_warn(c(
         "The fitted {.val {info$delays$name[[k]]}} delay has
         {round(100 * max(mass, na.rm = TRUE), 1)}% of its mass beyond its
-        {.arg max_delay} of {mx} days.",
+        {.arg max_delay} of {mx} days, at most in row {at_row} of the data.",
         i = "Recorded delays that long were read as wrong dates. Refit
         with a higher {.arg max_delay} or {.arg obs_time_threshold}."
-      ))
+      ), class = "epidisttree_delay_tail")
     }
   }
   return(invisible(NULL))
