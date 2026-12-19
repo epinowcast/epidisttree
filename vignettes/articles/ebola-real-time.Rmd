@@ -331,7 +331,7 @@ p_ebola <- ggplot(ebola_draws, aes(x = cut, y = mean, colour = fit)) +
 
 
 The real-time unadjusted fit is furthest from the retrospective fit for onset to outcome report in September (Figure \@ref(fig:ebola-estimates)).
-There the real-time adjusted fit is no closer to the retrospective fit.
+There the real-time adjusted fit is closer to the retrospective fit.
 Each `max_delay` takes its default.
 
 ## Other estimates {#ebola-other}
