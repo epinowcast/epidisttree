@@ -20,9 +20,7 @@ stan_log_lik <- function(fit) {
   return(.edt_stan_log_lik(brms::prepare_predictions(fit)))
 }
 
-# The R likelihood builds each delay pmf in R and the Stan one with
-# primarycensored, which differ by about 1e-8 in each pmf.
-log_lik_tolerance <- 1e-6
+log_lik_tolerance <- 1e-8
 
 two_delay_fit <- function(primary, seed) {
   withr::local_seed(seed)

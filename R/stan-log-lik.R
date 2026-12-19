@@ -49,7 +49,7 @@
     fit <- mod$sample(
       data = block_data, fixed_param = TRUE, chains = 1, iter_sampling = 1,
       iter_warmup = 0, refresh = 0, show_messages = FALSE,
-      show_exceptions = FALSE
+      show_exceptions = FALSE, sig_figs = 18
     )
     ll <- as.numeric(fit$draws("edt_ll", format = "matrix"))
     out[ids, ] <- matrix(ll, length(ids), prep$nobs)
