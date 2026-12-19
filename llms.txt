@@ -480,6 +480,12 @@ Simulated line lists that show when a modelling choice matters.
   When an unrecorded event between two records biases the delay spread,
   and when to set quad_nodes to 5
 
+- [epidisttree and chronofix on 30 simulated line lists per
+  size](https://epidisttree.epinowcast.org/articles/chronofix-study.md):
+
+  Bias, interval coverage and speed of epidisttree and chronofix over
+  repeated simulations of 100, 300 and 1000 people
+
 - [epidisttree and cfrnow: the case fatality ratio and its
   delays](https://epidisttree.epinowcast.org/articles/cfrnow.md):
 
