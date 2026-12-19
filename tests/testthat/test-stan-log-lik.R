@@ -6,7 +6,9 @@ log_lik_with <- function(fit, stan) {
   withr::local_options(epidisttree.stan_log_lik = stan)
   if (stan) {
     testthat::local_mocked_bindings(
-      .edt_upward = function(...) stop("the R likelihood was used", call. = FALSE),
+      .edt_upward = function(...) {
+        stop("the R likelihood was used", call. = FALSE)
+      },
       .package = "epidisttree"
     )
   }
