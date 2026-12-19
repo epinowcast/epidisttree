@@ -205,33 +205,33 @@ summary(fit)
 #>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     0.51      0.42     0.02     1.54 1.00      282
+#> sds(lroot_sroot_day_1)     0.50      0.43     0.03     1.52 1.01      414
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      325
+#> sds(lroot_sroot_day_1)      478
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.94      0.03     0.88     1.00 1.01      693
-#> sigma_Intercept             -0.45      0.04    -0.53    -0.37 1.00      690
-#> muonsethosp_Intercept        1.26      0.03     1.20     1.32 1.01      757
-#> sigmaonsethosp_Intercept    -0.80      0.06    -0.92    -0.69 1.01      903
-#> muhospdeath_Intercept        1.98      0.03     1.92     2.03 1.00      865
-#> sigmahospdeath_Intercept    -0.91      0.05    -1.02    -0.80 1.00     1015
-#> perror_Intercept            -2.86      0.11    -3.10    -2.64 1.00      657
-#> pmiss_Intercept             -1.33      0.05    -1.44    -1.23 1.00      841
+#> Intercept                    0.94      0.03     0.89     1.00 1.00     1190
+#> sigma_Intercept             -0.45      0.04    -0.53    -0.37 1.00      697
+#> muonsethosp_Intercept        1.26      0.03     1.20     1.32 1.01     1027
+#> sigmaonsethosp_Intercept    -0.80      0.06    -0.91    -0.68 1.00      859
+#> muhospdeath_Intercept        1.98      0.03     1.91     2.03 1.00      913
+#> sigmahospdeath_Intercept    -0.90      0.06    -1.01    -0.79 1.00     1188
+#> perror_Intercept            -2.86      0.12    -3.09    -2.65 1.00     1121
+#> pmiss_Intercept             -1.33      0.05    -1.44    -1.23 1.00     1126
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1            4.13      0.77     2.66     5.86 1.00      263
+#> lroot_sroot_day_1            4.18      0.71     2.82     5.73 1.00      447
 #>                          Tail_ESS
-#> Intercept                     646
-#> sigma_Intercept               564
-#> muonsethosp_Intercept         426
-#> sigmaonsethosp_Intercept      525
-#> muhospdeath_Intercept         550
-#> sigmahospdeath_Intercept      700
-#> perror_Intercept              496
-#> pmiss_Intercept               494
+#> Intercept                     796
+#> sigma_Intercept               578
+#> muonsethosp_Intercept         777
+#> sigmaonsethosp_Intercept      519
+#> muhospdeath_Intercept         359
+#> sigmahospdeath_Intercept      568
+#> perror_Intercept              634
+#> pmiss_Intercept               655
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             194
+#> lroot_sroot_day_1             283
 #>
 #> Further Distributional Parameters:
 #>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
@@ -265,12 +265,12 @@ head(draws)
 #> # A tibble: 6 × 13
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
-#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.971
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.932
-#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.975
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.907
-#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.941
-#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.929
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.980
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.968
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.923
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.918
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.929
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.949
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
@@ -422,8 +422,8 @@ check <- dates |>
 
 </details>
 
-Of the 111 simulated errors, 70 have an error probability of at least 0.5.
-So do 13 of the 2013 correct dates.
+Of the 111 simulated errors, 68 have an error probability of at least 0.5.
+So do 14 of the 2013 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
 
 We plot the corrected dates of the people with a likely error.
@@ -438,7 +438,7 @@ plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
 <p class="caption">(\#fig:dates-plot)Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.</p>
 </div>
 
-Of the 79 people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 30, each wrong date moved to its estimate.
+Of the 80 people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 30, each wrong date moved to its estimate.
 `plot_epidisttree_dates()` summarises the draws itself.
 A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
@@ -573,7 +573,7 @@ p_delays_check
 
 
 
-The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 8 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
+The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 7 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
 
 
 ``` r
