@@ -328,3 +328,54 @@ test_that("a pathway with fewer children has no table for the rest", {
   expect_identical(km[1, 1:3], km[3, 1:3])
   if (n_kids > 1L) expect_identical(km[1, 4:6], c(0L, 0L, 0L))
 })
+
+test_that("shared grid tables with kernel errors leave the lpmf unchanged", {
+  skip_if_no_cmdstan()
+  delays <- deep_delays()
+  D <- 8L
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30, 45))
+  # Nodes make rows scoped, and the deep tree has no closed form, so both
+  # build their tables on the grid.
+  for (qn in c(1L, 5L)) {
+    for (primary in c("expgrowth", "curve")) {
+      for (error in list("laplace", c("uniform", "normal"))) {
+        for (obs in list(as.Date("2025-03-01"), Inf)) {
+          data <- suppressMessages(as_epidist_tree_model(
+            ll, delays,
+            obs_date = obs, max_delay = D, primary = primary,
+            quad_nodes = qn
+          ))
+          data <- free_pmiss(data)
+          attr(data, "error") <- error
+          attr(data, "error_reach") <- .edt_error_reach(error)
+          fns <- compile_edt_functions(data)
+          dp <- deep_dpars(data)
+          dp$perror <- 0.3
+          spec <- .edt_dpar_spec(data)
+          extra <- list(
+            errorscale = 2, errorsd = 1.5, errorthetanormal = 0.4
+          )
+          dp <- c(dp, extra[intersect(names(extra), spec$dpars)])
+          if (primary == "expgrowth") dp$pgrowth <- -0.03
+          lq <- NULL
+          if (primary == "curve") {
+            withr::local_seed(12)
+            lq <- as.vector(toy_lroot(attr(data, "edt_W"), n = 1))
+          }
+          ix <- .edt_data_index(data)
+          expect_lt(max(ix$mpat[, 1]), nrow(data))
+          out <- shared_lpmfs(data, dp, fns, lq)
+          label <- paste(qn, primary, toString(error), format(obs))
+          expect_true(is.finite(out[["alone"]]), label = label)
+          expect_equal(out[["shared"]], out[["alone"]],
+            tolerance = 1e-12, label = label
+          )
+          expect_equal(out[["sliced"]], out[["shared"]],
+            tolerance = 1e-12, label = label
+          )
+        }
+      }
+    }
+  }
+})
