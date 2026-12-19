@@ -104,17 +104,6 @@ latent_unsupported_data <- function() {
   return(list(delays = delays, linelist = linelist))
 }
 
-test_that("a latent time model stops for a smooth root curve", {
-  x <- latent_unsupported_data()
-  expect_error(
-    suppressMessages(as_epidist_tree_latent_model(
-      x$linelist, x$delays,
-      obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "curve"
-    )),
-    "fixed root curve"
-  )
-})
-
 test_that("a latent time model stops for gengamma delays", {
   x <- latent_unsupported_data()
   data <- suppressMessages(as_epidist_tree_latent_model(
@@ -260,4 +249,55 @@ test_that("a latent time model fit has the log likelihood of the marginal model"
   )
   # So `loo` means the same as for the marginal model.
   expect_s3_class(suppressWarnings(loo::loo(latent)), "loo")
+})
+
+smooth_latent_data <- function(site = FALSE) {
+  withr::local_seed(2, .local_envir = parent.frame())
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
+    obs_date = as.Date("2025-02-20"), pmiss = 0.2, perror = 0.05
+  )
+  if (site) {
+    sim$observed$site <- factor(rep_len(c("a", "b"), 40))
+  }
+  return(suppressMessages(as_epidist_tree_latent_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 10
+  )))
+}
+
+test_that("a latent time model fits with the default smooth root curve", {
+  data <- smooth_latent_data()
+  expect_identical(attr(data, "primary"), "curve")
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
+  expect_true("b_lroot_Intercept" %in% colnames(draws))
+  # The rows that hold the days of the window have no times to sample.
+  u <- draws[, startsWith(colnames(draws), "edt_u["), drop = FALSE]
+  expect_identical(ncol(u), 3L * sum(fit$data$n > 0))
+})
+
+test_that("a latent time model takes a root curve for each group", {
+  data <- smooth_latent_data(site = TRUE)
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(
+      mu ~ 1, lroot ~ s(root_day, k = 4, by = site)
+    ),
+    family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  expect_setequal(unique(fit$data$edt_curve), 1:2)
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
 })
