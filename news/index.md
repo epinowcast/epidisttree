@@ -137,6 +137,15 @@ Compared with `chronofix`, it:
   [\#367](https://github.com/epinowcast/epidisttree/pull/367)).
 - returns tibbles from its post-processing functions, as `epidist` does
   ([\#340](https://github.com/epinowcast/epidisttree/pull/340)).
+- takes the pathway probabilities and `pmiss` a formula fixes as fixed
+  in
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
+  [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
+  and the date draws of a fit. They were treated as free whenever a fit
+  had more than one draw, so
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
+  mixed over pathways and differed from the likelihood of the fit by a
+  constant for each pathway.
 - builds the delay pmfs of
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
   [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
