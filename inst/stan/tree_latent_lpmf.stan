@@ -652,6 +652,7 @@ int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
   * as epidisttree_path_mix().
   *
   * @param y Number of recorded dates of each row.
+  * @param curve Root curve of each row, a column of `lq`.
   * @param g,tobs,tcens,tref,win,ewin Pathway, observation day, censoring
   *   day of the unrecorded events, first day and
   *   number of days of the root window, and days a wrong date can fall on,
@@ -670,7 +671,7 @@ int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
 real tree_lpmf(array[] int y, edt_dpars_decl,
                array[] int g, array[] int tobs, array[] int tcens,
                array[] int tref, array[] int win, array[] int ewin, edt_dates_decl,
-               data array[] real w, array[] int paths,
+               array[] int curve, data array[] real w, array[] int paths,
                data array[,,] int tree, array[] int Dk, int start, data int error_reach, data int entry,
                array[] real primary_params, matrix u edt_lq_decl) {
   int N = size(g);
@@ -734,6 +735,10 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     }
   }
   for (n in 1:N) {
+    // A row that holds a day of the root curve's window has no individual.
+    if (w[n] == 0) {
+      continue;
+    }
     int i = start + n - 1;
     if (held == 0 || !epidisttree_same_dpars(i, held, edt_dpars_pack)) {
       profile("lat_lags") {
@@ -799,7 +804,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         tcache[nt] = tails;
       }
     }
-    vector[curved ? rows(lqs) : 0] wq = curved ? col(wqs, 1)
+    vector[curved ? rows(lqs) : 0] wq = curved ? col(wqs, curve[n])
                                                 : rep_vector(0, 0);
     vector[G] lc = rep_vector(negative_infinity(), G);
     vector[G] nc = rep_vector(0, G);

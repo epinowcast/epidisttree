@@ -4,12 +4,11 @@
 #' day out of the likelihood. This model instead gives each recorded event a
 #' time within its day as a parameter, and sums out the unrecorded events
 #' and the dates that are wrong. It takes the same arguments as
-#' [as_epidist_tree_model()], other than the root prior, which is flat or
-#' exponential growth.
+#' [as_epidist_tree_model()].
 #'
 #' @inheritParams as_epidist_tree_model
-#' @param primary The root prior, `"uniform"`, `"expgrowth"` or `"curve"`
-#'   with a fixed `root_curve`.
+#' @param primary The root prior, `"curve"` (the default), `"uniform"` or
+#'   `"expgrowth"`, as in [as_epidist_tree_model()].
 #' @param quad_nodes Gauss-Legendre nodes a day for the events summed out
 #'   that have children, 2 or more.
 #' @return An `epidist_tree_latent_model`, which is an
@@ -17,7 +16,7 @@
 #' @family epidisttree_model
 #' @export
 as_epidist_tree_latent_model <- function(
-  data, delays, primary = c("uniform", "expgrowth", "curve"),
+  data, delays, primary = c("curve", "uniform", "expgrowth"),
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
@@ -25,12 +24,6 @@ as_epidist_tree_latent_model <- function(
     data, delays,
     primary = primary, quad_nodes = quad_nodes, ...
   )
-  if (.edt_smooth_curve(out)) {
-    cli_abort(c(
-      "The latent time model takes a fixed root curve, not a smooth one.",
-      i = "Pass {.arg root_curve}."
-    ))
-  }
   if (.edt_quad_of(out) < 2L) {
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
   }
@@ -62,7 +55,16 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   # Each row keeps its own times within the day, so rows are not combined.
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
-  return(data)
+  if (!.edt_smooth_curve(data)) {
+    return(data)
+  }
+  # A smooth root curve is computed on rows that hold the days of the
+  # window, which carry no individuals and come last.
+  data$edt_curve <- .edt_curve_groups(data, .edt_curve_vars(formula, data))
+  out <- rbind(data, .edt_window_rows(data, attr(data, "edt_W")))
+  out <- .edt_set_attrs(out, .edt_extra_attrs(data))
+  class(out) <- class(data)
+  return(out)
 }
 
 #' @rdname epidist_family_model.epidist_tree_model
@@ -85,9 +87,10 @@ epidist_family_model.epidist_tree_latent_model <- function(
   n_e <- length(attr(data, "structure")$events)
   fam$vars <- c(
     paste0("vint", seq_len(6L + n_e), "[start:end]"),
+    paste0("vint", 8L + n_e, "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
     "start", "edt_error_reach", "edt_entry", "primary_params",
-    "edt_u[start:end]",
+    "edt_u_all[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
   # The functions of the model with the times summed out read another data
@@ -131,8 +134,8 @@ epidist_fit_args.epidist_tree_latent_model <- function(
 #' pathway's tree. A recorded date that is not after its parent's gives a
 #' zero density whatever the time, and only a wrong date can explain it.
 #' @param data An `epidist_tree_latent_model` with a pathway for each row.
-#' @return A matrix with a row for each row of `data` and a column for each
-#'   event, with values strictly between 0 and 1.
+#' @return A matrix with a row for each individual of `data` and a column for
+#'   each event, with values strictly between 0 and 1.
 #' @keywords internal
 .edt_latent_init_u <- function(data) {
   st <- attr(data, "structure")
@@ -146,7 +149,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
       }
     }
   }
-  d <- depth[data$edt_pathway, , drop = FALSE]
+  d <- depth[data$edt_pathway[data$n > 0], , drop = FALSE]
   return((d + 1) / (max(depth) + 2))
 }
 
@@ -184,7 +187,9 @@ epidist_stancode.epidist_tree_latent_model <- function(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
     edt_K = nrow(attr(data, "delays")),
     edt_error_reach = .edt_error_reach_of(data),
-    edt_entry = .edt_entry_index(attr(data, "entry"), st)
+    edt_entry = .edt_entry_index(attr(data, "entry"), st),
+    # Rows that hold the days of a root curve's window have no times.
+    edt_Nu = sum(data$n > 0)
   )
   sizes <- c(scalars, list(N = nrow(data)))
   arrays <- list(
@@ -219,12 +224,16 @@ epidist_stancode.epidist_tree_latent_model <- function(
       # likelihood is the density of the times.
       brms::stanvar(
         block = "parameters",
-        scode = "matrix<lower=0, upper=1>[N, edt_E] edt_u;",
+        scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_u;",
         pll_args = "matrix edt_u"
       ),
       brms::stanvar(
         block = "model", position = "start",
-        scode = "int start = 1;\n  int end = N;"
+        scode = paste0(
+          "int start = 1;\n  int end = N;\n",
+          "  matrix[N, edt_E] edt_u_all = append_row(\n",
+          "    edt_u, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );"
+        )
       )
     )
   ))
