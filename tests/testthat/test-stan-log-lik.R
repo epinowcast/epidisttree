@@ -17,6 +17,7 @@ log_lik_with <- function(fit, stan) {
 
 # The program's values for every row of the fit, `NULL` if it cannot be used.
 stan_log_lik <- function(fit) {
+  withr::local_options(epidisttree.stan_log_lik = TRUE)
   return(.edt_stan_log_lik(brms::prepare_predictions(fit)))
 }
 
