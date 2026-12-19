@@ -19,14 +19,14 @@ real-time article.
 
 ### 1.1 What are we going to do in this article
 
-1.  Choose three cuts of the West African Ebola line list from the share
-    of events still to come.
+1.  Cut the West African Ebola line list on three dates.
 2.  Fit the three models at each cut and compare the delays.
 3.  Compare the pathway, error and missingness probabilities.
 
 ### 1.2 What you will learn
 
-- How to choose cuts from the data.
+- How the cut date changes the gap between the real-time and
+  retrospective fits.
 - Where the adjusted fit moves towards the retrospective fit.
 - How the pathway, error and missingness probabilities change in real
   time.
@@ -101,9 +101,11 @@ The line list, pathways, delays, formula and priors are those of the
 [Ebola
 article](https://epidisttree.epinowcast.org/articles/ebola.html#data).
 We keep cases whose earliest recorded date is before December 2014,
-sample 1500 of them and cut the line list on three dates. Each cut holds
-the cases whose case report is recorded by then, and the fits set the
-case report as the entry event.
+sample 1500 of them and cut the line list on 10 August, 7 September and
+30 November 2014. Outcome reports still to come are most common in
+August, while the outbreak is growing, and few remain by the end of
+November. Each cut holds the cases whose case report is recorded by
+then, and the fits set the case report as the entry event.
 
 Click to expand for code to prepare the line list, delays, formula and
 priors
@@ -204,7 +206,6 @@ cut_ebola <- function(cut) {
     cut_linelist(cut, ebola_events)
   return(out)
 }
-# Chosen from the share of later events, shown below.
 ebola_cuts_dates <- as.Date(c("2014-08-10", "2014-09-07", "2014-11-30"))
 ebola_cuts <- map(ebola_cuts_dates, \(cut) {
   return(cut_data(ebola, cut_ebola(cut), cut))
@@ -248,60 +249,7 @@ cuts.](figures/ebola-real-time-ebola-epicurve-1.png)
 Figure 2.1: Weekly cases by report date in the sample of the Ebola line
 list. The dashed lines are the three cuts.
 
-### 2.2 Choosing the cuts
-
-A real-time fit differs from the retrospective fit when many events of
-the reported cases are still to come. For fortnightly dates we take the
-cases reported by the date and find the share of their final
-hospitalisation and outcome report dates that fall after it. This uses
-the data only.
-
-Click to expand for code to find the share of events after each date
-
-Code
-
-``` r
-
-ebola_share <- map(
-  seq(as.Date("2014-06-01"), as.Date("2014-12-01"), by = "14 days"),
-  \(day) {
-    reported <- filter(ebola_raw, case_report <= day)
-    out <- map(c("hospitalisation", "outcome_report"), \(event) {
-      dates <- na.omit(pull(reported, all_of(event)))
-      return(tibble(
-        day = day, event = sub("_", " ", event, fixed = TRUE),
-        share = mean(dates > day)
-      ))
-    })
-    return(bind_rows(out))
-  }
-) |>
-  bind_rows()
-p_ebola_share <- ggplot(ebola_share, aes(x = day, y = share, colour = event)) +
-  geom_line() +
-  geom_point() +
-  geom_vline(xintercept = ebola_cuts_dates, linetype = "dashed") +
-  scale_y_continuous(labels = scales::percent) +
-  scale_colour_epidist() +
-  labs(x = "Date", y = "Final dates after the date", colour = NULL) +
-  theme_epidist()
-```
-
-![Share of the final hospitalisation and outcome report dates of the
-cases reported by each date that fall after it. The dashed lines are the
-three cuts.](figures/ebola-real-time-ebola-share-1.png)
-
-Figure 2.2: Share of the final hospitalisation and outcome report dates
-of the cases reported by each date that fall after it. The dashed lines
-are the three cuts.
-
-Hospital admissions are mostly recorded before the case report, so few
-fall after any date. Outcome reports come last, and the share of them
-still to come is largest in August, while the outbreak is growing, and
-small by the end of November. We cut on 10 August and 7 September, where
-it is large, and on 30 November as a contrast where it is small.
-
-### 2.3 Fits
+### 2.2 Fits
 
 We fit the three models at each cut, which is nine fits. Each runs two
 chains of 500 warmup and 500 sampling iterations.
@@ -337,7 +285,7 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   }))
 ```
 
-### 2.4 Estimates
+### 2.3 Estimates
 
 We take the mean of each delay for hospitalised survivors, and of onset
 to outcome report for community deaths.
@@ -393,7 +341,7 @@ unadjusted and real-time adjusted fits at each cut. Delays are for
 hospitalised survivors, except onset to outcome report, which is for
 community deaths.](figures/ebola-real-time-ebola-estimates-1.png)
 
-Figure 2.3: Posterior median and 66% and 95% credible intervals of the
+Figure 2.2: Posterior median and 66% and 95% credible intervals of the
 mean of each delay in the Ebola line list, for the retrospective,
 real-time unadjusted and real-time adjusted fits at each cut. Delays are
 for hospitalised survivors, except onset to outcome report, which is for
@@ -401,10 +349,10 @@ community deaths.
 
 The real-time unadjusted fit is furthest from the retrospective fit for
 onset to outcome report in September (Figure
-[2.3](#fig:ebola-estimates)). There the real-time adjusted fit is no
+[2.2](#fig:ebola-estimates)). There the real-time adjusted fit is no
 closer to the retrospective fit. Each `max_delay` takes its default.
 
-### 2.5 Other estimates
+### 2.4 Other estimates
 
 The fits also estimate the probability of each pathway, that a date is
 wrong and that an outcome report is missing. We show the probabilities
@@ -471,7 +419,7 @@ error and missingness probabilities in the Ebola line list, for the
 retrospective, real-time unadjusted and real-time adjusted fits at each
 cut.](figures/ebola-real-time-ebola-other-1.png)
 
-Figure 2.4: Posterior median and 66% and 95% credible intervals of the
+Figure 2.3: Posterior median and 66% and 95% credible intervals of the
 pathway, error and missingness probabilities in the Ebola line list, for
 the retrospective, real-time unadjusted and real-time adjusted fits at
 each cut.
@@ -481,7 +429,7 @@ it is hospitalised if its admission is recorded. The fits average over
 the pathways still possible for each case, and the retrospective fit
 uses each case’s final pathway where the final data hold it. Gaps
 between the real-time and retrospective fits show what the cut hides
-about each probability (Figure [2.4](#fig:ebola-other)).
+about each probability (Figure [2.3](#fig:ebola-other)).
 
 ## 3 Limits
 
