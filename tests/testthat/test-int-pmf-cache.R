@@ -49,10 +49,7 @@ test_that("brms methods match the uncached methods on a real fit", {
     list(newdata = nd, draw_ids = 1:15)
   )) {
     ll <- do.call(brms::log_lik, c(list(fit), args))
-    expect_equal(
-      ll, do.call(brms::log_lik, c(list(bare), args)),
-      tolerance = 1e-8
-    )
+    expect_identical(ll, do.call(brms::log_lik, c(list(bare), args)))
     set.seed(5)
     pp <- do.call(brms::posterior_predict, c(list(fit), args))
     set.seed(5)
