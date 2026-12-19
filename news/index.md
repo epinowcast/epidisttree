@@ -137,6 +137,14 @@ Compared with `chronofix`, it:
   [\#367](https://github.com/epinowcast/epidisttree/pull/367)).
 - returns tibbles from its post-processing functions, as `epidist` does
   ([\#340](https://github.com/epinowcast/epidisttree/pull/340)).
+- sums the messages from a leaf event to its parent without looping over
+  the lags when the leaf’s evidence is a floor with a few spikes, as a
+  recorded or missing leaf’s is.
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
+  and
+  [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
+  are about 2.5 times faster on a 1000 case Ebola fit, and agree with
+  the lag by lag sum to rounding error.
 - takes the pathway probabilities and `pmiss` a formula fixes as fixed
   in
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
