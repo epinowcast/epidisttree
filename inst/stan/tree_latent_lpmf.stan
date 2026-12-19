@@ -488,13 +488,27 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         out = curve ? (tend < num_elements(wq) ? 1 - sum(wq[1:tend]) : 0)
                     : epidisttree_latent_root_after(win, growth, tend);
       }
-      for (j in 1:min(M, win * Q)) {
-        real x = (j - 1) %/% Q + un[(j - 1) % Q + 1];
-        out += gw[(j - 1) % Q + 1] * wrong[j] * (
-          curve ? wq[(j - 1) %/% Q + 1]
-          : growth == 0 ? 1.0 / win
-          : growth * exp(growth * x) / expm1(growth * win)
-        );
+      int nr = min(M, win * Q);
+      // The weight of each node, as the weight of its quadrature rule times
+      // the root density at it.
+      vector[nr] node_gw;
+      vector[nr] node_x;
+      for (j in 1:nr) {
+        node_gw[j] = gw[(j - 1) % Q + 1];
+        node_x[j] = (j - 1) %/% Q + un[(j - 1) % Q + 1];
+      }
+      if (curve) {
+        vector[nr] node_q;
+        for (j in 1:nr) {
+          node_q[j] = wq[(j - 1) %/% Q + 1];
+        }
+        out += dot_product(node_gw .* node_q, wrong[1:nr]);
+      } else if (growth == 0) {
+        out += dot_product(node_gw, wrong[1:nr]) / win;
+      } else {
+        out += dot_product(
+          node_gw .* exp(growth * node_x), wrong[1:nr]
+        ) * growth / expm1(growth * win);
       }
       if (rec[ee] && day[ee] >= 0 && day[ee] < win) {
         out += right * (
