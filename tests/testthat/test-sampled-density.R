@@ -34,60 +34,49 @@ sampled_data <- function(delays, obs_date, max_delay) {
 
 test_that("the sampled time density integrated over its times is the marginal", { # nolint: line_length_linter.
   toy <- toy_structure()
-  ev <- c("onset", "report", "hosp", "death")
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
-    hosp = as.Date(NA), death = as.Date(NA)
-  )
-  data <- suppressMessages(as_epidist_tree_sampled_model(
-    ll, toy$delays,
-    obs_date = as.Date("2025-01-02"), max_delay = 20L,
-    primary = "uniform", quad_nodes = 5L
-  ))
-  win <- 12L
+  dp <- latent_vs_marginal_pars()
+  # Without an observation date the two are the same model, up to the
+  # marginal model's gap of about 0.01 for a row.
   for (case in c("all_observed", "hosp_missing", "onset_missing")) {
     x <- toy_cases()[[case]]
-    dates <- x$dates[match(toy$st$events, ev)] + 3L
-    got <- sampled_integrated(
-      data, toy$st, stan_dpars(data, latent_vs_marginal_pars()), dates,
-      win, 20L, win + 60L,
-      q = 16L
-    )
-    # Without an observation date the two are the same model. The marginal
-    # model is within about 0.01 of exact for a row.
-    want <- latent_vs_marginal(
-      toy$delays, x$dates, latent_vs_marginal_pars(),
-      inf = TRUE
-    )$marginal
-    expect_equal(got, want, tolerance = 2e-3, label = case)
+    got <- sampled_vs_marginal(toy$delays, x$dates, dp, inf = TRUE)
+    expect_equal(got$sampled, got$marginal, tolerance = 2e-3, label = case)
+  }
+  # With a record that ends, the density equals that of the latent model with
+  # the times within the day. The marginal model is within its own gap of
+  # both, which is larger for a recorded event between others.
+  for (case in c("death_censored", "only_report")) {
+    x <- toy_cases()[[case]]
+    win <- x$tobs + 4L
+    got <- sampled_vs_marginal(toy$delays, x$dates, dp, win = win, q = 12L)
+    latent <- latent_vs_marginal(
+      toy$delays, x$dates, dp,
+      win = win, Q = 10L
+    )$latent
+    expect_equal(got$sampled, latent, tolerance = 1e-3, label = case)
+    expect_equal(got$sampled, got$marginal, tolerance = 2e-2, label = case)
   }
 })
 
-test_that("the sampled time densities of every record add to one", {
-  dp <- list(
+test_that("the sampled time densities of every record are a distribution", {
+  # They add to the probability of being in the line list, which the density
+  # is divided by, for a star and for a chain.
+  star <- sampled_delays("star")
+  chain <- sampled_delays("chain")
+  star_dp <- list(
     mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2
   )
-  star <- sampled_delays("star")
-  data <- sampled_data(star, as.Date("2025-01-04"), 5L)
-  total <- sampled_total(
-    data, .edt_delay_structure(star), stan_dpars(data, dp),
-    win = 4L, D = 5L, tend = 4L, q = 10L
-  )
-  # The probability of being in the line list given the root time is exact
-  # for a root with leaf children, so the records are a distribution.
-  expect_equal(total, 1, tolerance = 1e-2)
-  chain <- sampled_delays("chain")
-  data <- sampled_data(chain, as.Date("2025-01-04"), 5L)
-  dp <- list(
+  chain_dp <- list(
     mu = 0.3, sigma = 0.5, murh = 1, shaperh = 2, perror = 0.1, pmiss = 0.2
   )
-  total <- sampled_total(
-    data, .edt_delay_structure(chain), stan_dpars(data, dp),
-    win = 4L, D = 5L, tend = 4L, q = 10L
-  )
-  # An event below a child of the root that has children is taken as having
-  # happened, so the probability is approximate for a chain.
-  expect_equal(total, 1, tolerance = 0.15)
+  for (case in list(list(star, star_dp), list(chain, chain_dp))) {
+    data <- sampled_data(case[[1]], as.Date("2025-01-04"), 5L)
+    st <- .edt_delay_structure(case[[1]])
+    pars <- stan_dpars(data, case[[2]])
+    total <- sampled_total(data, st, pars, win = 4L, D = 5L, tend = 4L, q = 10L)
+    listed <- exp(sampled_log_listed(data, st, pars, 4L, 5L, 3L, 4L))
+    expect_equal(total / listed, 1, tolerance = 1e-2)
+  }
 })
 
 test_that("the sampled time model stops for what it does not take", {

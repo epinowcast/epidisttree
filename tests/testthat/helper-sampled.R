@@ -155,3 +155,71 @@ sampled_total <- function(data, st, dp, win, D, tend, q = 6L) {
     )
   )))
 }
+
+# The log probability of being in the line list that the model with the times
+# summed out uses, from the same Stan function: one minus the probability of
+# a record with no dates.
+sampled_log_listed <- function(data, st, dp, win, D, tobs, tend) {
+  fns <- compile_edt_functions(data)
+  E <- length(st$events)
+  K <- nrow(attr(data, "delays"))
+  Dk <- rep(D, K)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = Dk)
+  ))
+  lags <- do.call(fns$epidisttree_latent_lags, c(
+    list(i = 1L), dp, list(Dk = Dk, lagmax = Dk, lnorm = lnorm)
+  ))
+  tails <- do.call(fns$epidisttree_latent_tails, c(
+    list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = tend)
+  ))
+  none <- do.call(fns$epidisttree_latent_ll, c(
+    list(
+      day = rep(0L, E), frac = rep(0, E), rec = rep(0L, E),
+      parent = as.integer(st$parent[1, ]),
+      pdelay = as.integer(st$pdelay[1, ]),
+      order = as.integer(st$order[1, ]), i = 1L
+    ),
+    dp,
+    list(
+      Dk = Dk, lnorm = lnorm, lag = lags, tails = tails, win = win,
+      ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
+      pm = rep(dp$pmiss, E), pu = 1, kth = numeric(0),
+      kwt = matrix(0, 0, 0), kw = 0L, wq = numeric(0), tcens = tend - 1L,
+      entry = 0L, tend = tend
+    )
+  ))
+  return(log1p(-exp(none)))
+}
+
+# The sampled time density of a record with its times integrated out, over
+# the probability of being in the line list, and the same row's marginal
+# likelihood.
+sampled_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
+                                shift = 3L, inf = FALSE, q = 16L) {
+  st <- .edt_delay_structure(delays)
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  fit_data <- suppressMessages(as_epidist_tree_sampled_model(
+    ll, delays,
+    obs_date = as.Date("2025-01-02"), max_delay = D,
+    primary = "uniform", quad_nodes = 5L
+  ))
+  rel <- dates[match(st$events, ev)] + shift
+  tobs <- win - 1L
+  tend <- if (inf) max(tobs + 1L, win + 3L * D) else tobs + 1L
+  pars <- stan_dpars(fit_data, dp)
+  return(list(
+    marginal = latent_vs_marginal(
+      delays, dates, dp,
+      D = D, win = win, shift = shift, inf = inf
+    )$marginal,
+    sampled = sampled_integrated(
+      fit_data, st, pars, rel, win, D, tend,
+      q = q
+    ) - sampled_log_listed(fit_data, st, pars, win, D, tobs, tend)
+  ))
+}

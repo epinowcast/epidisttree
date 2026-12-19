@@ -3270,6 +3270,9 @@ epidist_stancode.epidist_tree_model <- function(
     if (inherits(data, "epidist_tree_latent_model")) {
       .edt_stan_chunk("tree_latent_density.stan")
     },
+    if (inherits(data, "epidist_tree_latent_model")) {
+      .edt_stan_chunk("tree_latent_engine.stan")
+    },
     .edt_stan_chunk(
       if (inherits(data, "epidist_tree_sampled_model")) {
         "tree_sampled_lpmf.stan"

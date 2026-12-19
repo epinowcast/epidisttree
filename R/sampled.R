@@ -14,19 +14,17 @@
 #' state of each unrecorded event, is a discrete indicator.
 #' Stan cannot sample discrete parameters, so it is the only quantity that is
 #' summed out, as the log of a sum over its two cases.
-#' Each individual is conditioned on being in the line list given the time of
-#' its root, as [epidist::as_epidist_latent_model()] conditions on the delay
-#' being observed by the observation date.
+#' The model is that of [as_epidist_tree_model()], with the times of every
+#' event sampled in place of summed out.
+#' Each individual is conditioned on being in the line list with the
+#' probability that [as_epidist_tree_model()] uses.
+#' It is a constant of the stratum and pathway that does not depend on any
+#' individual's times, so it normalises the density and does not sum over the
+#' events of a row.
 #' The root time has the density of the root prior.
-#' The probability of being in the line list given the root time is exact
-#' without an observation date, and for the children of the root that have no
-#' children of their own.
-#' An event below a child of the root that has children of its own is taken as
-#' having happened by the observation date.
 #'
 #' It takes the arguments of [as_epidist_tree_latent_model()].
-#' It does not yet take pathways that are not known, an entry event or last
-#' contact dates.
+#' It does not yet take an entry event or last contact dates.
 #'
 #' @inheritParams as_epidist_tree_latent_model
 #' @return An `epidist_tree_sampled_model`, which is an
@@ -66,11 +64,6 @@ epidist_stancode.epidist_tree_sampled_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
-  if (.edt_mixing(data)) {
-    cli_abort(
-      "The sampled time model does not yet take pathways that are unknown."
-    )
-  }
   sv <- NextMethod()
   return(sv + brms::stanvar(
     block = "parameters",
