@@ -22,12 +22,12 @@ impossible_density <- function(body, a) {
     sep = "\n"
   )
   return(callr::r(
-    function(code, a, path) {
+    function(code, a, path, cargs) {
       cmdstanr::set_cmdstan_path(path)
-      mod <- cmdstanr::cmdstan_model(
-        cmdstanr::write_stan_file(code),
-        compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE
-      )
+      mod <- do.call(cmdstanr::cmdstan_model, c(
+        list(cmdstanr::write_stan_file(code)), cargs,
+        list(force_recompile = TRUE, quiet = TRUE)
+      ))
       suppressWarnings(mod$sample(
         data = list(), chains = 1, iter_warmup = 5, iter_sampling = 1,
         refresh = 0, show_messages = FALSE, init = 0.5
@@ -38,7 +38,10 @@ impossible_density <- function(body, a) {
         grad = fit$grad_log_prob(as.numeric(u))
       ))
     },
-    args = list(code = code, a = a, path = cmdstanr::cmdstan_path())
+    args = list(
+      code = code, a = a, path = cmdstanr::cmdstan_path(),
+      cargs = cmdstan_compile_args(TRUE)
+    )
   ))
 }
 

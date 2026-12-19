@@ -212,8 +212,7 @@ test_that("the piecewise constant root curve model is valid Stan", {
   )
   path <- withr::local_tempfile(fileext = ".stan")
   writeLines(code, path)
-  model <- cmdstanr::cmdstan_model(path, compile = FALSE)
-  expect_true(model$check_syntax(quiet = TRUE))
+  expect_true(stan_syntax_ok(path))
 })
 
 # Stan code and data for a root curve formula, with a site column.
@@ -243,8 +242,7 @@ test_that("the root curve takes brms terms beyond smooths of the day", {
     code <- curve_build(lroot)
     path <- withr::local_tempfile(fileext = ".stan")
     writeLines(code, path)
-    model <- cmdstanr::cmdstan_model(path, compile = FALSE)
-    expect_true(model$check_syntax(quiet = TRUE), label = deparse(lroot))
+    expect_true(stan_syntax_ok(path), label = deparse(lroot))
   }
 })
 

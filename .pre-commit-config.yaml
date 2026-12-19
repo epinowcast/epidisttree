@@ -20,7 +20,7 @@ repos:
         args: [--allow_private_imports]
         # Development scripts are left out of the build and use tools the
         # package does not depend on.
-        exclude: '^(data-raw/|inst/make_hexsticker\.R$)'
+        exclude: '^(data-raw/|inst/make_hexsticker\.R$|inst/dev/)'
 -   repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:

@@ -150,11 +150,7 @@ test_that("a fit's Stan code without censoring has no pmiss prior", {
     formula = mu ~ 1, family = brms::lognormal(), fn = brms::make_stancode
   ))
   expect_no_match(code, "Intercept_pmiss", fixed = TRUE)
-  mod <- cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(code),
-    compile = FALSE
-  )
-  expect_true(mod$check_syntax(quiet = TRUE))
+  expect_true(stan_syntax_ok(cmdstanr::write_stan_file(code)))
 })
 
 test_that("replicated line lists keep the recorded events without pmiss", {

@@ -503,6 +503,6 @@ test_that("post-processing warns when a delay has mass beyond its maximum", {
   expect_no_warning(.edt_check_delay_tail(mock_prep(data, dp)))
   dp$mu <- c(0, 2, 2)
   expect_warning(
-    .edt_check_delay_tail(mock_prep(data, dp)), "\"a\" delay.*max_delay"
+    .edt_check_delay_tail(mock_prep(data, dp)), "\"a\" delay.*max_delay.*in row"
   )
 })
