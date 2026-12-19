@@ -59,19 +59,15 @@ ll <- data.frame(
   hosp = as.Date(c(NA, "2025-01-05")),
   site = c("a", "b")
 )
-data <- as_epidist_tree_model(ll, delays)
-#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
-#> delays. Give `max_delay` to change them, and lower them to fit faster.
-#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
-#>   others.
-#> Starting the root window and the range of wrong dates on 2024-12-30, the
+data <- as_epidist_tree_model(ll, delays, max_delay = 10)
+#> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
 epidist::epidist_newdata(data)
 #> # A tibble: 1 × 17
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
-#> 1 2025-01-01 2025-01-06           1        5         5       -2       8        8
+#> 1 2025-01-01 2025-01-06           1        5         5       -5      11       11
 #> # ℹ 9 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, edt_paths <int>, root_day <int>,
 #> #   y <int>, n <dbl>
@@ -79,8 +75,8 @@ epidist::epidist_newdata(data, site)
 #> # A tibble: 2 × 18
 #>   site  .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win
 #>   <chr> <date>     <date>           <int>    <int>     <int>    <int>   <int>
-#> 1 a     2025-01-01 2025-01-06           1        5         5       -2       8
-#> 2 b     2025-01-01 2025-01-06           1        5         5       -2       8
+#> 1 a     2025-01-01 2025-01-06           1        5         5       -5      11
+#> 2 b     2025-01-01 2025-01-06           1        5         5       -5      11
 #> # ℹ 10 more variables: edt_ewin <int>, edt_d1 <int>, edt_d2 <int>,
 #> #   edt_d3 <int>, edt_stratum <int>, edt_curve <int>, edt_paths <int>,
 #> #   root_day <int>, y <int>, n <dbl>

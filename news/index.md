@@ -296,8 +296,13 @@ Compared with `chronofix`, it:
   built.
 - warns after a fit when a delay has more than 0.1% of its mass beyond
   its `max_delay` at the posterior median, as recorded delays that long
-  are read as wrong dates. Under a growth or curve root prior it
-  includes days before the outbreak
+  are read as wrong dates. The warning names the row of the data where
+  it is largest.
+  [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md)
+  gives the same warning.
+- warns when the default `max_delay` of a delay comes from fewer than 20
+  recorded delays, and suggests setting it. Under a growth or curve root
+  prior it includes days before the outbreak
   ([\#538](https://github.com/epinowcast/epidisttree/issues/538)).
 - errors when the main formula names a parameter of a later delay, such
   as `bf(muhosp ~ x)`, which would put `x` on the first delay’s `mu`.

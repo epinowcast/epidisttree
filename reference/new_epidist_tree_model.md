@@ -46,9 +46,7 @@ ll <- data.frame(
   onset = as.Date(c("2025-01-01", "2025-01-03")),
   report = as.Date(c("2025-01-04", "2025-01-06"))
 )
-data <- as_epidist_tree_model(ll, delays)
-#> Using `max_delay` of onsetreport = 7 days, set from the recorded delays. Give
-#> `max_delay` to change them, and lower them to fit faster.
+data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #> Starting the root window and the range of wrong dates on 2025-01-01, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.

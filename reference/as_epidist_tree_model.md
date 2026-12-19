@@ -391,57 +391,43 @@ ll <- data.frame(
   report = as.Date(c("2025-01-04", "2025-01-06")),
   hosp = as.Date(c(NA, "2025-01-05"))
 )
+# A few rows give too few delays for a default `max_delay`, so set it
 # Observed up to the latest recorded date
-as_epidist_tree_model(ll, delays)
-#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
-#> delays. Give `max_delay` to change them, and lower them to fit faster.
-#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
-#>   others.
-#> Starting the root window and the range of wrong dates on 2024-12-30, the
+as_epidist_tree_model(ll, delays, max_delay = 10)
+#> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
 #> # A tibble: 2 × 17
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
-#> 1 2025-01-01 2025-01-06           1        5         5       -2       8        8
-#> 2 2025-01-05 2025-01-06           1        1         1       -6       8        8
+#> 1 2025-01-01 2025-01-06           1        5         5       -5      11       11
+#> 2 2025-01-05 2025-01-06           1        1         1       -9      11       11
 #> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # Observed up to a later date
-as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
-#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
-#> delays. Give `max_delay` to change them, and lower them to fit faster.
-#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
-#>   others.
-#> Starting the root window and the range of wrong dates on 2024-12-30, the
+as_epidist_tree_model(
+  ll, delays, obs_date = as.Date("2025-01-10"), max_delay = 10
+)
+#> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
-#> ℹ Treating 1 row as not censored, as their observation time is at least their
-#>   pathway's longest possible delay after their latest recorded date.
-#> ℹ This does not change the likelihood, as no delay is longer than its
-#>   `max_delay`.
-#> ℹ Raise `max_delay` to treat fewer rows this way.
 #> # A tibble: 2 × 17
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
-#> 1 2025-01-01 2025-01-10           1        9         9       -2      12       12
-#> 2 2025-01-05 2025-01-10           1        5         5       -6      12       12
+#> 1 2025-01-01 2025-01-10           1        9         9       -5      15       15
+#> 2 2025-01-05 2025-01-10           1        5         5       -9      15       15
 #> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # No right censoring or truncation
-as_epidist_tree_model(ll, delays, obs_date = Inf)
-#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
-#> delays. Give `max_delay` to change them, and lower them to fit faster.
-#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
-#>   others.
-#> Starting the root window and the range of wrong dates on 2024-12-30, the
+as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
+#> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
 #> # A tibble: 2 × 17
 #>   .anchor    .obs_date edt_pathway  edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>          <int>     <int>     <int>    <int>   <int>    <int>
-#> 1 2025-01-01 Inf                 1       1e9       1e9       -2       7        8
-#> 2 2025-01-05 Inf                 1       1e9       1e9       -6       7        8
+#> 1 2025-01-01 Inf                 1       1e9       1e9       -5      10       11
+#> 2 2025-01-05 Inf                 1       1e9       1e9       -9      10       11
 #> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
 #> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 ```
