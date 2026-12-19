@@ -2127,12 +2127,14 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' `epidist`'s methods for `epidist_data` warn and drop the class, so the
 #' columns are taken from a plain data frame.
 #' @param data An `epidist_tree_model`.
+#' @param prefix `"edt_d"` for the first day of each date, `"edt_u"` for the
+#'   last.
 #' @return An integer matrix with one row per row of `data` and one column
 #'   per event, `.edt_missing_date` where unrecorded.
 #' @keywords internal
-.edt_model_dates <- function(data) {
+.edt_model_dates <- function(data, prefix = "edt_d") {
   st <- attr(data, "structure")
-  cols <- paste0("edt_d", seq_along(st$events))
+  cols <- paste0(prefix, seq_along(st$events))
   return(as.matrix(as.data.frame(data)[cols]))
 }
 

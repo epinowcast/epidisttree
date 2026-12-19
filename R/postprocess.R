@@ -743,6 +743,8 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   max_delay <- attr(data, "max_delay")
   date_mat <- .edt_model_dates(data)
   date_mat[date_mat == .edt_missing_date] <- NA
+  upper_mat <- .edt_model_dates(data, "edt_u")
+  upper_mat[upper_mat == .edt_missing_date] <- NA
   entry <- .edt_entry_index(attr(data, "entry"), attr(data, "structure"))
   unit <- data[["edt_unit"]]
   # Rows of an individual under another pathway are read with its own row.
@@ -751,6 +753,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   for (j in seq_along(own)) {
     i <- own[j]
     dates <- unname(date_mat[i, ])
+    upper <- unname(upper_mat[i, ])
     set <- .edt_paths_set(data, i)
     lpp <- .edt_row_lpp(prep, i)
     if (is.null(lpp)) set <- data$edt_pathway[i]
@@ -765,12 +768,14 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       return(.edt_upward(
         dates, k, data$edt_tobs[i], data$edt_tref[i], data$edt_win[i],
         pars[[k]], st, max_delay,
-        entry = entry, ewin = data$edt_ewin[i], tcens = data$edt_tcens[i]
+        entry = entry, ewin = data$edt_ewin[i], tcens = data$edt_tcens[i],
+        upper = upper
       ))
     })
     smps <- Map(function(k, up) {
       return(.edt_sample(
-        dates, k, pars[[k]], st, max_delay, data$edt_ewin[i], up
+        dates, k, pars[[k]], st, max_delay, data$edt_ewin[i], up,
+        upper = upper
       ))
     }, set, ups)
     pick <- .edt_pick_pathway(set, ups, lpp)

@@ -567,7 +567,7 @@
 #'   `NA` for events outside the group) and `error` (logical, `NA` where no
 #'   date was recorded).
 #' @keywords internal
-.edt_sample <- function(dates, g, pars, st, D, win, up) {
+.edt_sample <- function(dates, g, pars, st, D, win, up, upper = dates) {
   n_s <- NROW(pars$perror)
   n_e <- length(dates)
   days <- up$grid
@@ -601,7 +601,7 @@
   )
   p_err_at_obs <- (pu / win) / ((1 - pe) + pu / win)
   for (e in which(up$obs)) {
-    error[, e] <- true[, e] != dates[e] |
+    error[, e] <- true[, e] < dates[e] | true[, e] > upper[e] |
       stats::runif(n_s) < p_err_at_obs[, e]
   }
   return(list(true = true, error = error))
@@ -626,7 +626,8 @@
 #' @return The log-likelihood per draw.
 #' @keywords internal
 .edt_mix_loglik <- function(dates, set, lpp, tobs, tref, win, pars, st, D,
-                            entry = 0L, ewin = win, tcens = tobs) {
+                            entry = 0L, ewin = win, tcens = tobs,
+                            upper = dates) {
   n_g <- length(st$pathways)
   lpp <- matrix(lpp, ncol = n_g)
   lse <- function(x) {
@@ -636,7 +637,7 @@
   lnum <- vapply(set, function(k) {
     up <- .edt_upward(
       dates, k, tobs, tref, win, pars[[k]], st, D,
-      entry = entry, ewin = ewin, tcens = tcens
+      entry = entry, ewin = ewin, tcens = tcens, upper = upper
     )
     return(lpp[, k] + up$loglik + up$lnorm)
   }, numeric(nrow(lpp)))

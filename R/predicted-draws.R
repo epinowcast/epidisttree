@@ -112,7 +112,8 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
     reps <- Map(function(k, p) {
       return(.edt_replicate(
         rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
-        entry = rw$entry, copies = counts[i], ewin = rw$ewin, tcens = rw$tcens
+        entry = rw$entry, copies = counts[i], ewin = rw$ewin, tcens = rw$tcens,
+        upper = rw$upper
       ))
     }, set, pars)
     rep_dates <- reps[[1]]
@@ -123,7 +124,7 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
       ups <- Map(function(k, p) {
         return(.edt_upward(
           rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
-          entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
+          entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
         ))
       }, set, pars)
       pick <- unlist(lapply(seq_len(counts[i]), function(cp) {
