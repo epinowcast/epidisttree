@@ -72,3 +72,49 @@ test_that("upper dates that make no interval are refused", {
     "on or before"
   )
 })
+
+test_that("the R likelihood of an interval of one day is the single date's", {
+  toy <- toy_structure()
+  D <- 5L
+  for (growth in c(FALSE, TRUE)) {
+    pars <- toy_pars(D, growth = growth)
+    dates <- c(1L, 3L, NA, 7L)
+    for (e in 1:4) {
+      up <- dates
+      single <- .edt_upward(
+        dates, 1L, 12L, 0L, 12L, pars, toy$st, D
+      )$loglik
+      same <- .edt_upward(
+        dates, 1L, 12L, 0L, 12L, pars, toy$st, D, upper = up
+      )$loglik
+      expect_identical(same, single)
+    }
+  }
+})
+
+test_that("with no errors an interval is the sum over its days", {
+  toy <- toy_structure()
+  D <- 5L
+  pars <- toy_pars(D, growth = TRUE)
+  pars$perror <- rep(0, length(pars$perror))
+  dates <- c(1L, 3L, NA, 7L)
+  for (e in c(1L, 2L, 4L)) {
+    for (width in c(2L, 4L)) {
+      up <- dates
+      up[e] <- dates[e] + width - 1L
+      interval <- .edt_upward(
+        dates, 1L, 14L, 0L, 14L, pars, toy$st, D, upper = up
+      )
+      days <- lapply(dates[e] + seq_len(width) - 1L, function(d) {
+        x <- dates
+        x[e] <- d
+        return(.edt_upward(x, 1L, 14L, 0L, 14L, pars, toy$st, D)$loglik)
+      })
+      expect_equal(
+        exp(interval$loglik), Reduce(`+`, lapply(days, exp)),
+        tolerance = 1e-12,
+        label = paste("event", e, "width", width)
+      )
+    }
+  }
+})
