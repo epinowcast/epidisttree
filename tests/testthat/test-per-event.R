@@ -315,7 +315,9 @@ test_that("a fit recovers different error rates for three events", {
     family = brms::lognormal(), backend = "cmdstanr", chains = 2,
     iter = 600, refresh = 0, seed = 1, cores = 2
   ))
-  draws <- epidisttree_prob_draws(fit)
+  # The simulation cuts delays at 20 days, so the fitted tail sits just
+  # above the tail check's limit.
+  draws <- quiet_tail(epidisttree_prob_draws(fit))
   expect_setequal(unique(draws$event), names(truth))
   qi <- function(x) stats::quantile(x, c(0.025, 0.975))
   at <- function(e) {
