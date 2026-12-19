@@ -10,8 +10,9 @@
 #' times `n`, so the row log-likelihoods sum to the log-likelihood the model
 #' is fitted to. `loo` then leaves out one pattern at a time, which is the
 #' same as leaving out one individual only when every `n` is one. The
-#' log-likelihood of one individual uses [.edt_upward()], the R version of the
-#' Stan likelihood.
+#' log-likelihood comes from the Stan likelihood of the fit where it can be
+#' run (see [.edt_stan_log_lik()]), and otherwise from [.edt_upward()], the R
+#' version of it.
 #'
 #' The response of the model is the number of dates recorded for an
 #' individual, so `posterior_predict` replicates it for one individual of
@@ -40,6 +41,10 @@ NULL
 .edt_log_lik <- function(i, prep, ...) {
   cache <- .edt_cache_of(prep)
   if (i == prep$nobs) on.exit(.edt_cache_clear(cache))
+  stan_ll <- .edt_stan_row_log_lik(i, prep, cache)
+  if (!is.null(stan_ll)) {
+    return(stan_ll)
+  }
   # Rows of the root window, and rows of an individual under another
   # pathway, carry no individuals.
   if (prep$data$vreal1[i] == 0) {
