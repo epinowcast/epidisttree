@@ -113,3 +113,91 @@ test_that("with no errors an interval is the sum over its days", {
     }
   }
 })
+
+# The Stan likelihood of one row, with the last day of each date.
+interval_stan_ll <- function(fns, st, pars, dates, upper, tobs, win, D) {
+  sd <- dates
+  sd[is.na(sd)] <- .edt_missing_date
+  su <- upper
+  su[is.na(su)] <- .edt_missing_date
+  return(fns$epidisttree_ll(
+    sd, su, 1L, tobs, 0L, win, win,
+    lapply(pars$pmf, function(m) m[1, ]),
+    lapply(pars$pmf, function(m) cumsum(m[1, ])),
+    rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
+    rep(pars$pmiss, 4), 0, 0L, numeric(1),
+    rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
+    st$depth, st$depth * (D - 1L), D, 0L, tobs
+  ))
+}
+
+test_that("the Stan likelihood of dates known to a range of days matches R", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  D <- 6L
+  data <- as_epidist_tree_model(
+    toy_linelist(), toy$delays,
+    obs_date = as.Date("2025-01-10"), max_delay = D, primary = "uniform"
+  )
+  fns <- compile_edt_functions(data)
+  pars <- toy_pars(D, n = 1)
+  ev <- c("onset", "report", "hosp", "death")
+  for (case in names(toy_cases())) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)]
+    recorded <- which(!is.na(dates))
+    widths <- list(
+      rep(1L, 4), rep(2L, 4), rep(3L, 4), c(2L, 1L, 3L, 1L), c(1L, 3L, 1L, 2L)
+    )
+    for (win in c(1L, 5L)) {
+      for (w in widths) {
+        upper <- pmin(dates + w - 1L, x$tobs)
+        upper[is.na(dates)] <- NA
+        up <- .edt_upward(
+          dates, 1L, x$tobs, 0L, win, pars, toy$st, D, upper = upper
+        )
+        got <- interval_stan_ll(
+          fns, toy$st, pars, dates, upper, x$tobs, win, D
+        )
+        expect_equal(
+          got, up$loglik + up$lnorm,
+          tolerance = 1e-10, label = paste(case, win, toString(w))
+        )
+      }
+    }
+    expect_gt(length(recorded), 0L)
+  }
+})
+
+test_that("a leaf's message over a range of days sums its pmf over them", {
+  skip_if_no_cmdstan()
+  fns <- compile_edt_functions(as_epidist_tree_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
+  ))
+  D <- 6L
+  pmf <- as.numeric(.edt_pmf("lognormal", list(0.8, 0.5), D))
+  lo <- -10L
+  n <- 20L
+  t <- lo + seq_len(n) - 1L
+  tlim <- 12L
+  perror <- 0.1
+  log_kept <- log(0.8)
+  log_err <- log(0.05)
+  for (range in list(c(1L, 3L), c(2L, 2L), c(0L, 4L))) {
+    got <- as.numeric(fns$epidisttree_leaf_msg(
+      n, lo, range[1], range[2], 1L, 0L, pmf, cumsum(pmf), D, tlim, perror,
+      0.2, log_kept, log_err, numeric(0), 0L, tlim
+    ))
+    fo <- vapply(t, function(s) {
+      y <- seq(range[1], range[2]) - s
+      return(sum(pmf[y[y >= 0 & y < D] + 1]))
+    }, numeric(1))
+    fc <- cumsum(pmf)[pmin(pmax(tlim - t, 0), D - 1) + 1]
+    fc[tlim - t < 0] <- 0
+    expect_equal(
+      got, log_kept + log((1 - perror) * fo + exp(log_err) * fc),
+      tolerance = 1e-10, label = toString(range)
+    )
+  }
+})
