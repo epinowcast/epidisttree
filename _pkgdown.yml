@@ -42,6 +42,8 @@ navbar:
         href: articles/missing-and-wrong-dates.html
       - text: Events shared by several delays
         href: articles/shared-events.html
+      - text: epidisttree and chronofix over repeated simulations
+        href: articles/chronofix-study.html
       - text: "epidisttree and cfrnow: the case fatality ratio"
         href: articles/cfrnow.html
       - text: "Real-time delays: adjusting for right censoring and truncation"
@@ -85,6 +87,7 @@ articles:
   - articles/joint-delays
   - articles/missing-and-wrong-dates
   - articles/shared-events
+  - articles/chronofix-study
   - articles/cfrnow
   - articles/real-time
 

@@ -45,7 +45,7 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 
 - `design.R` holds the design and the simulator call.
 - `fit.R` fits both tools to every replicate and saves one small summary per fit.
-- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv` and `summary.png`.
+- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv` and `summary.png`.
 - `slurm/` holds the scripts for the LSHTM HPC.
 
 `fit.R` compiles the Stan model once and runs the fits in parallel with `parallel::mclapply()`.

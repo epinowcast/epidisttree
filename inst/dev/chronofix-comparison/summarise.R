@@ -1,7 +1,8 @@
 # Summarises the fits saved by `fit.R`: bias and coverage of each parameter
 # and the minimum effective sample size per second, by tool and size.
-# Writes `summary.csv`, `ess-per-second.csv` and `summary.png` to the
-# results folder (`$CC_OUT`, default `results`).
+# Writes `summary.csv`, `ess-per-second.csv`, `fits.csv` (one row per fit and
+# parameter) and `summary.png` to the results folder (`$CC_OUT`, default
+# `results`).
 #
 # Bias is the mean over replicates of the posterior median minus the truth.
 # Coverage is the share of replicates whose central 90% interval holds the
@@ -27,6 +28,12 @@ fits <- fits |>
     covered = lower <= truth & truth <= upper,
     tool = factor(tool, c("epidisttree", "chronofix"))
   )
+
+write.csv(
+  select(fits, -covered),
+  file.path(out_dir, "fits.csv"),
+  row.names = FALSE
+)
 
 summary_by <- fits |>
   group_by(tool, size, parameter) |>
