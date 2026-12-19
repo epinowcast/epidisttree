@@ -61,13 +61,13 @@ test_that("the Stan row log-likelihood matches the R one for open rows", {
   }
 })
 
-test_that("a smooth root curve uses the R likelihood", {
+test_that("the Stan row log-likelihood matches with a root curve", {
   skip_if_no_cmdstan()
   fit <- two_delay_fit("curve", 2)
-  expect_null(stan_log_lik(fit))
+  expect_false(is.null(stan_log_lik(fit)))
   expect_equal(
     log_lik_with(fit, TRUE), log_lik_with(fit, FALSE),
-    tolerance = 1e-12
+    tolerance = log_lik_tolerance
   )
 })
 

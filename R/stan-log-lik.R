@@ -14,7 +14,7 @@
 #'
 #' It needs `cmdstanr` and CmdStan. Without them, or for a model that is not
 #' supported, [.edt_log_lik()] uses the R likelihood, [.edt_upward()].
-#' Models with a smooth root curve and latent models are not supported.
+#' Latent models are not supported.
 #'
 #' @inheritParams epidisttree-predict
 #' @return A draws by rows matrix, or `NULL` if the program cannot be used.
@@ -28,9 +28,6 @@
   if (is.null(lpmf) || !rlang::is_installed("cmdstanr")) {
     return(NULL)
   }
-  if (!is.null(prep$data[["edt_grid"]])) {
-    return(NULL)
-  }
   prog <- .edt_log_lik_program(prep, lpmf)
   mod <- .edt_log_lik_model(prog$code)
   if (is.null(mod)) {
@@ -42,9 +39,13 @@
   out <- matrix(NA_real_, nd, prep$nobs)
   for (s in starts) {
     ids <- s:min(s + block - 1L, nd)
-    block_data <- c(
-      prog$data, lapply(prog$draws, function(m) m[ids, , drop = FALSE])
-    )
+    block_data <- c(prog$data, lapply(prog$draws, function(m) {
+      return(if (length(dim(m)) == 3L) {
+        m[ids, , , drop = FALSE]
+      } else {
+        m[ids, , drop = FALSE]
+      })
+    }))
     block_data$edt_ndraws <- length(ids)
     fit <- mod$sample(
       data = block_data, fixed_param = TRUE, chains = 1, iter_sampling = 1,
@@ -115,7 +116,8 @@
   }, logical(1))
   decl <- character(0)
   fixed_vals <- list()
-  for (nm in vars) {
+  smooth_curve <- is.null(prep$data$edt_lq)
+  for (nm in setdiff(vars, if (smooth_curve) "edt_lq")) {
     x <- prep$data[[nm]]
     # The parameters of the primary distribution are a parameter of the
     # model with no elements.
@@ -127,8 +129,23 @@
     fixed_vals[names(d$data)] <- d$data
   }
   y <- as.integer(prep$data$Y)
+  # A root curve with a formula is a draw by day by curve array, the
+  # predictor on the rows of each curve's days normalised over the window,
+  # as the Stan code of the fit computes it. A fixed curve is data.
+  smooth_root <- "edt_lq" %in% vars && is.null(prep$data$edt_lq)
+  curve_decl <- character(0)
+  curve_setup <- character(0)
+  if (smooth_root) {
+    curve_decl <- c(
+      "int edt_W;", "int edt_C;",
+      "array[edt_ndraws] matrix[edt_W, edt_C] edt_lq_draws;"
+    )
+    curve_setup <- "matrix[edt_W, edt_C] edt_lq = edt_lq_draws[d];"
+    fixed_vals$edt_W <- prep$data$edt_W
+    fixed_vals$edt_C <- prep$data$edt_C
+  }
   decl <- c(
-    "int N;", "array[N] int Y;", "int edt_ndraws;",
+    "int N;", "array[N] int Y;", "int edt_ndraws;", curve_decl,
     paste0(
       ifelse(fixed, "real ", "matrix[edt_ndraws, N] "), spec$dpars,
       ifelse(fixed, "", "_draws"), ";"
@@ -138,6 +155,9 @@
   draws <- list()
   for (dp in spec$dpars[!fixed]) {
     draws[[paste0(dp, "_draws")]] <- .edt_dpar_rows(prep, dp)
+  }
+  if (smooth_root) {
+    draws$edt_lq_draws <- .edt_curve_draws(prep)
   }
   fixed_data <- lapply(spec$dpars[fixed], function(dp) {
     return(as.numeric(prep$dpars[[dp]][1]))
@@ -169,7 +189,7 @@
     "generated quantities {",
     "  matrix[edt_ndraws, N] edt_ll;",
     "  for (d in 1:edt_ndraws) {",
-    paste0("    ", setup[nzchar(setup)], collapse = "\n"),
+    paste0("    ", c(setup[nzchar(setup)], curve_setup), collapse = "\n"),
     paste0("    edt_ll[d] = to_row_vector(", call_text, ");"),
     "  }",
     "}",
@@ -260,3 +280,23 @@
 }
 
 .edt_models <- new.env(parent = emptyenv())
+
+#' The log root curves of every draw
+#'
+#' Each curve is the `lroot` predictor on the rows that hold its days
+#' (`edt_grid`), normalised over the window by draw, as [.edt_root_curve()]
+#' does for the R likelihood.
+#' @inheritParams epidisttree-predict
+#' @return A draw by day by curve array.
+#' @keywords internal
+.edt_curve_draws <- function(prep) {
+  curve_rows <- prep$data$edt_grid
+  lroot <- matrix(brms::get_dpar(prep, "lroot"), nrow = prep$ndraws)
+  out <- array(0, c(prep$ndraws, ncol(curve_rows), nrow(curve_rows)))
+  for (k in seq_len(nrow(curve_rows))) {
+    lr <- lroot[, curve_rows[k, ], drop = FALSE]
+    mx <- apply(lr, 1, max)
+    out[, , k] <- lr - (mx + log(rowSums(exp(lr - mx))))
+  }
+  return(out)
+}
