@@ -48,14 +48,14 @@ right censoring or truncation. As in \code{\link[epidist:as_epidist_linelist_dat
 
 \item{date_min}{The earliest date an erroneous date can take, and the
 first day of the root window (see Details). Defaults to the earliest
-recorded date less the longest sum of maximum delays along a path, the
-furthest a root can fall before a recorded date. This widens the range
-of wrong dates beyond the recorded dates. Erroneous dates are uniform over
-\code{date_min} to the row's observation time, or to the latest recorded
-date when that is \code{Inf}. The default starts the root window before the
-first recorded date. Under a growth or curve root prior that window
-includes days before the outbreak began. Set \code{date_min} to the outbreak
-start when it is known.}
+day any row's root can fall on, or the earliest recorded date if that is
+earlier. A row with a recorded root has it on that date. A row without
+one has its root on or after each recorded date less the longest sum of
+maximum delays along the path to that event. Erroneous dates are
+uniform over \code{date_min} to the row's observation time, or to the latest
+recorded date when that is \code{Inf}. So the default range of wrong dates
+depends on the maximum delays and on rows with an unrecorded root. Set
+\code{date_min} to the outbreak start when it is known.}
 
 \item{max_delay}{Maximum length of each delay in days. A delay is
 truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
@@ -333,6 +333,7 @@ as_epidist_tree_model(ll, delays, obs_date = Inf)
 }
 \seealso{
 Other epidisttree_model:
+\code{\link[=as_epidist_tree_latent_model]{as_epidist_tree_latent_model()}},
 \code{\link[=assert_epidist.epidist_tree_model]{assert_epidist.epidist_tree_model()}},
 \code{\link[=epidist_family_model.epidist_tree_model]{epidist_family_model.epidist_tree_model()}},
 \code{\link[=epidist_fit_args.epidist_tree_model]{epidist_fit_args.epidist_tree_model()}},

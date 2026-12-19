@@ -62,7 +62,10 @@ Compared with `chronofix`, it:
 - refits a fit with a row for each pathway without threading through `update()`, as `epidist::epidist()` fits it ([#460](https://github.com/epinowcast/epidisttree/pull/460)).
 - has [real-time](https://epidisttree.epinowcast.org/articles/real-time.html) and [Ebola real-time](https://epidisttree.epinowcast.org/articles/ebola-real-time.html) articles that cut a line list on dates, keep the people reported by each cut and compare real-time fits with a retrospective fit.
   The fits are with and without the adjustment, and the comparison includes the pathway, missingness and error probabilities ([#523](https://github.com/epinowcast/epidisttree/pull/523)).
-- documents `date_min` as the outbreak start when it is known, because the default root window starts before the first recorded date.
+- documents `date_min` as the outbreak start when it is known, because the default root window starts before the first recorded date when some row has an unrecorded root.
+- starts the default root window on the earliest day any row's root can fall on, which is the earliest recorded root date or, for a row with an unrecorded root, its recorded dates less the longest path of maximum delays to them. The window is shorter, and results move slightly because it also sets the range of wrong dates.
+- reports the start of the default root window when the model data are built.
+- warns after a fit when a delay has more than 0.1% of its mass beyond its `max_delay` at the posterior median, as recorded delays that long are read as wrong dates.
   Under a growth or curve root prior it includes days before the outbreak ([#538](https://github.com/epinowcast/epidisttree/issues/538)).
 - errors when the main formula names a parameter of a later delay, such as `bf(muhosp ~ x)`, which would put `x` on the first delay's `mu`. Use `bf(mu ~ 1) + lf(muhosp ~ x)` ([#552](https://github.com/epinowcast/epidisttree/issues/552)).
 - integrates the time within the day of an unrecorded event shared by several delays, when dates on at least two sides of it are recorded, at `quad_nodes` Gauss-Legendre nodes, which removes the downward bias in the delay sds that independent daily delays give ([#503](https://github.com/epinowcast/epidisttree/issues/503)).
