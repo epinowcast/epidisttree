@@ -731,7 +731,7 @@ int epidisttree_kernel_uncut(int y, int kw, int tref, int tend, int tobs) {
   * @param n Grid length.
   * @param lo First grid day.
   * @param date Recorded date, or the first day of a recorded range.
-  * @param upper Last day of the recorded range, `date` for a single date.
+  * @param last Last day of the recorded range, `date` for a single date.
   * @param obs Whether the date is recorded.
   * @param log_kept Log probability a happened event is recorded.
   * @param log_err Log probability of a given erroneous date.
@@ -740,7 +740,7 @@ int epidisttree_kernel_uncut(int y, int kw, int tref, int tend, int tobs) {
   * @return Log evidence for each grid day.
   * @ingroup epidisttree
   */
-vector epidisttree_evidence(int n, int lo, int date, int upper, int obs,
+vector epidisttree_evidence(int n, int lo, int date, int last, int obs,
                            real log_kept, real log_err, real log_ok,
                            real log_miss) {
   if (!obs) {
@@ -748,7 +748,7 @@ vector epidisttree_evidence(int n, int lo, int date, int upper, int obs,
   }
   vector[n] ev = rep_vector(log_kept + log_err, n);
   int from = max(date, lo);
-  int to = min(upper, lo + n - 1);
+  int to = min(last, lo + n - 1);
   if (to >= from) {
     ev[(from - lo + 1):(to - lo + 1)]
       = rep_vector(log_kept + log_ok, to - from + 1);
@@ -806,7 +806,7 @@ vector epidisttree_add_near(vector lf, int lo, int a, vector m) {
   * @param msg Message to fill in.
   * @param from,to Grid days to compute.
   * @param lo First grid day.
-  * @param date,upper First and last day of the leaf's recorded date.
+  * @param date,last First and last day of the leaf's recorded date.
   * @param pmf,cdf Delay pmf and its cumulative sum.
   * @param D Maximum delay.
   * @param tlim Observation time.
@@ -816,16 +816,16 @@ vector epidisttree_add_near(vector lf, int lo, int a, vector m) {
   * @ingroup epidisttree
   */
 vector epidisttree_leaf_fill(vector msg, int from, int to, int lo, int date,
-                            int upper, vector pmf, vector cdf, int D, int tlim,
+                            int last, vector pmf, vector cdf, int D, int tlim,
                             real perror, real log_kept, real log_err) {
   vector[num_elements(msg)] out = msg;
   real p_err = exp(log_err);
   for (j in from:to) {
     int t = lo + j - 1;
     real fc = epidisttree_dcdf(cdf, tlim - t, D);
-    real fo = upper == date
+    real fo = last == date
               ? epidisttree_dpmf(pmf, date - t, D)
-              : epidisttree_pmf_range(pmf, date - t, upper - t, D);
+              : epidisttree_pmf_range(pmf, date - t, last - t, D);
     out[j] = log_kept
              + epidisttree_log((1 - perror) * fo + p_err * fc);
   }
@@ -840,7 +840,7 @@ vector epidisttree_leaf_fill(vector msg, int from, int to, int lo, int date,
   *
   * @param n Grid length.
   * @param lo First grid day.
-  * @param date,upper First and last day of the leaf's recorded date.
+  * @param date,last First and last day of the leaf's recorded date.
   * @param obs Whether the leaf is recorded.
   * @param late Whether an unrecorded leaf may not have happened by the
   *   observation time. An individual is only in the line list if their
@@ -858,7 +858,7 @@ vector epidisttree_leaf_fill(vector msg, int from, int to, int lo, int date,
   * @return Log message for each parent grid day.
   * @ingroup epidisttree
   */
-vector epidisttree_leaf_msg(int n, int lo, int date, int upper, int obs,
+vector epidisttree_leaf_msg(int n, int lo, int date, int last, int obs,
                            int late,
                            vector pmf, vector cdf, int D, int tlim,
                            real perror, real pmiss, real log_kept,
@@ -879,12 +879,12 @@ vector epidisttree_leaf_msg(int n, int lo, int date, int upper, int obs,
   }
   vector[n] msg = epidisttree_leaf_fill(
     rep_vector(log_kept + log_err, n),
-    max(1, date - D + 2 - lo), min(n, upper - lo + 1), lo, date, upper, pmf,
+    max(1, date - D + 2 - lo), min(n, last - lo + 1), lo, date, last, pmf,
     cdf, D, tlim, perror, log_kept, log_err
   );
   if (near_t <= n) {
     msg = epidisttree_leaf_fill(
-      msg, near_t, n, lo, date, upper, pmf, cdf, D, tlim, perror, log_kept,
+      msg, near_t, n, lo, date, last, pmf, cdf, D, tlim, perror, log_kept,
       log_err
     );
   }
