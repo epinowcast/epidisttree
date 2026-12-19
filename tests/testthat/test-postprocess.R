@@ -302,7 +302,7 @@ test_that(".edt_delay_draws() summarises exponential and gengamma delays", {
   expect_equal(ex$mean, c(3, 3), tolerance = 1e-12)
   expect_equal(ex$sd, c(3, 3), tolerance = 1e-12)
   expect_equal(ex$q50, rep(3 * log(2), 2), tolerance = 1e-10)
-  expect_true(all(is.na(ex$shape)))
+  expect_false("shape" %in% names(out))
   gg <- out[out$delay == "hosp to death", ]
   dens <- function(x) {
     return(flexsurv::dgengamma(x, mu = 1.5, sigma = 0.4, Q = 0.8))

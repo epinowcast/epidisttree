@@ -172,5 +172,9 @@ test_that("checking a fit warns when a delay outgrows its maximum", {
     family = brms::lognormal(), backend = "cmdstanr", chains = 2,
     iter = 200, refresh = 0, seed = 1
   ))
-  expect_warning(epidisttree_check_fit(fit), "beyond its .*max_delay")
+  # Both delays are cut short, so each warns.
+  expect_warning(
+    expect_warning(epidisttree_check_fit(fit), "\"onsetreport\" delay"),
+    "\"onsethosp\" delay"
+  )
 })
