@@ -78,7 +78,10 @@ test_that("an end after the observation time is set to it", {
   ll <- interval_linelist()
   ll$onset_end[1] <- as.Date("2025-01-20")
   expect_message(
-    d <- interval_model(ll, upper = c(onset = "onset_end")),
+    d <- as_epidist_tree_model(
+      ll, interval_delays(), upper = c(onset = "onset_end"),
+      obs_date = as.Date("2025-01-12"), max_delay = 8, primary = "uniform"
+    ),
     "obs_date"
   )
   # The observation date is 2025-01-12, 11 days after the first onset.
