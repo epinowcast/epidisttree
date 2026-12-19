@@ -358,7 +358,9 @@
   tkey[far > 0L] <- Inf
   # Grid rows: the observation time until it stops mattering.
   kmax <- suppressWarnings(apply(below, 1, max, na.rm = TRUE)) + kmin
-  tkey[!closed] <- (pmin(tobs, kmax + span + max(D) - 1L) - kmin)[!closed]
+  tkey[!closed] <- (
+    pmin(tobs, kmax + span + max(D) - 1L + kw) - kmin
+  )[!closed]
   # A kernel's cut depends on how far each record is from the ends of the
   # window and from the observation time, up to the kernel's reach.
   kkey <- rep("", n)
