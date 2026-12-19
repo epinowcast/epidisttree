@@ -253,7 +253,7 @@
 #' @param n_s,n Its dimensions.
 #' @param max_days Most days that may differ.
 #' @return `NULL`, or a list with the `floor` of each draw and the `days`
-#'   that differ from it for some draw.
+#'   that differ from it for some draw, none of them below it.
 #' @keywords internal
 .edt_floor_spikes <- function(b, n_s, n, max_days = 3L) {
   if (n <= 2L * max_days) {
@@ -262,7 +262,8 @@
   for (ref in unique(c(1L, n, n %/% 2L))) {
     fl <- b[, ref]
     days <- which(.colSums(b != fl, n_s, n) > 0)
-    if (length(days) <= max_days) {
+    # A day below the floor would subtract from the floor's sum.
+    if (length(days) <= max_days && all(b[, days] >= fl)) {
       return(list(floor = fl, days = days))
     }
   }

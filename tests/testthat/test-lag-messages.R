@@ -57,3 +57,15 @@ test_that("a floor with spikes is found", {
   expect_identical(shape$floor, 1:3 / 10)
   expect_null(.edt_floor_spikes(matrix(stats::runif(150), 3, 50), 3, 50))
 })
+
+test_that("a day below the floor takes the sum over the lags", {
+  withr::local_seed(3)
+  b <- matrix(stats::runif(5), 5, 50)
+  b[3, 9] <- 0
+  expect_null(.edt_floor_spikes(b, 5, 50))
+  x <- lag_messages_case(n_s = 5, n = 50, D = 20, n_p = 1, n_c = 1)
+  x$bel <- list(b)
+  got <- .edt_lag_messages(x$kern, x$bel, 1, 20, 5, 50)
+  want <- lag_messages_by_sum(x$kern, x$bel, 1, 20, 5, 50)
+  expect_equal(log(got[[1]]), log(want[[1]]), tolerance = 1e-14)
+})
