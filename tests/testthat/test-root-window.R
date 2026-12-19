@@ -25,8 +25,9 @@ test_that("the root of each row falls on or after the window start", {
   ))
   st <- attr(d, "structure")
   since <- .edt_event_limit(st, toy_limits)
-  dates <- as.matrix(ll[st$events])
-  dates <- apply(dates, 2, as.integer)
+  dates <- vapply(
+    ll[st$events], as.integer, integer(nrow(ll))
+  )
   start <- as.integer(attr(d, "date_min"))
   for (i in seq_len(nrow(dates))) {
     for (g in seq_len(nrow(since))) {
