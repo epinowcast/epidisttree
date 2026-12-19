@@ -54,9 +54,13 @@ last slow window of warm-up, which is 500 draws in the default warm-up of
 than parameters, so the dense metric is only the default when the model
 has at most 50 sampled parameters, counted as \code{brms}
 counts them, with their random effects and spline coefficients. A larger
-model keeps the diagonal metric and says how to change it. A \code{metric} the
+model keeps the diagonal metric and says how to change it. Stan shrinks
+its dense estimate towards the diagonal, so 50 is a cautious line. A user
+with more parameters, such as a district random effect on every delay, can
+still pass \code{metric = "dense_e"} and check the divergences. A \code{metric} the
 user gives, or a \code{metric} in the \code{control} of the \code{rstan} backend, is
-always kept.
+always kept. The default applies to the model at any \code{quad_nodes}. The
+latent time model keeps the diagonal metric.
 }
 \seealso{
 Other epidisttree_model:
