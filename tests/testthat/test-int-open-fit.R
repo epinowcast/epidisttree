@@ -12,16 +12,18 @@ for (derived in c(TRUE, FALSE)) {
     expect_length(unique(draws$.draw), 5L)
   }))
 
-  test_that(paste("delay and probability draws of an open fit,", label),
+  test_that(
+    paste("delay and probability draws of an open fit,", label),
     quiet_tail({
-    of <- open_fit(derived)
-    pars <- epidisttree_delay_parameter_draws(of$fit)
-    expect_true(all(is.finite(pars$mu)))
-    sums <- epidisttree_delay_summary_draws(of$fit)
-    expect_true(all(is.finite(sums$mean)))
-    probs <- epidisttree_prob_draws(of$fit, ndraws = 5)
-    expect_true(all(probs$perror > 0 & probs$perror < 1))
-  }))
+      of <- open_fit(derived)
+      pars <- epidisttree_delay_parameter_draws(of$fit)
+      expect_true(all(is.finite(pars$mu)))
+      sums <- epidisttree_delay_summary_draws(of$fit)
+      expect_true(all(is.finite(sums$mean)))
+      probs <- epidisttree_prob_draws(of$fit, ndraws = 5)
+      expect_true(all(probs$perror > 0 & probs$perror < 1))
+    })
+  )
 
   test_that(paste("loo and pp_check of an open fit,", label), {
     of <- open_fit(derived)
@@ -31,36 +33,38 @@ for (derived in c(TRUE, FALSE)) {
     )
   })
 
-  test_that(paste("predictions and pathways of an open fit,", label),
+  test_that(
+    paste("predictions and pathways of an open fit,", label),
     quiet_tail({
-    of <- open_fit(derived)
-    # One column per row of the fit with individuals.
-    n_ind <- sum(of$fit$data$n > 0)
-    yrep <- brms::posterior_predict(of$fit, ndraws = 5)
-    expect_identical(dim(yrep), c(5L, n_ind))
-    pred <- epidisttree_predicted_draws(of$fit, ndraws = 5)
-    expect_setequal(unique(pred$.row), seq_len(n_ind))
-    expect_false(anyDuplicated(names(pred)) > 0)
-    expect_true(all(pred$pathway %in% attr(of$data, "structure")$pathways))
-    pred_new <- epidisttree_predicted_draws(
-      of$fit,
-      newdata = of$data[1:3, ], ndraws = 5
-    )
-    expect_setequal(unique(pred_new$.row), 1:3)
-    paths <- epidisttree_pathway_draws(of$fit, ndraws = 5)
-    expect_true(all(paths$prob >= 0 & paths$prob <= 1))
-    # Each row's pathways sum to one in each draw.
-    total <- tapply(paths$prob, paste(paths$.row, paths$.draw), sum)
-    expect_equal(
-      unname(as.numeric(total)), rep(1, length(total)),
-      tolerance = 1e-12
-    )
-    paths_new <- epidisttree_pathway_draws(
-      of$fit,
-      newdata = of$data[1:3, ], ndraws = 5
-    )
-    expect_gt(nrow(paths_new), 0)
-  }))
+      of <- open_fit(derived)
+      # One column per row of the fit with individuals.
+      n_ind <- sum(of$fit$data$n > 0)
+      yrep <- brms::posterior_predict(of$fit, ndraws = 5)
+      expect_identical(dim(yrep), c(5L, n_ind))
+      pred <- epidisttree_predicted_draws(of$fit, ndraws = 5)
+      expect_setequal(unique(pred$.row), seq_len(n_ind))
+      expect_false(anyDuplicated(names(pred)) > 0)
+      expect_true(all(pred$pathway %in% attr(of$data, "structure")$pathways))
+      pred_new <- epidisttree_predicted_draws(
+        of$fit,
+        newdata = of$data[1:3, ], ndraws = 5
+      )
+      expect_setequal(unique(pred_new$.row), 1:3)
+      paths <- epidisttree_pathway_draws(of$fit, ndraws = 5)
+      expect_true(all(paths$prob >= 0 & paths$prob <= 1))
+      # Each row's pathways sum to one in each draw.
+      total <- tapply(paths$prob, paste(paths$.row, paths$.draw), sum)
+      expect_equal(
+        unname(as.numeric(total)), rep(1, length(total)),
+        tolerance = 1e-12
+      )
+      paths_new <- epidisttree_pathway_draws(
+        of$fit,
+        newdata = of$data[1:3, ], ndraws = 5
+      )
+      expect_gt(nrow(paths_new), 0)
+    })
+  )
 }
 
 test_that("update() of a fit with rows per pathway drops threads", {
