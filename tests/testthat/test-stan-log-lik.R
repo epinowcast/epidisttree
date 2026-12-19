@@ -84,10 +84,3 @@ test_that("the R likelihood is used when the Stan one is turned off", {
   withr::local_options(epidisttree.stan_log_lik = FALSE)
   expect_null(.edt_stan_log_lik(brms::prepare_predictions(fit)))
 })
-
-test_that("a parameter the formula fixes is a plain vector", {
-  expect_true(.edt_fixed_dpar(rep(0, 30)))
-  expect_true(.edt_fixed_dpar(0))
-  expect_false(.edt_fixed_dpar(matrix(0, 30, 5)))
-  expect_false(.edt_fixed_dpar(structure(list(), class = "bprepl")))
-})

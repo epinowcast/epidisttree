@@ -9,7 +9,7 @@
 #' to, so it works for any formula `brms` allows and for new data.
 #' The program is compiled once for each version of the Stan code and kept in
 #' the user cache directory, see [tools::R_user_dir()], so it is compiled
-#' again only when the code changes. The draws are run in blocks of
+#' again only when the code, the package version or CmdStan changes. The draws are run in blocks of
 #' `getOption("epidisttree.log_lik_block", 100)`.
 #'
 #' It needs `cmdstanr` and CmdStan. Without them, or for a model that is not
@@ -251,7 +251,11 @@
 #'   code does not compile.
 #' @keywords internal
 .edt_log_lik_model <- function(code) {
-  key <- rlang::hash(code)
+  # The program is rebuilt for a new version of the package or of CmdStan.
+  key <- rlang::hash(list(
+    code, as.character(utils::packageVersion("epidisttree")),
+    cmdstanr::cmdstan_version()
+  ))
   held <- .edt_models[[key]]
   if (!is.null(held)) {
     return(if (isFALSE(held)) NULL else held)
