@@ -852,7 +852,7 @@ new_epidist_tree_model <- function(data) {
       "The default {.arg max_delay} of {.val {sparse}} comes from fewer than
       {min_rows} recorded delays.",
       i = "A few delays give a poor estimate of the longest delay. Give
-      {.arg max_delay} to set {?it/them} yourself."
+      {.arg max_delay} to set it yourself."
     ), class = "epidisttree_few_delays")
   }
   if (length(few) > 0) {
