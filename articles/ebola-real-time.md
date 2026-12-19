@@ -349,8 +349,8 @@ community deaths.
 
 The real-time unadjusted fit is furthest from the retrospective fit for
 onset to outcome report in September (Figure
-[2.2](#fig:ebola-estimates)). There the real-time adjusted fit is no
-closer to the retrospective fit. Each `max_delay` takes its default.
+[2.2](#fig:ebola-estimates)). There the real-time adjusted fit is closer
+to the retrospective fit. Each `max_delay` takes its default.
 
 ### 2.4 Other estimates
 

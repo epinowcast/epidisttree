@@ -1,4 +1,4 @@
-# Real-time delays: adjusting for right censoring and truncation
+# Real-time delays: adjusting for right censoring, truncation and last contact
 
 ## 1 Introduction
 
@@ -12,7 +12,11 @@ happened by then. Recent cases have had less time for long delays, so
 their later events are more often absent. This is right censoring.
 People whose entry event has not happened yet are absent altogether,
 which is right truncation. `epidisttree` corrects for both, given the
-date each line list was extracted. The [Ebola real-time
+date each line list was extracted. Follow-up data add a third problem. A
+person may have been last contacted before the extraction date, so their
+later events are absent although they happened. The *last contact date*
+is the last day a person’s events could be recorded. `last_contact`
+names a column that holds it. The [Ebola real-time
 article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
 repeats the comparison on the West African Ebola line list.
 
@@ -20,7 +24,8 @@ The line list on an extraction date holds the people reported by then,
 with the dates after it removed. On each date we compare three fits to
 the same people.
 
-- **Real-time, adjusted**: that line list, with the correction.
+- **Real-time, adjusted**: that line list, with the correction and each
+  person’s last contact date.
 - **Real-time, unadjusted**: that line list without it, so every
   unrecorded date is treated as missing.
 - **Retrospective**: the final data of the same people. It is the target
@@ -35,15 +40,21 @@ the same people.
     with the retrospective fit and with the truth.
 3.  Compare the pathway, missingness and error probabilities of the
     three fits.
+4.  Fit the day 70 cut again without the last contact dates and compare
+    it with the adjusted fit.
 
 ### 1.2 What you will learn
 
-- How to fit the data available on a date with `obs_date`.
+- How to fit the data available on a date with `obs_date` and
+  `last_contact`.
 - How real-time fits compare with the retrospective fit, with and
   without the adjustment.
 - When the adjustment matters and when it does not.
 - How the pathway, missingness and error probabilities change in real
   time.
+- Why a last contact date must depend only on recorded information.
+- What leaving the last contact dates out does to the missingness
+  probability and the delays.
 
 ### 1.3 What might I need to know before starting
 
@@ -86,12 +97,18 @@ Code
 
 # The three fits of one cut: the cut line list with and without the
 # adjustment, and the final data of the same people.
+# Only the adjusted fit uses the last contact dates.
 cut_data <- function(data, cut_cases, cut) {
   out <- list(
-    "real-time, adjusted" = list(cases = cut_cases, obs_date = cut),
-    "real-time, unadjusted" = list(cases = cut_cases, obs_date = Inf),
+    "real-time, adjusted" = list(
+      cases = cut_cases, obs_date = cut, last_contact = "contact"
+    ),
+    "real-time, unadjusted" = list(
+      cases = cut_cases, obs_date = Inf, last_contact = NULL
+    ),
     retrospective = list(
-      cases = semi_join(data, cut_cases, by = "id"), obs_date = Inf
+      cases = semi_join(data, cut_cases, by = "id"), obs_date = Inf,
+      last_contact = NULL
     )
   )
   return(out)
@@ -201,7 +218,11 @@ join_phases <- function(part) {
 sim_final <- join_phases("observed")
 sim_true <- join_phases("true")
 # The line list on a cut: an event is recorded only if it has happened, and
-# a wrong date after the cut is redrawn uniformly up to it.
+# a wrong date after the cut is redrawn uniformly up to it. A person's last
+# contact is their recorded report date plus Poisson(3) days, capped at the
+# cut, or the cut if the report is unrecorded. It depends only on recorded
+# information. An event other than the report is recorded only if it happened
+# on or before the last contact.
 cut_simulation <- function(cut) {
   set.seed(as.numeric(cut))
   out <- sim_final |>
@@ -213,6 +234,15 @@ cut_simulation <- function(cut) {
         sample.int(as.numeric(cut - sim_start) + 1, sum(late), TRUE)
       return(replace(x, late, redrawn))
     })) |>
+    mutate(
+      contact = if_else(
+        is.na(report), cut, pmin(cut, report + rpois(n(), 3))
+      ),
+      across(c(onset, hosp, death), \(x) {
+        true <- pull(sim_true, cur_column())
+        return(if_else(true > contact, as.Date(NA), x))
+      })
+    ) |>
     # The pathway is known only once a hospital event is recorded, otherwise
     # both pathways are still possible.
     mutate(pathway = map(
@@ -261,7 +291,14 @@ sim_cuts <- map(sim_days, \(day) {
 [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
 takes one growth rate, so we simulate the two phases apart and join
 them. At each cut, events after it are removed and wrong dates fall
-uniformly up to the cut, as the model assumes. Each cut holds the people
+uniformly up to the cut, as the model assumes. Each person’s last
+contact is their recorded report date plus a Poisson number of days with
+a mean of 3, no later than the cut. It is the cut if the report is
+unrecorded. An event other than the report is recorded only if it
+happened on or before the last contact. The last contact depends only on
+recorded information and not on when unrecorded events happened. The
+likelihood then treats it as fixed, and a last contact drawn from an
+unrecorded event time would bias the fit. Each cut holds the people
 reported by then, and the fits set the report as the entry event.
 
 Onsets rise to a peak around day 60 and then fall (Figure
@@ -295,6 +332,7 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
     model_data <- as_epidist_tree_model(
       pluck(x, "cases"), sim_delays,
       pathway = "pathway", obs_date = pluck(x, "obs_date"),
+      last_contact = pluck(x, "last_contact"),
       date_min = sim_start, entry = "report", id = "id"
     )
     return(fit_sim(model_data))
@@ -302,15 +340,17 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
 ```
 
 `obs_date` sets the extraction date: the cut for the adjusted fit and
-`Inf` for the other two. Every delay is lognormal with an intercept for
-each parameter. `ppathhospital` is the log-odds of the hospital pathway
-against the community pathway. Naming it puts the pathway probability in
-the retrospective fit, where every pathway is known. Each `max_delay`
-takes its default, which in real time allows for cases still waiting for
-an event. On day 40 the defaults are 15 days for onset to report, 15
-days for onset to hosp and 35 days for hosp to death in the real-time
-fits. In the retrospective fit they are 13 days for onset to report, 25
-days for onset to hosp and 34 days for hosp to death.
+`Inf` for the other two. `last_contact = "contact"` names the column of
+last contact dates, which only the adjusted fit uses. Every delay is
+lognormal with an intercept for each parameter. `ppathhospital` is the
+log-odds of the hospital pathway against the community pathway. Naming
+it puts the pathway probability in the retrospective fit, where every
+pathway is known. Each `max_delay` takes its default, which in real time
+allows for cases still waiting for an event. On day 40 the defaults are
+19 days for onset to report, 15 days for onset to hosp and 74 days for
+hosp to death in the real-time fits. In the retrospective fit they are
+13 days for onset to report, 25 days for onset to hosp and 34 days for
+hosp to death.
 
 ### 2.3 Estimates
 
@@ -363,9 +403,9 @@ lines are the true means.
 
 | Cut     | Truth | Retrospective      | Real-time, unadjusted | Real-time, adjusted |
 |:--------|------:|:-------------------|:----------------------|:--------------------|
-| Day 40  |    10 | 10.4 (9.3 to 11.7) | 8.9 (7.7 to 10.4)     | 11.4 (9.6 to 16.7)  |
-| Day 70  |    10 | 10.3 (9.8 to 10.9) | 8.9 (8.4 to 9.4)      | 10.3 (9.5 to 11.1)  |
-| Day 100 |    10 | 10.0 (9.6 to 10.4) | 9.8 (9.4 to 10.2)     | 10.1 (9.7 to 10.5)  |
+| Day 40  |    10 | 10.4 (9.4 to 11.6) | 7.7 (6.0 to 10.4)     | 13.4 (9.5 to 23.1)  |
+| Day 70  |    10 | 10.3 (9.8 to 10.9) | 7.4 (6.6 to 8.3)      | 9.4 (8.3 to 10.8)   |
+| Day 100 |    10 | 10.0 (9.6 to 10.4) | 8.1 (7.5 to 8.8)      | 9.6 (8.9 to 10.5)   |
 
 Table 2.1: Posterior median and 95% interval of the mean hospitalisation
 to death delay in days in the simulated outbreak, for each fit at each
@@ -452,9 +492,119 @@ from fewer known pathways than the retrospective fit (Figure
 those of every date, and the real-time unadjusted fit treats each
 unrecorded date as missing.
 
-## 3 Limits
+## 3 Leaving out the last contact date
 
-- We use one simulated outbreak and three cuts.
+This section fits the day 70 cut a second time without `last_contact`.
+It shows what the adjusted fit gains from the last contact dates.
+
+### 3.1 Fit
+
+The only change from the adjusted fit at day 70 is the missing argument.
+Every unrecorded date after a person’s last contact then counts as
+missing at random.
+
+Code
+
+``` r
+
+contact_levels <- c("last contact omitted", "last contact used")
+contact_data <- pluck(sim_cuts, "70", "real-time, adjusted")
+contact_omitted <- fit_sim(as_epidist_tree_model(
+  pluck(contact_data, "cases"), sim_delays,
+  pathway = "pathway", obs_date = pluck(contact_data, "obs_date"),
+  date_min = sim_start, entry = "report", id = "id"
+))
+contact_fits <- tibble(
+  fit = contact_levels,
+  fit_obj = list(
+    contact_omitted,
+    sim_fits |>
+      filter(day == 70, fit == "real-time, adjusted") |>
+      pull(fit_obj) |>
+      pluck(1)
+  )
+)
+```
+
+### 3.2 Estimates
+
+Click to expand for code to plot the estimates
+
+Code
+
+``` r
+
+contact_draws <- contact_fits |>
+  mutate(draws = map(fit_obj, \(f) {
+    delays <- epidisttree_delay_summary_draws(f, ndraws = 500) |>
+      transmute(.draw, quantity = as.character(delay), value = mean)
+    probs <- epidisttree_prob_draws(f, ndraws = 500) |>
+      filter(event == "onset") |>
+      distinct(.draw, pmiss) |>
+      transmute(.draw, quantity = "Missingness probability", value = pmiss)
+    return(bind_rows(delays, probs))
+  })) |>
+  select(-fit_obj) |>
+  unnest(draws) |>
+  mutate(
+    fit = factor(fit, contact_levels),
+    quantity = factor(
+      quantity, c(pull(truth, delay), "Missingness probability")
+    )
+  )
+contact_truth <- tibble(
+  quantity = factor(
+    c(pull(truth, delay), "Missingness probability"),
+    levels(contact_draws$quantity)
+  ),
+  value = c(pull(truth, mean), 0.2)
+)
+p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
+  geom_hline(
+    data = contact_truth, aes(yintercept = value),
+    linetype = "dashed", colour = "grey50"
+  ) +
+  stat_pointinterval(.width = c(0.66, 0.95)) +
+  facet_wrap(vars(quantity), scales = "free_y", nrow = 1) +
+  scale_colour_epidist() +
+  labs(x = NULL, y = "Value", colour = NULL) +
+  theme_epidist() +
+  theme(axis.text.x = element_blank(), legend.position = "bottom")
+```
+
+![Posterior median and 66% and 95% credible intervals of the mean of
+each delay in days and of the missingness probability for the day 70
+cut, from the adjusted fit with and without the last contact dates. The
+dashed lines are the true
+values.](figures/real-time-contact-estimates-1.png)
+
+Figure 3.1: Posterior median and 66% and 95% credible intervals of the
+mean of each delay in days and of the missingness probability for the
+day 70 cut, from the adjusted fit with and without the last contact
+dates. The dashed lines are the true values.
+
+| Quantity                | Truth | Last contact omitted   | Last contact used    |
+|:------------------------|------:|:-----------------------|:---------------------|
+| onset to report         |   4.0 | 4.13 (3.95 to 4.32)    | 4.10 (3.93 to 4.29)  |
+| onset to hosp           |   5.0 | 4.20 (3.99 to 4.45)    | 5.18 (4.72 to 5.91)  |
+| hosp to death           |  10.0 | 25.07 (15.76 to 56.53) | 9.43 (8.37 to 10.80) |
+| Missingness probability |   0.2 | 0.25 (0.23 to 0.27)    | 0.21 (0.19 to 0.23)  |
+
+Table 3.1: Posterior median and 95% interval of the mean of each delay
+in days and of the missingness probability at the day 70 cut, with and
+without the last contact dates. {.table}
+
+Without the last contact dates every unrecorded date after a contact is
+read as missing, so the missingness probability is 0.25 (95% interval
+0.23 to 0.27) against a true value of 0.2 (Figure
+[3.1](#fig:contact-estimates)). With them it is 0.21 (95% interval 0.19
+to 0.23). The delays move with it, as the dates after a contact no
+longer count against recording a date.
+
+## 4 Limits
+
+- We use one simulated outbreak and three cuts, and one cut for the
+  comparison without the last contact dates.
 - The simulated delays are lognormal and the fits assume so. Real delays
   may follow another family.
 - The delays do not change over time. The [Ebola covariates

@@ -493,9 +493,10 @@ Simulated line lists that show when a modelling choice matters.
   recoveries, as outcomes become known, with and without missing and
   wrong dates
 
-- [Real-time delays: adjusting for right censoring and
-  truncation](https://epidisttree.epinowcast.org/articles/real-time.md):
+- [Real-time delays: adjusting for right censoring, truncation and last
+  contact](https://epidisttree.epinowcast.org/articles/real-time.md):
 
   How fits to the line list available on a date recover the delays of a
   retrospective fit to the same people, with and without the right
-  censoring and truncation adjustment, in a simulated outbreak
+  censoring, truncation and last contact adjustments, in a simulated
+  outbreak
