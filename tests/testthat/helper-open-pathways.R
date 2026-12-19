@@ -56,7 +56,8 @@ open_model <- function(pathway) {
   ll$pathway <- pathway
   return(as_epidist_tree_model(
     ll, with_families(open_delays()),
-    pathway = "pathway", obs_date = as.Date("2025-01-25")
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = c(hosp = 7L, death = 13L, discharge = 31L)
   ))
 }
 
