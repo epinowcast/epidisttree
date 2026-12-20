@@ -155,12 +155,12 @@ cfrnow_linelist <- function(sim) {
 </details>
 
 ```{r sim-numbers, include = FALSE}
-final_true <- scenarios$sim[[1]]$true
+final_true <- scenarios$sim[[3]]$true
 n_cases <- map_int(scenarios$sim, \(s) nrow(s$observed))
 ```
 
 The outbreak has `r nrow(final_true)` cases, of whom `r sum(final_true$pathway == "died")` die.
-The line lists of days 40 and 60 hold `r n_cases[2]` and `r n_cases[3]` cases.
+The line lists of days 40 and 60 hold `r n_cases[1]` and `r n_cases[2]` cases when every date is right.
 
 # Fits {#fits}
 
