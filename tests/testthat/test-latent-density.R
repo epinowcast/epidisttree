@@ -194,6 +194,23 @@ test_that("the latent time density with an entry event is the marginal", {
   }
 })
 
+test_that("the latent time density with a last contact day is the marginal", {
+  toy <- toy_structure()
+  dp <- latent_vs_marginal_pars()
+  for (case in c("all_observed", "hosp_missing", "onset_missing")) {
+    x <- toy_cases()[[case]]
+    for (tcens in c(7L, 9L)) {
+      got <- latent_vs_marginal(
+        toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, tcens = tcens
+      )
+      expect_equal(
+        got$latent, got$marginal,
+        tolerance = 1e-2, label = paste(case, tcens)
+      )
+    }
+  }
+})
+
 test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
   star <- latent_delays("star")
   dp <- list(

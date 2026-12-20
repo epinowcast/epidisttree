@@ -212,7 +212,7 @@ latent_ref_marginal_log <- function(dates, parent, dens, win, pe, pm, tend,
 # and a record seen to `tobs` or, if `inf`, with no observation time.
 latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
                                win = 12L, shift = 3L, inf = FALSE,
-                               entry = NULL) {
+                               entry = NULL, tcens = NULL) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
   ll <- data.frame(
@@ -243,7 +243,7 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
     )),
     index = c(stan_index(ix, 1L), stan_kids(st)),
     y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(t_arg, 2),
-    tcens = rep(t_arg, 2),
+    tcens = rep(tcens %||% t_arg, 2),
     tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
     stratum = c(1L, 1L), w = c(0.5, 0.5),
     entry = .edt_entry_index(entry, st)
@@ -271,7 +271,7 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
                            array[] int order, int i, edt_dpars_decl,
                            array[] int Dk, vector lnorm, int win, int ewin,
                            real growth, vector wq, vector pe, vector pm,
-                           int tend) {
+                           int tend, int tcl) {
   int E = size(parent);
   int na = size(act);
   int q = rows(nodes);
@@ -293,7 +293,7 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     }
     real lp = epidisttree_latent_branch(
       b, day, rec, u, w, parent, pdelay, order, i, edt_dpars_pack, Dk,
-      lnorm, win, ewin, growth, wq, pe, pm, tend
+      lnorm, win, ewin, growth, wq, pe, pm, tend, tcl
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
@@ -306,7 +306,8 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
                         array[] int pdelay, array[] int order, int i,
                         edt_dpars_decl, array[] int Dk, vector lnorm, int win,
                         int ewin, real growth, vector wq, vector pe,
-                        vector pm, int tend, array[] int happened) {
+                        vector pm, int tend, int tcl,
+                        array[] int happened) {
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
@@ -343,7 +344,7 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
       }
       total += latent_test_integral(
         b, act[1:na], nodes, gw, day, rec, parent, pdelay, order, i,
-        edt_dpars_pack, Dk, lnorm, win, ewin, growth, wq, pe, pm, tend
+        edt_dpars_pack, Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl
       );
     }
   }
@@ -376,7 +377,7 @@ latent_happened <- function(st, entry) {
 # observation date is skipped.
 latent_integrated <- function(data, st, dp, dates, win, D, tend,
                               ewin = win, q = 6L, wq = numeric(0),
-                              growth = 0, entry = 0L) {
+                              growth = 0, entry = 0L, tcl = tend) {
   fns <- compile_edt_functions(data, extra = latent_integrator(data))
   quad <- latent_gauss(q)
   rec <- !is.na(dates)
@@ -404,7 +405,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
       list(
         Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = ewin,
         growth = growth, wq = wq, pe = rep(dp$perror, E),
-        pm = rep(dp$pmiss, E), tend = tend
+        pm = rep(dp$pmiss, E), tend = tend, tcl = as.integer(tcl)
       )
     ))
   }
@@ -431,7 +432,7 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
     list(
       Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = tend, growth = 0,
       wq = numeric(0), pe = rep(dp$perror, E), pm = rep(dp$pmiss, E),
-      tend = tend, happened = latent_happened(st, entry)
+      tend = tend, tcl = tend, happened = latent_happened(st, entry)
     )
   )))
 }
@@ -499,7 +500,7 @@ latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
 # likelihood.
 latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
                                shift = 3L, inf = FALSE, q = 16L,
-                               entry = NULL) {
+                               entry = NULL, tcens = NULL) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
   ll <- data.frame(
@@ -519,11 +520,12 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
   return(list(
     marginal = latent_marginal_ll(
       delays, dates, dp,
-      D = D, win = win, shift = shift, inf = inf, entry = entry
+      D = D, win = win, shift = shift, inf = inf, entry = entry,
+      tcens = tcens
     ),
     latent = latent_integrated(
       fit_data, st, pars, rel, win, D, tend,
-      q = q, entry = idx
+      q = q, entry = idx, tcl = min(tcens %||% tend, tend - 1L) + 1L
     ) - latent_log_listed(
       fit_data, st, pars, win, D, tobs, tend, entry = idx
     )

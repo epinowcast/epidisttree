@@ -55,8 +55,8 @@ The root time has the density of the root prior.
 }
 \details{
 The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
-It does not yet take last contact dates, dates known to a range of days
-or an error family other than the uniform one.
+It does not yet take dates known to a range of days or an error family
+other than the uniform one.
 
 \code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal
 likelihood of the rows, whatever \code{quad_nodes} is.

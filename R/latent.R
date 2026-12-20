@@ -24,8 +24,8 @@
 #' The root time has the density of the root prior.
 #'
 #' The model takes the arguments of [as_epidist_tree_model()].
-#' It does not yet take last contact dates, dates known to a range of days
-#' or an error family other than the uniform one.
+#' It does not yet take dates known to a range of days or an error family
+#' other than the uniform one.
 #'
 #' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
 #' likelihood of the rows, whatever `quad_nodes` is.
@@ -45,14 +45,10 @@ as_epidist_tree_latent_model <- function(
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
-  unsupported <- c(
-    upper = "dates known to a range of days",
-    last_contact = "last contact dates"
-  )
-  given <- intersect(names(unsupported), names(list(...)))
-  if (length(given) > 0) {
+  if ("upper" %in% names(list(...))) {
     cli_abort(
-      "The latent time model does not yet take {unsupported[given]}."
+      "The latent time model does not yet take dates known to a range of
+      days."
     )
   }
   out <- as_epidist_tree_model(

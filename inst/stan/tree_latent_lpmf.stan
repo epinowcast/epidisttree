@@ -77,8 +77,8 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real p,
   * - A recorded date is correct, and the time is in the recorded day, `day +
   *   u`, or it is wrong, and the time is anywhere that its parent, its
   *   recorded children and the end of the record allow.
-  * - An unrecorded event happened before `tend` and was missed, or has not
-  *   happened by `tend`.
+  * - An unrecorded event happened before `tcl` and was missed, or is after
+  *   `tcl`, whether it has happened by `tend` or not.
   * The range of a time that is not in a recorded day is cut by its parent, the
   * end of the record and the recorded days of its children. An unrecorded
   * event is placed from its parent through the quantile of its delay,
@@ -104,6 +104,8 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real p,
   * @param growth,wq Growth rate or root curve.
   * @param pe,pm Probability each event's date is wrong or missed.
   * @param tend Time the record is seen.
+  * @param tcl The first day after the last contact, at most `tend`. An
+  *   unrecorded event after it is not recorded, however it happened.
   * @return The log density, negative infinity where the branches are not
   *   possible.
   * @ingroup epidisttree
@@ -114,7 +116,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
                                 array[] int order, int i, edt_dpars_decl,
                                 array[] int Dk, vector lnorm, int win,
                                 int ewin, real growth, vector wq,
-                                vector pe, vector pm, int tend) {
+                                vector pe, vector pm, int tend, int tcl) {
   int E = size(parent);
   vector[E] t = rep_vector(0, E);
   real lp = 0;
@@ -135,13 +137,15 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       // The times that the branch and the recorded children allow.
       real tlo = p > 0 ? t[p] : 0;
       real thi = p > 0 ? t[p] + Dk[k] : win;
-      if (rec[e] || b[e] == 0) {
+      if (rec[e]) {
         thi = fmin(thi, tend);
+      } else if (b[e] == 0) {
+        thi = fmin(thi, tcl);
       } else {
         if (p == 0) {
           return negative_infinity();
         }
-        tlo = fmax(tlo, tend);
+        tlo = fmax(tlo, tcl);
       }
       for (c in 1:E) {
         if (parent[c] == e && rec[c] && b[c] == 0) {
@@ -232,7 +236,8 @@ real epidisttree_latent_row_ll(array[] int day, array[] int rec, vector u,
                             array[] int pdelay, array[] int order, int i,
                             edt_dpars_decl, array[] int Dk, vector lnorm,
                             int win, int ewin, real growth, vector wq,
-                            vector pe, vector pm, int tend, int entry) {
+                            vector pe, vector pm, int tend, int tcl,
+                            int entry) {
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
@@ -266,7 +271,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int rec, vector u,
     lps[s + 1] = possible
       ? epidisttree_latent_branch(
           b, day, rec, u, w, parent, pdelay, order, i, edt_dpars_pack, Dk,
-          lnorm, win, ewin, growth, wq, pe, pm, tend
+          lnorm, win, ewin, growth, wq, pe, pm, tend, tcl
         )
       : negative_infinity();
   }
@@ -451,7 +456,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         lc[h] = epidisttree_latent_row_ll(
           day, rec, u[n]', wt[n]', tree[h, 2], tree[h, 3], tree[h, 4], i,
           edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
-          tend, entry
+          tend, min(tcens[n] + 1, tend), entry
         );
       }
       // Being in the line list is not conditioned on the censoring.

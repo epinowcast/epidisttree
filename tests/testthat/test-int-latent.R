@@ -40,10 +40,14 @@ test_that("the latent time model passes each data column to its argument", {
     start = as.Date("2025-01-01"), end = as.Date("2025-01-20"),
     obs_date = as.Date("2025-01-25"), pmiss = 0.2, perror = 0.05
   )
+  observed <- sim$observed
+  observed$contact <- as.Date("2025-01-23")
   data <- suppressMessages(as_epidist_tree_latent_model(
-    sim$observed, delays,
-    obs_date = as.Date("2025-01-25"), max_delay = 10, primary = "uniform"
+    observed, delays,
+    obs_date = as.Date("2025-01-25"), max_delay = 10, primary = "uniform",
+    last_contact = "contact"
   ))
+  expect_true(any(data$edt_tcens < data$edt_tobs))
   fit <- suppressMessages(suppressWarnings(epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
@@ -330,16 +334,6 @@ test_that("a latent time model fit recovers the delays", {
 
 test_that("a latent time model stops for what it does not yet take", {
   x <- latent_unsupported_data()
-  linelist <- x$linelist
-  linelist$contact <- as.Date("2025-01-08")
-  expect_error(
-    as_epidist_tree_latent_model(
-      linelist, x$delays,
-      obs_date = as.Date("2025-01-10"), max_delay = 8,
-      last_contact = "contact"
-    ),
-    "last contact"
-  )
   data <- suppressMessages(as_epidist_tree_latent_model(
     x$linelist, x$delays,
     obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "uniform"
@@ -370,6 +364,34 @@ test_that("a latent time model fits with an entry event", {
     obs_date = as.Date("2025-02-05"), entry = "report", max_delay = 15,
     primary = "uniform"
   )))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
+})
+
+test_that("a latent time model fits with last contact dates", {
+  withr::local_seed(6)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-30"),
+    obs_date = as.Date("2025-02-05"), pmiss = 0.1, perror = 0.05
+  )
+  observed <- sim$observed
+  dates <- observed[c("onset", "report", "hosp")]
+  first <- do.call(pmin, c(dates, na.rm = TRUE))
+  observed$contact <- pmax(first, as.Date("2025-02-01"))
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    observed, delays,
+    obs_date = as.Date("2025-02-05"), max_delay = 15, primary = "uniform",
+    last_contact = "contact"
+  ))
   fit <- suppressMessages(suppressWarnings(epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
