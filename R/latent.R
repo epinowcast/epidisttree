@@ -124,6 +124,10 @@ epidist_fit_args.epidist_tree_latent_model <- function(
     ))
   }
   start_given <- !is.null(args$init)
+  # The latent times make a dense metric slow to estimate and to use.
+  if (is.null(.edt_user_metric(args))) {
+    args <- .edt_with_metric(args, "diag_e")
+  }
   args <- NextMethod()
   if (start_given || is.null(data[["edt_pathway"]])) {
     return(args)
