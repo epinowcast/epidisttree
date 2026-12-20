@@ -148,7 +148,9 @@ ebola <- read.csv(url) |>
     case_report = as.Date(DateReport),
     hospitalisation = as.Date(DateHospitalCurrentAdmit),
     outcome_report = as.Date(DateOutcomeComp),
-    district = gsub("[^A-Za-z]", "", tools::toTitleCase(tolower(CL_DistrictRes)))
+    district = gsub(
+      "[^A-Za-z]", "", tools::toTitleCase(tolower(CL_DistrictRes))
+    )
   ) |>
   mutate(first = pmin(!!!syms(ebola_events), na.rm = TRUE)) |>
   filter(!is.na(first), first < as.Date("2014-12-01"), !is.na(district))
@@ -185,10 +187,6 @@ cut_ebola <- function(cut) {
   return(out)
 }
 ebola_cuts_dates <- as.Date(c("2014-08-10", "2014-09-07", "2014-11-30"))
-ebola_cuts <- map(ebola_cuts_dates, \(cut) {
-  return(cut_data(ebola, cut_ebola(cut), cut))
-}) |>
-  set_names(format(ebola_cuts_dates, "%B"))
 
 hosp <- c("hospitalised-alive", "hospitalised-dead")
 ebola_delays <- epidisttree_delays(
