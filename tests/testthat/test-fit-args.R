@@ -7,7 +7,7 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
     start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
     obs_date = as.Date("2025-02-10")
   ))
-  sim$observed$grp <- factor(rep(1:3, length.out = nrow(sim$observed)))
+  sim$observed$grp <- factor(rep_len(1:3, nrow(sim$observed)))
   cd <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
@@ -128,12 +128,16 @@ test_that("a model with more sampled parameters keeps the diagonal metric", {
     .edt_n_sampled_pars = function(...) .edt_dense_max_pars + 1L
   )
   expect_message(
-    args <- epidist::epidist_fit_args(
+    epidist::epidist_fit_args(
       s$data, list(backend = "cmdstanr"),
       family = s$family, formula = s$formula
     ),
     "diagonal metric"
   )
+  args <- suppressMessages(epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  ))
   expect_null(args$metric)
   expect_message(
     epidist::epidist_fit_args(
@@ -149,11 +153,13 @@ test_that("a model at the threshold keeps the dense metric", {
   testthat::local_mocked_bindings(
     .edt_n_sampled_pars = function(...) .edt_dense_max_pars
   )
-  expect_no_message(
-    args <- epidist::epidist_fit_args(
-      s$data, list(backend = "cmdstanr"),
-      family = s$family, formula = s$formula
-    )
+  expect_no_message(epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  ))
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
   )
   expect_identical(args$metric, "dense_e")
 })
