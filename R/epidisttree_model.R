@@ -304,6 +304,78 @@ as_epidist_tree_model.default <- function(data, ...) {
   ))
 }
 
+#' Check that a root curve goes with the curve root prior
+#' @param root_curve `NULL` or a data frame.
+#' @param primary The root prior.
+#' @return `NULL`, called for its error.
+#' @keywords internal
+.edt_check_root_curve <- function(root_curve, primary) {
+  assert_data_frame(root_curve, null.ok = TRUE)
+  if (!is.null(root_curve) && primary != "curve") {
+    cli_abort(
+      "{.arg root_curve} replaces the curve of {.code primary = \"curve\"},
+      so it needs that {.arg primary}."
+    )
+  }
+  return(invisible(NULL))
+}
+
+#' Tell the user which rows are treated as not censored
+#' @param out The model columns from [.edt_model_columns()].
+#' @param g Pathway of each row.
+#' @param st The tree structure.
+#' @param max_delay The maximum delays.
+#' @return `NULL`, called for its message.
+#' @keywords internal
+.edt_inform_uncensored <- function(out, g, st, max_delay) {
+  dmat <- as.matrix(out[paste0("edt_d", seq_along(st$events))])
+  uncensored <- .edt_row_far(dmat, g, out$edt_tobs, st, max_delay) > 0L &
+    !.edt_is_inf(out$edt_tobs) & out$edt_tcens >= out$edt_tobs
+  if (any(uncensored)) {
+    msg <- c(
+      "Treating {sum(uncensored)} row{?s} as not censored, as their
+      observation time is at least their pathway's longest possible delay
+      after their latest recorded date.",
+      "This does not change the likelihood, as no delay is longer than its
+      {.arg max_delay}.",
+      "Raise {.arg max_delay} to treat fewer rows this way."
+    )
+    cli_inform(stats::setNames(msg, rep("i", 3)))
+  }
+  return(invisible(NULL))
+}
+
+#' Set the attributes of the model data
+#' @inheritParams as_epidist_tree_model
+#' @param out The model columns.
+#' @param st The tree structure.
+#' @param win The root window from [.edt_root_window()].
+#' @param paths Bit mask of each row's possible pathways.
+#' @return `out` with the attributes of an `epidist_tree_model`.
+#' @keywords internal
+.edt_model_attrs <- function(out, delays, st, win, max_delay, entry, primary,
+                             quad_nodes, paths, root_curve) {
+  attr(out, "delays") <- delays
+  attr(out, "structure") <- st
+  attr(out, "obs_date") <- as.Date(win$end)
+  attr(out, "date_min") <- as.Date(win$start)
+  attr(out, "max_delay") <- max_delay
+  attr(out, "entry") <- entry
+  attr(out, "primary") <- primary
+  attr(out, "quad_nodes") <- quad_nodes
+  # Whether some row has more than one possible pathway.
+  attr(out, "edt_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
+  if (primary == "curve") {
+    attr(out, "edt_W") <- as.integer(win$root_end - win$start + 1L)
+  }
+  if (!is.null(root_curve)) {
+    attr(out, "root_lq") <- .edt_fixed_curve(
+      root_curve, win$start, win$root_end
+    )
+  }
+  return(out)
+}
+
 #' @rdname as_epidist_tree_model
 #' @export
 as_epidist_tree_model.data.frame <- function(
@@ -332,13 +404,7 @@ as_epidist_tree_model.data.frame <- function(
   quad_nodes <- as.integer(quad_nodes)
   assert_character(primary)
   primary <- match.arg(primary)
-  assert_data_frame(root_curve, null.ok = TRUE)
-  if (!is.null(root_curve) && primary != "curve") {
-    cli_abort(
-      "{.arg root_curve} replaces the curve of {.code primary = \"curve\"},
-      so it needs that {.arg primary}."
-    )
-  }
+  .edt_check_root_curve(root_curve, primary)
   st <- .edt_delay_structure(delays)
   .edt_offset_dpars(st$events)
   entry <- .edt_check_entry(entry, st)
@@ -398,42 +464,15 @@ as_epidist_tree_model.data.frame <- function(
   out$edt_tcens <- .edt_censor_time(
     last_contact, data, date_mat, win, out, st, entry
   )
-  dmat <- as.matrix(out[paste0("edt_d", seq_along(st$events))])
-  uncensored <- .edt_row_far(dmat, g, out$edt_tobs, st, max_delay) > 0L &
-    !.edt_is_inf(out$edt_tobs) & out$edt_tcens >= out$edt_tobs
-  if (any(uncensored)) {
-    msg <- c(
-      "Treating {sum(uncensored)} row{?s} as not censored, as their
-      observation time is at least their pathway's longest possible delay
-      after their latest recorded date.",
-      "This does not change the likelihood, as no delay is longer than its
-      {.arg max_delay}.",
-      "Raise {.arg max_delay} to treat fewer rows this way."
-    )
-    cli_inform(stats::setNames(msg, rep("i", 3)))
-  }
+  .edt_inform_uncensored(out, g, st, max_delay)
   out$edt_paths <- paths
   if (!is.null(id)) out$.id <- data[[id]]
   attr(out, "edt_pathway_col") <- pathway
 
-  attr(out, "delays") <- delays
-  attr(out, "structure") <- st
-  attr(out, "obs_date") <- as.Date(win$end)
-  attr(out, "date_min") <- as.Date(win$start)
-  attr(out, "max_delay") <- max_delay
-  attr(out, "entry") <- entry
-  attr(out, "primary") <- primary
-  attr(out, "quad_nodes") <- quad_nodes
-  # Whether some row has more than one possible pathway.
-  attr(out, "edt_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
-  if (primary == "curve") {
-    attr(out, "edt_W") <- as.integer(win$root_end - win$start + 1L)
-  }
-  if (!is.null(root_curve)) {
-    attr(out, "root_lq") <- .edt_fixed_curve(
-      root_curve, win$start, win$root_end
-    )
-  }
+  out <- .edt_model_attrs(
+    out, delays, st, win, max_delay, entry, primary, quad_nodes, paths,
+    root_curve
+  )
   out <- new_epidist_tree_model(
     .edt_set_attrs(tibble::as_tibble(out), .edt_extra_attrs(out))
   )
@@ -1279,6 +1318,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   fam$epidisttree <- c(.edt_info(data), list(spec = spec))
   # Shared by the rows of a `brms` call, see .edt_cache_of().
   fam$edt_cache <- new.env(parent = emptyenv())
+  # Holds the Stan code of the likelihood once the model is built, for the
+  # row log-likelihood in Stan, see .edt_stan_log_lik().
+  fam$edt_store <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("epidisttree_family", class(fam))
   return(fam)
@@ -2647,12 +2689,16 @@ epidist_stancode.epidist_tree_model <- function(
     edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
     edt_cmp = list(comp$cmp, "N, 4")
   )
+  lpmf <- .edt_stan_lpmf(data)
+  if (is.environment(family$edt_store)) {
+    family$edt_store$lpmf <- lpmf
+  }
   sv <- Reduce(`+`, c(
     list(
       .edt_version_stanvar(),
       brms::stanvar(block = "functions", scode = .edt_pcd_stan_functions()),
       brms::stanvar(block = "functions", scode = .edt_stan_functions()),
-      brms::stanvar(block = "functions", scode = .edt_stan_lpmf(data))
+      brms::stanvar(block = "functions", scode = lpmf)
     ),
     lapply(names(scalars), function(name) {
       return(brms::stanvar(

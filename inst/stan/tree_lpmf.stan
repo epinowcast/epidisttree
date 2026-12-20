@@ -117,10 +117,11 @@ edt_delay_kernel_cases
   *   parameter and mixing weight among the distributional parameters, 0
   *   for none.
   * @param error_reach Largest shift of an error kernel, 0 without one.
-  * @return The log-likelihood of the slice.
+  * @return The log-likelihood of each row of the slice, times its number
+  *   of individuals, and 0 for a row with none.
   * @ingroup epidisttree
   */
-real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
+vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                           array[] int g, array[] int tobs,
                           array[] int tcens, array[] int tref,
                           array[] int win,
@@ -233,7 +234,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   vector[0] nok0;
   real rho;
   real lwin;
-  real tgt = 0;
+  vector[N] tgt = rep_vector(0, N);
   // The likelihood of roots after every recorded date, by pathway and
   // recorded pattern and by the number of days before the observation
   // time, and the step it was built at.
@@ -783,7 +784,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     }
     if (!edt_mix_id) {
       int u = unit[cmp[ri, 3]] - u0 + 1;
-      tgt += w[i] * (lpc[u] - lnc[u]);
+      tgt[i] = w[i] * (lpc[u] - lnc[u]);
       continue;
     }
     vector[G] eta = rep_vector(0, G);
@@ -801,13 +802,17 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
       lc[j] = lpc[u - u0 + 1];
       nc[j] = lnc[u - u0 + 1];
     }
-    tgt += w[i] * epidisttree_path_mix(log_softmax(eta), path, possible, lc, nc);
+    tgt[i] = w[i] * epidisttree_path_mix(log_softmax(eta), path, possible, lc, nc);
   }
   return tgt;
 }
 
 /**
-  * Log-likelihood of a slice of rows, as brms calls it
+  * Log-likelihood of each row of a slice, as tree_lpmf() calls it
+  *
+  * The same arguments as tree_lpmf(), whose value is the sum of this one.
+  * It is called on its own for the log-likelihood of each row (see
+  * .edt_stan_log_lik()).
   *
   * Packs the recorded dates brms passes, one argument per event, and calls
   * tree_lpmf_impl().
@@ -828,7 +833,7 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
   */
-real tree_lpmf(array[] int y, edt_dpars_decl,
+vector tree_rows(array[] int y, edt_dpars_decl,
                      array[] int g, array[] int tobs, array[] int tcens,
                      array[] int tref, array[] int win, array[] int ewin,
                      edt_dates_decl,
@@ -892,4 +897,62 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},
     {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]
   );
+}
+
+/**
+  * Log-likelihood of a slice of rows, as brms calls it
+  *
+  * Packs the recorded dates brms passes, one argument per event, and calls
+  * tree_lpmf_impl().
+  *
+  * @param y Number of recorded dates of each row.
+  * @param strata Each stratum's `srange`, `spaths` and `spmf` of
+  *   tree_lpmf_impl() side by side.
+  * @param crow Each row's `far` and `late` keys.
+  * @param kb Each pathway's `kids`, then its `below`.
+  * @param entry_reach The `entry` and `error_reach` of
+  *   tree_lpmf_impl().
+  * @return The log-likelihood of the slice.
+  * @ingroup epidisttree
+  */
+real tree_lpmf(array[] int y, edt_dpars_decl,
+                     array[] int g, array[] int tobs, array[] int tcens,
+                     array[] int tref, array[] int win, array[] int ewin,
+                     edt_dates_decl,
+                     array[] int stratum, data array[] real w,
+                     data array[,,] int tree,
+                     array[] int depth, array[] int reach,
+                     data array[,] int strata,
+                     data int D, data array[] int Dk, data int NF,
+                     data array[] int entry_reach,
+                     data array[,] int pairs, data array[,] int pair,
+                     data array[] int closed, data array[,] int lags,
+                     data array[,] int tails, data array[,] int lagid,
+                     data array[,] int tailid, data array[,] int cix,
+                     data array[,,] int basis, data array[,] int crow,
+                     data array[,,] int kb, data array[,] int cmp,
+                     int start,
+                     array[] real primary_paramsedt_lq_decl) {
+  // The columns of `cix` that hold the tables of the children of the root.
+  int nm = dims(cix)[2] - 5 - dims(tree)[3];
+  return sum(tree_lpmf_impl(
+    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
+    w,
+    tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,
+    strata[:, 1:3],
+    strata[:, 4:(3 + size(depth))],
+    strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D,
+    Dk, NF,
+    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
+    cix[:, (6 + nm):(5 + nm + dims(tree)[3])], cix[:, (4 + nm):(5 + nm)],
+    basis[:, 1:2],
+    basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp,
+    crow[:, 6],
+    edt_ppath_dp,
+    start,
+    primary_params,
+    edt_lq_pass, edt_root_prior_id, edt_perror_dp, edt_pmiss_dp,
+    {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},
+    {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]
+  ));
 }
