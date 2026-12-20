@@ -27,29 +27,64 @@ real epidisttree_sampled_root_logdens(real t, int win, real growth,
 }
 
 /**
+  * Quantile of a delay truncated at its maximum
+  *
+  * Found with the delay's own density and distribution function, so that it
+  * works for every family, by Newton steps on the log odds of the
+  * distribution function against the log of the lag, where it changes
+  * slowly. The steps are limited in size. The result is differentiated
+  * through the steps, which end when they are below 1e-10, so the derivative
+  * is that of the solution.
+  *
+  * @param k,i Delay and row.
+  * @param p Probability, in (0, 1).
+  * @param lnorm Log probability the delay is below its maximum.
+  * @return The lag below which the truncated delay has probability `p`.
+  * @ingroup epidisttree
+  */
+real epidisttree_sampled_quantile(int k, int i, edt_dpars_decl, real p,
+                                  real lnorm) {
+  real lp = log(p) + lnorm;
+  real odds = lp - log1m_exp(lp);
+  real y = 0;
+  for (step in 1:60) {
+    real lcdf = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, exp(y));
+    real lccdf = log1m_exp(lcdf);
+    real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
+    real move = (lcdf - lccdf - odds) / exp(ldens + y - lcdf - lccdf);
+    y -= fmax(-3, fmin(3, move));
+    if (abs(move) < 1e-10) {
+      break;
+    }
+  }
+  return exp(y);
+}
+
+/**
   * Log density of one row for one branch of each of its events
   *
-  * Every event of the pathway has a time, a continuous parameter. The record
-  * of an event is one of two cases, and the probabilities of the two are
-  * the only sum, as Stan has no discrete parameters.
+  * Every event of the pathway has a time. The record of an event is one of
+  * two cases, and the probabilities of the two are the only sum, as Stan has
+  * no discrete parameters.
   * - A recorded date is correct, and the time is in the recorded day, `day +
-  *   u`, or it is wrong, and the time is anywhere that its parent and the
-  *   end of the record allow, at `w` of the way across, over a window of
-  *   `ewin` days.
-  * - An unrecorded event happened before `tend` and was missed, at `u` of the
-  *   way between its parent and the first of `tend` and the longest delay,
-  *   or it has not happened by `tend` and is at `w` of the way between the
-  *   later of its parent and `tend`, and the longest delay.
-  * A time that is placed over a range has the range's width as the
-  * Jacobian. The density is the root's density at the root's time, each
-  * delay's density at the lag between the times, and each event's record,
-  * The probability of being in the line list is a constant of the stratum, not
+  *   u`, or it is wrong, and the time is anywhere that its parent, its
+  *   recorded children and the end of the record allow.
+  * - An unrecorded event happened before `tend` and was missed, or has not
+  *   happened by `tend`.
+  * An event whose time is not in a recorded day is placed from its parent: its
+  * lag is the quantile of its delay, truncated to the lags that its branch
+  * and its recorded children allow, at the probability `u` or `w` across the
+  * truncated range. The delay's density cancels in the change of variables, so
+  * its term is the probability of the range. The root, which has no parent, is
+  * placed linearly across its range, with the root's density as a term. Each
+  * recorded date that is correct has the density of its delay at its lag. The
+  * probability of being in the line list is a constant of the stratum, not
   * a function of the times, and is not part of this density.
   *
   * @param b The branch of each event, 0 for a correct date or a missed
   *   event, and 1 for a wrong date or an event not yet happened.
   * @param day,rec Recorded day of each event and whether it is recorded.
-  * @param u,w Position of each event's time within the range of its branch.
+  * @param u,w Position of each event across the range of its branch.
   * @param parent,pdelay,order Parent and delay of each event, and the
   *   events in an order with each parent first and 0 after the last.
   * @param Dk,lnorm Maximum delay of each delay and its log normaliser.
@@ -79,8 +114,6 @@ real epidisttree_sampled_branch(array[] int b, array[] int day,
     }
     int p = parent[e];
     int k = p > 0 ? pdelay[e] : 0;
-    real lo = p > 0 ? t[p] : 0;
-    real top = p > 0 ? lo + Dk[k] : win;
     if (rec[e] && b[e] == 0) {
       t[e] = day[e] + u[e];
       if (t[e] >= tend || t[e] < 0) {
@@ -88,29 +121,56 @@ real epidisttree_sampled_branch(array[] int b, array[] int day,
       }
       lp += log1m(pe[e]) + log1m(pm[e]);
     } else {
-      real from = lo;
-      real to = fmin(top, tend);
-      if (!rec[e] && b[e] == 1) {
+      // The times that the branch and the recorded children allow.
+      real tlo = p > 0 ? t[p] : 0;
+      real thi = p > 0 ? t[p] + Dk[k] : win;
+      if (rec[e] || b[e] == 0) {
+        thi = fmin(thi, tend);
+      } else {
         if (p == 0) {
           return negative_infinity();
         }
-        from = fmax(lo, tend);
-        to = top;
+        tlo = fmax(tlo, tend);
       }
-      if (to <= from) {
-        return negative_infinity();
+      for (c in 1:E) {
+        if (parent[c] == e && rec[c] && b[c] == 0) {
+          tlo = fmax(tlo, day[c] - Dk[pdelay[c]]);
+          thi = fmin(thi, day[c] + 1);
+        }
       }
-      t[e] = from + (to - from) * (b[e] == 1 ? w[e] : u[e]);
-      lp += log(to - from);
+      real pos = b[e] == 1 ? w[e] : u[e];
+      if (p == 0) {
+        if (thi <= tlo) {
+          return negative_infinity();
+        }
+        t[e] = tlo + (thi - tlo) * pos;
+        lp += log(thi - tlo)
+              + epidisttree_sampled_root_logdens(t[e], win, growth, wq);
+      } else {
+        real pl = epidisttree_latent_cum(
+          k, i, edt_dpars_pack, tlo - t[p], Dk[k], lnorm[k]
+        );
+        real ph = epidisttree_latent_cum(
+          k, i, edt_dpars_pack, thi - t[p], Dk[k], lnorm[k]
+        );
+        if (ph - pl <= 1e-12) {
+          return negative_infinity();
+        }
+        t[e] = t[p] + epidisttree_sampled_quantile(
+          k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k]
+        );
+        lp += log(ph - pl);
+      }
       if (rec[e]) {
         lp += log(pe[e]) - log(ewin) + log1m(pm[e]);
       } else if (b[e] == 0) {
         lp += log(pm[e]);
       }
     }
-    if (p == 0) {
+    if (p == 0 && rec[e] && b[e] == 0) {
       lp += epidisttree_sampled_root_logdens(t[e], win, growth, wq);
-    } else {
+    }
+    if (p > 0 && rec[e] && b[e] == 0) {
       real x = t[e] - t[p];
       if (x <= 0 || x >= Dk[k]) {
         return negative_infinity();
