@@ -1,10 +1,268 @@
 /**
-  * Log-likelihood of a slice of rows with the time within the day latent
+  * Log density of the root time
   *
-  * Each row's recorded dates are at `u`, a time within their day, a
-  * parameter of the model. The likelihood is that of the row's record given
-  * the times, from epidisttree_latent_ll(), over the probability that the
-  * pathway is in the line list. A row with more than one possible pathway
+  * @param t Time of the root in days from the start of the root window.
+  * @param win Days of the root window.
+  * @param growth Growth rate of the root, 0 for a flat root.
+  * @param wq The root curve as a weight for each day, empty if there is none.
+  * @return The log density of the root time over the window.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_root_logdens(real t, int win, real growth,
+                                   vector wq) {
+  if (t < 0 || t >= win) {
+    return negative_infinity();
+  }
+  if (rows(wq) > 0) {
+    int day = 1;
+    while (day < win && t >= day) {
+      day += 1;
+    }
+    return log(wq[day]);
+  }
+  if (growth == 0) {
+    return -log(win);
+  }
+  return log(abs(growth)) + growth * t - log(abs(expm1(growth * win)));
+}
+
+/**
+  * Quantile of a delay truncated at its maximum
+  *
+  * A family with a closed form quantile gives it directly. Any other is found
+  * with the delay's own density and distribution function, so that it works
+  * for every family, by Newton steps on the log odds of the distribution
+  * function against the log of the lag, where it changes slowly, from the
+  * family's starting point. The steps are limited in size. The result is
+  * differentiated through the steps, which end when they are below 1e-6, so
+  * the derivative is that of the solution.
+  *
+  * @param k,i Delay and row.
+  * @param p Probability, in (0, 1).
+  * @param lnorm Log probability the delay is below its maximum.
+  * @param D Maximum delay, which bounds the lag.
+  * @return The lag below which the truncated delay has probability `p`.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real p,
+                                  real lnorm, int D) {
+  real lp = log(p) + lnorm;
+  real odds = lp - log1m_exp(lp);
+  real ymax = log(D);
+  real y = fmin(ymax, fmax(-20, epidisttree_delay_logq_k(
+    k, i, edt_dpars_pack, lp
+  )));
+  if (epidisttree_delay_logq_exact_k(k)) {
+    return exp(y);
+  }
+  for (step in 1:60) {
+    real lcdf = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, exp(y));
+    real lccdf = log1m_exp(lcdf);
+    real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
+    real move = (lcdf - lccdf - odds) / exp(ldens + y - lcdf - lccdf);
+    y = fmin(ymax, fmax(-20, y - fmax(-3, fmin(3, move))));
+    if (abs(move) < 1e-6) {
+      break;
+    }
+  }
+  return exp(y);
+}
+
+/**
+  * Log density of one row for one branch of each of its events
+  *
+  * Every event of the pathway has a time. The record of an event is one of
+  * two cases, and the probabilities of the two are the only sum, as Stan has
+  * no discrete parameters.
+  * - A recorded date is correct, and the time is in the recorded day, `day +
+  *   u`, or it is wrong, and the time is anywhere that its parent, its
+  *   recorded children and the end of the record allow.
+  * - An unrecorded event happened before `tend` and was missed, or has not
+  *   happened by `tend`.
+  * The range of a time that is not in a recorded day is cut by its parent, the
+  * end of the record and the recorded days of its children. An unrecorded
+  * event is placed from its parent through the quantile of its delay,
+  * truncated to the range, at the probability `u` or `w` across it. The
+  * delay's density cancels in the change of variables, so its term is the
+  * probability of the range. A wrong date, which the data say little about,
+  * and the root, which has no parent, are placed linearly across their
+  * ranges, with the range's width as the Jacobian. Each is given the delay's
+  * density at its lag, or for the root the root's density. Each recorded
+  * date that is correct has the density of its delay at its lag. The
+  * probability of being in the line list is a constant of the stratum, not
+  * a function of the times, and is not part of this density.
+  *
+  * @param b The branch of each event, 0 for a correct date or a missed
+  *   event, and 1 for a wrong date or an event not yet happened.
+  * @param day,rec Recorded day of each event and whether it is recorded.
+  * @param u,w Position of each event across the range of its branch.
+  * @param parent,pdelay,order Parent and delay of each event, and the
+  *   events in an order with each parent first and 0 after the last.
+  * @param Dk,lnorm Maximum delay of each delay and its log normaliser.
+  * @param win,ewin Days of the root window, and over which a wrong date
+  *   is spread.
+  * @param growth,wq Growth rate or root curve.
+  * @param pe,pm Probability each event's date is wrong or missed.
+  * @param tend Time the record is seen.
+  * @return The log density, negative infinity where the branches are not
+  *   possible.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_branch(array[] int b, array[] int day,
+                                array[] int rec, vector u, vector w,
+                                array[] int parent, array[] int pdelay,
+                                array[] int order, int i, edt_dpars_decl,
+                                array[] int Dk, vector lnorm, int win,
+                                int ewin, real growth, vector wq,
+                                vector pe, vector pm, int tend) {
+  int E = size(parent);
+  vector[E] t = rep_vector(0, E);
+  real lp = 0;
+  for (idx in 1:E) {
+    int e = order[idx];
+    if (e == 0) {
+      break;
+    }
+    int p = parent[e];
+    int k = p > 0 ? pdelay[e] : 0;
+    if (rec[e] && b[e] == 0) {
+      t[e] = day[e] + u[e];
+      if (t[e] >= tend || t[e] < 0) {
+        return negative_infinity();
+      }
+      lp += log1m(pe[e]) + log1m(pm[e]);
+    } else {
+      // The times that the branch and the recorded children allow.
+      real tlo = p > 0 ? t[p] : 0;
+      real thi = p > 0 ? t[p] + Dk[k] : win;
+      if (rec[e] || b[e] == 0) {
+        thi = fmin(thi, tend);
+      } else {
+        if (p == 0) {
+          return negative_infinity();
+        }
+        tlo = fmax(tlo, tend);
+      }
+      for (c in 1:E) {
+        if (parent[c] == e && rec[c] && b[c] == 0) {
+          tlo = fmax(tlo, day[c] - Dk[pdelay[c]]);
+          thi = fmin(thi, day[c] + 1);
+        }
+      }
+      real pos = b[e] == 1 ? w[e] : u[e];
+      if (p == 0) {
+        if (thi <= tlo) {
+          return negative_infinity();
+        }
+        t[e] = tlo + (thi - tlo) * pos;
+        lp += log(thi - tlo)
+              + epidisttree_latent_root_logdens(t[e], win, growth, wq);
+      } else {
+        if (rec[e]) {
+          // A wrong date has little information on its time, and is placed
+          // linearly across its range.
+          tlo = fmax(tlo, t[p]);
+          if (thi <= tlo) {
+            return negative_infinity();
+          }
+          t[e] = tlo + (thi - tlo) * pos;
+          lp += log(thi - tlo);
+          real x = t[e] - t[p];
+          if (x <= 0 || x >= Dk[k]) {
+            return negative_infinity();
+          }
+          lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
+        } else {
+          real pl;
+          real ph;
+          profile("samp_cum") {
+            pl = epidisttree_latent_cum(
+              k, i, edt_dpars_pack, tlo - t[p], Dk[k], lnorm[k]
+            );
+            ph = epidisttree_latent_cum(
+              k, i, edt_dpars_pack, thi - t[p], Dk[k], lnorm[k]
+            );
+          }
+          if (ph - pl <= 1e-12) {
+            return negative_infinity();
+          }
+          profile("samp_quantile") {
+            t[e] = t[p] + epidisttree_latent_quantile(
+              k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k], Dk[k]
+            );
+          }
+          lp += log(ph - pl);
+        }
+      }
+      if (rec[e]) {
+        lp += log(pe[e]) - log(ewin) + log1m(pm[e]);
+      } else if (b[e] == 0) {
+        lp += log(pm[e]);
+      }
+    }
+    if (p == 0 && rec[e] && b[e] == 0) {
+      lp += epidisttree_latent_root_logdens(t[e], win, growth, wq);
+    }
+    if (p > 0 && rec[e] && b[e] == 0) {
+      real x = t[e] - t[p];
+      if (x <= 0 || x >= Dk[k]) {
+        return negative_infinity();
+      }
+      profile("samp_edge") {
+        lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
+      }
+    }
+  }
+  return lp;
+}
+
+/**
+  * Log density of one row, summed over the branch of each event
+  *
+  * @param act The events on the pathway.
+  * @inheritParams epidisttree_latent_branch
+  * @return The log of the sum of the densities of every branch.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_row_ll(array[] int day, array[] int rec, vector u,
+                            vector w, array[] int parent,
+                            array[] int pdelay, array[] int order, int i,
+                            edt_dpars_decl, array[] int Dk, vector lnorm,
+                            int win, int ewin, real growth, vector wq,
+                            vector pe, vector pm, int tend) {
+  int E = size(parent);
+  array[E] int act = rep_array(0, E);
+  int na = 0;
+  for (e in 1:E) {
+    if (parent[e] >= 0) {
+      na += 1;
+      act[na] = e;
+    }
+  }
+  vector[to_int(2^na)] lps;
+  for (s in 0:(to_int(2^na) - 1)) {
+    array[E] int b = rep_array(0, E);
+    int rest = s;
+    for (j in 1:na) {
+      b[act[j]] = rest % 2;
+      rest = rest %/% 2;
+    }
+    lps[s + 1] = epidisttree_latent_branch(
+      b, day, rec, u, w, parent, pdelay, order, i, edt_dpars_pack, Dk,
+      lnorm, win, ewin, growth, wq, pe, pm, tend
+    );
+  }
+  return log_sum_exp(lps);
+}
+
+/**
+  * Log-likelihood of a slice of rows with a time for every event
+  *
+  * Each row's events have times from the parameters `u` and `wt`. The
+  * density is that of the times and the row's record, from
+  * epidisttree_latent_row_ll(), over the probability that the pathway is in the
+  * line list, which does not depend on the times and is computed as in the
+  * model with the times summed out, by epidisttree_latent_ll(). A row with more than one possible pathway
   * is the likelihood of each, weighted by the pathway's probability, over
   * the probability of being in the line list averaged over every pathway,
   * as epidisttree_path_mix().
@@ -22,7 +280,7 @@
   * @param start First row of the slice.
   * @param error_reach Largest shift of an error kernel, 0 without one.
   * @param entry The event that puts a row in the line list, 0 for the root.
-  * @param u Each row's time within the day of each event.
+  * @param u,wt Each row's position of each event in the range of its branch.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
   */
@@ -31,7 +289,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                array[] int tref, array[] int win, array[] int ewin, edt_dates_decl,
                array[] int curve, data array[] real w, array[] int paths,
                data array[,,] int tree, array[] int Dk, int start, data int error_reach, data int entry,
-               array[] real primary_params, matrix u edt_lq_decl) {
+               array[] real primary_params, matrix u, matrix wt edt_lq_decl) {
   int N = size(g);
   int E = dims(tree)[3];
   int G = dims(tree)[1];
@@ -172,13 +430,11 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         continue;
       }
       if (possible) {
-        profile("lat_lc") {
-          lc[h] = epidisttree_latent_ll(
-            day, u[n]', rec, tree[h, 2], tree[h, 3], tree[h, 4], i,
-            edt_dpars_pack, Dk, lnorm, lag, tails, win[n], ewin[n], growth,
-            pe, pm, pu, kth, kwt, kw, wq, tcens[n] - tref[n], entry, tend
-          );
-        }
+        lc[h] = epidisttree_latent_row_ll(
+          day, rec, u[n]', wt[n]', tree[h, 2], tree[h, 3], tree[h, 4], i,
+          edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
+          tend
+        );
       }
       // Being in the line list is not conditioned on the censoring.
       int at = epidisttree_latent_find(seen, nk, {h, win[n], tend});

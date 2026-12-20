@@ -247,3 +247,30 @@ test_that("sampled parameters are counted as brms counts them", {
     .edt_n_sampled_pars(random$data, random$family, random$formula), 10L
   )
 })
+
+curve_rows <- function() {
+  return(data.frame(
+    onset = as.Date(c("2025-01-10", "2025-01-12", NA, NA)),
+    report = as.Date(c(NA, NA, "2025-01-14", NA)),
+    hosp = as.Date(c(NA, NA, NA, "2025-01-16")),
+    site = factor(c("a", "b", "a", "b"))
+  ))
+}
+
+test_that("the latent initial times cover individuals, not window rows", {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    curve_rows(), delays,
+    obs_date = as.Date("2025-01-25"), max_delay = 10,
+    date_min = as.Date("2025-01-01")
+  ))
+  fam <- epidist::epidist_family(data, family = brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1))
+  rows <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  expect_gt(nrow(rows), sum(rows$n > 0))
+  args <- epidist::epidist_fit_args(rows, list(chains = 1), fam, form)
+  u <- args$init[[1]]$edt_u
+  expect_identical(dim(u), c(sum(rows$n > 0), 3L))
+})

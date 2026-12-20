@@ -208,82 +208,9 @@ latent_ref_marginal_log <- function(dates, parent, dens, win, pe, pm, tend,
   )))
 }
 
-# The latent likelihood of a record with the times within the day summed out
-# by quadrature, over the probability of being in the line list, as the
-# generated lpmf of a model with `Q` nodes gives it.
-latent_integrated <- function(fns, st, dp, dates, tobs, win, Q, D, q = 6L,
-                              err = list(
-                                pu = 1, kth = numeric(0),
-                                kwt = matrix(0, 0, 0), kw = 0L
-                              ),
-                              wq = numeric(0), tcens = tobs, entry = 0L,
-                              tend = tobs + 1L, ewin = tobs + 1L,
-                              order = as.integer(st$order)) {
-  quad <- latent_gauss(q)
-  rec <- !is.na(dates)
-  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
-    list(i = 1L), dp, list(Dk = rep(D, 3))
-  ))
-  lags <- do.call(fns$epidisttree_latent_lags, c(
-    list(i = 1L), dp, list(Dk = rep(D, 3), lagmax = rep(D, 3), lnorm = lnorm)
-  ))
-  tails <- do.call(fns$epidisttree_latent_tails, c(
-    list(i = 1L), dp,
-    list(Dk = rep(D, 3), lnorm = lnorm, tend = tend)
-  ))
-  pe <- rep(dp$perror, 4)
-  pm <- rep(dp$pmiss, 4)
-  call_ll <- function(day, frac, rec, tc = tcens, pm_use = pm) {
-    return(do.call(fns$epidisttree_latent_ll, c(
-      list(
-        day = as.integer(day), frac = frac, rec = as.integer(rec),
-        parent = as.integer(st$parent), pdelay = as.integer(st$pdelay),
-        order = order,
-        i = 1L
-      ),
-      dp,
-      list(
-        Dk = rep(D, 3), lnorm = lnorm, lag = lags, tails = tails, win = win,
-        ewin = ewin, growth = 0, pe = pe, pm = pm_use, pu = err$pu,
-        kth = err$kth, kwt = err$kwt, kw = err$kw, wq = wq, tcens = tc,
-        entry = entry, tend = tend
-      )
-    )))
-  }
-  pts <- if (any(rec)) {
-    expand.grid(rep(list(seq_len(q)), sum(rec)))
-  } else {
-    data.frame(row.names = 1L)
-  }
-  total <- 0
-  for (r in seq_len(nrow(pts))) {
-    frac <- rep(0, 4)
-    weight <- 1
-    for (j in seq_len(sum(rec))) {
-      frac[which(rec)[j]] <- quad$x[pts[r, j]]
-      weight <- weight * quad$w[pts[r, j]]
-    }
-    total <- total + weight * exp(call_ll(
-      ifelse(rec, dates, 0), frac, rec
-    ))
-  }
-  # Being in the line list is not conditioned on the censoring.
-  none <- call_ll(rep(0, 4), rep(0, 4), rep(FALSE, 4), tc = tend - 1L)
-  if (entry > 0L && st$parent[1, entry] > 0L) {
-    # In the line list is the entry event having happened and a date
-    # recorded.
-    happened <- call_ll(
-      rep(0, 4), rep(0, 4), rep(FALSE, 4),
-      tc = tend - 1L, pm_use = rep(1, 4)
-    )
-    return(log(total) - log(exp(happened) - exp(none)))
-  }
-  return(log(total) - log1p(-exp(none)))
-}
-
-# The latent and marginal log likelihoods of one record, for delays in any
-# order and a record seen to `tobs` or, if `inf`, with no observation time.
-latent_vs_marginal <- function(delays, dates, dp, Q = 5L, D = 20L,
+# The marginal model's log likelihood of one record, for delays in any order
+# and a record seen to `tobs` or, if `inf`, with no observation time.
+latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
                                win = 12L, shift = 3L, inf = FALSE) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
@@ -296,13 +223,7 @@ latent_vs_marginal <- function(delays, dates, dp, Q = 5L, D = 20L,
     obs_date = as.Date("2025-01-02"), max_delay = D,
     primary = "uniform", quad_nodes = Q
   )
-  latent <- as_epidist_tree_latent_model(
-    ll, delays,
-    obs_date = as.Date("2025-01-02"), max_delay = D,
-    primary = "uniform", quad_nodes = Q
-  )
   mfns <- compile_edt_functions(marginal)
-  lfns <- compile_edt_functions(latent)
   dates <- dates[match(st$events, ev)] + shift
   sdates <- dates
   sdates[is.na(sdates)] <- .edt_missing_date
@@ -325,19 +246,239 @@ latent_vs_marginal <- function(delays, dates, dp, Q = 5L, D = 20L,
     tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
     stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
   )
-  tend <- if (inf) max(tobs + 1L, win + 3L * D) else tobs + 1L
-  return(list(
-    marginal = do.call(mfns$tree_lpmf, largs),
-    latent = latent_integrated(
-      lfns, st, stan_dpars(latent, dp), dates, tobs, win, Q, D,
-      tend = tend, tcens = tend - 1L
-    )
-  ))
+  return(do.call(mfns$tree_lpmf, largs))
 }
 
 latent_vs_marginal_pars <- function() {
   return(list(
     mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
     shapehd = 1.5, perror = 0.1, pmiss = 0.2
+  ))
+}
+
+# Stan code that adds the densities of the branches of one row over a grid
+# of Gauss-Legendre nodes on each time the branches use, which for each
+# event is `u` or, on its second branch, `w`.
+latent_integrator <- function(data) {
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  code <- "
+real latent_test_integral(array[] int b, array[] int act, vector nodes,
+                           vector gw, array[] int day, array[] int rec,
+                           array[] int parent, array[] int pdelay,
+                           array[] int order, int i, edt_dpars_decl,
+                           array[] int Dk, vector lnorm, int win, int ewin,
+                           real growth, vector wq, vector pe, vector pm,
+                           int tend) {
+  int E = size(parent);
+  int na = size(act);
+  int q = rows(nodes);
+  real total = 0;
+  for (g in 0:(to_int(q^na) - 1)) {
+    vector[E] u = rep_vector(0.5, E);
+    vector[E] w = rep_vector(0.5, E);
+    int rest = g;
+    real wt = 1;
+    for (j in 1:na) {
+      int d = rest % q + 1;
+      rest = rest %/% q;
+      wt *= gw[d];
+      if (b[act[j]] == 0) {
+        u[act[j]] = nodes[d];
+      } else {
+        w[act[j]] = nodes[d];
+      }
+    }
+    real lp = epidisttree_latent_branch(
+      b, day, rec, u, w, parent, pdelay, order, i, edt_dpars_pack, Dk,
+      lnorm, win, ewin, growth, wq, pe, pm, tend
+    );
+    if (!is_inf(lp)) {
+      total += wt * exp(lp);
+    }
+  }
+  return total;
+}
+
+real latent_test_total(vector nodes, vector gw, array[] int parent,
+                        array[] int pdelay, array[] int order, int i,
+                        edt_dpars_decl, array[] int Dk, vector lnorm, int win,
+                        int ewin, real growth, vector wq, vector pe,
+                        vector pm, int tend) {
+  int E = size(parent);
+  array[E] int act = rep_array(0, E);
+  int na = 0;
+  for (e in 1:E) {
+    if (parent[e] >= 0) {
+      na += 1;
+      act[na] = e;
+    }
+  }
+  real total = 0;
+  for (r in 1:(to_int((tend + 1)^E) - 1)) {
+    array[E] int day = rep_array(0, E);
+    array[E] int rec = rep_array(0, E);
+    int rest = r;
+    for (e in 1:E) {
+      int d = rest % (tend + 1);
+      rest = rest %/% (tend + 1);
+      rec[e] = d > 0;
+      day[e] = d - 1;
+    }
+    for (s in 0:(to_int(2^na) - 1)) {
+      array[E] int b = rep_array(0, E);
+      int bits = s;
+      for (j in 1:na) {
+        b[act[j]] = bits % 2;
+        bits = bits %/% 2;
+      }
+      total += latent_test_integral(
+        b, act[1:na], nodes, gw, day, rec, parent, pdelay, order, i,
+        edt_dpars_pack, Dk, lnorm, win, ewin, growth, wq, pe, pm, tend
+      );
+    }
+  }
+  return total;
+}
+"
+  code <- gsub(
+    "edt_dpars_decl",
+    toString(paste(ifelse(fixed, "real", "vector"), spec$dpars)), code,
+    fixed = TRUE
+  )
+  return(gsub("edt_dpars_pack", toString(spec$dpars), code, fixed = TRUE))
+}
+
+# The log density of one row of the latent time model with its times
+# integrated out: the branches of the events are added, and each one's times
+# are integrated on `q` nodes. A branch that is not possible without an
+# observation date is skipped.
+latent_integrated <- function(data, st, dp, dates, win, D, tend,
+                              ewin = win, q = 6L, wq = numeric(0),
+                              growth = 0) {
+  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  quad <- latent_gauss(q)
+  rec <- !is.na(dates)
+  E <- length(dates)
+  act <- which(st$parent[1, ] >= 0L)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = rep(D, 3))
+  ))
+  combos <- as.matrix(expand.grid(rep(list(0:1), length(act))))
+  total <- 0
+  for (r in seq_len(nrow(combos))) {
+    b <- rep(0L, E)
+    b[act] <- combos[r, ]
+    if (any(!rec & b == 1L) && tend >= win + D) next
+    total <- total + do.call(fns$latent_test_integral, c(
+      list(
+        b = b, act = as.integer(act), nodes = quad$x, gw = quad$w,
+        day = as.integer(ifelse(rec, dates, 0L)), rec = as.integer(rec),
+        parent = as.integer(st$parent[1, ]),
+        pdelay = as.integer(st$pdelay[1, ]),
+        order = as.integer(st$order[1, ]), i = 1L
+      ),
+      dp,
+      list(
+        Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = ewin,
+        growth = growth, wq = wq, pe = rep(dp$perror, E),
+        pm = rep(dp$pmiss, E), tend = tend
+      )
+    ))
+  }
+  return(log(total))
+}
+
+# The sum over every record that has a date of the integrated density, which
+# is 1 if the probability of being in the line list given the root time is
+# exact. Dates are days from 0 to `tend - 1`.
+latent_total <- function(data, st, dp, win, D, tend, q = 6L) {
+  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  quad <- latent_gauss(q)
+  E <- length(st$events)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = rep(D, 3))
+  ))
+  return(do.call(fns$latent_test_total, c(
+    list(
+      nodes = quad$x, gw = quad$w, parent = as.integer(st$parent[1, ]),
+      pdelay = as.integer(st$pdelay[1, ]), order = as.integer(st$order[1, ]),
+      i = 1L
+    ),
+    dp,
+    list(
+      Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = tend, growth = 0,
+      wq = numeric(0), pe = rep(dp$perror, E), pm = rep(dp$pmiss, E),
+      tend = tend
+    )
+  )))
+}
+
+# The log probability of being in the line list that the model with the times
+# summed out uses, from the same Stan function: one minus the probability of
+# a record with no dates.
+latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
+                              wq = numeric(0)) {
+  fns <- compile_edt_functions(data)
+  E <- length(st$events)
+  K <- nrow(attr(data, "delays"))
+  Dk <- rep(D, K)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = Dk)
+  ))
+  lags <- do.call(fns$epidisttree_latent_lags, c(
+    list(i = 1L), dp, list(Dk = Dk, lagmax = Dk, lnorm = lnorm)
+  ))
+  tails <- do.call(fns$epidisttree_latent_tails, c(
+    list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = tend)
+  ))
+  none <- do.call(fns$epidisttree_latent_ll, c(
+    list(
+      day = rep(0L, E), frac = rep(0, E), rec = rep(0L, E),
+      parent = as.integer(st$parent[1, ]),
+      pdelay = as.integer(st$pdelay[1, ]),
+      order = as.integer(st$order[1, ]), i = 1L
+    ),
+    dp,
+    list(
+      Dk = Dk, lnorm = lnorm, lag = lags, tails = tails, win = win,
+      ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
+      pm = rep(dp$pmiss, E), pu = 1, kth = numeric(0),
+      kwt = matrix(0, 0, 0), kw = 0L, wq = wq, tcens = tend - 1L,
+      entry = 0L, tend = tend
+    )
+  ))
+  return(log1p(-exp(none)))
+}
+
+# The latent time density of a record with its times integrated out, over
+# the probability of being in the line list, and the same row's marginal
+# likelihood.
+latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
+                               shift = 3L, inf = FALSE, q = 16L) {
+  st <- .edt_delay_structure(delays)
+  ev <- c("onset", "report", "hosp", "death")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  fit_data <- suppressMessages(as_epidist_tree_latent_model(
+    ll, delays,
+    obs_date = as.Date("2025-01-02"), max_delay = D,
+    primary = "uniform", quad_nodes = 5L
+  ))
+  rel <- dates[match(st$events, ev)] + shift
+  tobs <- win - 1L
+  tend <- if (inf) max(tobs + 1L, win + 3L * D) else tobs + 1L
+  pars <- stan_dpars(fit_data, dp)
+  return(list(
+    marginal = latent_marginal_ll(
+      delays, dates, dp,
+      D = D, win = win, shift = shift, inf = inf
+    ),
+    latent = latent_integrated(
+      fit_data, st, pars, rel, win, D, tend,
+      q = q
+    ) - latent_log_listed(fit_data, st, pars, win, D, tobs, tend)
   ))
 }
