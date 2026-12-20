@@ -1,3 +1,8 @@
+fit_args_delay_names <- c(
+  "Intercept", "Intercept_sigma", "Intercept_muonsethosp",
+  "Intercept_sigmaonsethosp"
+)
+
 # Model data and the family and formula a fit of it uses.
 fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
@@ -28,7 +33,10 @@ test_that("wrong-date and missingness intercepts start at their prior", {
   expect_length(args$init, 3)
   for (init in args$init) {
     expect_named(
-      init, c("Intercept_perror", "Intercept_pmiss", "Intercept_perrorreport"),
+      init, c(
+        "Intercept_perror", "Intercept_pmiss", "Intercept_perrorreport",
+        fit_args_delay_names
+      ),
       ignore.order = TRUE
     )
     expect_lt(abs(init$Intercept_perror + 3), 0.5 + 1e-12)
@@ -70,7 +78,25 @@ test_that("inits are set from a fit's data without attributes", {
   )
   expect_named(
     args$init[[1]],
-    c("Intercept_perror", "Intercept_pmiss", "Intercept_perrorreport"),
+    c(
+      "Intercept_perror", "Intercept_pmiss", "Intercept_perrorreport",
+      fit_args_delay_names
+    ),
     ignore.order = TRUE
   )
+})
+
+test_that("delays start at the moments of the recorded lags", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(chains = 1),
+    family = s$family, formula = s$formula
+  )
+  init <- args$init[[1]]
+  # The simulated delays have means 3 and 5 and standard deviations 2 and 3,
+  # so the lognormal locations are 0.92 and 1.46 and the scales 0.61 and 0.55.
+  expect_equal(init$Intercept, 0.92, tolerance = 0.4)
+  expect_equal(init$Intercept_muonsethosp, 1.46, tolerance = 0.4)
+  expect_equal(exp(init$Intercept_sigma), 0.61, tolerance = 0.4)
+  expect_equal(exp(init$Intercept_sigmaonsethosp), 0.55, tolerance = 0.4)
 })

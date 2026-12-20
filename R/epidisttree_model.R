@@ -2627,7 +2627,10 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   if (!is.null(args$init)) {
     return(args)
   }
-  means <- .edt_init_means(data, family, formula)
+  means <- c(
+    .edt_init_means(data, family, formula),
+    .edt_init_delays(data, family, formula)
+  )
   if (length(means) == 0) {
     return(args)
   }
@@ -2659,16 +2662,116 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       rep(median_of("offset"), length(unlist(offsets))), unlist(offsets)
     )
   )
+  free <- .edt_free_intercepts(data, family, formula, names(mean_of))
+  return(stats::setNames(mean_of[free], .edt_intercept_name(free)))
+}
+
+#' Which parameters have an intercept the model estimates
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param dpars Parameter names to look for.
+#' @return The names in `dpars` with an intercept that has a prior.
+#' @keywords internal
+.edt_free_intercepts <- function(data, family, formula, dpars) {
   prior <- brms::default_prior(
     formula,
     data = as.data.frame(data), family = family
   )
-  free <- prior$dpar[
-    prior$class == "Intercept" & !nzchar(prior$coef) &
-      prior$dpar %in% names(mean_of)
-  ]
-  free <- unique(free)
-  return(stats::setNames(mean_of[free], paste0("Intercept_", free)))
+  # `brms` leaves the parameter of the main response empty.
+  dpar <- ifelse(nzchar(prior$dpar), prior$dpar, "mu")
+  free <- dpar[prior$class == "Intercept" & !nzchar(prior$coef)]
+  return(intersect(unique(free), dpars))
+}
+
+#' Name of the intercept of a parameter in the Stan code
+#' @param dpar Parameter names.
+#' @return `Intercept` for `mu` and `Intercept_` followed by the name for
+#'   the others.
+#' @keywords internal
+.edt_intercept_name <- function(dpar) {
+  return(ifelse(dpar == "mu", "Intercept", paste0("Intercept_", dpar)))
+}
+
+#' Intercepts of the delays that start a `epidisttree` fit
+#'
+#' The parameters of each delay that its observed lags fix, as the family
+#' gives them for the mean and standard deviation of the lags
+#' ([.edt_from_moments()]), on the link scale and named as the intercepts in
+#' the Stan code. The lags are those between each event and its parent that
+#' have both dates recorded, weighted by the rows' `n`. A delay with fewer
+#' than two lags, a family its moments do not fix and a parameter with a
+#' link that is not known are left to `brms`. Without a start the delays
+#' begin at a mean lag of about a day, far from most delays, and the first
+#' iterations of the warm-up take many steps.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return A named numeric vector.
+#' @keywords internal
+.edt_init_delays <- function(data, family, formula) {
+  info <- .edt_family_info(family)
+  st <- info$structure
+  path <- data[["edt_pathway"]]
+  n_e <- length(st$events)
+  days <- lapply(seq_len(n_e), function(e) {
+    return(data[[paste0("edt_d", e)]])
+  })
+  if (is.null(path) || is.null(data[["n"]]) || any(lengths(days) == 0)) {
+    return(numeric(0))
+  }
+  n_k <- nrow(info$delays)
+  gaps <- rep(list(numeric(0)), n_k)
+  wt <- rep(list(numeric(0)), n_k)
+  day <- do.call(cbind, days)
+  for (e in seq_len(n_e)) {
+    parent <- st$parent[cbind(path, e)]
+    k <- st$pdelay[cbind(path, e)]
+    r <- which(parent > 0)
+    x <- day[cbind(r, e)] - day[cbind(r, parent[r])]
+    ok <- day[cbind(r, e)] != .edt_missing_date &
+      day[cbind(r, parent[r])] != .edt_missing_date & x > 0
+    for (j in unique(k[r][ok])) {
+      pick <- ok & k[r] == j
+      gaps[[j]] <- c(gaps[[j]], x[pick])
+      wt[[j]] <- c(wt[[j]], data$n[r][pick])
+    }
+  }
+  out <- numeric(0)
+  for (j in seq_len(n_k)) {
+    if (sum(wt[[j]]) < 2) {
+      next
+    }
+    m <- stats::weighted.mean(gaps[[j]], wt[[j]])
+    v <- sum(wt[[j]] * (gaps[[j]] - m)^2) / (sum(wt[[j]]) - 1)
+    fam <- info$delays$family[[j]]
+    pars <- tryCatch(
+      unlist(.edt_from_moments(.edt_family_name(fam), m, sqrt(v))),
+      error = function(e) NULL
+    )
+    if (is.null(pars) || !all(is.finite(pars))) {
+      next
+    }
+    own <- info$spec$delay[[j]]
+    names(pars) <- own[match(names(pars), fam$dpars)]
+    links <- info$spec$links[match(names(pars), info$spec$dpars)]
+    on_link <- mapply(.edt_link_value, pars, links)
+    out <- c(out, stats::setNames(on_link, names(pars)))
+  }
+  out <- out[is.finite(out)]
+  free <- .edt_free_intercepts(data, family, formula, names(out))
+  return(stats::setNames(out[free], .edt_intercept_name(free)))
+}
+
+#' A value on a link scale
+#' @param x Value.
+#' @param link Name of the link.
+#' @return `x` on the link scale, `NA` for a link not known.
+#' @keywords internal
+.edt_link_value <- function(x, link) {
+  if (identical(link, "softplus")) {
+    return(log(expm1(x)))
+  }
+  if (!link %in% c("identity", "log", "inverse", "sqrt", "logit")) {
+    return(NA_real_)
+  }
+  return(stats::make.link(link)$linkfun(x))
 }
 
 #' Whether model data have a row for each pathway of an individual
