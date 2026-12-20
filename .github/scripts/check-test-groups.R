@@ -7,9 +7,8 @@ filters <- sub(
   "^ *filter: '(.*)'$", "\\1", grep("^ *filter: '", lines, value = TRUE)
 )
 stopifnot(length(groups) == length(filters))
-files <- sub(
-  "^test-(.*)\\.R$", "\\1", list.files(file.path("tests", "testthat"), "^test-.*\\.R$")
-)
+files <- list.files(file.path("tests", "testthat"), "^test-.*\\.R$")
+files <- sub("^test-(.*)\\.R$", "\\1", files)
 hits <- vapply(files, function(f) {
   return(sum(vapply(filters, grepl, logical(1), x = f, perl = TRUE)))
 }, integer(1))
