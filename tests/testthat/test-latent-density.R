@@ -170,7 +170,7 @@ test_that("the latent time densities of every record are a distribution", {
     pars <- stan_dpars(data, case[[2]])
     total <- latent_total(data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L)
     listed <- exp(latent_log_listed(data, st, pars, 4L, 5L, 3L, 4L))
-    # The gap is the quadrature's, 5e-3 on 8 nodes and 7e-4 on 20.
+    # The gap is the quadrature's, 1e-2 on 5 nodes, 8e-4 on 20 and 2e-4 on 40.
     expect_equal(total / listed, 1, tolerance = 1e-3)
   }
 })
