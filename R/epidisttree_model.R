@@ -3633,23 +3633,24 @@ epidist_stancode.epidist_tree_model <- function(
   cases <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
-    args <- strsplit(fam$param, ", ", fixed = TRUE)[[1]]
+    pars <- strsplit(fam$param, ", ", fixed = TRUE)[[1]]
     for (i in seq_along(fam$dpars)) {
-      args <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], args)
+      pars <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], pars)
     }
-    args <- paste0("(", args, ")")
+    pars <- paste0("(", pars, ")")
     z <- "inv_Phi(fmin(fmax(exp(lP), 1e-12), 1 - 1e-12))"
     return(switch(.edt_family_name(fam),
-      lognormal = sprintf("%s + %s * %s", args[1], args[2], z),
+      lognormal = sprintf("%s + %s * %s", pars[1], pars[2], z),
+      # nolint next: nonportable_path_linter.
       weibull = sprintf(
-        "log(%s) + log(-log1m_exp(lP)) / %s", args[2], args[1]
+        "log(%s) + log(-log1m_exp(lP)) / %s", pars[2], pars[1]
       ),
       gamma = sprintf(
         paste0(
           "log(%1$s / %2$s) + 3 * log(fmax(1e-2, 1 - 1 / (9 * %1$s) + ",
           "%3$s / (3 * sqrt(%1$s))))"
         ),
-        args[1], args[2], z
+        pars[1], pars[2], z
       ),
       "0"
     ))
