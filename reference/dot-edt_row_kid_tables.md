@@ -14,75 +14,20 @@ row far from its observation time has no such time in its key.
 ## Usage
 
 ``` r
-.edt_row_kid_tables(
-  dates,
-  g,
-  tobs,
-  far,
-  st,
-  D,
-  stratum,
-  pairs = .edt_pairs(st),
-  kw = 0L,
-  tref = rep(0L, nrow(dates)),
-  ewin = rep(.edt_inf_time, nrow(dates)),
-  scoped = rep(0L, nrow(dates)),
-  nodes = 1L
-)
+.edt_row_kid_tables(ctx)
 ```
 
 ## Arguments
 
-- dates:
+- ctx:
 
-  Integer matrix of recorded dates, one row per row of data and one
-  column per event, `.edt_missing_date` or `NA` where unrecorded.
-
-- g:
-
-  Pathway of each row.
-
-- tobs:
-
-  Observation time of each row.
-
-- far:
-
-  Output of
-  [`.edt_row_far()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_far.md).
-
-- st:
-
-  The tree structure from
-  [`.edt_delay_structure()`](https://epidisttree.epinowcast.org/reference/dot-edt_delay_structure.md).
-
-- D:
-
-  Maximum delay, one for every delay or one per delay.
-
-- stratum:
-
-  Stratum of each row. Rows of different strata never share a table.
-
-- pairs:
-
-  Output of
-  [`.edt_pairs()`](https://epidisttree.epinowcast.org/reference/dot-edt_pairs.md).
-
-- kw, tref, ewin:
-
-  As in
-  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md).
-
-- scoped:
-
-  Output of
-  [`.edt_row_scope()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_scope.md).
-
-- nodes:
-
-  Number of nodes of the time within the day. A table of a scoped root
-  has one column for each.
+  The list
+  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md)
+  builds for its helpers (see
+  [`.edt_row_patterns()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_patterns.md)).
+  Rows of different strata never share a table. `nodes` is the number of
+  nodes of the time within the day, and a table of a scoped root has one
+  column for each.
 
 ## Value
 

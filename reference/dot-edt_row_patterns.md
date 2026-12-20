@@ -12,85 +12,27 @@ its own root window. A row far from its observation time ignores it.
 ## Usage
 
 ``` r
-.edt_row_patterns(
-  dates,
-  g,
-  tobs,
-  far,
-  st,
-  D,
-  pairs = .edt_pairs(st),
-  stratum = rep(1L, nrow(dates)),
-  curve = FALSE,
-  late = rep(0L, nrow(dates)),
-  kw = 0L,
-  tref = rep(0L, nrow(dates)),
-  ewin = rep(.edt_inf_time, nrow(dates)),
-  scoped = rep(0L, nrow(dates))
-)
+.edt_row_patterns(ctx)
 ```
 
 ## Arguments
 
-- dates:
+- ctx:
 
-  Integer matrix of recorded dates, one row per row of data and one
-  column per event, `.edt_missing_date` or `NA` where unrecorded.
-
-- g:
-
-  Pathway of each row.
-
-- tobs:
-
-  Observation time of each row.
-
-- far:
-
-  Output of
-  [`.edt_row_far()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_far.md).
-
-- st:
-
-  The tree structure from
-  [`.edt_delay_structure()`](https://epidisttree.epinowcast.org/reference/dot-edt_delay_structure.md).
-
-- D:
-
-  Maximum delay, one for every delay or one per delay.
-
-- pairs:
-
-  Output of
-  [`.edt_pairs()`](https://epidisttree.epinowcast.org/reference/dot-edt_pairs.md).
-
-- stratum:
-
-  Stratum of each row. Rows of different strata are never in one
-  pattern.
-
-- curve:
-
-  Whether the root prior is a curve, which stores less per pattern.
-
-- late:
-
-  The `late` index of
+  The list
+  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md)
+  builds for its helpers. Its `dates`, `g`, `tobs`, `far`, `stratum`,
+  `late`, `tref`, `ewin` and `scoped` have one entry or row for each row
+  of data. `far` is the output of
+  [`.edt_row_far()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_far.md),
+  `late` the `late` index of
+  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md),
+  `stratum` the stratum of each row, which rows of different strata
+  never share a pattern across, `curve` whether the root prior is a
+  curve, which stores less per pattern, and `scoped` the output of
+  [`.edt_row_scope()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_scope.md).
+  `st`, `D`, `pairs`, `kw` and `nodes` are as in
   [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md).
-
-- kw:
-
-  Largest shift of an error kernel (see
-  [`.edt_error_reach_of()`](https://epidisttree.epinowcast.org/reference/dot-edt_error_reach_of.md)).
-  A row is far only when its latest record is also more than this before
-  its observation time.
-
-- tref, ewin:
-
-  First day of each row's root window and the number of days from it a
-  wrong date can fall on. They are only used with a kernel (`kw > 0`),
-  whose cut at the window's ends makes messages depend on them (see
-  [`.edt_kernel_offsets()`](https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.md)).
 
 ## Value
 

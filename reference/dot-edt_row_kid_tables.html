@@ -102,72 +102,18 @@ observation time has no such time in its key.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_row_kid_tables</span><span class="op">(</span></span>
-<span>  <span class="va">dates</span>,</span>
-<span>  <span class="va">g</span>,</span>
-<span>  <span class="va">tobs</span>,</span>
-<span>  <span class="va">far</span>,</span>
-<span>  <span class="va">st</span>,</span>
-<span>  <span class="va">D</span>,</span>
-<span>  <span class="va">stratum</span>,</span>
-<span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-edt_pairs.html">.edt_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
-<span>  kw <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  tref <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  ewin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">.edt_inf_time</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  scoped <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  nodes <span class="op">=</span> <span class="fl">1L</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_row_kid_tables</span><span class="op">(</span><span class="va">ctx</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-dates">dates<a class="anchor" aria-label="anchor" href="#arg-dates"></a></dt>
-<dd><p>Integer matrix of recorded dates, one row per row of data and
-one column per event, <code>.edt_missing_date</code> or <code>NA</code> where unrecorded.</p></dd>
-
-
-<dt id="arg-g">g<a class="anchor" aria-label="anchor" href="#arg-g"></a></dt>
-<dd><p>Pathway of each row.</p></dd>
-
-
-<dt id="arg-tobs">tobs<a class="anchor" aria-label="anchor" href="#arg-tobs"></a></dt>
-<dd><p>Observation time of each row.</p></dd>
-
-
-<dt id="arg-far">far<a class="anchor" aria-label="anchor" href="#arg-far"></a></dt>
-<dd><p>Output of <code><a href="dot-edt_row_far.html">.edt_row_far()</a></code>.</p></dd>
-
-
-<dt id="arg-st">st<a class="anchor" aria-label="anchor" href="#arg-st"></a></dt>
-<dd><p>The tree structure from <code><a href="dot-edt_delay_structure.html">.edt_delay_structure()</a></code>.</p></dd>
-
-
-<dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>Maximum delay, one for every delay or one per delay.</p></dd>
-
-
-<dt id="arg-stratum">stratum<a class="anchor" aria-label="anchor" href="#arg-stratum"></a></dt>
-<dd><p>Stratum of each row. Rows of different strata never share
-a table.</p></dd>
-
-
-<dt id="arg-pairs">pairs<a class="anchor" aria-label="anchor" href="#arg-pairs"></a></dt>
-<dd><p>Output of <code><a href="dot-edt_pairs.html">.edt_pairs()</a></code>.</p></dd>
-
-
-<dt id="arg-kw-tref-ewin">kw, tref, ewin<a class="anchor" aria-label="anchor" href="#arg-kw-tref-ewin"></a></dt>
-<dd><p>As in <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code>.</p></dd>
-
-
-<dt id="arg-scoped">scoped<a class="anchor" aria-label="anchor" href="#arg-scoped"></a></dt>
-<dd><p>Output of <code><a href="dot-edt_row_scope.html">.edt_row_scope()</a></code>.</p></dd>
-
-
-<dt id="arg-nodes">nodes<a class="anchor" aria-label="anchor" href="#arg-nodes"></a></dt>
-<dd><p>Number of nodes of the time within the day. A table of a
-scoped root has one column for each.</p></dd>
+<dl><dt id="arg-ctx">ctx<a class="anchor" aria-label="anchor" href="#arg-ctx"></a></dt>
+<dd><p>The list <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code> builds for its helpers (see
+<code><a href="dot-edt_row_patterns.html">.edt_row_patterns()</a></code>). Rows of different strata never share a table.
+<code>nodes</code> is the number of nodes of the time within the day, and a table
+of a scoped root has one column for each.</p></dd>
 
 </dl></div>
     <div class="section level2">
