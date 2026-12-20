@@ -53,6 +53,7 @@ On each date we compare three fits to the same people.
 2. Fit the three models at each cut, and compare the real-time fits with the retrospective fit and with the truth.
 3. Compare the pathway, missingness and error probabilities of the three fits.
 4. Fit the day 70 cut again without the last contact dates and compare it with the adjusted fit.
+5. Project each adjusted fit to the fully reported line list and compare it with the final data.
 
 ## What you will learn
 
@@ -62,6 +63,7 @@ On each date we compare three fits to the same people.
 - How the pathway, missingness and error probabilities change in real time.
 - Why a last contact date must depend only on recorded information.
 - What leaving the last contact dates out does to the missingness probability and the delays.
+- How to project the line list to a later date with `epidisttree_projected_draws()`, and what the projection does not do.
 
 ## What might I need to know before starting
 
@@ -607,7 +609,7 @@ The delays move with it, as the dates after a contact no longer count against re
 
 This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
 It is a nowcast of the line list at the level of individuals.
-`epinowcast` nowcasts counts from a reporting triangle, as the [ecosystem article](ecosystem.html#incidence) describes.
+`epinowcast` nowcasts counts from a reporting triangle, as the [ecosystem article](../articles/ecosystem.html#incidence) describes.
 `epidisttree_projected_draws()` instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
 An event that is not recorded may have happened and be missing, or not have happened yet, or have happened after the last contact.
 The projection samples which, given the dates the person does have.
@@ -740,4 +742,5 @@ project_data |>
 
 - We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.
 - The simulated delays are lognormal and the fits assume so. Real delays may follow another family.
+- The projection adds no people who are not yet in the line list.
 - The delays do not change over time. The [Ebola covariates article](ebola-covariates.html) fits delays that do.
