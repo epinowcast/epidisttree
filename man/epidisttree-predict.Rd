@@ -32,8 +32,9 @@ As in \code{epidist}, the log-likelihood of a row is that of one individual
 times \code{n}, so the row log-likelihoods sum to the log-likelihood the model
 is fitted to. \code{loo} then leaves out one pattern at a time, which is the
 same as leaving out one individual only when every \code{n} is one. The
-log-likelihood of one individual uses \code{\link[=.edt_upward]{.edt_upward()}}, the R version of the
-Stan likelihood.
+log-likelihood comes from the Stan likelihood of the fit where it can be
+run (see \code{\link[=.edt_stan_log_lik]{.edt_stan_log_lik()}}), and otherwise from \code{\link[=.edt_upward]{.edt_upward()}}, the R
+version of it.
 
 The response of the model is the number of dates recorded for an
 individual, so \code{posterior_predict} replicates it for one individual of
