@@ -771,10 +771,11 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               kws > 0 && wide ? k0 : nok0, sk, sk2, D,
               mp > 0 ? mstore : nomsgs, moff
             );
-          } else if (closed[gc] && !scoped && cens && kws == 0
+          } else if (closed[gc] && !scoped && cens && !ranged && kws == 0
                      && root[ci, 2] <= tcens[i]) {
             // A last contact before the observation time keeps the closed
-            // form when no recorded date is after it.
+            // form when no recorded date is after it. A row with a range
+            // takes the grid.
             int dcap = min(tobs[i] - tcens[i], D - 1);
             array[E] int need = epidisttree_cens_pairs(
               gc, kids, below, pair, cfcol, ci, E

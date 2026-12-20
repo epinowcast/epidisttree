@@ -457,3 +457,47 @@ test_that("the likelihood recovers a delay from dates known to a week", {
   # Collapsing the week to its middle adds its width to the delay's spread.
   expect_gt(grid[which.max(collapsed_ll)], 2.5)
 })
+
+test_that("a range with a last contact before the observation time matches R", {
+  skip_if_no_cmdstan()
+  ll <- data.frame(
+    onset = as.Date("2025-01-01") + c(0, 1, 2, 3, 4),
+    report = as.Date("2025-01-04") + c(0, 1, 2, 2, 3),
+    hosp = as.Date(c("2025-01-06", NA, "2025-01-08", NA, NA))
+  )
+  ll$onset_upr <- ll$onset + c(2, 0, 1, 0, 3)
+  ll$report_upr <- ll$report + c(0, 1, 0, 0, 0)
+  ll$last_contact <- as.Date("2025-01-12") + c(0, 0, 0, 0, 0)
+  fit_lp <- function(data) {
+    base <- suppressMessages(as_epidist_tree_model(
+      data, interval_delays(),
+      obs_date = as.Date("2025-01-20"), last_contact = "last_contact",
+      max_delay = 8, primary = "uniform"
+    ))
+    fam <- epidist::epidist_family(base, brms::lognormal())
+    agg <- suppressMessages(epidist::epidist_transform_data_model(
+      base, fam, epidist::epidist_formula(base, fam, brms::bf(mu ~ 1))
+    ))
+    dps <- unlist(.edt_delay_dpars(attr(agg, "delays")))
+    dp <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
+    names(dp) <- dps
+    dp <- c(dp, list(perror = 0.1, pmiss = 0.2))
+    dp <- dp[setdiff(names(dp), names(.edt_fixed(agg)))]
+    prep <- mock_prep(agg, dp)
+    r <- sum(vapply(seq_len(nrow(agg)), .edt_log_lik, numeric(1), prep = prep))
+    fns <- compile_edt_functions(agg)
+    stan <- do.call(fns$tree_lpmf, edt_lpmf_args(agg, dp))
+    return(list(stan = stan, r = r, data = agg))
+  }
+  ranged <- fit_lp(ll)
+  expect_true(any(
+    ranged$data$edt_u1 > ranged$data$edt_d1 & ranged$data$edt_d1 > -1e5
+  ))
+  expect_equal(ranged$stan, ranged$r, tolerance = 1e-8)
+  # Two rows that differ only by the end of a range are not merged.
+  two <- ll[c(1, 1), ]
+  two$onset_upr <- two$onset + c(1, 3)
+  pair <- fit_lp(two)
+  expect_equal(nrow(pair$data[pair$data$n > 0, ]), 2L)
+  expect_equal(pair$stan, pair$r, tolerance = 1e-8)
+})
