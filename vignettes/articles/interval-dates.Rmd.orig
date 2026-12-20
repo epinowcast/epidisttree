@@ -242,12 +242,13 @@ Figure \@ref(fig:delays-plot) compares the delays with the truth.
 
 - The standard deviation of the onset to report delay is `r dl(fit_levels[2], delay_names[1])` days when the weeks are ranges, against `r dl(fit_levels[3], delay_names[1])` at midweek and a truth of 2.
 - The standard deviation of the onset to hospitalisation delay is `r dl(fit_levels[2], delay_names[2])` days as ranges and `r dl(fit_levels[3], delay_names[2])` at midweek, against a truth of 3.
-- The means are close in all three fits, as a true onset falls as often before the middle of its week as after.
+- The means of the fits with ranges and with exact onsets are close to the truth of 4 and 7.
+  Collapsing to midweek moves the means by about half a day, to `r dl(fit_levels[3], delay_names[1], "mean")` and `r dl(fit_levels[3], delay_names[2], "mean")` days.
 
 Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.
 Reading the weeks as ranges lets the delays and the root prior decide where in the week each onset falls, so the spread is not added.
-The fit with ranges is wider than the fit with exact onsets, as it holds less information.
+The fit with ranges has a slightly wider interval than the fit with exact onsets, as it holds less information.
 
 # What the model assumes
 
