@@ -3272,14 +3272,22 @@ epidist_stancode.epidist_tree_model <- function(
 #'
 #' The `primarycensored` Stan functions the likelihood calls, loaded as Stan
 #' code (`cpp = FALSE`) so either `brms` backend compiles them.
+#' Finding the functions it depends on takes seconds, and the code does
+#' not change within a session, so it is read once and kept.
 #' @return Stan code as a string.
 #' @keywords internal
 .edt_pcd_stan_functions <- function() {
-  return(primarycensored::pcd_load_stan_functions(
-    "primarycensored_sone_pmf_vectorized",
-    dependencies = TRUE, cpp = FALSE
-  ))
+  if (is.null(.edt_pcd_store$code)) {
+    .edt_pcd_store$code <- primarycensored::pcd_load_stan_functions(
+      "primarycensored_sone_pmf_vectorized",
+      dependencies = TRUE, cpp = FALSE
+    )
+  }
+  return(.edt_pcd_store$code)
 }
+
+# The code of .edt_pcd_stan_functions(), once it is read.
+.edt_pcd_store <- new.env(parent = emptyenv())
 
 #' The generic `epidisttree` Stan functions
 #'
