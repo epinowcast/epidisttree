@@ -40,14 +40,18 @@ real epidisttree_sampled_root_logdens(real t, int win, real growth,
   * @param k,i Delay and row.
   * @param p Probability, in (0, 1).
   * @param lnorm Log probability the delay is below its maximum.
+  * @param D Maximum delay, which bounds the lag.
   * @return The lag below which the truncated delay has probability `p`.
   * @ingroup epidisttree
   */
 real epidisttree_sampled_quantile(int k, int i, edt_dpars_decl, real p,
-                                  real lnorm) {
+                                  real lnorm, int D) {
   real lp = log(p) + lnorm;
   real odds = lp - log1m_exp(lp);
-  real y = epidisttree_delay_logq_k(k, i, edt_dpars_pack, lp);
+  real ymax = log(D);
+  real y = fmin(ymax, fmax(-20, epidisttree_delay_logq_k(
+    k, i, edt_dpars_pack, lp
+  )));
   if (epidisttree_delay_logq_exact_k(k)) {
     return exp(y);
   }
@@ -56,7 +60,7 @@ real epidisttree_sampled_quantile(int k, int i, edt_dpars_decl, real p,
     real lccdf = log1m_exp(lcdf);
     real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
     real move = (lcdf - lccdf - odds) / exp(ldens + y - lcdf - lccdf);
-    y -= fmax(-3, fmin(3, move));
+    y = fmin(ymax, fmax(-20, y - fmax(-3, fmin(3, move))));
     if (abs(move) < 1e-6) {
       break;
     }
@@ -184,7 +188,7 @@ real epidisttree_sampled_branch(array[] int b, array[] int day,
           }
           profile("samp_quantile") {
             t[e] = t[p] + epidisttree_sampled_quantile(
-              k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k]
+              k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k], Dk[k]
             );
           }
           lp += log(ph - pl);

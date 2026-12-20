@@ -121,8 +121,8 @@ test_that("the sampled quantile inverts the delay's distribution function", {
       as.list(value[names(value) %in% spec$dpars])
     code <- paste(
       "real sampled_test_quantile(int k, int i, edt_dpars_decl, real p,",
-      "real lnorm) {",
-      "return epidisttree_sampled_quantile(k, i, edt_dpars_pack, p, lnorm);",
+      "real lnorm, int D) {",
+      "return epidisttree_sampled_quantile(k, i, edt_dpars_pack, p, lnorm, D);",
       "}"
     )
     code <- gsub(
@@ -139,7 +139,7 @@ test_that("the sampled quantile inverts the delay's distribution function", {
     for (k in 1:2) {
       for (p in c(1e-4, 0.01, 0.2, 0.5, 0.9, 0.999)) {
         q <- do.call(fns$sampled_test_quantile, c(
-          list(k = k, i = 1L), dp, list(p = p, lnorm = lnorm[k])
+          list(k = k, i = 1L), dp, list(p = p, lnorm = lnorm[k], D = 40L)
         ))
         cdf <- exp(do.call(fns$epidisttree_delay_lcdf_k, c(
           list(k = k, i = 1L), dp, list(x = q)
