@@ -5,8 +5,8 @@
 # Run from any folder with `Rscript fit.R`. `CC_CORES` is the number of fits
 # that run at once, each on one core (default: the cores available). The
 # design, and the `CC_*` variables that shrink it for a smoke test, are in
-# `design.R`. `CC_TOOLS` (default `epidisttree,sampled,chronofix`) limits the
-# tools. `sampled` is epidisttree's sampled time model.
+# `design.R`. `CC_TOOLS` (default `epidisttree,latent,chronofix`) limits the
+# tools. `latent` is epidisttree's latent model.
 args <- commandArgs(FALSE)
 here <- dirname(sub("^--file=", "", args[grepl("^--file=", args)][1]))
 source(file.path(here, "design.R"))
@@ -46,12 +46,12 @@ truth <- c(
   perror = design$perror
 )
 
-# epidisttree with its defaults, or its sampled time model with the same
+# epidisttree with its defaults, or its latent model with the same
 # sampler settings. brms names the Stan file after a hash of its
 # code, so fits whose code is the same share one compiled model in a session.
 fit_epidisttree <- function(sim, seed, chains = design$edt_chains,
-                            iter = design$edt_iter, sampled = FALSE) {
-  prepare <- if (sampled) as_epidist_tree_sampled_model else as_epidist_tree_model
+                            iter = design$edt_iter, latent = FALSE) {
+  prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
   model_data <- prepare(sim, delays, obs_date = Inf, id = "id")
   return(epidist(
     model_data,
@@ -121,7 +121,7 @@ fit_chronofix <- function(sim, seed) {
 # The fits to run: every tool, size and replicate not yet saved.
 jobs <- expand_grid(
   tool = strsplit(
-    Sys.getenv("CC_TOOLS", unset = "epidisttree,sampled,chronofix"), ","
+    Sys.getenv("CC_TOOLS", unset = "epidisttree,latent,chronofix"), ","
   )[[1]],
   size = design$sizes,
   rep = seq_len(design$reps)
@@ -140,8 +140,8 @@ cat("design:", paste(
 # The arms must fit through `epidist()`, so that the package's defaults
 # (metric, adapt_delta and the starting values) are the ones measured. This
 # checks that `epidist_fit_args()` sets them for the data of the first job.
-check_package_defaults <- function(sim, sampled) {
-  prepare <- if (sampled) as_epidist_tree_sampled_model else as_epidist_tree_model
+check_package_defaults <- function(sim, latent) {
+  prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
   model_data <- prepare(sim, delays, obs_date = Inf, id = "id")
   family <- epidist_family(model_data, family = stats::Gamma(link = "log"))
   formula <- epidist_formula(model_data, family, bf(mu ~ 1))
@@ -154,24 +154,24 @@ check_package_defaults <- function(sim, sampled) {
     !is.null(args$metric), !is.null(args$adapt_delta)
   )
   cat(
-    if (sampled) "sampled" else "epidisttree", "defaults: metric",
+    if (latent) "latent" else "epidisttree", "defaults: metric",
     args$metric, "adapt_delta", args$adapt_delta, "init",
     paste(names(args$init[[1]]), collapse = ","), "\n"
   )
 }
-for (tool in intersect(c("epidisttree", "sampled"), jobs$tool)) {
+for (tool in intersect(c("epidisttree", "latent"), jobs$tool)) {
   first <- jobs[jobs$tool == tool, ][1, ]
   check_package_defaults(
-    simulate_rep(first$size, first$rep), sampled = tool == "sampled"
+    simulate_rep(first$size, first$rep), latent = tool == "latent"
   )
 }
 
-for (tool in intersect(c("epidisttree", "sampled"), jobs$tool)) {
+for (tool in intersect(c("epidisttree", "latent"), jobs$tool)) {
   started <- Sys.time()
   first <- jobs[jobs$tool == tool, ][1, ]
   invisible(fit_epidisttree(
     simulate_rep(first$size, first$rep),
-    seed = 1, chains = 1, iter = 100, sampled = tool == "sampled"
+    seed = 1, chains = 1, iter = 100, latent = tool == "latent"
   ))
   cat("compiled the", tool, "model in", format(Sys.time() - started), "\n")
 }
@@ -183,7 +183,7 @@ run_job <- function(i) {
   res <- tryCatch(
     if (job$tool != "chronofix") {
       summarise_epidisttree(
-        fit_epidisttree(sim, seed, sampled = job$tool == "sampled")
+        fit_epidisttree(sim, seed, latent = job$tool == "latent")
       )
     } else {
       fit_chronofix(sim, seed)
