@@ -36,8 +36,15 @@ events can stay where every recorded date is wrong, or every event is
 missing, as \code{brms} starts each parameter uniformly between \code{-2} and \code{2}
 on the unconstrained scale. So the intercepts of \code{perror} and \code{pmiss}
 and of their per-event offsets start within \code{0.5} of their prior means,
-each chain at a different value. Every other parameter starts as \code{brms}
-sets it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
+each chain at a different value. The intercept of each parameter of a
+delay starts within \code{0.5}, on its link scale, of the value its family
+gives for the mean and standard deviation of the recorded lags of that
+delay, for the families that these two fix (see \code{\link[=.edt_from_moments]{.edt_from_moments()}}).
+The start comes from the recorded delays only. Without it the first
+iterations of the warm-up search from a mean lag of about a day. Every
+other parameter starts as \code{brms} sets it, so covariates, random effects
+and smooths in the formula are unchanged. An \code{init} given to
+\code{\link[epidist:epidist]{epidist::epidist()}} is kept.
 }
 \details{
 When a parameter uses a covariate derived from the pathway, each
