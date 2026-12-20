@@ -43,6 +43,224 @@ edt_delay_kernel_cases
 }
 
 /**
+  * The kernels each delay can need
+  *
+  * A kernel into the nodes of a delay's child is for a child with children
+  * of its own, and one out of the nodes of its parent is for a parent that
+  * has a parent or two children.
+  *
+  * @param parent,pdelay Parent and delay of each event, by pathway.
+  * @param K Number of delays.
+  * @return A row for kernels into the nodes and one for kernels out of
+  *   them, with 1 for each delay that needs one.
+  * @ingroup epidisttree
+  */
+array[,] int epidisttree_kernel_needs(array[,] int parent,
+                                      array[,] int pdelay, int K) {
+  int G = size(parent);
+  int E = dims(parent)[2];
+  array[2, K] int need = rep_array(0, 2, K);
+  for (h in 1:G) {
+    for (v in 1:E) {
+      int p = parent[h, v];
+      int d = pdelay[h, v];
+      if (p == 0 || d == 0) {
+        continue;
+      }
+      int n_kids = 0;
+      int n_sibs = 0;
+      for (x in 1:E) {
+        if (pdelay[h, x] > 0) {
+          n_kids += parent[h, x] == v;
+          n_sibs += parent[h, x] == p;
+        }
+      }
+      need[1, d] = need[1, d] || n_kids > 0;
+      need[2, d] = need[2, d] || parent[h, p] > 0 || n_sibs >= 2;
+    }
+  }
+  return need;
+}
+
+/**
+  * The softmax logits and kernel parameter of each error family
+  *
+  * @param i Row.
+  * @param error_theta_dp,error_size_dp Index of each family's mixing
+  *   weight and kernel parameter among the distributional parameters, 0
+  *   for none.
+  * @return A column of logits and one of kernel parameters, one row for
+  *   each family.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_error_params(int i, edt_dpars_decl,
+                                data array[] int error_theta_dp,
+                                data array[] int error_size_dp) {
+  int NE = size(error_theta_dp);
+  matrix[NE, 2] out;
+  for (c in 1:NE) {
+    out[c, 1] = error_theta_dp[c] > 0
+                  ? epidisttree_dpar(error_theta_dp[c], i, edt_dpars_pack)
+                  : 0;
+    out[c, 2] = error_size_dp[c] > 0
+                  ? epidisttree_dpar(error_size_dp[c], i, edt_dpars_pack)
+                  : 0;
+  }
+  return out;
+}
+
+/**
+  * The normalising constant of each pathway in a stratum
+  *
+  * @param gused Whether each pathway is in the stratum.
+  * @param tobs,win Observation time and root window of the stratum's first
+  *   row.
+  * @param pmf Pmf of each delay.
+  * @param parent,pdelay,order,active,reach The tree of each pathway.
+  * @param entry,rho,root_prior,lq,pm,D As in epidisttree_cond_lnorm().
+  * @return The log normalising constant of each pathway, 0 for one that is
+  *   not in the stratum.
+  * @ingroup epidisttree
+  */
+array[] real epidisttree_stratum_lnorm(
+  array[] int gused, int tobs, int win, array[] vector pmf,
+  array[,] int parent, array[,] int pdelay, array[,] int order,
+  array[,] int active, array[] int reach, int entry, real rho,
+  int root_prior, vector lq, vector pm, int D
+) {
+  int G = size(gused);
+  array[G] real lnorm = rep_array(0, G);
+  for (h in 1:G) {
+    if (!gused[h]) {
+      continue;
+    }
+    if (tobs >= epidisttree_inf_time()) {
+      lnorm[h] = epidisttree_inf_lnorm(pm, active[h]);
+    } else {
+      lnorm[h] = epidisttree_cond_lnorm(
+        pmf, parent[h], pdelay[h], order[h], entry, reach[h], win, rho,
+        root_prior, lq, pm, D
+      );
+    }
+  }
+  return lnorm;
+}
+
+/**
+  * Where a stratum's messages and tables sit in the stores
+  *
+  * @param r,r_hi First and last row of the stratum in the slice.
+  * @param start First row of the slice.
+  * @param cmp,crow,mpat As in tree_lpmf_impl().
+  * @param nt Children of the root that can have a table.
+  * @return The first and last position of the stratum's messages, then of
+  *   its patterns, of its tables and of their numbers, 0 for none.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_store_span(int r, int r_hi, int start,
+                                   array[,] int cmp, array[,] int crow,
+                                   array[,] int mpat, int nt) {
+  int m_lo = 0;
+  int m_hi = 0;
+  int p_lo = 0;
+  int p_hi = 0;
+  int k_lo = 0;
+  int k_hi = 0;
+  int t_lo = 0;
+  int t_hi = 0;
+  for (i in r:r_hi) {
+    int ri = start + i - 1;
+    for (u in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
+      int ci = crow[u, 3];
+      if (ci > 0 && mpat[ci, 1] > 0) {
+        for (q in 1:nt) {
+          int tid = mpat[ci, 4 + 3 * (q - 1)];
+          if (tid > 0) {
+            int t0 = mpat[ci, 5 + 3 * (q - 1)];
+            int t1 = t0 + mpat[ci, 6 + 3 * (q - 1)];
+            if (t_lo == 0) {
+              k_lo = t0;
+              k_hi = t1;
+              t_lo = tid;
+              t_hi = tid;
+            }
+            k_lo = min(k_lo, t0);
+            k_hi = max(k_hi, t1);
+            t_lo = min(t_lo, tid);
+            t_hi = max(t_hi, tid);
+          }
+        }
+        if (p_lo == 0) {
+          m_lo = mpat[ci, 2];
+          m_hi = mpat[ci, 3];
+          p_lo = mpat[ci, 1];
+          p_hi = p_lo;
+        }
+        m_lo = min(m_lo, mpat[ci, 2]);
+        m_hi = max(m_hi, mpat[ci, 3]);
+        p_lo = min(p_lo, mpat[ci, 1]);
+        p_hi = max(p_hi, mpat[ci, 1]);
+      }
+    }
+  }
+  return {m_lo, m_hi, p_lo, p_hi, k_lo, k_hi, t_lo, t_hi};
+}
+
+/**
+  * Each row's likelihood from its possible pathways'
+  *
+  * Each individual is its possible pathways' likelihoods weighted by their
+  * probabilities, normalised by the probability of being in the line list
+  * averaged over every pathway. Without pathway probabilities it is its
+  * own pathway's likelihood over its normalising constant.
+  *
+  * @param start First row of the slice.
+  * @param cmp,crow,unit,w,ppath_dp As in tree_lpmf_impl().
+  * @param lpc,lnc Each component's likelihood and normalising constant.
+  * @param G Number of pathways.
+  * @param u0 The component before the slice's first.
+  * @return The log-likelihood of each row, times its number of
+  *   individuals.
+  * @ingroup epidisttree
+  */
+vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
+                           array[,] int crow, array[] int unit,
+                           array[] real w, vector lpc, vector lnc,
+                           array[] int ppath_dp, int G, int u0) {
+  int N = size(w);
+  vector[N] tgt = rep_vector(0, N);
+  for (i in 1:N) {
+    int ri = start + i - 1;
+    int n_u = cmp[ri, 4];
+    if (n_u == 0) {
+      continue;
+    }
+    if (!edt_mix_id) {
+      int u = unit[cmp[ri, 3]] - u0 + 1;
+      tgt[i] = w[i] * (lpc[u] - lnc[u]);
+      continue;
+    }
+    vector[G] eta = rep_vector(0, G);
+    for (h in 2:G) {
+      eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
+    }
+    array[n_u] int path;
+    array[n_u] int possible;
+    vector[n_u] lc;
+    vector[n_u] nc;
+    for (j in 1:n_u) {
+      int u = unit[cmp[ri, 3] + j - 1];
+      path[j] = crow[u, 1];
+      possible[j] = crow[u, 2];
+      lc[j] = lpc[u - u0 + 1];
+      nc[j] = lnc[u - u0 + 1];
+    }
+    tgt[i] = w[i] * epidisttree_path_mix(log_softmax(eta), path, possible, lc, nc);
+  }
+  return tgt;
+}
+
+/**
   * Log-likelihood of a slice of rows
   *
   * The body of tree_lpmf(). Rows are sorted by stratum, and every
@@ -167,30 +385,10 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // from a day, then from each node into a day, and into the nodes.
   array[K, nq > 0 ? 1 + 2 * nq : 0] matrix[D, nq] kern
     = rep_array(rep_matrix(0, D, nq), K, nq > 0 ? 1 + 2 * nq : 0);
-  // The kernels a delay can need. A kernel into the nodes of its child
-  // is for a child with children of its own, and one out of the nodes of
-  // its parent is for a parent that has a parent or two children.
-  array[K] int kern_into = rep_array(0, K);
-  array[K] int kern_from = rep_array(0, K);
-  for (kh in 1:G) {
-    for (kv in 1:E) {
-      int kp = parent[kh, kv];
-      int kd = pdelay[kh, kv];
-      if (kp == 0 || kd == 0) {
-        continue;
-      }
-      int n_kids = 0;
-      int n_sibs = 0;
-      for (kx in 1:E) {
-        if (pdelay[kh, kx] > 0) {
-          n_kids += parent[kh, kx] == kv;
-          n_sibs += parent[kh, kx] == kp;
-        }
-      }
-      kern_into[kd] = kern_into[kd] || n_kids > 0;
-      kern_from[kd] = kern_from[kd] || parent[kh, kp] > 0 || n_sibs >= 2;
-    }
-  }
+  // The kernels each delay can need, into and out of the nodes.
+  array[2, K] int kern_need = epidisttree_kernel_needs(parent, pdelay, K);
+  array[K] int kern_into = kern_need[1];
+  array[K] int kern_from = kern_need[2];
   int kern_step = 0;
   // The pmf each delay's kernels were built for, so a stratum that shares a
   // delay's parameters with the one before keeps its kernels.
@@ -234,7 +432,6 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   vector[0] nok0;
   real rho;
   real lwin;
-  vector[N] tgt = rep_vector(0, N);
   // The likelihood of roots after every recorded date, by pathway and
   // recorded pattern and by the number of days before the observation
   // time, and the step it was built at.
@@ -301,19 +498,12 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     // date, with mixing weights from a softmax with the first family as
     // reference.
     {
-      vector[NE] eta;
-      vector[NE] scale;
-      for (c in 1:NE) {
-        eta[c] = error_theta_dp[c] > 0
-                   ? epidisttree_dpar(error_theta_dp[c], r, edt_dpars_pack)
-                   : 0;
-        scale[c] = error_size_dp[c] > 0
-                     ? epidisttree_dpar(error_size_dp[c], r, edt_dpars_pack)
-                     : 0;
-      }
-      pu = epidisttree_error_pu(eta, error_kind);
-      kth = epidisttree_error_kth(eta, error_kind);
-      kwt = epidisttree_error_kwt(error_kind, scale, error_reach);
+      matrix[NE, 2] ep = epidisttree_error_params(
+        r, edt_dpars_pack, error_theta_dp, error_size_dp
+      );
+      pu = epidisttree_error_pu(ep[, 1], error_kind);
+      kth = epidisttree_error_kth(ep[, 1], error_kind);
+      kwt = epidisttree_error_kwt(error_kind, ep[, 2], error_reach);
     }
     cf = epidisttree_cf_kinds(pe, pu, pm, ewin[r], entry);
     // A root more than a kernel's reach after every record makes each record
@@ -385,68 +575,26 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
         }
       }
     }
-    lnorm = rep_array(0, G);
     profile("edt_lnorm") {
-      for (h in 1:G) {
-        if (!gused[h]) {
-          continue;
-        }
-        if (tobs[r] >= epidisttree_inf_time()) {
-          lnorm[h] = epidisttree_inf_lnorm(pm, active[h]);
-        } else {
-          lnorm[h] = epidisttree_cond_lnorm(
-            pmf, parent[h], pdelay[h], order[h], entry, reach[h], win[r],
-            rho, root_prior, lq, pm, D
-          );
-        }
-      }
+      lnorm = epidisttree_stratum_lnorm(
+        gused, tobs[r], win[r], pmf, parent, pdelay, order, active, reach,
+        entry, rho, root_prior, lq, pm, D
+      );
     }
     // Each pattern's messages are stored once for the stratum, from the
-    // positions built in R.
-    int m_lo = 0;
-    int m_hi = 0;
-    int p_lo = 0;
-    int p_hi = 0;
-    // The same for the tables of the children of the root.
-    int k_lo = 0;
-    int k_hi = 0;
-    int t_lo = 0;
-    int t_hi = 0;
-    for (i in r:r_hi) {
-      int ri = start + i - 1;
-      for (u in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
-        int ci = crow[u, 3];
-        if (ci > 0 && mpat[ci, 1] > 0) {
-          for (q in 1:nt) {
-            int tid = mpat[ci, 4 + 3 * (q - 1)];
-            if (tid > 0) {
-              int t0 = mpat[ci, 5 + 3 * (q - 1)];
-              int t1 = t0 + mpat[ci, 6 + 3 * (q - 1)];
-              if (t_lo == 0) {
-                k_lo = t0;
-                k_hi = t1;
-                t_lo = tid;
-                t_hi = tid;
-              }
-              k_lo = min(k_lo, t0);
-              k_hi = max(k_hi, t1);
-              t_lo = min(t_lo, tid);
-              t_hi = max(t_hi, tid);
-            }
-          }
-          if (p_lo == 0) {
-            m_lo = mpat[ci, 2];
-            m_hi = mpat[ci, 3];
-            p_lo = mpat[ci, 1];
-            p_hi = p_lo;
-          }
-          m_lo = min(m_lo, mpat[ci, 2]);
-          m_hi = max(m_hi, mpat[ci, 3]);
-          p_lo = min(p_lo, mpat[ci, 1]);
-          p_hi = max(p_hi, mpat[ci, 1]);
-        }
-      }
-    }
+    // positions built in R, and the tables of the children of the root
+    // likewise.
+    array[8] int span = epidisttree_store_span(
+      r, r_hi, start, cmp, crow, mpat, nt
+    );
+    int m_lo = span[1];
+    int m_hi = span[2];
+    int p_lo = span[3];
+    int p_hi = span[4];
+    int k_lo = span[5];
+    int k_hi = span[6];
+    int t_lo = span[7];
+    int t_hi = span[8];
     vector[m_hi - m_lo] mstore;
     array[p_hi - p_lo + 1] int mbuilt = rep_array(0, p_hi - p_lo + 1);
     vector[k_hi - k_lo] kstore;
@@ -772,39 +920,9 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
       }
     }
   }
-  // Each individual is its possible pathways' likelihoods weighted by
-  // their probabilities, normalised by the probability of being in the
-  // line list averaged over every pathway. Without pathway probabilities
-  // it is its own pathway's likelihood over its normalising constant.
-  for (i in 1:N) {
-    int ri = start + i - 1;
-    int n_u = cmp[ri, 4];
-    if (n_u == 0) {
-      continue;
-    }
-    if (!edt_mix_id) {
-      int u = unit[cmp[ri, 3]] - u0 + 1;
-      tgt[i] = w[i] * (lpc[u] - lnc[u]);
-      continue;
-    }
-    vector[G] eta = rep_vector(0, G);
-    for (h in 2:G) {
-      eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
-    }
-    array[n_u] int path;
-    array[n_u] int possible;
-    vector[n_u] lc;
-    vector[n_u] nc;
-    for (j in 1:n_u) {
-      int u = unit[cmp[ri, 3] + j - 1];
-      path[j] = crow[u, 1];
-      possible[j] = crow[u, 2];
-      lc[j] = lpc[u - u0 + 1];
-      nc[j] = lnc[u - u0 + 1];
-    }
-    tgt[i] = w[i] * epidisttree_path_mix(log_softmax(eta), path, possible, lc, nc);
-  }
-  return tgt;
+  return epidisttree_row_mix(
+    edt_dpars_pack, start, cmp, crow, unit, w, lpc, lnc, ppath_dp, G, u0
+  );
 }
 
 /**
