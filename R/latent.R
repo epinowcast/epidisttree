@@ -26,7 +26,8 @@ as_epidist_tree_latent_model <- function(
   primary <- match.arg(primary)
   if ("upper" %in% names(list(...))) {
     cli_abort(
-      "The latent time model does not take dates known to a range of days."
+      "The latent time model does not yet take dates known to a range of
+      days."
     )
   }
   out <- as_epidist_tree_model(

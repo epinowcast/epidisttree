@@ -212,8 +212,9 @@ We take the evidence as uniform over the range.
 Another weighting of the days would be a prior on where the true date falls in its range.
 
 A row with a range takes the grid with every root of its window summed, as a row censored before its observation time does, and shares nothing with other rows.
-Ranges need the uniform error family, as a kernel around a range is not defined.
-The last day of a range must be on or before the observation time.
+A wrong record of a range has the evidence of a kernel error at the mean over the range's days, which for a uniform family is the same $\epsilon / N$ on every day.
+A range of one day gives the kernel evidence of a single date.
+A last day after the observation time is set to it, and a range that starts after it is an error.
 
 ## Missing dates and the observation time {#missing}
 
@@ -577,7 +578,7 @@ In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/
   Each event can have its own error probability through its offset (Section \@ref(missing)).
   Errors such as swapped day and month fall neither near the true date nor uniformly.
 - A date known to a range of days has no prior on where it falls in the range, other than the delays and the root prior (Section \@ref(intervals)).
-  Ranges need the uniform error family, and the latent time model does not take them.
+  The latent time model does not yet take ranges.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over the root window, as entry conditioning does.
 
