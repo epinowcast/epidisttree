@@ -2586,15 +2586,8 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' missing, as `brms` starts each parameter uniformly between `-2` and `2`
 #' on the unconstrained scale. So the intercepts of `perror` and `pmiss`
 #' and of their per-event offsets start within `0.5` of their prior means,
-#' each chain at a different value. The intercept of each parameter of a
-#' delay starts within `0.5`, on its link scale, of the value its family
-#' gives for the mean and standard deviation of the recorded lags of that
-#' delay, for the families that these two fix (see [.edt_from_moments()]).
-#' The start comes from the recorded delays only. Without it the first
-#' iterations of the warm-up search from a mean lag of about a day. Every
-#' other parameter starts as `brms` sets it, so covariates, random effects
-#' and smooths in the formula are unchanged. An `init` given to
-#' [epidist::epidist()] is kept.
+#' each chain at a different value. Every other parameter starts as `brms`
+#' sets it. An `init` given to [epidist::epidist()] is kept.
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
