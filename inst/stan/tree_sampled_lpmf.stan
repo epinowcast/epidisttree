@@ -71,13 +71,16 @@ real epidisttree_sampled_quantile(int k, int i, edt_dpars_decl, real p,
   *   recorded children and the end of the record allow.
   * - An unrecorded event happened before `tend` and was missed, or has not
   *   happened by `tend`.
-  * An event whose time is not in a recorded day is placed from its parent: its
-  * lag is the quantile of its delay, truncated to the lags that its branch
-  * and its recorded children allow, at the probability `u` or `w` across the
-  * truncated range. The delay's density cancels in the change of variables, so
-  * its term is the probability of the range. The root, which has no parent, is
-  * placed linearly across its range, with the root's density as a term. Each
-  * recorded date that is correct has the density of its delay at its lag. The
+  * The range of a time that is not in a recorded day is cut by its parent, the
+  * end of the record and the recorded days of its children. An unrecorded
+  * event is placed from its parent through the quantile of its delay,
+  * truncated to the range, at the probability `u` or `w` across it. The
+  * delay's density cancels in the change of variables, so its term is the
+  * probability of the range. A wrong date, which the data say little about,
+  * and the root, which has no parent, are placed linearly across their
+  * ranges, with the range's width as the Jacobian. Each is given the delay's
+  * density at its lag, or for the root the root's density. Each recorded
+  * date that is correct has the density of its delay at its lag. The
   * probability of being in the line list is a constant of the stratum, not
   * a function of the times, and is not part of this density.
   *
