@@ -42,9 +42,12 @@ As in `epidist`, the log-likelihood of a row is that of one individual
 times `n`, so the row log-likelihoods sum to the log-likelihood the
 model is fitted to. `loo` then leaves out one pattern at a time, which
 is the same as leaving out one individual only when every `n` is one.
-The log-likelihood of one individual uses
+The log-likelihood comes from the Stan likelihood of the fit where it
+can be run (see
+[`.edt_stan_log_lik()`](https://epidisttree.epinowcast.org/reference/dot-edt_stan_log_lik.md)),
+and otherwise from
 [`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md),
-the R version of the Stan likelihood.
+the R version of it.
 
 The response of the model is the number of dates recorded for an
 individual, so `posterior_predict` replicates it for one individual of

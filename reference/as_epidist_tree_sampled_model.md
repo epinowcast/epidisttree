@@ -1,0 +1,85 @@
+# Prepare a line list for the sampled time model
+
+Every event of every individual has a time as a parameter, whether its
+date is recorded or not, and the likelihood has no sum over days, nodes
+or the root window. A recorded date puts the time in its day, `date + u`
+with `u` in the unit interval. An unrecorded event has a time after its
+parent, within the longest delay. It either happened before the
+observation date and was missed, or has not happened yet, and each case
+has its own time bounded to its range. A recorded date that may be wrong
+has a second time over the whole range that its parent and the
+observation date allow. The right or wrong state of each date, and the
+missed or not yet happened state of each unrecorded event, is a discrete
+indicator. Stan cannot sample discrete parameters, so it is the only
+quantity that is summed out, as the log of a sum over its two cases. The
+model is that of
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+with the times of every event sampled in place of summed out. Each
+individual is conditioned on being in the line list with the probability
+that
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
+uses. It is a constant of the stratum and pathway that does not depend
+on any individual's times, so it normalises the density and does not sum
+over the events of a row. The root time has the density of the root
+prior.
+
+## Usage
+
+``` r
+as_epidist_tree_sampled_model(
+  data,
+  delays,
+  primary = c("curve", "uniform", "expgrowth"),
+  ...
+)
+```
+
+## Arguments
+
+- data:
+
+  A data frame with one row per individual.
+
+- delays:
+
+  A
+  [`epidisttree_delays()`](https://epidisttree.epinowcast.org/reference/epidisttree_delays.md)
+  object.
+
+- primary:
+
+  The root prior, `"curve"` (the default), `"uniform"` or `"expgrowth"`,
+  as in
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
+
+- ...:
+
+  Arguments passed to the method for `data`.
+
+## Value
+
+An `epidist_tree_sampled_model`, which is an
+`epidist_tree_latent_model`.
+
+## Details
+
+It takes the arguments of
+[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md).
+It does not yet take an entry event or last contact dates.
+
+## See also
+
+Other epidisttree_model:
+[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+[`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
+[`epidist_family_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md),
+[`epidist_fit_args.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md),
+[`epidist_formula_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md),
+[`epidist_model_prior.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_model_prior.epidist_tree_model.md),
+[`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
+[`epidist_stancode.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
+[`epidist_transform_data_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
+[`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
+[`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
+[`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md)

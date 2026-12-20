@@ -62,6 +62,7 @@ is. `posterior_predict()` and `posterior_epred()` are not yet supported.
 
 Other epidisttree_model:
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+[`as_epidist_tree_sampled_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_sampled_model.md),
 [`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
 [`epidist_family_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md),
 [`epidist_fit_args.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md),

@@ -14,6 +14,9 @@ epidist_family_model(data, family, ...)
 
 # S3 method for class 'epidist_tree_latent_model'
 epidist_family_model(data, family, ...)
+
+# S3 method for class 'epidist_tree_sampled_model'
+epidist_family_model(data, family, ...)
 ```
 
 ## Arguments
@@ -41,6 +44,7 @@ A `brms` custom family object.
 Other epidisttree_model:
 [`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+[`as_epidist_tree_sampled_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_sampled_model.md),
 [`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
 [`epidist_fit_args.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md),
 [`epidist_formula_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md),

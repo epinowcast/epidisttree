@@ -29,6 +29,9 @@ Preparing a line list for the model, and the model’s methods for the
 
   Prepare a multi-event line list for the `epidisttree` model
 
+- [`as_epidist_tree_sampled_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_sampled_model.md)
+  : Prepare a line list for the sampled time model
+
 - [`assert_epidist(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md)
   :
 
@@ -36,12 +39,14 @@ Preparing a line list for the model, and the model’s methods for the
 
 - [`epidist_family_model(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md)
   [`epidist_family_model(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md)
+  [`epidist_family_model(`*`<epidist_tree_sampled_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md)
   :
 
   Create the model-specific component of the `epidisttree` custom family
 
 - [`epidist_fit_args(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md)
   [`epidist_fit_args(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md)
+  [`epidist_fit_args(`*`<epidist_tree_sampled_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md)
   :
 
   Default initial values for a `epidisttree` fit
@@ -64,6 +69,7 @@ Preparing a line list for the model, and the model’s methods for the
 
 - [`epidist_stancode(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md)
   [`epidist_stancode(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md)
+  [`epidist_stancode(`*`<epidist_tree_sampled_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md)
   :
 
   The `epidisttree` likelihood as Stan code for `brms`

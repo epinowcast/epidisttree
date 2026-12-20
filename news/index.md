@@ -137,6 +137,14 @@ Compared with `chronofix`, it:
   [\#367](https://github.com/epinowcast/epidisttree/pull/367)).
 - returns tibbles from its post-processing functions, as `epidist` does
   ([\#340](https://github.com/epinowcast/epidisttree/pull/340)).
+- adds
+  [`as_epidist_tree_sampled_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_sampled_model.md),
+  a model with a sampled time for every event in each row, so the only
+  sum in a row density is over the two cases of each event (date right
+  or wrong, event missed or not yet happened). It reaches 1.4 effective
+  samples per second at 100 people on the `chronofix` study simulation,
+  against 0.2 for the current latent model and 1.6 for `chronofix`
+  ([\#667](https://github.com/epinowcast/epidisttree/pull/667)).
 - computes
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
   and so [`loo()`](https://mc-stan.org/loo/reference/loo.html), with the

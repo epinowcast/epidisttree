@@ -114,8 +114,9 @@ As in <code>epidist</code>, the log-likelihood of a row is that of one individua
 times <code>n</code>, so the row log-likelihoods sum to the log-likelihood the model
 is fitted to. <code>loo</code> then leaves out one pattern at a time, which is the
 same as leaving out one individual only when every <code>n</code> is one. The
-log-likelihood of one individual uses <code><a href="dot-edt_upward.html">.edt_upward()</a></code>, the R version of the
-Stan likelihood.</p>
+log-likelihood comes from the Stan likelihood of the fit where it can be
+run (see <code><a href="dot-edt_stan_log_lik.html">.edt_stan_log_lik()</a></code>), and otherwise from <code><a href="dot-edt_upward.html">.edt_upward()</a></code>, the R
+version of it.</p>
 <p>The response of the model is the number of dates recorded for an
 individual, so <code>posterior_predict</code> replicates it for one individual of
 each pattern. A row with more than one possible pathway takes a pathway
