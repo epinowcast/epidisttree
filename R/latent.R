@@ -24,8 +24,8 @@
 #' The root time has the density of the root prior.
 #'
 #' The model takes the arguments of [as_epidist_tree_model()].
-#' It does not yet take an entry event, last contact dates, dates known to a
-#' range of days or an error family other than the uniform one.
+#' It does not yet take last contact dates, dates known to a range of days
+#' or an error family other than the uniform one.
 #'
 #' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
 #' likelihood of the rows, whatever `quad_nodes` is.
@@ -61,9 +61,6 @@ as_epidist_tree_latent_model <- function(
   )
   if (.edt_quad_of(out) < 2L) {
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
-  }
-  if (!is.null(attr(out, "entry"))) {
-    cli_abort("The latent time model does not yet take an entry event.")
   }
   class(out) <- c("epidist_tree_latent_model", class(out))
   return(out)

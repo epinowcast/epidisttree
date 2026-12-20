@@ -211,18 +211,19 @@ latent_ref_marginal_log <- function(dates, parent, dens, win, pe, pm, tend,
 # The marginal model's log likelihood of one record, for delays in any order
 # and a record seen to `tobs` or, if `inf`, with no observation time.
 latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
-                               win = 12L, shift = 3L, inf = FALSE) {
+                               win = 12L, shift = 3L, inf = FALSE,
+                               entry = NULL) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  marginal <- as_epidist_tree_model(
+  marginal <- suppressWarnings(as_epidist_tree_model(
     ll, delays,
     obs_date = as.Date("2025-01-02"), max_delay = D,
-    primary = "uniform", quad_nodes = Q
-  )
+    primary = "uniform", quad_nodes = Q, entry = entry
+  ))
   mfns <- compile_edt_functions(marginal)
   dates <- dates[match(st$events, ev)] + shift
   sdates <- dates
@@ -244,7 +245,8 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
     y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(t_arg, 2),
     tcens = rep(t_arg, 2),
     tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
-    stratum = c(1L, 1L), w = c(0.5, 0.5), entry = 0L
+    stratum = c(1L, 1L), w = c(0.5, 0.5),
+    entry = .edt_entry_index(entry, st)
   )
   return(do.call(mfns$tree_lpmf, largs))
 }
@@ -304,7 +306,7 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
                         array[] int pdelay, array[] int order, int i,
                         edt_dpars_decl, array[] int Dk, vector lnorm, int win,
                         int ewin, real growth, vector wq, vector pe,
-                        vector pm, int tend) {
+                        vector pm, int tend, array[] int happened) {
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
@@ -328,9 +330,16 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
     for (s in 0:(to_int(2^na) - 1)) {
       array[E] int b = rep_array(0, E);
       int bits = s;
+      int possible = 1;
       for (j in 1:na) {
         b[act[j]] = bits % 2;
         bits = bits %/% 2;
+        if (b[act[j]] == 1 && !rec[act[j]] && happened[act[j]]) {
+          possible = 0;
+        }
+      }
+      if (!possible) {
+        continue;
       }
       total += latent_test_integral(
         b, act[1:na], nodes, gw, day, rec, parent, pdelay, order, i,
@@ -349,13 +358,25 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
   return(gsub("edt_dpars_pack", toString(spec$dpars), code, fixed = TRUE))
 }
 
+# The events that have happened by the end of the record, the entry event
+# and the events before it, as 0 and 1.
+latent_happened <- function(st, entry) {
+  out <- rep(0L, length(st$events))
+  up <- entry
+  while (up > 0L) {
+    out[up] <- 1L
+    up <- st$parent[1, up]
+  }
+  return(out)
+}
+
 # The log density of one row of the latent time model with its times
 # integrated out: the branches of the events are added, and each one's times
 # are integrated on `q` nodes. A branch that is not possible without an
 # observation date is skipped.
 latent_integrated <- function(data, st, dp, dates, win, D, tend,
                               ewin = win, q = 6L, wq = numeric(0),
-                              growth = 0) {
+                              growth = 0, entry = 0L) {
   fns <- compile_edt_functions(data, extra = latent_integrator(data))
   quad <- latent_gauss(q)
   rec <- !is.na(dates)
@@ -370,6 +391,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
     b <- rep(0L, E)
     b[act] <- combos[r, ]
     if (any(!rec & b == 1L) && tend >= win + D) next
+    if (any(!rec & b == 1L & latent_happened(st, entry) == 1L)) next
     total <- total + do.call(fns$latent_test_integral, c(
       list(
         b = b, act = as.integer(act), nodes = quad$x, gw = quad$w,
@@ -392,7 +414,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
 # The sum over every record that has a date of the integrated density, which
 # is 1 if the probability of being in the line list given the root time is
 # exact. Dates are days from 0 to `tend - 1`.
-latent_total <- function(data, st, dp, win, D, tend, q = 6L) {
+latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
   fns <- compile_edt_functions(data, extra = latent_integrator(data))
   quad <- latent_gauss(q)
   E <- length(st$events)
@@ -409,7 +431,7 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L) {
     list(
       Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = tend, growth = 0,
       wq = numeric(0), pe = rep(dp$perror, E), pm = rep(dp$pmiss, E),
-      tend = tend
+      tend = tend, happened = latent_happened(st, entry)
     )
   )))
 }
@@ -418,7 +440,7 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L) {
 # summed out uses, from the same Stan function: one minus the probability of
 # a record with no dates.
 latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
-                              wq = numeric(0)) {
+                              wq = numeric(0), entry = 0L) {
   fns <- compile_edt_functions(data)
   E <- length(st$events)
   K <- nrow(attr(data, "delays"))
@@ -445,9 +467,30 @@ latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
       ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
       pm = rep(dp$pmiss, E), pu = 1, kth = numeric(0),
       kwt = matrix(0, 0, 0), kw = 0L, wq = wq, tcens = tend - 1L,
-      entry = 0L, tend = tend
+      entry = entry, tend = tend
     )
   ))
+  if (entry > 0L) {
+    # In the line list is the entry event having happened and a date
+    # recorded.
+    happened <- do.call(fns$epidisttree_latent_ll, c(
+      list(
+        day = rep(0L, E), frac = rep(0, E), rec = rep(0L, E),
+        parent = as.integer(st$parent[1, ]),
+        pdelay = as.integer(st$pdelay[1, ]),
+        order = as.integer(st$order[1, ]), i = 1L
+      ),
+      dp,
+      list(
+        Dk = Dk, lnorm = lnorm, lag = lags, tails = tails, win = win,
+        ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
+        pm = rep(1, E), pu = 1, kth = numeric(0),
+        kwt = matrix(0, 0, 0), kw = 0L, wq = wq, tcens = tend - 1L,
+        entry = entry, tend = tend
+      )
+    ))
+    return(log(exp(happened) - exp(none)))
+  }
   return(log1p(-exp(none)))
 }
 
@@ -455,30 +498,34 @@ latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
 # the probability of being in the line list, and the same row's marginal
 # likelihood.
 latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
-                               shift = 3L, inf = FALSE, q = 16L) {
+                               shift = 3L, inf = FALSE, q = 16L,
+                               entry = NULL) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  fit_data <- suppressMessages(as_epidist_tree_latent_model(
+  fit_data <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
     ll, delays,
     obs_date = as.Date("2025-01-02"), max_delay = D,
-    primary = "uniform", quad_nodes = 5L
-  ))
+    primary = "uniform", quad_nodes = 5L, entry = entry
+  )))
   rel <- dates[match(st$events, ev)] + shift
   tobs <- win - 1L
   tend <- if (inf) max(tobs + 1L, win + 3L * D) else tobs + 1L
   pars <- stan_dpars(fit_data, dp)
+  idx <- .edt_entry_index(entry, st)
   return(list(
     marginal = latent_marginal_ll(
       delays, dates, dp,
-      D = D, win = win, shift = shift, inf = inf
+      D = D, win = win, shift = shift, inf = inf, entry = entry
     ),
     latent = latent_integrated(
       fit_data, st, pars, rel, win, D, tend,
-      q = q
-    ) - latent_log_listed(fit_data, st, pars, win, D, tobs, tend)
+      q = q, entry = idx
+    ) - latent_log_listed(
+      fit_data, st, pars, win, D, tobs, tend, entry = idx
+    )
   ))
 }

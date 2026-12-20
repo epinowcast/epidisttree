@@ -354,3 +354,28 @@ test_that("a latent time model stops for what it does not yet take", {
     "error family"
   )
 })
+
+test_that("a latent time model fits with an entry event", {
+  withr::local_seed(5)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-30"),
+    obs_date = as.Date("2025-02-05"), pmiss = 0.1, perror = 0.05
+  )
+  observed <- sim$observed[!is.na(sim$observed$report), ]
+  data <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
+    observed, delays,
+    obs_date = as.Date("2025-02-05"), entry = "report", max_delay = 15,
+    primary = "uniform"
+  )))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
+})

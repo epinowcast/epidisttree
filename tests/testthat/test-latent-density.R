@@ -20,7 +20,7 @@ latent_delays <- function(shape = c("star", "chain")) {
   ))
 }
 
-latent_data <- function(delays, obs_date, max_delay) {
+latent_data <- function(delays, obs_date, max_delay, entry = NULL) {
   rows <- data.frame(onset = as.Date("2025-01-03"))
   for (e in setdiff(unique(c(delays$from, delays$to)), "onset")) {
     rows[[e]] <- as.Date(NA)
@@ -28,7 +28,8 @@ latent_data <- function(delays, obs_date, max_delay) {
   return(suppressMessages(as_epidist_tree_latent_model(
     rows, delays,
     obs_date = obs_date, date_min = as.Date("2025-01-01"),
-    max_delay = max_delay, primary = "uniform", quad_nodes = 5L
+    max_delay = max_delay, primary = "uniform", quad_nodes = 5L,
+    entry = entry
   )))
 }
 
@@ -174,7 +175,46 @@ test_that("the latent time densities of every record are a distribution", {
   }
 })
 
-test_that("the latent time model stops for what it does not take", {
+test_that("the latent time density with an entry event is the marginal", {
+  toy <- toy_structure()
+  dp <- latent_vs_marginal_pars()
+  for (case in c("all_observed", "hosp_missing", "onset_missing")) {
+    x <- toy_cases()[[case]]
+    got <- latent_vs_marginal(
+      toy$delays, x$dates, dp, inf = TRUE, entry = "report"
+    )
+    expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
+  }
+  for (case in c("all_observed", "hosp_missing")) {
+    x <- toy_cases()[[case]]
+    got <- latent_vs_marginal(
+      toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, entry = "report"
+    )
+    expect_equal(got$latent, got$marginal, tolerance = 2e-2, label = case)
+  }
+})
+
+test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
+  star <- latent_delays("star")
+  dp <- list(
+    mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2
+  )
+  data <- suppressWarnings(
+    latent_data(star, as.Date("2025-01-04"), 5L, entry = "report")
+  )
+  st <- .edt_delay_structure(star)
+  pars <- stan_dpars(data, dp)
+  entry <- .edt_entry_index("report", st)
+  total <- latent_total(
+    data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L, entry = entry
+  )
+  listed <- exp(latent_log_listed(
+    data, st, pars, 4L, 5L, 3L, 4L, entry = entry
+  ))
+  expect_equal(total / listed, 1, tolerance = 1e-3)
+})
+
+test_that("the latent time model stops for ranges of days", {
   delays <- latent_delays("star")
   rows <- data.frame(
     onset = as.Date("2025-01-03"), report = as.Date("2025-01-05"),
@@ -183,9 +223,9 @@ test_that("the latent time model stops for what it does not take", {
   expect_error(
     suppressMessages(as_epidist_tree_latent_model(
       rows, delays,
-      obs_date = as.Date("2025-01-10"), entry = "report", max_delay = 5
+      obs_date = as.Date("2025-01-10"), max_delay = 5, upper = "report"
     )),
-    "entry"
+    "range of days"
   )
 })
 

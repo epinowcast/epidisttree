@@ -220,6 +220,9 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   * Log density of one row, summed over the branch of each event
   *
   * @param act The events on the pathway.
+  * @param entry The event that puts a row in the line list, 0 for the root.
+  *   It and the events before it have happened by the end of the record, so
+  *   when one is unrecorded only the case that it was missed is possible.
   * @inheritParams epidisttree_latent_branch
   * @return The log of the sum of the densities of every branch.
   * @ingroup epidisttree
@@ -229,7 +232,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int rec, vector u,
                             array[] int pdelay, array[] int order, int i,
                             edt_dpars_decl, array[] int Dk, vector lnorm,
                             int win, int ewin, real growth, vector wq,
-                            vector pe, vector pm, int tend) {
+                            vector pe, vector pm, int tend, int entry) {
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
@@ -239,18 +242,33 @@ real epidisttree_latent_row_ll(array[] int day, array[] int rec, vector u,
       act[na] = e;
     }
   }
+  // The entry event and the events before it have happened by `tend`.
+  array[E] int happened = rep_array(0, E);
+  if (entry > 0 && parent[entry] > 0) {
+    int up = entry;
+    while (up > 0) {
+      happened[up] = 1;
+      up = parent[up];
+    }
+  }
   vector[to_int(2^na)] lps;
   for (s in 0:(to_int(2^na) - 1)) {
     array[E] int b = rep_array(0, E);
     int rest = s;
+    int possible = 1;
     for (j in 1:na) {
       b[act[j]] = rest % 2;
       rest = rest %/% 2;
+      if (b[act[j]] == 1 && !rec[act[j]] && happened[act[j]]) {
+        possible = 0;
+      }
     }
-    lps[s + 1] = epidisttree_latent_branch(
-      b, day, rec, u, w, parent, pdelay, order, i, edt_dpars_pack, Dk,
-      lnorm, win, ewin, growth, wq, pe, pm, tend
-    );
+    lps[s + 1] = possible
+      ? epidisttree_latent_branch(
+          b, day, rec, u, w, parent, pdelay, order, i, edt_dpars_pack, Dk,
+          lnorm, win, ewin, growth, wq, pe, pm, tend
+        )
+      : negative_infinity();
   }
   return log_sum_exp(lps);
 }
@@ -433,7 +451,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         lc[h] = epidisttree_latent_row_ll(
           day, rec, u[n]', wt[n]', tree[h, 2], tree[h, 3], tree[h, 4], i,
           edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
-          tend
+          tend, entry
         );
       }
       // Being in the line list is not conditioned on the censoring.
