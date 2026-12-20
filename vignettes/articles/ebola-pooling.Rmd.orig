@@ -258,8 +258,7 @@ Most districts are small while the outbreak is growing, and the small ones are t
 
 # Fits {#fits}
 
-We give the mean of every delay of the model a district term, so a district can shift any delay.
-The shape of each delay is shared by all districts.
+We give the `mu` and `shape` of every delay of the model a district term, so a district can shift the mean or the spread of any delay.
 The three models differ only in how the district terms are tied together.
 
 - With **no pooling**, each district has its own coefficient with a normal(0, 1) prior, so districts do not inform one another.
@@ -282,9 +281,7 @@ pooled_formula <- function(pooling) {
     "complete pooling" = ""
   )
   delays <- imap(delay_params, \(rhs, par) {
-    # Only the mean of each delay varies by district.
-    district <- if (startsWith(par, "mu")) term else ""
-    return(as.formula(paste(par, "~", rhs, district)))
+    return(as.formula(paste(par, "~", rhs, term)))
   })
   rest <- list(
     perror ~ 1, pmissoutcomereport ~ 0 + place,
@@ -293,14 +290,13 @@ pooled_formula <- function(pooling) {
   )
   return(do.call(bf, unname(c(delays, rest))))
 }
-mu_pars <- grep("^mu", names(delay_params), value = TRUE)
 pooled_prior <- function(pooling, districts) {
   out <- ebola_prior
   if (pooling == "partial pooling") {
     out <- c(out, prior(normal(0, 0.5), class = "sd"))
   }
   if (pooling == "no pooling") {
-    out <- c(out, do.call(c, lapply(mu_pars, \(par) {
+    out <- c(out, do.call(c, lapply(names(delay_params), \(par) {
       return(prior_string(
         "normal(0, 1)", class = "b", dpar = if (par == "mu") "" else par,
         coef = paste0("district", districts[-1])
@@ -463,6 +459,5 @@ p_shrink
 # Limits
 
 - We use one sample of 1500 Ebola cases and three cuts.
-- Only the mean of each delay varies by district. The shape of each delay is shared.
 - The no pooling model gives each district a normal(0, 1) prior, so it shrinks a little. Fits with a flat prior would be less stable for the smallest districts.
 - Districts are not independent in an outbreak, and the model does not link neighbouring districts.
