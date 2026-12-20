@@ -33,7 +33,7 @@ real epidisttree_sampled_root_logdens(real t, int win, real growth,
   * works for every family, by Newton steps on the log odds of the
   * distribution function against the log of the lag, where it changes
   * slowly. The steps are limited in size. The result is differentiated
-  * through the steps, which end when they are below 1e-10, so the derivative
+  * through the steps, which end when they are below 1e-8, so the derivative
   * is that of the solution.
   *
   * @param k,i Delay and row.
@@ -53,7 +53,7 @@ real epidisttree_sampled_quantile(int k, int i, edt_dpars_decl, real p,
     real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
     real move = (lcdf - lccdf - odds) / exp(ldens + y - lcdf - lccdf);
     y -= fmax(-3, fmin(3, move));
-    if (abs(move) < 1e-10) {
+    if (abs(move) < 1e-8) {
       break;
     }
   }
@@ -147,25 +147,41 @@ real epidisttree_sampled_branch(array[] int b, array[] int day,
         lp += log(thi - tlo)
               + epidisttree_sampled_root_logdens(t[e], win, growth, wq);
       } else {
-        real pl;
-        real ph;
-        profile("samp_cum") {
-          pl = epidisttree_latent_cum(
-            k, i, edt_dpars_pack, tlo - t[p], Dk[k], lnorm[k]
-          );
-          ph = epidisttree_latent_cum(
-            k, i, edt_dpars_pack, thi - t[p], Dk[k], lnorm[k]
-          );
+        if (rec[e]) {
+          // A wrong date has little information on its time, and is placed
+          // linearly across its range.
+          tlo = fmax(tlo, t[p]);
+          if (thi <= tlo) {
+            return negative_infinity();
+          }
+          t[e] = tlo + (thi - tlo) * pos;
+          lp += log(thi - tlo);
+          real x = t[e] - t[p];
+          if (x <= 0 || x >= Dk[k]) {
+            return negative_infinity();
+          }
+          lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
+        } else {
+          real pl;
+          real ph;
+          profile("samp_cum") {
+            pl = epidisttree_latent_cum(
+              k, i, edt_dpars_pack, tlo - t[p], Dk[k], lnorm[k]
+            );
+            ph = epidisttree_latent_cum(
+              k, i, edt_dpars_pack, thi - t[p], Dk[k], lnorm[k]
+            );
+          }
+          if (ph - pl <= 1e-12) {
+            return negative_infinity();
+          }
+          profile("samp_quantile") {
+            t[e] = t[p] + epidisttree_sampled_quantile(
+              k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k]
+            );
+          }
+          lp += log(ph - pl);
         }
-        if (ph - pl <= 1e-12) {
-          return negative_infinity();
-        }
-        profile("samp_quantile") {
-          t[e] = t[p] + epidisttree_sampled_quantile(
-            k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k]
-          );
-        }
-        lp += log(ph - pl);
       }
       if (rec[e]) {
         lp += log(pe[e]) - log(ewin) + log1m(pm[e]);
