@@ -29,12 +29,13 @@ real epidisttree_sampled_root_logdens(real t, int win, real growth,
 /**
   * Quantile of a delay truncated at its maximum
   *
-  * Found with the delay's own density and distribution function, so that it
-  * works for every family, by Newton steps on the log odds of the
-  * distribution function against the log of the lag, where it changes
-  * slowly. The steps are limited in size. The result is differentiated
-  * through the steps, which end when they are below 1e-8, so the derivative
-  * is that of the solution.
+  * A family with a closed form quantile gives it directly. Any other is found
+  * with the delay's own density and distribution function, so that it works
+  * for every family, by Newton steps on the log odds of the distribution
+  * function against the log of the lag, where it changes slowly, from the
+  * family's starting point. The steps are limited in size. The result is
+  * differentiated through the steps, which end when they are below 1e-6, so
+  * the derivative is that of the solution.
   *
   * @param k,i Delay and row.
   * @param p Probability, in (0, 1).
@@ -46,14 +47,17 @@ real epidisttree_sampled_quantile(int k, int i, edt_dpars_decl, real p,
                                   real lnorm) {
   real lp = log(p) + lnorm;
   real odds = lp - log1m_exp(lp);
-  real y = 0;
+  real y = epidisttree_delay_logq_k(k, i, edt_dpars_pack, lp);
+  if (epidisttree_delay_logq_exact_k(k)) {
+    return exp(y);
+  }
   for (step in 1:60) {
     real lcdf = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, exp(y));
     real lccdf = log1m_exp(lcdf);
     real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
     real move = (lcdf - lccdf - odds) / exp(ldens + y - lcdf - lccdf);
     y -= fmax(-3, fmin(3, move));
-    if (abs(move) < 1e-8) {
+    if (abs(move) < 1e-6) {
       break;
     }
   }

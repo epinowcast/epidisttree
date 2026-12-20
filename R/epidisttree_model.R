@@ -3468,6 +3468,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
     edt_delay_lpdf_cases = .edt_delay_density_cases(data, spec, "lpdf"),
     edt_delay_lcdf_cases = .edt_delay_density_cases(data, spec, "lcdf"),
+    edt_delay_logq_cases = .edt_delay_logq_cases(data, spec),
+    edt_delay_exact_cases = .edt_delay_exact_cases(data),
     edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),
     edt_dpar_cases = .edt_stan_cases("j", .edt_dpar_ref(spec$dpars, data)),
     edt_dpars_decl = toString(
@@ -3613,6 +3615,62 @@ epidist_stancode.epidist_tree_model <- function(
     return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
   }, character(1))
   return(.edt_stan_cases("k", cases))
+}
+
+#' The family's closed form quantile or starting point for it
+#'
+#' One case per delay of the log of its lag at a probability `P`, with
+#' `lP = log(P)`. A lognormal and a Weibull delay have a closed form. A gamma
+#' delay has the Wilson-Hilferty approximation, from which the search in
+#' `epidisttree_sampled_quantile()` converges in about two steps. Any other
+#' family starts the search at a lag of one day.
+#' @param data An `epidist_tree_model`.
+#' @param spec The model's parameters from [.edt_dpar_spec()].
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_logq_cases <- function(data, spec) {
+  delays <- attr(data, "delays")
+  cases <- vapply(seq_len(nrow(delays)), function(k) {
+    fam <- delays$family[[k]]
+    refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    args <- strsplit(fam$param, ", ", fixed = TRUE)[[1]]
+    for (i in seq_along(fam$dpars)) {
+      args <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], args)
+    }
+    args <- paste0("(", args, ")")
+    z <- "inv_Phi(fmin(fmax(exp(lP), 1e-12), 1 - 1e-12))"
+    return(switch(.edt_family_name(fam),
+      lognormal = sprintf("%s + %s * %s", args[1], args[2], z),
+      weibull = sprintf(
+        "log(%s) + log(-log1m_exp(lP)) / %s", args[2], args[1]
+      ),
+      gamma = sprintf(
+        paste0(
+          "log(%1$s / %2$s) + 3 * log(fmax(1e-2, 1 - 1 / (9 * %1$s) + ",
+          "%3$s / (3 * sqrt(%1$s))))"
+        ),
+        args[1], args[2], z
+      ),
+      "0"
+    ))
+  }, character(1))
+  return(.edt_stan_cases("k", cases))
+}
+
+#' Whether each delay's log lag at a probability is exact
+#'
+#' The cases of `epidisttree_delay_logq_exact_k()`, 1 for the families whose
+#' case in [.edt_delay_logq_cases()] is the quantile.
+#' @inheritParams .edt_delay_logq_cases
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_exact_cases <- function(data) {
+  delays <- attr(data, "delays")
+  exact <- vapply(seq_len(nrow(delays)), function(k) {
+    name <- .edt_family_name(delays$family[[k]])
+    return(as.character(as.integer(name %in% c("lognormal", "weibull"))))
+  }, character(1))
+  return(.edt_stan_cases("k", exact))
 }
 
 #' Stan code returning one of several values by an index
