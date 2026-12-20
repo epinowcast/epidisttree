@@ -8179,7 +8179,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood of the slice. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00888">888</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00918">918</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -8973,8 +8973,11 @@ Here is the caller graph for this function:</div>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">y</td><td>Number of recorded dates of each row. </td></tr>
+    <tr><td class="paramname">tree</td><td>Each pathway's <code>active</code>, <code>parent</code>, <code>pdelay</code> and <code>order</code>. </td></tr>
     <tr><td class="paramname">strata</td><td>Each stratum's <code>srange</code>, <code>spaths</code> and <code>spmf</code> of <a class="el" href="#ga65ef365562f9875b72ce57c8560700bd">tree_lpmf_impl()</a> side by side. </td></tr>
-    <tr><td class="paramname">crow</td><td>Each row's <code>far</code> and <code>late</code> keys. </td></tr>
+    <tr><td class="paramname">cix</td><td>Each component's <code>mpat</code> with the tables of its children of the root, its <code>root</code> range, and its <code>cfcol</code>, side by side. </td></tr>
+    <tr><td class="paramname">basis</td><td>The closed form's <code>basis</code>, then its <code>term_offset</code>. </td></tr>
+    <tr><td class="paramname">crow</td><td>Each component's pathway, whether it is possible, its closed form index, its far and late keys, its position in <code>unit</code> and whether it is scoped. </td></tr>
     <tr><td class="paramname">kb</td><td>Each pathway's <code>kids</code>, then its <code>below</code>. </td></tr>
     <tr><td class="paramname">entry_reach</td><td>The <code>entry</code> and <code>error_reach</code> of <a class="el" href="#ga65ef365562f9875b72ce57c8560700bd">tree_lpmf_impl()</a>. </td></tr>
   </table>
@@ -8982,7 +8985,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood of the slice. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00830">830</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00836">836</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
