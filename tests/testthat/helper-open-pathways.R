@@ -56,7 +56,8 @@ open_model <- function(pathway) {
   ll$pathway <- pathway
   return(as_epidist_tree_model(
     ll, with_families(open_delays()),
-    pathway = "pathway", obs_date = as.Date("2025-01-25")
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = c(hosp = 7L, death = 13L, discharge = 31L)
   ))
 }
 
@@ -194,4 +195,18 @@ uncensored_pieces <- function(tdata, i, pm) {
     loglik = vapply(ups, function(u) u$loglik, numeric(1)) + lnorm,
     lnorm = lnorm
   ))
+}
+
+# Checks that `log_lik` matches the Stan lpmf for each formula, and that
+# each individual has a row per pathway.
+expect_loglik_matches <- function(formulas) {
+  sim <- open_sim(40, 5)
+  expect_true(attr(sim, "edt_open"))
+  for (term in names(formulas)) {
+    res <- loglik_and_lpmf(sim, formulas[[term]])
+    # Each individual has a row for each pathway.
+    expect_identical(nrow(res$tdata), 2L * sum(res$tdata$n > 0), label = term)
+    expect_equal(res$ll, res$lp, tolerance = 1e-8, label = term)
+  }
+  return(invisible(NULL))
 }

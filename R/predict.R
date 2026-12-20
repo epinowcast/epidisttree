@@ -10,8 +10,9 @@
 #' times `n`, so the row log-likelihoods sum to the log-likelihood the model
 #' is fitted to. `loo` then leaves out one pattern at a time, which is the
 #' same as leaving out one individual only when every `n` is one. The
-#' log-likelihood of one individual uses [.edt_upward()], the R version of the
-#' Stan likelihood.
+#' log-likelihood comes from the Stan likelihood of the fit where it can be
+#' run (see [.edt_stan_log_lik()]), and otherwise from [.edt_upward()], the R
+#' version of it.
 #'
 #' The response of the model is the number of dates recorded for an
 #' individual, so `posterior_predict` replicates it for one individual of
@@ -40,6 +41,10 @@ NULL
 .edt_log_lik <- function(i, prep, ...) {
   cache <- .edt_cache_of(prep)
   if (i == prep$nobs) on.exit(.edt_cache_clear(cache))
+  stan_ll <- .edt_stan_row_log_lik(i, prep, cache)
+  if (!is.null(stan_ll)) {
+    return(stan_ll)
+  }
   # Rows of the root window, and rows of an individual under another
   # pathway, carry no individuals.
   if (prep$data$vreal1[i] == 0) {
@@ -128,8 +133,7 @@ NULL
 .edt_row_lpp <- function(prep, i) {
   ppath <- .edt_family_info(prep)$spec$ppath
   fixed <- vapply(ppath, function(dp) {
-    x <- prep$dpars[[dp]]
-    return(is.numeric(x) && length(x) == 1L)
+    return(.edt_fixed_dpar(prep$dpars[[dp]]))
   }, logical(1))
   if (length(ppath) == 0 || all(fixed)) {
     return(NULL)
@@ -818,9 +822,20 @@ NULL
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
 .edt_pmiss_fixed <- function(prep, offsets) {
-  x <- prep$dpars$pmiss
   return(
-    is.numeric(x) && length(x) == 1L &&
+    .edt_fixed_dpar(prep$dpars$pmiss) &&
       all(vapply(offsets, .edt_zero_dpar, logical(1), prep = prep))
   )
+}
+
+#' Whether a distributional parameter of a `brmsprep` is fixed
+#'
+#' `brms` gives a parameter the formula fixes as a plain vector, with one
+#' value for each draw. A parameter with a formula is a list or a matrix
+#' with a column for each row.
+#' @param x One element of `prep$dpars`.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.edt_fixed_dpar <- function(x) {
+  return(is.numeric(x) && is.null(dim(x)))
 }

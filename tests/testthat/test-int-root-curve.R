@@ -51,7 +51,7 @@ test_that("a fit with the default root curve gives draws for its data rows", {
   )
   data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
-    obs_date = as.Date("2025-02-20"), max_delay = 20
+    obs_date = as.Date("2025-02-20"), max_delay = 40
   ))
   expect_identical(attr(data, "primary"), "curve")
   fit <- suppressMessages(suppressWarnings(epidist::epidist(

@@ -186,11 +186,7 @@ test_that("a fit's Stan code fixes and frees parameters by formula", {
   # The freed offset takes its prior, and a fixed one has none.
   expect_match(code, "normal_lpdf(Intercept_pmissonset | 0, 1)", fixed = TRUE)
   expect_no_match(code, "Intercept_pmisshosp", fixed = TRUE)
-  mod <- cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(code),
-    compile = FALSE
-  )
-  expect_true(mod$check_syntax(quiet = TRUE))
+  expect_true(stan_syntax_ok(cmdstanr::write_stan_file(code)))
 })
 
 test_that("simulate_epidisttree() takes an error probability per event", {
@@ -319,7 +315,9 @@ test_that("a fit recovers different error rates for three events", {
     family = brms::lognormal(), backend = "cmdstanr", chains = 2,
     iter = 600, refresh = 0, seed = 1, cores = 2
   ))
-  draws <- epidisttree_prob_draws(fit)
+  # The simulation cuts delays at 20 days, so the fitted tail sits just
+  # above the tail check's limit.
+  draws <- quiet_tail(epidisttree_prob_draws(fit))
   expect_setequal(unique(draws$event), names(truth))
   qi <- function(x) stats::quantile(x, c(0.025, 0.975))
   at <- function(e) {

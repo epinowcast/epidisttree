@@ -281,12 +281,16 @@
 #'   report = as.Date(c("2025-01-04", "2025-01-06")),
 #'   hosp = as.Date(c(NA, "2025-01-05"))
 #' )
+#' # A few rows give too few delays for a default `max_delay`, so set it
 #' # Observed up to the latest recorded date
-#' as_epidist_tree_model(ll, delays)
+#' as_epidist_tree_model(ll, delays, max_delay = 10)
 #' # Observed up to a later date
-#' as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
+#' as_epidist_tree_model(
+#'   ll, delays,
+#'   obs_date = as.Date("2025-01-10"), max_delay = 10
+#' )
 #' # No right censoring or truncation
-#' as_epidist_tree_model(ll, delays, obs_date = Inf)
+#' as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
 as_epidist_tree_model <- function(data, ...) {
   UseMethod("as_epidist_tree_model")
 }
@@ -298,6 +302,78 @@ as_epidist_tree_model.default <- function(data, ...) {
     "{.arg data} must be a data frame with one row per individual, not
     {.cls {class(data)}}."
   ))
+}
+
+#' Check that a root curve goes with the curve root prior
+#' @param root_curve `NULL` or a data frame.
+#' @param primary The root prior.
+#' @return `NULL`, called for its error.
+#' @keywords internal
+.edt_check_root_curve <- function(root_curve, primary) {
+  assert_data_frame(root_curve, null.ok = TRUE)
+  if (!is.null(root_curve) && primary != "curve") {
+    cli_abort(
+      "{.arg root_curve} replaces the curve of {.code primary = \"curve\"},
+      so it needs that {.arg primary}."
+    )
+  }
+  return(invisible(NULL))
+}
+
+#' Tell the user which rows are treated as not censored
+#' @param out The model columns from [.edt_model_columns()].
+#' @param g Pathway of each row.
+#' @param st The tree structure.
+#' @param max_delay The maximum delays.
+#' @return `NULL`, called for its message.
+#' @keywords internal
+.edt_inform_uncensored <- function(out, g, st, max_delay) {
+  dmat <- as.matrix(out[paste0("edt_d", seq_along(st$events))])
+  uncensored <- .edt_row_far(dmat, g, out$edt_tobs, st, max_delay) > 0L &
+    !.edt_is_inf(out$edt_tobs) & out$edt_tcens >= out$edt_tobs
+  if (any(uncensored)) {
+    msg <- c(
+      "Treating {sum(uncensored)} row{?s} as not censored, as their
+      observation time is at least their pathway's longest possible delay
+      after their latest recorded date.",
+      "This does not change the likelihood, as no delay is longer than its
+      {.arg max_delay}.",
+      "Raise {.arg max_delay} to treat fewer rows this way."
+    )
+    cli_inform(stats::setNames(msg, rep("i", 3)))
+  }
+  return(invisible(NULL))
+}
+
+#' Set the attributes of the model data
+#' @inheritParams as_epidist_tree_model
+#' @param out The model columns.
+#' @param st The tree structure.
+#' @param win The root window from [.edt_root_window()].
+#' @param paths Bit mask of each row's possible pathways.
+#' @return `out` with the attributes of an `epidist_tree_model`.
+#' @keywords internal
+.edt_model_attrs <- function(out, delays, st, win, max_delay, entry, primary,
+                             quad_nodes, paths, root_curve) {
+  attr(out, "delays") <- delays
+  attr(out, "structure") <- st
+  attr(out, "obs_date") <- as.Date(win$end)
+  attr(out, "date_min") <- as.Date(win$start)
+  attr(out, "max_delay") <- max_delay
+  attr(out, "entry") <- entry
+  attr(out, "primary") <- primary
+  attr(out, "quad_nodes") <- quad_nodes
+  # Whether some row has more than one possible pathway.
+  attr(out, "edt_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
+  if (primary == "curve") {
+    attr(out, "edt_W") <- as.integer(win$root_end - win$start + 1L)
+  }
+  if (!is.null(root_curve)) {
+    attr(out, "root_lq") <- .edt_fixed_curve(
+      root_curve, win$start, win$root_end
+    )
+  }
+  return(out)
 }
 
 #' @rdname as_epidist_tree_model
@@ -328,13 +404,7 @@ as_epidist_tree_model.data.frame <- function(
   quad_nodes <- as.integer(quad_nodes)
   assert_character(primary)
   primary <- match.arg(primary)
-  assert_data_frame(root_curve, null.ok = TRUE)
-  if (!is.null(root_curve) && primary != "curve") {
-    cli_abort(
-      "{.arg root_curve} replaces the curve of {.code primary = \"curve\"},
-      so it needs that {.arg primary}."
-    )
-  }
+  .edt_check_root_curve(root_curve, primary)
   st <- .edt_delay_structure(delays)
   .edt_offset_dpars(st$events)
   entry <- .edt_check_entry(entry, st)
@@ -394,42 +464,15 @@ as_epidist_tree_model.data.frame <- function(
   out$edt_tcens <- .edt_censor_time(
     last_contact, data, date_mat, win, out, st, entry
   )
-  dmat <- as.matrix(out[paste0("edt_d", seq_along(st$events))])
-  uncensored <- .edt_row_far(dmat, g, out$edt_tobs, st, max_delay) > 0L &
-    !.edt_is_inf(out$edt_tobs) & out$edt_tcens >= out$edt_tobs
-  if (any(uncensored)) {
-    msg <- c(
-      "Treating {sum(uncensored)} row{?s} as not censored, as their
-      observation time is at least their pathway's longest possible delay
-      after their latest recorded date.",
-      "This does not change the likelihood, as no delay is longer than its
-      {.arg max_delay}.",
-      "Raise {.arg max_delay} to treat fewer rows this way."
-    )
-    cli_inform(stats::setNames(msg, rep("i", 3)))
-  }
+  .edt_inform_uncensored(out, g, st, max_delay)
   out$edt_paths <- paths
   if (!is.null(id)) out$.id <- data[[id]]
   attr(out, "edt_pathway_col") <- pathway
 
-  attr(out, "delays") <- delays
-  attr(out, "structure") <- st
-  attr(out, "obs_date") <- as.Date(win$end)
-  attr(out, "date_min") <- as.Date(win$start)
-  attr(out, "max_delay") <- max_delay
-  attr(out, "entry") <- entry
-  attr(out, "primary") <- primary
-  attr(out, "quad_nodes") <- quad_nodes
-  # Whether some row has more than one possible pathway.
-  attr(out, "edt_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
-  if (primary == "curve") {
-    attr(out, "edt_W") <- as.integer(win$root_end - win$start + 1L)
-  }
-  if (!is.null(root_curve)) {
-    attr(out, "root_lq") <- .edt_fixed_curve(
-      root_curve, win$start, win$root_end
-    )
-  }
+  out <- .edt_model_attrs(
+    out, delays, st, win, max_delay, entry, primary, quad_nodes, paths,
+    root_curve
+  )
   out <- new_epidist_tree_model(
     .edt_set_attrs(tibble::as_tibble(out), .edt_extra_attrs(out))
   )
@@ -463,7 +506,7 @@ as_epidist_tree_model.data.frame <- function(
 #'   hosp = as.Date(c(NA, "2025-01-05")),
 #'   site = c("a", "b")
 #' )
-#' data <- as_epidist_tree_model(ll, delays)
+#' data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #' epidist::epidist_newdata(data)
 #' epidist::epidist_newdata(data, site)
 epidist_newdata.epidist_tree_model <- function(data, ...) {
@@ -498,7 +541,7 @@ epidist_newdata.epidist_tree_model <- function(data, ...) {
 #'   onset = as.Date(c("2025-01-01", "2025-01-03")),
 #'   report = as.Date(c("2025-01-04", "2025-01-06"))
 #' )
-#' data <- as_epidist_tree_model(ll, delays)
+#' data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #' # Restore the class after an operation that drops it
 #' new_epidist_tree_model(as.data.frame(data))
 new_epidist_tree_model <- function(data) {
@@ -747,6 +790,88 @@ new_epidist_tree_model <- function(data) {
   return(out)
 }
 
+#' The 95th percentile of a delay when rows are still waiting for it
+#'
+#' Rows still waiting for the later date are cut short by the observation
+#' date, so they count as followed up to it. The percentile is the
+#' Kaplan-Meier one, taken again with the maximum delay it gives, until it
+#' repeats.
+#' @param x The recorded delays.
+#' @param followed The days each waiting row was followed.
+#' @param q95 The percentile of the recorded delays.
+#' @param limit_of Function that gives the maximum delay of a percentile.
+#' @param min_rows Fewest recorded delays to allow for censoring.
+#' @return A list with the percentile `q95` and whether too `few` rows were
+#'   followed long enough, so it is the one of the recorded delays.
+#' @keywords internal
+.edt_waiting_q95 <- function(x, followed, q95, limit_of, min_rows) {
+  seen <- q95
+  out <- NULL
+  while (is.null(out)) {
+    waiting <- followed[followed < limit_of(q95)]
+    uncut <- .edt_km_quantile(x, waiting, 0.95)
+    if (is.null(uncut) || length(x) < min_rows) {
+      out <- list(q95 = seen[1], few = TRUE)
+    } else if (uncut %in% seen) {
+      out <- list(
+        q95 = max(seen[seq(match(uncut, seen), length(seen))]), few = FALSE
+      )
+    } else {
+      seen <- c(seen, uncut)
+      q95 <- uncut
+    }
+  }
+  return(out)
+}
+
+#' The messages and warnings of the default maximum delays
+#' @param max_delay The named maximum delays.
+#' @param discounted Number of the longest recorded delays left out.
+#' @param filled Delays with no recorded pair, which take the largest.
+#' @param few Delays set from every recorded delay, as too few rows were
+#'   followed long enough.
+#' @param n_values Number of recorded values of each delay.
+#' @param min_rows Fewest recorded delays to allow for censoring.
+#' @return `NULL`, called for its messages.
+#' @keywords internal
+.edt_max_delay_messages <- function(max_delay, discounted, filled, few,
+                                    n_values, min_rows) {
+  delay_names <- names(max_delay)
+  each <- paste0(delay_names, " = ", max_delay, collapse = ", ")
+  msg <- "Using {.arg max_delay} of {each} days, set from the recorded
+    delays. Give {.arg max_delay} to change them, and lower them to fit
+    faster."
+  if (discounted > 0) {
+    msg <- c(msg, i = "{discounted} of the longest recorded delay{?s}
+      {?is/are} left out, as negative delays show that wrong dates likely
+      give some of them.")
+  }
+  if (length(filled) > 0) {
+    msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
+      {?it takes/they take} the largest of the others.")
+  }
+  cli_inform(msg)
+  sparse <- delay_names[n_values > 0L & n_values < min_rows]
+  if (length(sparse) > 0) {
+    cli_warn(c(
+      "The default {.arg max_delay} of {.val {sparse}} comes from fewer than
+      {min_rows} recorded delays.",
+      i = "A few delays give a poor estimate of the longest delay. Give
+      {.arg max_delay} to set it yourself."
+    ), class = "epidisttree_few_delays")
+  }
+  if (length(few) > 0) {
+    cli_warn(c(
+      "Too few rows were followed long enough to set the default
+      {.arg max_delay} of {.val {unique(few)}} from delays the observation
+      date cannot cut short, so it is set from every recorded delay.",
+      i = "Delays still to be recorded may be longer. Give {.arg max_delay}
+      to set it yourself."
+    ))
+  }
+  return(invisible(NULL))
+}
+
 #' Default maximum delay of each delay from the recorded delays
 #'
 #' As described in [as_epidist_tree_model()].
@@ -776,6 +901,7 @@ new_epidist_tree_model <- function(data) {
   longest <- rep(NA_real_, length(names))
   discounted <- 0L
   few <- character(0)
+  n_values <- rep(0L, length(names))
   for (e in seq_along(st$events)) {
     rows <- which(st$parent[cbind(g, e)] > 0L)
     p <- st$parent[cbind(g[rows], e)]
@@ -788,6 +914,7 @@ new_epidist_tree_model <- function(data) {
       of_k <- k == kk & !is.na(first)
       x <- .edt_discount_wrong(delay[of_k])
       if (length(x) == 0) next
+      n_values[kk] <- n_values[kk] + length(x)
       discounted <- discounted + attr(x, "discounted")
       q95 <- stats::quantile(x, 0.95, names = FALSE)
       # Rows still waiting for the later date are cut short by the
@@ -800,22 +927,11 @@ new_epidist_tree_model <- function(data) {
           st, e
         )
       if (any(pending)) {
-        seen <- q95
-        repeat {
-          waiting <- followed[pending & followed < limit_of(q95)]
-          uncut <- .edt_km_quantile(x, waiting, 0.95)
-          if (is.null(uncut) || length(x) < min_rows) {
-            few <- c(few, names[kk])
-            q95 <- seen[1]
-            break
-          }
-          if (uncut %in% seen) {
-            q95 <- max(seen[seq(match(uncut, seen), length(seen))])
-            break
-          }
-          seen <- c(seen, uncut)
-          q95 <- uncut
-        }
+        waited <- .edt_waiting_q95(
+          x, followed[pending], q95, limit_of, min_rows
+        )
+        q95 <- waited$q95
+        if (waited$few) few <- c(few, names[kk])
       }
       longest[kk] <- q95
     }
@@ -830,29 +946,9 @@ new_epidist_tree_model <- function(data) {
   filled <- names[is.na(longest)]
   longest[is.na(longest)] <- max(longest, na.rm = TRUE)
   max_delay <- stats::setNames(limit_of(longest), names)
-  each <- paste0(names, " = ", max_delay, collapse = ", ")
-  msg <- "Using {.arg max_delay} of {each} days, set from the recorded
-    delays. Give {.arg max_delay} to change them, and lower them to fit
-    faster."
-  if (discounted > 0) {
-    msg <- c(msg, i = "{discounted} of the longest recorded delay{?s}
-      {?is/are} left out, as negative delays show that wrong dates likely
-      give some of them.")
-  }
-  if (length(filled) > 0) {
-    msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
-      {?it takes/they take} the largest of the others.")
-  }
-  cli_inform(msg)
-  if (length(few) > 0) {
-    cli_warn(c(
-      "Too few rows were followed long enough to set the default
-      {.arg max_delay} of {.val {unique(few)}} from delays the observation
-      date cannot cut short, so it is set from every recorded delay.",
-      i = "Delays still to be recorded may be longer. Give {.arg max_delay}
-      to set it yourself."
-    ))
-  }
+  .edt_max_delay_messages(
+    max_delay, discounted, filled, few, n_values, min_rows
+  )
   return(max_delay)
 }
 
@@ -1171,7 +1267,7 @@ assert_epidist.epidist_tree_model <- function(data, ...) {
 #'   onset = as.Date(c("2025-01-01", "2025-01-03")),
 #'   report = as.Date(c("2025-01-04", "2025-01-06"))
 #' )
-#' is_epidist_tree_model(as_epidist_tree_model(ll, delays))
+#' is_epidist_tree_model(as_epidist_tree_model(ll, delays, max_delay = 10))
 #' is_epidist_tree_model(ll)
 is_epidist_tree_model <- function(data) {
   return(inherits(data, "epidist_tree_model"))
@@ -1264,6 +1360,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   fam$epidisttree <- c(.edt_info(data), list(spec = spec))
   # Shared by the rows of a `brms` call, see .edt_cache_of().
   fam$edt_cache <- new.env(parent = emptyenv())
+  # Holds the Stan code of the likelihood once the model is built, for the
+  # row log-likelihood in Stan, see .edt_stan_log_lik().
+  fam$edt_store <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("epidisttree_family", class(fam))
   return(fam)
@@ -2586,7 +2685,11 @@ epidist_stancode.epidist_tree_model <- function(
   strata <- .edt_strata(data, comp)
   kids <- .edt_kids(st)
   # Integer data: scalars, then arrays with their dimensions. The arrays are
-  # passed to the lpmf in this order.
+  # passed to the lpmf in this order. Six arrays hold several logical arrays
+  # side by side, so the lpmf stays under R's 65-argument limit. Each
+  # `.edt_pack_*()` helper documents its layout, and `tree_lpmf()` in
+  # `tree_lpmf.stan` slices them back into the arguments of
+  # `tree_lpmf_impl()` by name.
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
     edt_S = length(.edt_srow(data)), edt_K = ncol(strata$pmf),
@@ -2600,8 +2703,6 @@ epidist_stancode.epidist_tree_model <- function(
     edt_NU = nrow(comp$crow)
   )
   arrays <- list(
-    # Each pathway's active events, parents, parent delays and order,
-    # packed into one array to keep the lpmf under R's 65-argument limit.
     edt_tree = list(.edt_pack_tree(st), "edt_G, 4, edt_E"),
     edt_depth = list(as.array(st$depth), "edt_G"),
     edt_reach = list(
@@ -2612,10 +2713,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_entry_reach = list(
       c(scalars$edt_entry, scalars$edt_error_reach), "2"
     ),
-    # Packed with edt_crow and edt_kb to keep the lpmf under R's 65-argument
-    # limit.
     edt_strata = list(
-      cbind(strata$range, strata$paths, strata$pmf), "edt_S, 3 + edt_G + edt_K"
+      .edt_pack_strata(strata), "edt_S, 3 + edt_G + edt_K"
     ),
     edt_pairs = list(seq_pairs$pairs, "edt_P, 2"),
     edt_pair = list(seq_pairs$index, "edt_G, edt_E"),
@@ -2624,34 +2723,24 @@ epidist_stancode.epidist_tree_model <- function(
     edt_tails = list(tabs$tails, "edt_NR, 2"),
     edt_lagid = list(tabs$lagid, "edt_NB, edt_NB"),
     edt_tailid = list(tabs$tailid, "edt_NB, edt_NB + 1"),
-    # Each component's pattern, the tables of its children of the root, root
-    # range and closed form columns, packed into one array to keep the lpmf
-    # under R's 65-argument limit.
     edt_cix = list(
-      cbind(ix$mpat, ix$kmsg, ix$root, ix$cfcol),
-      sprintf("edt_NC, %d + edt_E", 5L + ncol(ix$kmsg))
+      .edt_pack_cix(ix), sprintf("edt_NC, %d + edt_E", 5L + ncol(ix$kmsg))
     ),
-    # The closed form's basis, then its offsets, packed into one array to
-    # keep the lpmf under R's 65-argument limit.
     edt_basis = list(.edt_pack_basis(ix$basis, ix$offset), "edt_NC, 4, 5"),
-    # Each component's pathway, whether it is possible, its closed form
-    # index or 0, and the keys of its far and late messages, then the
-    # components of each individual in turn.
-    edt_crow = list(cbind(comp$crow, .edt_scatter(
-      cbind(ix$far, ix$late), comp$crow[, 3]
-    ), comp$unit, .edt_scatter(
-      cbind(ix$scoped), comp$crow[, 3]
-    )), "edt_NU, 7"),
-    # Each pathway's children of each event, then the events below them.
+    edt_crow = list(.edt_pack_crow(comp, ix), "edt_NU, 7"),
     edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
     edt_cmp = list(comp$cmp, "N, 4")
   )
+  lpmf <- .edt_stan_lpmf(data)
+  if (is.environment(family$edt_store)) {
+    family$edt_store$lpmf <- lpmf
+  }
   sv <- Reduce(`+`, c(
     list(
       .edt_version_stanvar(),
       brms::stanvar(block = "functions", scode = .edt_pcd_stan_functions()),
       brms::stanvar(block = "functions", scode = .edt_stan_functions()),
-      brms::stanvar(block = "functions", scode = .edt_stan_lpmf(data))
+      brms::stanvar(block = "functions", scode = lpmf)
     ),
     lapply(names(scalars), function(name) {
       return(brms::stanvar(
@@ -2665,8 +2754,8 @@ epidist_stancode.epidist_tree_model <- function(
     }, names(arrays), arrays)),
     list(
       brms::stanvar(
-        block = "parameters", scode = "array[0] real primary_params;",
-        pll_args = "array[] real primary_params"
+        block = "tdata", scode = "array[0] real primary_params;",
+        pll_args = "data array[] real primary_params"
       ),
       # With threading brms passes `start` and `end` to the likelihood.
       # Without it, the likelihood takes every row.
@@ -2680,6 +2769,45 @@ epidist_stancode.epidist_tree_model <- function(
     sv <- sv + .edt_stan_lq(data, formula, family)
   }
   return(sv)
+}
+
+#' Strata's ranges, pathways and pmfs as one array
+#' @param strata The output of [.edt_strata()].
+#' @return An integer matrix with a row for each stratum and, side by side,
+#'   columns 1 to 3 for `range`, then one column per pathway for `paths`,
+#'   then one column per delay for `pmf`.
+#' @keywords internal
+.edt_pack_strata <- function(strata) {
+  return(cbind(strata$range, strata$paths, strata$pmf))
+}
+
+#' The closed form's per-component indices as one array
+#' @param ix The output of [.edt_data_index()].
+#' @return An integer matrix with a row for each component and, side by side,
+#'   `mpat` and the tables of the children of the root `kmsg` (together
+#'   columns 1 to 3 plus the `kmsg` columns), the root range (2 columns),
+#'   then the closed form columns `cfcol` (one per event).
+#' @keywords internal
+.edt_pack_cix <- function(ix) {
+  return(cbind(ix$mpat, ix$kmsg, ix$root, ix$cfcol))
+}
+
+#' Each component's keys and each individual's components as one array
+#' @param comp The output of [.edt_components()].
+#' @param ix The output of [.edt_data_index()].
+#' @return An integer matrix with a row for each component and seven
+#'   columns. The columns are the pathway (1), whether it is possible (2),
+#'   its closed form index or 0 (3), the keys of its far and late messages
+#'   (4 and 5), the component of each individual in turn (6, the `unit`
+#'   array) and whether its closed form is scoped (7).
+#' @keywords internal
+.edt_pack_crow <- function(comp, ix) {
+  return(cbind(
+    comp$crow,
+    .edt_scatter(cbind(ix$far, ix$late), comp$crow[, 3]),
+    comp$unit,
+    .edt_scatter(cbind(ix$scoped), comp$crow[, 3])
+  ))
 }
 
 #' A pathway structure's per-event matrices as one array
@@ -3252,8 +3380,16 @@ epidist_stancode.epidist_tree_model <- function(
   )
   code <- paste(
     .edt_stan_chunk("tree_helpers.stan"),
+    if (inherits(data, "epidist_tree_latent_model")) {
+      .edt_stan_chunk("tree_latent_density.stan")
+    },
+    if (inherits(data, "epidist_tree_latent_model")) {
+      .edt_stan_chunk("tree_latent_engine.stan")
+    },
     .edt_stan_chunk(
-      if (inherits(data, "epidist_tree_latent_model")) {
+      if (inherits(data, "epidist_tree_sampled_model")) {
+        "tree_sampled_lpmf.stan"
+      } else if (inherits(data, "epidist_tree_latent_model")) {
         "tree_latent_lpmf.stan"
       } else {
         "tree_lpmf.stan"

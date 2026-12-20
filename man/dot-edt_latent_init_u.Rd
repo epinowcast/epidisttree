@@ -10,8 +10,8 @@
 \item{data}{An \code{epidist_tree_latent_model} with a pathway for each row.}
 }
 \value{
-A matrix with a row for each row of \code{data} and a column for each
-event, with values strictly between 0 and 1.
+A matrix with a row for each individual of \code{data} and a column for
+each event, with values strictly between 0 and 1.
 }
 \description{
 Each event starts later in its day than its parent, by its depth in the

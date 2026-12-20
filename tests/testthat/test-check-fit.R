@@ -147,3 +147,34 @@ test_that("a fit that does not treat every date as wrong passes", {
   expect_identical(sort(unique(means$.chain)), 1:2)
   expect_false(any(means$flagged))
 })
+
+test_that("checking a fit warns when a delay outgrows its maximum", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(
+    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
+    "CmdStan not installed"
+  )
+  withr::local_seed(1)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    60, delays,
+    mean = c(3, 8), sd = c(2, 6),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 8, primary = "uniform"
+  ))
+  fit <- suppressMessages(epidist::epidist(
+    data,
+    family = brms::lognormal(), backend = "cmdstanr", chains = 2,
+    iter = 200, refresh = 0, seed = 1
+  ))
+  # Both delays are cut short, so each warns.
+  expect_warning(
+    expect_warning(epidisttree_check_fit(fit), "\"onsetreport\" delay"),
+    "\"onsethosp\" delay"
+  )
+})

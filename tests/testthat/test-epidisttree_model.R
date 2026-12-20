@@ -46,7 +46,8 @@ test_that("as_epidist_tree_model() keeps distant observation times", {
   expect_error(
     as_epidist_tree_model(
       ll, delays,
-      date_min = as.Date("2025-01-02"), primary = "uniform"
+      date_min = as.Date("2025-01-02"), primary = "uniform",
+      max_delay = 10
     ),
     "earliest recorded date"
   )
@@ -60,7 +61,8 @@ test_that("as_epidist_tree_model() checks its inputs", {
   expect_error(
     as_epidist_tree_model(
       ll, delays,
-      obs_date = as.Date("2025-01-06"), primary = "uniform"
+      obs_date = as.Date("2025-01-06"), primary = "uniform",
+      max_delay = 10
     ),
     "on or before"
   )
@@ -74,12 +76,14 @@ test_that("as_epidist_tree_model() checks its inputs", {
   )
   expect_error(as_epidist_tree_model(
     ll2, grouped,
-    primary = "uniform"
+    primary = "uniform",
+    max_delay = 10
   ), "pathway")
   expect_error(
     as_epidist_tree_model(
       ll2, grouped,
-      pathway = "grp", primary = "uniform"
+      pathway = "grp", primary = "uniform",
+      max_delay = 10
     ),
     "not in any of their possible pathways"
   )
@@ -263,7 +267,8 @@ test_that("each event has error and missingness offsets", {
   )
   d <- as_epidist_tree_model(
     ll, delays,
-    obs_date = as.Date("2025-01-10"), primary = "uniform"
+    obs_date = as.Date("2025-01-10"), primary = "uniform",
+    max_delay = 10
   )
   spec <- .edt_dpar_spec(d)
   offsets <- c(
@@ -291,7 +296,8 @@ test_that("an entry event sets the root window and is checked", {
   d <- as_epidist_tree_model(
     ll, delays,
     obs_date = as.Date("2025-01-10"),
-    date_min = as.Date("2025-01-01"), entry = "hosp", primary = "uniform"
+    date_min = as.Date("2025-01-01"), entry = "hosp", primary = "uniform",
+    max_delay = 10
   )
   expect_identical(attr(d, "entry"), "hosp")
   expect_identical(d$edt_win, c(10L, 10L))
@@ -312,14 +318,17 @@ test_that("an entry event sets the root window and is checked", {
   expect_error(
     as_epidist_tree_model(
       ll, delays,
-      obs_date = as.Date("2025-01-10"), entry = "admission", primary = "uniform"
+      obs_date = as.Date("2025-01-10"), entry = "admission",
+      primary = "uniform",
+      max_delay = 10
     ),
     "entry"
   )
   expect_no_error(
     as_epidist_tree_model(
       ll, delays,
-      entry = "hosp", primary = "uniform"
+      entry = "hosp", primary = "uniform",
+      max_delay = 10
     )
   )
   grouped <- epidisttree_delays(
@@ -334,7 +343,8 @@ test_that("an entry event sets the root window and is checked", {
     as_epidist_tree_model(
       ll2, grouped,
       pathway = "grp", obs_date = as.Date("2025-01-10"), entry = "hosp",
-      primary = "uniform"
+      primary = "uniform",
+      max_delay = 10
     ),
     "every pathway"
   )
@@ -373,7 +383,8 @@ test_that("every row has an observation time", {
   expect_error(
     as_epidist_tree_model(
       ll, delays,
-      type = "retrospective", primary = "uniform"
+      type = "retrospective", primary = "uniform",
+      max_delay = 10
     ),
     "unused argument"
   )
@@ -407,7 +418,8 @@ test_that("obs_date can name a column of per-row extraction dates", {
   expect_error(
     as_epidist_tree_model(
       ll, delays,
-      obs_date = "extracted", primary = "uniform"
+      obs_date = "extracted", primary = "uniform",
+      max_delay = 10
     ),
     "on or before"
   )
@@ -415,7 +427,8 @@ test_that("obs_date can name a column of per-row extraction dates", {
   expect_error(
     as_epidist_tree_model(
       ll, delays,
-      obs_date = "extracted", primary = "uniform"
+      obs_date = "extracted", primary = "uniform",
+      max_delay = 10
     )
   )
 })
@@ -430,13 +443,17 @@ test_that("each model type has default priors for its parameters", {
   )
   rt <- as_epidist_tree_model(
     ll, delays,
-    obs_date = as.Date("2025-01-10"), primary = "expgrowth"
+    obs_date = as.Date("2025-01-10"), primary = "expgrowth",
+    max_delay = 10
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
   expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
   # The growth rate prior matches epidist's meta model.
   expect_identical(prior$prior[prior$dpar == "pgrowth"], "normal(0, 0.25)")
-  retro <- as_epidist_tree_model(ll, delays, primary = "uniform")
+  retro <- as_epidist_tree_model(
+    ll, delays,
+    primary = "uniform", max_delay = 10
+  )
   prior <- epidist::epidist_model_prior(retro, NULL)
   expect_true(all(c("perror", "pmissonset") %in% prior$dpar))
 })
@@ -525,7 +542,7 @@ test_that("the default priors are pinned", {
   prior_of <- function(prior, dpar, class = "Intercept") {
     return(prior$prior[prior$dpar == dpar & prior$class == class])
   }
-  curve <- suppressMessages(as_epidist_tree_model(ll, delays))
+  curve <- suppressMessages(as_epidist_tree_model(ll, delays, max_delay = 10))
   prior <- epidist::epidist_model_prior(curve, NULL)
   expect_identical(prior_of(prior, "perror"), "normal(-3, 1)")
   expect_identical(prior_of(prior, "pmiss"), "normal(-2, 1.5)")
@@ -536,7 +553,7 @@ test_that("the default priors are pinned", {
   expect_identical(prior_of(prior, "lroot", "sds"), "normal(0, 1)")
   expect_identical(prior_of(prior, "lroot"), "constant(0)")
   flat <- suppressMessages(
-    as_epidist_tree_model(ll, delays, primary = "uniform")
+    as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
   )
   prior <- epidist::epidist_model_prior(flat, NULL)
   expect_false(any(prior$dpar == "lroot"))
@@ -549,7 +566,7 @@ error_model <- function(error) {
   onset <- as.Date("2025-01-01") + 0:9
   ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
   edt_data <- suppressMessages(
-    as_epidist_tree_model(ll, delays, primary = "uniform")
+    as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
   )
   fam <- epidist::epidist_family(edt_data, epidisttree_family(error = error))
   f <- epidist::epidist_formula(edt_data, fam, mu ~ 1)
@@ -614,19 +631,23 @@ test_that("the Stan code takes each error family", {
   onset <- as.Date("2025-01-01") + 0:9
   ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
   data <- suppressMessages(
-    as_epidist_tree_model(ll, delays, primary = "uniform")
+    as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
   )
   for (error in list("laplace", c("uniform", "laplace", "normal"))) {
-    code <- suppressMessages(epidist::epidist(
-      data,
-      family = epidisttree_family(error = error),
-      formula = brms::bf(mu ~ 1, errorscale ~ 1), fn = brms::make_stancode
-    ))
-    mod <- cmdstanr::cmdstan_model(
-      cmdstanr::write_stan_file(code),
-      compile = FALSE
+    # The toy window of wrong dates is shorter than the kernel's prior reach.
+    make_code <- function() {
+      return(suppressMessages(epidist::epidist(
+        data,
+        family = epidisttree_family(error = error),
+        formula = brms::bf(mu ~ 1, errorscale ~ 1), fn = brms::make_stancode
+      )))
+    }
+    expect_warning(make_code(), "so it is cut to")
+    code <- suppressWarnings(make_code())
+    expect_true(
+      stan_syntax_ok(cmdstanr::write_stan_file(code)),
+      label = toString(error)
     )
-    expect_true(mod$check_syntax(quiet = TRUE), label = toString(error))
   }
 })
 
@@ -756,7 +777,7 @@ test_that("as_epidist_tree_model() dispatches on data, as epidist does", {
     "closure"
   )
   delays <- epidisttree_delays("onset", "report")
-  expect_error(as_epidist_tree_model(1:3, delays), "data frame")
+  expect_error(as_epidist_tree_model(1:3, delays, max_delay = 10), "data frame")
 })
 
 test_that("new_epidist_tree_model() keeps epidist_data and tbl_df", {
@@ -792,7 +813,7 @@ fit_reach <- function(error = "laplace", prior = NULL,
     ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
   }
   edt_data <- suppressMessages(
-    as_epidist_tree_model(ll, delays, primary = "uniform")
+    as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
   )
   sdata <- suppressMessages(epidist::epidist(
     edt_data,
@@ -880,7 +901,8 @@ test_that("the Stan code does not depend on the data through the reach", {
     ll$x <- x
     edt_data <- suppressMessages(as_epidist_tree_model(
       ll, epidisttree_delays(c("onset", "onset"), c("report", "hosp")),
-      primary = "uniform"
+      primary = "uniform",
+      max_delay = 10
     ))
     return(suppressMessages(epidist::epidist(
       edt_data,
@@ -943,7 +965,7 @@ test_that("the Stan code does not depend on the data size", {
     onset <- as.Date("2025-01-01") + seq_len(n)
     ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
     linelist <- suppressMessages(
-      as_epidist_tree_model(ll, delays, primary = "uniform")
+      as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
     )
     return(suppressMessages(epidist::epidist(
       linelist,

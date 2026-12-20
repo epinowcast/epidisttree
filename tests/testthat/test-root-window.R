@@ -25,8 +25,9 @@ test_that("the root of each row falls on or after the window start", {
   ))
   st <- attr(d, "structure")
   since <- .edt_event_limit(st, toy_limits)
-  dates <- as.matrix(ll[st$events])
-  dates <- apply(dates, 2, as.integer)
+  dates <- vapply(
+    ll[st$events], as.integer, integer(nrow(ll))
+  )
   start <- as.integer(attr(d, "date_min"))
   for (i in seq_len(nrow(dates))) {
     for (g in seq_len(nrow(since))) {
@@ -93,4 +94,33 @@ test_that("building the model reports the start of the default window", {
       date_min = as.Date("2025-01-01"), primary = "uniform"
     )
   )
+})
+
+test_that("a default max_delay from few recorded delays warns", {
+  delays <- epidisttree_delays("onset", "report")
+  few <- data.frame(
+    onset = as.Date("2025-01-01") + 0:9,
+    report = as.Date("2025-01-01") + 0:9 + 3
+  )
+  expect_warning(
+    suppressMessages(epidisttree::as_epidist_tree_model(
+      few, delays,
+      primary = "uniform"
+    )),
+    "fewer than 20 recorded delays"
+  )
+  many <- data.frame(
+    onset = as.Date("2025-01-01") + 0:39,
+    report = as.Date("2025-01-01") + 0:39 + rep(1:4, 10)
+  )
+  expect_no_warning(
+    suppressMessages(epidisttree::as_epidist_tree_model(
+      many, delays,
+      primary = "uniform"
+    ))
+  )
+  expect_no_warning(suppressMessages(epidisttree::as_epidist_tree_model(
+    few, delays,
+    max_delay = 10, primary = "uniform"
+  )))
 })

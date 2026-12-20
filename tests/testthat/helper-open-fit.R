@@ -53,3 +53,12 @@ open_fit_site <- function() {
   }
   return(cache[["site"]])
 }
+
+# These are short smoke fits whose posterior medians are noisy, so the delay
+# tail check can fire. It is muffled here and everything else still runs.
+quiet_tail <- function(expr) {
+  return(withCallingHandlers(
+    expr,
+    epidisttree_delay_tail = function(cnd) rlang::cnd_muffle(cnd)
+  ))
+}

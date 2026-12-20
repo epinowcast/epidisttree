@@ -75,11 +75,17 @@ The results are one row per fit and parameter.
 This code reads them.
 
 ```{r data}
-release <- "https://github.com/epinowcast/epidisttree/releases/download/chronofix-study"
+release <- paste0(
+  "https://github.com/epinowcast/epidisttree/releases/download/",
+  "chronofix-study"
+)
 read_asset <- function(name) {
   path <- file.path(tempdir(), name)
   if (!file.exists(path)) {
-    download.file(file.path(release, name), path, quiet = TRUE)
+    download.file(
+      file.path(release, name), path,
+      quiet = TRUE, mode = "wb"
+    )
   }
   return(as_tibble(read.csv(path)))
 }
@@ -96,8 +102,8 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 
 We fit two models.
 
-- *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the `epidist` and `brms` sampler defaults of 4 chains of 2000 iterations.
-- *chronofix*: `chronofix` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
+- *epidisttree, defaults*: `epidisttree` at commit `9fd6cc66` with its default priors and a gamma family, and the `epidist` and `brms` sampler defaults of 4 chains of 2000 iterations.
+- *chronofix*: `chronofix` at commit `18dfb87` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
 Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
@@ -114,7 +120,10 @@ errors <- fits |>
     error = median - truth,
     parameter = factor(
       parameter, delay_means,
-      c("Onset to report", "Onset to hospitalisation", "Hospitalisation to death")
+      c(
+        "Onset to report", "Onset to hospitalisation",
+        "Hospitalisation to death"
+      )
     )
   )
 p_bias <- errors |>
@@ -154,8 +163,13 @@ At 1000 people the mean error is at most `r f(bias$max_1000_edt)` days for *epid
 
 ```{r bias-table, echo = FALSE}
 knitr::kable(
-  bias_table, digits = 3,
-  caption = "Bias and coverage of the three delay means, by model and size of line list. Bias is the mean over 30 line lists of the posterior median minus the truth, averaged in absolute value over the delays."
+  bias_table,
+  digits = 3,
+  caption = paste(
+    "Bias and coverage of the three delay means, by model and size of line",
+    "list. Bias is the mean over 30 line lists of the posterior median minus",
+    "the truth, averaged in absolute value over the delays."
+  )
 )
 ```
 
@@ -174,7 +188,7 @@ coverage <- fits |>
   summarise(coverage = mean(covered), reps = n(), .groups = "drop") |>
   mutate(
     se = sqrt(coverage * (1 - coverage) / reps),
-    parameter = sub("_", " ", parameter)
+    parameter = sub("_", " ", parameter, fixed = TRUE)
   )
 p_coverage <- coverage |>
   ggplot(aes(x = factor(size), y = coverage, colour = tool)) +
@@ -185,7 +199,8 @@ p_coverage <- coverage |>
   ) +
   facet_wrap(vars(parameter), nrow = 2) +
   labs(
-    x = "People in the line list", y = "Share of line lists with the truth in the 90% interval",
+    x = "People in the line list",
+    y = "Share of line lists with the truth in the 90% interval",
     colour = NULL
   ) +
   scale_colour_epidist() +
@@ -249,12 +264,17 @@ Figure \@ref(fig:speed-plot) shows that *epidisttree, defaults* gives more effec
 The median is `r f(spd$ratio_100, 0)` times that of *chronofix* at 100 people, `r f(spd$ratio_300, 0)` times at 300 and `r f(spd$ratio_1000, 0)` times at 1000.
 The gap narrows because the time of an *epidisttree, defaults* fit grows faster with the size of the line list.
 Table \@ref(tab:speed-table) gives the medians behind the figure.
-At 1000 people a fit of either model takes about `r f(spd$hours_1000, 1)` hours, but *epidisttree, defaults* returns `r f(spd$ess_ratio_1000, 0)` times the minimum effective sample size.
+The cost that matters is the time to a target effective sample size.
+At 1000 people *epidisttree, defaults* reaches 1000 effective samples of its least well sampled parameter in about `r f(spd$min_1000_edt, 0)` minutes, and *chronofix* in about `r f(spd$min_1000_cf, 0)` minutes.
 
 ```{r speed-table, echo = FALSE}
 knitr::kable(
-  speed_table, digits = c(0, 0, 0, 0, 2),
-  caption = "Time, minimum bulk effective sample size and effective sample size per second of each fit on one core, as the median over 30 line lists."
+  speed_table,
+  digits = c(0, 0, 0, 0, 2),
+  caption = paste(
+    "Time, minimum bulk effective sample size and effective sample size",
+    "per second of each fit on one core, as the median over 30 line lists."
+  )
 )
 ```
 
@@ -287,10 +307,11 @@ f <- function(x, digits = 2) format(round(x, digits), nsmall = digits)
 mean_error <- errors |>
   group_by(tool, size, parameter) |>
   summarise(bias = mean(error), sd = sd(error), .groups = "drop")
+edt <- "epidisttree, defaults"
 at_1000 <- filter(mean_error, size == 1000)
 bias <- list(
   max_all = max(abs(mean_error$bias)),
-  max_1000_edt = max(abs(filter(at_1000, tool == "epidisttree, defaults")$bias)),
+  max_1000_edt = max(abs(filter(at_1000, tool == edt)$bias)),
   max_1000_cf = max(abs(filter(at_1000, tool == "chronofix")$bias)),
   sd_100 = mean(filter(mean_error, size == 100)$sd),
   sd_1000 = mean(filter(mean_error, size == 1000)$sd),
@@ -310,14 +331,11 @@ cov <- list(
 )
 speed_of <- \(x, size) filter(speed_table, Model == x, People == size)
 ratio <- \(size) {
-  speed_of("epidisttree, defaults", size)[[5]] / speed_of("chronofix", size)[[5]]
+  return(speed_of(edt, size)[[5]] / speed_of("chronofix", size)[[5]])
 }
 spd <- list(
   ratio_100 = ratio(100), ratio_300 = ratio(300), ratio_1000 = ratio(1000),
-  hours_1000 = mean(c(
-    speed_of("epidisttree, defaults", 1000)[[3]], speed_of("chronofix", 1000)[[3]]
-  )) / 3600,
-  ess_ratio_1000 = speed_of("epidisttree, defaults", 1000)[[4]] /
-    speed_of("chronofix", 1000)[[4]]
+  min_1000_edt = 1000 / speed_of(edt, 1000)[[5]] / 60,
+  min_1000_cf = 1000 / speed_of("chronofix", 1000)[[5]] / 60
 )
 ```

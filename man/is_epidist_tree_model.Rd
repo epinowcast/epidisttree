@@ -21,13 +21,14 @@ ll <- data.frame(
   onset = as.Date(c("2025-01-01", "2025-01-03")),
   report = as.Date(c("2025-01-04", "2025-01-06"))
 )
-is_epidist_tree_model(as_epidist_tree_model(ll, delays))
+is_epidist_tree_model(as_epidist_tree_model(ll, delays, max_delay = 10))
 is_epidist_tree_model(ll)
 }
 \seealso{
 Other epidisttree_model:
 \code{\link[=as_epidist_tree_latent_model]{as_epidist_tree_latent_model()}},
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}},
+\code{\link[=as_epidist_tree_sampled_model]{as_epidist_tree_sampled_model()}},
 \code{\link[=assert_epidist.epidist_tree_model]{assert_epidist.epidist_tree_model()}},
 \code{\link[=epidist_family_model.epidist_tree_model]{epidist_family_model.epidist_tree_model()}},
 \code{\link[=epidist_fit_args.epidist_tree_model]{epidist_fit_args.epidist_tree_model()}},
