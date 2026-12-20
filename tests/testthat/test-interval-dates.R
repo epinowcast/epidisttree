@@ -79,13 +79,14 @@ test_that("an end after the observation time is set to it", {
   ll <- interval_linelist()
   ll$onset_end[1] <- as.Date("2025-01-20")
   expect_message(
-    d <- as_epidist_tree_model(
+    as_epidist_tree_model(
       ll, interval_delays(),
       upper = c(onset = "onset_end"),
       obs_date = as.Date("2025-01-12"), max_delay = 8, primary = "uniform"
     ),
     "obs_date"
   )
+  d <- interval_model(ll, upper = c(onset = "onset_end"))
   # The observation date is 2025-01-12, 11 days after the first onset.
   expect_identical(d$edt_u1[1], 11L)
 })
@@ -151,12 +152,12 @@ test_that("with no errors an interval is the sum over its days", {
 
 # The Stan likelihood of one row, with the last day of each date.
 interval_stan_ll <- function(fns, st, pars, dates, upper, tobs, win, D) {
-  sd <- dates
-  sd[is.na(sd)] <- .edt_missing_date
+  first <- dates
+  first[is.na(first)] <- .edt_missing_date
   su <- upper
   su[is.na(su)] <- .edt_missing_date
   return(fns$epidisttree_ll(
-    sd, su, 1L, tobs, 0L, win, win,
+    first, su, 1L, tobs, 0L, win, win,
     lapply(pars$pmf, function(m) m[1, ]),
     lapply(pars$pmf, function(m) cumsum(m[1, ])),
     rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
@@ -316,11 +317,11 @@ test_that("the Stan likelihood of ranges of days matches R with kernels", {
     )
     expected <- up$loglik[1] + up$lnorm[1]
     err <- stan_errors(fns, pars)
-    sd <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
+    first <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
     su <- ifelse(is.na(upper), .edt_missing_date, upper)
     pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
     got <- stan_ll(
-      fns, sd, 1L, x$tobs, tref, win,
+      fns, first, 1L, x$tobs, tref, win,
       lapply(pars$pmf, function(m) m[1, ]),
       .edt_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu,
       err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
@@ -340,16 +341,16 @@ test_that("the Stan likelihood of ranges of days matches R with kernels", {
 # its rows, for `ll` with the last days in `upper`.
 interval_model_lp <- function(ll, upper) {
   toy <- toy_structure()
-  D <- 6L
-  raw <- suppressMessages(as_epidist_tree_model(
+  max_d <- 6L
+  base <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
-    obs_date = Inf, max_delay = D, primary = "uniform", quad_nodes = 5L,
+    obs_date = Inf, max_delay = max_d, primary = "uniform", quad_nodes = 5L,
     upper = upper
   ))
-  fam <- epidist::epidist_family(raw, brms::lognormal())
+  fam <- epidist::epidist_family(base, brms::lognormal())
   f <- brms::bf(mu ~ 1) + brms::lf(muoh ~ x)
   agg <- suppressMessages(epidist::epidist_transform_data_model(
-    raw, fam, epidist::epidist_formula(raw, fam, f)
+    base, fam, epidist::epidist_formula(base, fam, f)
   ))
   dps <- unlist(.edt_delay_dpars(attr(agg, "delays")))
   dp <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
@@ -358,7 +359,7 @@ interval_model_lp <- function(ll, upper) {
   dp <- dp[setdiff(names(dp), names(.edt_fixed(agg)))]
   by_row <- list(muoh = 0.5 + 0.7 * agg$x)
   fns <- compile_edt_functions(agg)
-  args <- edt_lpmf_args(agg, c(dp[setdiff(names(dp), "muoh")], by_row))
+  lpmf_args <- edt_lpmf_args(agg, c(dp[setdiff(names(dp), "muoh")], by_row))
   prep <- mock_prep(agg, dp)
   prep$dpars$muoh <- matrix(by_row$muoh, nrow = 1)
   expected <- sum(vapply(
@@ -366,7 +367,7 @@ interval_model_lp <- function(ll, upper) {
     prep = prep
   ))
   return(list(
-    stan = do.call(fns$tree_lpmf, args), r = expected, data = agg
+    stan = do.call(fns$tree_lpmf, lpmf_args), r = expected, data = agg
   ))
 }
 

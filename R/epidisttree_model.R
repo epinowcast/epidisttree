@@ -629,21 +629,21 @@ new_epidist_tree_model <- function(data) {
     return(out)
   }
   for (e in names(upper)) {
-    end <- as.integer(as.Date(data[[upper[[e]]]]))
-    given <- !is.na(end)
+    last_day <- as.integer(as.Date(data[[upper[[e]]]]))
+    given <- !is.na(last_day)
     if (any(given & is.na(date_mat[, e]))) {
       cli_abort(
         "Column {.val {upper[[e]]}} has a last day for a row with no first
         day of {.val {e}}."
       )
     }
-    if (any(end[given] < date_mat[given, e])) {
+    if (any(last_day[given] < date_mat[given, e])) {
       cli_abort(
         "Column {.val {upper[[e]]}} has a last day before the first day in
         column {.val {e}}."
       )
     }
-    out[given, e] <- end[given]
+    out[given, e] <- last_day[given]
   }
   if (!is.null(obs_date)) {
     row_obs <- .edt_obs_time(obs_date, data, date_mat)
