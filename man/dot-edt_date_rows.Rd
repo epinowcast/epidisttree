@@ -16,8 +16,11 @@
 \code{tobs} (the row's observation time as days since 1970-01-01), \code{true} (a
 draws by events matrix of true dates as days since 1970-01-01, \code{NA} for
 an event the draw's pathway does not have) and \code{error} (a draws by
-events logical matrix, \code{NA} for unrecorded events). It returns a data
-frame. A row with more than one possible pathway samples a pathway for
+events logical matrix, \code{NA} for unrecorded events), \code{pars} (the
+parameters of each possible pathway), \code{pick} (each draw's position in
+the possible pathways), \code{ev} (the indices of the events) and \code{n_events}
+(the number of events in the structure). It returns a data frame.
+A row with more than one possible pathway samples a pathway for
 each draw from its posterior, and its events are those of every
 possible pathway.}
 }

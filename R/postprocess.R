@@ -732,8 +732,11 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   `tobs` (the row's observation time as days since 1970-01-01), `true` (a
 #'   draws by events matrix of true dates as days since 1970-01-01, `NA` for
 #'   an event the draw's pathway does not have) and `error` (a draws by
-#'   events logical matrix, `NA` for unrecorded events). It returns a data
-#'   frame. A row with more than one possible pathway samples a pathway for
+#'   events logical matrix, `NA` for unrecorded events), `pars` (the
+#'   parameters of each possible pathway), `pick` (each draw's position in
+#'   the possible pathways), `ev` (the indices of the events) and `n_events`
+#'   (the number of events in the structure). It returns a data frame.
+#'   A row with more than one possible pathway samples a pathway for
 #'   each draw from its posterior, and its events are those of every
 #'   possible pathway.
 #' @return The row-bound output of `fun`.
@@ -796,7 +799,8 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       recorded = as.Date(anchor + dates[ev]),
       tobs = as.numeric(data$.obs_date[i]),
       true = anchor + smp$true[, ev, drop = FALSE],
-      error = smp$error[, ev, drop = FALSE]
+      error = smp$error[, ev, drop = FALSE],
+      pars = pars[set], pick = pick, ev = ev, n_events = length(st$events)
     ))
   }
   out <- do.call(rbind, out)
