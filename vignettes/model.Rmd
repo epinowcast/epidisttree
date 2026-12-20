@@ -191,6 +191,31 @@ A longer range makes each wrong date less likely, so an outlying date is more of
 The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) compares the error families and per-event error probabilities on simulated line lists.
 In the package, [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) chooses the error family.
 
+## Dates known to a range of days {#intervals}
+
+Some events are known only to a range of days, such as an onset recorded as a week.
+A range gives a first day $a$ and a last day $b$ in place of one date.
+We read it as an interval censored date.
+If the record is right, the true date $t$ is one of the days from $a$ to $b$, and the record gives no more about where in the range it falls.
+The evidence about $t$ replaces the single-date evidence of Equation \@ref(eq:error) with
+$$
+(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N,
+$$
+so each day of the range has the evidence of a recorded date and the rest have that of a wrong one.
+The delays and the root prior then weight the days of the range, so the prior spreads the evidence.
+A range of one day is a single date, and gives the same likelihood.
+
+The weight of each day is one, not one over the length of the range.
+This is interval censoring, in which the record is certain to hold the true date if it is right, whatever the length of the range.
+It is not a record that picks one of its days at random.
+We take the evidence as uniform over the range.
+Another weighting of the days would be a prior on where the true date falls in its range.
+
+A row with a range takes the grid with every root of its window summed, as a row censored before its observation time does, and shares nothing with other rows.
+A wrong record of a range has the evidence of a kernel error at the mean over the range's days, which for a uniform family is the same $\epsilon / N$ on every day.
+A range of one day gives the kernel evidence of a single date.
+A last day after the observation time is set to it, and a range that starts after it is an error.
+
 ## Missing dates and the observation time {#missing}
 
 ```{r obs-time, echo = FALSE, fig.cap = "The observation time. For an early case every event has happened by $T$, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet.", out.width = "90%"}
@@ -552,6 +577,8 @@ In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/
 - One error family applies to every event of an individual.
   Each event can have its own error probability through its offset (Section \@ref(missing)).
   Errors such as swapped day and month fall neither near the true date nor uniformly.
+- A date known to a range of days has no prior on where it falls in the range, other than the delays and the root prior (Section \@ref(intervals)).
+  The latent time model does not yet take ranges.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over the root window, as entry conditioning does.
 

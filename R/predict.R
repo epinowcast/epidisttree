@@ -59,14 +59,14 @@ NULL
       rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
       rw$win, .edt_pathway_pars(prep, comps, rw, cache, nodes = TRUE), st,
       rw$info$max_delay,
-      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
+      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     ))
   }
   up <- .edt_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win,
     .edt_node_pars(rw$pars, prep, i, rw, rw$g, cache),
     rw$info$structure, rw$info$max_delay,
-    entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
+    entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
   )
   return(rw$n * up$loglik)
 }
@@ -167,7 +167,7 @@ NULL
     rep_dates <- .edt_replicate(
       rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]],
       info$structure, info$max_delay,
-      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
+      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     )
     return(as.integer(rowSums(!is.na(rep_dates))))
   }, integer(prep$ndraws))
@@ -179,7 +179,7 @@ NULL
     return(.edt_upward(
       rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]], info$structure,
       info$max_delay,
-      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
+      entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     ))
   })
   pick <- .edt_pick_pathway(set, ups, lpp)
@@ -236,7 +236,7 @@ NULL
   limits <- .edt_limits(rw$info$max_delay, st)
   up <- .edt_upward(
     rw$dates, g, rw$tobs, rw$tref, rw$win, pars, st, limits,
-    entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens
+    entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
   )
   w <- up$bel[[up$order[1]]]
   w[!is.finite(w)] <- 0
@@ -358,9 +358,9 @@ NULL
 .edt_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
                            err_end = tref + ewin - 1L, entry = 0L,
                            max_tries = 100L, copies = 1L, ewin = win,
-                           tcens = tobs) {
+                           tcens = tobs, upper = dates) {
   up <- .edt_upward(
-    dates, g, tobs, tref, win, pars, st, D, entry, ewin, tcens
+    dates, g, tobs, tref, win, pars, st, D, entry, ewin, tcens, upper
   )
   draws <- rep(seq_len(NROW(pars$perror)), copies)
   n_s <- length(draws)
@@ -515,8 +515,11 @@ NULL
   names(vint) <- cols
   dates <- unname(vint[paste0("edt_d", seq_along(info$structure$events))])
   dates[dates == .edt_missing_date] <- NA
+  upper <- unname(vint[paste0("edt_u", seq_along(info$structure$events))])
+  upper[upper == .edt_missing_date] <- NA
   return(list(
-    dates = dates, g = vint[["edt_pathway"]], tobs = vint[["edt_tobs"]],
+    dates = dates, upper = upper, g = vint[["edt_pathway"]],
+    tobs = vint[["edt_tobs"]],
     tref = vint[["edt_tref"]], win = vint[["edt_win"]],
     ewin = vint[["edt_ewin"]], tcens = vint[["edt_tcens"]],
     n = prep$data$vreal1[i], row = i,
