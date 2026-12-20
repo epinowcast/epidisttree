@@ -267,7 +267,7 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
     d,
     list(
       stratum = data$edt_stratum, w = data$n,
-      uppers = `storage.mode<-`(as.matrix(uppers), "integer"),
+      uppers = rows(`storage.mode<-`(as.matrix(uppers), "integer")),
       active = rows(st$active), parent = rows(st$parent),
       pdelay = rows(st$pdelay), order = rows(st$order), depth = st$depth,
       reach = .edt_reach(st, attr(data, "max_delay"))
