@@ -363,7 +363,7 @@ pooled_means <- function(fit) {
       pathway == "hospitalised-alive", outcome == "alive",
       place == "hospitalised"
     ) |>
-    distinct(pathway, outcome, place, across(any_of("district")))
+    distinct(across(any_of(c("pathway", "district"))), .keep_all = TRUE)
   # Complete pooling has no district, so every district gets its estimate.
   if (!"district" %in% names(rows)) {
     rows <- crossing(rows, district = sort(unique(ebola_raw$district)))
