@@ -1,14 +1,14 @@
 # Every test file must run in exactly one group of check-cmdstan.yaml.
 # A file in none is a hole and a file in two runs twice, which is how
 # the exclusions of the `rest` group drift from the listed groups.
-lines <- readLines(".github/workflows/check-cmdstan.yaml")
+lines <- readLines(file.path(".github", "workflows", "check-cmdstan.yaml"))
 groups <- sub("^ *- group: ", "", grep("^ *- group: ", lines, value = TRUE))
 filters <- sub(
   "^ *filter: '(.*)'$", "\\1", grep("^ *filter: '", lines, value = TRUE)
 )
 stopifnot(length(groups) == length(filters))
 files <- sub(
-  "^test-(.*)\\.R$", "\\1", list.files("tests/testthat", "^test-.*\\.R$")
+  "^test-(.*)\\.R$", "\\1", list.files(file.path("tests", "testthat"), "^test-.*\\.R$")
 )
 hits <- vapply(files, function(f) {
   return(sum(vapply(filters, grepl, logical(1), x = f, perl = TRUE)))
