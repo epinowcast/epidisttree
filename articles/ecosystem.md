@@ -205,13 +205,11 @@ and
 work on a fit.
 [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
 runs the Stan likelihood of the fit for every draw, compiled once and
-cached, and falls back to the R likelihood when it cannot. These methods
-use an R version of the likelihood rather than the Stan function, so
-they work for any number of events. The exposed `tree_lpmf()` cannot be
-called from R for seven or more events (see the [model
-article](https://epidisttree.epinowcast.org/articles/model.html#limitations)).
-Either the `rstan` or the `cmdstanr` backend can fit the model, with
-threading within chains.
+cached, and falls back to the R likelihood when it cannot.
+[`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
+and the date draws use the R likelihood, so they work for any number of
+events. Either the `rstan` or the `cmdstanr` backend can fit the model,
+with threading within chains.
 
 ## 7 epinowcast and EpiNow2
 

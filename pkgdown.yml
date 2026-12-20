@@ -11,12 +11,13 @@ articles:
   ecosystem: ecosystem.html
   epidisttree: epidisttree.html
   articles/growth-rates: growth-rates.html
+  articles/interval-dates: interval-dates.html
   articles/joint-delays: joint-delays.html
   articles/missing-and-wrong-dates: missing-and-wrong-dates.html
   model: model.html
   articles/real-time: real-time.html
   articles/shared-events: shared-events.html
-last_built: 2026-12-20T15:55Z
+last_built: 2026-12-20T22:15Z
 urls:
   reference: https://epidisttree.epinowcast.org/reference
   article: https://epidisttree.epinowcast.org/articles

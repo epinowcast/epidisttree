@@ -152,8 +152,8 @@ cfrnow_linelist <- function(sim) {
 }
 ```
 
-The outbreak has 341 cases, of whom 96 die. The line lists of days 40
-and 60 hold 1000 and 1000 cases.
+The outbreak has 1000 cases, of whom 301 die. The line lists of days 40
+and 60 hold 341 and 1000 cases when every date is right.
 
 ## 3 Fits
 
@@ -353,7 +353,7 @@ vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death. `epidisttree` keeps
 such cases open and gives each recorded date a probability of being
 wrong, so its CFR stays near the true 0.3 on every day, 0.32 (90%
-interval 0.25 to 0.39) on day 40.
+interval 0.25 to 0.40) on day 40.
 
 ## 5 Limits
 

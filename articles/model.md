@@ -117,14 +117,15 @@ This is the double censored probability mass function of
 each. The parent’s time within its day is uniform by default.
 Alternatively it follows exponential growth at rate \\\rho\\. Each delay
 has its own maximum \\D_k\\, and its pmf is truncated and normalised
-over \\0, \dots, D_k - 1\\. By default \\D_k\\ is twice the delay’s
-longest recorded value, as `epidist`’s marginal model treats observation
-times beyond that as untruncated. The longest recorded value is taken as
-the delay’s 95th percentile, so that a few wrong dates do not set it. A
-wrong date makes a delay negative about as often as it makes it long, so
-the percentile is taken without as many of the longest delays as there
-are negative ones. Short delays then stay cheap to compute when another
-delay is long.
+over \\0, \dots, D_k - 1\\. By default \\D_k\\ is `obs_time_threshold`
+times the 95th percentile of the delay’s recorded values, plus one. The
+threshold is 2 unless it is set. `epidist`’s marginal model treats
+observation times beyond `obs_time_threshold` times the longest delay as
+untruncated. The percentile stands in for the longest value, so that a
+few wrong dates do not set it. A wrong date makes a delay negative about
+as often as it makes it long, so the percentile is taken without as many
+of the longest delays as there are negative ones. Short delays then stay
+cheap to compute when another delay is long.
 
 ### 4.1 Several delays
 

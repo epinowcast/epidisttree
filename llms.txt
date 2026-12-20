@@ -480,6 +480,12 @@ Simulated line lists that show when a modelling choice matters.
   How to model missing dates and wrong dates, and when a simpler model
   biases the delays
 
+- [Dates known to a range of
+  days](https://epidisttree.epinowcast.org/articles/interval-dates.md):
+
+  How to model events recorded only to a week or another range of days,
+  and what collapsing the range to one day costs
+
 - [Events shared by several
   delays](https://epidisttree.epinowcast.org/articles/shared-events.md):
 

@@ -494,19 +494,19 @@ Figure [4.1](#fig:onset-plot) shows the average error of the imputed
 onsets over everyone, with 90% intervals.
 
 - A flat prior puts onsets too early in growth and too late in decline.
-  With long delays and 5% growth it is -4.9 (-6.2 to -3.5) days out, and
-  with a 5% decline 6 (4.5 to 7.4).
+  With long delays and 5% growth it is -4.8 (-6.4 to -3.5) days out, and
+  with a 5% decline 6 (4.6 to 7.4).
 - The default curve and exponential growth stay closer to the truth in
   both.
 
 Exponential growth assumes one growth rate over the whole root window.
 
 - In a decline at 5% a day exponential growth comes close to the
-  simulated rate of -0.05, at -0.051 (-0.057 to -0.045) with long
+  simulated rate of -0.05, at -0.051 (-0.057 to -0.046) with long
   delays.
 - In growth at 5% a day it is 0.049 (0.044 to 0.054) with long delays,
   against 0.05.
-- Its imputed onsets over everyone are within 2.4 days of the truth in
+- Its imputed onsets over everyone are within 2.3 days of the truth in
   every line list (Figure [4.1](#fig:onset-plot)).
 
 The growth rate differs between the start, the middle and the end of the
@@ -535,10 +535,10 @@ Figure [4.2](#fig:onset-when-plot) shows the error for each group.
 - The first two weeks of growth hold few people, so the intervals there
   are wide.
 - In growth at 5% with long delays, people first recorded then have
-  imputed onsets -29.1 (-45.8 to -13.8) days out with a flat prior,
-  against -3.5 (-17.5 to 6.4) with the default curve.
+  imputed onsets -28.5 (-45.4 to -11.6) days out with a flat prior,
+  against -3.9 (-18.8 to 7) with the default curve.
 - In a decline at 5%, people first recorded in the last two weeks have
-  onsets 5 (-1 to 10.4) days late with a flat prior and long delays. Few
+  onsets 5 (-1 to 9.9) days late with a flat prior and long delays. Few
   people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close
@@ -665,7 +665,7 @@ shape of the true onsets in each line list.
   onsets, against 21% of the true onsets.
 - A larger `k` holds slightly more of them.
 - Near the peak the imputed onsets were -0.1 (-0.9 to 0.8) days out with
-  `k = 4` and -0.1 (-1 to 0.7) with `k = 15`, so the more flexible curve
+  `k = 4` and -0.1 (-1 to 0.8) with `k = 15`, so the more flexible curve
   did not move them.
 
 For the limits of the root curve, see the [model
@@ -678,11 +678,11 @@ Table [7.1](#tab:cost).
 
 | Fit | Line lists | Seconds, short delays | Seconds, long delays | ESS per second | Leapfrog steps | Largest R-hat | Divergent transitions |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| curve | 8 | 66 | 96 | 20 | 16.5 | 1.014 | 16 |
-| uniform | 8 | 21 | 55 | 69 | 7.4 | 1.009 | 0 |
-| expgrowth | 8 | 61 | 120 | 26 | 7.7 | 1.004 | 0 |
-| curve, k = 5 | 1 | 95 | NA | 16 | 23.6 | 1.002 | 0 |
-| curve, k = 15 | 1 | 199 | NA | 9 | 54.2 | 1.002 | 0 |
+| curve | 8 | 69 | 114 | 25 | 16.9 | 1.007 | 6 |
+| uniform | 8 | 22 | 53 | 112 | 6.8 | 1.006 | 0 |
+| expgrowth | 8 | 71 | 140 | 34 | 7.3 | 1.009 | 0 |
+| curve, k = 5 | 1 | 46 | NA | 45 | 7.7 | 1.003 | 0 |
+| curve, k = 15 | 1 | 102 | NA | 19 | 17.6 | 1.003 | 0 |
 
 Table 7.1: Cost and sampling of each fit, averaged over its line lists.
 Seconds are the wall time of sampling with two chains in parallel. ESS
@@ -693,12 +693,12 @@ coefficients per second. Leapfrog steps are per iteration after warm-up.
 Table [7.1](#tab:cost) shows that a flat prior is the cheapest root
 prior and exponential growth the dearest.
 
-- The default curve takes 2.3 times as long as a flat prior, and
+- The default curve takes 2.6 times as long as a flat prior, and
   exponential growth takes longer still.
 - Long delays add days to sum over, so the default curve takes longer
   with long delays.
-- On the peaked line list the curve took 95 seconds with the default
-  `k = 4` and 199 with `k = 15`, so raise `k` when following changes in
+- On the peaked line list the curve took 51 seconds with the default
+  `k = 4` and 102 with `k = 15`, so raise `k` when following changes in
   the growth rate matters more than speed.
-- Every fit had an R-hat of at most 1.014.
-- The number of divergent transitions over all fits was 16.
+- Every fit had an R-hat of at most 1.009.
+- The number of divergent transitions over all fits was 6.

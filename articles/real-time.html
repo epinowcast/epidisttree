@@ -66,6 +66,7 @@
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
+    <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
     <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
     <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
@@ -462,23 +463,23 @@ Figure 2.2: Posterior median and 66% and 95% credible intervals of the mean of e
 <tr class="odd">
 <td align="left">Day 40</td>
 <td align="right">10</td>
-<td align="left">10.4 (9.4 to 11.8)</td>
-<td align="left">7.7 (6.1 to 10.4)</td>
-<td align="left">13.6 (9.3 to 25.5)</td>
+<td align="left">10.3 (9.2 to 11.8)</td>
+<td align="left">7.8 (5.8 to 10.4)</td>
+<td align="left">13.5 (9.5 to 23.9)</td>
 </tr>
 <tr class="even">
 <td align="left">Day 70</td>
 <td align="right">10</td>
-<td align="left">10.3 (9.8 to 10.9)</td>
-<td align="left">7.4 (6.6 to 8.4)</td>
-<td align="left">9.4 (8.4 to 10.9)</td>
+<td align="left">10.4 (9.9 to 11.0)</td>
+<td align="left">7.4 (6.7 to 8.4)</td>
+<td align="left">9.4 (8.5 to 10.9)</td>
 </tr>
 <tr class="odd">
 <td align="left">Day 100</td>
 <td align="right">10</td>
 <td align="left">10.0 (9.6 to 10.5)</td>
-<td align="left">8.1 (7.4 to 9.0)</td>
-<td align="left">9.5 (8.8 to 10.4)</td>
+<td align="left">8.1 (7.5 to 8.9)</td>
+<td align="left">9.6 (8.9 to 10.5)</td>
 </tr>
 </tbody>
 </table>
@@ -646,31 +647,31 @@ Figure 3.1: Posterior median and 66% and 95% credible intervals of the mean of e
 <tr class="odd">
 <td align="left">onset to report</td>
 <td align="right">4.0</td>
-<td align="left">4.14 (3.96 to 4.30)</td>
-<td align="left">4.10 (3.95 to 4.27)</td>
+<td align="left">4.13 (3.95 to 4.30)</td>
+<td align="left">4.10 (3.91 to 4.27)</td>
 </tr>
 <tr class="even">
 <td align="left">onset to hosp</td>
 <td align="right">5.0</td>
-<td align="left">4.20 (3.94 to 4.48)</td>
-<td align="left">5.15 (4.64 to 5.88)</td>
+<td align="left">4.21 (3.99 to 4.49)</td>
+<td align="left">5.19 (4.68 to 5.97)</td>
 </tr>
 <tr class="odd">
 <td align="left">hosp to death</td>
 <td align="right">10.0</td>
-<td align="left">24.87 (16.38 to 66.82)</td>
-<td align="left">9.41 (8.44 to 10.92)</td>
+<td align="left">25.22 (16.52 to 56.86)</td>
+<td align="left">9.41 (8.53 to 10.69)</td>
 </tr>
 <tr class="even">
 <td align="left">Missingness probability</td>
 <td align="right">0.2</td>
 <td align="left">0.25 (0.23 to 0.27)</td>
-<td align="left">0.21 (0.19 to 0.23)</td>
+<td align="left">0.21 (0.20 to 0.23)</td>
 </tr>
 </tbody>
 </table>
 <p>Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.23 to 0.27) against a true value of 0.2 (Figure <a href="#fig:contact-estimates">3.1</a>).
-With them it is 0.21 (95% interval 0.19 to 0.23).
+With them it is 0.21 (95% interval 0.20 to 0.23).
 The delays move with it, as the dates after a contact no longer count against recording a date.</p>
 </div>
 </div>

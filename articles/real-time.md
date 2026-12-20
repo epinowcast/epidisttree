@@ -403,9 +403,9 @@ lines are the true means.
 
 | Cut     | Truth | Retrospective      | Real-time, unadjusted | Real-time, adjusted |
 |:--------|------:|:-------------------|:----------------------|:--------------------|
-| Day 40  |    10 | 10.4 (9.4 to 11.8) | 7.7 (6.1 to 10.4)     | 13.6 (9.3 to 25.5)  |
-| Day 70  |    10 | 10.3 (9.8 to 10.9) | 7.4 (6.6 to 8.4)      | 9.4 (8.4 to 10.9)   |
-| Day 100 |    10 | 10.0 (9.6 to 10.5) | 8.1 (7.4 to 9.0)      | 9.5 (8.8 to 10.4)   |
+| Day 40  |    10 | 10.3 (9.2 to 11.8) | 7.8 (5.8 to 10.4)     | 13.5 (9.5 to 23.9)  |
+| Day 70  |    10 | 10.4 (9.9 to 11.0) | 7.4 (6.7 to 8.4)      | 9.4 (8.5 to 10.9)   |
+| Day 100 |    10 | 10.0 (9.6 to 10.5) | 8.1 (7.5 to 8.9)      | 9.6 (8.9 to 10.5)   |
 
 Table 2.1: Posterior median and 95% interval of the mean hospitalisation
 to death delay in days in the simulated outbreak, for each fit at each
@@ -585,10 +585,10 @@ dates. The dashed lines are the true values.
 
 | Quantity                | Truth | Last contact omitted   | Last contact used    |
 |:------------------------|------:|:-----------------------|:---------------------|
-| onset to report         |   4.0 | 4.14 (3.96 to 4.30)    | 4.10 (3.95 to 4.27)  |
-| onset to hosp           |   5.0 | 4.20 (3.94 to 4.48)    | 5.15 (4.64 to 5.88)  |
-| hosp to death           |  10.0 | 24.87 (16.38 to 66.82) | 9.41 (8.44 to 10.92) |
-| Missingness probability |   0.2 | 0.25 (0.23 to 0.27)    | 0.21 (0.19 to 0.23)  |
+| onset to report         |   4.0 | 4.13 (3.95 to 4.30)    | 4.10 (3.91 to 4.27)  |
+| onset to hosp           |   5.0 | 4.21 (3.99 to 4.49)    | 5.19 (4.68 to 5.97)  |
+| hosp to death           |  10.0 | 25.22 (16.52 to 56.86) | 9.41 (8.53 to 10.69) |
+| Missingness probability |   0.2 | 0.25 (0.23 to 0.27)    | 0.21 (0.20 to 0.23)  |
 
 Table 3.1: Posterior median and 95% interval of the mean of each delay
 in days and of the missingness probability at the day 70 cut, with and
@@ -597,7 +597,7 @@ without the last contact dates. {.table}
 Without the last contact dates every unrecorded date after a contact is
 read as missing, so the missingness probability is 0.25 (95% interval
 0.23 to 0.27) against a true value of 0.2 (Figure
-[3.1](#fig:contact-estimates)). With them it is 0.21 (95% interval 0.19
+[3.1](#fig:contact-estimates)). With them it is 0.21 (95% interval 0.20
 to 0.23). The delays move with it, as the dates after a contact no
 longer count against recording a date.
 
