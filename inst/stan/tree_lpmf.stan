@@ -834,9 +834,11 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             }
 
             int moff = mpat[ci, 2] - m_lo;
+            // Local errors on the grid, as epidisttree_grid_msgs() finds them.
+            int kwg = kws > 0 ? epidisttree_error_kw(pe, pu, kwt, ewin[i]) : 0;
             if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
               int sz = epidisttree_grid_size(
-                di, gc, tobs[i], active, order, depth, reach, 0
+                di, gc, tobs[i], active, order, depth, reach, kwg
               );
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
                 reject("epidisttree: too little room for a row's messages.");
@@ -864,7 +866,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 }
                 int e = kids[gc, q];
                 array[3] int win_k = epidisttree_subtree_window(
-                  e, gc, di, gobs, parent, pdelay, order, Dk, t_g
+                  e, gc, di, gobs, parent, pdelay, order, Dk, t_g,
+                  kws > 0 ? min(kws, ewin[i] - 1) : 0
                 );
                 int len = mpat[ci, 6 + 3 * (q - 1)];
                 if (win_k[2] * ncol != len) {
@@ -878,14 +881,14 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                         = epidisttree_quad_kid_table(
                           e, win_k[1], win_k[2], win_k[3], gc, di, t_g, pmf,
                           cdf, kern, pe, pu, pm, active, parent, pdelay,
-                          order, D, entry, ewin[i]
+                          order, D, entry, ewin[i], kwt, kth, kwg, tref[i]
                         );
                     } else {
                       kstore[(at_k + 1):(at_k + len)]
                         = epidisttree_grid_kid_table(
                           e, win_k[1], len, win_k[3], gc, di, t_g, pmf, cdf,
                           pe, pu, pm, active, parent, pdelay, order, D,
-                          entry, ewin[i]
+                          entry, ewin[i], kwt, kth, kwg, tref[i]
                         );
                     }
                   }
@@ -897,11 +900,12 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 if (scoped) {
                   mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs_shared(
                     di, gc, tobs[i], active, parent, order, depth, reach,
-                    wroot, kstore, gkt
+                    wroot, kwg, kstore, gkt
                   );
                 } else {
                   mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs_shared(
-                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt
+                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt,
+                    kwg
                   );
                 }
               }
