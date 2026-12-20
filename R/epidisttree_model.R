@@ -3641,9 +3641,8 @@ epidist_stancode.epidist_tree_model <- function(
     z <- "inv_Phi(fmin(fmax(exp(lP), 1e-12), 1 - 1e-12))"
     return(switch(.edt_family_name(fam),
       lognormal = sprintf("%s + %s * %s", pars[1], pars[2], z),
-      # nolint next: nonportable_path_linter.
       weibull = sprintf(
-        "log(%s) + log(-log1m_exp(lP)) / %s", pars[2], pars[1]
+        "log(%s) + log(-log1m_exp(lP)) * inv(%s)", pars[2], pars[1]
       ),
       gamma = sprintf(
         paste0(
