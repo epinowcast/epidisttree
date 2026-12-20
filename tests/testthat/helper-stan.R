@@ -237,10 +237,13 @@ data_dates <- function(data) {
 # a vector over rows. Parameters the model fixes (see .edt_fixed()) take
 # their fixed value unless given. `dates` is a row by event matrix of
 # recorded dates.
+# `uppers` are the last days of the recorded dates, as `dates`. They are the
+# data's when `dates` is, and `dates` otherwise.
 # `strata` and `index` are as from data_strata_args() and data_idx_args().
 # Arguments in `...` replace those of the same name, so a test gives only
 # what differs from `data`.
 edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
+                          uppers = NULL,
                           strata = data_strata_args(data),
                           index = data_idx_args(data), ...) {
   # Checked when the compiled functions are called.
@@ -248,6 +251,9 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
   st <- attr(data, "structure")
   pp <- .edt_pairs(st)
   tabs <- .edt_tables(st, nrow(attr(data, "delays")), TRUE, pp)
+  if (is.null(uppers)) {
+    uppers <- if (missing(dates)) .edt_model_dates(data, "edt_u") else dates
+  }
   d <- lapply(seq_len(ncol(dates)), function(e) {
     return(as.integer(dates[, e]))
   })
@@ -261,6 +267,7 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
     d,
     list(
       stratum = data$edt_stratum, w = data$n,
+      uppers = rows(`storage.mode<-`(as.matrix(uppers), "integer")),
       active = rows(st$active), parent = rows(st$parent),
       pdelay = rows(st$pdelay), order = rows(st$order), depth = st$depth,
       reach = .edt_reach(st, attr(data, "max_delay"))

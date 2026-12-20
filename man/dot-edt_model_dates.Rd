@@ -4,10 +4,13 @@
 \alias{.edt_model_dates}
 \title{The recorded dates of a model as a matrix}
 \usage{
-.edt_model_dates(data)
+.edt_model_dates(data, prefix = "edt_d")
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model}.}
+
+\item{prefix}{\code{"edt_d"} for the first day of each date, \code{"edt_u"} for the
+last.}
 }
 \value{
 An integer matrix with one row per row of \code{data} and one column

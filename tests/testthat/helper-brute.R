@@ -11,7 +11,8 @@
 # events after `tcens`, on or before `tobs`, are right censored whether or not
 # they happened. It defaults to `tobs`.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
-                         entry = 0L, ewin = win, tcens = tobs) {
+                         entry = 0L, ewin = win, tcens = tobs,
+                         upper = dates) {
   real_time <- !is.null(pars$pmiss)
   tlim <- if (real_time) tobs else Inf
   paths <- brute_paths(g, pars, st, D, s)
@@ -29,8 +30,17 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
       lik <- lik * if (!is.na(dates[e])) {
         kept <- if (real_time) 1 - pm[e] else 1
         # the error indicator summed out
-        wrong <- brute_wrong(dates[e], te, tref, ewin, pars, s)
-        (te <= tlim) * kept * ((1 - pe[e]) * (te == dates[e]) + pe[e] * wrong)
+        # A wrong record of a range is a wrong record of its mean day.
+        wrong <- rowMeans(matrix(
+          vapply(
+            dates[e]:upper[e], brute_wrong, numeric(length(te)),
+            u = te, tref = tref, win = ewin, pars = pars, s = s
+          ),
+          nrow = length(te)
+        ))
+        (te <= tlim) * kept * (
+          (1 - pe[e]) * (te >= dates[e] & te <= upper[e]) + pe[e] * wrong
+        )
       } else if (real_time) {
         # The recording of an unrecorded event after the last contact date is
         # uninformative. The entry event must have happened by `tobs`.
