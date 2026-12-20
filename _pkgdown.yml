@@ -40,6 +40,8 @@ navbar:
         href: articles/joint-delays.html
       - text: Missing and wrong dates
         href: articles/missing-and-wrong-dates.html
+      - text: Dates known to a range of days
+        href: articles/interval-dates.html
       - text: Events shared by several delays
         href: articles/shared-events.html
       - text: epidisttree and chronofix over repeated simulations
@@ -86,6 +88,7 @@ articles:
   - articles/growth-rates
   - articles/joint-delays
   - articles/missing-and-wrong-dates
+  - articles/interval-dates
   - articles/shared-events
   - articles/chronofix-study
   - articles/cfrnow
