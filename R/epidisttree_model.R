@@ -2726,8 +2726,8 @@ epidist_stancode.epidist_tree_model <- function(
     }, names(arrays), arrays)),
     list(
       brms::stanvar(
-        block = "parameters", scode = "array[0] real primary_params;",
-        pll_args = "array[] real primary_params"
+        block = "tdata", scode = "array[0] real primary_params;",
+        pll_args = "data array[] real primary_params"
       ),
       # With threading brms passes `start` and `end` to the likelihood.
       # Without it, the likelihood takes every row.
