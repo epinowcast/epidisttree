@@ -206,16 +206,6 @@ delay_est <- bind_rows(
 delay_truth <- true_delays |>
   pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
   mutate(delay = factor(delay, delay_names))
-mi <- function(x, digits = 1) {
-  q <- round(quantile(x, c(0.5, 0.05, 0.95)), digits)
-  return(sprintf("%s (%s to %s)", q[1], q[2], q[3]))
-}
-dl <- function(f, d, s = "sd") {
-  x <- delay_est |>
-    filter(fit == f, delay == d, summary == s) |>
-    pull(value)
-  return(mi(x))
-}
 p_delays <- delay_est |>
   ggplot(aes(x = value, y = fit, colour = fit)) +
   geom_vline(
@@ -240,10 +230,21 @@ p_delays
 
 Figure \@ref(fig:delays-plot) compares the delays with the truth.
 
-- The standard deviation of the onset to report delay is `r dl(fit_levels[2], delay_names[1])` days when the weeks are ranges, against `r dl(fit_levels[3], delay_names[1])` at midweek and a truth of 2.
-- The standard deviation of the onset to hospitalisation delay is `r dl(fit_levels[2], delay_names[2])` days as ranges and `r dl(fit_levels[3], delay_names[2])` at midweek, against a truth of 3.
-- The means of the fits with ranges and with exact onsets are close to the truth of 4 and 7.
-  Collapsing to midweek moves the means by about half a day, to `r dl(fit_levels[3], delay_names[1], "mean")` and `r dl(fit_levels[3], delay_names[2], "mean")` days.
+- The fits with ranges and with exact onsets recover the true means of 4 and 7 days and standard deviations of 2 and 3 days.
+- The fit with onsets at midweek gives standard deviations well above 2 and 3.
+- It also moves both means up by about half a day.
+
+Table \@ref(tab:delays-table) gives the values in the figure.
+
+```{r delays-table, tab.cap = "Posterior median and 90% credible interval of each delay summary, by treatment of the weekly onsets."}
+delay_est |>
+  group_by(fit, delay, summary) |>
+  median_qi(value, .width = 0.9) |>
+  mutate(value = sprintf("%.2f (%.2f to %.2f)", value, .lower, .upper)) |>
+  select(fit, delay, summary, value) |>
+  pivot_wider(names_from = summary, values_from = value) |>
+  knitr::kable()
+```
 
 Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.
