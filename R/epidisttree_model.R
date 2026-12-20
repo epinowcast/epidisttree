@@ -1440,6 +1440,11 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   vint_cols <- .edt_vint_cols(attr(data, "structure"))
   n_vint <- length(vint_cols)
   curve_vint <- match("edt_curve", vint_cols)
+  # The last days are one array of data, as the lpmf takes at most 65
+  # arguments in R.
+  upper_vint <- match(
+    paste0("edt_u", seq_along(attr(data, "structure")$events)), vint_cols
+  )
   fam <- brms::custom_family(
     "tree",
     dpars = spec$dpars, links = spec$links,
@@ -1449,14 +1454,18 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     # the same call works with and without `reduce_sum` threading.
     vars = c(
       # The root curve of each row is read through the strata.
-      paste0("vint", setdiff(seq_len(n_vint), curve_vint), "[start:end]"),
+      paste0(
+        "vint", setdiff(seq_len(n_vint), c(curve_vint, upper_vint)),
+        "[start:end]"
+      ),
       "vreal1[start:end]",
       "edt_tree", "edt_depth",
       "edt_reach", "edt_strata", "edt_D", "edt_Dk",
       "edt_NF", "edt_entry_reach",
       "edt_pairs", "edt_pair",
       "edt_closed", "edt_lags", "edt_tails", "edt_lagid", "edt_tailid",
-      "edt_cix", "edt_basis", "edt_crow", "edt_kb", "edt_cmp", "start",
+      "edt_cix", "edt_basis", "edt_crow", "edt_kb", "edt_cmp",
+      "edt_uppers", "start",
       "primary_params",
       if (identical(attr(data, "primary"), "curve")) "edt_lq"
     ),
@@ -2839,7 +2848,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_basis = list(.edt_pack_basis(ix$basis, ix$offset), "edt_NC, 4, 5"),
     edt_crow = list(.edt_pack_crow(comp, ix), "edt_NU, 7"),
     edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
-    edt_cmp = list(comp$cmp, "N, 4")
+    edt_cmp = list(comp$cmp, "N, 4"),
+    edt_uppers = list(.edt_model_dates(data, "edt_u"), "N, edt_E")
   )
   lpmf <- .edt_stan_lpmf(data)
   if (is.environment(family$edt_store)) {
@@ -3410,8 +3420,7 @@ epidist_stancode.epidist_tree_model <- function(
 #'   arguments and as the values passed on. They are passed as `brms`
 #'   passes them rather than packed into one array, which would copy them
 #'   on every call;
-#' - `edt_dates_decl` and `edt_dates_pack`, likewise for the recorded dates,
-#'   and `edt_uppers_decl` and `edt_uppers_pack` for the last day of each;
+#' - `edt_dates_decl` and `edt_dates_pack`, likewise for the recorded dates;
 #' - `edt_lq_decl` and `edt_lq_pass`, the root curve argument and the curve
 #'   passed on, a vector of one 0 without a curve;
 #' - `edt_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
@@ -3445,7 +3454,6 @@ epidist_stancode.epidist_tree_model <- function(
   n_e <- length(attr(data, "structure")$events)
   root_prior <- .edt_root_prior_id(attr(data, "primary"))
   dates <- paste0("d", seq_len(n_e))
-  uppers <- paste0("u", seq_len(n_e))
   dp_index <- function(dpar) {
     return(match(dpar, spec$dpars))
   }
@@ -3469,8 +3477,6 @@ epidist_stancode.epidist_tree_model <- function(
     edt_dpar_count = as.character(length(spec$dpars)),
     edt_dates_decl = toString(paste("array[] int", dates)),
     edt_dates_pack = toString(dates),
-    edt_uppers_decl = toString(paste("array[] int", uppers)),
-    edt_uppers_pack = toString(uppers),
     edt_lq_decl = if (root_prior == 2L) ", matrix lq" else "",
     edt_lq_pass = if (root_prior == 2L) "lq" else "rep_matrix(0, 1, 1)",
     edt_root_prior_id = as.character(root_prior),

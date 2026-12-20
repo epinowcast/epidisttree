@@ -228,8 +228,7 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
   # and without threading.
   by_rows <- c(
     "y", names(dp), "g", "tobs", "tcens", "tref", "win", "ewin",
-    paste0("d", seq_along(st$events)), "stratum",
-    paste0("u", seq_along(st$events)), "w"
+    paste0("d", seq_along(st$events)), "stratum", "w"
   )
   # The rows `i` alone, as a `reduce_sum` slice starting at row `min(i)`.
   slice_lpmf <- function(i) {
