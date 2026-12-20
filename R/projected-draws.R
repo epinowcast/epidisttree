@@ -5,11 +5,12 @@
 #' Each individual already in the line list keeps the dates they have.
 #' For each posterior draw, the true date of each of their events that is
 #' not recorded is drawn given the dates they do have.
-#' An unrecorded event that happens after the current observation time is
+#' An unrecorded event that happens after the current observation time, or
+#' the last contact date of the individual if they have one, is
 #' reported by `obs_date` if its true date is on or before `obs_date` and the
 #' event is not missing, which has probability `1 - pmiss`.
 #' A newly reported date is wrong with probability `perror`, as in the model.
-#' An unrecorded event that happened before the current observation time
+#' An unrecorded event that happened before then
 #' stays unrecorded, as the model treats it as missing.
 #'
 #' People who are not yet in the line list are not added.
@@ -82,7 +83,7 @@ epidisttree_projected_draws <- function(object, newdata = NULL,
   n_s <- nrow(s$true)
   true <- as.vector(s$true)
   recorded <- as.numeric(rep(s$recorded, each = n_s))
-  late <- !is.na(true) & is.na(recorded) & true > s$tobs &
+  late <- !is.na(true) & is.na(recorded) & true > s$tcens &
     true <= as.numeric(obs_date)
   pmiss <- .edt_stack_draws(s, "pmiss")[, s$ev, drop = FALSE]
   perror <- .edt_stack_draws(s, "perror")[, s$ev, drop = FALSE]
