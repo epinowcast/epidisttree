@@ -28,6 +28,36 @@ edt_delay_lcdf_cases
 }
 
 /**
+  * Log of the lag at the probability `P` of a delay, when it has a closed form
+  *
+  * Filled in by .edt_stan_lpmf() with one case per delay. A family with a
+  * closed form quantile gives it, and one with an approximation gives a
+  * starting point for the search in epidisttree_sampled_quantile(). Any other
+  * family gives 0, a lag of one day.
+  *
+  * @param k Delay.
+  * @param i Row.
+  * @param lP Log of the probability, below 0.
+  * @return The log of the lag.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_logq_k(int k, int i, edt_dpars_decl, real lP) {
+edt_delay_logq_cases
+}
+
+/**
+  * Whether the delay's log lag at a probability is exact
+  *
+  * @param k Delay.
+  * @return 1 if epidisttree_delay_logq_k() is the quantile, 0 if it is a
+  *   starting point.
+  * @ingroup epidisttree
+  */
+int epidisttree_delay_logq_exact_k(int k) {
+edt_delay_exact_cases
+}
+
+/**
   * Log probability each delay is below its maximum
   *
   * The delays are truncated at their maximum, so their densities and

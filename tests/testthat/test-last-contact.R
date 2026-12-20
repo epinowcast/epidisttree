@@ -129,7 +129,7 @@ test_that("the Stan likelihood censors unrecorded events as R does", {
         )
         pmf <- lapply(pars$pmf, function(m) m[1, ])
         ll_stan <- fns$epidisttree_ll(
-          sd, 1L, x$tobs, 0L, win, win, pmf, lapply(pmf, cumsum),
+          sd, sd, 1L, x$tobs, 0L, win, win, pmf, lapply(pmf, cumsum),
           rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
           rep(pars$pmiss, 4), 0, 0L, numeric(1),
           rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),

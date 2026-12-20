@@ -94,3 +94,58 @@ test_that("the sampled time model stops for what it does not take", {
     "entry"
   )
 })
+
+test_that("the sampled quantile inverts the delay's distribution function", {
+  value <- c(
+    mu = 1.2, sigma = 0.6, shape = 2.5, muoh = 1.8, sigmaoh = 0.5,
+    Qoh = 1.3, shapeoh = 1.7, perror = 0.1, pmiss = 0.2
+  )
+  families <- list(
+    epidisttree_family("lognormal", oh = "gamma"),
+    epidisttree_family("weibull", oh = "exponential"),
+    epidisttree_family("gamma", oh = "weibull")
+  )
+  for (family in families) {
+    delays <- with_families(
+      epidisttree_delays(
+        c("onset", "onset"), c("report", "hosp"),
+        name = c("a", "oh")
+      ),
+      family
+    )
+    data <- sampled_data(delays, Inf, 40L)
+    spec <- .edt_dpar_spec(data)
+    fixed <- spec$dpars %in% names(.edt_fixed(data))
+    dp <- stats::setNames(as.list(rep(0.1, length(spec$dpars))), spec$dpars)
+    dp[names(value)[names(value) %in% spec$dpars]] <-
+      as.list(value[names(value) %in% spec$dpars])
+    code <- paste(
+      "real sampled_test_quantile(int k, int i, edt_dpars_decl, real p,",
+      "real lnorm, int D) {",
+      "return epidisttree_sampled_quantile(k, i, edt_dpars_pack, p, lnorm, D);",
+      "}"
+    )
+    code <- gsub(
+      "edt_dpars_decl",
+      toString(paste(ifelse(fixed, "real", "vector"), spec$dpars)),
+      code,
+      fixed = TRUE
+    )
+    code <- gsub("edt_dpars_pack", toString(spec$dpars), code, fixed = TRUE)
+    fns <- compile_edt_functions(data, extra = code)
+    lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+      list(i = 1L), dp, list(Dk = c(40L, 40L))
+    ))
+    for (k in 1:2) {
+      for (p in c(1e-4, 0.01, 0.2, 0.5, 0.9, 0.999)) {
+        q <- do.call(fns$sampled_test_quantile, c(
+          list(k = k, i = 1L), dp, list(p = p, lnorm = lnorm[k], D = 40L)
+        ))
+        cdf <- exp(do.call(fns$epidisttree_delay_lcdf_k, c(
+          list(k = k, i = 1L), dp, list(x = q)
+        )) - lnorm[k])
+        expect_equal(cdf, p, tolerance = 1e-5)
+      }
+    }
+  }
+})

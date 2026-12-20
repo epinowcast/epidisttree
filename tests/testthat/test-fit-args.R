@@ -7,6 +7,7 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
     start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
     obs_date = as.Date("2025-02-10")
   ))
+  sim$observed$grp <- factor(rep_len(1:3, nrow(sim$observed)))
   cd <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
@@ -72,5 +73,177 @@ test_that("inits are set from a fit's data without attributes", {
     args$init[[1]],
     c("Intercept_perror", "Intercept_pmiss", "Intercept_perrorreport"),
     ignore.order = TRUE
+  )
+})
+
+test_that("the sampler's metric is dense by default", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$metric, "dense_e")
+  # rstan takes the metric in its control.
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(adapt_delta = 0.9)),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$control, list(adapt_delta = 0.9, metric = "dense_e"))
+})
+
+test_that("adapt_delta is 0.9 with the default dense metric", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$adapt_delta, 0.9)
+  expect_null(args$control$adapt_delta)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(max_treedepth = 12)),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(
+    args$control,
+    list(max_treedepth = 12, metric = "dense_e", adapt_delta = 0.9)
+  )
+  expect_null(args$adapt_delta)
+})
+
+test_that("an adapt_delta the user gives is kept", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr", adapt_delta = 0.95),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$adapt_delta, 0.95)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr", control = list(adapt_delta = 0.7)),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$control$adapt_delta, 0.7)
+  expect_null(args$adapt_delta)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(adapt_delta = 0.99)),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$control$adapt_delta, 0.99)
+})
+
+test_that("adapt_delta is left alone when the metric is not the default", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr", metric = "dense_e"),
+    family = s$family, formula = s$formula
+  )
+  expect_null(args$adapt_delta)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(metric = "dense_e")),
+    family = s$family, formula = s$formula
+  )
+  expect_null(args$control$adapt_delta)
+  latent <- s$data
+  class(latent) <- c("epidist_tree_latent_model", class(latent))
+  args <- epidist::epidist_fit_args(
+    latent, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  )
+  expect_null(args$adapt_delta)
+  testthat::local_mocked_bindings(
+    .edt_n_sampled_pars = function(...) .edt_dense_max_pars + 1L
+  )
+  args <- suppressMessages(epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  ))
+  expect_null(args$adapt_delta)
+})
+
+test_that("a metric the user gives is kept", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr", metric = "diag_e"),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$metric, "diag_e")
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(metric = "unit_e")),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$control, list(metric = "unit_e"))
+  expect_null(args$metric)
+})
+
+test_that("the latent time model keeps the diagonal metric", {
+  s <- fit_args_setup()
+  latent <- s$data
+  class(latent) <- c("epidist_tree_latent_model", class(latent))
+  args <- epidist::epidist_fit_args(
+    latent, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$metric, "diag_e")
+  args <- epidist::epidist_fit_args(
+    latent, list(backend = "cmdstanr", metric = "dense_e"),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$metric, "dense_e")
+})
+
+test_that("a model with more sampled parameters keeps the diagonal metric", {
+  s <- fit_args_setup()
+  testthat::local_mocked_bindings(
+    .edt_n_sampled_pars = function(...) .edt_dense_max_pars + 1L
+  )
+  expect_message(
+    epidist::epidist_fit_args(
+      s$data, list(backend = "cmdstanr"),
+      family = s$family, formula = s$formula
+    ),
+    "diagonal metric"
+  )
+  args <- suppressMessages(epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  ))
+  expect_null(args$metric)
+  expect_message(
+    epidist::epidist_fit_args(
+      s$data, list(backend = "cmdstanr"),
+      family = s$family, formula = s$formula
+    ),
+    "dense_e"
+  )
+})
+
+test_that("a model at the threshold keeps the dense metric", {
+  s <- fit_args_setup()
+  testthat::local_mocked_bindings(
+    .edt_n_sampled_pars = function(...) .edt_dense_max_pars
+  )
+  expect_no_message(epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  ))
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$metric, "dense_e")
+})
+
+test_that("sampled parameters are counted as brms counts them", {
+  s <- fit_args_setup()
+  # mu, sigma, muhosp, sigmahosp, perror and pmiss.
+  expect_identical(.edt_n_sampled_pars(s$data, s$family, s$formula), 6L)
+  # Two more coefficients.
+  fixed <- fit_args_setup(brms::bf(mu ~ 1 + grp))
+  expect_identical(
+    .edt_n_sampled_pars(fixed$data, fixed$family, fixed$formula), 8L
+  )
+  # Three levels and a standard deviation.
+  random <- fit_args_setup(brms::bf(mu ~ 1 + (1 | grp)))
+  expect_identical(
+    .edt_n_sampled_pars(random$data, random$family, random$formula), 10L
   )
 })

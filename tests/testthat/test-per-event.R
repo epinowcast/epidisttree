@@ -153,7 +153,7 @@ test_that("the Stan likelihood matches R with per-event errors", {
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
     ll_stan <- fns$epidisttree_ll(
-      sd, 1L, x$tobs, 0L, 1L, 1L,
+      sd, sd, 1L, x$tobs, 0L, 1L, 1L,
       lapply(pars$pmf, function(m) m[1, ]),
       lapply(pars$pmf, function(m) cumsum(m[1, ])),
       pars$perror[1, ], 1, matrix(0, 0, 0), numeric(0), pars$pmiss[1, ], 0,

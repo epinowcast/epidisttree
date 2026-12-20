@@ -218,6 +218,16 @@
 #'   recorded date and the recorded date of `entry`. A row censored before
 #'   its `obs_date` does not share its calculations with other rows, so a
 #'   column of distinct last contact dates is slower to fit.
+#' @param upper Optional named character vector giving, for some events, the
+#'   name of a column of the last day of an interval. By default an event
+#'   takes the column `<event>_upr` if `data` has one, as `epidist` names
+#'   the upper bound of an interval. The event's own column is then the first
+#'   day. An event known only to a range of days, such as a week of onset,
+#'   has its first and last day in the two columns. `NA` in the last day
+#'   column, or a last day equal to the first, is a single date. The last
+#'   day is included in the interval, so it must be on or after the first.
+#'   A last day after the row's `obs_date` is set to it, with a message.
+#'   See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   day any row's root can fall on, or the earliest recorded date if that is
@@ -392,6 +402,7 @@ as_epidist_tree_model.data.frame <- function(
   id = NULL,
   quad_nodes = .edt_default_nodes,
   last_contact = NULL,
+  upper = NULL,
   ...
 ) {
   if (...length() > 0) {
@@ -410,6 +421,8 @@ as_epidist_tree_model.data.frame <- function(
   entry <- .edt_check_entry(entry, st)
   assert_names(names(data), must.include = st$events)
   date_mat <- .edt_date_matrix(data, st$events)
+  upper <- .edt_upper_columns(data, st$events, upper)
+  upper_mat <- .edt_upper_matrix(data, upper, date_mat, obs_date)
   resolved <- .edt_resolve_pathway(data, pathway, st, date_mat)
   g <- resolved$g
   paths <- resolved$paths
@@ -426,10 +439,11 @@ as_epidist_tree_model.data.frame <- function(
   keep <- n_obs > 0
   data <- data[keep, , drop = FALSE]
   date_mat <- date_mat[keep, , drop = FALSE]
+  upper_mat <- upper_mat[keep, , drop = FALSE]
   g <- g[keep]
   paths <- paths[keep]
   max_delay <- if (is.null(max_delay)) {
-    row_obs <- .edt_obs_time(obs_date, data, date_mat)
+    row_obs <- .edt_obs_time(obs_date, data, upper_mat)
     .edt_check_entry_default(entry, st, row_obs)
     .edt_default_max_delay(
       date_mat, g, st, obs_time_threshold, delays$name,
@@ -440,7 +454,7 @@ as_epidist_tree_model.data.frame <- function(
   }
   win <- .edt_root_window(
     data, date_mat, obs_date, date_min,
-    min(.edt_root_first(date_mat, paths, st, max_delay))
+    min(.edt_root_first(date_mat, paths, st, max_delay)), upper_mat
   )
   if (is.null(date_min)) {
     cli_inform(c(
@@ -459,7 +473,8 @@ as_epidist_tree_model.data.frame <- function(
   }
   out <- .edt_model_columns(
     data, date_mat, g, win,
-    smooth = primary == "curve" && is.null(root_curve)
+    smooth = primary == "curve" && is.null(root_curve),
+    upper_mat = upper_mat, upper = upper
   )
   out$edt_tcens <- .edt_censor_time(
     last_contact, data, date_mat, win, out, st, entry
@@ -566,6 +581,87 @@ new_epidist_tree_model <- function(data) {
   return(matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events)))
 }
 
+#' The last day of each recorded date of a line list
+#'
+#' A date that is a single day ends on itself. An interval ends on the day
+#' given in the column named by `upper`.
+#' @param data The line list.
+#' @param events Event names, which are columns of `data`.
+#' @param upper `NULL`, or the `upper` argument of
+#'   [as_epidist_tree_model()].
+#' @return A named character vector of the column of last days of each event
+#'   that has one. These are the columns `upper` names, and the column
+#'   `<event>_upr` of any other event, if `data` has it.
+#' @keywords internal
+.edt_upper_columns <- function(data, events, upper) {
+  if (!is.null(upper)) {
+    assert_character(upper, any.missing = FALSE, names = "named")
+    if (!all(names(upper) %in% events)) {
+      cli_abort(
+        "The names of {.arg upper} must be events of {.arg delays}, not
+        {.val {setdiff(names(upper), events)}}."
+      )
+    }
+    assert_names(unname(upper), subset.of = names(data))
+  }
+  default <- paste0(events, "_upr")
+  names(default) <- events
+  default <- default[default %in% names(data)]
+  default <- default[!names(default) %in% names(upper)]
+  return(c(upper, default))
+}
+
+#' The last day of each recorded date of a line list
+#'
+#' A date that is a single day ends on itself. An interval ends on the day
+#' given in the column of its event in `upper`. A last day after the
+#' observation time is set to it.
+#' @param data The line list.
+#' @param upper Output of [.edt_upper_columns()].
+#' @param date_mat Matrix of first days from [.edt_date_matrix()].
+#' @param obs_date The `obs_date` of [as_epidist_tree_model()].
+#' @return An integer matrix like `date_mat` with the last day of each
+#'   recorded date.
+#' @keywords internal
+.edt_upper_matrix <- function(data, upper, date_mat, obs_date) {
+  out <- date_mat
+  if (length(upper) == 0L) {
+    return(out)
+  }
+  for (e in names(upper)) {
+    last_day <- as.integer(as.Date(data[[upper[[e]]]]))
+    given <- !is.na(last_day)
+    if (any(given & is.na(date_mat[, e]))) {
+      cli_abort(
+        "Column {.val {upper[[e]]}} has a last day for a row with no first
+        day of {.val {e}}."
+      )
+    }
+    if (any(last_day[given] < date_mat[given, e])) {
+      cli_abort(
+        "Column {.val {upper[[e]]}} has a last day before the first day in
+        column {.val {e}}."
+      )
+    }
+    out[given, e] <- last_day[given]
+  }
+  if (!is.null(obs_date)) {
+    row_obs <- .edt_obs_time(obs_date, data, date_mat)
+    # A range ending after the observation time is cut to it, unless it
+    # starts after it, which the root window reports.
+    over <- out > row_obs & date_mat <= row_obs
+    over[is.na(over)] <- FALSE
+    if (any(over)) {
+      cli_inform(
+        "Setting {sum(over)} last day{?s} after {.arg obs_date} to
+        {.arg obs_date}."
+      )
+      out[over] <- (matrix(row_obs, nrow(out), ncol(out)))[over]
+    }
+  }
+  return(out)
+}
+
 #' Possible pathways of each individual in a line list
 #'
 #' Reads each individual's possible pathways from the `pathway` column. A
@@ -643,6 +739,8 @@ new_epidist_tree_model <- function(data) {
 #' growing root prior puts its most mass there.
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.edt_date_matrix()].
+#' @param upper_mat Matrix of the last day of each recorded date, from
+#'   [.edt_upper_matrix()].
 #' @param obs_date,date_min As in [as_epidist_tree_model()].
 #' @param start The first day of the window when `date_min` is `NULL`,
 #'   from [.edt_root_first()]. It is the earliest day any row's root can
@@ -654,13 +752,14 @@ new_epidist_tree_model <- function(data) {
 #'   window, and `root_end`, the last day of any root window. Days are
 #'   integers since the epoch.
 #' @keywords internal
-.edt_root_window <- function(data, date_mat, obs_date, date_min, start) {
-  row_obs <- .edt_obs_time(obs_date, data, date_mat)
-  if (any(date_mat > row_obs, na.rm = TRUE)) {
+.edt_root_window <- function(data, date_mat, obs_date, date_min, start,
+                             upper_mat = date_mat) {
+  row_obs <- .edt_obs_time(obs_date, data, upper_mat)
+  if (any(upper_mat > row_obs, na.rm = TRUE)) {
     cli_abort("Recorded dates must be on or before {.arg obs_date}.")
   }
   inf <- is.infinite(row_obs)
-  last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
+  last <- as.integer(max(c(row_obs[!inf], upper_mat), na.rm = TRUE))
   # By default the window starts on the earliest day a root can fall on,
   # so no root is cut off, and no later than the earliest recorded date,
   # as wrong dates fall within the window.
@@ -700,12 +799,16 @@ new_epidist_tree_model <- function(data) {
 #' @param g Pathway index of each row.
 #' @param win The root window from [.edt_root_window()].
 #' @param smooth Whether the root prior is a smooth curve.
+#' @param upper_mat,upper The last day of each recorded date from
+#'   [.edt_upper_matrix()], and the `upper` argument of
+#'   [as_epidist_tree_model()], whose columns are not kept.
 #' @return A data frame with the columns of `data` that are not event
 #'   dates, and the model's columns.
 #' @keywords internal
-.edt_model_columns <- function(data, date_mat, g, win, smooth) {
+.edt_model_columns <- function(data, date_mat, g, win, smooth,
+                               upper_mat = date_mat, upper = NULL) {
   events <- colnames(date_mat)
-  out <- data[setdiff(names(data), events)]
+  out <- data[setdiff(names(data), c(events, unname(upper)))]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
   out$.anchor <- as.Date(anchor)
@@ -727,9 +830,12 @@ new_epidist_tree_model <- function(data) {
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
   if (smooth) out$root_day <- 0L
+  rel_upper <- upper_mat - anchor
   rel[is.na(rel)] <- .edt_missing_date
+  rel_upper[is.na(rel_upper)] <- .edt_missing_date
   for (e in seq_along(events)) {
     out[[paste0("edt_d", e)]] <- as.integer(rel[, e])
+    out[[paste0("edt_u", e)]] <- as.integer(rel_upper[, e])
   }
   out$edt_stratum <- 1L
   out$edt_curve <- 1L
@@ -1072,7 +1178,8 @@ new_epidist_tree_model <- function(data) {
 #' @param obs_date `NULL`, a date, `Inf`, or the name of a column of
 #'   `data`.
 #' @param data The line list.
-#' @param date_mat Matrix of recorded dates as integers.
+#' @param date_mat Matrix of the last day of each recorded date, as
+#'   integers.
 #' @return A numeric vector with one observation time per row, as days
 #'   since the epoch, `Inf` for no censoring. With `obs_date = NULL` every
 #'   row gets the latest recorded date.
@@ -1228,7 +1335,8 @@ new_epidist_tree_model <- function(data) {
   return(c(
     "edt_pathway", "edt_tobs", "edt_tcens", "edt_tref", "edt_win",
     "edt_ewin",
-    paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve"
+    paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve",
+    paste0("edt_u", seq_len(n_e))
   ))
 }
 
@@ -1332,6 +1440,11 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   vint_cols <- .edt_vint_cols(attr(data, "structure"))
   n_vint <- length(vint_cols)
   curve_vint <- match("edt_curve", vint_cols)
+  # The last days are one array of data, as the lpmf takes at most 65
+  # arguments in R.
+  upper_vint <- match(
+    paste0("edt_u", seq_along(attr(data, "structure")$events)), vint_cols
+  )
   fam <- brms::custom_family(
     "tree",
     dpars = spec$dpars, links = spec$links,
@@ -1341,14 +1454,18 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     # the same call works with and without `reduce_sum` threading.
     vars = c(
       # The root curve of each row is read through the strata.
-      paste0("vint", setdiff(seq_len(n_vint), curve_vint), "[start:end]"),
+      paste0(
+        "vint", setdiff(seq_len(n_vint), c(curve_vint, upper_vint)),
+        "[start:end]"
+      ),
       "vreal1[start:end]",
       "edt_tree", "edt_depth",
       "edt_reach", "edt_strata", "edt_D", "edt_Dk",
       "edt_NF", "edt_entry_reach",
       "edt_pairs", "edt_pair",
       "edt_closed", "edt_lags", "edt_tails", "edt_lagid", "edt_tailid",
-      "edt_cix", "edt_basis", "edt_crow", "edt_kb", "edt_cmp", "start",
+      "edt_cix", "edt_basis", "edt_crow", "edt_kb", "edt_cmp",
+      "edt_uppers", "start",
       "primary_params",
       if (identical(attr(data, "primary"), "curve")) "edt_lq"
     ),
@@ -2143,12 +2260,14 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' `epidist`'s methods for `epidist_data` warn and drop the class, so the
 #' columns are taken from a plain data frame.
 #' @param data An `epidist_tree_model`.
+#' @param prefix `"edt_d"` for the first day of each date, `"edt_u"` for the
+#'   last.
 #' @return An integer matrix with one row per row of `data` and one column
 #'   per event, `.edt_missing_date` where unrecorded.
 #' @keywords internal
-.edt_model_dates <- function(data) {
+.edt_model_dates <- function(data, prefix = "edt_d") {
   st <- attr(data, "structure")
-  cols <- paste0("edt_d", seq_along(st$events))
+  cols <- paste0(prefix, seq_along(st$events))
   return(as.matrix(as.data.frame(data)[cols]))
 }
 
@@ -2476,13 +2595,41 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' can split, so `threads` is dropped with a message and the chains still run
 #' in parallel.
 #'
+#' The sampler adapts a dense metric, `metric = "dense_e"`, rather than the
+#' diagonal one of `brms`. The parameters of the model are strongly
+#' correlated, for example the delay parameters and the root curve, and a
+#' dense metric takes the correlation into account, which cuts the steps per
+#' draw several times over. The metric is estimated from the draws of the
+#' last slow window of warm-up, which is 500 draws in the default warm-up of
+#' 1000 iterations. Estimating a covariance matrix needs many more draws
+#' than parameters, so the dense metric is only the default when the model
+#' has at most 50 sampled parameters, counted as `brms`
+#' counts them, with their random effects and spline coefficients. A larger
+#' model keeps the diagonal metric and says how to change it. Stan shrinks
+#' its dense estimate towards the diagonal, so 50 is a cautious line. A user
+#' with more parameters, such as a district random effect on every delay, can
+#' still pass `metric = "dense_e"` and check the divergences. A `metric` the
+#' user gives, or a `metric` in the `control` of the `rstan` backend, is
+#' always kept. The default applies to the model at any `quad_nodes`. The
+#' latent time model keeps the diagonal metric.
+#'
+#' When the dense metric is the default and no `adapt_delta` is given, the
+#' sampler uses `adapt_delta = 0.9` rather than the `0.8` of `brms`. The
+#' dense metric lets the sampler take longer steps, and the higher target
+#' acceptance rate keeps the steps small enough in the narrow parts of the
+#' posterior. An `adapt_delta` the user gives, as an argument or in
+#' `control`, is always kept. A fit with a `metric` the user gives, and the
+#' latent time model, keep the `adapt_delta` of `brms`.
+#'
 #' @inheritParams epidist::epidist_fit_args
 #' @param family The model's family, from [epidist::epidist_family()].
 #' @param formula The model's formula, from [epidist::epidist_formula()].
 #' @param ... Not used.
 #' @returns `args`, with `init` set to a list with the initial values of
-#'   each chain when the user gave none, and without `threads` when the
-#'   model has rows per pathway.
+#'   each chain when the user gave none, with the sampler's metric, and
+#'   `adapt_delta` when the metric is the default dense one, set when the
+#'   user gave none, and without `threads` when the model has rows per
+#'   pathway.
 #' @family epidisttree_model
 #' @method epidist_fit_args epidist_tree_model
 #' @importFrom epidist epidist_fit_args
@@ -2505,6 +2652,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     ))
     args$threads <- NULL
   }
+  args <- .edt_default_metric(data, args, family, formula)
   if (!is.null(args$init)) {
     return(args)
   }
@@ -2519,6 +2667,134 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(as.list(means + x))
   })
   return(args)
+}
+
+#' Most sampled parameters for which a dense metric is the default
+#'
+#' The sampler estimates a dense metric from the draws of the last slow
+#' window of warm-up, which is 500 draws in the default warm-up of 1000
+#' iterations. A covariance matrix of `d` parameters needs many more draws
+#' than `d`, so that its estimate is not dominated by noise. We ask for
+#' at least 10 draws for each parameter, which is 50 parameters.
+#' @keywords internal
+.edt_dense_max_pars <- 50L
+
+#' Set the sampler's metric when the user has not
+#'
+#' The metric is `"dense_e"` when the model has at most
+#' `.edt_dense_max_pars` sampled parameters, and the diagonal one of
+#' `brms` otherwise, with a message. The latent time model sets its own
+#' metric before this is called.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return `args`, with `metric`, or `control$metric` for the `rstan`
+#'   backend, set when the user gave none and the model is small enough.
+#' @keywords internal
+.edt_default_metric <- function(data, args, family, formula) {
+  if (!is.null(.edt_user_metric(args))) {
+    return(args)
+  }
+  n_pars <- .edt_n_sampled_pars(data, family, formula)
+  if (is.na(n_pars)) {
+    return(args)
+  }
+  max_pars <- .edt_dense_max_pars
+  if (n_pars > max_pars) {
+    cli_inform(c(
+      "Sampling with a diagonal metric.",
+      i = "The model has {n_pars} sampled parameters, more than the
+      {.val {max_pars}} that the default warm-up can estimate a
+      dense metric for.",
+      " " = "Pass {.code metric = \"dense_e\"}, or {.code control =
+      list(metric = \"dense_e\")} for the {.code rstan} backend, to
+      {.fn epidist::epidist} to use a dense metric."
+    ))
+    return(args)
+  }
+  args <- .edt_with_metric(args, "dense_e")
+  return(.edt_default_adapt_delta(args))
+}
+
+#' Set `adapt_delta` to 0.9 when the user has not
+#'
+#' Used with the default dense metric. The `cmdstanr` backend takes
+#' `adapt_delta` and the `rstan` backend takes it in `control`.
+#' @inheritParams .edt_user_metric
+#' @return `args` with `adapt_delta` set unless the user gave one.
+#' @keywords internal
+.edt_default_adapt_delta <- function(args) {
+  if (!is.null(args$adapt_delta %||% args$control$adapt_delta)) {
+    return(args)
+  }
+  backend <- args$backend %||% getOption("brms.backend", "rstan")
+  if (identical(backend, "cmdstanr")) {
+    args$adapt_delta <- 0.9
+  } else {
+    args$control <- c(args$control, list(adapt_delta = 0.9))
+  }
+  return(args)
+}
+
+#' The metric a user gave to the sampler, if any
+#' @param args The arguments for [brms::brm()].
+#' @return The metric as a string, or `NULL`.
+#' @keywords internal
+.edt_user_metric <- function(args) {
+  return(args$metric %||% args$control$metric)
+}
+
+#' Set the metric in the arguments for the sampler
+#'
+#' The `cmdstanr` backend takes `metric` and the `rstan` backend takes it in
+#' `control`.
+#' @inheritParams .edt_user_metric
+#' @param metric The metric, `"diag_e"`, `"dense_e"` or `"unit_e"`.
+#' @return `args` with the metric set.
+#' @keywords internal
+.edt_with_metric <- function(args, metric) {
+  backend <- args$backend %||% getOption("brms.backend", "rstan")
+  if (identical(backend, "cmdstanr")) {
+    args$metric <- metric
+  } else {
+    args$control <- c(args$control, list(metric = metric))
+  }
+  return(args)
+}
+
+#' Count the parameters the sampler draws
+#'
+#' Counts the parameters of the `brms` model from its Stan data: the
+#' population-level coefficients and intercepts of every parameter, the
+#' coefficients of smooth terms and their standard deviations, and the
+#' coefficients, standard deviations and correlations of random effects.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return The number of parameters, or `NA` if it could not be counted.
+#' @keywords internal
+.edt_n_sampled_pars <- function(data, family, formula) {
+  sdata <- tryCatch(
+    brms::make_standata(
+      formula,
+      data = as.data.frame(data), family = family
+    ),
+    error = function(e) NULL
+  )
+  if (is.null(sdata)) {
+    return(NA_integer_)
+  }
+  total <- function(pattern) {
+    return(sum(unlist(sdata[grepl(pattern, names(sdata))])))
+  }
+  groups <- sub("^M_", "", grep("^M_[0-9]+$", names(sdata), value = TRUE))
+  random <- vapply(groups, function(i) {
+    m <- sdata[[paste0("M_", i)]]
+    n_cor <- sdata[[paste0("NC_", i)]] %||% 0
+    return(m * sdata[[paste0("N_", i)]] + m + n_cor)
+  }, numeric(1))
+  # K counts the intercept and the other coefficients, Ks the fixed part of a
+  # smooth, knots_ its random part and nb_ its standard deviations.
+  return(as.integer(
+    total("^K(_|$)") + total("^Ks(_|$)") + total("^knots_") +
+      total("^nb_") + sum(random)
+  ))
 }
 
 #' Prior means of the intercepts that start a `epidisttree` fit
@@ -2729,7 +3005,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_basis = list(.edt_pack_basis(ix$basis, ix$offset), "edt_NC, 4, 5"),
     edt_crow = list(.edt_pack_crow(comp, ix), "edt_NU, 7"),
     edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
-    edt_cmp = list(comp$cmp, "N, 4")
+    edt_cmp = list(comp$cmp, "N, 4"),
+    edt_uppers = list(.edt_model_dates(data, "edt_u"), "N, edt_E")
   )
   lpmf <- .edt_stan_lpmf(data)
   if (is.environment(family$edt_store)) {
@@ -3152,14 +3429,22 @@ epidist_stancode.epidist_tree_model <- function(
 #'
 #' The `primarycensored` Stan functions the likelihood calls, loaded as Stan
 #' code (`cpp = FALSE`) so either `brms` backend compiles them.
+#' Finding the functions it depends on takes seconds, and the code does
+#' not change within a session, so it is read once and kept.
 #' @return Stan code as a string.
 #' @keywords internal
 .edt_pcd_stan_functions <- function() {
-  return(primarycensored::pcd_load_stan_functions(
-    "primarycensored_sone_pmf_vectorized",
-    dependencies = TRUE, cpp = FALSE
-  ))
+  if (is.null(.edt_pcd_store$code)) {
+    .edt_pcd_store$code <- primarycensored::pcd_load_stan_functions(
+      "primarycensored_sone_pmf_vectorized",
+      dependencies = TRUE, cpp = FALSE
+    )
+  }
+  return(.edt_pcd_store$code)
 }
+
+# The code of .edt_pcd_stan_functions(), once it is read.
+.edt_pcd_store <- new.env(parent = emptyenv())
 
 #' The generic `epidisttree` Stan functions
 #'
@@ -3348,6 +3633,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
     edt_delay_lpdf_cases = .edt_delay_density_cases(data, spec, "lpdf"),
     edt_delay_lcdf_cases = .edt_delay_density_cases(data, spec, "lcdf"),
+    edt_delay_logq_cases = .edt_delay_logq_cases(data, spec),
+    edt_delay_exact_cases = .edt_delay_exact_cases(data),
     edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),
     edt_dpar_cases = .edt_stan_cases("j", .edt_dpar_ref(spec$dpars, data)),
     edt_dpars_decl = toString(
@@ -3493,6 +3780,62 @@ epidist_stancode.epidist_tree_model <- function(
     return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
   }, character(1))
   return(.edt_stan_cases("k", cases))
+}
+
+#' The family's closed form quantile or starting point for it
+#'
+#' One case per delay of the log of its lag at a probability `P`, with
+#' `lP = log(P)`. A lognormal and a Weibull delay have a closed form. A gamma
+#' delay has the Wilson-Hilferty approximation, from which the search in
+#' `epidisttree_sampled_quantile()` converges in about two steps. Any other
+#' family starts the search at a lag of one day.
+#' @param data An `epidist_tree_model`.
+#' @param spec The model's parameters from [.edt_dpar_spec()].
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_logq_cases <- function(data, spec) {
+  delays <- attr(data, "delays")
+  cases <- vapply(seq_len(nrow(delays)), function(k) {
+    fam <- delays$family[[k]]
+    refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    pars <- strsplit(fam$param, ", ", fixed = TRUE)[[1]]
+    for (i in seq_along(fam$dpars)) {
+      pars <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], pars)
+    }
+    pars <- paste0("(", pars, ")")
+    z <- "inv_Phi(fmin(fmax(exp(lP), 1e-12), 1 - 1e-12))"
+    return(switch(.edt_family_name(fam),
+      lognormal = sprintf("%s + %s * %s", pars[1], pars[2], z),
+      weibull = sprintf(
+        "log(%s) + log(-log1m_exp(lP)) * inv(%s)", pars[2], pars[1]
+      ),
+      gamma = sprintf(
+        paste0(
+          "log(%1$s / %2$s) + 3 * log(fmax(1e-2, 1 - 1 / (9 * %1$s) + ",
+          "%3$s / (3 * sqrt(%1$s))))"
+        ),
+        pars[1], pars[2], z
+      ),
+      "0"
+    ))
+  }, character(1))
+  return(.edt_stan_cases("k", cases))
+}
+
+#' Whether each delay's log lag at a probability is exact
+#'
+#' The cases of `epidisttree_delay_logq_exact_k()`, 1 for the families whose
+#' case in [.edt_delay_logq_cases()] is the quantile.
+#' @inheritParams .edt_delay_logq_cases
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_exact_cases <- function(data) {
+  delays <- attr(data, "delays")
+  exact <- vapply(seq_len(nrow(delays)), function(k) {
+    name <- .edt_family_name(delays$family[[k]])
+    return(as.character(as.integer(name %in% c("lognormal", "weibull"))))
+  }, character(1))
+  return(.edt_stan_cases("k", exact))
 }
 
 #' Stan code returning one of several values by an index
