@@ -68,7 +68,8 @@ Every line list has four events and three gamma delays.
 Onset to report has mean 4 days and standard deviation 2, onset to hospitalisation 6 and 3, and hospitalisation to death 10 and 5.
 Onsets are uniform over 90 days.
 Each date is missing with probability 0.2 and, if recorded, wrong with probability 0.05.
-Every event has happened when the list is extracted, so we take the line list with `obs_date = Inf` and neither package needs right censoring or truncation.
+Every event has happened when the list is extracted.
+We take the line list with `obs_date = Inf`, so neither package needs right censoring or truncation.
 Each missing date is therefore missing completely at random, and `epidisttree` drops `pmiss` from the model.
 The comparison is like for like, and it says nothing about missingness that is not random.
 Both packages fit the same list in each replicate.
