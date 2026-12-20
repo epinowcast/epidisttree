@@ -401,3 +401,30 @@ test_that("a latent time model fits with last contact dates", {
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
 })
+
+test_that("a latent time model fits with ranges of days", {
+  withr::local_seed(7)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-30"),
+    obs_date = as.Date("2025-02-05"), pmiss = 0.1, perror = 0.05
+  )
+  observed <- sim$observed
+  gap <- rep_len(c(0, 2), nrow(observed))
+  observed$onset_upr <- observed$onset + gap
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    observed, delays,
+    obs_date = as.Date("2025-02-05"), max_delay = 15, primary = "uniform"
+  ))
+  expect_true(any(data$edt_u1 > data$edt_d1))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
+})
