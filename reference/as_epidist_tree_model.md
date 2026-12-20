@@ -27,6 +27,7 @@ as_epidist_tree_model(
   id = NULL,
   quad_nodes = .edt_default_nodes,
   last_contact = NULL,
+  upper = NULL,
   ...
 )
 ```
@@ -157,6 +158,19 @@ as_epidist_tree_model(
   A row censored before its `obs_date` does not share its calculations
   with other rows, so a column of distinct last contact dates is slower
   to fit.
+
+- upper:
+
+  Optional named character vector giving, for some events, the name of a
+  column of the last day of an interval. By default an event takes the
+  column `<event>_upr` if `data` has one, as `epidist` names the upper
+  bound of an interval. The event's own column is then the first day. An
+  event known only to a range of days, such as a week of onset, has its
+  first and last day in the two columns. `NA` in the last day column, or
+  a last day equal to the first, is a single date. The last day is
+  included in the interval, so it must be on or after the first. A last
+  day after the row's `obs_date` is set to it, with a message. See
+  Details.
 
 ## Value
 
@@ -398,13 +412,14 @@ as_epidist_tree_model(ll, delays, max_delay = 10)
 #> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
-#> # A tibble: 2 × 17
+#> # A tibble: 2 × 20
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
 #> 1 2025-01-01 2025-01-06           1        5         5       -5      11       11
 #> 2 2025-01-05 2025-01-06           1        1         1       -9      11       11
-#> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
-#> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+#> # ℹ 12 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
+#> #   edt_d2 <int>, edt_u2 <int>, edt_d3 <int>, edt_u3 <int>, edt_stratum <int>,
+#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # Observed up to a later date
 as_epidist_tree_model(
   ll, delays,
@@ -413,23 +428,25 @@ as_epidist_tree_model(
 #> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
-#> # A tibble: 2 × 17
+#> # A tibble: 2 × 20
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
 #> 1 2025-01-01 2025-01-10           1        9         9       -5      15       15
 #> 2 2025-01-05 2025-01-10           1        5         5       -9      15       15
-#> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
-#> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+#> # ℹ 12 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
+#> #   edt_d2 <int>, edt_u2 <int>, edt_d3 <int>, edt_u3 <int>, edt_stratum <int>,
+#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 # No right censoring or truncation
 as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
 #> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
-#> # A tibble: 2 × 17
+#> # A tibble: 2 × 20
 #>   .anchor    .obs_date edt_pathway  edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>          <int>     <int>     <int>    <int>   <int>    <int>
 #> 1 2025-01-01 Inf                 1       1e9       1e9       -5      10       11
 #> 2 2025-01-05 Inf                 1       1e9       1e9       -9      10       11
-#> # ℹ 9 more variables: root_day <int>, edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
-#> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+#> # ℹ 12 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
+#> #   edt_d2 <int>, edt_u2 <int>, edt_d3 <int>, edt_u3 <int>, edt_stratum <int>,
+#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
 ```

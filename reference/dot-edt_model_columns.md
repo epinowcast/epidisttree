@@ -6,7 +6,15 @@ with `.edt_missing_date` where unrecorded.
 ## Usage
 
 ``` r
-.edt_model_columns(data, date_mat, g, win, smooth)
+.edt_model_columns(
+  data,
+  date_mat,
+  g,
+  win,
+  smooth,
+  upper_mat = date_mat,
+  upper = NULL
+)
 ```
 
 ## Arguments
@@ -32,6 +40,14 @@ with `.edt_missing_date` where unrecorded.
 - smooth:
 
   Whether the root prior is a smooth curve.
+
+- upper_mat, upper:
+
+  The last day of each recorded date from
+  [`.edt_upper_matrix()`](https://epidisttree.epinowcast.org/reference/dot-edt_upper_matrix.md),
+  and the `upper` argument of
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+  whose columns are not kept.
 
 ## Value
 

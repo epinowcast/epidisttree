@@ -8,7 +8,7 @@ taken from a plain data frame.
 ## Usage
 
 ``` r
-.edt_model_dates(data)
+.edt_model_dates(data, prefix = "edt_d")
 ```
 
 ## Arguments
@@ -16,6 +16,10 @@ taken from a plain data frame.
 - data:
 
   An `epidist_tree_model`.
+
+- prefix:
+
+  `"edt_d"` for the first day of each date, `"edt_u"` for the last.
 
 ## Value
 

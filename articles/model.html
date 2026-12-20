@@ -173,7 +173,7 @@ The model is fitted through <code>epidist</code> <span class="citation">(<a href
 <p>Each individual <span class="math inline">\(i\)</span> follows a <em>pathway</em> <span class="math inline">\(g_i\)</span>, the set of events <span class="math inline">\(\mathcal{E}_g\)</span> that can happen to them.
 For example, a “hospital” pathway might hold onset, report, hospital admission and death.
 A “community” pathway might hold only onset and report.
-How often people take each pathway can be of interest in itself, such as the share who die (Section <a href="#pathways">5.5</a>).</p>
+How often people take each pathway can be of interest in itself, such as the share who die (Section <a href="#pathways">5.6</a>).</p>
 <p>Within a pathway the events form a tree.</p>
 <ul>
 <li>There is one root event <span class="math inline">\(r\)</span>, usually onset.</li>
@@ -290,8 +290,33 @@ The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates
 In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_family.html"><code>epidisttree_family()</code></a> chooses the error family.</p>
 </div>
 <div class="section level3" number="5.2">
+<h3 id="intervals">
+<span class="header-section-number">5.2</span> Dates known to a range of days<a class="anchor" aria-label="anchor" href="#intervals"></a>
+</h3>
+<p>Some events are known only to a range of days, such as an onset recorded as a week.
+A range gives a first day <span class="math inline">\(a\)</span> and a last day <span class="math inline">\(b\)</span> in place of one date.
+We read it as an interval censored date.
+If the record is right, the true date <span class="math inline">\(t\)</span> is one of the days from <span class="math inline">\(a\)</span> to <span class="math inline">\(b\)</span>, and the record gives no more about where in the range it falls.
+The evidence about <span class="math inline">\(t\)</span> replaces the single-date evidence of Equation <a href="#eq:error">(5.1)</a> with
+<span class="math display">\[
+(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N,
+\]</span>
+so each day of the range has the evidence of a recorded date and the rest have that of a wrong one.
+The delays and the root prior then weight the days of the range, so the prior spreads the evidence.
+A range of one day is a single date, and gives the same likelihood.</p>
+<p>The weight of each day is one, not one over the length of the range.
+This is interval censoring, in which the record is certain to hold the true date if it is right, whatever the length of the range.
+It is not a record that picks one of its days at random.
+We take the evidence as uniform over the range.
+Another weighting of the days would be a prior on where the true date falls in its range.</p>
+<p>A row with a range takes the grid with every root of its window summed, as a row censored before its observation time does, and shares nothing with other rows.
+A wrong record of a range has the evidence of a kernel error at the mean over the range’s days, which for a uniform family is the same <span class="math inline">\(\epsilon / N\)</span> on every day.
+A range of one day gives the kernel evidence of a single date.
+A last day after the observation time is set to it, and a range that starts after it is an error.</p>
+</div>
+<div class="section level3" number="5.3">
 <h3 id="missing">
-<span class="header-section-number">5.2</span> Missing dates and the observation time<a class="anchor" aria-label="anchor" href="#missing"></a>
+<span class="header-section-number">5.3</span> Missing dates and the observation time<a class="anchor" aria-label="anchor" href="#missing"></a>
 </h3>
 <div class="figure">
 <span style="display:block;" id="fig:obs-time"></span>
@@ -334,15 +359,15 @@ Every event has happened, so an unrecorded event is missing.
 Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = \mu\)</span> otherwise.
 The <span class="math inline">\(\mu\)</span> terms do not depend on the true dates, so <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the imputed dates.
 When every row has <span class="math inline">\(T = \infty\)</span>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless it or one of its offsets is estimated.
-With unknown pathways (Section <a href="#pathways">5.5</a>) <span class="math inline">\(\mu\)</span> stays in the model, as each pathway leaves its own number of events unrecorded, so when pathways differ in length <span class="math inline">\(\mu\)</span> moves the pathway probabilities.
+With unknown pathways (Section <a href="#pathways">5.6</a>) <span class="math inline">\(\mu\)</span> stays in the model, as each pathway leaves its own number of events unrecorded, so when pathways differ in length <span class="math inline">\(\mu\)</span> moves the pathway probabilities.
 <span class="math inline">\(N\)</span> then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows’ first recorded dates, as a root falls on or before its row’s first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.
 The <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a> fits a line list with and without this correction.</p>
 </div>
-<div class="section level3" number="5.3">
+<div class="section level3" number="5.4">
 <h3 id="root">
-<span class="header-section-number">5.3</span> The root event<a class="anchor" aria-label="anchor" href="#root"></a>
+<span class="header-section-number">5.4</span> The root event<a class="anchor" aria-label="anchor" href="#root"></a>
 </h3>
 <div class="figure">
 <span style="display:block;" id="fig:root-curve"></span>
@@ -392,9 +417,9 @@ It informs the curve only through that spread (Figure <a href="#fig:root-curve">
 Section <a href="#limitations">10</a> sets out what the curve can and cannot do.
 In the package, <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> sets the root prior, and the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rate article</a> shows how to change the curve.</p>
 </div>
-<div class="section level3" number="5.4">
+<div class="section level3" number="5.5">
 <h3 id="entry">
-<span class="header-section-number">5.4</span> Entry to the line list<a class="anchor" aria-label="anchor" href="#entry"></a>
+<span class="header-section-number">5.5</span> Entry to the line list<a class="anchor" aria-label="anchor" href="#entry"></a>
 </h3>
 <p>By default an individual enters the line list at their first recorded date.
 This suits a line list that adds events as they are reported.
@@ -407,9 +432,9 @@ Such a line list is truncated on its entry event as well.</p>
 \]</span>
 where <span class="math inline">\(F_{\text{path}}\)</span> is the cdf of the sum of the delays on the path from the root to the entry event.</p>
 </div>
-<div class="section level3" number="5.5">
+<div class="section level3" number="5.6">
 <h3 id="pathways">
-<span class="header-section-number">5.5</span> Unknown pathways<a class="anchor" aria-label="anchor" href="#pathways"></a>
+<span class="header-section-number">5.6</span> Unknown pathways<a class="anchor" aria-label="anchor" href="#pathways"></a>
 </h3>
 <div class="figure">
 <span style="display:block;" id="fig:pathways"></span>
@@ -458,7 +483,7 @@ So <span class="math inline">\(L_i\)</span> is divided instead by the probabilit
 That is Equation <a href="#eq:entry">(5.4)</a> less the same sum with every date unrecorded.
 There an unrecorded event contributes <span class="math inline">\(\mu\)</span> if it happened by <span class="math inline">\(T\)</span> and <span class="math inline">\(1\)</span> otherwise.
 This term is the same for every individual in a pathway with the same parameters and root window.
-With unknown pathways (Section <a href="#pathways">5.5</a>) the normalising term is averaged over every pathway, <span class="math inline">\(\sum_g \pi_g P_g\)</span>, as any pathway could have led to the individual being in the line list.
+With unknown pathways (Section <a href="#pathways">5.6</a>) the normalising term is averaged over every pathway, <span class="math inline">\(\sum_g \pi_g P_g\)</span>, as any pathway could have led to the individual being in the line list.
 With <span class="math inline">\(T = \infty\)</span> it is one less the probability that every event is missing.</p>
 <p><code>epidisttree</code> follows the marginal model of <code>epidist</code> and uses the daily pmfs of <code>primarycensored</code>.
 The <code>epidist</code> marginal model keeps only completed delays, so it needs a right truncation adjustment only.
@@ -519,7 +544,7 @@ Figure 7.2: The grid. A: for one person, the sums run day by day over the shaded
 The root can fall on any day of the root window.
 Near the recorded dates the sums run over a daily grid (Figure <a href="#fig:grid">7.2</a>).
 The grid runs from <span class="math inline">\(\min_e y_e - h - d\)</span> to <span class="math inline">\(\max_e y_e + h + d\)</span> over the recorded dates below the root.
-Here <span class="math inline">\(h\)</span> is the latest an event can fall after the root (Section <a href="#missing">5.2</a>) and <span class="math inline">\(d\)</span> is the depth of its tree.
+Here <span class="math inline">\(h\)</span> is the latest an event can fall after the root (Section <a href="#missing">5.3</a>) and <span class="math inline">\(d\)</span> is the depth of its tree.
 It stops at <span class="math inline">\(T\)</span>.
 The root’s own record is added to the root’s message day by day.</p>
 <p>A root before the grid or after the latest of these dates makes every date below it wrong.
@@ -684,7 +709,7 @@ In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttre
 <span class="header-section-number">10</span> Assumptions and limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
 </h2>
 <ul>
-<li>A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section <a href="#pathways">5.5</a>).
+<li>A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section <a href="#pathways">5.6</a>).
 The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.</li>
 <li>True dates are whole days.
 An event in the middle of a chain has one time within its day.
@@ -698,8 +723,10 @@ The entry probability uses the root prior, so it is only as good as that prior a
 In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
 The model reads such a date as missing at random, not as a date still to be recorded.</li>
 <li>One error family applies to every event of an individual.
-Each event can have its own error probability through its offset (Section <a href="#missing">5.2</a>).
+Each event can have its own error probability through its offset (Section <a href="#missing">5.3</a>).
 Errors such as swapped day and month fall neither near the true date nor uniformly.</li>
+<li>A date known to a range of days has no prior on where it falls in the range, other than the delays and the root prior (Section <a href="#intervals">5.2</a>).
+The latent time model does not yet take ranges.</li>
 <li>Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
 The probability of that uses the root prior over the root window, as entry conditioning does.</li>
 </ul>
@@ -707,7 +734,7 @@ The probability of that uses the root prior over the root window, as entry condi
 <h3 id="root-limitations">
 <span class="header-section-number">10.1</span> The root prior<a class="anchor" aria-label="anchor" href="#root-limitations"></a>
 </h3>
-<p>A root prior that does not match the incidence of root events biases the imputed root dates and the delays (Section <a href="#root">5.3</a>).
+<p>A root prior that does not match the incidence of root events biases the imputed root dates and the delays (Section <a href="#root">5.4</a>).
 Each choice of prior has its own limits.</p>
 <ul>
 <li>A flat prior assumes constant incidence, and an exponential growth prior a constant growth rate.

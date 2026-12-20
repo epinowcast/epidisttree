@@ -56,7 +56,10 @@ new_epidist_tree_model(as.data.frame(data))
 #>      .anchor  .obs_date edt_pathway edt_tobs edt_tcens edt_tref edt_win
 #> 1 2025-01-01 2025-01-06           1        5         5        0       6
 #> 2 2025-01-03 2025-01-06           1        3         3       -2       6
-#>   edt_ewin root_day edt_d1 edt_d2 edt_stratum edt_curve y n edt_paths
-#> 1        6        0      0      3           1         1 2 1         1
-#> 2        6        0      0      3           1         1 2 1         1
+#>   edt_ewin root_day edt_d1 edt_u1 edt_d2 edt_u2 edt_stratum edt_curve y n
+#> 1        6        0      0      0      3      3           1         1 2 1
+#> 2        6        0      0      0      3      3           1         1 2 1
+#>   edt_paths
+#> 1         1
+#> 2         1
 ```

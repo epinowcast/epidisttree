@@ -65,20 +65,21 @@ data <- as_epidist_tree_model(ll, delays, max_delay = 10)
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
 epidist::epidist_newdata(data)
-#> # A tibble: 1 × 17
+#> # A tibble: 1 × 20
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
 #> 1 2025-01-01 2025-01-06           1        5         5       -5      11       11
-#> # ℹ 9 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
-#> #   edt_stratum <int>, edt_curve <int>, edt_paths <int>, root_day <int>,
-#> #   y <int>, n <dbl>
+#> # ℹ 12 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
+#> #   edt_stratum <int>, edt_curve <int>, edt_u1 <int>, edt_u2 <int>,
+#> #   edt_u3 <int>, edt_paths <int>, root_day <int>, y <int>, n <dbl>
 epidist::epidist_newdata(data, site)
-#> # A tibble: 2 × 18
+#> # A tibble: 2 × 21
 #>   site  .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win
 #>   <chr> <date>     <date>           <int>    <int>     <int>    <int>   <int>
 #> 1 a     2025-01-01 2025-01-06           1        5         5       -5      11
 #> 2 b     2025-01-01 2025-01-06           1        5         5       -5      11
-#> # ℹ 10 more variables: edt_ewin <int>, edt_d1 <int>, edt_d2 <int>,
-#> #   edt_d3 <int>, edt_stratum <int>, edt_curve <int>, edt_paths <int>,
-#> #   root_day <int>, y <int>, n <dbl>
+#> # ℹ 13 more variables: edt_ewin <int>, edt_d1 <int>, edt_d2 <int>,
+#> #   edt_d3 <int>, edt_stratum <int>, edt_curve <int>, edt_u1 <int>,
+#> #   edt_u2 <int>, edt_u3 <int>, edt_paths <int>, root_day <int>, y <int>,
+#> #   n <dbl>
 ```

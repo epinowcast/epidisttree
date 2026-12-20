@@ -96,7 +96,14 @@ growing root prior puts its most mass there.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_root_window</span><span class="op">(</span><span class="va">data</span>, <span class="va">date_mat</span>, <span class="va">obs_date</span>, <span class="va">date_min</span>, <span class="va">start</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_root_window</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  <span class="va">date_mat</span>,</span>
+<span>  <span class="va">obs_date</span>,</span>
+<span>  <span class="va">date_min</span>,</span>
+<span>  <span class="va">start</span>,</span>
+<span>  upper_mat <span class="op">=</span> <span class="va">date_mat</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -119,6 +126,11 @@ growing root prior puts its most mass there.</p>
 <dd><p>The first day of the window when <code>date_min</code> is <code>NULL</code>,
 from <code><a href="dot-edt_root_first.html">.edt_root_first()</a></code>. It is the earliest day any row's root can
 fall on, or the earliest recorded date if that is earlier.</p></dd>
+
+
+<dt id="arg-upper-mat">upper_mat<a class="anchor" aria-label="anchor" href="#arg-upper-mat"></a></dt>
+<dd><p>Matrix of the last day of each recorded date, from
+<code><a href="dot-edt_upper_matrix.html">.edt_upper_matrix()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

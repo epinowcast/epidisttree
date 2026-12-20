@@ -105,7 +105,8 @@ outcome of the model.</p>
 <span>  <span class="va">D</span>,</span>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  ewin <span class="op">=</span> <span class="va">win</span>,</span>
-<span>  tcens <span class="op">=</span> <span class="va">tobs</span></span>
+<span>  tcens <span class="op">=</span> <span class="va">tobs</span>,</span>
+<span>  upper <span class="op">=</span> <span class="va">dates</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -167,6 +168,13 @@ if it happened, so it carries no evidence beyond having happened, or not
 yet, by <code>tobs</code>. This holds for the root and the entry event too. The
 entry event must still have happened by <code>tobs</code>. Recorded dates, the root
 window and the normalising constant use <code>tobs</code>.</p></dd>
+
+
+<dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
+<dd><p>Integer vector of the last day of each recorded date, as
+<code>dates</code>. A date known only to a range of days has the range's last day
+here and its first in <code>dates</code>. Its true date is a day of the range, or
+the record is wrong. <code>dates</code> by default, a single day.</p></dd>
 
 </dl></div>
     <div class="section level2">

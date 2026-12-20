@@ -61,6 +61,13 @@ Compared with `chronofix`, it:
   [\#558](https://github.com/epinowcast/epidisttree/pull/558),
   [\#562](https://github.com/epinowcast/epidisttree/pull/562),
   [\#571](https://github.com/epinowcast/epidisttree/pull/571)).
+- takes a date known only to a range of days, such as an onset recorded
+  as a week, through the `upper` argument of
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+  which names the column of each range’s last day. The range’s evidence
+  spreads over its days, weighted by the delays and the root prior, so
+  the likelihood needs no choice of a single date
+  ([\#647](https://github.com/epinowcast/epidisttree/issues/647)).
 - sums out the true dates rather than sampling them, so fits are faster
   and the gap grows with the size of the line list
   ([\#64](https://github.com/epinowcast/epidisttree/pull/64)).

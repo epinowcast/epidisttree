@@ -6,7 +6,7 @@ Forward filtering, backward sampling from the beliefs of
 ## Usage
 
 ``` r
-.edt_sample(dates, g, pars, st, D, win, up)
+.edt_sample(dates, g, pars, st, D, win, up, upper = dates)
 ```
 
 ## Arguments
@@ -53,6 +53,13 @@ Forward filtering, backward sampling from the beliefs of
 
   Output of
   [`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md).
+
+- upper:
+
+  Integer vector of the last day of each recorded date, as `dates`. A
+  date known only to a range of days has the range's last day here and
+  its first in `dates`. Its true date is a day of the range, or the
+  record is wrong. `dates` by default, a single day.
 
 ## Value
 

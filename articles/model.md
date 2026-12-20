@@ -75,7 +75,7 @@ Each individual \\i\\ follows a *pathway* \\g_i\\, the set of events
 pathway might hold onset, report, hospital admission and death. A
 “community” pathway might hold only onset and report. How often people
 take each pathway can be of interest in itself, such as the share who
-die (Section [5.5](#pathways)).
+die (Section [5.6](#pathways)).
 
 Within a pathway the events form a tree.
 
@@ -223,7 +223,37 @@ simulated line lists. In the package,
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html)
 chooses the error family.
 
-### 5.2 Missing dates and the observation time
+### 5.2 Dates known to a range of days
+
+Some events are known only to a range of days, such as an onset recorded
+as a week. A range gives a first day \\a\\ and a last day \\b\\ in place
+of one date. We read it as an interval censored date. If the record is
+right, the true date \\t\\ is one of the days from \\a\\ to \\b\\, and
+the record gives no more about where in the range it falls. The evidence
+about \\t\\ replaces the single-date evidence of Equation
+[(5.1)](#eq:error) with \\ (1 - \epsilon)\\ \mathbb{1}(a \le t \le b) +
+\epsilon / N, \\ so each day of the range has the evidence of a recorded
+date and the rest have that of a wrong one. The delays and the root
+prior then weight the days of the range, so the prior spreads the
+evidence. A range of one day is a single date, and gives the same
+likelihood.
+
+The weight of each day is one, not one over the length of the range.
+This is interval censoring, in which the record is certain to hold the
+true date if it is right, whatever the length of the range. It is not a
+record that picks one of its days at random. We take the evidence as
+uniform over the range. Another weighting of the days would be a prior
+on where the true date falls in its range.
+
+A row with a range takes the grid with every root of its window summed,
+as a row censored before its observation time does, and shares nothing
+with other rows. A wrong record of a range has the evidence of a kernel
+error at the mean over the range’s days, which for a uniform family is
+the same \\\epsilon / N\\ on every day. A range of one day gives the
+kernel evidence of a single date. A last day after the observation time
+is set to it, and a range that starts after it is an error.
+
+### 5.3 Missing dates and the observation time
 
 ![The observation time. For an early case every event has happened by
 \$T\$, so an unrecorded date is missing. For a recent case an unrecorded
@@ -282,7 +312,7 @@ N\right\]\\ for a recorded event and \\\ell_e(t) = \mu\\ otherwise. The
 \\\mu\\ terms do not depend on the true dates, so \\\mu\\ cannot move
 the delays, \\\epsilon\\ or the imputed dates. When every row has \\T =
 \infty\\, \\\mu\\ is fixed and leaves the model, unless it or one of its
-offsets is estimated. With unknown pathways (Section [5.5](#pathways))
+offsets is estimated. With unknown pathways (Section [5.6](#pathways))
 \\\mu\\ stays in the model, as each pathway leaves its own number of
 events unrecorded, so when pathways differ in length \\\mu\\ moves the
 pathway probabilities. \\N\\ then ends at the latest recorded date, or
@@ -295,7 +325,7 @@ growth prior. The [real-time
 article](https://epidisttree.epinowcast.org/articles/real-time.html)
 fits a line list with and without this correction.
 
-### 5.3 The root event
+### 5.4 The root event
 
 ![The root curve. A: the default curve over the root window, from
 \`date_min\` to \$T\$, against the flat prior, which puts \$1/W\$ on
@@ -372,7 +402,7 @@ sets the root prior, and the [growth-rate
 article](https://epidisttree.epinowcast.org/articles/growth-rates.html)
 shows how to change the curve.
 
-### 5.4 Entry to the line list
+### 5.5 Entry to the line list
 
 By default an individual enters the line list at their first recorded
 date. This suits a line list that adds events as they are reported. Many
@@ -387,7 +417,7 @@ this right truncation: \\ \Pr(t\_{\text{entry}} \le T) = \sum\_{u =
 \\F\_{\text{path}}\\ is the cdf of the sum of the delays on the path
 from the root to the entry event.
 
-### 5.5 Unknown pathways
+### 5.6 Unknown pathways
 
 ![Unknown pathways. A: cases branch after onset into died, with
 probability \$\pi\_{\text{died}}\$ (the case fatality ratio), and
@@ -473,7 +503,7 @@ date is recorded. That is Equation [(5.4)](#eq:entry) less the same sum
 with every date unrecorded. There an unrecorded event contributes
 \\\mu\\ if it happened by \\T\\ and \\1\\ otherwise. This term is the
 same for every individual in a pathway with the same parameters and root
-window. With unknown pathways (Section [5.5](#pathways)) the normalising
+window. With unknown pathways (Section [5.6](#pathways)) the normalising
 term is averaged over every pathway, \\\sum_g \pi_g P_g\\, as any
 pathway could have led to the individual being in the line list. With
 \\T = \infty\\ it is one less the probability that every event is
@@ -555,7 +585,7 @@ parent’s day. The root can fall on any day of the root window. Near the
 recorded dates the sums run over a daily grid (Figure [7.2](#fig:grid)).
 The grid runs from \\\min_e y_e - h - d\\ to \\\max_e y_e + h + d\\ over
 the recorded dates below the root. Here \\h\\ is the latest an event can
-fall after the root (Section [5.2](#missing)) and \\d\\ is the depth of
+fall after the root (Section [5.3](#missing)) and \\d\\ is the depth of
 its tree. It stops at \\T\\. The root’s own record is added to the
 root’s message day by day.
 
@@ -735,7 +765,7 @@ flags the errors.
 ## 10 Assumptions and limitations
 
 - A pathway that is not known is one of a set of possible pathways that
-  agree with what is recorded (Section [5.5](#pathways)). The pathway
+  agree with what is recorded (Section [5.6](#pathways)). The pathway
   probabilities and the missingness of events that only some pathways
   have cannot all be estimated from the data.
 - True dates are whole days. An event in the middle of a chain has one
@@ -755,8 +785,11 @@ flags the errors.
   such a date as missing at random, not as a date still to be recorded.
 - One error family applies to every event of an individual. Each event
   can have its own error probability through its offset (Section
-  [5.2](#missing)). Errors such as swapped day and month fall neither
+  [5.3](#missing)). Errors such as swapped day and month fall neither
   near the true date nor uniformly.
+- A date known to a range of days has no prior on where it falls in the
+  range, other than the delays and the root prior (Section
+  [5.2](#intervals)). The latent time model does not yet take ranges.
 - Individuals with no recorded date are dropped, and the likelihood is
   conditioned on at least one recorded date. The probability of that
   uses the root prior over the root window, as entry conditioning does.
@@ -764,7 +797,7 @@ flags the errors.
 ### 10.1 The root prior
 
 A root prior that does not match the incidence of root events biases the
-imputed root dates and the delays (Section [5.3](#root)). Each choice of
+imputed root dates and the delays (Section [5.4](#root)). Each choice of
 prior has its own limits.
 
 - A flat prior assumes constant incidence, and an exponential growth

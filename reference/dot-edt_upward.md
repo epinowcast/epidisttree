@@ -20,7 +20,8 @@ dates.
   D,
   entry = 0L,
   ewin = win,
-  tcens = tobs
+  tcens = tobs,
+  upper = dates
 )
 ```
 
@@ -87,6 +88,13 @@ dates.
   yet, by `tobs`. This holds for the root and the entry event too. The
   entry event must still have happened by `tobs`. Recorded dates, the
   root window and the normalising constant use `tobs`.
+
+- upper:
+
+  Integer vector of the last day of each recorded date, as `dates`. A
+  date known only to a range of days has the range's last day here and
+  its first in `dates`. Its true date is a day of the range, or the
+  record is wrong. `dates` by default, a single day.
 
 ## Value
 

@@ -20,7 +20,7 @@ Observation time of each row of a line list
 
 - date_mat:
 
-  Matrix of recorded dates as integers.
+  Matrix of the last day of each recorded date, as integers.
 
 ## Value
 

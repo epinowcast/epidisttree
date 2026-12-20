@@ -78,7 +78,15 @@ with <code>.edt_missing_date</code> where unrecorded.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_model_columns</span><span class="op">(</span><span class="va">data</span>, <span class="va">date_mat</span>, <span class="va">g</span>, <span class="va">win</span>, <span class="va">smooth</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_model_columns</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  <span class="va">date_mat</span>,</span>
+<span>  <span class="va">g</span>,</span>
+<span>  <span class="va">win</span>,</span>
+<span>  <span class="va">smooth</span>,</span>
+<span>  upper_mat <span class="op">=</span> <span class="va">date_mat</span>,</span>
+<span>  upper <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -103,6 +111,12 @@ with <code>.edt_missing_date</code> where unrecorded.</p>
 
 <dt id="arg-smooth">smooth<a class="anchor" aria-label="anchor" href="#arg-smooth"></a></dt>
 <dd><p>Whether the root prior is a smooth curve.</p></dd>
+
+
+<dt id="arg-upper-mat-upper">upper_mat, upper<a class="anchor" aria-label="anchor" href="#arg-upper-mat-upper"></a></dt>
+<dd><p>The last day of each recorded date from
+<code><a href="dot-edt_upper_matrix.html">.edt_upper_matrix()</a></code>, and the <code>upper</code> argument of
+<code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, whose columns are not kept.</p></dd>
 
 </dl></div>
     <div class="section level2">
