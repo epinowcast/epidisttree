@@ -61,6 +61,14 @@ Compared with `chronofix`, it:
   [\#558](https://github.com/epinowcast/epidisttree/pull/558),
   [\#562](https://github.com/epinowcast/epidisttree/pull/562),
   [\#571](https://github.com/epinowcast/epidisttree/pull/571)).
+- samples with a dense metric, `metric = "dense_e"`, when the model has
+  at most 50 sampled parameters, as the parameters are correlated and
+  the last window of the default warm-up has 500 draws to estimate it
+  from. It sets `adapt_delta` to 0.9 with it when the user gave none. A
+  larger model keeps the diagonal metric and says how to change it, the
+  latent time model keeps the diagonal metric, and a `metric` or
+  `adapt_delta` the user gives is kept
+  ([\#660](https://github.com/epinowcast/epidisttree/pull/660)).
 - takes a date known only to a range of days, such as an onset recorded
   as a week, through the `upper` argument of
   [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),

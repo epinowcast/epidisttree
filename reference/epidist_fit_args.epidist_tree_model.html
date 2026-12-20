@@ -132,8 +132,10 @@ which are passed on to <code>fn</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>args</code>, with <code>init</code> set to a list with the initial values of
-each chain when the user gave none, and without <code>threads</code> when the
-model has rows per pathway.</p>
+each chain when the user gave none, with the sampler's metric, and
+<code>adapt_delta</code> when the metric is the default dense one, set when the
+user gave none, and without <code>threads</code> when the model has rows per
+pathway.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -142,6 +144,30 @@ individual has a row for each pathway (see <code><a href="dot-edt_pathway_rows.h
 likelihood of an individual then needs all of its rows, which threading
 can split, so <code>threads</code> is dropped with a message and the chains still run
 in parallel.</p>
+<p>The sampler adapts a dense metric, <code>metric = "dense_e"</code>, rather than the
+diagonal one of <code>brms</code>. The parameters of the model are strongly
+correlated, for example the delay parameters and the root curve, and a
+dense metric takes the correlation into account, which cuts the steps per
+draw several times over. The metric is estimated from the draws of the
+last slow window of warm-up, which is 500 draws in the default warm-up of
+1000 iterations. Estimating a covariance matrix needs many more draws
+than parameters, so the dense metric is only the default when the model
+has at most 50 sampled parameters, counted as <code>brms</code>
+counts them, with their random effects and spline coefficients. A larger
+model keeps the diagonal metric and says how to change it. Stan shrinks
+its dense estimate towards the diagonal, so 50 is a cautious line. A user
+with more parameters, such as a district random effect on every delay, can
+still pass <code>metric = "dense_e"</code> and check the divergences. A <code>metric</code> the
+user gives, or a <code>metric</code> in the <code>control</code> of the <code>rstan</code> backend, is
+always kept. The default applies to the model at any <code>quad_nodes</code>. The
+latent time model keeps the diagonal metric.</p>
+<p>When the dense metric is the default and no <code>adapt_delta</code> is given, the
+sampler uses <code>adapt_delta = 0.9</code> rather than the <code>0.8</code> of <code>brms</code>. The
+dense metric lets the sampler take longer steps, and the higher target
+acceptance rate keeps the steps small enough in the narrow parts of the
+posterior. An <code>adapt_delta</code> the user gives, as an argument or in
+<code>control</code>, is always kept. A fit with a <code>metric</code> the user gives, and the
+latent time model, keep the <code>adapt_delta</code> of <code>brms</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
