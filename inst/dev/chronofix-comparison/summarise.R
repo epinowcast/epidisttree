@@ -26,7 +26,7 @@ stopifnot(nrow(fits) > 0)
 fits <- fits |>
   mutate(
     covered = lower <= truth & truth <= upper,
-    tool = factor(tool, c("epidisttree", "chronofix"))
+    tool = factor(tool, c("epidisttree", "sampled", "chronofix"))
   )
 
 write.csv(

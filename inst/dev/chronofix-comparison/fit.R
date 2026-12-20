@@ -5,7 +5,8 @@
 # Run from any folder with `Rscript fit.R`. `CC_CORES` is the number of fits
 # that run at once, each on one core (default: the cores available). The
 # design, and the `CC_*` variables that shrink it for a smoke test, are in
-# `design.R`. `CC_TOOLS` (default `epidisttree,chronofix`) limits the tools.
+# `design.R`. `CC_TOOLS` (default `epidisttree,sampled,chronofix`) limits the
+# tools. `sampled` is epidisttree's sampled time model.
 args <- commandArgs(FALSE)
 here <- dirname(sub("^--file=", "", args[grepl("^--file=", args)][1]))
 source(file.path(here, "design.R"))
@@ -45,11 +46,13 @@ truth <- c(
   perror = design$perror
 )
 
-# epidisttree with its defaults. brms names the Stan file after a hash of its
+# epidisttree with its defaults, or its sampled time model with the same
+# sampler settings. brms names the Stan file after a hash of its
 # code, so fits whose code is the same share one compiled model in a session.
 fit_epidisttree <- function(sim, seed, chains = design$edt_chains,
-                            iter = design$edt_iter) {
-  model_data <- as_epidist_tree_model(sim, delays, obs_date = Inf, id = "id")
+                            iter = design$edt_iter, sampled = FALSE) {
+  prepare <- if (sampled) as_epidist_tree_sampled_model else as_epidist_tree_model
+  model_data <- prepare(sim, delays, obs_date = Inf, id = "id")
   return(epidist(
     model_data,
     formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
@@ -118,7 +121,7 @@ fit_chronofix <- function(sim, seed) {
 # The fits to run: every tool, size and replicate not yet saved.
 jobs <- expand_grid(
   tool = strsplit(
-    Sys.getenv("CC_TOOLS", unset = "epidisttree,chronofix"), ","
+    Sys.getenv("CC_TOOLS", unset = "epidisttree,sampled,chronofix"), ","
   )[[1]],
   size = design$sizes,
   rep = seq_len(design$reps)
@@ -134,14 +137,14 @@ cat("design:", paste(
 
 # Compile the model once, with a short fit, before the fits are forked. They
 # share its tempdir and so its compiled model.
-if (any(jobs$tool == "epidisttree")) {
+for (tool in intersect(c("epidisttree", "sampled"), jobs$tool)) {
   started <- Sys.time()
-  first <- jobs[jobs$tool == "epidisttree", ][1, ]
+  first <- jobs[jobs$tool == tool, ][1, ]
   invisible(fit_epidisttree(
     simulate_rep(first$size, first$rep),
-    seed = 1, chains = 1, iter = 100
+    seed = 1, chains = 1, iter = 100, sampled = tool == "sampled"
   ))
-  cat("compiled the model in", format(Sys.time() - started), "\n")
+  cat("compiled the", tool, "model in", format(Sys.time() - started), "\n")
 }
 
 run_job <- function(i) {
@@ -149,8 +152,10 @@ run_job <- function(i) {
   sim <- simulate_rep(job$size, job$rep)
   seed <- rep_seed(job$size, job$rep)
   res <- tryCatch(
-    if (job$tool == "epidisttree") {
-      summarise_epidisttree(fit_epidisttree(sim, seed))
+    if (job$tool != "chronofix") {
+      summarise_epidisttree(
+        fit_epidisttree(sim, seed, sampled = job$tool == "sampled")
+      )
     } else {
       fit_chronofix(sim, seed)
     },

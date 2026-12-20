@@ -24,7 +24,6 @@ done
 export PATH="$shim:$PATH"
 Rscript -e '
   lib <- Sys.getenv("CC_LIB")
-  # monty is named so that the pinned source replaces any released version.
   install.packages(
     c("monty", "chronofix"), lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
     type = "source", Ncpus = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK"))
