@@ -238,7 +238,7 @@ standard deviation and model.](figures/shared-events-cost-plot-1.png)
 Figure 5.1: Seconds of sampling per gradient evaluation, over both
 chains, by true standard deviation and model.
 
-Five nodes take 1.5 to 3.1 times as long per gradient as the daily model
+Five nodes take 1.6 to 3.5 times as long per gradient as the daily model
 here (Figure [5.1](#fig:cost-plot)). Five nodes add work for every row
 with an unrecorded shared event. Each fit is a single run on a shared
 machine, so only large differences say something.
