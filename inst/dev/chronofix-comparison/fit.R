@@ -138,8 +138,9 @@ cat("design:", paste(
 # Compile the model once, with a short fit, before the fits are forked. They
 # share its tempdir and so its compiled model.
 # The arms must fit through `epidist()`, so that the package's defaults
-# (metric, adapt_delta and the starting values) are the ones measured. This
-# checks that `epidist_fit_args()` sets them for the data of the first job.
+# (metric, adapt_delta where it sets one, and the starting values) are the
+# ones measured. This checks that `epidist_fit_args()` sets the metric and
+# the starting values for the data of the first job.
 check_package_defaults <- function(sim, latent) {
   prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
   model_data <- prepare(sim, delays, obs_date = Inf, id = "id")
@@ -151,11 +152,11 @@ check_package_defaults <- function(sim, latent) {
   )
   stopifnot(
     !is.null(args$init), !is.null(args$init[[1]]),
-    !is.null(args$metric), !is.null(args$adapt_delta)
+    !is.null(args$metric)
   )
   cat(
     if (latent) "latent" else "epidisttree", "defaults: metric",
-    args$metric, "adapt_delta", args$adapt_delta, "init",
+    args$metric, "adapt_delta", args$adapt_delta %||% "default", "init",
     paste(names(args$init[[1]]), collapse = ","), "\n"
   )
 }
