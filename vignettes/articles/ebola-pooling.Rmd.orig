@@ -261,7 +261,7 @@ Most districts are small while the outbreak is growing, and the small ones are t
 We give the `mu` and `shape` of every delay of the model a district term, so a district can shift the mean or the spread of any delay.
 The three models differ only in how the district terms are tied together.
 
-- With **no pooling**, each district has its own coefficient with a normal(0, 1) prior, so districts do not inform one another.
+- With **no pooling**, `(1 | district)` has its standard deviation fixed at 1, so each district's effect has an independent normal(0, 1) prior and districts do not inform one another.
 - With **partial pooling**, `(1 | district)` draws district effects from a normal distribution whose standard deviation is estimated, as in the epidist Ebola article.
 - With **complete pooling**, there is no district term, which is the formula of the [Ebola real-time article](ebola-real-time.html).
 
@@ -275,11 +275,7 @@ delay_params <- c(
   mudeath = "1", shapedeath = "1"
 )
 pooled_formula <- function(pooling) {
-  term <- switch(pooling,
-    "no pooling" = " + district",
-    "partial pooling" = " + (1 | district)",
-    "complete pooling" = ""
-  )
+  term <- if (pooling == "complete pooling") "" else " + (1 | district)"
   delays <- imap(delay_params, \(rhs, par) {
     return(as.formula(paste(par, "~", rhs, term)))
   })
@@ -290,16 +286,16 @@ pooled_formula <- function(pooling) {
   )
   return(do.call(bf, unname(c(delays, rest))))
 }
-pooled_prior <- function(pooling, districts) {
+pooled_prior <- function(pooling) {
   out <- ebola_prior
   if (pooling == "partial pooling") {
     out <- c(out, prior(normal(0, 0.5), class = "sd"))
   }
   if (pooling == "no pooling") {
+    # A fixed standard deviation keeps the districts independent.
     out <- c(out, do.call(c, lapply(names(delay_params), \(par) {
       return(prior_string(
-        "normal(0, 1)", class = "b", dpar = if (par == "mu") "" else par,
-        coef = paste0("district", districts[-1])
+        "constant(1)", class = "sd", dpar = if (par == "mu") "" else par
       ))
     })))
   }
@@ -316,8 +312,8 @@ fit_pooled <- function(model_data, pooling) {
   return(epidist(
     model_data,
     formula = pooled_formula(pooling), family = Gamma(link = "log"),
-    prior = pooled_prior(pooling, sort(unique(model_data$district))),
-    backend = "cmdstanr", chains = 2,
+    prior = pooled_prior(pooling), backend = "cmdstanr",
+    chains = 2,
     cores = 2, warmup = 500, iter = 1000, seed = 101, refresh = 0, silent = 2
   ))
 }
@@ -330,8 +326,8 @@ if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
     return(epidist(
       model_data,
       formula = pooled_formula(pooling), family = Gamma(link = "log"),
-      prior = pooled_prior(pooling, sort(unique(model_data$district))),
-    backend = "cmdstanr", chains = 1,
+      prior = pooled_prior(pooling), backend = "cmdstanr",
+    chains = 1,
       cores = 1, warmup = 250, iter = 500, seed = 101, refresh = 0,
       silent = 2
     ))
@@ -459,5 +455,5 @@ p_shrink
 # Limits
 
 - We use one sample of 1500 Ebola cases and three cuts.
-- The no pooling model gives each district a normal(0, 1) prior, so it shrinks a little. Fits with a flat prior would be less stable for the smallest districts.
+- The no pooling model gives each district an independent normal(0, 1) prior, so it shrinks a little towards the pathway mean.
 - Districts are not independent in an outbreak, and the model does not link neighbouring districts.
