@@ -73,6 +73,8 @@ jobs:
             filter: '^latent-marginal$'
           - group: int-latent
             filter: '^int-latent$'
+          - group: int-sampled
+            filter: '^int-sampled$'
           - group: latent-curve
             filter: '^latent-curve$'
           - group: latent-exactness
