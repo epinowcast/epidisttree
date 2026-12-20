@@ -773,237 +773,241 @@ $(function(){ initResizable(false); });
 <div class="line"><a id="l00834" name="l00834"></a><span class="lineno">  834</span>            }</div>
 <div class="line"><a id="l00835" name="l00835"></a><span class="lineno">  835</span> </div>
 <div class="line"><a id="l00836" name="l00836"></a><span class="lineno">  836</span>            <span class="keywordtype">int</span> moff = mpat[ci, 2] - m_lo;</div>
-<div class="line"><a id="l00837" name="l00837"></a><span class="lineno">  837</span>            <span class="keywordflow">if</span> (mp &gt; 0 &amp;&amp; !mbuilt[mp - p_lo + 1]) {</div>
-<div class="line"><a id="l00838" name="l00838"></a><span class="lineno">  838</span>              <span class="keywordtype">int</span> sz = epidisttree_grid_size(</div>
-<div class="line"><a id="l00839" name="l00839"></a><span class="lineno">  839</span>                di, gc, tobs[i], active, order, depth, reach, 0</div>
-<div class="line"><a id="l00840" name="l00840"></a><span class="lineno">  840</span>              );</div>
-<div class="line"><a id="l00841" name="l00841"></a><span class="lineno">  841</span>              <span class="keywordflow">if</span> (sz &gt; mpat[ci, 3] - mpat[ci, 2]) {</div>
-<div class="line"><a id="l00842" name="l00842"></a><span class="lineno">  842</span>                reject(<span class="stringliteral">&quot;epidisttree: too little room for a row&#39;s messages.&quot;</span>);</div>
-<div class="line"><a id="l00843" name="l00843"></a><span class="lineno">  843</span>              }</div>
-<div class="line"><a id="l00844" name="l00844"></a><span class="lineno">  844</span>              <span class="comment">// Patterns with a child of the root table share it, as the</span></div>
-<div class="line"><a id="l00845" name="l00845"></a><span class="lineno">  845</span>              <span class="comment">// closed form does. A root at its nodes has a column of the</span></div>
-<div class="line"><a id="l00846" name="l00846"></a><span class="lineno">  846</span>              <span class="comment">// table for each node.</span></div>
-<div class="line"><a id="l00847" name="l00847"></a><span class="lineno">  847</span>              array[E, 3] <span class="keywordtype">int</span> gkt = rep_array(0, E, 3);</div>
-<div class="line"><a id="l00848" name="l00848"></a><span class="lineno">  848</span>              <span class="comment">// A row far from its observation time sees none.</span></div>
-<div class="line"><a id="l00849" name="l00849"></a><span class="lineno">  849</span>              <span class="keywordtype">int</span> t_g = crow[u, 4] &gt; 0 ? epidisttree_inf_time() : tobs[i];</div>
-<div class="line"><a id="l00850" name="l00850"></a><span class="lineno">  850</span>              array[E] <span class="keywordtype">int</span> gobs = <a class="code hl_function" href="group__epidisttree.html#gad836fb420aaa944487f2254c29fc28f6">epidisttree_recorded</a>(di, active[gc]);</div>
-<div class="line"><a id="l00851" name="l00851"></a><span class="lineno">  851</span>              <span class="keywordtype">int</span> ncol = 1;</div>
-<div class="line"><a id="l00852" name="l00852"></a><span class="lineno">  852</span>              <span class="keywordflow">if</span> (scoped) {</div>
-<div class="line"><a id="l00853" name="l00853"></a><span class="lineno">  853</span>                array[E] <span class="keywordtype">int</span> gsc = <a class="code hl_function" href="group__epidisttree.html#gaf508b5878ed0eea495f44177813440f1">epidisttree_scoped</a>(</div>
-<div class="line"><a id="l00854" name="l00854"></a><span class="lineno">  854</span>                  gobs, active[gc], parent[gc], order[gc]</div>
-<div class="line"><a id="l00855" name="l00855"></a><span class="lineno">  855</span>                );</div>
-<div class="line"><a id="l00856" name="l00856"></a><span class="lineno">  856</span>                <span class="keywordflow">if</span> (gsc[order[gc, 1]]) {</div>
-<div class="line"><a id="l00857" name="l00857"></a><span class="lineno">  857</span>                  ncol = nq;</div>
-<div class="line"><a id="l00858" name="l00858"></a><span class="lineno">  858</span>                }</div>
-<div class="line"><a id="l00859" name="l00859"></a><span class="lineno">  859</span>              }</div>
-<div class="line"><a id="l00860" name="l00860"></a><span class="lineno">  860</span>              <span class="keywordflow">for</span> (q in 1:nt) {</div>
-<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>                <span class="keywordtype">int</span> tid = mpat[ci, 4 + 3 * (q - 1)];</div>
-<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span>                <span class="keywordflow">if</span> (tid == 0) {</div>
-<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span>                  <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span>                }</div>
-<div class="line"><a id="l00865" name="l00865"></a><span class="lineno">  865</span>                <span class="keywordtype">int</span> e = kids[gc, q];</div>
-<div class="line"><a id="l00866" name="l00866"></a><span class="lineno">  866</span>                array[3] <span class="keywordtype">int</span> win_k = epidisttree_subtree_window(</div>
-<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>                  e, gc, di, gobs, parent, pdelay, order, Dk, t_g</div>
-<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span>                );</div>
-<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span>                <span class="keywordtype">int</span> len = mpat[ci, 6 + 3 * (q - 1)];</div>
-<div class="line"><a id="l00870" name="l00870"></a><span class="lineno">  870</span>                <span class="keywordflow">if</span> (win_k[2] * ncol != len) {</div>
-<div class="line"><a id="l00871" name="l00871"></a><span class="lineno">  871</span>                  reject(<span class="stringliteral">&quot;epidisttree: a subtree&#39;s table has the wrong length.&quot;</span>);</div>
-<div class="line"><a id="l00872" name="l00872"></a><span class="lineno">  872</span>                }</div>
-<div class="line"><a id="l00873" name="l00873"></a><span class="lineno">  873</span>                <span class="keywordtype">int</span> at_k = mpat[ci, 5 + 3 * (q - 1)] - k_lo;</div>
-<div class="line"><a id="l00874" name="l00874"></a><span class="lineno">  874</span>                <span class="keywordflow">if</span> (!kbuilt[tid - t_lo + 1]) {</div>
-<div class="line"><a id="l00875" name="l00875"></a><span class="lineno">  875</span>                  profile(<span class="stringliteral">&quot;edt_msgs&quot;</span>) {</div>
-<div class="line"><a id="l00876" name="l00876"></a><span class="lineno">  876</span>                    <span class="keywordflow">if</span> (scoped) {</div>
-<div class="line"><a id="l00877" name="l00877"></a><span class="lineno">  877</span>                      kstore[(at_k + 1):(at_k + len)]</div>
-<div class="line"><a id="l00878" name="l00878"></a><span class="lineno">  878</span>                        = epidisttree_quad_kid_table(</div>
-<div class="line"><a id="l00879" name="l00879"></a><span class="lineno">  879</span>                          e, win_k[1], win_k[2], win_k[3], gc, di, t_g, pmf,</div>
-<div class="line"><a id="l00880" name="l00880"></a><span class="lineno">  880</span>                          cdf, kern, pe, pu, pm, active, parent, pdelay,</div>
-<div class="line"><a id="l00881" name="l00881"></a><span class="lineno">  881</span>                          order, D, entry, ewin[i]</div>
-<div class="line"><a id="l00882" name="l00882"></a><span class="lineno">  882</span>                        );</div>
-<div class="line"><a id="l00883" name="l00883"></a><span class="lineno">  883</span>                    } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00884" name="l00884"></a><span class="lineno">  884</span>                      kstore[(at_k + 1):(at_k + len)]</div>
-<div class="line"><a id="l00885" name="l00885"></a><span class="lineno">  885</span>                        = epidisttree_grid_kid_table(</div>
-<div class="line"><a id="l00886" name="l00886"></a><span class="lineno">  886</span>                          e, win_k[1], len, win_k[3], gc, di, t_g, pmf, cdf,</div>
-<div class="line"><a id="l00887" name="l00887"></a><span class="lineno">  887</span>                          pe, pu, pm, active, parent, pdelay, order, D,</div>
-<div class="line"><a id="l00888" name="l00888"></a><span class="lineno">  888</span>                          entry, ewin[i]</div>
-<div class="line"><a id="l00889" name="l00889"></a><span class="lineno">  889</span>                        );</div>
-<div class="line"><a id="l00890" name="l00890"></a><span class="lineno">  890</span>                    }</div>
-<div class="line"><a id="l00891" name="l00891"></a><span class="lineno">  891</span>                  }</div>
-<div class="line"><a id="l00892" name="l00892"></a><span class="lineno">  892</span>                  kbuilt[tid - t_lo + 1] = 1;</div>
-<div class="line"><a id="l00893" name="l00893"></a><span class="lineno">  893</span>                }</div>
-<div class="line"><a id="l00894" name="l00894"></a><span class="lineno">  894</span>                gkt[q] = {at_k, win_k[2], win_k[1]};</div>
-<div class="line"><a id="l00895" name="l00895"></a><span class="lineno">  895</span>              }</div>
-<div class="line"><a id="l00896" name="l00896"></a><span class="lineno">  896</span>              profile(<span class="stringliteral">&quot;edt_msgs&quot;</span>) {</div>
-<div class="line"><a id="l00897" name="l00897"></a><span class="lineno">  897</span>                <span class="keywordflow">if</span> (scoped) {</div>
-<div class="line"><a id="l00898" name="l00898"></a><span class="lineno">  898</span>                  mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs_shared(</div>
-<div class="line"><a id="l00899" name="l00899"></a><span class="lineno">  899</span>                    di, gc, tobs[i], active, parent, order, depth, reach,</div>
-<div class="line"><a id="l00900" name="l00900"></a><span class="lineno">  900</span>                    wroot, kstore, gkt</div>
-<div class="line"><a id="l00901" name="l00901"></a><span class="lineno">  901</span>                  );</div>
-<div class="line"><a id="l00902" name="l00902"></a><span class="lineno">  902</span>                } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00903" name="l00903"></a><span class="lineno">  903</span>                  mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs_shared(</div>
-<div class="line"><a id="l00904" name="l00904"></a><span class="lineno">  904</span>                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt</div>
-<div class="line"><a id="l00905" name="l00905"></a><span class="lineno">  905</span>                  );</div>
-<div class="line"><a id="l00906" name="l00906"></a><span class="lineno">  906</span>                }</div>
-<div class="line"><a id="l00907" name="l00907"></a><span class="lineno">  907</span>              }</div>
-<div class="line"><a id="l00908" name="l00908"></a><span class="lineno">  908</span>              mbuilt[mp - p_lo + 1] = 1;</div>
-<div class="line"><a id="l00909" name="l00909"></a><span class="lineno">  909</span>            }</div>
-<div class="line"><a id="l00910" name="l00910"></a><span class="lineno">  910</span>            <span class="comment">// The root message when every record is wrong depends only on</span></div>
-<div class="line"><a id="l00911" name="l00911"></a><span class="lineno">  911</span>            <span class="comment">// the recorded pattern.</span></div>
-<div class="line"><a id="l00912" name="l00912"></a><span class="lineno">  912</span>            <span class="keywordtype">int</span> lk = cens ? 0 : crow[u, 5];</div>
-<div class="line"><a id="l00913" name="l00913"></a><span class="lineno">  913</span>            <span class="keywordtype">int</span> L = reach[gc] + 1;</div>
-<div class="line"><a id="l00914" name="l00914"></a><span class="lineno">  914</span>            <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; gstep[lk] != step) {</div>
-<div class="line"><a id="l00915" name="l00915"></a><span class="lineno">  915</span>              gtail[lk][1:L] = scoped</div>
-<div class="line"><a id="l00916" name="l00916"></a><span class="lineno">  916</span>                ? <a class="code hl_function" href="group__epidisttree.html#ga025605dd7ebf11ae6aa88b98954d3bb8">epidisttree_quad_tail</a>(</div>
-<div class="line"><a id="l00917" name="l00917"></a><span class="lineno">  917</span>                  di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,</div>
-<div class="line"><a id="l00918" name="l00918"></a><span class="lineno">  918</span>                  parent, pdelay, order, L, D, entry</div>
-<div class="line"><a id="l00919" name="l00919"></a><span class="lineno">  919</span>                )</div>
-<div class="line"><a id="l00920" name="l00920"></a><span class="lineno">  920</span>                : epidisttree_grid_tail(</div>
-<div class="line"><a id="l00921" name="l00921"></a><span class="lineno">  921</span>                  di, gc, pmf, pe, pu, pm, ewin[i], active, parent, pdelay,</div>
-<div class="line"><a id="l00922" name="l00922"></a><span class="lineno">  922</span>                  order, L, D, entry</div>
-<div class="line"><a id="l00923" name="l00923"></a><span class="lineno">  923</span>                );</div>
-<div class="line"><a id="l00924" name="l00924"></a><span class="lineno">  924</span>              gstep[lk] = step;</div>
-<div class="line"><a id="l00925" name="l00925"></a><span class="lineno">  925</span>            }</div>
-<div class="line"><a id="l00926" name="l00926"></a><span class="lineno">  926</span>            lp = <a class="code hl_function" href="group__epidisttree.html#ga1f1bab063cca135e2e8c41eda1d84544">epidisttree_grid_ll</a>(</div>
-<div class="line"><a id="l00927" name="l00927"></a><span class="lineno">  927</span>              di, gc, tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,</div>
-<div class="line"><a id="l00928" name="l00928"></a><span class="lineno">  928</span>              kwt, kth,</div>
-<div class="line"><a id="l00929" name="l00929"></a><span class="lineno">  929</span>              pm, rho,</div>
-<div class="line"><a id="l00930" name="l00930"></a><span class="lineno">  930</span>              root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,</div>
-<div class="line"><a id="l00931" name="l00931"></a><span class="lineno">  931</span>              entry,</div>
-<div class="line"><a id="l00932" name="l00932"></a><span class="lineno">  932</span>              mp &gt; 0 ? mstore</div>
-<div class="line"><a id="l00933" name="l00933"></a><span class="lineno">  933</span>                     : (scoped ? <a class="code hl_function" href="group__epidisttree.html#gab8656ea94f8094a84949d11c8c98006c">epidisttree_quad_msgs</a>(</div>
-<div class="line"><a id="l00934" name="l00934"></a><span class="lineno">  934</span>                         di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt,</div>
-<div class="line"><a id="l00935" name="l00935"></a><span class="lineno">  935</span>                         kth, pm, active, parent, pdelay, order, depth, reach,</div>
-<div class="line"><a id="l00936" name="l00936"></a><span class="lineno">  936</span>                         D, entry, tref[i], ewin[i], tcens[i]</div>
-<div class="line"><a id="l00937" name="l00937"></a><span class="lineno">  937</span>                       ) : nomsgs),</div>
-<div class="line"><a id="l00938" name="l00938"></a><span class="lineno">  938</span>              mp &gt; 0 ? moff : 0,</div>
-<div class="line"><a id="l00939" name="l00939"></a><span class="lineno">  939</span>              lk &gt; 0 ? gtail[lk][1:L]</div>
-<div class="line"><a id="l00940" name="l00940"></a><span class="lineno">  940</span>                     : (scoped ? <a class="code hl_function" href="group__epidisttree.html#ga025605dd7ebf11ae6aa88b98954d3bb8">epidisttree_quad_tail</a>(</div>
-<div class="line"><a id="l00941" name="l00941"></a><span class="lineno">  941</span>                         di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,</div>
-<div class="line"><a id="l00942" name="l00942"></a><span class="lineno">  942</span>                         parent, pdelay, order, L, D, entry</div>
-<div class="line"><a id="l00943" name="l00943"></a><span class="lineno">  943</span>                       ) : nomsgs),</div>
-<div class="line"><a id="l00944" name="l00944"></a><span class="lineno">  944</span>              tcens[i]</div>
-<div class="line"><a id="l00945" name="l00945"></a><span class="lineno">  945</span>            );</div>
-<div class="line"><a id="l00946" name="l00946"></a><span class="lineno">  946</span>          }</div>
-<div class="line"><a id="l00947" name="l00947"></a><span class="lineno">  947</span>          lpc[u - u0 + 1] = lp;</div>
-<div class="line"><a id="l00948" name="l00948"></a><span class="lineno">  948</span>        }</div>
-<div class="line"><a id="l00949" name="l00949"></a><span class="lineno">  949</span>      }</div>
-<div class="line"><a id="l00950" name="l00950"></a><span class="lineno">  950</span>    }</div>
-<div class="line"><a id="l00951" name="l00951"></a><span class="lineno">  951</span>  }</div>
-<div class="line"><a id="l00952" name="l00952"></a><span class="lineno">  952</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="group__epidisttree.html#gab123f8dba1bf1f36e245c025d010bcb2">epidisttree_row_mix</a>(</div>
-<div class="line"><a id="l00953" name="l00953"></a><span class="lineno">  953</span>    edt_dpars_pack, start, cmp, crow, unit, w, lpc, lnc, ppath_dp, G, u0</div>
-<div class="line"><a id="l00954" name="l00954"></a><span class="lineno">  954</span>  );</div>
-<div class="line"><a id="l00955" name="l00955"></a><span class="lineno">  955</span>}</div>
+<div class="line"><a id="l00837" name="l00837"></a><span class="lineno">  837</span>            <span class="comment">// Local errors on the grid, as epidisttree_grid_msgs() finds them.</span></div>
+<div class="line"><a id="l00838" name="l00838"></a><span class="lineno">  838</span>            <span class="keywordtype">int</span> kwg = kws &gt; 0 ? <a class="code hl_function" href="group__epidisttree.html#gaac09763f192109e4cd8d4e3d16801839">epidisttree_error_kw</a>(pe, pu, kwt, ewin[i]) : 0;</div>
+<div class="line"><a id="l00839" name="l00839"></a><span class="lineno">  839</span>            <span class="keywordflow">if</span> (mp &gt; 0 &amp;&amp; !mbuilt[mp - p_lo + 1]) {</div>
+<div class="line"><a id="l00840" name="l00840"></a><span class="lineno">  840</span>              <span class="keywordtype">int</span> sz = epidisttree_grid_size(</div>
+<div class="line"><a id="l00841" name="l00841"></a><span class="lineno">  841</span>                di, gc, tobs[i], active, order, depth, reach, kwg</div>
+<div class="line"><a id="l00842" name="l00842"></a><span class="lineno">  842</span>              );</div>
+<div class="line"><a id="l00843" name="l00843"></a><span class="lineno">  843</span>              <span class="keywordflow">if</span> (sz &gt; mpat[ci, 3] - mpat[ci, 2]) {</div>
+<div class="line"><a id="l00844" name="l00844"></a><span class="lineno">  844</span>                reject(<span class="stringliteral">&quot;epidisttree: too little room for a row&#39;s messages.&quot;</span>);</div>
+<div class="line"><a id="l00845" name="l00845"></a><span class="lineno">  845</span>              }</div>
+<div class="line"><a id="l00846" name="l00846"></a><span class="lineno">  846</span>              <span class="comment">// Patterns with a child of the root table share it, as the</span></div>
+<div class="line"><a id="l00847" name="l00847"></a><span class="lineno">  847</span>              <span class="comment">// closed form does. A root at its nodes has a column of the</span></div>
+<div class="line"><a id="l00848" name="l00848"></a><span class="lineno">  848</span>              <span class="comment">// table for each node.</span></div>
+<div class="line"><a id="l00849" name="l00849"></a><span class="lineno">  849</span>              array[E, 3] <span class="keywordtype">int</span> gkt = rep_array(0, E, 3);</div>
+<div class="line"><a id="l00850" name="l00850"></a><span class="lineno">  850</span>              <span class="comment">// A row far from its observation time sees none.</span></div>
+<div class="line"><a id="l00851" name="l00851"></a><span class="lineno">  851</span>              <span class="keywordtype">int</span> t_g = crow[u, 4] &gt; 0 ? epidisttree_inf_time() : tobs[i];</div>
+<div class="line"><a id="l00852" name="l00852"></a><span class="lineno">  852</span>              array[E] <span class="keywordtype">int</span> gobs = <a class="code hl_function" href="group__epidisttree.html#gad836fb420aaa944487f2254c29fc28f6">epidisttree_recorded</a>(di, active[gc]);</div>
+<div class="line"><a id="l00853" name="l00853"></a><span class="lineno">  853</span>              <span class="keywordtype">int</span> ncol = 1;</div>
+<div class="line"><a id="l00854" name="l00854"></a><span class="lineno">  854</span>              <span class="keywordflow">if</span> (scoped) {</div>
+<div class="line"><a id="l00855" name="l00855"></a><span class="lineno">  855</span>                array[E] <span class="keywordtype">int</span> gsc = <a class="code hl_function" href="group__epidisttree.html#gaf508b5878ed0eea495f44177813440f1">epidisttree_scoped</a>(</div>
+<div class="line"><a id="l00856" name="l00856"></a><span class="lineno">  856</span>                  gobs, active[gc], parent[gc], order[gc]</div>
+<div class="line"><a id="l00857" name="l00857"></a><span class="lineno">  857</span>                );</div>
+<div class="line"><a id="l00858" name="l00858"></a><span class="lineno">  858</span>                <span class="keywordflow">if</span> (gsc[order[gc, 1]]) {</div>
+<div class="line"><a id="l00859" name="l00859"></a><span class="lineno">  859</span>                  ncol = nq;</div>
+<div class="line"><a id="l00860" name="l00860"></a><span class="lineno">  860</span>                }</div>
+<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>              }</div>
+<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span>              <span class="keywordflow">for</span> (q in 1:nt) {</div>
+<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span>                <span class="keywordtype">int</span> tid = mpat[ci, 4 + 3 * (q - 1)];</div>
+<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span>                <span class="keywordflow">if</span> (tid == 0) {</div>
+<div class="line"><a id="l00865" name="l00865"></a><span class="lineno">  865</span>                  <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00866" name="l00866"></a><span class="lineno">  866</span>                }</div>
+<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>                <span class="keywordtype">int</span> e = kids[gc, q];</div>
+<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span>                array[3] <span class="keywordtype">int</span> win_k = epidisttree_subtree_window(</div>
+<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span>                  e, gc, di, gobs, parent, pdelay, order, Dk, t_g,</div>
+<div class="line"><a id="l00870" name="l00870"></a><span class="lineno">  870</span>                  kws &gt; 0 ? min(kws, ewin[i] - 1) : 0</div>
+<div class="line"><a id="l00871" name="l00871"></a><span class="lineno">  871</span>                );</div>
+<div class="line"><a id="l00872" name="l00872"></a><span class="lineno">  872</span>                <span class="keywordtype">int</span> len = mpat[ci, 6 + 3 * (q - 1)];</div>
+<div class="line"><a id="l00873" name="l00873"></a><span class="lineno">  873</span>                <span class="keywordflow">if</span> (win_k[2] * ncol != len) {</div>
+<div class="line"><a id="l00874" name="l00874"></a><span class="lineno">  874</span>                  reject(<span class="stringliteral">&quot;epidisttree: a subtree&#39;s table has the wrong length.&quot;</span>);</div>
+<div class="line"><a id="l00875" name="l00875"></a><span class="lineno">  875</span>                }</div>
+<div class="line"><a id="l00876" name="l00876"></a><span class="lineno">  876</span>                <span class="keywordtype">int</span> at_k = mpat[ci, 5 + 3 * (q - 1)] - k_lo;</div>
+<div class="line"><a id="l00877" name="l00877"></a><span class="lineno">  877</span>                <span class="keywordflow">if</span> (!kbuilt[tid - t_lo + 1]) {</div>
+<div class="line"><a id="l00878" name="l00878"></a><span class="lineno">  878</span>                  profile(<span class="stringliteral">&quot;edt_msgs&quot;</span>) {</div>
+<div class="line"><a id="l00879" name="l00879"></a><span class="lineno">  879</span>                    <span class="keywordflow">if</span> (scoped) {</div>
+<div class="line"><a id="l00880" name="l00880"></a><span class="lineno">  880</span>                      kstore[(at_k + 1):(at_k + len)]</div>
+<div class="line"><a id="l00881" name="l00881"></a><span class="lineno">  881</span>                        = epidisttree_quad_kid_table(</div>
+<div class="line"><a id="l00882" name="l00882"></a><span class="lineno">  882</span>                          e, win_k[1], win_k[2], win_k[3], gc, di, t_g, pmf,</div>
+<div class="line"><a id="l00883" name="l00883"></a><span class="lineno">  883</span>                          cdf, kern, pe, pu, pm, active, parent, pdelay,</div>
+<div class="line"><a id="l00884" name="l00884"></a><span class="lineno">  884</span>                          order, D, entry, ewin[i], kwt, kth, kwg, tref[i]</div>
+<div class="line"><a id="l00885" name="l00885"></a><span class="lineno">  885</span>                        );</div>
+<div class="line"><a id="l00886" name="l00886"></a><span class="lineno">  886</span>                    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00887" name="l00887"></a><span class="lineno">  887</span>                      kstore[(at_k + 1):(at_k + len)]</div>
+<div class="line"><a id="l00888" name="l00888"></a><span class="lineno">  888</span>                        = epidisttree_grid_kid_table(</div>
+<div class="line"><a id="l00889" name="l00889"></a><span class="lineno">  889</span>                          e, win_k[1], len, win_k[3], gc, di, t_g, pmf, cdf,</div>
+<div class="line"><a id="l00890" name="l00890"></a><span class="lineno">  890</span>                          pe, pu, pm, active, parent, pdelay, order, D,</div>
+<div class="line"><a id="l00891" name="l00891"></a><span class="lineno">  891</span>                          entry, ewin[i], kwt, kth, kwg, tref[i]</div>
+<div class="line"><a id="l00892" name="l00892"></a><span class="lineno">  892</span>                        );</div>
+<div class="line"><a id="l00893" name="l00893"></a><span class="lineno">  893</span>                    }</div>
+<div class="line"><a id="l00894" name="l00894"></a><span class="lineno">  894</span>                  }</div>
+<div class="line"><a id="l00895" name="l00895"></a><span class="lineno">  895</span>                  kbuilt[tid - t_lo + 1] = 1;</div>
+<div class="line"><a id="l00896" name="l00896"></a><span class="lineno">  896</span>                }</div>
+<div class="line"><a id="l00897" name="l00897"></a><span class="lineno">  897</span>                gkt[q] = {at_k, win_k[2], win_k[1]};</div>
+<div class="line"><a id="l00898" name="l00898"></a><span class="lineno">  898</span>              }</div>
+<div class="line"><a id="l00899" name="l00899"></a><span class="lineno">  899</span>              profile(<span class="stringliteral">&quot;edt_msgs&quot;</span>) {</div>
+<div class="line"><a id="l00900" name="l00900"></a><span class="lineno">  900</span>                <span class="keywordflow">if</span> (scoped) {</div>
+<div class="line"><a id="l00901" name="l00901"></a><span class="lineno">  901</span>                  mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs_shared(</div>
+<div class="line"><a id="l00902" name="l00902"></a><span class="lineno">  902</span>                    di, gc, tobs[i], active, parent, order, depth, reach,</div>
+<div class="line"><a id="l00903" name="l00903"></a><span class="lineno">  903</span>                    wroot, kwg, kstore, gkt</div>
+<div class="line"><a id="l00904" name="l00904"></a><span class="lineno">  904</span>                  );</div>
+<div class="line"><a id="l00905" name="l00905"></a><span class="lineno">  905</span>                } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00906" name="l00906"></a><span class="lineno">  906</span>                  mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs_shared(</div>
+<div class="line"><a id="l00907" name="l00907"></a><span class="lineno">  907</span>                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt,</div>
+<div class="line"><a id="l00908" name="l00908"></a><span class="lineno">  908</span>                    kwg</div>
+<div class="line"><a id="l00909" name="l00909"></a><span class="lineno">  909</span>                  );</div>
+<div class="line"><a id="l00910" name="l00910"></a><span class="lineno">  910</span>                }</div>
+<div class="line"><a id="l00911" name="l00911"></a><span class="lineno">  911</span>              }</div>
+<div class="line"><a id="l00912" name="l00912"></a><span class="lineno">  912</span>              mbuilt[mp - p_lo + 1] = 1;</div>
+<div class="line"><a id="l00913" name="l00913"></a><span class="lineno">  913</span>            }</div>
+<div class="line"><a id="l00914" name="l00914"></a><span class="lineno">  914</span>            <span class="comment">// The root message when every record is wrong depends only on</span></div>
+<div class="line"><a id="l00915" name="l00915"></a><span class="lineno">  915</span>            <span class="comment">// the recorded pattern.</span></div>
+<div class="line"><a id="l00916" name="l00916"></a><span class="lineno">  916</span>            <span class="keywordtype">int</span> lk = cens ? 0 : crow[u, 5];</div>
+<div class="line"><a id="l00917" name="l00917"></a><span class="lineno">  917</span>            <span class="keywordtype">int</span> L = reach[gc] + 1;</div>
+<div class="line"><a id="l00918" name="l00918"></a><span class="lineno">  918</span>            <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; gstep[lk] != step) {</div>
+<div class="line"><a id="l00919" name="l00919"></a><span class="lineno">  919</span>              gtail[lk][1:L] = scoped</div>
+<div class="line"><a id="l00920" name="l00920"></a><span class="lineno">  920</span>                ? <a class="code hl_function" href="group__epidisttree.html#ga025605dd7ebf11ae6aa88b98954d3bb8">epidisttree_quad_tail</a>(</div>
+<div class="line"><a id="l00921" name="l00921"></a><span class="lineno">  921</span>                  di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,</div>
+<div class="line"><a id="l00922" name="l00922"></a><span class="lineno">  922</span>                  parent, pdelay, order, L, D, entry</div>
+<div class="line"><a id="l00923" name="l00923"></a><span class="lineno">  923</span>                )</div>
+<div class="line"><a id="l00924" name="l00924"></a><span class="lineno">  924</span>                : epidisttree_grid_tail(</div>
+<div class="line"><a id="l00925" name="l00925"></a><span class="lineno">  925</span>                  di, gc, pmf, pe, pu, pm, ewin[i], active, parent, pdelay,</div>
+<div class="line"><a id="l00926" name="l00926"></a><span class="lineno">  926</span>                  order, L, D, entry</div>
+<div class="line"><a id="l00927" name="l00927"></a><span class="lineno">  927</span>                );</div>
+<div class="line"><a id="l00928" name="l00928"></a><span class="lineno">  928</span>              gstep[lk] = step;</div>
+<div class="line"><a id="l00929" name="l00929"></a><span class="lineno">  929</span>            }</div>
+<div class="line"><a id="l00930" name="l00930"></a><span class="lineno">  930</span>            lp = <a class="code hl_function" href="group__epidisttree.html#ga1f1bab063cca135e2e8c41eda1d84544">epidisttree_grid_ll</a>(</div>
+<div class="line"><a id="l00931" name="l00931"></a><span class="lineno">  931</span>              di, gc, tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,</div>
+<div class="line"><a id="l00932" name="l00932"></a><span class="lineno">  932</span>              kwt, kth,</div>
+<div class="line"><a id="l00933" name="l00933"></a><span class="lineno">  933</span>              pm, rho,</div>
+<div class="line"><a id="l00934" name="l00934"></a><span class="lineno">  934</span>              root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,</div>
+<div class="line"><a id="l00935" name="l00935"></a><span class="lineno">  935</span>              entry,</div>
+<div class="line"><a id="l00936" name="l00936"></a><span class="lineno">  936</span>              mp &gt; 0 ? mstore</div>
+<div class="line"><a id="l00937" name="l00937"></a><span class="lineno">  937</span>                     : (scoped ? <a class="code hl_function" href="group__epidisttree.html#gab8656ea94f8094a84949d11c8c98006c">epidisttree_quad_msgs</a>(</div>
+<div class="line"><a id="l00938" name="l00938"></a><span class="lineno">  938</span>                         di, gc, tobs[i], pmf, cdf, kern, wroot, pe, pu, kwt,</div>
+<div class="line"><a id="l00939" name="l00939"></a><span class="lineno">  939</span>                         kth, pm, active, parent, pdelay, order, depth, reach,</div>
+<div class="line"><a id="l00940" name="l00940"></a><span class="lineno">  940</span>                         D, entry, tref[i], ewin[i], tcens[i]</div>
+<div class="line"><a id="l00941" name="l00941"></a><span class="lineno">  941</span>                       ) : nomsgs),</div>
+<div class="line"><a id="l00942" name="l00942"></a><span class="lineno">  942</span>              mp &gt; 0 ? moff : 0,</div>
+<div class="line"><a id="l00943" name="l00943"></a><span class="lineno">  943</span>              lk &gt; 0 ? gtail[lk][1:L]</div>
+<div class="line"><a id="l00944" name="l00944"></a><span class="lineno">  944</span>                     : (scoped ? <a class="code hl_function" href="group__epidisttree.html#ga025605dd7ebf11ae6aa88b98954d3bb8">epidisttree_quad_tail</a>(</div>
+<div class="line"><a id="l00945" name="l00945"></a><span class="lineno">  945</span>                         di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,</div>
+<div class="line"><a id="l00946" name="l00946"></a><span class="lineno">  946</span>                         parent, pdelay, order, L, D, entry</div>
+<div class="line"><a id="l00947" name="l00947"></a><span class="lineno">  947</span>                       ) : nomsgs),</div>
+<div class="line"><a id="l00948" name="l00948"></a><span class="lineno">  948</span>              tcens[i]</div>
+<div class="line"><a id="l00949" name="l00949"></a><span class="lineno">  949</span>            );</div>
+<div class="line"><a id="l00950" name="l00950"></a><span class="lineno">  950</span>          }</div>
+<div class="line"><a id="l00951" name="l00951"></a><span class="lineno">  951</span>          lpc[u - u0 + 1] = lp;</div>
+<div class="line"><a id="l00952" name="l00952"></a><span class="lineno">  952</span>        }</div>
+<div class="line"><a id="l00953" name="l00953"></a><span class="lineno">  953</span>      }</div>
+<div class="line"><a id="l00954" name="l00954"></a><span class="lineno">  954</span>    }</div>
+<div class="line"><a id="l00955" name="l00955"></a><span class="lineno">  955</span>  }</div>
+<div class="line"><a id="l00956" name="l00956"></a><span class="lineno">  956</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="group__epidisttree.html#gab123f8dba1bf1f36e245c025d010bcb2">epidisttree_row_mix</a>(</div>
+<div class="line"><a id="l00957" name="l00957"></a><span class="lineno">  957</span>    edt_dpars_pack, start, cmp, crow, unit, w, lpc, lnc, ppath_dp, G, u0</div>
+<div class="line"><a id="l00958" name="l00958"></a><span class="lineno">  958</span>  );</div>
+<div class="line"><a id="l00959" name="l00959"></a><span class="lineno">  959</span>}</div>
 </div>
-<div class="line"><a id="l00956" name="l00956"></a><span class="lineno">  956</span> </div>
-<div class="foldopen" id="foldopen00983" data-start="{" data-end="}">
-<div class="line"><a id="l00983" name="l00983"></a><span class="lineno"><a class="line" href="group__epidisttree.html#gaa71d8183f787edc4f40e817042058c0b">  983</a></span>vector <a class="code hl_function" href="group__epidisttree.html#gaa71d8183f787edc4f40e817042058c0b">tree_rows</a>(array[] <span class="keywordtype">int</span> y, edt_dpars_decl,</div>
-<div class="line"><a id="l00984" name="l00984"></a><span class="lineno">  984</span>                     array[] <span class="keywordtype">int</span> g, array[] <span class="keywordtype">int</span> tobs, array[] <span class="keywordtype">int</span> tcens,</div>
-<div class="line"><a id="l00985" name="l00985"></a><span class="lineno">  985</span>                     array[] <span class="keywordtype">int</span> tref, array[] <span class="keywordtype">int</span> win, array[] <span class="keywordtype">int</span> ewin,</div>
-<div class="line"><a id="l00986" name="l00986"></a><span class="lineno">  986</span>                     edt_dates_decl,</div>
-<div class="line"><a id="l00987" name="l00987"></a><span class="lineno">  987</span>                     array[] <span class="keywordtype">int</span> stratum, data array[] real w,</div>
-<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span>                     data array[,,] <span class="keywordtype">int</span> tree,</div>
-<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span>                     array[] <span class="keywordtype">int</span> depth, array[] <span class="keywordtype">int</span> reach,</div>
-<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span>                     data array[,] <span class="keywordtype">int</span> strata,</div>
-<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span>                     data <span class="keywordtype">int</span> D, data array[] <span class="keywordtype">int</span> Dk, data <span class="keywordtype">int</span> NF,</div>
-<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>                     data array[] <span class="keywordtype">int</span> entry_reach,</div>
-<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>                     data array[,] <span class="keywordtype">int</span> pairs, data array[,] <span class="keywordtype">int</span> pair,</div>
-<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>                     data array[] <span class="keywordtype">int</span> closed, data array[,] <span class="keywordtype">int</span> lags,</div>
-<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span>                     data array[,] <span class="keywordtype">int</span> tails, data array[,] <span class="keywordtype">int</span> lagid,</div>
-<div class="line"><a id="l00996" name="l00996"></a><span class="lineno">  996</span>                     data array[,] <span class="keywordtype">int</span> tailid, data array[,] <span class="keywordtype">int</span> cix,</div>
-<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>                     data array[,,] <span class="keywordtype">int</span> basis, data array[,] <span class="keywordtype">int</span> crow,</div>
-<div class="line"><a id="l00998" name="l00998"></a><span class="lineno">  998</span>                     data array[,,] <span class="keywordtype">int</span> kb, data array[,] <span class="keywordtype">int</span> cmp,</div>
-<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span>                     <span class="keywordtype">int</span> start,</div>
-<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span>                     array[] real primary_paramsedt_lq_decl) {</div>
-<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>  <span class="keywordtype">int</span> G = size(depth);</div>
-<div class="line"><a id="l01002" name="l01002"></a><span class="lineno"> 1002</span>  <span class="keywordtype">int</span> K = size(Dk);</div>
-<div class="line"><a id="l01003" name="l01003"></a><span class="lineno"> 1003</span>  <span class="keywordtype">int</span> E = dims(tree)[3];</div>
-<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>  <span class="keywordtype">int</span> S = dims(strata)[1];</div>
-<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>  <span class="keywordtype">int</span> NC = dims(cix)[1];</div>
-<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>  <span class="keywordtype">int</span> NU = dims(crow)[1];</div>
-<div class="line"><a id="l01007" name="l01007"></a><span class="lineno"> 1007</span>  <span class="comment">// `cix` holds `mpat` and the tables of the children of the root, `root`</span></div>
-<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span>  <span class="comment">// and `cfcol` side by side. `nm` is the width of the tables.</span></div>
-<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>  <span class="keywordtype">int</span> nm = dims(cix)[2] - 5 - E;</div>
-<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span>  <span class="comment">// The packed arrays, each slice named as in tree_lpmf_impl().</span></div>
-<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span>  <span class="comment">// `tree`: active, parent, pdelay and order in the second dimension.</span></div>
-<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>  array[G, E] <span class="keywordtype">int</span> active = tree[:, 1];</div>
-<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>  array[G, E] <span class="keywordtype">int</span> parent = tree[:, 2];</div>
-<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>  array[G, E] <span class="keywordtype">int</span> pdelay = tree[:, 3];</div>
-<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>  array[G, E] <span class="keywordtype">int</span> order = tree[:, 4];</div>
-<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>  <span class="comment">// `strata`: srange (3 columns), spaths (G) and spmf (K) side by side.</span></div>
-<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>  array[S, 3] <span class="keywordtype">int</span> srange = strata[:, 1:3];</div>
-<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>  array[S, G] <span class="keywordtype">int</span> spaths = strata[:, 4:(3 + G)];</div>
-<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>  array[S, K] <span class="keywordtype">int</span> spmf = strata[:, (4 + G):(3 + G + K)];</div>
-<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>  <span class="comment">// `cix`: mpat and the tables (3 + nm columns), root (2), then cfcol (E).</span></div>
-<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>  array[NC, 3 + nm] <span class="keywordtype">int</span> mpat = cix[:, 1:(3 + nm)];</div>
-<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>  array[NC, 2] <span class="keywordtype">int</span> root = cix[:, (4 + nm):(5 + nm)];</div>
-<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>  array[NC, E] <span class="keywordtype">int</span> cfcol = cix[:, (6 + nm):(5 + nm + E)];</div>
-<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>  <span class="comment">// `basis`: the closed form&#39;s basis then its offsets in the second</span></div>
-<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>  <span class="comment">// dimension.</span></div>
-<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>  array[NC, 2, 5] <span class="keywordtype">int</span> term_basis = basis[:, 1:2];</div>
-<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>  array[NC, 2, 5] <span class="keywordtype">int</span> term_offset = basis[:, 3:4];</div>
-<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>  <span class="comment">// `kb`: each pathway&#39;s kids, then the events below them.</span></div>
-<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>  array[G, E] <span class="keywordtype">int</span> kids = kb[:, 1];</div>
-<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>  array[G, E] <span class="keywordtype">int</span> below = kb[:, 2];</div>
-<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>  <span class="comment">// `crow`: columns 1 to 5 and 7 are read by tree_lpmf_impl() as they are.</span></div>
-<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>  <span class="comment">// Column 6 is each individual&#39;s components in turn.</span></div>
-<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>  array[NU] <span class="keywordtype">int</span> unit = crow[:, 6];</div>
-<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="group__epidisttree.html#ga65ef365562f9875b72ce57c8560700bd">tree_lpmf_impl</a>(</div>
-<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,</div>
-<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>    w, active, parent, pdelay, order, depth, reach,</div>
-<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>    srange, spaths, spmf, D, Dk, NF,</div>
-<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span>    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,</div>
-<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>    cfcol, root, term_basis, term_offset, crow, mpat, kids, below, cmp, unit,</div>
-<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span>    edt_ppath_dp,</div>
-<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>    start,</div>
-<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>    primary_params,</div>
-<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>    edt_lq_pass, edt_root_prior_id, edt_perror_dp, edt_pmiss_dp,</div>
-<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>    {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},</div>
-<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>    {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]</div>
-<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>  );</div>
-<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"> 1047</span>}</div>
+<div class="line"><a id="l00960" name="l00960"></a><span class="lineno">  960</span> </div>
+<div class="foldopen" id="foldopen00987" data-start="{" data-end="}">
+<div class="line"><a id="l00987" name="l00987"></a><span class="lineno"><a class="line" href="group__epidisttree.html#gaa71d8183f787edc4f40e817042058c0b">  987</a></span>vector <a class="code hl_function" href="group__epidisttree.html#gaa71d8183f787edc4f40e817042058c0b">tree_rows</a>(array[] <span class="keywordtype">int</span> y, edt_dpars_decl,</div>
+<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span>                     array[] <span class="keywordtype">int</span> g, array[] <span class="keywordtype">int</span> tobs, array[] <span class="keywordtype">int</span> tcens,</div>
+<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span>                     array[] <span class="keywordtype">int</span> tref, array[] <span class="keywordtype">int</span> win, array[] <span class="keywordtype">int</span> ewin,</div>
+<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span>                     edt_dates_decl,</div>
+<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span>                     array[] <span class="keywordtype">int</span> stratum, data array[] real w,</div>
+<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>                     data array[,,] <span class="keywordtype">int</span> tree,</div>
+<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>                     array[] <span class="keywordtype">int</span> depth, array[] <span class="keywordtype">int</span> reach,</div>
+<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>                     data array[,] <span class="keywordtype">int</span> strata,</div>
+<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span>                     data <span class="keywordtype">int</span> D, data array[] <span class="keywordtype">int</span> Dk, data <span class="keywordtype">int</span> NF,</div>
+<div class="line"><a id="l00996" name="l00996"></a><span class="lineno">  996</span>                     data array[] <span class="keywordtype">int</span> entry_reach,</div>
+<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>                     data array[,] <span class="keywordtype">int</span> pairs, data array[,] <span class="keywordtype">int</span> pair,</div>
+<div class="line"><a id="l00998" name="l00998"></a><span class="lineno">  998</span>                     data array[] <span class="keywordtype">int</span> closed, data array[,] <span class="keywordtype">int</span> lags,</div>
+<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span>                     data array[,] <span class="keywordtype">int</span> tails, data array[,] <span class="keywordtype">int</span> lagid,</div>
+<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span>                     data array[,] <span class="keywordtype">int</span> tailid, data array[,] <span class="keywordtype">int</span> cix,</div>
+<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>                     data array[,,] <span class="keywordtype">int</span> basis, data array[,] <span class="keywordtype">int</span> crow,</div>
+<div class="line"><a id="l01002" name="l01002"></a><span class="lineno"> 1002</span>                     data array[,,] <span class="keywordtype">int</span> kb, data array[,] <span class="keywordtype">int</span> cmp,</div>
+<div class="line"><a id="l01003" name="l01003"></a><span class="lineno"> 1003</span>                     <span class="keywordtype">int</span> start,</div>
+<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>                     array[] real primary_paramsedt_lq_decl) {</div>
+<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>  <span class="keywordtype">int</span> G = size(depth);</div>
+<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>  <span class="keywordtype">int</span> K = size(Dk);</div>
+<div class="line"><a id="l01007" name="l01007"></a><span class="lineno"> 1007</span>  <span class="keywordtype">int</span> E = dims(tree)[3];</div>
+<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span>  <span class="keywordtype">int</span> S = dims(strata)[1];</div>
+<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>  <span class="keywordtype">int</span> NC = dims(cix)[1];</div>
+<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span>  <span class="keywordtype">int</span> NU = dims(crow)[1];</div>
+<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span>  <span class="comment">// `cix` holds `mpat` and the tables of the children of the root, `root`</span></div>
+<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>  <span class="comment">// and `cfcol` side by side. `nm` is the width of the tables.</span></div>
+<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>  <span class="keywordtype">int</span> nm = dims(cix)[2] - 5 - E;</div>
+<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>  <span class="comment">// The packed arrays, each slice named as in tree_lpmf_impl().</span></div>
+<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>  <span class="comment">// `tree`: active, parent, pdelay and order in the second dimension.</span></div>
+<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>  array[G, E] <span class="keywordtype">int</span> active = tree[:, 1];</div>
+<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>  array[G, E] <span class="keywordtype">int</span> parent = tree[:, 2];</div>
+<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>  array[G, E] <span class="keywordtype">int</span> pdelay = tree[:, 3];</div>
+<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>  array[G, E] <span class="keywordtype">int</span> order = tree[:, 4];</div>
+<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>  <span class="comment">// `strata`: srange (3 columns), spaths (G) and spmf (K) side by side.</span></div>
+<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>  array[S, 3] <span class="keywordtype">int</span> srange = strata[:, 1:3];</div>
+<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>  array[S, G] <span class="keywordtype">int</span> spaths = strata[:, 4:(3 + G)];</div>
+<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>  array[S, K] <span class="keywordtype">int</span> spmf = strata[:, (4 + G):(3 + G + K)];</div>
+<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>  <span class="comment">// `cix`: mpat and the tables (3 + nm columns), root (2), then cfcol (E).</span></div>
+<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>  array[NC, 3 + nm] <span class="keywordtype">int</span> mpat = cix[:, 1:(3 + nm)];</div>
+<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>  array[NC, 2] <span class="keywordtype">int</span> root = cix[:, (4 + nm):(5 + nm)];</div>
+<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>  array[NC, E] <span class="keywordtype">int</span> cfcol = cix[:, (6 + nm):(5 + nm + E)];</div>
+<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>  <span class="comment">// `basis`: the closed form&#39;s basis then its offsets in the second</span></div>
+<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>  <span class="comment">// dimension.</span></div>
+<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>  array[NC, 2, 5] <span class="keywordtype">int</span> term_basis = basis[:, 1:2];</div>
+<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>  array[NC, 2, 5] <span class="keywordtype">int</span> term_offset = basis[:, 3:4];</div>
+<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>  <span class="comment">// `kb`: each pathway&#39;s kids, then the events below them.</span></div>
+<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>  array[G, E] <span class="keywordtype">int</span> kids = kb[:, 1];</div>
+<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>  array[G, E] <span class="keywordtype">int</span> below = kb[:, 2];</div>
+<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>  <span class="comment">// `crow`: columns 1 to 5 and 7 are read by tree_lpmf_impl() as they are.</span></div>
+<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>  <span class="comment">// Column 6 is each individual&#39;s components in turn.</span></div>
+<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>  array[NU] <span class="keywordtype">int</span> unit = crow[:, 6];</div>
+<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="group__epidisttree.html#ga65ef365562f9875b72ce57c8560700bd">tree_lpmf_impl</a>(</div>
+<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,</div>
+<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span>    w, active, parent, pdelay, order, depth, reach,</div>
+<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>    srange, spaths, spmf, D, Dk, NF,</div>
+<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,</div>
+<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>    cfcol, root, term_basis, term_offset, crow, mpat, kids, below, cmp, unit,</div>
+<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>    edt_ppath_dp,</div>
+<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>    start,</div>
+<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>    primary_params,</div>
+<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"> 1047</span>    edt_lq_pass, edt_root_prior_id, edt_perror_dp, edt_pmiss_dp,</div>
+<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>    {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},</div>
+<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>    {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]</div>
+<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>  );</div>
+<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>}</div>
 </div>
-<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span> </div>
-<div class="foldopen" id="foldopen01065" data-start="{" data-end="}">
-<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"><a class="line" href="group__epidisttree.html#gab1986a359b613db9b24666bb11007e06"> 1065</a></span>real <a class="code hl_function" href="group__epidisttree.html#gab1986a359b613db9b24666bb11007e06">tree_lpmf</a>(array[] <span class="keywordtype">int</span> y, edt_dpars_decl,</div>
-<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>                     array[] <span class="keywordtype">int</span> g, array[] <span class="keywordtype">int</span> tobs, array[] <span class="keywordtype">int</span> tcens,</div>
-<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>                     array[] <span class="keywordtype">int</span> tref, array[] <span class="keywordtype">int</span> win, array[] <span class="keywordtype">int</span> ewin,</div>
-<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>                     edt_dates_decl,</div>
-<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span>                     array[] <span class="keywordtype">int</span> stratum, data array[] real w,</div>
-<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>                     data array[,,] <span class="keywordtype">int</span> tree,</div>
-<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>                     array[] <span class="keywordtype">int</span> depth, array[] <span class="keywordtype">int</span> reach,</div>
-<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>                     data array[,] <span class="keywordtype">int</span> strata,</div>
-<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>                     data <span class="keywordtype">int</span> D, data array[] <span class="keywordtype">int</span> Dk, data <span class="keywordtype">int</span> NF,</div>
-<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>                     data array[] <span class="keywordtype">int</span> entry_reach,</div>
-<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>                     data array[,] <span class="keywordtype">int</span> pairs, data array[,] <span class="keywordtype">int</span> pair,</div>
-<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>                     data array[] <span class="keywordtype">int</span> closed, data array[,] <span class="keywordtype">int</span> lags,</div>
-<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>                     data array[,] <span class="keywordtype">int</span> tails, data array[,] <span class="keywordtype">int</span> lagid,</div>
-<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>                     data array[,] <span class="keywordtype">int</span> tailid, data array[,] <span class="keywordtype">int</span> cix,</div>
-<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                     data array[,,] <span class="keywordtype">int</span> basis, data array[,] <span class="keywordtype">int</span> crow,</div>
-<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>                     data array[,,] <span class="keywordtype">int</span> kb, data array[,] <span class="keywordtype">int</span> cmp,</div>
-<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>                     <span class="keywordtype">int</span> start,</div>
-<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>                     array[] real primary_paramsedt_lq_decl) {</div>
-<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>  <span class="comment">// The columns of `cix` that hold the tables of the children of the root.</span></div>
-<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>  <span class="keywordtype">int</span> nm = dims(cix)[2] - 5 - dims(tree)[3];</div>
-<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>  <span class="keywordflow">return</span> sum(<a class="code hl_function" href="group__epidisttree.html#ga65ef365562f9875b72ce57c8560700bd">tree_lpmf_impl</a>(</div>
-<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,</div>
-<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>    w,</div>
-<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>    tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,</div>
-<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span>    strata[:, 1:3],</div>
-<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span>    strata[:, 4:(3 + size(depth))],</div>
-<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span>    strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D,</div>
-<div class="line"><a id="l01092" name="l01092"></a><span class="lineno"> 1092</span>    Dk, NF,</div>
-<div class="line"><a id="l01093" name="l01093"></a><span class="lineno"> 1093</span>    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,</div>
-<div class="line"><a id="l01094" name="l01094"></a><span class="lineno"> 1094</span>    cix[:, (6 + nm):(5 + nm + dims(tree)[3])], cix[:, (4 + nm):(5 + nm)],</div>
-<div class="line"><a id="l01095" name="l01095"></a><span class="lineno"> 1095</span>    basis[:, 1:2],</div>
-<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"> 1096</span>    basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp,</div>
-<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span>    crow[:, 6],</div>
-<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>    edt_ppath_dp,</div>
-<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>    start,</div>
-<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span>    primary_params,</div>
-<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span>    edt_lq_pass, edt_root_prior_id, edt_perror_dp, edt_pmiss_dp,</div>
-<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span>    {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},</div>
-<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span>    {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]</div>
-<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>  ));</div>
-<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>}</div>
+<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span> </div>
+<div class="foldopen" id="foldopen01069" data-start="{" data-end="}">
+<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"><a class="line" href="group__epidisttree.html#gab1986a359b613db9b24666bb11007e06"> 1069</a></span>real <a class="code hl_function" href="group__epidisttree.html#gab1986a359b613db9b24666bb11007e06">tree_lpmf</a>(array[] <span class="keywordtype">int</span> y, edt_dpars_decl,</div>
+<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>                     array[] <span class="keywordtype">int</span> g, array[] <span class="keywordtype">int</span> tobs, array[] <span class="keywordtype">int</span> tcens,</div>
+<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>                     array[] <span class="keywordtype">int</span> tref, array[] <span class="keywordtype">int</span> win, array[] <span class="keywordtype">int</span> ewin,</div>
+<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>                     edt_dates_decl,</div>
+<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>                     array[] <span class="keywordtype">int</span> stratum, data array[] real w,</div>
+<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>                     data array[,,] <span class="keywordtype">int</span> tree,</div>
+<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>                     array[] <span class="keywordtype">int</span> depth, array[] <span class="keywordtype">int</span> reach,</div>
+<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>                     data array[,] <span class="keywordtype">int</span> strata,</div>
+<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>                     data <span class="keywordtype">int</span> D, data array[] <span class="keywordtype">int</span> Dk, data <span class="keywordtype">int</span> NF,</div>
+<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>                     data array[] <span class="keywordtype">int</span> entry_reach,</div>
+<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                     data array[,] <span class="keywordtype">int</span> pairs, data array[,] <span class="keywordtype">int</span> pair,</div>
+<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>                     data array[] <span class="keywordtype">int</span> closed, data array[,] <span class="keywordtype">int</span> lags,</div>
+<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>                     data array[,] <span class="keywordtype">int</span> tails, data array[,] <span class="keywordtype">int</span> lagid,</div>
+<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>                     data array[,] <span class="keywordtype">int</span> tailid, data array[,] <span class="keywordtype">int</span> cix,</div>
+<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>                     data array[,,] <span class="keywordtype">int</span> basis, data array[,] <span class="keywordtype">int</span> crow,</div>
+<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>                     data array[,,] <span class="keywordtype">int</span> kb, data array[,] <span class="keywordtype">int</span> cmp,</div>
+<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>                     <span class="keywordtype">int</span> start,</div>
+<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>                     array[] real primary_paramsedt_lq_decl) {</div>
+<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>  <span class="comment">// The columns of `cix` that hold the tables of the children of the root.</span></div>
+<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>  <span class="keywordtype">int</span> nm = dims(cix)[2] - 5 - dims(tree)[3];</div>
+<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span>  <span class="keywordflow">return</span> sum(<a class="code hl_function" href="group__epidisttree.html#ga65ef365562f9875b72ce57c8560700bd">tree_lpmf_impl</a>(</div>
+<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span>    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,</div>
+<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span>    w,</div>
+<div class="line"><a id="l01092" name="l01092"></a><span class="lineno"> 1092</span>    tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,</div>
+<div class="line"><a id="l01093" name="l01093"></a><span class="lineno"> 1093</span>    strata[:, 1:3],</div>
+<div class="line"><a id="l01094" name="l01094"></a><span class="lineno"> 1094</span>    strata[:, 4:(3 + size(depth))],</div>
+<div class="line"><a id="l01095" name="l01095"></a><span class="lineno"> 1095</span>    strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D,</div>
+<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"> 1096</span>    Dk, NF,</div>
+<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span>    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,</div>
+<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>    cix[:, (6 + nm):(5 + nm + dims(tree)[3])], cix[:, (4 + nm):(5 + nm)],</div>
+<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>    basis[:, 1:2],</div>
+<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span>    basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp,</div>
+<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span>    crow[:, 6],</div>
+<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span>    edt_ppath_dp,</div>
+<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span>    start,</div>
+<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>    primary_params,</div>
+<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>    edt_lq_pass, edt_root_prior_id, edt_perror_dp, edt_pmiss_dp,</div>
+<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>    {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},</div>
+<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>    {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]</div>
+<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>  ));</div>
+<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span>}</div>
 </div>
 <div class="ttc" id="agroup__epidisttree_html_ga0066e90720536854241647377131e547"><div class="ttname"><a href="group__epidisttree.html#ga0066e90720536854241647377131e547">epidisttree_late_tail_closed</a></div><div class="ttdeci">vector epidisttree_late_tail_closed(array[] vector kfree, real b_root, int reach, int win, real pgrowth, int root_prior, vector lq, int D)</div><div class="ttdef"><b>Definition</b> <a href="epidisttree__functions_8stan_source.html#l02572">epidisttree_functions.stan:2572</a></div></div>
 <div class="ttc" id="agroup__epidisttree_html_ga025605dd7ebf11ae6aa88b98954d3bb8"><div class="ttname"><a href="group__epidisttree.html#ga025605dd7ebf11ae6aa88b98954d3bb8">epidisttree_quad_tail</a></div><div class="ttdeci">vector epidisttree_quad_tail(array[] int dates, int g, array[] vector pmf, array[,] matrix kern, vector wroot, vector perror, real pu, vector pmiss, int win, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, int L, int D, int entry)</div><div class="ttdef"><b>Definition</b> <a href="epidisttree__functions_8stan_source.html#l01775">epidisttree_functions.stan:1775</a></div></div>
@@ -1027,9 +1031,10 @@ $(function(){ initResizable(false); });
 <div class="ttc" id="agroup__epidisttree_html_ga82c69fabf3f1085ada9c45a6f8fb7f34"><div class="ttname"><a href="group__epidisttree.html#ga82c69fabf3f1085ada9c45a6f8fb7f34">epidisttree_closed_ll</a></div><div class="ttdeci">real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut, int tref, int win, int ewin, array[,] int cfcol, array[,] int root, array[,,] int basis, array[,,] int term_offset, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[] vector tab, real rho, int root_prior, real lnorm, vector lq, vector wq, vector cw, int near, array[,] int order, array[] int depth, array[] int reach, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[,] int lagid, array[,] int tailid, real tail, array[] vector kfree, matrix kwt, vector kth, vector k0, array[] vector sk, array[] vector sk2, int D, vector msgs, int moff)</div><div class="ttdef"><b>Definition</b> <a href="epidisttree__functions_8stan_source.html#l03221">epidisttree_functions.stan:3221</a></div></div>
 <div class="ttc" id="agroup__epidisttree_html_ga8850c5206b5f6a564d8b604020ea2bbe"><div class="ttname"><a href="group__epidisttree.html#ga8850c5206b5f6a564d8b604020ea2bbe">epidisttree_cf_kinds</a></div><div class="ttdeci">matrix epidisttree_cf_kinds(vector perror, real pu, vector pmiss, int win, int entry)</div><div class="ttdef"><b>Definition</b> <a href="epidisttree__functions_8stan_source.html#l02037">epidisttree_functions.stan:2037</a></div></div>
 <div class="ttc" id="agroup__epidisttree_html_ga89389b61523d4c15a1b7fd888809e0c3"><div class="ttname"><a href="group__epidisttree.html#ga89389b61523d4c15a1b7fd888809e0c3">epidisttree_kernel_needs</a></div><div class="ttdeci">array[,] int epidisttree_kernel_needs(array[,] int parent, array[,] int pdelay, int K)</div><div class="ttdef"><b>Definition</b> <a href="#l00058">tree_lpmf.stan:58</a></div></div>
-<div class="ttc" id="agroup__epidisttree_html_gaa71d8183f787edc4f40e817042058c0b"><div class="ttname"><a href="group__epidisttree.html#gaa71d8183f787edc4f40e817042058c0b">tree_rows</a></div><div class="ttdeci">vector tree_rows(array[] int y, edt_dpars_decl, array[] int g, array[] int tobs, array[] int tcens, array[] int tref, array[] int win, array[] int ewin, edt_dates_decl, array[] int stratum, data array[] real w, data array[,,] int tree, array[] int depth, array[] int reach, data array[,] int strata, data int D, data array[] int Dk, data int NF, data array[] int entry_reach, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cix, data array[,,] int basis, data array[,] int crow, data array[,,] int kb, data array[,] int cmp, int start, array[] real primary_paramsedt_lq_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l00983">tree_lpmf.stan:983</a></div></div>
+<div class="ttc" id="agroup__epidisttree_html_gaa71d8183f787edc4f40e817042058c0b"><div class="ttname"><a href="group__epidisttree.html#gaa71d8183f787edc4f40e817042058c0b">tree_rows</a></div><div class="ttdeci">vector tree_rows(array[] int y, edt_dpars_decl, array[] int g, array[] int tobs, array[] int tcens, array[] int tref, array[] int win, array[] int ewin, edt_dates_decl, array[] int stratum, data array[] real w, data array[,,] int tree, array[] int depth, array[] int reach, data array[,] int strata, data int D, data array[] int Dk, data int NF, data array[] int entry_reach, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cix, data array[,,] int basis, data array[,] int crow, data array[,,] int kb, data array[,] int cmp, int start, array[] real primary_paramsedt_lq_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l00987">tree_lpmf.stan:987</a></div></div>
+<div class="ttc" id="agroup__epidisttree_html_gaac09763f192109e4cd8d4e3d16801839"><div class="ttname"><a href="group__epidisttree.html#gaac09763f192109e4cd8d4e3d16801839">epidisttree_error_kw</a></div><div class="ttdeci">int epidisttree_error_kw(vector perror, real pu, matrix kwt, int win)</div><div class="ttdef"><b>Definition</b> <a href="epidisttree__functions_8stan_source.html#l00585">epidisttree_functions.stan:585</a></div></div>
 <div class="ttc" id="agroup__epidisttree_html_gab123f8dba1bf1f36e245c025d010bcb2"><div class="ttname"><a href="group__epidisttree.html#gab123f8dba1bf1f36e245c025d010bcb2">epidisttree_row_mix</a></div><div class="ttdeci">vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp, array[,] int crow, array[] int unit, array[] real w, vector lpc, vector lnc, array[] int ppath_dp, int G, int u0)</div><div class="ttdef"><b>Definition</b> <a href="#l00226">tree_lpmf.stan:226</a></div></div>
-<div class="ttc" id="agroup__epidisttree_html_gab1986a359b613db9b24666bb11007e06"><div class="ttname"><a href="group__epidisttree.html#gab1986a359b613db9b24666bb11007e06">tree_lpmf</a></div><div class="ttdeci">real tree_lpmf(array[] int y, edt_dpars_decl, array[] int g, array[] int tobs, array[] int tcens, array[] int tref, array[] int win, array[] int ewin, edt_dates_decl, array[] int stratum, data array[] real w, data array[,,] int tree, array[] int depth, array[] int reach, data array[,] int strata, data int D, data array[] int Dk, data int NF, data array[] int entry_reach, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cix, data array[,,] int basis, data array[,] int crow, data array[,,] int kb, data array[,] int cmp, int start, array[] real primary_paramsedt_lq_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l01065">tree_lpmf.stan:1065</a></div></div>
+<div class="ttc" id="agroup__epidisttree_html_gab1986a359b613db9b24666bb11007e06"><div class="ttname"><a href="group__epidisttree.html#gab1986a359b613db9b24666bb11007e06">tree_lpmf</a></div><div class="ttdeci">real tree_lpmf(array[] int y, edt_dpars_decl, array[] int g, array[] int tobs, array[] int tcens, array[] int tref, array[] int win, array[] int ewin, edt_dates_decl, array[] int stratum, data array[] real w, data array[,,] int tree, array[] int depth, array[] int reach, data array[,] int strata, data int D, data array[] int Dk, data int NF, data array[] int entry_reach, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cix, data array[,,] int basis, data array[,] int crow, data array[,,] int kb, data array[,] int cmp, int start, array[] real primary_paramsedt_lq_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l01069">tree_lpmf.stan:1069</a></div></div>
 <div class="ttc" id="agroup__epidisttree_html_gab8656ea94f8094a84949d11c8c98006c"><div class="ttname"><a href="group__epidisttree.html#gab8656ea94f8094a84949d11c8c98006c">epidisttree_quad_msgs</a></div><div class="ttdeci">vector epidisttree_quad_msgs(array[] int dates, int g, int tobs, array[] vector pmf, array[] vector cdf, array[,] matrix kern, vector wroot, vector perror, real pu, matrix kwt, vector kth, vector pmiss, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, array[] int reach, int D, int entry, int tref, int win, int tcens)</div><div class="ttdef"><b>Definition</b> <a href="epidisttree__functions_8stan_source.html#l01630">epidisttree_functions.stan:1630</a></div></div>
 <div class="ttc" id="agroup__epidisttree_html_gab9a93b1f0f1b84076b59c0f11ea1f453"><div class="ttname"><a href="group__epidisttree.html#gab9a93b1f0f1b84076b59c0f11ea1f453">epidisttree_error_params</a></div><div class="ttdeci">matrix epidisttree_error_params(int i, edt_dpars_decl, data array[] int error_theta_dp, data array[] int error_size_dp)</div><div class="ttdef"><b>Definition</b> <a href="#l00096">tree_lpmf.stan:96</a></div></div>
 <div class="ttc" id="agroup__epidisttree_html_gacc8f71da0f3cd8d5b33c09b207d994aa"><div class="ttname"><a href="group__epidisttree.html#gacc8f71da0f3cd8d5b33c09b207d994aa">epidisttree_closed_kernel</a></div><div class="ttdeci">array[] vector epidisttree_closed_kernel(int g, int n_kids, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[] int dates, array[,] int cfcol, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, int D, int tref, int tend, int tobs, int kw, matrix wk, vector kth, vector k0, array[] vector sk, array[] vector sk2)</div><div class="ttdef"><b>Definition</b> <a href="epidisttree__functions_8stan_source.html#l03084">epidisttree_functions.stan:3084</a></div></div>
