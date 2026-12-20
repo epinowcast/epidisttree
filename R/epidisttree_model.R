@@ -2613,13 +2613,22 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' always kept. The default applies to the model at any `quad_nodes`. The
 #' latent time model keeps the diagonal metric.
 #'
+#' When the dense metric is the default and no `adapt_delta` is given, the
+#' sampler uses `adapt_delta = 0.9` rather than the `0.8` of `brms`. The
+#' dense metric lets the sampler take longer steps, and the higher target
+#' acceptance rate keeps the steps small enough in the narrow parts of the
+#' posterior. An `adapt_delta` the user gives, as an argument or in
+#' `control`, is always kept. A fit with a `metric` the user gives, and the
+#' latent time model, keep the `adapt_delta` of `brms`.
+#'
 #' @inheritParams epidist::epidist_fit_args
 #' @param family The model's family, from [epidist::epidist_family()].
 #' @param formula The model's formula, from [epidist::epidist_formula()].
 #' @param ... Not used.
 #' @returns `args`, with `init` set to a list with the initial values of
-#'   each chain when the user gave none, with the sampler's metric set when
-#'   the user gave none, and without `threads` when the model has rows per
+#'   each chain when the user gave none, with the sampler's metric, and
+#'   `adapt_delta` when the metric is the default dense one, set when the
+#'   user gave none, and without `threads` when the model has rows per
 #'   pathway.
 #' @family epidisttree_model
 #' @method epidist_fit_args epidist_tree_model
@@ -2701,7 +2710,28 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     ))
     return(args)
   }
-  return(.edt_with_metric(args, "dense_e"))
+  args <- .edt_with_metric(args, "dense_e")
+  return(.edt_default_adapt_delta(args))
+}
+
+#' Set `adapt_delta` to 0.9 when the user has not
+#'
+#' Used with the default dense metric. The `cmdstanr` backend takes
+#' `adapt_delta` and the `rstan` backend takes it in `control`.
+#' @inheritParams .edt_user_metric
+#' @return `args` with `adapt_delta` set unless the user gave one.
+#' @keywords internal
+.edt_default_adapt_delta <- function(args) {
+  if (!is.null(args$adapt_delta %||% args$control$adapt_delta)) {
+    return(args)
+  }
+  backend <- args$backend %||% getOption("brms.backend", "rstan")
+  if (identical(backend, "cmdstanr")) {
+    args$adapt_delta <- 0.9
+  } else {
+    args$control <- c(args$control, list(adapt_delta = 0.9))
+  }
+  return(args)
 }
 
 #' The metric a user gave to the sampler, if any

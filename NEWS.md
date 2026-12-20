@@ -19,7 +19,8 @@ Compared with `chronofix`, it:
 - computes the message of each child of the root once per stratum and shares it between patterns that differ only in other dates, which cuts the work for line lists with many distinct patterns.
   This covers rows near their observation time, rows with kernel errors, pathways of any depth and rows whose unrecorded shared events are integrated over quadrature nodes ([#548](https://github.com/epinowcast/epidisttree/pull/548), [#558](https://github.com/epinowcast/epidisttree/pull/558), [#562](https://github.com/epinowcast/epidisttree/pull/562), [#571](https://github.com/epinowcast/epidisttree/pull/571)).
 - samples with a dense metric, `metric = "dense_e"`, when the model has at most 50 sampled parameters, as the parameters are correlated and the last window of the default warm-up has 500 draws to estimate it from.
-  A larger model keeps the diagonal metric and says how to change it, the latent time model keeps the diagonal metric, and a `metric` the user gives is kept ([#660](https://github.com/epinowcast/epidisttree/pull/660)).
+  It sets `adapt_delta` to 0.9 with it when the user gave none.
+  A larger model keeps the diagonal metric and says how to change it, the latent time model keeps the diagonal metric, and a `metric` or `adapt_delta` the user gives is kept ([#660](https://github.com/epinowcast/epidisttree/pull/660)).
 - takes a date known only to a range of days, such as an onset recorded as a week, through the `upper` argument of `as_epidist_tree_model()`, which names the column of each range's last day.
   The range's evidence spreads over its days, weighted by the delays and the root prior, so the likelihood needs no choice of a single date ([#647](https://github.com/epinowcast/epidisttree/issues/647)).
 - sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list ([#64](https://github.com/epinowcast/epidisttree/pull/64)).

@@ -27,8 +27,9 @@ which are passed on to \code{fn}.}
 }
 \value{
 \code{args}, with \code{init} set to a list with the initial values of
-each chain when the user gave none, with the sampler's metric set when
-the user gave none, and without \code{threads} when the model has rows per
+each chain when the user gave none, with the sampler's metric, and
+\code{adapt_delta} when the metric is the default dense one, set when the
+user gave none, and without \code{threads} when the model has rows per
 pathway.
 }
 \description{
@@ -64,6 +65,14 @@ still pass \code{metric = "dense_e"} and check the divergences. A \code{metric} 
 user gives, or a \code{metric} in the \code{control} of the \code{rstan} backend, is
 always kept. The default applies to the model at any \code{quad_nodes}. The
 latent time model keeps the diagonal metric.
+
+When the dense metric is the default and no \code{adapt_delta} is given, the
+sampler uses \code{adapt_delta = 0.9} rather than the \code{0.8} of \code{brms}. The
+dense metric lets the sampler take longer steps, and the higher target
+acceptance rate keeps the steps small enough in the narrow parts of the
+posterior. An \code{adapt_delta} the user gives, as an argument or in
+\code{control}, is always kept. A fit with a \code{metric} the user gives, and the
+latent time model, keep the \code{adapt_delta} of \code{brms}.
 }
 \seealso{
 Other epidisttree_model:

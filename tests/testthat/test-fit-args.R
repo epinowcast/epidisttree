@@ -91,6 +91,74 @@ test_that("the sampler's metric is dense by default", {
   expect_identical(args$control, list(adapt_delta = 0.9, metric = "dense_e"))
 })
 
+test_that("adapt_delta is 0.9 with the default dense metric", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$adapt_delta, 0.9)
+  expect_null(args$control$adapt_delta)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(max_treedepth = 12)),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(
+    args$control,
+    list(max_treedepth = 12, metric = "dense_e", adapt_delta = 0.9)
+  )
+  expect_null(args$adapt_delta)
+})
+
+test_that("an adapt_delta the user gives is kept", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr", adapt_delta = 0.95),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$adapt_delta, 0.95)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr", control = list(adapt_delta = 0.7)),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$control$adapt_delta, 0.7)
+  expect_null(args$adapt_delta)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(adapt_delta = 0.99)),
+    family = s$family, formula = s$formula
+  )
+  expect_identical(args$control$adapt_delta, 0.99)
+})
+
+test_that("adapt_delta is left alone when the metric is not the default", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr", metric = "dense_e"),
+    family = s$family, formula = s$formula
+  )
+  expect_null(args$adapt_delta)
+  args <- epidist::epidist_fit_args(
+    s$data, list(backend = "rstan", control = list(metric = "dense_e")),
+    family = s$family, formula = s$formula
+  )
+  expect_null(args$control$adapt_delta)
+  latent <- s$data
+  class(latent) <- c("epidist_tree_latent_model", class(latent))
+  args <- epidist::epidist_fit_args(
+    latent, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  )
+  expect_null(args$adapt_delta)
+  testthat::local_mocked_bindings(
+    .edt_n_sampled_pars = function(...) .edt_dense_max_pars + 1L
+  )
+  args <- suppressMessages(epidist::epidist_fit_args(
+    s$data, list(backend = "cmdstanr"),
+    family = s$family, formula = s$formula
+  ))
+  expect_null(args$adapt_delta)
+})
+
 test_that("a metric the user gives is kept", {
   s <- fit_args_setup()
   args <- epidist::epidist_fit_args(
