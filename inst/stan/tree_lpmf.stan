@@ -778,11 +778,13 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 pbuilt[pj, dcap] = step;
               }
             }
-            lp = epidisttree_cens_ll(
-              di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cf, pmf,
-              cdf, conv, cconv, ptab, dcap, need, rho, root_prior, lwin, lq,
-              wq, order, kids, below, pair, pdelay, D
-            );
+            profile("edt_cens") {
+              lp = epidisttree_cens_ll(
+                di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cf, pmf,
+                cdf, conv, cconv, ptab, dcap, need, rho, root_prior, lwin, lq,
+                wq, order, kids, below, pair, pdelay, D
+              );
+            }
           } else {
             int mp = cens ? 0 : mpat[ci, 1];
             if (scoped && kern_step != step) {

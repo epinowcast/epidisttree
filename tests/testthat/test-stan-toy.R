@@ -836,7 +836,7 @@ test_that("the closed form with a last contact matches R on random cases", {
     # The last contact is on or after every record and before the
     # observation time, which falls up to twice the longest delay later.
     tcens <- latest + sample(0:6, 1)
-    tobs <- tcens + sample(1:(2 * D + 4), 1)
+    tobs <- tcens + sample.int(2 * D + 4, 1)
     win <- sample(c(1L, 9L, 20L, 40L), 1)
     # The root window ends at the observation time, as the data build it.
     tref <- tobs - win + 1L

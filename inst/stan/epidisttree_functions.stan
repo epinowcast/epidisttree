@@ -3526,14 +3526,14 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
   int rec_e = ce > E;
   real b_e = cf[2, ce];
   real c_e = cf[3, ce];
-  vector[n] f_c = epidisttree_cdf_lag(cdf[k], D - 1, tcens, s0, n);
   vector[n] f_t = epidisttree_cdf_lag(cdf[k], D - 1, tobs, s0, n);
   if (x == 0) {
     if (rec_e) {
       return b_e * f_t
              + cf[1, ce] * epidisttree_pmf_lag(pmf[k], D, dates[e], s0, n);
     }
-    return (b_e - 1) * f_c + (1 - c_e) * f_t + c_e;
+    return (b_e - 1) * epidisttree_cdf_lag(cdf[k], D - 1, tcens, s0, n)
+           + (1 - c_e) * f_t + c_e;
   }
   int kx = pdelay[g, x];
   int cx = cfcol[ri, x];
@@ -3567,6 +3567,7 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
   }
   // The child is unrecorded, so the sum over its date splits at `tcens` and
   // `tobs`.
+  vector[n] f_c = epidisttree_cdf_lag(cdf[k], D - 1, tcens, s0, n);
   vector[n] q = epidisttree_rev_seg(ptab, tcens - s0, n, 0, 1, L);
   if (rec_x) {
     return cf[1, cx] * b_e

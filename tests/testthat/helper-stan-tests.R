@@ -469,7 +469,9 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   dcap <- min(tobs - tcens, D - 1L)
   ptab <- lapply(seq_along(conv), function(p) {
     return(lapply(seq_len(D - 1L), function(d) {
-      if (d != dcap) return(numeric(2 * D - 1L))
+      if (d != dcap) {
+        return(numeric(2 * D - 1L))
+      }
       return(fns$epidisttree_partial_table(
         pmf[[pp$pairs[p, 1]]], cdf[[pp$pairs[p, 2]]], d, D
       ))
