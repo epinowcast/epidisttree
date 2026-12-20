@@ -68,6 +68,7 @@ Figure \@ref(fig:schematic) shows the pieces of the model.
 The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
+`as_epidist_tree_latent_model()` instead samples a time for every event, and sums out only whether each date is wrong and whether each unrecorded event was missed or has not happened yet.
 The model is fitted through `epidist` [@epidist] and `brms` [@brms].
 
 # Notation {#notation}
