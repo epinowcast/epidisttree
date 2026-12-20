@@ -24,6 +24,12 @@ as_epidist_tree_latent_model <- function(
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
+  if ("upper" %in% names(list(...))) {
+    cli_abort(
+      "The latent time model does not yet take dates known to a range of
+      days."
+    )
+  }
   out <- as_epidist_tree_model(
     data, delays,
     primary = primary, quad_nodes = quad_nodes, ...
@@ -242,8 +248,8 @@ epidist_stancode.epidist_tree_latent_model <- function(
     },
     list(
       brms::stanvar(
-        block = "parameters", scode = "array[0] real primary_params;",
-        pll_args = "array[] real primary_params"
+        block = "tdata", scode = "array[0] real primary_params;",
+        pll_args = "data array[] real primary_params"
       ),
       # The time within the day of each event. Its prior is flat, as the
       # likelihood is the density of the times.

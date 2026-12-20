@@ -185,9 +185,9 @@ test_that("epidisttree_leaf_msg() matches its terms worked out in R", {
   pmiss <- 0.2
   log_kept <- log(0.8)
   log_err <- log(0.05)
-  msg <- function(date, obs, late) {
+  msg <- function(date, obs, late, upper = date) {
     return(as.numeric(fns$epidisttree_leaf_msg(
-      n, lo, date, obs, late, pmf, cumsum(pmf), D, tlim, perror, pmiss,
+      n, lo, date, upper, obs, late, pmf, cumsum(pmf), D, tlim, perror, pmiss,
       log_kept, log_err, numeric(0), 0L, tlim
     )))
   }
@@ -217,7 +217,8 @@ grid_args <- function(dates, g, tobs, pars, st, D) {
   stan_dates[is.na(stan_dates)] <- .edt_missing_date
   n_e <- length(st$events)
   return(list(
-    dates = stan_dates, g = g, tobs = tobs, tref = 0L, win = 1L, ewin = 1L,
+    dates = stan_dates, uppers = stan_dates, g = g, tobs = tobs, tref = 0L,
+    win = 1L, ewin = 1L,
     pmf = lapply(pars$pmf, function(m) m[1, ]),
     cdf = lapply(pars$pmf, function(m) cumsum(m[1, ])),
     perror = rep(pars$perror, n_e), pu = 1, kwt = matrix(0, 0, 0),
@@ -243,7 +244,8 @@ test_that("the grid likelihood is the same from its stored parts and R", {
       a$dates, 1L, x$tobs, a$active, a$order, a$depth, a$reach, 0L
     )
     msg_args <- a[c(
-      "dates", "g", "tobs", "pmf", "cdf", "perror", "pu", "kwt", "kth",
+      "dates", "uppers", "g", "tobs", "pmf", "cdf", "perror", "pu", "kwt",
+      "kth",
       "pmiss", "active", "parent", "pdelay", "order", "depth", "reach", "D",
       "entry", "tref", "tcens"
     )]
@@ -258,7 +260,7 @@ test_that("the grid likelihood is the same from its stored parts and R", {
     grid <- function(msgs, hr) {
       return(do.call(fns$epidisttree_grid_ll, c(
         a[setdiff(names(a), c("active", "D", "entry"))][c(
-          "dates", "g", "tobs", "tref", "win", "ewin", "pmf", "cdf",
+          "dates", "uppers", "g", "tobs", "tref", "win", "ewin", "pmf", "cdf",
           "perror", "pu", "kwt", "kth", "pmiss", "pgrowth", "root_prior", "lq"
         )],
         list(cw = c(0, cumsum(exp(a$lq)))),

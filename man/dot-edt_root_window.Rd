@@ -4,7 +4,14 @@
 \alias{.edt_root_window}
 \title{Observation times and root window of a line list}
 \usage{
-.edt_root_window(data, date_mat, obs_date, date_min, start)
+.edt_root_window(
+  data,
+  date_mat,
+  obs_date,
+  date_min,
+  start,
+  upper_mat = date_mat
+)
 }
 \arguments{
 \item{data}{The line list, rows with no recorded date dropped.}
@@ -16,6 +23,9 @@
 \item{start}{The first day of the window when \code{date_min} is \code{NULL},
 from \code{\link[=.edt_root_first]{.edt_root_first()}}. It is the earliest day any row's root can
 fall on, or the earliest recorded date if that is earlier.}
+
+\item{upper_mat}{Matrix of the last day of each recorded date, from
+\code{\link[=.edt_upper_matrix]{.edt_upper_matrix()}}.}
 }
 \value{
 A list with \code{row_obs}, each row's observation time (\code{Inf} for

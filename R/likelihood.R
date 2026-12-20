@@ -97,12 +97,16 @@
 #'   yet, by `tobs`. This holds for the root and the entry event too. The
 #'   entry event must still have happened by `tobs`. Recorded dates, the root
 #'   window and the normalising constant use `tobs`.
+#' @param upper Integer vector of the last day of each recorded date, as
+#'   `dates`. A date known only to a range of days has the range's last day
+#'   here and its first in `dates`. Its true date is a day of the range, or
+#'   the record is wrong. `dates` by default, a single day.
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.edt_cond_lnorm()]), the grid and the
 #'   beliefs.
 #' @keywords internal
 .edt_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                        ewin = win, tcens = tobs) {
+                        ewin = win, tcens = tobs, upper = dates) {
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .edt_limits(D, st)
@@ -111,16 +115,25 @@
   # A wrong date lets it fall far from every record.
   tc <- min(tref + win - 1L, tobs)
   lo <- min(tref, min(dates[obs]) - span)
-  days <- lo:(max(tc, max(dates[obs])) + span)
+  days <- lo:(max(tc, max(upper[obs])) + span)
   n <- length(days)
   pe <- .edt_event_matrix(pars$perror, n_s, length(dates))
   pmiss <- .edt_event_matrix(pars$pmiss, n_s, length(dates))
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
-      ev <- kept * pe[, e] * .edt_wrong(dates[e], days, tref, ewin, pars) *
+      # A wrong record of a range is a wrong record of its mean day.
+      wrong <- .edt_wrong(dates[e], days, tref, ewin, pars)
+      if (upper[e] > dates[e]) {
+        for (y in (dates[e] + 1L):upper[e]) {
+          wrong <- wrong + .edt_wrong(y, days, tref, ewin, pars)
+        }
+        wrong <- wrong / (upper[e] - dates[e] + 1L)
+      }
+      ev <- kept * pe[, e] * wrong *
         matrix(as.numeric(days <= tobs), n_s, n, byrow = TRUE)
-      at <- which(days == dates[e])
+      # An interval is right on each of its days.
+      at <- which(days >= dates[e] & days <= upper[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])
     } else {
       # The recording of any unrecorded event is censored at `tcens`. The
@@ -562,7 +575,7 @@
 #'   `NA` for events outside the group) and `error` (logical, `NA` where no
 #'   date was recorded).
 #' @keywords internal
-.edt_sample <- function(dates, g, pars, st, D, win, up) {
+.edt_sample <- function(dates, g, pars, st, D, win, up, upper = dates) {
   n_s <- NROW(pars$perror)
   n_e <- length(dates)
   days <- up$grid
@@ -596,7 +609,7 @@
   )
   p_err_at_obs <- (pu / win) / ((1 - pe) + pu / win)
   for (e in which(up$obs)) {
-    error[, e] <- true[, e] != dates[e] |
+    error[, e] <- true[, e] < dates[e] | true[, e] > upper[e] |
       stats::runif(n_s) < p_err_at_obs[, e]
   }
   return(list(true = true, error = error))
@@ -621,7 +634,8 @@
 #' @return The log-likelihood per draw.
 #' @keywords internal
 .edt_mix_loglik <- function(dates, set, lpp, tobs, tref, win, pars, st, D,
-                            entry = 0L, ewin = win, tcens = tobs) {
+                            entry = 0L, ewin = win, tcens = tobs,
+                            upper = dates) {
   n_g <- length(st$pathways)
   lpp <- matrix(lpp, ncol = n_g)
   lse <- function(x) {
@@ -631,7 +645,7 @@
   lnum <- vapply(set, function(k) {
     up <- .edt_upward(
       dates, k, tobs, tref, win, pars[[k]], st, D,
-      entry = entry, ewin = ewin, tcens = tcens
+      entry = entry, ewin = ewin, tcens = tcens, upper = upper
     )
     return(lpp[, k] + up$loglik + up$lnorm)
   }, numeric(nrow(lpp)))

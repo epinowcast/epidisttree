@@ -5,12 +5,13 @@ stan_cache <- new.env()
 # The functions block of a model for `data`: the primarycensored and
 # epidisttree functions and the lpmf generated for `data`. `...` goes to
 # .edt_stan_lpmf().
-edt_functions_code <- function(data, ...) {
+edt_functions_code <- function(data, ..., extra = "") {
   return(paste(
     "functions {",
     .edt_pcd_stan_functions(),
     .edt_stan_functions(),
     .edt_stan_lpmf(data, ...),
+    extra,
     "}",
     sep = "\n"
   ))
@@ -45,10 +46,11 @@ stan_session <- function() {
 # is an R function that calls the exposed function there. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
-compile_edt_functions <- function(data) {
+compile_edt_functions <- function(data, extra = "") {
   skip_if_not_installed("callr")
-  path <- cmdstanr::write_stan_file(edt_functions_code(data))
+  path <- cmdstanr::write_stan_file(edt_functions_code(data, extra = extra))
   key <- basename(path)
+  primary <- attr(data, "primary")
   if (is.null(stan_cache[[key]])) {
     fn_names <- expose_in_session(path, key)
     lpmf <- grep("_lpmf$", fn_names, value = TRUE)
@@ -63,6 +65,19 @@ compile_edt_functions <- function(data) {
       stats::setNames(fn_names, fn_names),
       function(name) {
         return(function(...) {
+          # The functions are compiled for one root prior, and data built for
+          # another leave a different room for the messages of a row.
+          args_primary <- stan_cache$args_primary
+          stan_cache$args_primary <- NULL
+          if (endsWith(name, "_lpmf") && !is.null(args_primary) &&
+            !identical(args_primary, primary)) {
+            stop(
+              "The functions were compiled for primary = \"", primary,
+              "\" and the data were built with primary = \"", args_primary,
+              "\".",
+              call. = FALSE
+            )
+          }
           # A session that has ended is started again, and the functions
           # exposed in it again from the compiled file.
           session <- stan_session()
@@ -222,15 +237,23 @@ data_dates <- function(data) {
 # a vector over rows. Parameters the model fixes (see .edt_fixed()) take
 # their fixed value unless given. `dates` is a row by event matrix of
 # recorded dates.
+# `uppers` are the last days of the recorded dates, as `dates`. They are the
+# data's when `dates` is, and `dates` otherwise.
 # `strata` and `index` are as from data_strata_args() and data_idx_args().
 # Arguments in `...` replace those of the same name, so a test gives only
 # what differs from `data`.
 edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
+                          uppers = NULL,
                           strata = data_strata_args(data),
                           index = data_idx_args(data), ...) {
+  # Checked when the compiled functions are called.
+  stan_cache$args_primary <- attr(data, "primary")
   st <- attr(data, "structure")
   pp <- .edt_pairs(st)
   tabs <- .edt_tables(st, nrow(attr(data, "delays")), TRUE, pp)
+  if (is.null(uppers)) {
+    uppers <- if (missing(dates)) .edt_model_dates(data, "edt_u") else dates
+  }
   d <- lapply(seq_len(ncol(dates)), function(e) {
     return(as.integer(dates[, e]))
   })
@@ -244,6 +267,7 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
     d,
     list(
       stratum = data$edt_stratum, w = data$n,
+      uppers = rows(`storage.mode<-`(as.matrix(uppers), "integer")),
       active = rows(st$active), parent = rows(st$parent),
       pdelay = rows(st$pdelay), order = rows(st$order), depth = st$depth,
       reach = .edt_reach(st, attr(data, "max_delay"))

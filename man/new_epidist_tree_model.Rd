@@ -33,6 +33,7 @@ new_epidist_tree_model(as.data.frame(data))
 Other epidisttree_model:
 \code{\link[=as_epidist_tree_latent_model]{as_epidist_tree_latent_model()}},
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}},
+\code{\link[=as_epidist_tree_sampled_model]{as_epidist_tree_sampled_model()}},
 \code{\link[=assert_epidist.epidist_tree_model]{assert_epidist.epidist_tree_model()}},
 \code{\link[=epidist_family_model.epidist_tree_model]{epidist_family_model.epidist_tree_model()}},
 \code{\link[=epidist_fit_args.epidist_tree_model]{epidist_fit_args.epidist_tree_model()}},

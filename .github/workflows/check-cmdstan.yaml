@@ -32,12 +32,27 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Every test file runs in exactly one group of `tests`.
+  groups:
+    runs-on: ubuntu-latest
+    name: test groups
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - name: Every test file is in exactly one group
+        run: Rscript .github/scripts/check-test-groups.R
+        shell: bash
+
   # The slow test files each run in their own job, and the rest run
   # together, so the files run in parallel. A filter is matched on the
   # file's name without `test-` and `.R`. The largest files are split by
   # topic into `-1`, `-2`, `-toy` style parts that share their helpers, so
   # that each job takes about 15 minutes or less. Add a new file to a
-  # group here when it is slow, as an unlisted file runs in `rest`.
+  # group here when it is slow, as an unlisted file runs in `rest`, and add it
+  # to the exclusion in `rest`. The `groups` job fails when a file is in none
+  # or in more than one group.
   tests:
     if: "! contains(github.event.head_commit.message, '[ci skip]')"
     runs-on: ubuntu-latest
@@ -51,8 +66,12 @@ jobs:
             filter: '^shared-messages-1$'
           - group: shared-messages-2
             filter: '^shared-messages-2$'
+          - group: shared-messages-3
+            filter: '^shared-messages-3$'
           - group: stan-toy
             filter: '^stan-toy$'
+          - group: stan-toy-2
+            filter: '^stan-toy-2$'
           - group: stan-ebola
             filter: '^stan-ebola$'
           - group: stan-direct
@@ -67,14 +86,22 @@ jobs:
             filter: '^open-pathways-3$'
           - group: open-pathways-4
             filter: '^open-pathways-4$'
+          - group: open-pathways-5
+            filter: '^open-pathways-5$'
           - group: latent-marginal
-            filter: '^latent-(marginal|stan)$'
+            filter: '^latent-marginal$'
+          - group: latent-marginal-2
+            filter: '^latent-marginal-2$'
           - group: int-latent
             filter: '^int-latent$'
+          - group: int-sampled
+            filter: '^int-sampled$'
           - group: latent-curve
             filter: '^latent-curve$'
           - group: latent-exactness
-            filter: '^latent-(exactness|reference)$'
+            filter: '^latent-exactness$'
+          - group: latent-reference
+            filter: '^latent-reference$'
           - group: root-curve
             filter: '^root-curve$'
           - group: last-contact
@@ -87,12 +114,20 @@ jobs:
             filter: '^int-threading-open$'
           - group: int-fits-1
             filter: '^int-(epidisttree_model|pcd-header)$'
-          - group: int-fits-2
-            filter: '^int-(root-curve|impossible)$'
-          - group: model-fits
-            filter: '^(int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$'
+          - group: int-root-curve
+            filter: '^int-root-curve$'
+          - group: int-impossible
+            filter: '^int-impossible$'
+          - group: model-fits-1
+            filter: '^(int-open-fit|check-fit|condition)$'
+          - group: model-fits-2
+            filter: '^(epidisttree_model|int-pmf-cache)$'
+          - group: stan-log-lik
+            filter: '^stan-log-lik$'
+          - group: sampled-density
+            filter: '^sampled-density$'
           - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|stan-toy|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-4|latent-marginal|latent-stan|int-latent|latent-curve|latent-exactness|latent-reference|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition)$)'
+            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-4|open-pathways-5|latent-marginal|latent-marginal-2|int-latent|int-sampled|latent-curve|latent-exactness|latent-reference|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|sampled-density)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -195,13 +230,13 @@ jobs:
   # issue on failure.
   check-cmdstan:
     if: always()
-    needs: tests
+    needs: [groups, tests]
     runs-on: ubuntu-latest
     steps:
       - name: Every group passed
         run: |
-          result="${{ needs.tests.result }}"
-          if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
+          result="${{ needs.tests.result }}${{ needs.groups.result }}"
+          if [[ "$result" == *failure* ]] || [[ "$result" == *cancelled* ]]; then
             echo "A test group did not pass: $result"
             exit 1
           fi

@@ -575,3 +575,33 @@ test_that("the lpmf of six events with open pathways takes at most 65 arguments"
     )
   }
 })
+
+test_that("the lpmf refuses data built for another root prior", {
+  skip_if_not_installed("callr")
+  one <- ebola_one()
+  growth <- as_epidist_tree_model(
+    data.frame(
+      stringsAsFactors = FALSE,
+      pathway = "community-alive", onset = as.Date("2025-01-01"),
+      case_report = as.Date("2025-01-03"), hospitalisation = as.Date(NA),
+      outcome_report = as.Date(NA)
+    ),
+    ebola_delays(),
+    pathway = "pathway", obs_date = as.Date("2025-01-03"), max_delay = 60,
+    primary = "expgrowth"
+  )
+  p <- strata_pars()
+  dp <- c(
+    stats::setNames(
+      as.list(c(p$mu[1, ], p$shape[1, ])[as.vector(rbind(1:4, 5:8))]),
+      unlist(.edt_delay_dpars(attr(growth, "delays")))
+    ),
+    list(perror = 0.1, pmiss = 0.2, pgrowth = 0.05)
+  )
+  dp <- dp[setdiff(names(dp), names(.edt_fixed(growth)))]
+  fns <- compile_edt_functions(one)
+  expect_error(
+    do.call(fns$tree_lpmf, edt_lpmf_args(growth, dp)),
+    "compiled for primary = \"uniform\""
+  )
+})

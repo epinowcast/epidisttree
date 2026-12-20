@@ -15,7 +15,8 @@
   D,
   entry = 0L,
   ewin = win,
-  tcens = tobs
+  tcens = tobs,
+  upper = dates
 )
 }
 \arguments{
@@ -60,6 +61,11 @@ if it happened, so it carries no evidence beyond having happened, or not
 yet, by \code{tobs}. This holds for the root and the entry event too. The
 entry event must still have happened by \code{tobs}. Recorded dates, the root
 window and the normalising constant use \code{tobs}.}
+
+\item{upper}{Integer vector of the last day of each recorded date, as
+\code{dates}. A date known only to a range of days has the range's last day
+here and its first in \code{dates}. Its true date is a day of the range, or
+the record is wrong. \code{dates} by default, a single day.}
 }
 \value{
 A list with the log-likelihood per draw, the log normalising

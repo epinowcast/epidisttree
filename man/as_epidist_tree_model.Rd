@@ -24,6 +24,7 @@ as_epidist_tree_model(data, ...)
   id = NULL,
   quad_nodes = .edt_default_nodes,
   last_contact = NULL,
+  upper = NULL,
   ...
 )
 }
@@ -122,6 +123,17 @@ must be on or before the row's \code{obs_date}, and on or after its first
 recorded date and the recorded date of \code{entry}. A row censored before
 its \code{obs_date} does not share its calculations with other rows, so a
 column of distinct last contact dates is slower to fit.}
+
+\item{upper}{Optional named character vector giving, for some events, the
+name of a column of the last day of an interval. By default an event
+takes the column \verb{<event>_upr} if \code{data} has one, as \code{epidist} names
+the upper bound of an interval. The event's own column is then the first
+day. An event known only to a range of days, such as a week of onset,
+has its first and last day in the two columns. \code{NA} in the last day
+column, or a last day equal to the first, is a single date. The last
+day is included in the interval, so it must be on or after the first.
+A last day after the row's \code{obs_date} is set to it, with a message.
+See Details.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
@@ -338,6 +350,7 @@ as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
 \seealso{
 Other epidisttree_model:
 \code{\link[=as_epidist_tree_latent_model]{as_epidist_tree_latent_model()}},
+\code{\link[=as_epidist_tree_sampled_model]{as_epidist_tree_sampled_model()}},
 \code{\link[=assert_epidist.epidist_tree_model]{assert_epidist.epidist_tree_model()}},
 \code{\link[=epidist_family_model.epidist_tree_model]{epidist_family_model.epidist_tree_model()}},
 \code{\link[=epidist_fit_args.epidist_tree_model]{epidist_fit_args.epidist_tree_model()}},
