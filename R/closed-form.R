@@ -236,14 +236,13 @@
     (!.edt_is_inf(tobs) & (!near | split)) | ix$scoped > 0L,
     .edt_row_pattern(dates, g, st), 0L
   ))
-  ix$mpat <- .edt_row_patterns(
-    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw, tref,
-    ewin, ix$scoped
+  ctx <- list(
+    dates = dates, g = g, tobs = tobs, far = far, st = st, D = D,
+    pairs = pairs, stratum = stratum, curve = curve, late = ix$late, kw = kw,
+    tref = tref, ewin = ewin, scoped = ix$scoped, nodes = nodes
   )
-  ix$kmsg <- .edt_row_kid_tables(
-    dates, g, tobs, far, st, D, stratum, pairs, kw, tref, ewin, ix$scoped,
-    nodes
-  )
+  ix$mpat <- .edt_row_patterns(ctx)
+  ix$kmsg <- .edt_row_kid_tables(ctx)
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
     ix$basis[i, kid, j] <- as.integer(b)
@@ -297,6 +296,20 @@
   ))
 }
 
+#' The rows of a context of [.edt_row_patterns()] in `keep`
+#' @param ctx The list [.edt_row_index()] passes to its helpers, with the
+#'   dates, pathway, observation time, `far`, stratum, `late`, `tref`,
+#'   `ewin` and `scoped` of each row, and the rest as given to it.
+#' @param keep Logical or integer index of the rows.
+#' @return `ctx` with only those rows.
+#' @keywords internal
+.edt_ctx_rows <- function(ctx, keep) {
+  by_row <- c("g", "tobs", "far", "stratum", "late", "tref", "ewin", "scoped")
+  ctx$dates <- ctx$dates[keep, , drop = FALSE]
+  ctx[by_row] <- lapply(ctx[by_row], function(x) x[keep])
+  return(ctx)
+}
+
 #' Rows that share their messages below the root
 #'
 #' The messages to the root depend only on a row's stratum and pathway, on
@@ -313,38 +326,44 @@
 #' same way (`epidisttree_grid_msgs()`). The grid's messages stop changing
 #' once its observation time is past the grid and every delay from it.
 #'
-#' @inheritParams .edt_row_index
-#' @param far Output of [.edt_row_far()].
-#' @param late The `late` index of [.edt_row_index()].
-#' @param stratum Stratum of each row. Rows of different strata are never
-#'   in one pattern.
-#' @param curve Whether the root prior is a curve, which stores less per
-#'   pattern.
+#' @param ctx The list [.edt_row_index()] builds for its helpers. Its
+#'   `dates`, `g`, `tobs`, `far`, `stratum`, `late`, `tref`, `ewin` and
+#'   `scoped` have one entry or row for each row of data. `far` is the
+#'   output of [.edt_row_far()], `late` the `late` index of
+#'   [.edt_row_index()], `stratum` the stratum of each row, which rows of
+#'   different strata never share a pattern across, `curve` whether the
+#'   root prior is a curve, which stores less per pattern, and `scoped` the
+#'   output of [.edt_row_scope()]. `st`, `D`, `pairs`, `kw` and `nodes` are
+#'   as in [.edt_row_index()].
 #' @return An integer matrix with one row per row of data and three columns:
 #'   the pattern of the row, then the first position before and the last
 #'   position of its messages in the Stan store. Positions do not overlap
 #'   between patterns, and those of a stratum's patterns are contiguous when
 #'   rows are sorted by stratum.
 #' @keywords internal
-.edt_row_patterns <- function(dates, g, tobs, far, st, D,
-                              pairs = .edt_pairs(st),
-                              stratum = rep(1L, nrow(dates)), curve = FALSE,
-                              late = rep(0L, nrow(dates)), kw = 0L,
-                              tref = rep(0L, nrow(dates)),
-                              ewin = rep(.edt_inf_time, nrow(dates)),
-                              scoped = rep(0L, nrow(dates))) {
+.edt_row_patterns <- function(ctx) {
+  dates <- ctx$dates
+  g <- ctx$g
+  tobs <- ctx$tobs
+  far <- ctx$far
+  st <- ctx$st
+  max_delay <- ctx$D
+  pair_tables <- ctx$pairs
+  stratum <- ctx$stratum
+  use_curve <- ctx$curve
+  late <- ctx$late
+  kw <- ctx$kw
+  tref <- ctx$tref
+  ewin <- ctx$ewin
+  scoped <- ctx$scoped
   n <- nrow(dates)
   # A scoped row passes its messages on the grid, whatever its pathway.
-  closed <- pairs$closed[g] == 1L & scoped == 0L
+  closed <- pair_tables$closed[g] == 1L & scoped == 0L
   # Rows with a kernel share only on the closed-form path.
   if (kw > 0L && !all(closed)) {
     out <- matrix(0L, n, 3L)
     if (any(closed)) {
-      out[closed, ] <- .edt_row_patterns(
-        dates[closed, , drop = FALSE], g[closed], tobs[closed], far[closed],
-        st, D, pairs, stratum[closed], curve, late[closed], kw, tref[closed],
-        ewin[closed], scoped[closed]
-      )
+      out[closed, ] <- .edt_row_patterns(.edt_ctx_rows(ctx, closed))
     }
     return(out)
   }
@@ -354,7 +373,7 @@
   rec[!obs] <- NA_integer_
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
-  span <- (.edt_reach(st, D) + st$depth)[g]
+  span <- (.edt_reach(st, max_delay) + st$depth)[g]
   # Closed-form rows: the dates below the root, relative to the earliest.
   below <- rec
   below[cbind(seq_along(g), st$order[g, 1])] <- NA_integer_
@@ -370,7 +389,8 @@
   tkey[far > 0L] <- Inf
   # Grid rows: the observation time until it stops mattering.
   kmax <- suppressWarnings(apply(below, 1, max, na.rm = TRUE)) + kmin
-  tkey[!closed] <- (pmin(tobs, kmax + span + max(D) - 1L) - kmin)[!closed]
+  reach_end <- kmax + span + max(max_delay) - 1L
+  tkey[!closed] <- (pmin(tobs, reach_end) - kmin)[!closed]
   # A kernel's cut depends on how far each record is from the ends of the
   # window and from the observation time, up to the kernel's reach.
   kkey <- rep("", n)
@@ -397,7 +417,7 @@
   days <- days[first]
   # Rows with no recorded date in their pathway are not used.
   days[!is.finite(days)] <- 0L
-  room <- if (curve) days + 6L else 2L * days + 8L
+  room <- if (use_curve) days + 6L else 2L * days + 8L
   last <- cumsum(room)
   out <- unname(cbind(id, (last - room)[id], last[id]))
   storage.mode(out) <- "integer"
@@ -427,25 +447,29 @@
 #' reach of the kernel (see [.edt_kernel_offsets()]), and runs the kernel's
 #' largest shift further each way.
 #'
-#' @inheritParams .edt_row_index
-#' @param far Output of [.edt_row_far()].
-#' @param stratum Stratum of each row. Rows of different strata never share
-#'   a table.
-#' @param kw,tref,ewin As in [.edt_row_index()].
-#' @param scoped Output of [.edt_row_scope()].
-#' @param nodes Number of nodes of the time within the day. A table of a
-#'   scoped root has one column for each.
+#' @param ctx The list [.edt_row_index()] builds for its helpers (see
+#'   [.edt_row_patterns()]). Rows of different strata never share a table.
+#'   `nodes` is the number of nodes of the time within the day, and a table
+#'   of a scoped root has one column for each.
 #' @return An integer matrix with one row per row of data and three columns
 #'   for each child of the root of the pathway with the most: the number of
 #'   the child's table, `0` for none, the position before it in the Stan
 #'   store and its length. Tables do not overlap, and those of a stratum are
 #'   contiguous when rows are sorted by stratum.
 #' @keywords internal
-.edt_row_kid_tables <- function(dates, g, tobs, far, st, D, stratum,
-                                pairs = .edt_pairs(st), kw = 0L,
-                                tref = rep(0L, nrow(dates)),
-                                ewin = rep(.edt_inf_time, nrow(dates)),
-                                scoped = rep(0L, nrow(dates)), nodes = 1L) {
+.edt_row_kid_tables <- function(ctx) {
+  dates <- ctx$dates
+  g <- ctx$g
+  tobs <- ctx$tobs
+  far <- ctx$far
+  st <- ctx$st
+  max_delay <- ctx$D
+  stratum <- ctx$stratum
+  kw <- ctx$kw
+  tref <- ctx$tref
+  ewin <- ctx$ewin
+  scoped <- ctx$scoped
+  nodes <- ctx$nodes
   n <- nrow(dates)
   kids <- .edt_kids(st)
   n_kids <- max(rowSums(kids$kids > 0L))
@@ -463,7 +487,7 @@
   size <- matrix(0L, n, n_kids)
   for (gi in unique(g)) {
     rows <- which(g == gi)
-    below <- .edt_subtrees(st, gi, D)
+    below <- .edt_subtrees(st, gi, max_delay)
     root <- st$order[gi, 1]
     # Events integrated over their time within the day, by recorded pattern.
     pat <- apply(

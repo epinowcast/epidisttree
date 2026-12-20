@@ -8,7 +8,7 @@ test_that("rows share the table of a child of the root they have in common", {
   n <- nrow(dates)
   g <- rep(1L, n)
   far <- .edt_row_far(dates, g, rep(Inf, n), st, D)
-  km <- .edt_row_kid_tables(dates, g, rep(Inf, n), far, st, D, rep(1L, n))
+  km <- edt_test_kid_tables(dates, g, rep(Inf, n), far, st, D, rep(1L, n))
   # A child of the root and its leaf: report, and hosp with death.
   expect_identical(ncol(km), 6L)
   # Rows 1 and 2 differ only in the report's date, which a table does not
@@ -31,7 +31,7 @@ test_that("rows share the table of a child of the root they have in common", {
   expect_identical(km[1, 3], 9L)
   expect_identical(km[1, 6], 18L)
   # Another stratum is another table.
-  km2 <- .edt_row_kid_tables(
+  km2 <- edt_test_kid_tables(
     dates, g, rep(Inf, n), far, st, D, c(1L, 2L, rep(1L, n - 2L))
   )
   expect_false(km2[1, 4] == km2[2, 4])
@@ -40,7 +40,7 @@ test_that("rows share the table of a child of the root they have in common", {
   tobs <- rep(8L, n)
   near <- .edt_row_far(dates, g, tobs, st, D)
   expect_true(all(near == 0L))
-  kn <- .edt_row_kid_tables(dates, g, tobs, near, st, D, rep(1L, n))
+  kn <- edt_test_kid_tables(dates, g, tobs, near, st, D, rep(1L, n))
   expect_true(all(kn[, c(1, 4)] > 0L))
   # Rows 1 and 2 differ in the report's date, so in its days to the
   # observation time, but not in those of hosp and death.
@@ -56,7 +56,7 @@ test_that("rows share the table of a child of the root they have in common", {
   # Rows far from the observation time do not depend on it.
   far_t <- .edt_row_far(dates, g, rep(500L, n), st, D)
   expect_identical(
-    .edt_row_kid_tables(dates, g, rep(500L, n), far_t, st, D, rep(1L, n)), km
+    edt_test_kid_tables(dates, g, rep(500L, n), far_t, st, D, rep(1L, n)), km
   )
 })
 
@@ -75,7 +75,7 @@ test_that("rows share the table of a subtree of any depth", {
   g <- rep(1L, n)
   tobs <- rep(Inf, n)
   far <- .edt_row_far(dates, g, tobs, deep, D)
-  kt <- .edt_row_kid_tables(dates, g, tobs, far, deep, D, rep(1L, n))
+  kt <- edt_test_kid_tables(dates, g, tobs, far, deep, D, rep(1L, n))
   kids <- .edt_kids(deep)$kids[1, ]
   q <- match(match("hosp", ev), kids[kids > 0])
   at <- 3L * (q - 1L) + 1L
@@ -90,7 +90,7 @@ test_that("rows share the table of a subtree of any depth", {
   # Without a record below or an observation time it is one value.
   none <- matrix(.edt_missing_date, 1, ncol(dates))
   none[1, 1] <- 0L
-  kn <- .edt_row_kid_tables(
+  kn <- edt_test_kid_tables(
     none, 1L, Inf, .edt_row_far(none, 1L, Inf, deep, D), deep, D, 1L
   )
   expect_identical(kn[1, at + 2L], 1L)
@@ -108,7 +108,7 @@ test_that("kernel errors share tables of rows the window does not cut", {
   tobs <- rep(Inf, n)
   far <- .edt_row_far(dates, g, tobs, st, D, kw)
   tabs <- function(tref, ewin) {
-    return(.edt_row_kid_tables(
+    return(edt_test_kid_tables(
       dates, g, tobs, far, st, D, rep(1L, n),
       kw = kw, tref = tref,
       ewin = ewin
@@ -117,7 +117,7 @@ test_that("kernel errors share tables of rows the window does not cut", {
   # Far from the ends of the window the tables are those without a
   # kernel, longer by the kernel's shift each way.
   wide <- tabs(rep(-50L, n), rep(200L, n))
-  plain <- .edt_row_kid_tables(dates, g, tobs, far, st, D, rep(1L, n))
+  plain <- edt_test_kid_tables(dates, g, tobs, far, st, D, rep(1L, n))
   expect_identical(wide[, c(1L, 4L)], plain[, c(1L, 4L)])
   # A constant message with no record stays one value.
   len <- plain[, c(3L, 6L)]
@@ -125,7 +125,7 @@ test_that("kernel errors share tables of rows the window does not cut", {
   # Rows with the same dates and a window end within the reach of a record
   # do not share a table with those whose window does not.
   dup <- c(1L, 1L)
-  rows2 <- .edt_row_kid_tables(
+  rows2 <- edt_test_kid_tables(
     dates[dup, ], g[dup], tobs[dup], far[dup], st, D, rep(1L, 2),
     kw = kw,
     tref = c(-50L, 0L), ewin = rep(200L, 2)
@@ -152,7 +152,7 @@ test_that("kernel errors share patterns of rows the window does not cut", {
   g <- rep(1L, 3)
   tobs <- rep(Inf, 3)
   far <- .edt_row_far(dates, g, tobs, st, D, kw)
-  m <- .edt_row_patterns(
+  m <- edt_test_patterns(
     dates, g, tobs, far, st, D,
     kw = kw, tref = c(-50L, -80L, -1L),
     ewin = rep(300L, 3)
@@ -318,7 +318,7 @@ test_that("a pathway with fewer children has no table for the rest", {
   dates[is.na(dates)] <- .edt_missing_date
   D <- c(30L, 6L, 6L)
   far <- .edt_row_far(dates, g, rep(Inf, 3), st, D)
-  km <- .edt_row_kid_tables(
+  km <- edt_test_kid_tables(
     dates, g, rep(Inf, 3), far, st, D, rep(1L, 3)
   )
   n_kids <- ncol(km) / 3
