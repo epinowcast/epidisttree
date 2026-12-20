@@ -119,3 +119,12 @@ test_that("the primarycensored code defines every function it calls", {
   expect_true("primarycensored_sone_pmf_vectorized" %in% needed)
   expect_setequal(intersect(needed, defined(code)), needed)
 })
+
+test_that("the primarycensored functions are read once", {
+  first <- .edt_pcd_stan_functions()
+  elapsed <- system.time({
+    second <- .edt_pcd_stan_functions()
+  })[["elapsed"]]
+  expect_identical(second, first)
+  expect_lt(elapsed, 0.5)
+})
