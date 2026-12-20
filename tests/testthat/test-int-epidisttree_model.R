@@ -166,3 +166,32 @@ test_that("a fit starts away from the mode where every date is wrong", {
   perror <- tapply(stats::plogis(draws$b_perror_Intercept), draws$.chain, max)
   expect_true(all(perror < 0.05))
 })
+
+test_that("loo moment matching works on a cmdstanr fit", {
+  # brms compiles the model with rstan here, which fails on the CI runners.
+  skip_on_ci()
+  withr::local_seed(1)
+  delays <- epidisttree_delays(from = "a", to = "b", name = "ab")
+  sim <- simulate_epidisttree(
+    100, delays,
+    mean = 1, sd = 0.5,
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
+    max_delay = 10
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    primary = "uniform", obs_date = Inf
+  ))
+  fit <- suppressMessages(epidist::epidist(
+    data,
+    backend = "cmdstanr", chains = 1, iter = 200, refresh = 0, seed = 1,
+    save_pars = brms::save_pars(all = TRUE)
+  ))
+  mm <- suppressWarnings(loo::loo(fit, moment_match = TRUE))
+  expect_s3_class(mm, "loo")
+  expect_equal(
+    mm$estimates["elpd_loo", "Estimate"],
+    suppressWarnings(loo::loo(fit))$estimates["elpd_loo", "Estimate"],
+    tolerance = 1e-6
+  )
+})

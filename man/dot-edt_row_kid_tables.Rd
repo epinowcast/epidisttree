@@ -4,47 +4,13 @@
 \alias{.edt_row_kid_tables}
 \title{Tables of the messages of the children of the root that rows share}
 \usage{
-.edt_row_kid_tables(
-  dates,
-  g,
-  tobs,
-  far,
-  st,
-  D,
-  stratum,
-  pairs = .edt_pairs(st),
-  kw = 0L,
-  tref = rep(0L, nrow(dates)),
-  ewin = rep(.edt_inf_time, nrow(dates)),
-  scoped = rep(0L, nrow(dates)),
-  nodes = 1L
-)
+.edt_row_kid_tables(ctx)
 }
 \arguments{
-\item{dates}{Integer matrix of recorded dates, one row per row of data and
-one column per event, \code{.edt_missing_date} or \code{NA} where unrecorded.}
-
-\item{g}{Pathway of each row.}
-
-\item{tobs}{Observation time of each row.}
-
-\item{far}{Output of \code{\link[=.edt_row_far]{.edt_row_far()}}.}
-
-\item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
-
-\item{D}{Maximum delay, one for every delay or one per delay.}
-
-\item{stratum}{Stratum of each row. Rows of different strata never share
-a table.}
-
-\item{pairs}{Output of \code{\link[=.edt_pairs]{.edt_pairs()}}.}
-
-\item{kw, tref, ewin}{As in \code{\link[=.edt_row_index]{.edt_row_index()}}.}
-
-\item{scoped}{Output of \code{\link[=.edt_row_scope]{.edt_row_scope()}}.}
-
-\item{nodes}{Number of nodes of the time within the day. A table of a
-scoped root has one column for each.}
+\item{ctx}{The list \code{\link[=.edt_row_index]{.edt_row_index()}} builds for its helpers (see
+\code{\link[=.edt_row_patterns]{.edt_row_patterns()}}). Rows of different strata never share a table.
+\code{nodes} is the number of nodes of the time within the day, and a table
+of a scoped root has one column for each.}
 }
 \value{
 An integer matrix with one row per row of data and three columns
