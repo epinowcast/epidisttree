@@ -513,7 +513,8 @@ NULL
   upper <- unname(vint[paste0("edt_u", seq_along(info$structure$events))])
   upper[upper == .edt_missing_date] <- NA
   return(list(
-    dates = dates, upper = upper, g = vint[["edt_pathway"]], tobs = vint[["edt_tobs"]],
+    dates = dates, upper = upper, g = vint[["edt_pathway"]],
+    tobs = vint[["edt_tobs"]],
     tref = vint[["edt_tref"]], win = vint[["edt_win"]],
     ewin = vint[["edt_ewin"]], tcens = vint[["edt_tcens"]],
     n = prep$data$vreal1[i], row = i,

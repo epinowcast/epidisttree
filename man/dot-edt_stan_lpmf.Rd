@@ -44,7 +44,8 @@ with the family's own density and distribution function;
 arguments and as the values passed on. They are passed as \code{brms}
 passes them rather than packed into one array, which would copy them
 on every call;
-\item \code{edt_dates_decl} and \code{edt_dates_pack}, likewise for the recorded dates;
+\item \code{edt_dates_decl} and \code{edt_dates_pack}, likewise for the recorded dates,
+and \code{edt_uppers_decl} and \code{edt_uppers_pack} for the last day of each;
 \item \code{edt_lq_decl} and \code{edt_lq_pass}, the root curve argument and the curve
 passed on, a vector of one 0 without a curve;
 \item \code{edt_root_prior_id}, the root prior: 0 flat, 1 growth, 2 a curve;

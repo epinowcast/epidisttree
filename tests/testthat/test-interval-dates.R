@@ -21,7 +21,8 @@ interval_model <- function(ll, ...) {
 
 test_that("upper dates are stored as relative ends next to the first days", {
   d <- interval_model(
-    interval_linelist(), upper = c(onset = "onset_end", hosp = "hosp_end")
+    interval_linelist(),
+    upper = c(onset = "onset_end", hosp = "hosp_end")
   )
   expect_identical(d$edt_d1, c(0L, 0L, .edt_missing_date))
   # The end of an interval is relative to the same anchor.
@@ -79,7 +80,8 @@ test_that("an end after the observation time is set to it", {
   ll$onset_end[1] <- as.Date("2025-01-20")
   expect_message(
     d <- as_epidist_tree_model(
-      ll, interval_delays(), upper = c(onset = "onset_end"),
+      ll, interval_delays(),
+      upper = c(onset = "onset_end"),
       obs_date = as.Date("2025-01-12"), max_delay = 8, primary = "uniform"
     ),
     "obs_date"
@@ -91,7 +93,8 @@ test_that("an end after the observation time is set to it", {
 test_that("columns named <event>_upr are the last days by default", {
   ll <- interval_linelist()
   named <- interval_model(
-    ll, upper = c(onset = "onset_end", hosp = "hosp_end")
+    ll,
+    upper = c(onset = "onset_end", hosp = "hosp_end")
   )
   names(ll)[names(ll) == "onset_end"] <- "onset_upr"
   names(ll)[names(ll) == "hosp_end"] <- "hosp_upr"
@@ -111,7 +114,8 @@ test_that("the R likelihood of an interval of one day is the single date's", {
     dates <- c(1L, 3L, NA, 7L)
     single <- .edt_upward(dates, 1L, 12L, 0L, 12L, pars, toy$st, D)$loglik
     same <- .edt_upward(
-      dates, 1L, 12L, 0L, 12L, pars, toy$st, D, upper = dates
+      dates, 1L, 12L, 0L, 12L, pars, toy$st, D,
+      upper = dates
     )$loglik
     expect_identical(same, single)
   }
@@ -128,7 +132,8 @@ test_that("with no errors an interval is the sum over its days", {
       up <- dates
       up[e] <- dates[e] + width - 1L
       interval <- .edt_upward(
-        dates, 1L, 14L, 0L, 14L, pars, toy$st, D, upper = up
+        dates, 1L, 14L, 0L, 14L, pars, toy$st, D,
+        upper = up
       )
       days <- lapply(dates[e] + seq_len(width) - 1L, function(d) {
         x <- dates
@@ -184,7 +189,8 @@ test_that("the Stan likelihood of dates known to a range of days matches R", {
         upper <- pmin(dates + w - 1L, x$tobs)
         upper[is.na(dates)] <- NA
         up <- .edt_upward(
-          dates, 1L, x$tobs, 0L, win, pars, toy$st, D, upper = upper
+          dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
+          upper = upper
         )
         got <- interval_stan_ll(
           fns, toy$st, pars, dates, upper, x$tobs, win, D
@@ -235,7 +241,8 @@ test_that("a leaf's message over a range of days sums its pmf over them", {
 test_that("the latent time model does not take ranges of days", {
   expect_error(
     as_epidist_tree_latent_model(
-      interval_linelist(), interval_delays(), upper = c(onset = "onset_end"),
+      interval_linelist(), interval_delays(),
+      upper = c(onset = "onset_end"),
       obs_date = as.Date("2025-01-12"), max_delay = 8L
     ),
     "latent"
@@ -256,11 +263,13 @@ test_that("a wrong range of days has the mean kernel over its days", {
       upper[is.na(dates)] <- NA
       tref <- x$tobs - 14L
       up <- .edt_upward(
-        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D, upper = upper
+        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
+        upper = upper
       )
       for (s in 1:2) {
         bf <- brute_loglik(
-          dates, 1L, x$tobs, tref, 15L, pars, toy$st, D, s = s,
+          dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
+          s = s,
           upper = upper
         )
         expect_equal(
@@ -269,7 +278,8 @@ test_that("a wrong range of days has the mean kernel over its days", {
         )
       }
       one <- .edt_upward(
-        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D, upper = dates
+        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
+        upper = dates
       )
       expect_identical(
         one$loglik, .edt_upward(
@@ -301,7 +311,8 @@ test_that("the Stan likelihood of ranges of days matches R with kernels", {
     tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 10L), 1)
     win <- x$tobs - tref + 1L
     up <- .edt_upward(
-      x$dates, 1L, x$tobs, tref, win, pars, st, D, upper = upper
+      x$dates, 1L, x$tobs, tref, win, pars, st, D,
+      upper = upper
     )
     expected <- up$loglik[1] + up$lnorm[1]
     err <- stan_errors(fns, pars)
@@ -315,10 +326,12 @@ test_that("the Stan likelihood of ranges of days matches R with kernels", {
       err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
       as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
       rows(st$pdelay), rows(st$order), st$depth, st$depth * (D - 1L), D,
-      0L, uppers = su
+      0L,
+      uppers = su
     )
     expect_equal(
-      got, expected, tolerance = 1e-10, label = paste(toString(kind), i)
+      got, expected,
+      tolerance = 1e-10, label = paste(toString(kind), i)
     )
   }
 })

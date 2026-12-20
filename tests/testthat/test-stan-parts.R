@@ -217,7 +217,8 @@ grid_args <- function(dates, g, tobs, pars, st, D) {
   stan_dates[is.na(stan_dates)] <- .edt_missing_date
   n_e <- length(st$events)
   return(list(
-    dates = stan_dates, uppers = stan_dates, g = g, tobs = tobs, tref = 0L, win = 1L, ewin = 1L,
+    dates = stan_dates, uppers = stan_dates, g = g, tobs = tobs, tref = 0L,
+    win = 1L, ewin = 1L,
     pmf = lapply(pars$pmf, function(m) m[1, ]),
     cdf = lapply(pars$pmf, function(m) cumsum(m[1, ])),
     perror = rep(pars$perror, n_e), pu = 1, kwt = matrix(0, 0, 0),

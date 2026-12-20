@@ -12,7 +12,8 @@
 
 \item{data}{The line list.}
 
-\item{date_mat}{Matrix of recorded dates as integers.}
+\item{date_mat}{Matrix of the last day of each recorded date, as
+integers.}
 }
 \value{
 A numeric vector with one observation time per row, as days
