@@ -581,6 +581,7 @@ test_that("the lpmf refuses data built for another root prior", {
   one <- ebola_one()
   growth <- as_epidist_tree_model(
     data.frame(
+      stringsAsFactors = FALSE,
       pathway = "community-alive", onset = as.Date("2025-01-01"),
       case_report = as.Date("2025-01-03"), hospitalisation = as.Date(NA),
       outcome_report = as.Date(NA)
