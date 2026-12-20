@@ -211,7 +211,7 @@ test_that("the latent time density with a last contact day is the marginal", {
   }
 })
 
-test_that("one delay's latent density with a last contact is the marginal's", {
+test_that("one delay's latent density with last contact is the marginal", {
   # With one delay no recorded event is shared by two delays, so the marginal
   # model has no within-day dependence to approximate and is exact.
   delay <- with_families(
