@@ -821,3 +821,40 @@ test_that("the Stan likelihoods match R with a short root window", {
     expect_equal(grid, expected, tolerance = 1e-10, label = label)
   }
 })
+
+test_that("the closed form with a last contact matches R on random cases", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  withr::local_seed(601)
+  n_checked <- 0L
+  for (i in 1:200) {
+    D <- sample(c(4L, 7L), 1)
+    growth <- stats::runif(1) < 0.4
+    pars <- random_pars(D, growth, stats::runif(1) < 0.5, 4)
+    x <- random_case(st, D)
+    latest <- max(x$dates, na.rm = TRUE)
+    # The last contact is on or after every record and before the
+    # observation time, which falls up to twice the longest delay later.
+    tcens <- latest + sample(0:6, 1)
+    tobs <- tcens + sample(1:(2 * D + 4), 1)
+    win <- sample(c(1L, 9L, 20L, 40L), 1)
+    # The root window ends at the observation time, as the data build it.
+    tref <- tobs - win + 1L
+    entry <- sample(c(0L, seq_along(st$events)), 1)
+    up <- .edt_upward(
+      x$dates, 1L, tobs, tref, win, pars, st, D,
+      entry = entry, tcens = tcens
+    )
+    expected <- up$loglik[1] + up$lnorm[1]
+    got <- stan_cens(
+      fns, x$dates, 1L, tobs, tcens, tref, win, pars, st, D, entry
+    )
+    if (expected == -Inf) {
+      expect_identical(got, -Inf, label = paste(D, i))
+      next
+    }
+    n_checked <- n_checked + 1L
+    expect_equal(got, expected, tolerance = 1e-10, label = paste(D, i))
+  }
+  expect_gt(n_checked, 100L)
+})

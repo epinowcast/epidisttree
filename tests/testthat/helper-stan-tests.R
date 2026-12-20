@@ -428,3 +428,61 @@ offset_lpmf <- function(free, offsets = list(), fixed_values = list()) {
   dp <- dp[setdiff(names(dp), names(fixed_values))]
   return(do.call(fns$tree_lpmf, edt_lpmf_args(edt_data, dp)))
 }
+
+# The closed-form Stan likelihood of one individual with a last contact
+# before the observation time, for draw `s` of `pars`, with the CDFs, pair
+# pmfs and partial tables built as the lpmf builds them.
+stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
+                      entry = 0L, s = 1L, ewin = win) {
+  growth <- !is.null(pars$pgrowth)
+  pp <- .edt_pairs(st)
+  pmf <- lapply(pars$pmf, function(m) m[s, ])
+  conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+    return(as.vector(.edt_conv_pmf(
+      pars$pmf[[pp$pairs[p, 1]]][s, , drop = FALSE],
+      pars$pmf[[pp$pairs[p, 2]]][s, , drop = FALSE]
+    )))
+  })
+  rho <- if (growth) pars$pgrowth[s] else 0
+  pm <- if (is.matrix(pars$pmiss)) {
+    pars$pmiss[s, ]
+  } else {
+    rep(pars$pmiss[s], length(dates))
+  }
+  stan_dates <- dates
+  stan_dates[is.na(stan_dates)] <- .edt_missing_date
+  rix <- .edt_row_index(
+    matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
+    far = 0L, split = FALSE
+  )
+  ix <- stan_index(rix)
+  kids <- .edt_kids(st)
+  pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
+  err <- stan_errors(fns, pars, s)
+  cf <- fns$epidisttree_cf_kinds(pe, err$pu, pm, ewin, entry)
+  lnorm <- if (growth) fns$epidisttree_root_lnorm(rho, win) else log(win)
+  on_curve <- !is.null(pars$lroot)
+  wq <- if (on_curve) exp(pars$lroot[s, ]) else 1
+  lq <- if (on_curve) as.array(pars$lroot[s, ]) else numeric(1)
+  prior <- if (on_curve) 2L else as.integer(growth)
+  cdf <- lapply(pmf, cumsum)
+  dcap <- min(tobs - tcens, D - 1L)
+  ptab <- lapply(seq_along(conv), function(p) {
+    return(lapply(seq_len(D - 1L), function(d) {
+      if (d != dcap) return(numeric(2 * D - 1L))
+      return(fns$epidisttree_partial_table(
+        pmf[[pp$pairs[p, 1]]], cdf[[pp$pairs[p, 2]]], d, D
+      ))
+    }))
+  })
+  need <- fns$epidisttree_cens_pairs(
+    g, rows(kids$kids), rows(kids$below), rows(pp$index), ix[[1]], 1L,
+    length(dates)
+  )
+  return(fns$epidisttree_cens_ll(
+    stan_dates, g, tobs, tcens, tref, win, ix[[1]], 1L, cf, pmf, cdf, conv,
+    lapply(conv, cumsum), ptab, dcap, need, rho, prior, lnorm, lq,
+    as.array(wq), rows(st$order), rows(kids$kids), rows(kids$below),
+    rows(pp$index), rows(st$pdelay), D
+  ))
+}
