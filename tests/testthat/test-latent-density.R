@@ -190,7 +190,7 @@ test_that("the latent time density with an entry event is the marginal", {
     got <- latent_vs_marginal(
       toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, entry = "report"
     )
-    expect_equal(got$latent, got$marginal, tolerance = 2e-2, label = case)
+    expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
   }
 })
 
