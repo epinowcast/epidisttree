@@ -205,7 +205,7 @@ test_that("the latent time density with a last contact day is the marginal", {
       )
       expect_equal(
         got$latent, got$marginal,
-        tolerance = 1e-2, label = paste(case, tcens)
+        tolerance = 1.5e-3, label = paste(case, tcens)
       )
     }
   }
