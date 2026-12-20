@@ -498,6 +498,6 @@ test_that("a range with a last contact before the observation time matches R", {
   two <- ll[c(1, 1), ]
   two$onset_upr <- two$onset + c(1, 3)
   pair <- fit_lp(two)
-  expect_equal(nrow(pair$data[pair$data$n > 0, ]), 2L)
+  expect_identical(sum(pair$data$n > 0), 2L)
   expect_equal(pair$stan, pair$r, tolerance = 1e-8)
 })
