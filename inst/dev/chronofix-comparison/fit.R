@@ -137,6 +137,35 @@ cat("design:", paste(
 
 # Compile the model once, with a short fit, before the fits are forked. They
 # share its tempdir and so its compiled model.
+# The arms must fit through `epidist()`, so that the package's defaults
+# (metric, adapt_delta and the starting values) are the ones measured. This
+# checks that `epidist_fit_args()` sets them for the data of the first job.
+check_package_defaults <- function(sim, sampled) {
+  prepare <- if (sampled) as_epidist_tree_sampled_model else as_epidist_tree_model
+  model_data <- prepare(sim, delays, obs_date = Inf, id = "id")
+  family <- epidist_family(model_data, family = stats::Gamma(link = "log"))
+  formula <- epidist_formula(model_data, family, bf(mu ~ 1))
+  transformed <- epidist_transform_data_model(model_data, family, formula)
+  args <- epidist_fit_args(
+    transformed, list(backend = "cmdstanr", chains = 1), family, formula
+  )
+  stopifnot(
+    !is.null(args$init), !is.null(args$init[[1]]),
+    !is.null(args$metric), !is.null(args$adapt_delta)
+  )
+  cat(
+    if (sampled) "sampled" else "epidisttree", "defaults: metric",
+    args$metric, "adapt_delta", args$adapt_delta, "init",
+    paste(names(args$init[[1]]), collapse = ","), "\n"
+  )
+}
+for (tool in intersect(c("epidisttree", "sampled"), jobs$tool)) {
+  first <- jobs[jobs$tool == tool, ][1, ]
+  check_package_defaults(
+    simulate_rep(first$size, first$rep), sampled = tool == "sampled"
+  )
+}
+
 for (tool in intersect(c("epidisttree", "sampled"), jobs$tool)) {
   started <- Sys.time()
   first <- jobs[jobs$tool == tool, ][1, ]
