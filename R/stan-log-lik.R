@@ -173,11 +173,17 @@
   call_text <- paste0(
     "tree_rows(Y, ", toString(spec$dpars), ", ", toString(vars), ")"
   )
-  # The likelihood of every row starts at the first, `start`.
-  call_text <- sub(
-    "edt_cmp, primary_params", "edt_cmp, 1, primary_params", call_text,
-    fixed = TRUE
-  )
+  # The likelihood of every row starts at the first, `start`, which `brms`
+  # passes before `primary_params`.
+  at <- "edt_uppers, primary_params"
+  n_at <- lengths(regmatches(call_text, gregexpr(at, call_text, fixed = TRUE)))
+  if (n_at != 1L) {
+    cli_abort(
+      "The arguments of the likelihood have changed, so {.code start} does not
+      follow {.code {at}}."
+    )
+  }
+  call_text <- sub(at, "edt_uppers, 1, primary_params", call_text, fixed = TRUE)
   code <- paste(
     "functions {",
     .edt_pcd_stan_functions(),

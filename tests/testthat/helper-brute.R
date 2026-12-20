@@ -31,9 +31,13 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
         kept <- if (real_time) 1 - pm[e] else 1
         # the error indicator summed out
         # A wrong record of a range is a wrong record of its mean day.
-        wrong <- rowMeans(matrix(vapply(dates[e]:upper[e], function(y) {
-          return(brute_wrong(y, te, tref, ewin, pars, s))
-        }, numeric(length(te))), nrow = length(te)))
+        wrong <- rowMeans(matrix(
+          vapply(
+            dates[e]:upper[e], brute_wrong, numeric(length(te)),
+            u = te, tref = tref, win = ewin, pars = pars, s = s
+          ),
+          nrow = length(te)
+        ))
         (te <= tlim) * kept * (
           (1 - pe[e]) * (te >= dates[e] & te <= upper[e]) + pe[e] * wrong
         )

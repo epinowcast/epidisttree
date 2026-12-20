@@ -359,14 +359,6 @@
   n <- nrow(dates)
   # A scoped row passes its messages on the grid, whatever its pathway.
   closed <- pair_tables$closed[g] == 1L & scoped == 0L
-  # Rows with a kernel share only on the closed-form path.
-  if (kw > 0L && !all(closed)) {
-    out <- matrix(0L, n, 3L)
-    if (any(closed)) {
-      out[closed, ] <- .edt_row_patterns(.edt_ctx_rows(ctx, closed))
-    }
-    return(out)
-  }
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .edt_missing_date
   rec <- dates
@@ -389,8 +381,6 @@
   tkey[far > 0L] <- Inf
   # Grid rows: the observation time until it stops mattering.
   kmax <- suppressWarnings(apply(below, 1, max, na.rm = TRUE)) + kmin
-  reach_end <- kmax + span + max(max_delay) - 1L
-  tkey[!closed] <- (pmin(tobs, reach_end) - kmin)[!closed]
   # A kernel's cut depends on how far each record is from the ends of the
   # window and from the observation time, up to the kernel's reach.
   kkey <- rep("", n)
@@ -403,6 +393,25 @@
   # Whether the root is recorded decides which events a scoped row
   # integrates over their time within the day.
   root_obs <- obs[cbind(seq_along(g), st$order[g, 1])]
+  # The grid's messages stop changing once the observation time is past
+  # the latest record, the root's included when a kernel spreads it, by
+  # the kernel's shift and every delay from it.
+  rlast <- dates[cbind(seq_along(g), st$order[g, 1])]
+  klast <- ifelse(kw > 0L & root_obs, pmax(kmax, rlast), kmax)
+  tkey[!closed] <- (
+    pmin(tobs, klast + span + max(max_delay) - 1L + kw) - kmin
+  )[!closed]
+  # A kernel spreads the root's own record, so a recorded root outside the
+  # range of the dates below it moves the ends of the grid.
+  if (kw > 0L) {
+    rdate <- dates[cbind(seq_along(g), st$order[g, 1])]
+    kmaxb <- suppressWarnings(apply(below + kmin, 1, max, na.rm = TRUE))
+    rkey <- ifelse(
+      root_obs & !none,
+      paste(pmin(rdate - kmin, 0L), pmax(rdate - kmaxb, 0L)), ""
+    )
+    kkey <- paste(kkey, rkey, sep = ";")
+  }
   key <- paste(
     closed, stratum, g, do.call(paste, unname(as.data.frame(below))), tkey,
     kkey, scoped, root_obs & scoped > 0L,

@@ -258,10 +258,6 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
     return(as.integer(dates[, e]))
   })
   names(d) <- paste0("d", seq_len(ncol(dates)))
-  u <- lapply(seq_len(ncol(uppers)), function(e) {
-    return(as.integer(uppers[, e]))
-  })
-  names(u) <- paste0("u", seq_len(ncol(uppers)))
   out <- c(
     list(
       y = data$y, g = data$edt_pathway, tobs = data$edt_tobs,
@@ -269,10 +265,9 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
       ewin = data$edt_ewin
     ),
     d,
-    list(stratum = data$edt_stratum),
-    u,
     list(
-      w = data$n,
+      stratum = data$edt_stratum, w = data$n,
+      uppers = rows(`storage.mode<-`(as.matrix(uppers), "integer")),
       active = rows(st$active), parent = rows(st$parent),
       pdelay = rows(st$pdelay), order = rows(st$order), depth = st$depth,
       reach = .edt_reach(st, attr(data, "max_delay"))

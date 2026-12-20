@@ -280,8 +280,9 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   *   number of days of the root window, by row.
   * @param ewin Number of days from `tref` a wrong date can fall on, by row.
   *   It is `win` unless the row is not censored.
-  * @param uppers Last day of each recorded date by event and row, as
-  *   `dates`.
+  * @param uppers Last day of each recorded date, one row for each row of
+  *   the data and one column for each event, as `dates`. It holds every
+  *   row, so row `start + i - 1` is the slice's row `i`.
   * @param stratum,w Stratum and number of individuals of each row.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
   * @param reach Latest an event can fall after the root, by pathway, as in
@@ -342,7 +343,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   * @ingroup epidisttree
   */
 vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
-                          array[,] int uppers, array[] int g, array[] int tobs,
+                          array[] int g, array[] int tobs,
                           array[] int tcens, array[] int tref,
                           array[] int win,
                           array[] int ewin,
@@ -363,7 +364,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                           data array[,] int crow,
                           data array[,] int mpat,
                           data array[,] int kids, data array[,] int below,
-                          data array[,] int cmp, data array[] int unit,
+                          data array[,] int cmp, data array[,] int uppers,
+                          data array[] int unit,
                           data array[] int ppath_dp,
                           int start, array[] real primary_params, matrix lqs,
                           data int root_prior, data int perror_dp,
@@ -410,6 +412,11 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   array[K] int kstep = rep_array(0, K);
   array[P] int pstep = rep_array(0, P);
   array[NT - 1] int tstep = rep_array(0, NT - 1);
+  // The partial tables of rows with a last contact (see
+  // epidisttree_partial_table()), by pair of delays and the days from the
+  // last contact to the observation time, and the step each was built at.
+  array[P, D - 1] vector[2 * D - 1] ptab;
+  array[P, D - 1] int pbuilt = rep_array(0, P, D - 1);
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
@@ -616,7 +623,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
         int ranged = 0;
         for (e in 1:E) {
           di[e] = dates[e, i];
-          ui[e] = uppers[e, i];
+          ui[e] = uppers[ri, e];
           ranged = ranged || ui[e] > di[e];
         }
         // One message pass per possible pathway on this row.
@@ -764,6 +771,31 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               kws > 0 && wide ? k0 : nok0, sk, sk2, D,
               mp > 0 ? mstore : nomsgs, moff
             );
+          } else if (closed[gc] && !scoped && cens && !ranged && kws == 0
+                     && root[ci, 2] <= tcens[i]) {
+            // A last contact before the observation time keeps the closed
+            // form when no recorded date is after it. A row with a range
+            // takes the grid.
+            int dcap = min(tobs[i] - tcens[i], D - 1);
+            array[E] int need = epidisttree_cens_pairs(
+              gc, kids, below, pair, cfcol, ci, E
+            );
+            for (j in 1:E) {
+              int pj = need[j];
+              if (pj > 0 && pbuilt[pj, dcap] != step) {
+                ptab[pj, dcap] = epidisttree_partial_table(
+                  pmf[pairs[pj, 1]], cdf[pairs[pj, 2]], dcap, D
+                );
+                pbuilt[pj, dcap] = step;
+              }
+            }
+            profile("edt_cens") {
+              lp = epidisttree_cens_ll(
+                di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cf, pmf,
+                cdf, conv, cconv, ptab, dcap, need, rho, root_prior, lwin, lq,
+                wq, order, kids, below, pair, pdelay, D
+              );
+            }
           } else {
             int mp = cens ? 0 : mpat[ci, 1];
             if (scoped && kern_step != step) {
@@ -813,9 +845,11 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             }
 
             int moff = mpat[ci, 2] - m_lo;
+            // Local errors on the grid, as epidisttree_grid_msgs() finds them.
+            int kwg = kws > 0 ? epidisttree_error_kw(pe, pu, kwt, ewin[i]) : 0;
             if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
               int sz = epidisttree_grid_size(
-                di, gc, tobs[i], active, order, depth, reach, 0
+                di, gc, tobs[i], active, order, depth, reach, kwg
               );
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
                 reject("epidisttree: too little room for a row's messages.");
@@ -843,7 +877,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 }
                 int e = kids[gc, q];
                 array[3] int win_k = epidisttree_subtree_window(
-                  e, gc, di, gobs, parent, pdelay, order, Dk, t_g
+                  e, gc, di, gobs, parent, pdelay, order, Dk, t_g,
+                  kws > 0 ? min(kws, ewin[i] - 1) : 0
                 );
                 int len = mpat[ci, 6 + 3 * (q - 1)];
                 if (win_k[2] * ncol != len) {
@@ -857,14 +892,14 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                         = epidisttree_quad_kid_table(
                           e, win_k[1], win_k[2], win_k[3], gc, di, t_g, pmf,
                           cdf, kern, pe, pu, pm, active, parent, pdelay,
-                          order, D, entry, ewin[i]
+                          order, D, entry, ewin[i], kwt, kth, kwg, tref[i]
                         );
                     } else {
                       kstore[(at_k + 1):(at_k + len)]
                         = epidisttree_grid_kid_table(
                           e, win_k[1], len, win_k[3], gc, di, t_g, pmf, cdf,
                           pe, pu, pm, active, parent, pdelay, order, D,
-                          entry, ewin[i]
+                          entry, ewin[i], kwt, kth, kwg, tref[i]
                         );
                     }
                   }
@@ -876,11 +911,12 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 if (scoped) {
                   mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs_shared(
                     di, gc, tobs[i], active, parent, order, depth, reach,
-                    wroot, kstore, gkt
+                    wroot, kwg, kstore, gkt
                   );
                 } else {
                   mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs_shared(
-                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt
+                    di, gc, tobs[i], active, order, depth, reach, kstore, gkt,
+                    kwg
                   );
                 }
               }
@@ -963,8 +999,7 @@ vector tree_rows(array[] int y, edt_dpars_decl,
                      array[] int g, array[] int tobs, array[] int tcens,
                      array[] int tref, array[] int win, array[] int ewin,
                      edt_dates_decl,
-                     array[] int stratum, edt_uppers_decl,
-                     data array[] real w,
+                     array[] int stratum, data array[] real w,
                      data array[,,] int tree,
                      array[] int depth, array[] int reach,
                      data array[,] int strata,
@@ -976,7 +1011,7 @@ vector tree_rows(array[] int y, edt_dpars_decl,
                      data array[,] int tailid, data array[,] int cix,
                      data array[,,] int basis, data array[,] int crow,
                      data array[,,] int kb, data array[,] int cmp,
-                     int start,
+                     data array[,] int uppers, int start,
                      array[] real primary_paramsedt_lq_decl) {
   int G = size(depth);
   int K = size(Dk);
@@ -1012,12 +1047,12 @@ vector tree_rows(array[] int y, edt_dpars_decl,
   // Column 6 is each individual's components in turn.
   array[NU] int unit = crow[:, 6];
   return tree_lpmf_impl(
-    edt_dpars_pack, {edt_dates_pack}, {edt_uppers_pack}, g, tobs, tcens, tref,
-    win, ewin, stratum,
+    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
     w, active, parent, pdelay, order, depth, reach,
     srange, spaths, spmf, D, Dk, NF,
     entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
-    cfcol, root, term_basis, term_offset, crow, mpat, kids, below, cmp, unit,
+    cfcol, root, term_basis, term_offset, crow, mpat, kids, below, cmp, uppers,
+    unit,
     edt_ppath_dp,
     start,
     primary_params,
@@ -1047,8 +1082,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      array[] int g, array[] int tobs, array[] int tcens,
                      array[] int tref, array[] int win, array[] int ewin,
                      edt_dates_decl,
-                     array[] int stratum, edt_uppers_decl,
-                     data array[] real w,
+                     array[] int stratum, data array[] real w,
                      data array[,,] int tree,
                      array[] int depth, array[] int reach,
                      data array[,] int strata,
@@ -1060,13 +1094,12 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      data array[,] int tailid, data array[,] int cix,
                      data array[,,] int basis, data array[,] int crow,
                      data array[,,] int kb, data array[,] int cmp,
-                     int start,
+                     data array[,] int uppers, int start,
                      array[] real primary_paramsedt_lq_decl) {
   // The columns of `cix` that hold the tables of the children of the root.
   int nm = dims(cix)[2] - 5 - dims(tree)[3];
   return sum(tree_lpmf_impl(
-    edt_dpars_pack, {edt_dates_pack}, {edt_uppers_pack}, g, tobs, tcens, tref,
-    win, ewin, stratum,
+    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
     w,
     tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,
     strata[:, 1:3],
@@ -1077,7 +1110,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     cix[:, (6 + nm):(5 + nm + dims(tree)[3])], cix[:, (4 + nm):(5 + nm)],
     basis[:, 1:2],
     basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp,
-    crow[:, 6],
+    uppers, crow[:, 6],
     edt_ppath_dp,
     start,
     primary_params,
