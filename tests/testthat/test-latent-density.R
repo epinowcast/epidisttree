@@ -248,6 +248,40 @@ test_that("one delay's latent density with ranges is the marginal", {
   )
 })
 
+test_that("one delay's latent density with last contact is the marginal", {
+  # With one delay no recorded event is shared by two delays, so the marginal
+  # model has no within-day dependence to approximate and is exact.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  got <- function(dates, ...) {
+    out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(c(0L, NA, NA, NA), tcens = 6L), 0, tolerance = 1e-3)
+  expect_equal(got(c(0L, NA, NA, NA), tcens = 9L), 0, tolerance = 1e-3)
+})
+
+test_that("one delay's latent density with entry is the marginal", {
+  # With one delay no recorded event is shared by two delays, so the marginal
+  # model has no within-day dependence to approximate and is exact.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  got <- function(dates, ...) {
+    out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(c(0L, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
+  expect_equal(
+    got(c(0L, 2L, NA, NA), entry = "report", inf = TRUE), 0, tolerance = 1e-4
+  )
+  expect_equal(got(c(NA, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
+})
 
 test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
   star <- latent_delays("star")
