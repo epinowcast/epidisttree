@@ -135,8 +135,6 @@ cat("design:", paste(
   collapse = "; "
 ), "\n")
 
-# Compile the model once, with a short fit, before the fits are forked. They
-# share its tempdir and so its compiled model.
 # The arms must fit through `epidist()`, so that the package's defaults
 # (metric, adapt_delta where it sets one, and the starting values) are the
 # ones measured. This checks that `epidist_fit_args()` sets the metric and
@@ -156,7 +154,7 @@ check_package_defaults <- function(sim, latent) {
   )
   cat(
     if (latent) "latent" else "epidisttree", "defaults: metric",
-    args$metric, "adapt_delta", args$adapt_delta %||% "default", "init",
+    args$metric, "adapt_delta", if (is.null(args$adapt_delta)) "default" else args$adapt_delta, "init",
     paste(names(args$init[[1]]), collapse = ","), "\n"
   )
 }
@@ -167,6 +165,8 @@ for (tool in intersect(c("epidisttree", "latent"), jobs$tool)) {
   )
 }
 
+# Compile the model once, with a short fit, before the fits are forked. They
+# share its tempdir and so its compiled model.
 for (tool in intersect(c("epidisttree", "latent"), jobs$tool)) {
   started <- Sys.time()
   first <- jobs[jobs$tool == tool, ][1, ]
