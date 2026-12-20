@@ -175,7 +175,7 @@
   )
   # The likelihood of every row starts at the first, `start`.
   call_text <- sub(
-    "edt_cmp, primary_params", "edt_cmp, 1, primary_params", call_text,
+    "edt_uppers, primary_params", "edt_uppers, 1, primary_params", call_text,
     fixed = TRUE
   )
   code <- paste(
