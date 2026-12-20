@@ -147,18 +147,24 @@ real epidisttree_sampled_branch(array[] int b, array[] int day,
         lp += log(thi - tlo)
               + epidisttree_sampled_root_logdens(t[e], win, growth, wq);
       } else {
-        real pl = epidisttree_latent_cum(
-          k, i, edt_dpars_pack, tlo - t[p], Dk[k], lnorm[k]
-        );
-        real ph = epidisttree_latent_cum(
-          k, i, edt_dpars_pack, thi - t[p], Dk[k], lnorm[k]
-        );
+        real pl;
+        real ph;
+        profile("samp_cum") {
+          pl = epidisttree_latent_cum(
+            k, i, edt_dpars_pack, tlo - t[p], Dk[k], lnorm[k]
+          );
+          ph = epidisttree_latent_cum(
+            k, i, edt_dpars_pack, thi - t[p], Dk[k], lnorm[k]
+          );
+        }
         if (ph - pl <= 1e-12) {
           return negative_infinity();
         }
-        t[e] = t[p] + epidisttree_sampled_quantile(
-          k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k]
-        );
+        profile("samp_quantile") {
+          t[e] = t[p] + epidisttree_sampled_quantile(
+            k, i, edt_dpars_pack, pl + (ph - pl) * pos, lnorm[k]
+          );
+        }
         lp += log(ph - pl);
       }
       if (rec[e]) {
@@ -175,7 +181,9 @@ real epidisttree_sampled_branch(array[] int b, array[] int day,
       if (x <= 0 || x >= Dk[k]) {
         return negative_infinity();
       }
-      lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
+      profile("samp_edge") {
+        lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
+      }
     }
   }
   return lp;
