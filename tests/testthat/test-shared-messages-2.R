@@ -391,7 +391,7 @@ test_that("shared grid tables match unshared on random rows and shifts", {
   base <- lapply(seq_len(14), function(i) {
     root <- sample(-35:14, 1)
     x <- c(root, root + sample(0:12, 4, replace = TRUE))
-    x[sample(1:5, sample(0:3, 1))] <- NA
+    x[sample.int(5, sample(0:3, 1))] <- NA
     return(x)
   })
   ll <- shifted_linelist(ev, base, shifts = sample(0:40, 4))
