@@ -169,6 +169,9 @@ Compared with `chronofix`, it:
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
   mixed over pathways and differed from the likelihood of the fit by a
   constant for each pathway.
+- supports `loo(fit, moment_match = TRUE)` with the `cmdstanr` backend,
+  which failed because the empty `primary_params` was a parameter
+  ([\#403](https://github.com/epinowcast/epidisttree/issues/403)).
 - builds the delay pmfs of
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
   [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
