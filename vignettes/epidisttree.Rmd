@@ -181,7 +181,7 @@ We then check that the chains agree.
 summary(fit)
 #>  Family: tree
 #>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit
-#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tcens, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve) ~ 1
+#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tcens, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve, edt_u1, edt_u2, edt_u3, edt_u4) ~ 1
 #>          lroot ~ s(root_day, k = 4)
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
@@ -205,33 +205,33 @@ summary(fit)
 #>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     0.51      0.42     0.02     1.54 1.00      282
+#> sds(lroot_sroot_day_1)     0.53      0.45     0.02     1.76 1.00      357
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      325
+#> sds(lroot_sroot_day_1)      579
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.94      0.03     0.88     1.00 1.01      693
-#> sigma_Intercept             -0.45      0.04    -0.53    -0.37 1.00      690
-#> muonsethosp_Intercept        1.26      0.03     1.20     1.32 1.01      757
-#> sigmaonsethosp_Intercept    -0.80      0.06    -0.92    -0.69 1.01      903
-#> muhospdeath_Intercept        1.98      0.03     1.92     2.03 1.00      865
-#> sigmahospdeath_Intercept    -0.91      0.05    -1.02    -0.80 1.00     1015
-#> perror_Intercept            -2.86      0.11    -3.10    -2.64 1.00      657
-#> pmiss_Intercept             -1.33      0.05    -1.44    -1.23 1.00      841
+#> Intercept                    0.94      0.03     0.89     1.00 1.00      939
+#> sigma_Intercept             -0.45      0.04    -0.52    -0.36 1.00      743
+#> muonsethosp_Intercept        1.26      0.03     1.20     1.32 1.00     1073
+#> sigmaonsethosp_Intercept    -0.80      0.06    -0.91    -0.69 1.00      992
+#> muhospdeath_Intercept        1.98      0.03     1.92     2.03 1.00      899
+#> sigmahospdeath_Intercept    -0.90      0.05    -1.00    -0.80 1.01      821
+#> perror_Intercept            -2.86      0.12    -3.08    -2.62 1.01     1066
+#> pmiss_Intercept             -1.34      0.05    -1.44    -1.23 1.00     1031
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1            4.13      0.77     2.66     5.86 1.00      263
+#> lroot_sroot_day_1            4.11      0.80     2.45     5.85 1.01      426
 #>                          Tail_ESS
-#> Intercept                     646
-#> sigma_Intercept               564
-#> muonsethosp_Intercept         426
-#> sigmaonsethosp_Intercept      525
-#> muhospdeath_Intercept         550
-#> sigmahospdeath_Intercept      700
-#> perror_Intercept              496
-#> pmiss_Intercept               494
+#> Intercept                     676
+#> sigma_Intercept               736
+#> muonsethosp_Intercept         662
+#> sigmaonsethosp_Intercept      788
+#> muhospdeath_Intercept         619
+#> sigmahospdeath_Intercept      582
+#> perror_Intercept              546
+#> pmiss_Intercept               528
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             194
+#> lroot_sroot_day_1             315
 #>
 #> Further Distributional Parameters:
 #>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
@@ -265,12 +265,12 @@ head(draws)
 #> # A tibble: 6 × 13
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
-#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.971
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.932
-#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.975
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.907
-#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.941
-#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.929
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.943
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.967
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.901
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 1.00
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.988
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.939
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
@@ -422,8 +422,8 @@ check <- dates |>
 
 </details>
 
-Of the 111 simulated errors, 70 have an error probability of at least 0.5.
-So do 13 of the 2013 correct dates.
+Of the 111 simulated errors, 69 have an error probability of at least 0.5.
+So do 14 of the 2013 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
 
 We plot the corrected dates of the people with a likely error.
@@ -573,7 +573,7 @@ p_delays_check
 
 
 
-The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 8 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
+The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 7 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
 
 
 ``` r
@@ -586,7 +586,7 @@ p_missing_check
 </div>
 
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
-Deaths are recorded for 55% of people in the hospital pathway, and the replicates give 52% to 58% (90% interval), so the recorded share lies inside the replicates.
+Deaths are recorded for 55% of people in the hospital pathway, and the replicates give 51% to 58% (90% interval), so the recorded share lies inside the replicates.
 
 # Learning more {#learning-more}
 

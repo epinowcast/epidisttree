@@ -371,9 +371,9 @@ Table: (\#tab:sim-table)Posterior median and 95% interval of the mean hospitalis
 
 |Cut     | Truth|Retrospective      |Real-time, unadjusted |Real-time, adjusted |
 |:-------|-----:|:------------------|:---------------------|:-------------------|
-|Day 40  |    10|10.4 (9.4 to 11.6) |7.7 (6.0 to 10.4)     |13.4 (9.5 to 23.1)  |
-|Day 70  |    10|10.3 (9.8 to 10.9) |7.4 (6.6 to 8.3)      |9.4 (8.3 to 10.8)   |
-|Day 100 |    10|10.0 (9.6 to 10.4) |8.1 (7.5 to 8.8)      |9.6 (8.9 to 10.5)   |
+|Day 40  |    10|10.3 (9.2 to 11.8) |7.8 (5.8 to 10.4)     |13.5 (9.5 to 23.9)  |
+|Day 70  |    10|10.4 (9.9 to 11.0) |7.4 (6.7 to 8.4)      |9.4 (8.5 to 10.9)   |
+|Day 100 |    10|10.0 (9.6 to 10.5) |8.1 (7.5 to 8.9)      |9.6 (8.9 to 10.5)   |
 
 
 
@@ -534,15 +534,15 @@ Table: (\#tab:contact-table)Posterior median and 95% interval of the mean of eac
 
 |Quantity                | Truth|Last contact omitted   |Last contact used    |
 |:-----------------------|-----:|:----------------------|:--------------------|
-|onset to report         |   4.0|4.13 (3.95 to 4.32)    |4.10 (3.93 to 4.29)  |
-|onset to hosp           |   5.0|4.20 (3.99 to 4.45)    |5.18 (4.72 to 5.91)  |
-|hosp to death           |  10.0|25.07 (15.76 to 56.53) |9.43 (8.37 to 10.80) |
-|Missingness probability |   0.2|0.25 (0.23 to 0.27)    |0.21 (0.19 to 0.23)  |
+|onset to report         |   4.0|4.13 (3.95 to 4.30)    |4.10 (3.91 to 4.27)  |
+|onset to hosp           |   5.0|4.21 (3.99 to 4.49)    |5.19 (4.68 to 5.97)  |
+|hosp to death           |  10.0|25.22 (16.52 to 56.86) |9.41 (8.53 to 10.69) |
+|Missingness probability |   0.2|0.25 (0.23 to 0.27)    |0.21 (0.20 to 0.23)  |
 
 
 
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.23 to 0.27) against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
-With them it is 0.21 (95% interval 0.19 to 0.23).
+With them it is 0.21 (95% interval 0.20 to 0.23).
 The delays move with it, as the dates after a contact no longer count against recording a date.
 
 # Limits

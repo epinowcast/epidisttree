@@ -142,8 +142,8 @@ Each of these takes a `brms` formula, with fixed effects, smooths and random eff
 For example, `brms::bf(mu ~ 1, muhospdeath ~ site, perror ~ (1 | site))` lets the hospital admission to death delay and the error probability vary by site.
 Priors are `brms` priors, passed to the `prior` argument of `epidist::epidist()`.
 The custom family has `log_lik()` and `posterior_predict()` methods, so `loo::loo()` and `brms::pp_check()` work on a fit.
-These methods use an R version of the likelihood rather than the Stan function, so they work for any number of events.
-The exposed `tree_lpmf()` cannot be called from R for seven or more events (see the [model article](model.html#limitations)).
+`log_lik()` runs the Stan likelihood of the fit for every draw, compiled once and cached, and falls back to the R likelihood when it cannot.
+`posterior_predict()` and the date draws use the R likelihood, so they work for any number of events.
 Either the `rstan` or the `cmdstanr` backend can fit the model, with threading within chains.
 
 # epinowcast and EpiNow2 {#incidence}

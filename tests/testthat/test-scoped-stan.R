@@ -129,7 +129,7 @@ test_that("the Stan messages with nodes match the R reference", {
             pe <- rep(pars$perror, 4)
             pm <- rep(pars$pmiss, 4)
             msgs <- fns$epidisttree_quad_msgs(
-              sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ],
+              sd, sd, 1L, tobs, pmf, lapply(pmf, cumsum), kern, nodes$w[1, ],
               pe, 1,
               nok, numeric(0), pm, rows(toy$st$active),
               rows(toy$st$parent), rows(toy$st$pdelay), rows(toy$st$order),
@@ -141,7 +141,7 @@ test_that("the Stan messages with nodes match the R reference", {
               rows(toy$st$order), reach[1] + 1L, D, 0L
             )
             got <- fns$epidisttree_grid_ll(
-              sd, 1L, tobs, tref, win, win, pmf, lapply(pmf, cumsum), pe, 1,
+              sd, sd, 1L, tobs, tref, win, win, pmf, lapply(pmf, cumsum), pe, 1,
               nok, numeric(0), pm, 0, 0L, numeric(1),
               c(0, 1), rows(toy$st$active), rows(toy$st$parent),
               rows(toy$st$pdelay), rows(toy$st$order), toy$st$depth, reach, D,

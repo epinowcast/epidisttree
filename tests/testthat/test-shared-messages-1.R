@@ -11,11 +11,11 @@ test_that("rows share a pattern only when their messages are the same", {
   )
   tobs <- c(40L, 60L, 8L, 40L)
   far <- .edt_row_far(dates, rep(1L, 4), tobs, st, D)
-  m <- .edt_row_patterns(dates, rep(1L, 4), tobs, far, st, D)
+  m <- edt_test_patterns(dates, rep(1L, 4), tobs, far, st, D)
   expect_identical(m[1, ], m[2, ])
   expect_length(unique(m[, 1]), 3L)
   # Another stratum is another pattern.
-  m2 <- .edt_row_patterns(dates, rep(1L, 4), tobs, far, st, D,
+  m2 <- edt_test_patterns(dates, rep(1L, 4), tobs, far, st, D,
     stratum = c(1L, 2L, 1L, 1L)
   )
   expect_false(m2[1, 1] == m2[2, 1])
@@ -45,9 +45,9 @@ test_that("rows share a pattern only when their messages are the same", {
   deep <- .edt_delay_structure(deep_delays())
   dd <- rbind(c(0L, 2L, 3L, 5L, 9L), c(0L, 2L, 3L, 5L, 9L))
   far_deep <- .edt_row_far(dd, c(1L, 1L), c(200L, 300L), deep, D)
-  md <- .edt_row_patterns(dd, c(1L, 1L), c(200L, 300L), far_deep, deep, D)
+  md <- edt_test_patterns(dd, c(1L, 1L), c(200L, 300L), far_deep, deep, D)
   expect_identical(md[1, ], md[2, ])
-  md <- .edt_row_patterns(dd, c(1L, 1L), c(12L, 13L), far_deep, deep, D)
+  md <- edt_test_patterns(dd, c(1L, 1L), c(12L, 13L), far_deep, deep, D)
   expect_false(md[1, 1] == md[2, 1])
   # Grid rows also leave the root's own date out, as the root adds its
   # evidence row by row.
@@ -56,7 +56,7 @@ test_that("rows share a pattern only when their messages are the same", {
     c(0L, 2L, 4L, 5L, 9L)
   )
   far_r <- .edt_row_far(dr, rep(1L, 4), rep(300L, 4), deep, D)
-  mr <- .edt_row_patterns(dr, rep(1L, 4), rep(300L, 4), far_r, deep, D)
+  mr <- edt_test_patterns(dr, rep(1L, 4), rep(300L, 4), far_r, deep, D)
   expect_identical(mr[1:3, 1], rep(mr[1, 1], 3))
   expect_false(mr[4, 1] == mr[1, 1])
   # Their observation time counts, relative to the earliest date below the
@@ -65,7 +65,7 @@ test_that("rows share a pattern only when their messages are the same", {
   dc <- dr[c(1L, 2L, 1L, 2L), ]
   check_cap <- function(tobs) {
     far_c <- .edt_row_far(dc, rep(1L, 4), tobs, deep, D)
-    return(.edt_row_patterns(dc, rep(1L, 4), tobs, far_c, deep, D)[, 1])
+    return(edt_test_patterns(dc, rep(1L, 4), tobs, far_c, deep, D)[, 1])
   }
   mc <- check_cap(c(cap - 1L, cap - 1L, cap - 2L, cap - 2L))
   expect_identical(mc[1], mc[2])
@@ -287,7 +287,7 @@ test_that("rows differing in whether the root is recorded share no pattern", {
   far <- .edt_row_far(dates, g, tobs, deep, D)
   scoped <- .edt_row_scope(dates, g, deep, 3L)
   expect_identical(scoped, c(1L, 0L))
-  m <- .edt_row_patterns(dates, g, tobs, far, deep, D, scoped = scoped)
+  m <- edt_test_patterns(dates, g, tobs, far, deep, D, scoped = scoped)
   expect_false(m[1, 1] == m[2, 1])
 })
 

@@ -45,9 +45,9 @@ stan_kernel_tables <- function(fns, err, pmf, conv, use = TRUE) {
 
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
 stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
-                    ewin = win, tcens = tobs) {
+                    ewin = win, tcens = tobs, uppers = dates) {
   return(fns$epidisttree_ll(
-    dates, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
+    dates, uppers, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
     rep_len(perror, length(dates)), ..., tcens
   ))
 }
@@ -427,4 +427,79 @@ offset_lpmf <- function(free, offsets = list(), fixed_values = list()) {
   )
   dp <- dp[setdiff(names(dp), names(fixed_values))]
   return(do.call(fns$tree_lpmf, edt_lpmf_args(edt_data, dp)))
+}
+
+# The closed-form Stan likelihood of one individual with a last contact
+# before the observation time, for draw `s` of `pars`, with the CDFs, pair
+# pmfs and partial tables built as the lpmf builds them.
+stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
+                      entry = 0L, s = 1L, ewin = win) {
+  growth <- !is.null(pars$pgrowth)
+  pp <- .edt_pairs(st)
+  pmf <- lapply(pars$pmf, function(m) m[s, ])
+  conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+    return(as.vector(.edt_conv_pmf(
+      pars$pmf[[pp$pairs[p, 1]]][s, , drop = FALSE],
+      pars$pmf[[pp$pairs[p, 2]]][s, , drop = FALSE]
+    )))
+  })
+  rho <- if (growth) pars$pgrowth[s] else 0
+  pm <- if (is.matrix(pars$pmiss)) {
+    pars$pmiss[s, ]
+  } else {
+    rep(pars$pmiss[s], length(dates))
+  }
+  stan_dates <- dates
+  stan_dates[is.na(stan_dates)] <- .edt_missing_date
+  rix <- .edt_row_index(
+    matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
+    far = 0L, split = FALSE
+  )
+  ix <- stan_index(rix)
+  kids <- .edt_kids(st)
+  pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
+  err <- stan_errors(fns, pars, s)
+  cf <- fns$epidisttree_cf_kinds(pe, err$pu, pm, ewin, entry)
+  lnorm <- if (growth) fns$epidisttree_root_lnorm(rho, win) else log(win)
+  on_curve <- !is.null(pars$lroot)
+  wq <- if (on_curve) exp(pars$lroot[s, ]) else 1
+  lq <- if (on_curve) as.array(pars$lroot[s, ]) else numeric(1)
+  prior <- if (on_curve) 2L else as.integer(growth)
+  cdf <- lapply(pmf, cumsum)
+  dcap <- min(tobs - tcens, D - 1L)
+  n_ev <- length(dates)
+  zero <- matrix(0, 2 * D, 2)
+  tab0 <- lapply(seq_len(nrow(st$order)), function(i) {
+    return(lapply(seq_len(n_ev), function(j) rep(list(zero), 4L)))
+  })
+  tabd <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+    return(lapply(1:2, function(r) rep(list(zero), D - 1L)))
+  })
+  cconv <- lapply(conv, cumsum)
+  for (j in seq_len(n_ev)) {
+    e <- kids$kids[g, j]
+    if (e == 0L) {
+      break
+    }
+    x <- kids$below[g, e]
+    pj <- pp$index[g, e]
+    ck <- fns$epidisttree_cens_key(
+      g, j, e, x, pj, ix[[1]], 1L, n_ev, dcap
+    )
+    tab <- fns$epidisttree_cens_tab(
+      e, x, g, pj, rows(st$pdelay), ix[[1]], 1L, cf, pmf, cdf, cconv,
+      dcap, D
+    )
+    if (ck[1] == 1L) {
+      tabd[[ck[2]]][[ck[3]]][[ck[4]]] <- tab
+    } else {
+      tab0[[ck[2]]][[ck[3]]][[ck[4]]] <- tab
+    }
+  }
+  return(fns$epidisttree_cens_ll(
+    stan_dates, g, tobs, tcens, tref, win, ix[[1]], 1L, cf, pmf, cdf, conv,
+    tab0, tabd, dcap, rho, prior, lnorm, lq, as.array(wq),
+    rows(st$order), rows(kids$kids), rows(kids$below),
+    rows(pp$index), rows(st$pdelay), D
+  ))
 }

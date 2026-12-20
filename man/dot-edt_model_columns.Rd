@@ -4,7 +4,15 @@
 \alias{.edt_model_columns}
 \title{Model columns of a line list}
 \usage{
-.edt_model_columns(data, date_mat, g, win, smooth)
+.edt_model_columns(
+  data,
+  date_mat,
+  g,
+  win,
+  smooth,
+  upper_mat = date_mat,
+  upper = NULL
+)
 }
 \arguments{
 \item{data}{The line list, rows with no recorded date dropped.}
@@ -16,6 +24,10 @@
 \item{win}{The root window from \code{\link[=.edt_root_window]{.edt_root_window()}}.}
 
 \item{smooth}{Whether the root prior is a smooth curve.}
+
+\item{upper_mat, upper}{The last day of each recorded date from
+\code{\link[=.edt_upper_matrix]{.edt_upper_matrix()}}, and the \code{upper} argument of
+\code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, whose columns are not kept.}
 }
 \value{
 A data frame with the columns of \code{data} that are not event
