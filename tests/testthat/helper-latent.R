@@ -509,7 +509,8 @@ latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
 # likelihood.
 latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
                                shift = 3L, inf = FALSE, q = 16L,
-                               entry = NULL, tcens = NULL, width = NULL) {
+                               entry = NULL, tcens = NULL, width = NULL,
+                               nodes = 5L) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
   ll <- data.frame(
@@ -519,7 +520,7 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
   fit_data <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
     ll, delays,
     obs_date = as.Date("2025-01-02"), max_delay = D,
-    primary = "uniform", quad_nodes = 5L, entry = entry
+    primary = "uniform", quad_nodes = nodes, entry = entry
   )))
   rel <- dates[match(st$events, ev)] + shift
   wide <- (width %||% rep(0L, length(ev)))[match(st$events, ev)]
@@ -531,7 +532,7 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
   return(list(
     marginal = latent_marginal_ll(
       delays, dates, dp,
-      D = D, win = win, shift = shift, inf = inf, entry = entry,
+      Q = nodes, D = D, win = win, shift = shift, inf = inf, entry = entry,
       tcens = tcens, width = width
     ),
     latent = latent_integrated(
