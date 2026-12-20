@@ -467,24 +467,39 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   prior <- if (on_curve) 2L else as.integer(growth)
   cdf <- lapply(pmf, cumsum)
   dcap <- min(tobs - tcens, D - 1L)
-  ptab <- lapply(seq_along(conv), function(p) {
-    return(lapply(seq_len(D - 1L), function(d) {
-      if (d != dcap) {
-        return(numeric(2 * D - 1L))
-      }
-      return(fns$epidisttree_partial_table(
-        pmf[[pp$pairs[p, 1]]], cdf[[pp$pairs[p, 2]]], d, D
-      ))
-    }))
+  n_ev <- length(dates)
+  zero <- matrix(0, 2 * D, 2)
+  tab0 <- lapply(seq_len(nrow(st$order)), function(i) {
+    return(lapply(seq_len(n_ev), function(j) rep(list(zero), 4L)))
   })
-  need <- fns$epidisttree_cens_pairs(
-    g, rows(kids$kids), rows(kids$below), rows(pp$index), ix[[1]], 1L,
-    length(dates)
-  )
+  tabd <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+    return(lapply(1:2, function(r) rep(list(zero), D - 1L)))
+  })
+  cconv <- lapply(conv, cumsum)
+  for (j in seq_len(n_ev)) {
+    e <- kids$kids[g, j]
+    if (e == 0L) {
+      break
+    }
+    x <- kids$below[g, e]
+    pj <- pp$index[g, e]
+    ck <- fns$epidisttree_cens_key(
+      g, j, e, x, pj, ix[[1]], 1L, n_ev, dcap
+    )
+    tab <- fns$epidisttree_cens_tab(
+      e, x, g, pj, rows(st$pdelay), ix[[1]], 1L, cf, pmf, cdf, cconv,
+      dcap, D
+    )
+    if (ck[1] == 1L) {
+      tabd[[ck[2]]][[ck[3]]][[ck[4]]] <- tab
+    } else {
+      tab0[[ck[2]]][[ck[3]]][[ck[4]]] <- tab
+    }
+  }
   return(fns$epidisttree_cens_ll(
     stan_dates, g, tobs, tcens, tref, win, ix[[1]], 1L, cf, pmf, cdf, conv,
-    lapply(conv, cumsum), ptab, dcap, need, rho, prior, lnorm, lq,
-    as.array(wq), rows(st$order), rows(kids$kids), rows(kids$below),
+    tab0, tabd, dcap, rho, prior, lnorm, lq, as.array(wq),
+    rows(st$order), rows(kids$kids), rows(kids$below),
     rows(pp$index), rows(st$pdelay), D
   ))
 }
