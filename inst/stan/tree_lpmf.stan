@@ -412,6 +412,11 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   array[K] int kstep = rep_array(0, K);
   array[P] int pstep = rep_array(0, P);
   array[NT - 1] int tstep = rep_array(0, NT - 1);
+  // The partial tables of rows with a last contact (see
+  // epidisttree_partial_table()), by pair of delays and the days from the
+  // last contact to the observation time, and the step each was built at.
+  array[P, D - 1] vector[2 * D - 1] ptab;
+  array[P, D - 1] int pbuilt = rep_array(0, P, D - 1);
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
@@ -766,6 +771,30 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               kws > 0 && wide ? k0 : nok0, sk, sk2, D,
               mp > 0 ? mstore : nomsgs, moff
             );
+          } else if (closed[gc] && !scoped && cens && kws == 0
+                     && root[ci, 2] <= tcens[i]) {
+            // A last contact before the observation time keeps the closed
+            // form when no recorded date is after it.
+            int dcap = min(tobs[i] - tcens[i], D - 1);
+            array[E] int need = epidisttree_cens_pairs(
+              gc, kids, below, pair, cfcol, ci, E
+            );
+            for (j in 1:E) {
+              int pj = need[j];
+              if (pj > 0 && pbuilt[pj, dcap] != step) {
+                ptab[pj, dcap] = epidisttree_partial_table(
+                  pmf[pairs[pj, 1]], cdf[pairs[pj, 2]], dcap, D
+                );
+                pbuilt[pj, dcap] = step;
+              }
+            }
+            profile("edt_cens") {
+              lp = epidisttree_cens_ll(
+                di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cf, pmf,
+                cdf, conv, cconv, ptab, dcap, need, rho, root_prior, lwin, lq,
+                wq, order, kids, below, pair, pdelay, D
+              );
+            }
           } else {
             int mp = cens ? 0 : mpat[ci, 1];
             if (scoped && kern_step != step) {
