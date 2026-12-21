@@ -242,8 +242,8 @@ n_districts <- n_distinct(district_counts$district)
 ```
 
 The sample has `r n_districts` districts.
-`r n_small$small[1]` of them have fewer than 20 cases at the first cut and `r n_small$small[3]` at the last (Figure \@ref(fig:district-counts)).
-Most districts are small while the outbreak is growing, and the small ones are the ones that gain from pooling.
+`r n_small$small[1]` of the districts with cases have fewer than 20 of them at the first cut, and `r n_small$small[3]` at the last (Figure \@ref(fig:district-counts)).
+Most districts are small, and the small ones gain most from pooling.
 
 # Fits {#fits}
 
@@ -389,6 +389,12 @@ p_pooled <- pooled_draws |>
 p_pooled
 ```
 
+Under no pooling the interval of a district with a few cases is very wide (Figure \@ref(fig:estimates)).
+Several districts have intervals past 40 days for both delays.
+Partial pooling pulls these districts towards the complete pooling estimate and shortens their intervals.
+Districts with many cases keep estimates close to their no pooling values.
+The estimates settle at the later cuts, as the districts gain cases and the intervals narrow.
+
 # Which districts borrow strength {#shrinkage}
 
 For each district, delay and cut we compare partial pooling with no pooling.
@@ -437,6 +443,12 @@ p_shrink <- shrinkage |>
 ```{r shrinkage, echo = FALSE, fig.height = 6, fig.cap = "Change from no pooling to partial pooling by the number of cases in the district. The top row is the width of the 95% interval under partial pooling as a share of that under no pooling. The bottom row is how far the median moves from the no pooling estimate towards the complete pooling estimate."}
 p_shrink
 ```
+
+Partial pooling shortens the interval most for the districts with the fewest cases (Figure \@ref(fig:shrinkage)).
+For districts with 1 to 5 cases the partial pooling interval is about 0.1 to 0.3 of the no pooling interval.
+For districts with more than 30 cases it is close to 1, and a few are wider.
+The bottom row of the figure does not show the movement of the median, because one district with a median close to the complete pooling estimate sets the scale.
+We do not interpret it.
 
 # Limits
 
