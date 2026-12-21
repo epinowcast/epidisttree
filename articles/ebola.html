@@ -728,8 +728,8 @@ Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of
 </table>
 <p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size, and Table <a href="#tab:speed-table">6.1</a> gives the comparison.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-<code>epidisttree</code> is faster than <code>chronofix</code> at every size.
-The full line list is slower per case, as each case with an unknown pathway is fitted once for each possible pathway.</p>
+<code>epidisttree</code> is faster than <code>chronofix</code> at every size, and its run time grows more slowly with the number of cases.
+Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.</p>
 </div>
 <div class="section level2" number="7">
 <h2 id="going-further">

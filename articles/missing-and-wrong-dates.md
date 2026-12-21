@@ -662,8 +662,10 @@ fit. Each point is a single run.
 
 Richer models take longer, and error kernels most of all (Figure
 [6.1](#fig:cost-plot)). On the same line list the mixture of a uniform
-and a Laplace kernel took 13.7 times as long as the default. Each fit is
-a single run, so only large differences say something.
+and a Laplace kernel took 13.7 times as long as the default. The Laplace
+kernel alone took longest, about 50 times as long, as its wide scale
+makes it sum over many days. Each fit is a single run, so only large
+differences say something.
 
 ## 7 Summary
 

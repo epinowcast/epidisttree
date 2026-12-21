@@ -178,8 +178,9 @@ onset is equally likely on any day of the date range (Table
 onsets too early, and in decline too late. `epidisttree` puts a smooth
 curve over calendar time on the root date by default, estimated with the
 delays, and flat and exponential growth priors are options. The curve
-removes most of the bias in imputed onsets, but is slower to fit and
-uncertain near the observation time. The [growth-rates
+removes most of the bias in imputed onsets, but takes about 3 times as
+long to fit as a flat prior and is uncertain near the observation time.
+The [growth-rates
 article](https://epidisttree.epinowcast.org/articles/growth-rates.html)
 finds that the prior moves the delays little, except where incidence
 falls and delays are long.

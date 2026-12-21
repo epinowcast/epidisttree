@@ -359,7 +359,8 @@ Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and 
 </div>
 <p>With true dates, all three fits agree in every scenario (Figure <a href="#fig:estimates-plot">4.1</a>).
 With missing and wrong dates, <code>epidist</code> uses only the pairs with both dates recorded, and fits a wrong date as a delay.
-This lengthens both delays and widens their spread, so the mean onset to hospitalisation is 5.8 (90% interval 5.4 to 6.2) days against a true 5, whether fitted per delay or jointly.
+This lengthens onset to hospitalisation and widens its spread, so its mean is 5.8 (90% interval 5.4 to 6.2) days against a true 5, whether fitted per delay or jointly.
+For hospitalisation to death the <code>epidist</code> means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
 <code>epidisttree</code> uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.</p>
 </div>
 <div class="section level2" number="5">
@@ -388,7 +389,7 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 </h2>
 <ul>
 <li>When every date is recorded and right, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>), so <code>epidist</code> is the simpler choice.</li>
-<li>When dates in a chain are missing or wrong, in this simulation <code>epidisttree</code> recovers the delays and <code>epidist</code> overstates them, whether fitted per delay or jointly (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
+<li>When dates in a chain are missing or wrong, in this simulation <code>epidisttree</code> recovers the delays and <code>epidist</code> overstates onset to hospitalisation, whether fitted per delay or jointly (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>Fit <code>epidist</code> jointly to share effects between delays. Fit <code>epidisttree</code> to use every date of a chain and model wrong dates.</li>
 <li>Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.</li>
 <li>

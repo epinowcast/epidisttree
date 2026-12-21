@@ -306,11 +306,13 @@ dashed lines are the true values.
 With true dates, all three fits agree in every scenario (Figure
 [4.1](#fig:estimates-plot)). With missing and wrong dates, `epidist`
 uses only the pairs with both dates recorded, and fits a wrong date as a
-delay. This lengthens both delays and widens their spread, so the mean
-onset to hospitalisation is 5.8 (90% interval 5.4 to 6.2) days against a
-true 5, whether fitted per delay or jointly. `epidisttree` uses every
-recorded date and gives each a probability of being wrong, so its
-estimates stay near the truth.
+delay. This lengthens onset to hospitalisation and widens its spread, so
+its mean is 5.8 (90% interval 5.4 to 6.2) days against a true 5, whether
+fitted per delay or jointly. For hospitalisation to death the `epidist`
+means are near the true 10 days, with wide intervals, and the standard
+deviation is a little high. `epidisttree` uses every recorded date and
+gives each a probability of being wrong, so its estimates stay near the
+truth.
 
 ## 5 Shared and per-delay parameters
 
@@ -355,8 +357,8 @@ hospitalisation to death varies with age.
   jointly and `epidisttree` give the same delays (Figure
   [4.1](#fig:estimates-plot)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation
-  `epidisttree` recovers the delays and `epidist` overstates them,
-  whether fitted per delay or jointly (Figure
+  `epidisttree` recovers the delays and `epidist` overstates onset to
+  hospitalisation, whether fitted per delay or jointly (Figure
   [4.1](#fig:estimates-plot)).
 - Fit `epidist` jointly to share effects between delays. Fit
   `epidisttree` to use every date of a chain and model wrong dates.

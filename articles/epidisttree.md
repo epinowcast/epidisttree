@@ -279,8 +279,9 @@ summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their
-names, `onsethosp` and `hospdeath`. The largest R-hat is close to one,
-so the chains agree.
+names, `onsethosp` and `hospdeath`. The largest R-hat is 1.01, so the
+chains agree. The root curve has the lowest effective sample sizes, so
+check them there first.
 
 ## 5 Delays
 

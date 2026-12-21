@@ -496,8 +496,10 @@ onsets over everyone, with 90% intervals.
 - A flat prior puts onsets too early in growth and too late in decline.
   With long delays and 5% growth it is -4.8 (-6.4 to -3.5) days out, and
   with a 5% decline 6 (4.6 to 7.4).
-- The default curve and exponential growth stay closer to the truth in
-  both.
+- The default curve and exponential growth are within about 1 day of the
+  truth in both.
+- With 3% growth and long delays all three fits are about 2 days out,
+  the flat prior too early and the other two too late.
 
 Exponential growth assumes one growth rate over the whole root window.
 
@@ -691,14 +693,18 @@ coefficients per second. Leapfrog steps are per iteration after warm-up.
 {.table}
 
 Table [7.1](#tab:cost) shows that a flat prior is the cheapest root
-prior and exponential growth the dearest.
+prior.
 
-- The default curve takes 2.7 times as long as a flat prior, and
-  exponential growth takes longer still.
+- The default curve takes 2.7 times as long as a flat prior.
+- Exponential growth takes a similar time to the default curve, and the
+  default curve has the lowest effective sample size per second of the
+  three.
 - Long delays add days to sum over, so the default curve takes longer
   with long delays.
 - On the peaked line list the curve took 49 seconds with the default
   `k = 4` and 114 with `k = 15`, so raise `k` when following changes in
   the growth rate matters more than speed.
 - Every fit had an R-hat of at most 1.009.
-- The number of divergent transitions over all fits was 4.
+- The number of divergent transitions over all fits was 4, 4 of them in
+  the default curve. Check the divergences of a curve fit before using
+  it.
