@@ -598,5 +598,6 @@ Deaths are recorded for 55% of people in the hospital pathway, and the replicate
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_tree_model()`.
 - See the [Ebola case study](https://epidisttree.epinowcast.org/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right censoring and truncation adjustment.
+- See the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#project) for `epidisttree_projected_draws()`, which projects the line list to a later date.
 
 ## References {-}
