@@ -2891,7 +2891,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       prior$dpar %in% names(mean_of)
   ]
   free <- unique(free)
-  return(stats::setNames(mean_of[free], paste0("Intercept_", free)))
+  return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }
 
 #' Whether model data have a row for each pathway of an individual
