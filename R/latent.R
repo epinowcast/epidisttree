@@ -100,16 +100,6 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
 epidist_family_model.epidist_tree_latent_model <- function(
   data, family, ...
 ) {
-  fams <- .edt_delay_families(family, attr(data, "delays"))
-  is_gg <- vapply(fams, function(f) {
-    return(identical(f$name, "gengamma"))
-  }, logical(1))
-  if (any(is_gg)) {
-    cli_abort(c(
-      "The latent time model does not yet take {.fn gengamma} delays.",
-      i = "Its density is not yet generated for the latent model."
-    ))
-  }
   if (!identical(.edt_error_or_uniform(family$error), "uniform")) {
     cli_abort(c(
       "The latent time model does not yet take an error family.",

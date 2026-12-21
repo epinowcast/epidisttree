@@ -17,7 +17,7 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
 - `as_epidist_tree_latent_model()` gives every event of every person a time as a parameter, whether its date is recorded or not.
   The only sum in a row's density is over whether each date is right or wrong, and whether each unrecorded event was missed or has not happened yet.
   It takes pathways, entry events, last contact dates and dates known to a range.
-  It does not yet take error kernels, so wrong dates are uniform, or gengamma delays.
+  It does not yet take error kernels, so wrong dates are uniform.
   It fits without threading and without covariates derived from the pathway.
   `log_lik()` and `loo()` work on a fit, but `posterior_predict()` and `posterior_epred()` do not yet.
   `epidisttree_date_draws()`, `epidisttree_predicted_draws()`, `epidisttree_prob_draws()` and `epidisttree_delay_parameter_draws()` work on a fit.
