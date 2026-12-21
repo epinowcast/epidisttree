@@ -83,7 +83,11 @@ al. (2022)](https://doi.org/10.1136/bmj-2022-073153), [Funk
   [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
   returns.
 - A covariate derived from the pathway, such as the outcome, can enter
-  any formula. Such a fit runs without within-chain threading.
+  any formula. Such a fit runs without within-chain threading. A pathway
+  with no known row takes its value from its name when two or more
+  pathways have values and one word of the names, counted from the start
+  or the end, matches them all. The outcome of `community-alive` is then
+  `alive`, as the outcome of `hospital-alive` is.
 - `obs_date` is the date a line list was extracted, or a column of dates
   for each row. Events after it are not yet recorded. `obs_date = Inf`
   means nothing is censored or truncated.

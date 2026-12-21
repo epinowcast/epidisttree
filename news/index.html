@@ -91,7 +91,7 @@
 <ul><li>
 <code><a href="../reference/epidisttree_delays.html">epidisttree_delays()</a></code> describes the tree of events, with one delay for each parent and child. <code><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays()</a></code> converts a <code>chronofix</code> delay map.</li>
 <li>A row can have one pathway or several possible pathways, given as a list-column or <code>NA</code> in <code>pathway</code>. Recorded events narrow the possible pathways. A row with several possibilities mixes over them with pathway probabilities, which <code><a href="../reference/epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code> returns.</li>
-<li>A covariate derived from the pathway, such as the outcome, can enter any formula. Such a fit runs without within-chain threading.</li>
+<li>A covariate derived from the pathway, such as the outcome, can enter any formula. Such a fit runs without within-chain threading. A pathway with no known row takes its value from its name when two or more pathways have values and one word of the names, counted from the start or the end, matches them all. The outcome of <code>community-alive</code> is then <code>alive</code>, as the outcome of <code>hospital-alive</code> is.</li>
 <li>
 <code>obs_date</code> is the date a line list was extracted, or a column of dates for each row. Events after it are not yet recorded. <code>obs_date = Inf</code> means nothing is censored or truncated.</li>
 <li>
