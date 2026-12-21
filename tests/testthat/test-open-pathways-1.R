@@ -318,6 +318,20 @@ test_that("a covariate with no value recorded for a pathway is not derived", {
   expect_length(.edt_pathway_covariates(data, "outcome"), 0)
 })
 
+test_that("a covariate still missing aborts rather than dropping rows", {
+  data <- doubled_data(c("died", NA, NA, NA, "died", NA, NA, NA))
+  expect_error(
+    transform_with(data, brms::bf(mu ~ 0 + outcome)),
+    "outcome.*missing for 6 individuals"
+  )
+  # A covariate that is not about the pathway is checked in the same way.
+  data$age <- c(1, NA, 3, 4, 5, 6, 7, 8)
+  expect_error(
+    transform_with(data, brms::bf(mu ~ age)),
+    "age.*missing for 1 individual"
+  )
+})
+
 test_that("missingness by a covariate open rows do not know warns", {
   known <- c("died", "lived", NA, NA)
   data <- doubled_data(c(known, known))
