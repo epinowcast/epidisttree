@@ -632,7 +632,11 @@ project_counts <- sim_fits |>
     return(
       epidisttree_projected_draws(fit, obs_date = project_end, ndraws = 100) |>
         filter(!is.na(projected)) |>
-        count(.draw, event, date = projected)
+        count(.draw, event, date = projected) |>
+        complete(
+          .draw, event,
+          date = seq(min(date), max(date), by = "day"), fill = list(n = 0L)
+        )
     )
   })) |>
   select(day, counts) |>
@@ -707,7 +711,8 @@ p_project
 ```
 
 Figure \@ref(fig:project) shows the death dates most clearly.
-At the day 70 cut the line list holds 117 deaths, and the median line of the projection adds the dates that bring the total to the 530 of the final data.
+At the day 70 cut the line list holds 117 deaths and the final data hold 530.
+The projection adds a median of 398 (90% interval 373 to 430) and the final data add 413.
 
 Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
 
