@@ -76,6 +76,13 @@ Worked fits to line lists with real data.
   still to come, and how fits with and without the right censoring and
   truncation adjustment compare with a retrospective fit
 
+- [Partial pooling of Ebola delays by district in real
+  time](https://epidisttree.epinowcast.org/articles/ebola-pooling.md):
+
+  Delays that vary by district of residence, fitted with no pooling,
+  partial pooling and complete pooling on cuts of the West African Ebola
+  line list, to show how small districts borrow strength
+
 ### Simulation studies
 
 Simulated line lists that show when a modelling choice matters.

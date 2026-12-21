@@ -6,6 +6,7 @@ articles:
   articles/chronofix-study: chronofix-study.html
   chronofix: chronofix.html
   articles/ebola-covariates: ebola-covariates.html
+  articles/ebola-pooling: ebola-pooling.html
   articles/ebola-real-time: ebola-real-time.html
   articles/ebola: ebola.html
   ecosystem: ecosystem.html
@@ -17,7 +18,7 @@ articles:
   model: model.html
   articles/real-time: real-time.html
   articles/shared-events: shared-events.html
-last_built: 2026-12-21T20:15Z
+last_built: 2026-12-21T20:20Z
 urls:
   reference: https://epidisttree.epinowcast.org/reference
   article: https://epidisttree.epinowcast.org/articles
