@@ -42,7 +42,7 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 
 1. Simulate onset, hospital admission and death dates.
 2. Fit one delay and a chain of two delays, from true and recorded dates.
-3. Fit each with `epidist` per delay, `epidist` jointly and `epidisttree`.
+3. Fit each with `epidist` per delay, `epidist` per delay after cleaning the pairs, `epidist` jointly and `epidisttree`.
 4. Compare the estimates with each other and with the truth.
 
 ```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
@@ -149,6 +149,48 @@ date_pairs <- function(line_list) {
     mutate(obs_date = max(sdate) + 365)
   return(out)
 }
+# The pairs of dates of each delay, negative delays included.
+all_pairs <- function(line_list) {
+  delays <- filter(chain_delays, to %in% names(line_list))
+  out <- delays |>
+    select(from, to) |>
+    pmap(\(from, to) {
+      out <- line_list |>
+        transmute(
+          id,
+          delay = paste(from, "to", to),
+          pdate = .data[[from]], sdate = .data[[to]]
+        )
+      return(out)
+    }) |>
+    bind_rows() |>
+    filter(!is.na(pdate), !is.na(sdate)) |>
+    mutate(days = as.numeric(sdate - pdate))
+  return(out)
+}
+# Drops negative delays, then delays above the 99th percentile of the
+# recorded delays of each delay. It returns the pairs left and the counts.
+clean_pairs <- function(line_list) {
+  pairs <- all_pairs(line_list) |>
+    mutate(
+      limit = quantile(days, 0.99, names = FALSE), .by = delay
+    ) |>
+    mutate(
+      dropped = case_when(
+        days < 0 ~ "negative", days > limit ~ "above", .default = "kept"
+      )
+    )
+  counts <- pairs |>
+    summarise(
+      pairs = n(), negative = sum(dropped == "negative"),
+      above = sum(dropped == "above"), limit = first(limit), .by = delay
+    )
+  kept <- pairs |>
+    filter(dropped == "kept") |>
+    select(id, delay, pdate, sdate) |>
+    mutate(obs_date = max(sdate) + 365)
+  return(list(pairs = kept, counts = counts))
+}
 epidisttree_data <- map(line_lists, \(x) {
   delays <- if ("death" %in% names(x)) chain_delays else one_delay
   out <- as_epidist_tree_model(x, delays, obs_date = Inf, id = "id")
@@ -168,6 +210,8 @@ as_marginal <- function(stacked) {
 
 In `epidist` a pair needs both dates.
 A wrong date can give a negative delay, which `epidist` cannot fit, so we drop those pairs.
+The cleaned `epidist` fit also drops pairs above the 99th percentile of the recorded delays of each delay, as a wrong date can give a very long delay.
+It then fits each delay as the per delay fit does.
 The joint `epidist` fit stacks the pairs of both delays, and `mu ~ 0 + delay` and `sigma ~ 0 + delay` give each delay its own parameters.
 
 Every fit calls `epidist()` with a lognormal delay and the same settings.
@@ -203,7 +247,10 @@ if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
 ```{r fit, eval = FALSE}
 fit_model <- function(scenario, model) {
   stacked <- date_pairs(line_lists[[scenario]])
-  if (model == "epidist, per delay") {
+  if (model %in% c("epidist, per delay", "epidist, cleaned")) {
+    if (model == "epidist, cleaned") {
+      stacked <- pluck(clean_pairs(line_lists[[scenario]]), "pairs")
+    }
     out <- stacked |>
       distinct(delay) |>
       arrange(delay) |>
@@ -220,7 +267,9 @@ fit_model <- function(scenario, model) {
   return(out)
 }
 scenario_levels <- names(line_lists)
-model_levels <- c("epidist, per delay", "epidist, joint", "epidisttree")
+model_levels <- c(
+  "epidist, per delay", "epidist, cleaned", "epidist, joint", "epidisttree"
+)
 fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
   filter(!(scenario == "One delay" & model == "epidist, joint")) |>
   mutate(fit = map2(scenario, model, fit_model))
@@ -237,7 +286,7 @@ This section compares the estimates of every fit with the truth, one scenario at
 
 ```{r draws, eval = FALSE}
 delay_draws <- function(fit, model) {
-  if (model == "epidist, per delay") {
+  if (model %in% c("epidist, per delay", "epidist, cleaned")) {
     out <- fit |>
       imap(\(f, d) mutate(delay_summary_draws(f, ndraws = 200), delay = d)) |>
       bind_rows()
@@ -307,6 +356,34 @@ est <- function(s, m, d, what = "mean") {
     pull(text)
   return(out)
 }
+# Pairs dropped by the cleaning, by scenario and delay.
+cleaning <- scenario_levels |>
+  set_names() |>
+  map(\(s) pluck(clean_pairs(line_lists[[s]]), "counts")) |>
+  bind_rows(.id = "scenario")
+dropped <- function(s, d, what) {
+  out <- cleaning |>
+    filter(scenario == s, delay == d) |>
+    pull(what)
+  return(out)
+}
+# Posterior median of one estimate less its true value.
+off <- function(s, m, d, what = "mean") {
+  out <- summaries |>
+    filter(scenario == s, model == m, delay == d, summary == what) |>
+    pull(value)
+  return(out - pull(filter(truth, delay == d), all_of(what)))
+}
+# Fail the knit if the sentences on the cleaned fit no longer hold.
+stopifnot(
+  "cleaning does not reduce the bias with wrong dates" =
+    abs(off(errors, "epidist, cleaned", "onset to hosp")) <
+      abs(off(errors, "epidist, per delay", "onset to hosp")),
+  "cleaning removes the bias with wrong dates" =
+    off(errors, "epidist, cleaned", "onset to hosp") > 0,
+  "cleaning does not lower the mean with true dates" =
+    off("Chain", "epidist, cleaned", "onset to hosp") < 0
+)
 dates <- select(sim$observed, onset, hosp, death)
 n_dates <- nrow(dates) * ncol(dates)
 n_recorded <- sum(!is.na(dates))
@@ -332,11 +409,33 @@ max_delay_text <- chain_delays |>
 p_estimates
 ```
 
-With true dates, all three fits agree in every scenario (Figure \@ref(fig:estimates-plot)).
+With true dates, `epidist` per delay, `epidist` jointly and `epidisttree` agree in every scenario (Figure \@ref(fig:estimates-plot)).
+The cleaned `epidist` fit sits below them, as cleaning drops the longest true delays too.
+In the chain its mean onset to hospitalisation is `r est("Chain", "epidist, cleaned", "onset to hosp")` days against a true 5.
 With missing and wrong dates, `epidist` uses only the pairs with both dates recorded, and fits a wrong date as a delay.
 This lengthens onset to hospitalisation and widens its spread, so its mean is `r est(errors, "epidist, per delay", "onset to hosp")` days against a true 5, whether fitted per delay or jointly.
 For hospitalisation to death the `epidist` means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
+Cleaning reduces this bias but does not remove it.
+The cleaned `epidist` mean onset to hospitalisation is `r est(errors, "epidist, cleaned", "onset to hosp")` days, and `epidist` still reads some wrong dates as delays.
+It also discards pairs: Table \@ref(tab:cleaning) shows how many.
 `epidisttree` uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.
+
+```{r cleaning, echo = FALSE}
+cleaning |>
+  mutate(scenario = factor(scenario, scenario_levels)) |>
+  arrange(scenario, delay) |>
+  transmute(
+    Scenario = scenario, Delay = delay, Pairs = pairs,
+    `Negative` = negative, `Above the limit` = above,
+    `Limit (days)` = round(limit)
+  ) |>
+  knitr::kable(
+    caption = paste(
+      "Pairs of dates of each delay that the cleaned `epidist` fit drops.",
+      "The limit is the 99th percentile of the recorded delays."
+    )
+  )
+```
 
 # Shared and per-delay parameters {#formulas}
 
@@ -392,6 +491,7 @@ epidist(
 
 - When every date is recorded and right, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation `epidisttree` recovers the delays and `epidist` overstates onset to hospitalisation, whether fitted per delay or jointly (Figure \@ref(fig:estimates-plot)).
+- Cleaning the pairs for `epidist` reduces the bias with wrong dates, but it does not remove it and lowers the means when dates are right.
 - Fit `epidist` jointly to share effects between delays. Fit `epidisttree` to use every date of a chain and model wrong dates.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 - @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
@@ -402,6 +502,7 @@ epidist(
 - There is no right censoring or truncation. The [real-time article](real-time.html) covers both.
 - Incidence is flat, so the prior on onset dates plays no part. The [growth-rates article](growth-rates.html) covers growth and decline.
 - For `epidist` we drop pairs with a negative delay rather than model them.
+- The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when dates are right.
 - Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}
