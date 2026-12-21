@@ -251,10 +251,31 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
         }
         tlo = fmax(tlo, tcl);
       }
+      // Every correctly recorded event below this one has its own time, so
+      // this event is placed before it and within the longest delays of it.
+      // Bounds from the days alone leave times after a descendant, which
+      // have no density and make the posterior a thin region.
       for (c in 1:E) {
-        if (parent[c] == e && rec[c] && b[c] == 0) {
-          tlo = fmax(tlo, day[c] - Dk[pdelay[c]]);
-          thi = fmin(thi, last[c] + 1);
+        if (c != e && rec[c] && b[c] == 0) {
+          int a = c;
+          real span = 0;
+          int below = 0;
+          while (a > 0) {
+            if (a == e) {
+              below = 1;
+              break;
+            }
+            if (parent[a] == 0) {
+              break;
+            }
+            span += Dk[pdelay[a]];
+            a = parent[a];
+          }
+          if (below) {
+            real tc = day[c] + (last[c] + 1 - day[c]) * u[c];
+            tlo = fmax(tlo, tc - span);
+            thi = fmin(thi, tc);
+          }
         }
       }
       real pos = b[e] == 1 ? w[e] : u[e];
