@@ -654,9 +654,24 @@ int epidisttree_error_kw(vector perror, real pu, matrix kwt, int win) {
 vector epidisttree_kernel_ev(int y, real c, matrix kwt, vector kth, int tref,
                             int tend, int tobs) {
   int kw = rows(kwt);
+  int nk = cols(kwt);
   vector[2 * kw + 1] out = rep_vector(0, 2 * kw + 1);
-  if (y < tref || y > tend) {
+  if (kw == 0 || y < tref || y > tend) {
     return out;
+  }
+  // A run of shifts that starts at 1 is a running sum from the small end,
+  // and one that ends at `kw` is a running sum from the large end, so each
+  // is a lookup that keeps the precision of small weights. Any other run is
+  // summed directly.
+  matrix[kw, nk] head;
+  matrix[kw, nk] tail;
+  for (m in 1:nk) {
+    head[1, m] = kwt[1, m];
+    tail[kw, m] = kwt[kw, m];
+    for (k in 2:kw) {
+      head[k, m] = head[k - 1, m] + kwt[k, m];
+      tail[kw + 1 - k, m] = tail[kw + 2 - k, m] + kwt[kw + 1 - k, m];
+    }
   }
   for (j in -kw:kw) {
     int u = y + j;
@@ -664,14 +679,20 @@ vector epidisttree_kernel_ev(int y, real c, matrix kwt, vector kth, int tref,
       continue;
     }
     // The shifts that keep a wrong date in the window, below and above u.
-    // Each run is summed directly, so small weights keep their precision.
     int a1 = max(1, u - tend);
     int b1 = min(kw, u - tref);
     int a2 = max(1, tref - u);
     int b2 = min(kw, tend - u);
-    for (m in 1:cols(kwt)) {
-      real z = (b1 >= a1 ? sum(kwt[a1:b1, m]) : 0)
-               + (b2 >= a2 ? sum(kwt[a2:b2, m]) : 0);
+    for (m in 1:nk) {
+      real z = 0;
+      if (b1 >= a1) {
+        z += a1 == 1 ? head[b1, m]
+                     : (b1 == kw ? tail[a1, m] : sum(kwt[a1:b1, m]));
+      }
+      if (b2 >= a2) {
+        z += a2 == 1 ? head[b2, m]
+                     : (b2 == kw ? tail[a2, m] : sum(kwt[a2:b2, m]));
+      }
       out[j + kw + 1] += c * kth[m] * kwt[abs(j), m] / z;
     }
   }
