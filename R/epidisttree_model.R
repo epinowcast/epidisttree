@@ -209,7 +209,12 @@
 #'   says nothing about the delays. An unrecorded event on or before it is
 #'   missing or has not happened, as for any row. A recorded date keeps its
 #'   usual evidence whether it is before or after the last contact date, as a
-#'   death can reach the line list after contact is lost. `NA` in a row, and
+#'   death can reach the line list after contact is lost. A wrong record of
+#'   an event other than `entry` is a record of an event that happened by the
+#'   last contact date, as no later event is recorded. The wrong record of
+#'   the `entry` event only needs it to have happened by `obs_date`, as its
+#'   record puts the person in the line list and last contact dates are often
+#'   built from it. `NA` in a row, and
 #'   `NULL` (the default), censors the row at its `obs_date`. Entry into the
 #'   line list is still truncated at `obs_date`. The last contact date must
 #'   depend only on recorded information, such as a recorded date. It must not

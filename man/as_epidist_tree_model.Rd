@@ -114,7 +114,12 @@ last contact date may or may not have happened and is not recorded, so it
 says nothing about the delays. An unrecorded event on or before it is
 missing or has not happened, as for any row. A recorded date keeps its
 usual evidence whether it is before or after the last contact date, as a
-death can reach the line list after contact is lost. \code{NA} in a row, and
+death can reach the line list after contact is lost. A wrong record of
+an event other than \code{entry} is a record of an event that happened by the
+last contact date, as no later event is recorded. The wrong record of
+the \code{entry} event only needs it to have happened by \code{obs_date}, as its
+record puts the person in the line list and last contact dates are often
+built from it. \code{NA} in a row, and
 \code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
 line list is still truncated at \code{obs_date}. The last contact date must
 depend only on recorded information, such as a recorded date. It must not
