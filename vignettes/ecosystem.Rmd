@@ -72,9 +72,9 @@ Table: (\#tab:packages) What `epidisttree` uses from each package.
 - The [latent model](https://epidist.epinowcast.org/articles/model.html#the-latent-model) samples the exact primary and secondary event times as continuous parameters [@ward2022transmission; @park2024estimating].
 - The [marginal model](https://epidist.epinowcast.org/articles/model.html#the-marginal-model) integrates the exact times out using the censored delay distributions of `primarycensored`, and aggregates identical observations.
 
-`epidisttree` takes the marginal route.
+`epidisttree` takes the marginal route by default.
 This is a modelling choice, separate from using Stan or building on `epidist`.
-Stan could fit a latent version of this model, and `epidist` has both.
+`as_epidist_tree_latent_model()` fits a latent version of this model, as `epidist` has both.
 For a single delay the latent model does better than the marginal model in very few settings, and the marginal model is faster in most [@epidist].
 Within each day it uses the daily `primarycensored` pmf from [the delays section](https://epidisttree.epinowcast.org/articles/model.html#delays) of the model article, as the marginal model does.
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.
@@ -164,5 +164,9 @@ These can be summarised into the delay distributions that `EpiNow2` takes.
 `epidisttree` has no function for this conversion.
 `epidisttree` delays are truncated at `max_delay`.
 Check that the summary matches the maximum delay set in `EpiNow2`.
+
+`epinowcast` nowcasts the counts that will be reported from a reporting triangle.
+`epidisttree_projected_draws()` projects each person's unrecorded events from the fitted delays, missingness and errors.
+The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#project) shows the projection and compares it with the final data.
 
 # References {-}

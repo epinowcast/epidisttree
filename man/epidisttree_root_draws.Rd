@@ -56,6 +56,7 @@ Other postprocess:
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}},
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}},
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
-\code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}}
+\code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
+\code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}}
 }
 \concept{postprocess}

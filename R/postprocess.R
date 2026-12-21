@@ -729,11 +729,16 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @param data An `epidist_tree_model`.
 #' @param fun A function of one row's samples, a list with `row`, `id`,
 #'   `pathway` (the pathway of each draw), `events`, `recorded` (dates),
-#'   `tobs` (the row's observation time as days since 1970-01-01), `true` (a
+#'   `tobs` (the row's observation time as days since 1970-01-01), `tcens`
+#'   (the last day the row's events could be recorded, on the same scale,
+#'   which is `tobs` without a last contact date), `true` (a
 #'   draws by events matrix of true dates as days since 1970-01-01, `NA` for
 #'   an event the draw's pathway does not have) and `error` (a draws by
-#'   events logical matrix, `NA` for unrecorded events). It returns a data
-#'   frame. A row with more than one possible pathway samples a pathway for
+#'   events logical matrix, `NA` for unrecorded events), `pars` (the
+#'   parameters of each possible pathway), `pick` (each draw's position in
+#'   the possible pathways), `ev` (the indices of the events) and `n_events`
+#'   (the number of events in the structure). It returns a data frame.
+#'   A row with more than one possible pathway samples a pathway for
 #'   each draw from its posterior, and its events are those of every
 #'   possible pathway.
 #' @return The row-bound output of `fun`.
@@ -795,8 +800,14 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       events = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
       tobs = as.numeric(data$.obs_date[i]),
+      tcens = if (.edt_is_inf(data$edt_tcens[i])) {
+        Inf
+      } else {
+        anchor + data$edt_tcens[i]
+      },
       true = anchor + smp$true[, ev, drop = FALSE],
-      error = smp$error[, ev, drop = FALSE]
+      error = smp$error[, ev, drop = FALSE],
+      pars = pars[set], pick = pick, ev = ev, n_events = length(st$events)
     ))
   }
   out <- do.call(rbind, out)
@@ -1059,6 +1070,8 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
   }
   out <- out[rep(seq_len(nrow(out)), .edt_row_counts(out)), , drop = FALSE]
   out$n <- 1
+  # Each individual is its own unit once the rows are expanded.
+  if (!is.null(out[["edt_unit"]])) out$edt_unit <- seq_len(nrow(out))
   rownames(out) <- NULL
   return(new_epidist_tree_model(.edt_set_attrs(out, attrs)))
 }

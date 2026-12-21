@@ -32,23 +32,23 @@ real epidisttree_latent_root_after(real win, real growth, real tend) {
   *   message uses, or -1 for a delay whose messages use none.
   * @param lnorm From epidisttree_latent_lnorm().
   * @return For each delay, the densities of the lags between the nodes, with
-  *   the difference `dd` in columns `dd * Q + 1` to `(dd + 1) * Q`, up to
+  *   the difference `dd` in columns `dd * nq + 1` to `(dd + 1) * nq`, up to
   *   `lagmax`, each column times the quadrature weight of its node. A delay with a `lagmax` of -1 has no columns.
   * @ingroup epidisttree
   */
 array[] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
                                        array[] int Dk, array[] int lagmax,
                                        vector lnorm) {
-  int Q = rows(epidisttree_quad_nodes());
-  vector[Q] un = epidisttree_quad_nodes()[:, 1];
-  vector[Q] gw = epidisttree_quad_nodes()[:, 2];
+  int nq = rows(epidisttree_quad_nodes());
+  vector[nq] un = epidisttree_quad_nodes()[:, 1];
+  vector[nq] gw = epidisttree_quad_nodes()[:, 2];
   array[size(Dk)] matrix[0, 0] out;
   for (k in 1:size(Dk)) {
-    out[k] = rep_matrix(0, Q, Q * (lagmax[k] + 1));
+    out[k] = rep_matrix(0, nq, nq * (lagmax[k] + 1));
     for (dd in 0:lagmax[k]) {
-      for (a in 1:Q) {
-        for (b in 1:Q) {
-          out[k, a, dd * Q + b] = gw[b] * epidisttree_latent_dens(
+      for (a in 1:nq) {
+        for (b in 1:nq) {
+          out[k, a, dd * nq + b] = gw[b] * epidisttree_latent_dens(
             k, i, edt_dpars_pack, dd + un[b] - un[a], Dk[k], lnorm[k]
           );
         }
@@ -78,7 +78,7 @@ array[] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
   * @ingroup epidisttree
   */
 vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
-  int Q = rows(ww);
+  int nq = rows(ww);
   int L = cols(ww);
   // The longest run of equal columns, its first column the baseline.
   int best = 1;
@@ -87,7 +87,7 @@ vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
   array[L] int differs = rep_array(0, L);
   for (d in 2:L) {
     int same = 1;
-    for (a in 1:Q) {
+    for (a in 1:nq) {
       if (ww[a, d] != ww[a, d - 1]) {
         same = 0;
         break;
@@ -99,9 +99,9 @@ vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
       best = d - run + 1;
     }
   }
-  vector[Q] base = ww[:, best];
+  vector[nq] base = ww[:, best];
   for (d in 1:L) {
-    for (a in 1:Q) {
+    for (a in 1:nq) {
       if (ww[a, d] != base[a]) {
         differs[d] = 1;
         break;
@@ -110,13 +110,13 @@ vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
   }
   // The baseline summed over the days it reaches, cumulatively in the
   // days, so that a day near the end of the grid reaches fewer.
-  matrix[Q, nb] cum;
-  vector[Q] acc = rep_vector(0, Q);
+  matrix[nq, nb] cum;
+  vector[nq] acc = rep_vector(0, nq);
   for (dd in 0:(nb - 1)) {
-    acc += lagk[:, (dd * Q + 1):((dd + 1) * Q)] * base;
+    acc += lagk[:, (dd * nq + 1):((dd + 1) * nq)] * base;
     cum[:, dd + 1] = acc;
   }
-  matrix[Q, L] out = rep_matrix(cum[:, nb], L);
+  matrix[nq, L] out = rep_matrix(cum[:, nb], L);
   for (d in (L - nb + 2):L) {
     out[:, d] = cum[:, L - d + 1];
   }
@@ -139,17 +139,17 @@ vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
     }
     int len = hi - lo + 1;
     int first = max(1, lo - (nb - 1));
-    matrix[Q * nb, hi - first + 1] stack = rep_matrix(0, Q * nb, hi - first + 1);
-    matrix[Q, len] dev = ww[:, lo:hi] - rep_matrix(base, len);
+    matrix[nq * nb, hi - first + 1] stack = rep_matrix(0, nq * nb, hi - first + 1);
+    matrix[nq, len] dev = ww[:, lo:hi] - rep_matrix(base, len);
     for (dd in 0:(nb - 1)) {
       int from = max(first, lo - dd);
       int to = hi - dd;
       if (from <= to) {
-        stack[(dd * Q + 1):((dd + 1) * Q), (from - first + 1):(to - first + 1)]
+        stack[(dd * nq + 1):((dd + 1) * nq), (from - first + 1):(to - first + 1)]
           = dev[:, (from + dd - lo + 1):(to + dd - lo + 1)];
       }
     }
-    out[:, first:hi] += lagk[:, 1:(Q * nb)] * stack;
+    out[:, first:hi] += lagk[:, 1:(nq * nb)] * stack;
     d = hi + 1;
   }
   return to_vector(out);
@@ -168,20 +168,20 @@ vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
   * @param lnorm From epidisttree_latent_lnorm().
   * @param tend Day the record is seen to.
   * @return For each delay, the distribution function at `j - un[a]`, in
-  *   position `(j - 1) * Q + a`, for the days `j` from 1 to its maximum.
+  *   position `(j - 1) * nq + a`, for the days `j` from 1 to its maximum.
   * @ingroup epidisttree
   */
 array[] vector epidisttree_latent_tails(int i, edt_dpars_decl,
                                        array[] int Dk, vector lnorm,
                                        int tend) {
-  int Q = rows(epidisttree_quad_nodes());
-  vector[Q] un = epidisttree_quad_nodes()[:, 1];
+  int nq = rows(epidisttree_quad_nodes());
+  vector[nq] un = epidisttree_quad_nodes()[:, 1];
   array[size(Dk)] vector[0] out;
   for (k in 1:size(Dk)) {
-    out[k] = rep_vector(0, Dk[k] * Q);
+    out[k] = rep_vector(0, Dk[k] * nq);
     for (j in 1:min(Dk[k], tend)) {
-      for (a in 1:Q) {
-        out[k, (j - 1) * Q + a] = epidisttree_latent_cum(
+      for (a in 1:nq) {
+        out[k, (j - 1) * nq + a] = epidisttree_latent_cum(
           k, i, edt_dpars_pack, j - un[a], Dk[k], lnorm[k]
         );
       }
@@ -285,9 +285,9 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
   if (rows(epidisttree_quad_nodes()) == 0) {
     reject("The latent time mode needs at least 2 nodes a day");
   }
-  int Q = rows(epidisttree_quad_nodes());
-  vector[Q] un = epidisttree_quad_nodes()[:, 1];
-  vector[Q] gw = epidisttree_quad_nodes()[:, 2];
+  int nq = rows(epidisttree_quad_nodes());
+  vector[nq] un = epidisttree_quad_nodes()[:, 1];
+  vector[nq] gw = epidisttree_quad_nodes()[:, 2];
   // Days on the grid. An event falls less than the delays' maxima after the
   // root window starts, so later days have no density.
   array[E] int span = rep_array(0, E);
@@ -302,7 +302,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     }
   }
   L = min(L, tend);
-  int M = L * Q;
+  int M = L * nq;
   vector[E] time = rep_vector(0, E);
   for (e in 1:E) {
     if (rec[e]) {
@@ -373,8 +373,8 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     vector[M] wrong = at_x[ee] * own;
     if (useown) {
       for (d in 1:L) {
-        wrong[((d - 1) * Q + 1):(d * Q)]
-          = at_x[ee][((d - 1) * Q + 1):(d * Q)] * ownv[d];
+        wrong[((d - 1) * nq + 1):(d * nq)]
+          = at_x[ee][((d - 1) * nq + 1):(d * nq)] * ownv[d];
       }
     }
     if (p == 0) {
@@ -386,19 +386,19 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         out = curve ? (tend < num_elements(wq) ? 1 - sum(wq[1:tend]) : 0)
                     : epidisttree_latent_root_after(win, growth, tend);
       }
-      int nr = min(M, win * Q);
+      int nr = min(M, win * nq);
       // The weight of each node, as the weight of its quadrature rule times
       // the root density at it.
       vector[nr] node_gw;
       vector[nr] node_x;
       for (j in 1:nr) {
-        node_gw[j] = gw[(j - 1) % Q + 1];
-        node_x[j] = (j - 1) %/% Q + un[(j - 1) % Q + 1];
+        node_gw[j] = gw[(j - 1) % nq + 1];
+        node_x[j] = (j - 1) %/% nq + un[(j - 1) % nq + 1];
       }
       if (curve) {
         vector[nr] node_q;
         for (j in 1:nr) {
-          node_q[j] = wq[(j - 1) %/% Q + 1];
+          node_q[j] = wq[(j - 1) %/% nq + 1];
         }
         out += dot_product(node_gw .* node_q, wrong[1:nr]);
       } else if (growth == 0) {
@@ -415,7 +415,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
           : growth * exp(growth * time[ee]) / expm1(growth * win)
         );
       }
-      return log(out);
+      return epidisttree_log(out);
     }
     int k = pdelay[ee];
     int Dm = Dk[k];
@@ -450,8 +450,8 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         }
       } else {
         for (d in max(0, day[p]):min(L - 1, day[p] + Dm)) {
-          for (a in 1:Q) {
-            tot += gw[a] * wrong[d * Q + a] * epidisttree_latent_dens(
+          for (a in 1:nq) {
+            tot += gw[a] * wrong[d * nq + a] * epidisttree_latent_dens(
               k, i, edt_dpars_pack, d + un[a] - time[p], Dm, lnorm[k]
             );
           }
@@ -463,8 +463,8 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
     vector[M] val = rep_vector(0, M);
     if (rec[ee]) {
       for (d in max(0, day[ee] - Dm):min(L - 1, day[ee])) {
-        for (a in 1:Q) {
-          val[d * Q + a] += epidisttree_latent_dens(
+        for (a in 1:nq) {
+          val[d * nq + a] += epidisttree_latent_dens(
             k, i, edt_dpars_pack, time[ee] - (d + un[a]), Dm, lnorm[k]
           ) * right;
         }
@@ -476,40 +476,40 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         // parent's node, from the distribution functions at the days'
         // edges.
         for (d in 0:(L - 1)) {
-          for (a in 1:Q) {
+          for (a in 1:nq) {
             real lo = 0;
             real mass = 0;
             for (s in d:min(tend - 1, d + Dm)) {
               int j = s - d + 1;
-              real hi = j <= Dm ? tails[k, (j - 1) * Q + a] : 1;
+              real hi = j <= Dm ? tails[k, (j - 1) * nq + a] : 1;
               mass += ownv[s + 1] * (hi - lo);
               lo = hi;
             }
-            val[d * Q + a] += mass;
+            val[d * nq + a] += mass;
           }
         }
       } else {
         val += rep_vector(own, M);
       }
       for (d in max(0, tend - Dm):(L - 1)) {
-        for (a in 1:Q) {
-          real cdf = tails[k, (tend - d - 1) * Q + a];
+        for (a in 1:nq) {
+          real cdf = tails[k, (tend - d - 1) * nq + a];
           if (!useown) {
-            val[d * Q + a] += own * (cdf - 1);
+            val[d * nq + a] += own * (cdf - 1);
           }
-          val[d * Q + a] += clear[ee] ? 1 - cdf : 0;
+          val[d * nq + a] += clear[ee] ? 1 - cdf : 0;
         }
       }
     } else {
       profile("lat_conv") {
         val += epidisttree_latent_conv(
-          lag[k], to_matrix(wrong, Q, L), min(Dm, L - 1) + 1
+          lag[k], to_matrix(wrong, nq, L), min(Dm, L - 1) + 1
         );
       }
       if (clear[ee]) {
         for (d in max(0, tend - Dm):(L - 1)) {
-          for (a in 1:Q) {
-            val[d * Q + a] += 1 - tails[k, (tend - d - 1) * Q + a];
+          for (a in 1:nq) {
+            val[d * nq + a] += 1 - tails[k, (tend - d - 1) * nq + a];
           }
         }
       }

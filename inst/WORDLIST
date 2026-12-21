@@ -49,6 +49,7 @@ msg
 ne
 nowcast
 nowcasting
+nowcasts
 obs
 pcbi
 pmf
@@ -71,7 +72,6 @@ stan
 stanvar's
 svg
 th
-tibble
 tibbles
 u
 unnormalised

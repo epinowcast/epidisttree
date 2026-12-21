@@ -1,4 +1,21 @@
 /**
+  * Log density of a generalised gamma delay in the Stacy form
+  *
+  * The density `shape * (x / scale)^(shape * k) * exp(-(x / scale)^shape) /
+  * (x * Gamma(k))`, with the parameters that `primarycensored`'s
+  * `gengamma_lcdf()` takes.
+  *
+  * @param x Lag in days, above 0.
+  * @param shape,scale,k Parameters of the Stacy form.
+  * @return The log density.
+  * @ingroup epidisttree
+  */
+real epidisttree_gengamma_logdens(real x, real shape, real scale, real k) {
+  real lz = log(x) - log(scale);
+  return log(shape) - log(x) + shape * k * lz - exp(shape * lz) - lgamma(k);
+}
+
+/**
   * Log density of a delay at a lag
   *
   * Filled in by .edt_stan_lpmf() with one case per delay, from the
@@ -32,7 +49,7 @@ edt_delay_lcdf_cases
   *
   * Filled in by .edt_stan_lpmf() with one case per delay. A family with a
   * closed form quantile gives it, and one with an approximation gives a
-  * starting point for the search in epidisttree_sampled_quantile(). Any other
+  * starting point for the search in epidisttree_latent_quantile(). Any other
   * family gives 0, a lag of one day.
   *
   * @param k Delay.

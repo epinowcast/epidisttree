@@ -45,7 +45,8 @@
 #' With a finite `obs_date`, delays still to be recorded are cut short. So
 #' the 95th percentile is a Kaplan-Meier estimate from the same recorded
 #' delays, less the longest as above, in which each row still waiting for
-#' the later date of a delay is censored at the days it has been followed.
+#' the later date of a delay is censored at the days it has been followed, to
+#' `obs_date` or to its last contact date if that is earlier.
 #' A row is waiting only if every pathway it may take reaches the event and
 #' no event after it is recorded. A row waiting longer than the delay's
 #' maximum is taken to have a missing date, and the maximum depends on the
@@ -452,7 +453,7 @@ as_epidist_tree_model.data.frame <- function(
     .edt_check_entry_default(entry, st, row_obs)
     .edt_default_max_delay(
       date_mat, g, st, obs_time_threshold, delays$name,
-      row_obs = row_obs, paths = paths
+      row_obs = .edt_follow_time(last_contact, data, row_obs), paths = paths
     )
   } else {
     .edt_check_max_delay(max_delay, delays$name)
@@ -486,6 +487,7 @@ as_epidist_tree_model.data.frame <- function(
   )
   .edt_inform_uncensored(out, g, st, max_delay)
   out$edt_paths <- paths
+  out$edt_unit <- seq_len(nrow(out))
   if (!is.null(id)) out$.id <- data[[id]]
   attr(out, "edt_pathway_col") <- pathway
 
@@ -994,7 +996,8 @@ new_epidist_tree_model <- function(data) {
 #' @param obs_time_threshold Ratio of the maximum delay to the 95th
 #'   percentile of the recorded values of each delay.
 #' @param names The delay names.
-#' @param row_obs Observation time of each row, `Inf` where rows are not
+#' @param row_obs Time each row was followed, its observation time or its
+#'   last contact date if that is earlier, `Inf` where rows are not
 #'   censored. `NULL` takes every row as not censored.
 #' @param paths Bit mask of each row's possible pathways. `NULL` takes the
 #'   pathway `g` only.
@@ -1206,6 +1209,28 @@ new_epidist_tree_model <- function(data) {
   return(rep(.edt_as_time(obs_date), n))
 }
 
+#' Time each row was followed
+#'
+#' A row is followed to its last contact date, or to its observation time
+#' where it has none.
+#'
+#' @param last_contact `NULL` or the name of a column of `data` of last contact
+#'   dates, `NA` for the row's observation time. A column that is not valid is
+#'   left for [.edt_censor_time()] to report.
+#' @param data The line list.
+#' @param row_obs Observation time of each row, from [.edt_obs_time()].
+#' @return A numeric vector of times, as days since the epoch.
+#' @keywords internal
+.edt_follow_time <- function(last_contact, data, row_obs) {
+  if (!is.character(last_contact) || length(last_contact) != 1L ||
+    !last_contact %in% names(data)) {
+    return(row_obs)
+  }
+  cdate <- suppressWarnings(.edt_as_time(data[[last_contact]]))
+  given <- !is.na(cdate) & is.finite(cdate)
+  return(ifelse(given, pmin(cdate, row_obs), row_obs))
+}
+
 # The name of the argument for the last contact dates, for messages.
 .edt_censor_arg <- "last_contact"
 
@@ -1332,6 +1357,8 @@ new_epidist_tree_model <- function(data) {
 #' Columns the `epidisttree` model passes to Stan
 #'
 #' Their order is the order of the `vint` variables in the model.
+#' The last days, the possible pathways and the unit of each row are kept
+#' with the data but not passed to the likelihood.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @return Character vector of column names.
 #' @keywords internal
@@ -1341,7 +1368,7 @@ new_epidist_tree_model <- function(data) {
     "edt_pathway", "edt_tobs", "edt_tcens", "edt_tref", "edt_win",
     "edt_ewin",
     paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve",
-    paste0("edt_u", seq_len(n_e))
+    paste0("edt_u", seq_len(n_e)), "edt_paths", "edt_unit"
   ))
 }
 
@@ -1446,10 +1473,12 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   n_vint <- length(vint_cols)
   curve_vint <- match("edt_curve", vint_cols)
   # The last days are one array of data, as the lpmf takes at most 65
-  # arguments in R.
+  # arguments in R. The possible pathways are only kept with the data.
   upper_vint <- match(
     paste0("edt_u", seq_along(attr(data, "structure")$events)), vint_cols
   )
+  paths_vint <- match("edt_paths", vint_cols)
+  unit_vint <- match("edt_unit", vint_cols)
   fam <- brms::custom_family(
     "tree",
     dpars = spec$dpars, links = spec$links,
@@ -1460,7 +1489,11 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     vars = c(
       # The root curve of each row is read through the strata.
       paste0(
-        "vint", setdiff(seq_len(n_vint), c(curve_vint, upper_vint)),
+        "vint",
+        setdiff(
+          seq_len(n_vint),
+          c(curve_vint, upper_vint, paths_vint, unit_vint)
+        ),
         "[start:end]"
       ),
       "vreal1[start:end]",
@@ -2234,7 +2267,8 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   .edt_warn_unknown_missingness(data, formula, derived)
   # Rows with different possible pathways stay apart.
   by_cols <- unique(c(
-    "y", setdiff(vint, c("edt_stratum", "edt_curve")), "edt_paths", covs
+    "y", setdiff(vint, c("edt_stratum", "edt_curve", "edt_unit")), "edt_paths",
+    covs
   ))
   agg <- .edt_aggregate(data, by_cols)
   agg <- .edt_pathway_rows(
@@ -2307,6 +2341,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     each <- lapply(seq_along(pathways), function(k) {
       return(unique(x[g == k]))
     })
+    each <- .edt_value_from_name(each, pathways)
     if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
       next
     }
@@ -2356,6 +2391,51 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     stats::setNames(advice, rep("i", length(advice)))
   ))
   return(invisible(NULL))
+}
+
+#' Values of a pathway covariate for pathways with no known row
+#'
+#' A pathway with no known row has no recorded value of a covariate, as
+#' community survivors have no outcome report to close them. Where each
+#' pathway that has values has one, and each is the same word of its name,
+#' the name settles the rest. So `outcome` is the last word of
+#' `hospitalised-alive`, and of `community-alive` too. At least two pathways
+#' must have values, and one word position must hold for all of them.
+#' @param each A list with the recorded values of each pathway.
+#' @param pathways The pathway names.
+#' @return `each`, with the pathways that had no value given one where the
+#'   name settles it.
+#' @keywords internal
+.edt_value_from_name <- function(each, pathways) {
+  none <- lengths(each) == 0L
+  have <- which(lengths(each) == 1L)
+  if (!any(none) || any(lengths(each) > 1L) || length(have) < 2L) {
+    return(each)
+  }
+  words <- strsplit(pathways, "[^[:alnum:]]+")
+  n_words <- max(lengths(words))
+  # A position counts from the start of the name, or from its end.
+  at <- function(k, j, from_end) {
+    w <- words[[k]]
+    j <- if (from_end) length(w) - j + 1L else j
+    return(if (j >= 1L && j <= length(w)) w[j] else NA_character_)
+  }
+  for (from_end in c(FALSE, TRUE)) {
+    holds <- vapply(seq_len(n_words), function(j) {
+      return(all(vapply(have, function(k) {
+        return(identical(at(k, j, from_end), each[[k]]))
+      }, logical(1))))
+    }, logical(1))
+    if (sum(holds) == 1L) {
+      j <- which(holds)
+      each[none] <- lapply(which(none), function(k) {
+        value <- at(k, j, from_end)
+        return(if (is.na(value)) character(0) else value)
+      })
+      return(each)
+    }
+  }
+  return(each)
 }
 
 #' Covariates derived from the pathway that the parameters use
@@ -2872,7 +2952,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       prior$dpar %in% names(mean_of)
   ]
   free <- unique(free)
-  return(stats::setNames(mean_of[free], paste0("Intercept_", free)))
+  return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }
 
 #' Whether model data have a row for each pathway of an individual
@@ -3712,23 +3792,16 @@ epidist_stancode.epidist_tree_model <- function(
       "rep_array(0, 0)"
     }
   )
+  latent <- inherits(data, "epidist_tree_latent_model")
   code <- paste(
     .edt_stan_chunk("tree_helpers.stan"),
-    if (inherits(data, "epidist_tree_latent_model")) {
+    if (latent) {
       .edt_stan_chunk("tree_latent_density.stan")
     },
-    if (inherits(data, "epidist_tree_latent_model")) {
+    if (latent) {
       .edt_stan_chunk("tree_latent_engine.stan")
     },
-    .edt_stan_chunk(
-      if (inherits(data, "epidist_tree_sampled_model")) {
-        "tree_sampled_lpmf.stan"
-      } else if (inherits(data, "epidist_tree_latent_model")) {
-        "tree_latent_lpmf.stan"
-      } else {
-        "tree_lpmf.stan"
-      }
-    ),
+    .edt_stan_chunk(if (latent) "tree_latent_lpmf.stan" else "tree_lpmf.stan"),
     sep = "\n"
   )
   for (placeholder in names(subs)) {
@@ -3824,9 +3897,33 @@ epidist_stancode.epidist_tree_model <- function(
         paste0("\\b", fam$dpars[i], "\\b"), refs[i], spec_args
       )
     }
+    if (identical(.edt_family_name(fam), "gengamma")) {
+      return(.edt_gengamma_case(what, fam, refs))
+    }
     return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
   }, character(1))
   return(.edt_stan_cases("k", cases))
+}
+
+#' Stan code of the density or distribution function of a gengamma delay
+#'
+#' Both are in the Stacy form that `primarycensored` takes, with the
+#' `pcd_param` of the family written in terms of the model's parameters on
+#' row `i`. The distribution function is `primarycensored`'s.
+#' @param what `"lpdf"` or `"lcdf"`.
+#' @param fam The delay's family.
+#' @param refs The Stan references of the delay's parameters on row `i`.
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_gengamma_case <- function(what, fam, refs) {
+  native <- fam$pcd_param
+  for (i in seq_along(fam$dpars)) {
+    native <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], native)
+  }
+  if (what == "lpdf") {
+    return(sprintf("epidisttree_gengamma_logdens(x, %s)", native))
+  }
+  return(sprintf("gengamma_lcdf(x | %s)", native))
 }
 
 #' The family's closed form quantile or starting point for it
@@ -3834,7 +3931,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' One case per delay of the log of its lag at a probability `P`, with
 #' `lP = log(P)`. A lognormal and a Weibull delay have a closed form. A gamma
 #' delay has the Wilson-Hilferty approximation, from which the search in
-#' `epidisttree_sampled_quantile()` converges in about two steps. Any other
+#' `epidisttree_latent_quantile()` converges in about two steps. Any other
 #' family starts the search at a lag of one day.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].
@@ -3862,6 +3959,13 @@ epidist_stancode.epidist_tree_model <- function(
           "%3$s / (3 * sqrt(%1$s))))"
         ),
         pars[1], pars[2], z
+      ),
+      gengamma = sprintf(
+        paste0(
+          "%1$s + 3 * %2$s * log(fmax(1e-2, 1 - square(%3$s) / 9 + ",
+          "%3$s * %4$s / 3)) / %3$s"
+        ),
+        pars[1], pars[2], pars[3], z
       ),
       "0"
     ))

@@ -20,8 +20,8 @@ as_epidist_tree_latent_model(
 \item{primary}{The root prior, \code{"curve"} (the default), \code{"uniform"} or
 \code{"expgrowth"}, as in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.}
 
-\item{quad_nodes}{Gauss-Legendre nodes a day for the events summed out
-that have children, 2 or more.}
+\item{quad_nodes}{Gauss-Legendre nodes a day for the probability of being
+in the line list, 2 or more.}
 
 \item{...}{Arguments passed to the method for \code{data}.}
 }
@@ -30,13 +30,33 @@ An \code{epidist_tree_latent_model}, which is an
 \code{epidist_tree_model}.
 }
 \description{
-The model of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} sums every event's time within its
-day out of the likelihood. This model instead gives each recorded event a
-time within its day as a parameter, and sums out the unrecorded events
-and the dates that are wrong. It takes the same arguments as
-\code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
+Every event of every individual has a time as a parameter, whether its
+date is recorded or not, and the likelihood has no sum over days, nodes or
+the root window.
+A recorded date puts the time in its day, \code{date + u} with \code{u} in the
+unit interval.
+A date known to a range of days puts it in the range.
+An unrecorded event has a time after its parent, within the longest delay.
+It either happened before the observation date and was missed, or has not
+happened yet, and each case has its own time bounded to its range.
+A recorded date that may be wrong has a second time over the whole range
+that its parent and the observation date allow.
+The right or wrong state of each date, and the missed or not yet happened
+state of each unrecorded event, is a discrete indicator.
+Stan cannot sample discrete parameters, so it is the only quantity that is
+summed out, as the log of a sum over its two cases.
+The model is that of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, with the times of every
+event sampled in place of summed out.
+Each individual is conditioned on being in the line list with the
+probability that \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} uses.
+It is a constant of the stratum and pathway that does not depend on any
+individual's times, so it normalises the density and does not sum over the
+events of a row.
+The root time has the density of the root prior.
 }
 \details{
+The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
+
 \code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal
 likelihood of the rows, whatever \code{quad_nodes} is.
 \code{posterior_predict()} and \code{posterior_epred()} are not yet supported.
@@ -44,7 +64,6 @@ likelihood of the rows, whatever \code{quad_nodes} is.
 \seealso{
 Other epidisttree_model:
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}},
-\code{\link[=as_epidist_tree_sampled_model]{as_epidist_tree_sampled_model()}},
 \code{\link[=assert_epidist.epidist_tree_model]{assert_epidist.epidist_tree_model()}},
 \code{\link[=epidist_family_model.epidist_tree_model]{epidist_family_model.epidist_tree_model()}},
 \code{\link[=epidist_fit_args.epidist_tree_model]{epidist_fit_args.epidist_tree_model()}},
