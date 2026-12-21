@@ -2,7 +2,8 @@
 # counted from. Every day of a row is relative to the start of its root
 # window, `tref`, so a row with a window that starts well before its first
 # date has the same density as that row with every day moved to count from
-# the start of the window.
+# the start of the window. The row has an entry event, a last contact day and
+# a range of days.
 
 latent_tref_data <- function() {
   delays <- with_families(
@@ -14,7 +15,8 @@ latent_tref_data <- function() {
   )
   d0 <- as.Date("2025-01-10")
   rows <- data.frame(
-    onset = d0, report = d0 + 3, hosp = as.Date(NA), contact = d0 + 6
+    onset = d0, report = d0 + 3, hosp = as.Date(NA), onset_upr = d0 + 1,
+    contact = d0 + 6
   )
   data <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
     rows, delays,
@@ -25,7 +27,8 @@ latent_tref_data <- function() {
 }
 
 # The latent lpmf of every row of `data`, with its times fixed.
-latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6) {
+latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6,
+                        uppers = .edt_model_dates(data, "edt_u")) {
   st <- attr(data, "structure")
   n_e <- length(st$events)
   days <- lapply(seq_len(n_e), function(e) {
@@ -48,12 +51,12 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6) {
       Dk = as.array(unname(attr(data, "max_delay"))), start = 1L,
       error_reach = 0L,
       entry = .edt_entry_index(attr(data, "entry"), st),
-      primary_params = numeric(0),
+      uppers = rows(uppers), primary_params = numeric(0),
       u = matrix(u, nrow(data), n_e), wt = matrix(w, nrow(data), n_e)
     ),
     lapply(pars, rep_len, length.out = nrow(data))
   )
-  return(do.call(fns$tree_lpmf, args))
+  return(do.call(fns$tree_lpmf, call_args))
 }
 
 test_that("the latent likelihood does not depend on the root window start", {
@@ -78,6 +81,11 @@ test_that("the latent likelihood does not depend on the root window start", {
   moved$edt_tobs <- data$edt_tobs - shift
   moved$edt_tcens <- data$edt_tcens - shift
   moved$edt_tref <- 0L
+  uppers <- .edt_model_dates(data, "edt_u")
+  expect_gt(max(uppers[, 1] - data$edt_d1), 0L)
+  uppers <- ifelse(uppers == .edt_missing_date, uppers, uppers - shift)
   expect_true(is.finite(here))
-  expect_equal(latent_lpmf(fns, moved, pars), here, tolerance = 1e-10)
+  expect_equal(
+    latent_lpmf(fns, moved, pars, uppers = uppers), here, tolerance = 1e-10
+  )
 })
