@@ -12,12 +12,14 @@ kernel_delay <- function() {
 
 kernel_gap <- function(dates, dp, ...) {
   out <- latent_vs_marginal(
-    kernel_delay(), dates, dp, win = 16L, q = 800L, ...
+    kernel_delay(), dates, dp,
+    win = 16L, q = 800L, ...
   )
   return(out$latent - out$marginal)
 }
 
 test_that("one delay's latent density with a Laplace kernel is the marginal", {
+  skip_if_no_cmdstan()
   dp <- list(
     mu = 0.8, sigma = 0.5, perror = 0.2, pmiss = 0.2, errorscale = 3
   )
@@ -32,11 +34,13 @@ test_that("one delay's latent density with a Laplace kernel is the marginal", {
   expect_equal(laplace(width = c(0L, 2L, 0L, 0L)), 0, tolerance = 1e-3)
   expect_equal(
     kernel_gap(c(NA, 9L, NA, NA), dp, error = "laplace", scale = 3),
-    0, tolerance = 1e-3
+    0,
+    tolerance = 1e-3
   )
 })
 
 test_that("one delay's latent density with a kernel mixture is the marginal", {
+  skip_if_no_cmdstan()
   dp <- list(
     mu = 0.8, sigma = 0.5, perror = 0.2, pmiss = 0.2, errorscale = 3,
     errorsd = 2, errorthetalaplace = 0.4, errorthetanormal = -0.3
@@ -45,9 +49,11 @@ test_that("one delay's latent density with a kernel mixture is the marginal", {
   for (dates in list(c(0L, 9L, NA, NA), c(NA, 7L, NA, NA))) {
     expect_equal(
       kernel_gap(
-        dates, dp, error = error, scale = 3, sd = 2, eta = c(0.4, -0.3)
+        dates, dp,
+        error = error, scale = 3, sd = 2, eta = c(0.4, -0.3)
       ),
-      0, tolerance = 1e-3
+      0,
+      tolerance = 1e-3
     )
   }
 })
