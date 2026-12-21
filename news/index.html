@@ -72,82 +72,21 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="epidisttree-010">epidisttree 0.1.0<a class="anchor" aria-label="anchor" href="#epidisttree-010"></a></h2>
-<p>This is the first release of <code>epidisttree</code>. <code>epidisttree</code> extends <a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> with a <code>brms</code> family that estimates the delays between linked events in a line list. The events of each person follow a tree of pathways, such as onset to hospital admission to death. The model allows for recorded dates that are wrong, dates that are missing and events that have not happened yet. It can be used during an outbreak, as it corrects for right censoring and right truncation.</p>
+<p>This is the first release of <code>epidisttree</code>. It estimates the delays between linked events in an outbreak line list, such as onset to hospital admission to death. It allows for dates that are wrong, missing or not yet reported, so it can be used during an outbreak.</p>
 <p>It draws on <a href="https://github.com/epic-ic/chronofix" class="external-link">Knock and Nash (2026)</a>, <a href="https://doi.org/10.1136/bmj-2022-073153" class="external-link">Ward et al. (2022)</a>, <a href="https://github.com/epiforecasts/cfrnow" class="external-link">Funk (2026)</a>, <a href="https://github.com/epiforecasts/andv-linelist-analysis" class="external-link">Funk and Abbott (2026)</a> and <a href="https://github.com/EpiAware/ComposedDistributions.jl" class="external-link">Abbott (2026)</a>.</p>
-<div class="section level3">
-<h3 id="models-0-1-0">Models<a class="anchor" aria-label="anchor" href="#models-0-1-0"></a></h3>
-<ul><li>Start with the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a> and the <a href="https://epidisttree.epinowcast.org/articles/model.html">model article</a>. The <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time</a> and <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola</a> articles show fits to line lists cut during an outbreak and to real data.</li>
-<li>
-<code><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model()</a></code> is the default model. It sums the time of each event within its day out of the likelihood, so the true dates are not sampled.</li>
-<li>
-<code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code> gives every event of every person a time as a parameter, whether its date is recorded or not. The only sum in a row’s density is over whether each date is right or wrong, and whether each unrecorded event was missed or has not happened yet. It takes pathways, entry events, last contact dates, dates known to a range, error kernels (Laplace, normal and mixtures) and generalised gamma delays. It fits without threading and without covariates derived from the pathway. <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code> and <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo()</a></code> work on a fit, but <code><a href="https://mc-stan.org/rstantools/reference/posterior_predict.html" class="external-link">posterior_predict()</a></code> and <code><a href="https://mc-stan.org/rstantools/reference/posterior_epred.html" class="external-link">posterior_epred()</a></code> do not yet. <code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code>, <code><a href="../reference/epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code>, <code><a href="../reference/epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code> and <code><a href="../reference/epidisttree_delay_parameter_draws.html">epidisttree_delay_parameter_draws()</a></code> work on a fit. They draw from the parameters of the fit through the R likelihood, not from the sampled times.</li>
-<li>
-<code>quad_nodes</code> sets how many Gauss-Legendre nodes integrate the time within its day of an unrecorded event shared by two delays. The default of 1 uses daily delays. Five nodes remove the downward bias in the delay standard deviations that daily delays give when such events are common.</li>
-<li>Every delay, the error probability, the missingness probability and the pathway probabilities take a <code>brms</code> formula, including smooths and random effects.</li>
-<li>Priors, posterior predictive checks, <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo()</a></code> and the other tools of <code>brms</code> work on a fit.</li>
-<li>Delays follow any family that <code>epidist</code> and <a href="https://primarycensored.epinowcast.org/" class="external-link"><code>primarycensored</code></a> support, such as lognormal, gamma, Weibull and generalised gamma. Each delay can have its own family.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="data-0-1-0">Data<a class="anchor" aria-label="anchor" href="#data-0-1-0"></a></h3>
-<ul><li>
-<code><a href="../reference/epidisttree_delays.html">epidisttree_delays()</a></code> describes the tree of events, with one delay for each parent and child. <code><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays()</a></code> converts a <code>chronofix</code> delay map.</li>
-<li>A row can have one pathway or several possible pathways, given as a list-column or <code>NA</code> in <code>pathway</code>. Recorded events narrow the possible pathways. A row with several possibilities mixes over them with pathway probabilities, which <code><a href="../reference/epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code> returns.</li>
-<li>A covariate derived from the pathway, such as the outcome, can enter any formula. Such a fit runs without within-chain threading. A pathway with no known row takes its value from its name when two or more pathways have values and one word of the names, counted from the start or the end, matches them all. The outcome of <code>community-alive</code> is then <code>alive</code>, as the outcome of <code>hospital-alive</code> is.</li>
-<li>
-<code>obs_date</code> is the date a line list was extracted, or a column of dates for each row. Events after it are not yet recorded. <code>obs_date = Inf</code> means nothing is censored or truncated.</li>
-<li>
-<code>entry</code> names the event that puts a person in the line list, for line lists defined by an event such as hospital admission.</li>
-<li>
-<code>last_contact</code> names a column of the last date each person was followed. An unrecorded event after it is censored, whether or not it happened.</li>
-<li>
-<code>upper</code> names the column of the last day of a date known only to a range, such as an onset recorded as a week.</li>
-<li>Wrong dates fall uniformly over the root window by default. <code><a href="../reference/epidisttree_family.html">epidisttree_family()</a></code> sets an error family instead, a Laplace or normal kernel near the true date or a mixture of these as in <code><a href="https://paulbuerkner.com/brms/reference/mixture.html" class="external-link">brms::mixture()</a></code>. A kernel’s range is set from the prior on its scale.</li>
-<li>The first event of each person follows a smooth curve over time, <code>lroot ~ s(root_day, k = 4)</code> by default. The formula takes any term <code>brms</code> allows for a distributional parameter. <code>primary</code> can instead be <code>"uniform"</code> or <code>"expgrowth"</code>, and <code>root_curve</code> takes a fixed curve, for example from <code>epinowcast</code> or <code>EpiNow2</code>.</li>
-<li>The missingness probability leaves the model when no row is censored, unless the formula names it. Each event can have its own error and missingness probability through an offset such as <code>pmissdeath ~ 1</code>.</li>
-<li>
-<code>max_delay</code> is set for each delay from its recorded delays by default. It is <code>obs_time_threshold</code> times their 95th percentile, plus one. Wrong dates and rows still waiting for a later date are allowed for.</li>
-<li>
-<code><a href="../reference/simulate_epidisttree.html">simulate_epidisttree()</a></code> simulates line lists from the model, for any delay family.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="post-processing-0-1-0">Post-processing<a class="anchor" aria-label="anchor" href="#post-processing-0-1-0"></a></h3>
-<ul><li>
-<code><a href="../reference/epidisttree_delay_parameter_draws.html">epidisttree_delay_parameter_draws()</a></code> and <code><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> return delay draws, as <code>epidist</code> does.</li>
-<li>
-<code><a href="../reference/epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code> returns the error and missingness probabilities, kernel scales and mixing weights.</li>
-<li>
-<code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> returns the true dates as draws, with one row per person, event and draw. Each draw is an imputed line list. Summaries are taken afterwards, for example with <code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">dplyr::summarise()</a></code> or <code><a href="https://mjskay.github.io/ggdist/reference/point_interval.html" class="external-link">tidybayes::median_qi()</a></code>.</li>
-<li>
-<code><a href="../reference/epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code> returns posterior predictive draws of the recorded dates.</li>
-<li>
-<code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> projects the line list to a later <code>obs_date</code>, as a nowcast at the level of individuals. It reports the events still to come for people already in the line list, from the fitted delays, missingness and errors. It does not add people who are not yet in the line list.</li>
-<li>Draws are tibbles and take <code>object</code>, <code>newdata</code> and <code>ndraws</code>, as in <code>epidist</code>.</li>
-<li>
-<code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code>, <code><a href="../reference/plot_epidisttree_events.html">plot_epidisttree_events()</a></code> and <code><a href="../reference/plot_epidisttree_probs.html">plot_epidisttree_probs()</a></code> plot corrected and recorded dates and the probabilities.</li>
-<li>
-<code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code>, <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo()</a></code>, <code><a href="https://mc-stan.org/rstantools/reference/posterior_predict.html" class="external-link">posterior_predict()</a></code> and <code><a href="https://mc-stan.org/rstantools/reference/posterior_epred.html" class="external-link">posterior_epred()</a></code> work on a fit of the default model. The latent model takes <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code> and <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo()</a></code> only. <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code> runs the Stan likelihood of the fit, compiled once and cached, and falls back to the R likelihood.</li>
-<li>
-<code><a href="../reference/epidisttree_check_fit.html">epidisttree_check_fit()</a></code> warns when a chain treats every date as wrong. Fits warn when a delay has mass beyond its <code>max_delay</code>.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="speed-0-1-0">Speed<a class="anchor" aria-label="anchor" href="#speed-0-1-0"></a></h3>
-<ul><li>A sampler with a dense metric is the default for models with at most 50 sampled parameters, with <code>adapt_delta</code> of 0.9 unless it is given.</li>
-<li>Trees of depth one or two in which each inner event has one child use a closed-form likelihood.</li>
-<li>Messages are computed once for each stratum and shared between rows that differ only in other dates.</li>
-<li>Fits use within-chain threading through <code>brms</code>, with the <code>rstan</code> or <code>cmdstanr</code> backend.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="relation-to-other-packages-0-1-0">Relation to other packages<a class="anchor" aria-label="anchor" href="#relation-to-other-packages-0-1-0"></a></h3>
-<ul><li>
-<code>epidisttree</code> is an <code>epidist</code> model type, so it follows the names, priors, post-processing and plots of <code>epidist</code>.</li>
-<li>It takes the double censored delay distributions from <code>primarycensored</code>.</li>
-<li>Compared with <code>chronofix</code>, it sums out the true dates rather than sampling them, so fits are faster. The <a href="https://epidisttree.epinowcast.org/articles/chronofix-study.html">chronofix study</a> compares the two on simulated line lists. It gives the first event a smooth curve over time, takes covariates and random effects on every parameter, and corrects for events that have not happened by the observation date.</li>
-</ul><p><code>chronofix</code> does better in three ways. It models the true, wrong and missing dates of a person jointly, so each date is checked against all the others. Its true times are continuous, so it has no daily approximation within a chain of delays. It returns a corrected line list that field teams can use.</p>
-<p>See <a href="https://epidisttree.epinowcast.org/articles/chronofix.html">epidisttree and chronofix</a> for how the two compare, including where <code>chronofix</code> does better.</p>
+<p>With <code>epidisttree</code> you can:</p>
+<ul><li>fit delays across linked events when some dates are missing or wrong.</li>
+<li>adjust for events that have not been reported yet.</li>
+<li>use dates known only to a week or another range.</li>
+<li>follow people to a last contact date.</li>
+<li>add covariates and random effects to any delay and to the probabilities of missing and wrong dates.</li>
+<li>get corrected dates for each person, and project the line list forward to a later date.</li>
+<li>choose between a marginal model and a latent model.</li>
+</ul><p>On simulated line lists of 100 to 1000 people it samples faster than <code>chronofix</code>, as the <a href="https://epidisttree.epinowcast.org/articles/chronofix-study.html">simulation study</a> shows.</p>
+<p><code>epidisttree</code> is an <a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> model, so it follows <code>epidist</code> for priors, families, post-processing and plots. It builds on <a href="https://epic-ic.github.io/chronofix/" class="external-link"><code>chronofix</code></a>, and the <a href="https://epidisttree.epinowcast.org/articles/chronofix.html">comparison</a> sets out where each does better.</p>
+<p>Start with the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a> and the <a href="https://epidisttree.epinowcast.org/articles/model.html">model article</a>. The <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time</a> and <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola</a> articles show fits to line lists cut during an outbreak and to real data.</p>
 </div>
-</div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
-    </nav></aside></div>
+  </main></div>
 
 
     <footer><div class="pkgdown-footer-left">
