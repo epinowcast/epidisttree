@@ -67,19 +67,23 @@ test_that("a last contact limits a wrong record of every event but the entry", {
   for (case in c("all_observed", "onset_missing", "implausible")) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    for (tc in c(2L, 5L)) {
-      up <- .edt_upward(
-        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
-        entry = entry, tcens = tc
-      )
-      for (s in 1:2) {
-        bf <- brute_loglik(
+    # The days a wrong date falls on, which a last contact shortens to the
+    # days up to it for every event but the entry.
+    for (ewin in c(1L, 12L)) {
+      for (tc in c(2L, 5L)) {
+        up <- .edt_upward(
           dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
-          s = s, entry = entry, tcens = tc
+          entry = entry, ewin = ewin, tcens = tc
         )
-        expect_equal(up$loglik[s], bf,
-          tolerance = 1e-8, label = paste(case, tc, s)
-        )
+        for (s in 1:2) {
+          bf <- brute_loglik(
+            dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
+            s = s, entry = entry, ewin = ewin, tcens = tc
+          )
+          expect_equal(up$loglik[s], bf,
+            tolerance = 1e-8, label = paste(case, ewin, tc, s)
+          )
+        }
       }
     }
   }
