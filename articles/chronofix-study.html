@@ -124,8 +124,8 @@ assumptions hold, and how long each takes to do it.</p>
 and fit both packages to each list. The study is too large for the
 article build. It runs as Slurm jobs on a cluster from the
 <code>inst/dev/chronofix-comparison</code> folder of the package, and
-this article reads its summaries from the <code>chronofix-study</code>
-release.</p>
+this article reads its summaries from the
+<code>chronofix-study-202612</code> release.</p>
 <div class="section level3">
 <h3 id="what-are-we-going-to-do-in-this-article">What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
@@ -150,7 +150,10 @@ days.</li>
 time.</li>
 <li>
 <code>epidisttree</code> gives more effective samples per second at
-every size, and the gap narrows as the line list grows.</li>
+every size, by 17 to 54 times.</li>
+<li>
+<code>epidisttree</code> fits end with a few divergent transitions
+in a minority of line lists, and one small line list has many.</li>
 </ul>
 </div>
 <div class="section level3">
@@ -187,7 +190,7 @@ them.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">release</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span></span>
 <span>  <span class="st">"https://github.com/epinowcast/epidisttree/releases/download/"</span>,</span>
-<span>  <span class="st">"chronofix-study"</span></span>
+<span>  <span class="st">"chronofix-study-202612"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">read_asset</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">name</span><span class="op">)</span></span>
@@ -212,12 +215,13 @@ them.</p>
 <ul>
 <li>
 <em>epidisttree, defaults</em>: <code>epidisttree</code> at commit
-<code>9fd6cc66</code> with its default priors and a gamma family, and
-the <code>epidist</code> and <code>brms</code> sampler defaults of 4
-chains of 2000 iterations.</li>
+<code>623e0f1b</code> of the rerun branch (main at
+<code>90c09806</code>) with its default priors and a gamma family, and
+the package defaults for sampling, which are a dense metric with
+<code>adapt_delta</code> 0.9 and 4 chains of 2000 iterations.</li>
 <li>
-<em>chronofix</em>: <code>chronofix</code> at commit
-<code>18dfb87</code> with the settings of the <a href="ebola.html">Ebola
+<em>chronofix</em>: <code>chronofix</code> 0.1.0 at commit
+<code>c6b8cdf</code> with the settings of the <a href="ebola.html">Ebola
 article</a>, 2 chains of 6000 steps with 2000 of burn-in and a thinning
 factor of 8.</li>
 </ul>
@@ -281,9 +285,9 @@ error. Each panel has its own axis.
 </div>
 <p>Figure @ref(fig:bias-plot) shows that the errors of both models are
 centred on zero and narrow as the line list grows. The standard
-deviation of the error falls from 0.42 days at 100 people to 0.14 days
+deviation of the error falls from 0.43 days at 100 people to 0.14 days
 at 1000, averaged over the delays and models. At 1000 people the mean
-error is at most 0.05 days for <em>epidisttree, defaults</em> and 0.03
+error is at most 0.04 days for <em>epidisttree, defaults</em> and 0.03
 days for <em>chronofix</em>.</p>
 <table class="table">
 <caption>Bias and coverage of the three delay means, by model and size
@@ -306,7 +310,7 @@ delays.</caption>
 <tr class="odd">
 <td align="left">epidisttree, defaults</td>
 <td align="right">100</td>
-<td align="right">0.106</td>
+<td align="right">0.097</td>
 <td align="right">0.867</td>
 </tr>
 <tr class="even">
@@ -318,33 +322,33 @@ delays.</caption>
 <tr class="odd">
 <td align="left">epidisttree, defaults</td>
 <td align="right">1000</td>
-<td align="right">0.025</td>
-<td align="right">0.900</td>
+<td align="right">0.017</td>
+<td align="right">0.911</td>
 </tr>
 <tr class="even">
 <td align="left">chronofix</td>
 <td align="right">100</td>
 <td align="right">0.096</td>
-<td align="right">0.844</td>
+<td align="right">0.878</td>
 </tr>
 <tr class="odd">
 <td align="left">chronofix</td>
 <td align="right">300</td>
-<td align="right">0.041</td>
-<td align="right">0.922</td>
+<td align="right">0.043</td>
+<td align="right">0.933</td>
 </tr>
 <tr class="even">
 <td align="left">chronofix</td>
 <td align="right">1000</td>
 <td align="right">0.014</td>
-<td align="right">0.911</td>
+<td align="right">0.922</td>
 </tr>
 </tbody>
 </table>
 <p>Table @ref(tab:bias-table) gives the bias and the coverage of the
 delay means. The mean absolute bias is 0.10 days at 100 people and 0.02
 days at 1000, averaged over the models. Coverage of the delay means is
-below 0.9 at 100 people for both models, by 0.056 at most. This is
+below 0.9 at 100 people for both models, by 0.033 at most. This is
 within two Monte Carlo standard errors, which are about 0.03 for 90
 intervals.</p>
 </div>
@@ -387,9 +391,9 @@ the dashed line marks 90%.
 </div>
 <p>Figure @ref(fig:coverage-plot) shows coverage across all seven
 parameters, the delay means and standard deviations and
-<code>perror</code>. Averaged over the parameters, coverage is 0.886 to
+<code>perror</code>. Averaged over the parameters, coverage is 0.895 to
 0.900 for <em>epidisttree, defaults</em> and 0.895 to 0.905 for
-<em>chronofix</em>, across the three sizes. Each average is within 0.014
+<em>chronofix</em>, across the three sizes. Each average is within 0.005
 of 0.9. With 30 line lists each point has a standard error of about
 0.05, so a single point between 0.8 and 1 is consistent with 0.9.</p>
 </div>
@@ -444,14 +448,75 @@ medians. The axis is on a log scale.
 </div>
 <p>Figure @ref(fig:speed-plot) shows that <em>epidisttree, defaults</em>
 gives more effective samples per second than <em>chronofix</em> at every
-size. The median is 18 times that of <em>chronofix</em> at 100 people,
-11 times at 300 and 5 times at 1000. The gap narrows because the time of
-an <em>epidisttree, defaults</em> fit grows faster with the size of the
-line list. Table @ref(tab:speed-table) gives the medians behind the
-figure. The cost that matters is the time to a target effective sample
-size. At 1000 people <em>epidisttree, defaults</em> reaches 1000
-effective samples of its least well sampled parameter in about 23
-minutes, and <em>chronofix</em> in about 119 minutes.</p>
+size. The median is 17 times that of <em>chronofix</em> at 100 people,
+54 times at 300 and 28 times at 1000. The ratio is largest at 300
+people, where the time of an <em>epidisttree, defaults</em> fit grows
+least between sizes. Table @ref(tab:speed-table) gives the medians
+behind the figure. The cost that matters is the time to a target
+effective sample size. At 1000 people <em>epidisttree, defaults</em>
+reaches 1000 effective samples of its least well sampled parameter in
+about 7 minutes, and <em>chronofix</em> in about 191 minutes.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">divergences</span> <span class="op">&lt;-</span> <span class="va">fits</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">tool</span> <span class="op">==</span> <span class="va">edt</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">size</span>, <span class="va">rep</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
+<span>    divergences <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="va">divergences</span><span class="op">)</span>, min_ess <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">ess</span><span class="op">)</span>,</span>
+<span>    max_rhat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">rhat</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="va">divergence_table</span> <span class="op">&lt;-</span> <span class="va">divergences</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">size</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
+<span>    `Line lists with a divergence` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">divergences</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    `Most in one line list` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">divergences</span><span class="op">)</span>,</span>
+<span>    `Largest R-hat` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">max_rhat</span><span class="op">)</span>,</span>
+<span>    .groups <span class="op">=</span> <span class="st">"drop"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>People <span class="op">=</span> <span class="va">size</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<caption>Divergent transitions of the <em>epidisttree, defaults</em>
+fits out of 4000 per fit, over 30 line lists of each size.</caption>
+<colgroup>
+<col width="9%">
+<col width="40%">
+<col width="30%">
+<col width="19%">
+</colgroup>
+<thead><tr class="header">
+<th align="right">People</th>
+<th align="right">Line lists with a divergence</th>
+<th align="right">Most in one line list</th>
+<th align="right">Largest R-hat</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">14</td>
+<td align="right">186</td>
+<td align="right">1.115</td>
+</tr>
+<tr class="even">
+<td align="right">300</td>
+<td align="right">6</td>
+<td align="right">10</td>
+<td align="right">1.003</td>
+</tr>
+<tr class="odd">
+<td align="right">1000</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">1.005</td>
+</tr>
+</tbody>
+</table>
+<p>Table @ref(tab:divergence-table) counts the divergent transitions.
+<code>chronofix</code> is not a Hamiltonian sampler, so it has none. At
+100 people 14 of 30 fits have a divergence. Most <em>epidisttree,
+defaults</em> fits with a divergence have between 1 and 10 of 4000. One
+line list of 100 people has 186, a minimum effective sample size of 22
+and an R-hat of 1.12, so that fit did not converge. Its minimum
+effective sample size per second is the lowest point in Figure
+@ref(fig:speed-plot).</p>
 <table class="table">
 <caption>Time, minimum bulk effective sample size and effective sample
 size per second of each fit on one core, as the median over 30 line
@@ -474,44 +539,44 @@ lists.</caption>
 <tr class="odd">
 <td align="left">epidisttree, defaults</td>
 <td align="right">100</td>
-<td align="right">155</td>
-<td align="right">4316</td>
-<td align="right">27.92</td>
+<td align="right">145</td>
+<td align="right">3994</td>
+<td align="right">28.47</td>
 </tr>
 <tr class="even">
 <td align="left">epidisttree, defaults</td>
 <td align="right">300</td>
-<td align="right">653</td>
-<td align="right">4282</td>
-<td align="right">6.48</td>
+<td align="right">214</td>
+<td align="right">4580</td>
+<td align="right">21.67</td>
 </tr>
 <tr class="odd">
 <td align="left">epidisttree, defaults</td>
 <td align="right">1000</td>
-<td align="right">5526</td>
-<td align="right">4209</td>
-<td align="right">0.74</td>
+<td align="right">1802</td>
+<td align="right">4546</td>
+<td align="right">2.46</td>
 </tr>
 <tr class="even">
 <td align="left">chronofix</td>
 <td align="right">100</td>
-<td align="right">553</td>
-<td align="right">846</td>
-<td align="right">1.55</td>
+<td align="right">499</td>
+<td align="right">866</td>
+<td align="right">1.72</td>
 </tr>
 <tr class="odd">
 <td align="left">chronofix</td>
 <td align="right">300</td>
-<td align="right">1477</td>
-<td align="right">856</td>
-<td align="right">0.58</td>
+<td align="right">2050</td>
+<td align="right">841</td>
+<td align="right">0.40</td>
 </tr>
 <tr class="even">
 <td align="left">chronofix</td>
 <td align="right">1000</td>
-<td align="right">6283</td>
-<td align="right">857</td>
-<td align="right">0.14</td>
+<td align="right">9530</td>
+<td align="right">817</td>
+<td align="right">0.09</td>
 </tr>
 </tbody>
 </table>
@@ -524,21 +589,21 @@ repository, and its README describes it. The results here came from one
 run of the Slurm jobs below on the LSHTM HPC. The
 <code>metadata.json</code> asset of the release gives the commits,
 package versions and job numbers.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># From the clone of epidisttree, on the login node of a Slurm cluster.</span></span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="bu">export</span> <span class="va">CC_LIB</span><span class="op">=</span><span class="va">$HOME</span>/R/chronofix-study <span class="va">CC_REPO</span><span class="op">=</span><span class="va">$HOME</span>/chronofix-repo</span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="ex">module</span> load R/4.4.0</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="ex">Rscript</span> inst/dev/chronofix-comparison/slurm/prepare-chronofix.R <span class="st">"</span><span class="va">$CC_LIB</span><span class="st">"</span> <span class="st">"</span><span class="va">$CC_REPO</span><span class="st">"</span></span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> install</span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> n100</span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> n300</span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> n1000</span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co"># When the jobs end</span></span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="va">CC_OUT</span><span class="op">=</span><span class="va">$HOME</span>/chronofix-comparison/results <span class="dt">\</span></span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  <span class="ex">Rscript</span> inst/dev/chronofix-comparison/summarise.R</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># From the clone of epidisttree, on the login node of a Slurm cluster.</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="bu">export</span> <span class="va">CC_LIB</span><span class="op">=</span><span class="va">$HOME</span>/R/chronofix-study <span class="va">CC_REPO</span><span class="op">=</span><span class="va">$HOME</span>/chronofix-repo</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="ex">module</span> load R/4.4.0</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="ex">Rscript</span> inst/dev/chronofix-comparison/slurm/prepare-chronofix.R <span class="st">"</span><span class="va">$CC_LIB</span><span class="st">"</span> <span class="st">"</span><span class="va">$CC_REPO</span><span class="st">"</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> install</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> n100</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> n300</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="ex">inst/dev/chronofix-comparison/slurm/submit.sh</span> n1000</span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co"># When the jobs end</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="va">CC_OUT</span><span class="op">=</span><span class="va">$HOME</span>/chronofix-comparison/results <span class="dt">\</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>  <span class="ex">Rscript</span> inst/dev/chronofix-comparison/summarise.R</span></code></pre></div>
 <p>The jobs fit 60 line lists each, with one fit per core. The results
 are the summaries that <code>summarise.R</code> writes, which were
-uploaded to the <code>chronofix-study</code> release.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+uploaded to the <code>chronofix-study-202612</code> release.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Numbers for the text.</span></span>
 <span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">digits</span> <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">digits</span><span class="op">)</span>, nsmall <span class="op">=</span> <span class="va">digits</span><span class="op">)</span></span>
 <span><span class="va">mean_error</span> <span class="op">&lt;-</span> <span class="va">errors</span> <span class="op">|&gt;</span></span>
