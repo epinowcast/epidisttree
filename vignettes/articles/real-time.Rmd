@@ -102,16 +102,6 @@ cut_data <- function(data, cut_cases, cut) {
 fit_levels <- c(
   "retrospective", "real-time, unadjusted", "real-time, adjusted"
 )
-# Posterior median and 95% interval of one fit's mean delay.
-summ_text <- function(summ, ...) {
-  out <- summ |>
-    filter(...) |>
-    mutate(
-      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
   out <- delays |>
@@ -366,19 +356,6 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 </div>
 
 
-
-
-
-Table: (\#tab:sim-table)Posterior median and 95% interval of the mean hospitalisation to death delay in days in the simulated outbreak, for each fit at each cut.
-
-|Cut     | Truth|Retrospective      |Real-time, unadjusted |Real-time, adjusted |
-|:-------|-----:|:------------------|:---------------------|:-------------------|
-|Day 40  |    10|10.3 (9.2 to 11.8) |7.8 (5.8 to 10.4)     |13.5 (9.5 to 23.9)  |
-|Day 70  |    10|10.4 (9.9 to 11.0) |7.4 (6.7 to 8.4)      |9.4 (8.5 to 10.9)   |
-|Day 100 |    10|10.0 (9.6 to 10.5) |8.1 (7.5 to 8.9)      |9.6 (8.9 to 10.5)   |
-
-
-
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
@@ -529,20 +506,6 @@ p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
 </div>
 
 
-
-
-
-Table: (\#tab:contact-table)Posterior median and 95% interval of the mean of each delay in days and of the missingness probability at the day 70 cut, with and without the last contact dates.
-
-|Quantity                | Truth|Last contact omitted   |Last contact used    |
-|:-----------------------|-----:|:----------------------|:--------------------|
-|onset to report         |   4.0|4.13 (3.95 to 4.30)    |4.10 (3.91 to 4.27)  |
-|onset to hosp           |   5.0|4.21 (3.99 to 4.49)    |5.19 (4.68 to 5.97)  |
-|hosp to death           |  10.0|25.22 (16.52 to 56.86) |9.41 (8.53 to 10.69) |
-|Missingness probability |   0.2|0.25 (0.23 to 0.27)    |0.21 (0.20 to 0.23)  |
-
-
-
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.23 to 0.27) against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
 With them it is 0.21 (95% interval 0.20 to 0.23).
 The delays move with it, as the dates after a contact no longer count against recording a date.
@@ -651,31 +614,11 @@ p_project <- ggplot() +
 
 Figure \@ref(fig:project) shows the death dates most clearly.
 At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds a similar number (Table \@ref(tab:project-table)).
+The final data add 413 and the projection adds 398, with a 90% interval of 373 to 430.
 
-Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
-
-
-
-Table: (\#tab:project-table)Recorded dates of each event at each cut, in the final data of the same people and the projected gain.
-
-|Cut     |Event  | In the cut| In the final data| Gained in the final data|Projected gain (90% interval) |
-|:-------|:------|----------:|-----------------:|------------------------:|:-----------------------------|
-|Day 40  |report |        207|               207|                        0|0 (0 to 0)                    |
-|Day 40  |hosp   |         91|               113|                       22|26 (16 to 38)                 |
-|Day 40  |death  |         18|               116|                       98|97 (78 to 113)                |
-|Day 70  |report |       1012|              1012|                        0|0 (0 to 0)                    |
-|Day 70  |hosp   |        397|               522|                      125|115 (94 to 144)               |
-|Day 70  |death  |        117|               530|                      413|398 (373 to 430)              |
-|Day 100 |report |       1474|              1474|                        0|0 (0 to 0)                    |
-|Day 100 |hosp   |        603|               765|                      162|174 (147 to 209)              |
-|Day 100 |death  |        214|               770|                      556|563 (530 to 604)              |
-
-
-
-The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table \@ref(tab:project-table)).
+The report date is the entry event, so every person in a cut already has a report and the projection adds none.
 The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+At each cut the projected gain is close to the gain in the final data (Figure \@ref(fig:project)).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.

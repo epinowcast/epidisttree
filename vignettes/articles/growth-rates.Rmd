@@ -609,20 +609,20 @@ Table: (\#tab:cost)Cost and sampling of each fit, averaged over its line lists. 
 
 |Fit           | Line lists| Seconds, short delays| Seconds, long delays| ESS per second| Leapfrog steps| Largest R-hat| Divergent transitions|
 |:-------------|----------:|---------------------:|--------------------:|--------------:|--------------:|-------------:|---------------------:|
-|curve         |          8|                    67|                  118|             24|           17.4|         1.005|                     4|
-|uniform       |          8|                    20|                   52|            118|            6.8|         1.006|                     0|
-|expgrowth     |          8|                    65|                  131|             37|            7.3|         1.009|                     0|
-|curve, k = 5  |          1|                    53|                   NA|             42|           10.6|         1.002|                     0|
-|curve, k = 15 |          1|                   114|                   NA|             19|           24.6|         1.002|                     0|
+|curve         |          8|                    50|                   88|             31|           17.4|         1.005|                     4|
+|uniform       |          8|                    15|                   36|            159|            6.8|         1.006|                     0|
+|expgrowth     |          8|                    50|                   93|             49|            7.3|         1.009|                     0|
+|curve, k = 5  |          1|                    39|                   NA|             57|           10.6|         1.002|                     0|
+|curve, k = 15 |          1|                    85|                   NA|             25|           24.6|         1.002|                     0|
 
 
 
 Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior.
 
-- The default curve takes 2.7 times as long as a flat prior.
+- The default curve takes 2.8 times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took 49 seconds with the default `k = 4` and 114 with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
+- On the peaked line list the curve took 37 seconds with the default `k = 4` and 85 with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
 - Every fit had an R-hat of at most 1.009.
 - The number of divergent transitions over all fits was 4, 4 of them in the default curve.
   Check the divergences of a curve fit before using it.
