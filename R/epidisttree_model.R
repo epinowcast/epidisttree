@@ -3892,9 +3892,33 @@ epidist_stancode.epidist_tree_model <- function(
         paste0("\\b", fam$dpars[i], "\\b"), refs[i], spec_args
       )
     }
+    if (identical(.edt_family_name(fam), "gengamma")) {
+      return(.edt_gengamma_case(what, fam, refs))
+    }
     return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
   }, character(1))
   return(.edt_stan_cases("k", cases))
+}
+
+#' Stan code of the density or distribution function of a gengamma delay
+#'
+#' Both are in the Stacy form that `primarycensored` takes, with the
+#' `pcd_param` of the family written in terms of the model's parameters on
+#' row `i`. The distribution function is `primarycensored`'s.
+#' @param what `"lpdf"` or `"lcdf"`.
+#' @param fam The delay's family.
+#' @param refs The Stan references of the delay's parameters on row `i`.
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_gengamma_case <- function(what, fam, refs) {
+  native <- fam$pcd_param
+  for (i in seq_along(fam$dpars)) {
+    native <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], native)
+  }
+  if (what == "lpdf") {
+    return(sprintf("epidisttree_gengamma_logdens(x, %s)", native))
+  }
+  return(sprintf("gengamma_lcdf(x | %s)", native))
 }
 
 #' The family's closed form quantile or starting point for it
@@ -3930,6 +3954,13 @@ epidist_stancode.epidist_tree_model <- function(
           "%3$s / (3 * sqrt(%1$s))))"
         ),
         pars[1], pars[2], z
+      ),
+      gengamma = sprintf(
+        paste0(
+          "%1$s + 3 * %2$s * log(fmax(1e-2, 1 - square(%3$s) / 9 + ",
+          "%3$s * %4$s / 3)) / %3$s"
+        ),
+        pars[1], pars[2], pars[3], z
       ),
       "0"
     ))
