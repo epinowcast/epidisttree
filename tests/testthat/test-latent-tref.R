@@ -86,6 +86,7 @@ test_that("the latent likelihood does not depend on the root window start", {
   uppers <- ifelse(uppers == .edt_missing_date, uppers, uppers - shift)
   expect_true(is.finite(here))
   expect_equal(
-    latent_lpmf(fns, moved, pars, uppers = uppers), here, tolerance = 1e-10
+    latent_lpmf(fns, moved, pars, uppers = uppers), here,
+    tolerance = 1e-10
   )
 })

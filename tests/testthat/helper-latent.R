@@ -540,7 +540,8 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
       q = q, entry = idx, tcl = min(tcens %||% tend, tend - 1L) + 1L,
       last = rel + wide
     ) - latent_log_listed(
-      fit_data, st, pars, win, D, tobs, tend, entry = idx
+      fit_data, st, pars, win, D, tobs, tend,
+      entry = idx
     )
   ))
 }

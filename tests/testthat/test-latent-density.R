@@ -181,14 +181,16 @@ test_that("the latent time density with an entry event is the marginal", {
   for (case in c("all_observed", "hosp_missing", "onset_missing")) {
     x <- toy_cases()[[case]]
     got <- latent_vs_marginal(
-      toy$delays, x$dates, dp, inf = TRUE, entry = "report"
+      toy$delays, x$dates, dp,
+      inf = TRUE, entry = "report"
     )
     expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
   }
   for (case in c("all_observed", "hosp_missing")) {
     x <- toy_cases()[[case]]
     got <- latent_vs_marginal(
-      toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, entry = "report"
+      toy$delays, x$dates, dp,
+      win = x$tobs + 4L, q = 12L, entry = "report"
     )
     expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
   }
@@ -201,7 +203,8 @@ test_that("the latent time density with a last contact day is the marginal", {
     x <- toy_cases()[[case]]
     for (tcens in c(7L, 9L)) {
       got <- latent_vs_marginal(
-        toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, tcens = tcens
+        toy$delays, x$dates, dp,
+        win = x$tobs + 4L, q = 12L, tcens = tcens
       )
       expect_equal(
         got$latent, got$marginal,
@@ -218,7 +221,8 @@ test_that("the latent time density with ranges of days is the marginal", {
     x <- toy_cases()[[case]]
     for (width in list(c(2L, 0L, 0L, 0L), c(0L, 1L, 2L, 0L))) {
       got <- latent_vs_marginal(
-        toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, width = width
+        toy$delays, x$dates, dp,
+        win = x$tobs + 4L, q = 12L, width = width
       )
       expect_equal(
         got$latent, got$marginal,
@@ -241,10 +245,12 @@ test_that("one delay's latent density with ranges is the marginal", {
     return(out$latent - out$marginal)
   }
   expect_equal(
-    got(c(0L, 5L, NA, NA), width = c(2L, 0L, 0L, 0L)), 0, tolerance = 1e-3
+    got(c(0L, 5L, NA, NA), width = c(2L, 0L, 0L, 0L)), 0,
+    tolerance = 1e-3
   )
   expect_equal(
-    got(c(0L, 5L, NA, NA), width = c(0L, 2L, 0L, 0L)), 0, tolerance = 1e-3
+    got(c(0L, 5L, NA, NA), width = c(0L, 2L, 0L, 0L)), 0,
+    tolerance = 1e-3
   )
 })
 
@@ -278,7 +284,8 @@ test_that("one delay's latent density with entry is the marginal", {
   }
   expect_equal(got(c(0L, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
   expect_equal(
-    got(c(0L, 2L, NA, NA), entry = "report", inf = TRUE), 0, tolerance = 1e-4
+    got(c(0L, 2L, NA, NA), entry = "report", inf = TRUE), 0,
+    tolerance = 1e-4
   )
   expect_equal(got(c(NA, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
 })
@@ -295,10 +302,12 @@ test_that("the latent time densities with an entry event are a distribution", { 
   pars <- stan_dpars(data, dp)
   entry <- .edt_entry_index("report", st)
   total <- latent_total(
-    data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L, entry = entry
+    data, st, pars,
+    win = 4L, D = 5L, tend = 4L, q = 20L, entry = entry
   )
   listed <- exp(latent_log_listed(
-    data, st, pars, 4L, 5L, 3L, 4L, entry = entry
+    data, st, pars, 4L, 5L, 3L, 4L,
+    entry = entry
   ))
   expect_equal(total / listed, 1, tolerance = 1e-3)
 })
@@ -314,7 +323,8 @@ test_that("the latent density with no wrong or missing dates is the marginal", {
     list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0)
   )) {
     got <- latent_vs_marginal(
-      delay, c(0L, 2L, NA, NA), dp, win = 16L, q = 20L
+      delay, c(0L, 2L, NA, NA), dp,
+      win = 16L, q = 20L
     )
     expect_equal(got$latent, got$marginal, tolerance = 1e-4)
   }
@@ -323,7 +333,8 @@ test_that("the latent density with no wrong or missing dates is the marginal", {
   # delay over the day of the onset.
   dp <- list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0)
   got <- latent_vs_marginal(
-    delay, c(0L, NA, NA, NA), dp, win = 16L, q = 20L
+    delay, c(0L, NA, NA, NA), dp,
+    win = 16L, q = 20L
   )
   tail <- stats::integrate(function(t) {
     return(
