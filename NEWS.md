@@ -39,6 +39,8 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
   A row with several possibilities mixes over them with pathway probabilities, which `epidisttree_pathway_draws()` returns.
 - A covariate derived from the pathway, such as the outcome, can enter any formula.
   Such a fit runs without within-chain threading.
+  A pathway with no known row takes its value from its name when two or more pathways have values and one word of the names, counted from the start or the end, matches them all.
+  The outcome of `community-alive` is then `alive`, as the outcome of `hospital-alive` is.
 - `obs_date` is the date a line list was extracted, or a column of dates for each row.
   Events after it are not yet recorded.
   `obs_date = Inf` means nothing is censored or truncated.
