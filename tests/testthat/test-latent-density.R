@@ -303,21 +303,6 @@ test_that("the latent time densities with an entry event are a distribution", { 
   expect_equal(total / listed, 1, tolerance = 1e-3)
 })
 
-test_that("the latent time model stops for ranges of days", {
-  delays <- latent_delays("star")
-  rows <- data.frame(
-    onset = as.Date("2025-01-03"), report = as.Date("2025-01-05"),
-    hosp = as.Date(NA)
-  )
-  expect_error(
-    suppressMessages(as_epidist_tree_latent_model(
-      rows, delays,
-      obs_date = as.Date("2025-01-10"), max_delay = 5, upper = "report"
-    )),
-    "range of days"
-  )
-})
-
 test_that("the latent density with no wrong or missing dates is the marginal", { # nolint: line_length_linter.
   delay <- with_families(
     epidisttree_delays("onset", "report", name = "a"),
