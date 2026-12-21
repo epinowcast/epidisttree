@@ -345,6 +345,22 @@ test_that("the latent density with no wrong or missing dates is the marginal", {
   expect_equal(got$latent, log(tail / 16), tolerance = 1e-6)
 })
 
+test_that("one delay's latent density with gengamma is the marginal", {
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("gengamma")
+  )
+  for (q in c(0.6, 1.3)) {
+    dp <- list(mu = 0.8, sigma = 0.5, Q = q, perror = 0.1, pmiss = 0.2)
+    for (dates in list(
+      c(0L, 2L, NA, NA), c(0L, NA, NA, NA), c(0L, 8L, NA, NA)
+    )) {
+      got <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L)
+      expect_equal(got$latent, got$marginal, tolerance = 1e-4)
+    }
+  }
+})
+
 test_that("the latent quantile inverts the delay's distribution function", {
   value <- c(
     mu = 1.2, sigma = 0.6, shape = 2.5, muoh = 1.8, sigmaoh = 0.5,
@@ -353,7 +369,8 @@ test_that("the latent quantile inverts the delay's distribution function", {
   families <- list(
     epidisttree_family("lognormal", oh = "gamma"),
     epidisttree_family("weibull", oh = "exponential"),
-    epidisttree_family("gamma", oh = "weibull")
+    epidisttree_family("gamma", oh = "weibull"),
+    epidisttree_family("lognormal", oh = "gengamma")
   )
   for (family in families) {
     delays <- with_families(

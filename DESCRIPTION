@@ -27,6 +27,8 @@ Description: Estimates the delays between events in an epidemiological line
     incidence is changing. Our method also allows for real-time delay
     estimation, adjusting for right censoring of events that have not yet
     happened and for right truncation of the line list on its entry event.
+    It can also project the line list to a later date, giving the events
+    still to be reported for each person already in it.
 License: MIT + file LICENSE
 URL: https://epidisttree.epinowcast.org/, https://github.com/epinowcast/epidisttree
 BugReports: https://github.com/epinowcast/epidisttree/issues

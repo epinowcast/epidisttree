@@ -53,6 +53,7 @@ On each date we compare three fits to the same people.
 2. Fit the three models at each cut, and compare the real-time fits with the retrospective fit and with the truth.
 3. Compare the pathway, missingness and error probabilities of the three fits.
 4. Fit the day 70 cut again without the last contact dates and compare it with the adjusted fit.
+5. Project each adjusted fit to the fully reported line list and compare it with the final data.
 
 ## What you will learn
 
@@ -62,6 +63,7 @@ On each date we compare three fits to the same people.
 - How the pathway, missingness and error probabilities change in real time.
 - Why a last contact date must depend only on recorded information.
 - What leaving the last contact dates out does to the missingness probability and the delays.
+- How to project the line list to a later date with `epidisttree_projected_draws()`, and what the projection does not do.
 
 ## What might I need to know before starting
 
@@ -108,16 +110,6 @@ cut_data <- function(data, cut_cases, cut) {
 fit_levels <- c(
   "retrospective", "real-time, unadjusted", "real-time, adjusted"
 )
-# Posterior median and 95% interval of one fit's mean delay.
-summ_text <- function(summ, ...) {
-  out <- summ |>
-    filter(...) |>
-    mutate(
-      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
   out <- delays |>
@@ -385,34 +377,6 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 p_sim
 ```
 
-```{r sim-numbers, include = FALSE}
-sim_summ <- sim_draws |>
-  group_by(day, delay, fit) |>
-  median_qi(mean, .width = 0.95) |>
-  ungroup()
-sim_hd <- function(d, f) {
-  return(summ_text(sim_summ, day == d, fit == f, delay == "hosp to death"))
-}
-```
-
-```{r sim-table, echo = FALSE}
-sim_table <- map(fit_levels, \(f) {
-  map_chr(sim_days, \(d) sub("95% interval ", "", sim_hd(d, f), fixed = TRUE))
-}) |>
-  set_names(sub("^(.)", "\\U\\1", fit_levels, perl = TRUE))
-bind_cols(
-  tibble(Cut = paste("Day", sim_days), Truth = pull(truth, mean)[3]),
-  as_tibble(sim_table)
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean hospitalisation to",
-      "death delay in days in the simulated outbreak, for each fit at each",
-      "cut."
-    )
-  )
-```
-
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
@@ -577,36 +541,189 @@ contact_text <- function(f, q, digits = 1) {
 }
 ```
 
-```{r contact-table, echo = FALSE}
-contact_levels_all <- c(pull(truth, delay), "Missingness probability")
-bind_cols(
-  tibble(
-    Quantity = contact_levels_all,
-    Truth = c(pull(truth, mean), 0.2)
-  ),
-  map(contact_levels, \(f) {
-    map_chr(contact_levels_all, \(q) {
-      sub("95% interval ", "", contact_text(f, q, 2), fixed = TRUE)
-    })
-  }) |>
-    set_names(sub("^(.)", "\\U\\1", contact_levels, perl = TRUE)) |>
-    as_tibble()
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean of each delay in days",
-      "and of the missingness probability at the day 70 cut, with and",
-      "without the last contact dates."
-    )
-  )
-```
-
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is `r contact_text("last contact omitted", "Missingness probability", 2)` against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
 With them it is `r contact_text("last contact used", "Missingness probability", 2)`.
 The delays move with it, as the dates after a contact no longer count against recording a date.
+
+# Projecting the line list {#project}
+
+This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
+It is a nowcast of the line list at the level of individuals.
+`epinowcast` nowcasts counts from a reporting triangle, as the [ecosystem article](../articles/ecosystem.html#incidence) describes.
+`epidisttree_projected_draws()` instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
+An event that is not recorded may have happened and be missing, or not have happened yet, or have happened after the last contact.
+The projection samples which, given the dates the person does have.
+It reports an event that is still to come with probability one minus the missingness probability, and makes it wrong with the error probability.
+People whose entry event has not happened yet are not in the line list, so the projection does not add them.
+It projects what is still to be reported for the people already in it.
+
+## Projection {#project-draws}
+
+We project each adjusted fit to 40 days after the end of the outbreak, by which every event has been reported.
+We count the projected reports by report date and event in each draw.
+
+```{r project-draws}
+project_end <- sim_end + 40
+project_counts <- sim_fits |>
+  filter(fit == "real-time, adjusted") |>
+  mutate(counts = map(fit_obj, \(fit) {
+    return(
+      epidisttree_projected_draws(fit, obs_date = project_end, ndraws = 100) |>
+        filter(!is.na(projected)) |>
+        count(.draw, event, date = projected) |>
+        complete(
+          .draw, event,
+          date = seq(min(date), max(date), by = "day"), fill = list(n = 0L)
+        )
+    )
+  })) |>
+  select(day, counts) |>
+  unnest(counts)
+```
+
+We compare them with the counts in the cut line list and in the final data of the same people.
+
+<details><summary>Click to expand for code to count the recorded dates and plot the projection</summary>
+
+```{r project-plot}
+count_dates <- function(cases) {
+  out <- cases |>
+    select(all_of(sim_events)) |>
+    pivot_longer(everything(), names_to = "event", values_to = "date") |>
+    filter(!is.na(date)) |>
+    count(event, date)
+  return(out)
+}
+project_data <- expand_grid(day = sim_days, data = c("cut", "final")) |>
+  mutate(counts = map2(day, data, \(day, data) {
+    x <- pluck(sim_cuts, as.character(day))
+    cases <- if (data == "cut") {
+      pluck(x, "real-time, adjusted", "cases")
+    } else {
+      pluck(x, "retrospective", "cases")
+    }
+    return(count_dates(cases))
+  })) |>
+  unnest(counts) |>
+  filter(event != "onset") |>
+  mutate(
+    event = factor(event, c("report", "hosp", "death")),
+    day = factor(day, sim_days, paste("Day", sim_days))
+  )
+project_levels <- c("hosp", "death")
+project_cuts <- tibble(
+  day = sim_days, cut = sim_start + sim_days,
+  label = factor(sim_days, sim_days, paste("Day", sim_days))
+)
+# Dates up to 40 days after each cut cover the reports still to come.
+project_window <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels) |>
+    left_join(project_cuts, by = "day") |>
+    filter(date <= cut + 40) |>
+    mutate(event = factor(event, project_levels), day = label)
+}
+project_draw_counts <- project_window(project_counts)
+project_cut_counts <- project_window(filter(project_data, data == "cut"))
+project_final_counts <- project_window(filter(project_data, data == "final"))
+# The total of each event at the cut, in the final data and in the projection.
+project_totals <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels)
+}
+project_gain <- project_totals(project_data) |>
+  group_by(day, event, data) |>
+  summarise(total = sum(n), .groups = "drop") |>
+  pivot_wider(names_from = data, values_from = total) |>
+  rename(at_cut = cut) |>
+  left_join(
+    project_totals(project_counts) |>
+      group_by(day, event, .draw) |>
+      summarise(total = sum(n), .groups = "drop") |>
+      group_by(day, event) |>
+      median_qi(total, .width = 0.9),
+    by = c("day", "event")
+  ) |>
+  mutate(
+    text = sprintf(
+      "Final data add %d\nProjected %.0f (%.0f to %.0f)",
+      final - at_cut, total - at_cut, .lower - at_cut, .upper - at_cut
+    ),
+    event = factor(event, project_levels)
+  ) |>
+  left_join(project_cuts, by = "day") |>
+  mutate(day = label)
+p_project <- ggplot() +
+  geom_col(
+    data = project_cut_counts,
+    aes(x = date, y = n, fill = "Recorded by the cut")
+  ) +
+  stat_lineribbon(
+    data = project_draw_counts,
+    aes(x = date, y = n, fill = "Projected median and 90% interval"),
+    .width = 0.9, colour = "#B2182B", linewidth = 0.7, alpha = 0.5
+  ) +
+  geom_point(
+    data = project_final_counts,
+    aes(x = date, y = n, shape = "Final data"), size = 1.2
+  ) +
+  geom_vline(
+    data = mutate(project_cuts, day = label),
+    aes(xintercept = cut), linetype = "dashed"
+  ) +
+  geom_text(
+    data = project_gain,
+    aes(x = -Inf, y = Inf, label = text),
+    hjust = -0.05, vjust = 1.2, size = 2.6, lineheight = 0.95
+  ) +
+  facet_grid(event ~ day, scales = "free") +
+  scale_fill_manual(
+    NULL, values = c(
+      "Recorded by the cut" = "grey70",
+      "Projected median and 90% interval" = "#F4A582"
+    )
+  ) +
+  scale_shape_manual(NULL, values = c("Final data" = 16)) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.25))) +
+  labs(x = "Date", y = "Recorded dates") +
+  theme_epidist() +
+  theme(legend.position = "bottom")
+```
+
+</details>
+
+```{r project, echo = FALSE, fig.height = 5, fig.cap = "Hospitalisation and death dates by date at each cut. Bars are the dates recorded by the cut, points the final data of the same people, and the line and band the median and 90% interval of the projection of the adjusted fit. The dashed lines are the cuts. The labels give the dates each event gains after the cut, in the final data and in the projection (median and 90% interval). Each panel has its own scale."}
+p_project
+```
+
+```{r project-numbers, include = FALSE}
+death70 <- project_data |>
+  filter(day == "Day 70", event == "death") |>
+  summarise(n = sum(n), .by = data) |>
+  pivot_wider(names_from = data, values_from = n)
+gain70 <- project_counts |>
+  filter(day == 70, event == "death") |>
+  summarise(n = sum(n), .by = .draw) |>
+  mutate(gain = n - death70$cut) |>
+  median_qi(gain, .width = 0.9)
+```
+
+Figure \@ref(fig:project) shows the death dates most clearly.
+At the day 70 cut the line list holds `r death70$cut` deaths and the final data hold `r death70$final`.
+The final data add `r death70$final - death70$cut` and the projection adds `r round(gain70$gain)`, with a 90% interval of `r round(gain70$.lower)` to `r round(gain70$.upper)`.
+
+The report date is the entry event, so every person in a cut already has a report and the projection adds none.
+The hospitalisation and death dates still to come are where the projection matters.
+At each cut the projected gain is close to the gain in the final data (Figure \@ref(fig:project)).
+A cut holds a small share of the deaths that will be recorded.
+The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
+A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.
 
 # Limits
 
 - We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.
 - The simulated delays are lognormal and the fits assume so. Real delays may follow another family.
+- The projection adds no people who are not yet in the line list.
 - The delays do not change over time. The [Ebola covariates article](ebola-covariates.html) fits delays that do.

@@ -49,6 +49,7 @@ msg
 ne
 nowcast
 nowcasting
+nowcasts
 obs
 pcbi
 pmf
@@ -63,7 +64,6 @@ rstb
 sd
 sds
 seabbs
-sim
 smooth's
 softmax
 softplus
@@ -71,7 +71,6 @@ stan
 stanvar's
 svg
 th
-tibbles
 u
 unnormalised
 untruncated
