@@ -131,7 +131,7 @@ test_that("an earlier last contact leaves unrecorded events uninformative", {
   expect_false(isTRUE(all.equal(up(1L), up(12L))))
 })
 
-test_that("the Stan likelihood censors unrecorded events as R does", {
+test_that("the Stan likelihood censors and limits wrong records as R does", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   D <- 6L
@@ -145,31 +145,37 @@ test_that("the Stan likelihood censors unrecorded events as R does", {
   )
   fns <- compile_edt_functions(data)
   ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D, n = 1)
-  for (win in c(1L, 4L)) {
-    for (case in names(toy_cases())) {
-      x <- toy_cases()[[case]]
-      dates <- x$dates[match(toy$st$events, ev)]
-      sd <- dates
-      sd[is.na(sd)] <- .edt_missing_date
-      for (tc in unique(c(0L, 2L, x$tobs - 1L, x$tobs))) {
-        if (tc < 0L || tc > x$tobs) next
-        up <- .edt_upward(
-          dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
-          tcens = tc
-        )
-        pmf <- lapply(pars$pmf, function(m) m[1, ])
-        ll_stan <- fns$epidisttree_ll(
-          sd, sd, 1L, x$tobs, 0L, win, win, pmf, lapply(pmf, cumsum),
-          rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
-          rep(pars$pmiss, 4), 0, 0L, numeric(1),
-          rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-          rows(toy$st$order), toy$st$depth, toy$st$depth * (D - 1L), D, 0L,
-          tc
-        )
-        expect_equal(ll_stan, up$loglik + up$lnorm,
-          tolerance = 1e-10, label = paste(win, case, tc)
-        )
+  report <- match("report", toy$st$events)
+  for (perror in c(0.05, 0.3)) {
+    for (entry in c(0L, report)) {
+      pars <- toy_pars(D, n = 1)
+      pars$perror <- perror
+      for (win in c(1L, 4L)) {
+        for (case in names(toy_cases())) {
+          x <- toy_cases()[[case]]
+          dates <- x$dates[match(toy$st$events, ev)]
+          sd <- dates
+          sd[is.na(sd)] <- .edt_missing_date
+          for (tc in unique(c(0L, 2L, x$tobs - 1L, x$tobs))) {
+            if (tc < 0L || tc > x$tobs) next
+            up <- .edt_upward(
+              dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
+              entry = entry, tcens = tc
+            )
+            pmf <- lapply(pars$pmf, function(m) m[1, ])
+            ll_stan <- fns$epidisttree_ll(
+              sd, sd, 1L, x$tobs, 0L, win, win, pmf, lapply(pmf, cumsum),
+              rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
+              rep(pars$pmiss, 4), 0, 0L, numeric(1),
+              rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+              rows(toy$st$order), toy$st$depth, toy$st$depth * (D - 1L), D,
+              entry, tc
+            )
+            expect_equal(ll_stan, up$loglik + up$lnorm,
+              tolerance = 1e-10, label = paste(perror, entry, win, case, tc)
+            )
+          }
+        }
       }
     }
   }

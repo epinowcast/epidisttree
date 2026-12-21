@@ -757,6 +757,51 @@ vector epidisttree_evidence(int n, int lo, int date, int last, int obs,
 }
 
 /**
+  * The latest day a wrong record of an event can come from
+  *
+  * No event after the last contact is recorded, so a wrong record comes from
+  * an event on or before `tcens`. The entry event puts the individual in the
+  * line list, so it is seen by definition and its wrong record only needs
+  * the event to have happened by `tobs`.
+  *
+  * @param e,r,entry The event, the root and the entry event (0 for the
+  *   root).
+  * @param tobs,tcens Observation and censoring times.
+  * @return `tobs` for the entry event, `tcens` otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_wrong_limit(int e, int r, int entry, int tobs, int tcens) {
+  return e == entry || (entry == 0 && e == r) ? tobs : tcens;
+}
+
+/**
+  * Take away the wrong dates of a record from the days after a limit
+  *
+  * A recorded event's evidence is that of a right date at the record plus
+  * that of a wrong date on every day. After `tw` only the right date is
+  * left, on the days of the record.
+  *
+  * @param ev Log evidence of a recorded event on the grid.
+  * @param lo First grid day.
+  * @param date,last First and last day of the recorded date.
+  * @param tw Latest day a wrong record can come from.
+  * @param log_right Log probability the event is recorded with the right
+  *   date.
+  * @return `ev`, with only the right date after `tw`.
+  * @ingroup epidisttree
+  */
+vector epidisttree_limit_ev(vector ev, int lo, int date, int last, int tw,
+                           real log_right) {
+  int n = num_elements(ev);
+  vector[n] out = ev;
+  for (j in max(1, tw - lo + 2):n) {
+    int t = lo + j - 1;
+    out[j] = t >= date && t <= last ? log_right : negative_infinity();
+  }
+  return out;
+}
+
+/**
   * Take away the evidence of unrecorded days after the censoring time
   *
   * An unrecorded event after the censoring time may or may not have
@@ -1461,11 +1506,13 @@ vector epidisttree_grid_msgs(array[] int dates, array[] int uppers, int g,
     }
     int k = pdelay[g, e];
     int ke = obs[e] ? kw : 0;
+    // A recorded event's wrong record comes from an event by this day.
+    int tw = obs[e] ? epidisttree_wrong_limit(e, r, entry, tobs, tcens) : tobs;
     vector[2 * ke + 1] kap;
     if (ke > 0) {
       kap = epidisttree_kernel_ev(
         dates[e], exp(log_kept[e]) * perror[e], kwt[1:ke], kth, tref, tend,
-        tobs
+        tw
       );
     }
     if (sub[1, e]) {
@@ -1475,11 +1522,15 @@ vector epidisttree_grid_msgs(array[] int dates, array[] int uppers, int g,
       );
       if (!obs[e]) {
         ev = epidisttree_censor_ev(ev, lo, tcens);
+      } else if (tw < tobs) {
+        ev = epidisttree_limit_ev(
+          ev, lo, dates[e], uppers[e], tw, log_kept[e] + log1m(perror[e])
+        );
       }
       if (ke > 0) {
         ev = epidisttree_add_kernel_range(
           ev, lo, dates[e], uppers[e], ke, exp(log_kept[e]) * perror[e], kwt,
-          kth, tref, tend, tobs
+          kth, tref, tend, tw
         );
       }
       incoming[parent[g, e]] += epidisttree_inner_msg(
@@ -1488,12 +1539,12 @@ vector epidisttree_grid_msgs(array[] int dates, array[] int uppers, int g,
     } else {
       incoming[parent[g, e]] += ke > 0 && uppers[e] > dates[e]
         ? epidisttree_leaf_msg_range(
-          n, lo, dates[e], uppers[e], e != entry, pmf[k], cdf[k], D, tobs,
+          n, lo, dates[e], uppers[e], e != entry, pmf[k], cdf[k], D, tw,
           perror[e], pmiss[e], log_kept[e], log_err[e], ke, kwt, kth, tref,
           tend, tcens
         ) : epidisttree_leaf_msg(
         n, lo, dates[e], uppers[e], obs[e], e != entry, pmf[k], cdf[k], D,
-        tobs, perror[e], pmiss[e], log_kept[e], log_err[e],
+        tw, perror[e], pmiss[e], log_kept[e], log_err[e],
         ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke, tcens
       );
     }
@@ -1673,11 +1724,13 @@ array[] vector epidisttree_quad_pass(array[] int dates, array[] int uppers,
     int p = parent[g, e];
     int k = pdelay[g, e];
     int ke = obs[e] ? kw : 0;
+    // A recorded event's wrong record comes from an event by this day.
+    int tw = obs[e] ? epidisttree_wrong_limit(e, r, entry, tobs, tcens) : tobs;
     vector[2 * ke + 1] kap;
     if (ke > 0) {
       kap = epidisttree_kernel_ev(
         dates[e], exp(log_kept[e]) * perror[e], kwt[1:ke], kth, tref, tend,
-        tobs
+        tw
       );
     }
     vector[n] ev = epidisttree_evidence(
@@ -1686,11 +1739,15 @@ array[] vector epidisttree_quad_pass(array[] int dates, array[] int uppers,
     );
     if (!obs[e]) {
       ev = epidisttree_censor_ev(ev, lo, tcens);
+    } else if (tw < tobs) {
+      ev = epidisttree_limit_ev(
+        ev, lo, dates[e], uppers[e], tw, log_kept[e] + log1m(perror[e])
+      );
     }
     if (ke > 0) {
       ev = epidisttree_add_kernel_range(
         ev, lo, dates[e], uppers[e], ke, exp(log_kept[e]) * perror[e], kwt,
-        kth, tref, tend, tobs
+        kth, tref, tend, tw
       );
     }
     if (sc[e]) {
@@ -1717,12 +1774,12 @@ array[] vector epidisttree_quad_pass(array[] int dates, array[] int uppers,
         } else {
           at_node[p, i2] += ke > 0 && uppers[e] > dates[e]
             ? epidisttree_leaf_msg_range(
-              n, lo, dates[e], uppers[e], e != entry, pm_i, cd_i, D, tobs,
+              n, lo, dates[e], uppers[e], e != entry, pm_i, cd_i, D, tw,
               perror[e], pmiss[e], log_kept[e], log_err[e], ke, kwt, kth,
               tref, tend, tcens
             ) : epidisttree_leaf_msg(
             n, lo, dates[e], uppers[e], obs[e], e != entry, pm_i, cd_i, D,
-            tobs, perror[e], pmiss[e], log_kept[e], log_err[e],
+            tw, perror[e], pmiss[e], log_kept[e], log_err[e],
             ke > 0 ? epidisttree_smooth(kap, pm_i) : pm_i, ke, tcens
           );
         }
@@ -1734,12 +1791,12 @@ array[] vector epidisttree_quad_pass(array[] int dates, array[] int uppers,
     } else {
       incoming[p] += ke > 0 && uppers[e] > dates[e]
         ? epidisttree_leaf_msg_range(
-          n, lo, dates[e], uppers[e], e != entry, pmf[k], cdf[k], D, tobs,
+          n, lo, dates[e], uppers[e], e != entry, pmf[k], cdf[k], D, tw,
           perror[e], pmiss[e], log_kept[e], log_err[e], ke, kwt, kth, tref,
           tend, tcens
         ) : epidisttree_leaf_msg(
         n, lo, dates[e], uppers[e], obs[e], e != entry, pmf[k], cdf[k], D,
-        tobs, perror[e], pmiss[e], log_kept[e], log_err[e],
+        tw, perror[e], pmiss[e], log_kept[e], log_err[e],
         ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke, tcens
       );
     }
@@ -2019,13 +2076,18 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
       n, lo, dates[r], uppers[r], obs[r], log_kept, log_err[r], log_ok,
       log(pmiss[r])
     );
+    int tw_r = epidisttree_wrong_limit(r, r, entry, tobs, tcens);
     if (!obs[r]) {
       ev_r = epidisttree_censor_ev(ev_r, lo, tcens);
+    } else if (tw_r < tobs) {
+      ev_r = epidisttree_limit_ev(
+        ev_r, lo, dates[r], uppers[r], tw_r, log_kept + log1m(perror[r])
+      );
     }
     if (obs[r] && kw > 0) {
       ev_r = epidisttree_add_kernel_range(
         ev_r, lo, dates[r], uppers[r], kw, exp(log_kept) * perror[r], kwt,
-        kth, tref, tref + ewin - 1, tobs
+        kth, tref, tref + ewin - 1, tw_r
       );
     }
     grid_ll = epidisttree_log_sum_exp(
