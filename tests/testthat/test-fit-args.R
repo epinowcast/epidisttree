@@ -40,6 +40,16 @@ test_that("wrong-date and missingness intercepts start at their prior", {
   expect_false(identical(args$init[[1]], args$init[[2]]))
 })
 
+test_that("no init is made when no intercept is estimated", {
+  s <- fit_args_setup(brms::bf(mu ~ 1, perror = 0, pmiss = 0))
+  expect_length(.edt_init_means(s$data, s$family, s$formula), 0)
+  args <- epidist::epidist_fit_args(
+    s$data, list(chains = 3),
+    family = s$family, formula = s$formula
+  )
+  expect_null(args$init)
+})
+
 test_that("an init the user gives is kept", {
   s <- fit_args_setup()
   for (init in list(0, "random", list(list(Intercept = 1)))) {
