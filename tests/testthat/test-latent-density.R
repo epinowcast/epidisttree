@@ -290,6 +290,27 @@ test_that("one delay's latent density with entry is the marginal", {
   expect_equal(got(c(NA, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
 })
 
+test_that("a wrong record is of an event by the last contact day", {
+  # A wrong record of an event other than the entry event comes from an event
+  # on or before the last contact day, so with a record after it the density
+  # is that of the correct record alone, and the entry event keeps its limit.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
+  got <- function(tcens, ...) {
+    out <- latent_vs_marginal(
+      delay, c(0L, 9L, NA, NA), dp, win = 16L, q = 20L, tcens = tcens, ...
+    )
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(5L), 0, tolerance = 1e-4)
+  expect_equal(got(7L), 0, tolerance = 1e-4)
+  expect_equal(got(5L, entry = "report"), 0, tolerance = 1e-4)
+  expect_equal(got(7L, entry = "report"), 0, tolerance = 1e-4)
+})
+
 test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
   star <- latent_delays("star")
   dp <- list(
