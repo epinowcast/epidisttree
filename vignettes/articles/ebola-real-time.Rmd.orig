@@ -220,10 +220,10 @@ ebola_delays <- epidisttree_delays(
 )
 ebola_formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
-  muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
-  muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
+  muhosp ~ 0 + pathway, shapehosp ~ 0 + pathway,
+  muoutcome ~ 0 + pathway, shapeoutcome ~ 0 + pathway,
   mudeath ~ 1, shapedeath ~ 1,
-  perror ~ 1, pmissoutcomereport ~ 0 + place,
+  perror ~ 1, pmissoutcomereport ~ 0 + pathway,
   ppathcommunitydead ~ 1, ppathhospitalisedalive ~ 1,
   ppathhospitaliseddead ~ 1
 )
@@ -306,14 +306,8 @@ We take the mean of each delay for hospitalised survivors, and of onset to outco
 
 ```{r ebola-estimates-plot}
 ebola_means <- function(fit) {
-  # The strata hold every combination of the covariates, so keep the rows
-  # whose outcome and place are those of their pathway.
   rows <- epidist_strata(fit) |>
-    filter(
-      pathway %in% c("hospitalised-alive", "community-dead"),
-      outcome == sub(".*-", "", pathway),
-      place == sub("-.*", "", pathway)
-    ) |>
+    filter(pathway %in% c("hospitalised-alive", "community-dead")) |>
     distinct(pathway, .keep_all = TRUE)
   out <- epidisttree_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
     filter(
@@ -378,7 +372,7 @@ Each `max_delay` takes its default.
 ## Other estimates {#ebola-other}
 
 The fits also estimate the probability of each pathway, that a date is wrong and that an outcome report is missing.
-We show the probabilities of being hospitalised and of dying, the [case fatality ratio](cfrnow.html), the error probability and the missingness of outcome reports for hospitalised cases.
+We show the probabilities of being hospitalised and of dying, the [case fatality ratio](cfrnow.html), the error probability and the missingness of outcome reports for hospitalised survivors.
 
 <details><summary>Click to expand for code to extract and plot the other estimates</summary>
 
@@ -399,9 +393,11 @@ ebola_other <- function(fit) {
     distinct(.draw, perror) |>
     transmute(.draw, `Probability a date is wrong` = perror)
   missing <- probs |>
-    filter(event == "outcome_report", place == "hospitalised") |>
+    filter(event == "outcome_report", pathway == "hospitalised-alive") |>
     distinct(.draw, pmiss) |>
-    transmute(.draw, `Probability an outcome report is missing` = pmiss)
+    transmute(
+      .draw, `Probability an outcome report is missing, survivors` = pmiss
+    )
   out <- paths |>
     left_join(error, by = ".draw") |>
     left_join(missing, by = ".draw") |>
