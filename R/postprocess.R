@@ -1059,6 +1059,8 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
   }
   out <- out[rep(seq_len(nrow(out)), .edt_row_counts(out)), , drop = FALSE]
   out$n <- 1
+  # Each individual is its own unit once the rows are expanded.
+  if (!is.null(out[["edt_unit"]])) out$edt_unit <- seq_len(nrow(out))
   rownames(out) <- NULL
   return(new_epidist_tree_model(.edt_set_attrs(out, attrs)))
 }
