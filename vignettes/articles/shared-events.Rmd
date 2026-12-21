@@ -223,7 +223,7 @@ ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
 
 
 
-Five nodes take 2.0 to 5.0 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+Five nodes take 2.0 to 5.5 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Five nodes add work for every row with an unrecorded shared event.
 Each fit is a single run on a shared machine, so only large differences say something.
 
