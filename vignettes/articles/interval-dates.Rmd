@@ -260,12 +260,12 @@ Table: (\#tab:delays-table)Posterior median and 90% credible interval of each de
 
 |fit                      |delay           |mean                |sd                  |
 |:------------------------|:---------------|:-------------------|:-------------------|
-|exact onsets             |onset to report |3.99 (3.86 to 4.14) |2.02 (1.87 to 2.20) |
-|exact onsets             |onset to hosp   |7.14 (6.91 to 7.38) |3.22 (2.99 to 3.49) |
-|weekly onsets as ranges  |onset to report |3.98 (3.81 to 4.16) |2.08 (1.89 to 2.30) |
-|weekly onsets as ranges  |onset to hosp   |7.12 (6.88 to 7.37) |3.17 (2.92 to 3.47) |
-|weekly onsets at midweek |onset to report |4.52 (4.25 to 4.82) |3.70 (3.24 to 4.24) |
-|weekly onsets at midweek |onset to hosp   |7.39 (7.11 to 7.71) |3.95 (3.61 to 4.34) |
+|exact onsets             |onset to report |3.99 (3.85 to 4.14) |2.02 (1.88 to 2.19) |
+|exact onsets             |onset to hosp   |7.13 (6.91 to 7.37) |3.22 (2.98 to 3.48) |
+|weekly onsets as ranges  |onset to report |3.98 (3.82 to 4.16) |2.08 (1.88 to 2.30) |
+|weekly onsets as ranges  |onset to hosp   |7.11 (6.88 to 7.36) |3.17 (2.92 to 3.46) |
+|weekly onsets at midweek |onset to report |4.52 (4.25 to 4.83) |3.69 (3.26 to 4.24) |
+|weekly onsets at midweek |onset to hosp   |7.40 (7.13 to 7.72) |3.96 (3.61 to 4.38) |
 
 
 

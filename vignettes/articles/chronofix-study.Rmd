@@ -35,7 +35,7 @@ This article checks that both recover the truth when `chronofix`'s assumptions h
 
 We simulate line lists of 100, 300 and 1000 people, 30 of each size, and fit both packages to each list.
 The study is too large for the article build.
-It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` folder of the package, and this article reads its summaries from the `chronofix-study` release.
+It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` folder of the package, and this article reads its summaries from the `chronofix-study-202612` release.
 
 ## What are we going to do in this article
 
@@ -48,7 +48,8 @@ It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` fold
 
 - Both packages recover the delay means, with a bias of at most `r f(bias$max_all)` days.
 - The 90% intervals of both packages cover the truth about 90% of the time.
-- `epidisttree` gives more effective samples per second at every size, and the gap narrows as the line list grows.
+- `epidisttree` gives more effective samples per second at every size, by `r f(spd$ratio_100, 0)` to `r f(spd$ratio_300, 0)` times.
+- `epidisttree` fits end with a few divergent transitions in a minority of line lists, and one small line list has many.
 
 ## Packages used in this article
 
@@ -80,7 +81,7 @@ This code reads them.
 ```{r data}
 release <- paste0(
   "https://github.com/epinowcast/epidisttree/releases/download/",
-  "chronofix-study"
+  "chronofix-study-202612"
 )
 read_asset <- function(name) {
   path <- file.path(tempdir(), name)
@@ -105,8 +106,8 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 
 We fit two models.
 
-- *epidisttree, defaults*: `epidisttree` at commit `9fd6cc66` with its default priors and a gamma family, and the `epidist` and `brms` sampler defaults of 4 chains of 2000 iterations.
-- *chronofix*: `chronofix` at commit `18dfb87` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
+- *epidisttree, defaults*: `epidisttree` at commit `623e0f1b` of the rerun branch (main at `90c09806`) with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
+- *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
 Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
@@ -265,10 +266,51 @@ p_speed
 
 Figure \@ref(fig:speed-plot) shows that *epidisttree, defaults* gives more effective samples per second than *chronofix* at every size.
 The median is `r f(spd$ratio_100, 0)` times that of *chronofix* at 100 people, `r f(spd$ratio_300, 0)` times at 300 and `r f(spd$ratio_1000, 0)` times at 1000.
-The gap narrows because the time of an *epidisttree, defaults* fit grows faster with the size of the line list.
+The ratio is largest at 300 people, where the time of an *epidisttree, defaults* fit grows least between sizes.
 Table \@ref(tab:speed-table) gives the medians behind the figure.
 The cost that matters is the time to a target effective sample size.
 At 1000 people *epidisttree, defaults* reaches 1000 effective samples of its least well sampled parameter in about `r f(spd$min_1000_edt, 0)` minutes, and *chronofix* in about `r f(spd$min_1000_cf, 0)` minutes.
+
+```{r divergence-prep}
+divergences <- fits |>
+  filter(tool == edt) |>
+  group_by(size, rep) |>
+  summarise(
+    divergences = first(divergences), min_ess = min(ess),
+    max_rhat = max(rhat), .groups = "drop"
+  )
+divergence_table <- divergences |>
+  group_by(size) |>
+  summarise(
+    `Line lists with a divergence` = sum(divergences > 0),
+    `Most in one line list` = max(divergences),
+    `Largest R-hat` = max(max_rhat),
+    .groups = "drop"
+  ) |>
+  rename(People = size)
+```
+
+```{r divergence-table, echo = FALSE}
+knitr::kable(
+  divergence_table,
+  digits = c(0, 0, 0, 3),
+  caption = paste(
+    "Divergent transitions of the *epidisttree, defaults* fits out of 4000",
+    "per fit, over 30 line lists of each size."
+  )
+)
+```
+
+Table \@ref(tab:divergence-table) counts the divergent transitions.
+`chronofix` is not a Hamiltonian sampler, so it has none.
+At 100 people `r divergence_table[[2]][1]` of 30 fits have a divergence.
+Most *epidisttree, defaults* fits with a divergence have between 1 and 10 of 4000.
+One line list of 100 people has `r max(divergences$divergences)`, a minimum effective sample size of `r f(divergences$min_ess[which.max(divergences$divergences)], 0)` and an R-hat of `r f(max(divergences$max_rhat), 2)`, so that fit did not converge.
+Refitting the same line list on another machine, with the same seed and with two other seeds, gave 0 to 3 divergences and an R-hat of at most 1.003.
+It also gave 1 divergence with `adapt_delta` 0.95 and none with the diagonal metric and `adapt_delta` 0.8.
+The failure was therefore one stuck run, and we cannot say that the dense metric caused it.
+At 100 people the diagonal metric was not slower than the dense one on this line list (459 s against 419 s), so the speed gain of the dense metric shows at larger sizes.
+Its minimum effective sample size per second is the lowest point in Figure \@ref(fig:speed-plot).
 
 ```{r speed-table, echo = FALSE}
 knitr::kable(
@@ -302,7 +344,7 @@ CC_OUT=$HOME/chronofix-comparison/results \
 ```
 
 The jobs fit 60 line lists each, with one fit per core.
-The results are the summaries that `summarise.R` writes, which were uploaded to the `chronofix-study` release.
+The results are the summaries that `summarise.R` writes, which were uploaded to the `chronofix-study-202612` release.
 
 ```{r numbers}
 # Numbers for the text.

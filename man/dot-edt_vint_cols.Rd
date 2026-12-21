@@ -14,5 +14,7 @@ Character vector of column names.
 }
 \description{
 Their order is the order of the \code{vint} variables in the model.
+The last days, the possible pathways and the unit of each row are kept
+with the data but not passed to the likelihood.
 }
 \keyword{internal}
