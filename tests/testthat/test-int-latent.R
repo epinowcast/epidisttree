@@ -107,21 +107,28 @@ latent_unsupported_data <- function() {
   return(list(delays = delays, linelist = linelist))
 }
 
-test_that("a latent time model stops for gengamma delays", {
-  x <- latent_unsupported_data()
-  data <- suppressMessages(as_epidist_tree_latent_model(
-    x$linelist, x$delays,
-    obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "uniform"
-  ))
-  expect_error(
-    suppressMessages(epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ 1),
-      family = epidisttree_family(brms::lognormal(), b = "gengamma"),
-      backend = "cmdstanr", empty = TRUE
-    )),
-    "gengamma"
+test_that("a latent time model fits with a gengamma delay", {
+  withr::local_seed(9)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-30"),
+    obs_date = as.Date("2025-02-05"), pmiss = 0.1, perror = 0.05
   )
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-05"), max_delay = 15, primary = "uniform"
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1),
+    family = epidisttree_family(brms::lognormal(), onsethosp = "gengamma"),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
 })
 
 test_that("a latent time model stops for threading", {
