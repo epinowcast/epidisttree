@@ -20,14 +20,14 @@ navbar:
         href: null
       - text: The epidisttree model
         href: articles/model.html
+      - text: When to model delays jointly
+        href: articles/joint-delays.html
       - text: "──── Comparison with other packages ────"
         href: null
       - text: epidisttree and chronofix
         href: articles/chronofix.html
       - text: epidisttree and the epinowcast ecosystem
         href: articles/ecosystem.html
-      - text: "epidisttree and epidist: when to model delays jointly"
-        href: articles/joint-delays.html
       - text: epidisttree and chronofix over repeated simulations
         href: articles/chronofix-study.html
       - text: "epidisttree and cfrnow: the case fatality ratio"
@@ -76,13 +76,13 @@ articles:
   navbar: ~
   contents:
   - model
+  - articles/joint-delays
 - title: Comparison with other packages
   desc: How epidisttree compares with epidist, chronofix and cfrnow on the same line lists.
   navbar: ~
   contents:
   - chronofix
   - ecosystem
-  - articles/joint-delays
   - articles/chronofix-study
   - articles/cfrnow
 - title: Case studies
