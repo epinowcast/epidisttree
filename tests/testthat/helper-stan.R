@@ -176,7 +176,7 @@ stan_index <- function(ix, g = 0L) {
       rep_len(g, length(ix$far)), 1L, seq_along(ix$far), ix$far, ix$late,
       seq_along(ix$far), rep_len(ix$scoped, length(ix$far))
     )),
-    mpat = rows(ix$mpat), kmsg = rows(ix$kmsg)
+    mpat = rows(ix$mpat), kmsg = rows(ix$kmsg), kcut = rows(ix$kcut)
   ))
 }
 
@@ -320,8 +320,8 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
     out[c("active", "parent", "pdelay", "order")] <- NULL
   }
   if (!is.null(out$cfcol)) {
-    out$cix <- Map(c, out$mpat, out$kmsg, out$root, out$cfcol)
-    out[c("mpat", "kmsg", "root", "cfcol")] <- NULL
+    out$cix <- Map(c, out$mpat, out$kmsg, out$root, out$cfcol, out$kcut)
+    out[c("mpat", "kmsg", "root", "cfcol", "kcut")] <- NULL
   }
   out <- c(out, lapply(dpars, rep_len, length.out = nrow(dates)))
   # Parameters the model fixes, such as offsets no formula names, are one

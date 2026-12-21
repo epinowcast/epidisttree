@@ -243,6 +243,7 @@
   )
   ix$mpat <- .edt_row_patterns(ctx)
   ix$kmsg <- .edt_row_kid_tables(ctx)
+  ix$kcut <- .edt_row_cuts(ctx)
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
     ix$basis[i, kid, j] <- as.integer(b)
@@ -431,6 +432,56 @@
   out <- unname(cbind(id, (last - room)[id], last[id]))
   storage.mode(out) <- "integer"
   return(out)
+}
+
+#' Number of the kernel cut of each recorded date of each row
+#'
+#' A recorded date's kernel evidence is cut by the ends of the root window
+#' and by the observation time, and depends only on the capped distances to
+#' them (see [.edt_kernel_offsets()]). Dates of the same stratum, with the
+#' same largest shift and distances, have the same evidence per unit
+#' probability of a wrong date, and so the same kernel smoothed by a delay.
+#' Stan builds each such kernel once and each date scales it. A date the
+#' window and the observation time do not cut has the stratum's kernel
+#' instead.
+#'
+#' @param ctx The list [.edt_row_index()] builds for its helpers (see
+#'   [.edt_row_patterns()]).
+#' @return An integer matrix with one row per row of data and one column per
+#'   event. Each entry is the number of the date's cut kernel, `0` for a date
+#'   that is not recorded, not cut, or has no kernel. Numbers run in the
+#'   order the rows reach them, so a stratum's are together when rows are
+#'   sorted by stratum.
+#' @keywords internal
+.edt_row_cuts <- function(ctx) {
+  dates <- ctx$dates
+  n <- nrow(dates)
+  out <- matrix(0L, n, ncol(dates))
+  if (ctx$kw == 0L) {
+    return(out)
+  }
+  st <- ctx$st
+  obs <- st$active[ctx$g, , drop = FALSE] == 1L & !is.na(dates) &
+    dates != .edt_missing_date
+  k <- .edt_row_kw(ctx$kw, ctx$ewin)
+  tl <- ifelse(ctx$far > 0L, NA_integer_, ctx$tobs)
+  keys <- matrix(NA_character_, n, ncol(dates))
+  for (e in seq_len(ncol(dates))) {
+    off <- .edt_kernel_offsets(dates[, e], ctx$tref, ctx$ewin, tl, ctx$kw)
+    uncut <- off[, 1] >= 2L * k & off[, 2] >= 2L * k & off[, 3] >= k
+    has <- obs[, e] & !uncut & k > 0L
+    keys[has, e] <- paste(
+      ctx$stratum[has], k[has], off[has, 1], off[has, 2], off[has, 3],
+      sep = ","
+    )
+  }
+  flat <- as.vector(t(keys))
+  has <- !is.na(flat)
+  id <- rep(0L, length(flat))
+  id[has] <- match(flat[has], unique(flat[has]))
+  out <- t(matrix(id, ncol(dates), n))
+  storage.mode(out) <- "integer"
+  return(unname(out))
 }
 
 #' Tables of the messages of the children of the root that rows share

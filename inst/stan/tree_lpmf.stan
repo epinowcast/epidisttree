@@ -207,6 +207,42 @@ array[] int epidisttree_store_span(int r, int r_hi, int start,
 }
 
 /**
+  * The numbers of the kernel cuts a stratum's rows use
+  *
+  * @param r,r_hi First and last row of the stratum in the slice.
+  * @param start First row of the slice.
+  * @param cmp,crow,kcut As in tree_lpmf_impl().
+  * @return The first and last number, `0` and `-1` for none.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_cut_span(int r, int r_hi, int start,
+                                 array[,] int cmp, array[,] int crow,
+                                 array[,] int kcut) {
+  int lo = 0;
+  int hi = -1;
+  for (i in r:r_hi) {
+    int ri = start + i - 1;
+    for (u in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
+      int ci = crow[u, 3];
+      if (ci > 0) {
+        for (e in 1:dims(kcut)[2]) {
+          int id = kcut[ci, e];
+          if (id > 0) {
+            if (hi < 0) {
+              lo = id;
+              hi = id;
+            }
+            lo = min(lo, id);
+            hi = max(hi, id);
+          }
+        }
+      }
+    }
+  }
+  return {lo, hi};
+}
+
+/**
   * Each row's likelihood from its possible pathways'
   *
   * Each individual is its possible pathways' likelihoods weighted by their
@@ -298,6 +334,8 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   *   event with a leaf below it, and whether the closed form covers each
   *   pathway.
   * @param lags,tails,lagid,tailid Closed-form tables and their indices.
+  * @param kcut The number of the kernel cut of each component's recorded
+  *   dates, built in R, `0` for none.
   * @param cfcol,root,basis,term_offset,far,late Row indices built in R,
   *   for each component of a possible pathway.
   * @param crow Each component's pathway, whether it is a possible pathway
@@ -362,7 +400,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                           data array[,] int root, data array[,,] int basis,
                           data array[,,] int term_offset,
                           data array[,] int crow,
-                          data array[,] int mpat,
+                          data array[,] int mpat, data array[,] int kcut,
                           data array[,] int kids, data array[,] int below,
                           data array[,] int cmp, data array[,] int uppers,
                           data array[] int unit,
@@ -612,6 +650,16 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     array[p_hi - p_lo + 1] int mbuilt = rep_array(0, p_hi - p_lo + 1);
     vector[k_hi - k_lo] kstore;
     array[t_hi - t_lo + 1] int kbuilt = rep_array(0, t_hi - t_lo + 1);
+    // The kernels the window and observation time cut, smoothed by each
+    // delay's pmf and each pair's convolution, built once for the rows that
+    // share the cut, the first time one needs them.
+    array[2] int cuts = epidisttree_cut_span(r, r_hi, start, cmp, crow, kcut);
+    int c_lo = cuts[1];
+    int nc = cuts[2] - cuts[1] + 1;
+    array[nc, K] vector[NK > 0 ? D + 2 * error_reach : 0] skc;
+    array[nc, P] vector[NK > 0 ? 2 * D - 1 + 2 * error_reach : 0] sk2c;
+    array[nc, K] int skc_built = rep_array(0, nc, K);
+    array[nc, P] int sk2c_built = rep_array(0, nc, P);
     profile("edt_rows") {
       for (i in r:r_hi) {
         int ri = start + i - 1;
@@ -699,11 +747,37 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               array[E] vector[kw > 0 ? 2 * D - 1 + 2 * kw : 0] pks2;
               if (kw > 0) {
                 wk = kwt[1:kw];
+                array[E] int kc = rep_array(0, E);
+                for (j in 1:nk) {
+                  int e = kids[gc, j];
+                  int x = below[gc, e];
+                  int y = x > 0 ? x : e;
+                  if (cfcol[ci, y] > E && kcut[ci, y] > 0) {
+                    int c = kcut[ci, y] - c_lo + 1;
+                    int k = pdelay[gc, y];
+                    kc[y] = c;
+                    if (!skc_built[c, k]) {
+                      skc[c, k] = epidisttree_cut_smooth(
+                        di[y], tref[i], tref[i] + ewin[i] - 1, t_ev, kw, kwt,
+                        kth, pmf[k]
+                      );
+                      skc_built[c, k] = 1;
+                    }
+                    int p = pair[gc, e];
+                    if (x > 0 && !sk2c_built[c, p]) {
+                      sk2c[c, p] = epidisttree_cut_smooth(
+                        di[y], tref[i], tref[i] + ewin[i] - 1, t_ev, kw, kwt,
+                        kth, conv[p]
+                      );
+                      sk2c_built[c, p] = 1;
+                    }
+                  }
+                }
                 array[2 * E] vector[2 * D - 1 + 2 * kw] kk
                   = epidisttree_closed_kernel(
                     gc, nk, kids, below, pair, pdelay, di, cfcol, ci, cf, pmf,
                     cdf, conv, D, tref[i], tref[i] + ewin[i] - 1, t_ev, kw, wk,
-                    kth, wide ? k0 : nok0, sk, sk2
+                    kth, wide ? k0 : nok0, sk, sk2, kc, skc, sk2c
                   );
                 for (e in 1:E) {
                   pks[e] = kk[e][1:(D + 2 * kw)];
@@ -999,7 +1073,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   * @param strata Each stratum's `srange`, `spaths` and `spmf` of
   *   tree_lpmf_impl() side by side.
   * @param cix Each component's `mpat` with the tables of its children of
-  *   the root, its `root` range, and its `cfcol`, side by side.
+  *   the root, its `root` range, its `cfcol` and the numbers of its kernel
+  *   cuts `kcut`, side by side.
   * @param basis The closed form's `basis`, then its `term_offset`.
   * @param crow Each component's pathway, whether it is possible, its closed
   *   form index, its far and late keys, its position in `unit` and whether
@@ -1036,7 +1111,7 @@ vector tree_rows(array[] int y, edt_dpars_decl,
   int NU = dims(crow)[1];
   // `cix` holds `mpat` and the tables of the children of the root, `root`
   // and `cfcol` side by side. `nm` is the width of the tables.
-  int nm = dims(cix)[2] - 5 - E;
+  int nm = dims(cix)[2] - 5 - 2 * E;
   // The packed arrays, each slice named as in tree_lpmf_impl().
   // `tree`: active, parent, pdelay and order in the second dimension.
   array[G, E] int active = tree[:, 1];
@@ -1047,10 +1122,12 @@ vector tree_rows(array[] int y, edt_dpars_decl,
   array[S, 3] int srange = strata[:, 1:3];
   array[S, G] int spaths = strata[:, 4:(3 + G)];
   array[S, K] int spmf = strata[:, (4 + G):(3 + G + K)];
-  // `cix`: mpat and the tables (3 + nm columns), root (2), then cfcol (E).
+  // `cix`: mpat and the tables (3 + nm columns), root (2), then cfcol (E) and
+  // the numbers of the kernel cuts (E).
   array[NC, 3 + nm] int mpat = cix[:, 1:(3 + nm)];
   array[NC, 2] int root = cix[:, (4 + nm):(5 + nm)];
   array[NC, E] int cfcol = cix[:, (6 + nm):(5 + nm + E)];
+  array[NC, E] int kcut = cix[:, (6 + nm + E):(5 + nm + 2 * E)];
   // `basis`: the closed form's basis then its offsets in the second
   // dimension.
   array[NC, 2, 5] int term_basis = basis[:, 1:2];
@@ -1066,7 +1143,8 @@ vector tree_rows(array[] int y, edt_dpars_decl,
     w, active, parent, pdelay, order, depth, reach,
     srange, spaths, spmf, D, Dk, NF,
     entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
-    cfcol, root, term_basis, term_offset, crow, mpat, kids, below, cmp, uppers,
+    cfcol, root, term_basis, term_offset, crow, mpat, kcut, kids, below, cmp,
+    uppers,
     unit,
     edt_ppath_dp,
     start,
@@ -1112,7 +1190,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      data array[,] int uppers, int start,
                      array[] real primary_paramsedt_lq_decl) {
   // The columns of `cix` that hold the tables of the children of the root.
-  int nm = dims(cix)[2] - 5 - dims(tree)[3];
+  int nm = dims(cix)[2] - 5 - 2 * dims(tree)[3];
   return sum(tree_lpmf_impl(
     edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
     w,
@@ -1124,7 +1202,9 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
     cix[:, (6 + nm):(5 + nm + dims(tree)[3])], cix[:, (4 + nm):(5 + nm)],
     basis[:, 1:2],
-    basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp,
+    basis[:, 3:4], crow, cix[:, 1:(3 + nm)],
+    cix[:, (6 + nm + dims(tree)[3]):(5 + nm + 2 * dims(tree)[3])], kb[:, 1],
+    kb[:, 2], cmp,
     uppers, crow[:, 6],
     edt_ppath_dp,
     start,

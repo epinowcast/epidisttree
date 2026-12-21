@@ -3233,6 +3233,34 @@ int epidisttree_row_kw(array[,] int cfcol, int ri, int E, matrix cf,
 }
 
 /**
+  * A cut kernel smoothed by a delay pmf, per unit probability of a wrong date
+  *
+  * The kernel evidence of epidisttree_kernel_ev() with `c = 1`, smoothed by
+  * `f` (epidisttree_smooth()). Records whose window and observation time
+  * cut the kernel the same way share it, so it is built once for them and
+  * each record scales it by its own `c`.
+  *
+  * @param y,tref,tend,tobs As in epidisttree_kernel_ev().
+  * @param kw Largest shift of the record's row, at most `rows(kwt)`.
+  * @param kwt,kth Weights of the kernel's shifts and the kernels' mixing
+  *   weights, with all `rows(kwt)` shifts.
+  * @param f The function to smooth, such as a delay pmf.
+  * @return The smoothed kernel, padded with zeros to `num_elements(f)` plus
+  *   twice `rows(kwt)`.
+  * @ingroup epidisttree
+  */
+vector epidisttree_cut_smooth(int y, int tref, int tend, int tobs, int kw,
+                             matrix kwt, vector kth, vector f) {
+  int pad = 2 * (rows(kwt) - kw);
+  return append_row(
+    epidisttree_smooth(
+      epidisttree_kernel_ev(y, 1, kwt[1:kw], kth, tref, tend, tobs), f
+    ),
+    rep_vector(0, pad)
+  );
+}
+
+/**
   * Local errors of the children of the root and the leaves below them
   *
   * Each recorded date's kernel, smoothed by the pmf into it, for the
@@ -3248,6 +3276,11 @@ int epidisttree_row_kw(array[,] int cfcol, int ri, int E, matrix cf,
   *   and the kernels' mixing weights.
   * @param k0,sk,sk2 As in epidisttree_closed_ll(). An empty `k0` builds
   *   every kernel here.
+  * @param kc The number of each event's cut kernel in `skc` and `sk2c`, `0`
+  *   to build it here.
+  * @param skc,sk2c Each cut's kernel smoothed by each delay's pmf and by
+  *   each pair's convolution (epidisttree_cut_smooth()), per unit
+  *   probability of a wrong date.
   * @return The `ks` of epidisttree_root_msg() for each event, then its
   *   `ks2`, each padded to the length of `ks2`.
   * @ingroup epidisttree
@@ -3265,7 +3298,9 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
                                         int tend, int tobs, int kw,
                                         matrix wk, vector kth, vector k0,
                                         array[] vector sk,
-                                        array[] vector sk2) {
+                                        array[] vector sk2, array[] int kc,
+                                        array[,] vector skc,
+                                        array[,] vector sk2c) {
   int E = size(dates);
   array[E] vector[D + 2 * kw] ks = rep_array(rep_vector(0, D + 2 * kw), E);
   array[E] vector[2 * D - 1 + 2 * kw] ks2
@@ -3279,6 +3314,9 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
       if (tabled && epidisttree_kernel_uncut(dates[x], kw, tref, tend, tobs)) {
         ks[x] = c * sk[pdelay[g, x]];
         ks2[x] = c * sk2[pair[g, e]];
+      } else if (kc[x] > 0) {
+        ks[x] = c * skc[kc[x], pdelay[g, x]][1:(D + 2 * kw)];
+        ks2[x] = c * sk2c[kc[x], pair[g, e]][1:(2 * D - 1 + 2 * kw)];
       } else {
         vector[2 * kw + 1] kap = epidisttree_kernel_ev(
           dates[x], c, wk, kth, tref, tend, tobs
@@ -3293,6 +3331,8 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
                   && epidisttree_kernel_uncut(dates[e], kw, tref, tend, tobs);
       if (uncut && x == 0) {
         ks[e] = c * sk[pdelay[g, e]];
+      } else if (x == 0 && kc[e] > 0) {
+        ks[e] = c * skc[kc[e], pdelay[g, e]][1:(D + 2 * kw)];
       } else {
         vector[2 * kw + 1] kap = uncut
                                    ? c * k0
@@ -3439,7 +3479,8 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
     array[2 * E] vector[2 * D - 1 + 2 * kw] kt = epidisttree_closed_kernel(
       g, n_kids, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
       conv, D, tref, tend, tobs, kw, wk, kth, tabled ? k0 : rep_vector(0, 0),
-      sk, sk2
+      sk, sk2, rep_array(0, E), rep_array(rep_vector(0, 0), 0, 0),
+      rep_array(rep_vector(0, 0), 0, 0)
     );
     for (e in 1:E) {
       ks[e] = kt[e][1:(D + 2 * kw)];

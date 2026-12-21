@@ -3122,7 +3122,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_lagid = list(tabs$lagid, "edt_NB, edt_NB"),
     edt_tailid = list(tabs$tailid, "edt_NB, edt_NB + 1"),
     edt_cix = list(
-      .edt_pack_cix(ix), sprintf("edt_NC, %d + edt_E", 5L + ncol(ix$kmsg))
+      .edt_pack_cix(ix), sprintf("edt_NC, %d + 2 * edt_E", 5L + ncol(ix$kmsg))
     ),
     edt_basis = list(.edt_pack_basis(ix$basis, ix$offset), "edt_NC, 4, 5"),
     edt_crow = list(.edt_pack_crow(comp, ix), "edt_NU, 7"),
@@ -3185,10 +3185,11 @@ epidist_stancode.epidist_tree_model <- function(
 #' @return An integer matrix with a row for each component and, side by side,
 #'   `mpat` and the tables of the children of the root `kmsg` (together
 #'   columns 1 to 3 plus the `kmsg` columns), the root range (2 columns),
-#'   then the closed form columns `cfcol` (one per event).
+#'   then the closed form columns `cfcol` and the numbers of the kernel cuts
+#'   `kcut` (one per event each).
 #' @keywords internal
 .edt_pack_cix <- function(ix) {
-  return(cbind(ix$mpat, ix$kmsg, ix$root, ix$cfcol))
+  return(cbind(ix$mpat, ix$kmsg, ix$root, ix$cfcol, ix$kcut))
 }
 
 #' Each component's keys and each individual's components as one array

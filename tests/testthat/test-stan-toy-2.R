@@ -363,6 +363,90 @@ test_that("the closed form gives the same value with the kernel tables", {
   expect_gt(n_uncut, 60L)
 })
 
+test_that("shared cut kernels match the per-row kernels of the closed form", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  pp <- .edt_pairs(st)
+  kids <- .edt_kids(st)
+  withr::local_seed(611)
+  n_shared <- 0L
+  for (i in 1:60) {
+    D <- sample(c(4L, 7L), 1)
+    pars <- random_pars(D, FALSE, FALSE, 4)
+    kind <- list(
+      "laplace", "normal", c("uniform", "laplace"),
+      c("normal", "uniform", "laplace")
+    )[[sample.int(4, 1)]]
+    theta <- stats::runif(length(kind))
+    pars <- toy_errors(pars, kind, theta = theta / sum(theta))
+    pars$errorscale <- stats::runif(2, 0.5, 5)
+    pars$errorsd <- stats::runif(2, 0.5, 4)
+    pars$error_reach <- sample.int(12L, 1)
+    pars$perror <- stats::runif(2, 0.05, 0.5)
+    x <- random_case(st, D)
+    # A window that cuts the kernel at its start, its end, both or neither,
+    # and an observation time that cuts it too.
+    tref <- min(x$dates, na.rm = TRUE) - sample(0:4, 1)
+    win <- max(x$dates, na.rm = TRUE) - tref + 1L + sample(0:4, 1)
+    tobs <- x$tobs
+    dates <- x$dates
+    dates[is.na(dates)] <- .edt_missing_date
+    err <- stan_errors(fns, pars)
+    pmf <- lapply(pars$pmf, function(m) m[1, ])
+    conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+      return(as.vector(.edt_conv_pmf(
+        pars$pmf[[pp$pairs[p, 1]]][1, , drop = FALSE],
+        pars$pmf[[pp$pairs[p, 2]]][1, , drop = FALSE]
+      )))
+    })
+    rix <- .edt_row_index(
+      matrix(dates, 1), 1L, tobs, st, D, length(pmf), pp,
+      far = 0L, split = FALSE, kw = pars$error_reach,
+      tref = tref, ewin = win
+    )
+    ix <- stan_index(rix)
+    pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[1, ]
+    cf <- fns$epidisttree_cf_kinds(
+      pe, err$pu, rep(pars$pmiss[1], length(dates)), win, 0L
+    )
+    kw <- min(pars$error_reach, win - 1L)
+    kc <- as.integer(rix$kcut[1, ])
+    tend <- tref + win - 1L
+    # Each cut's kernel smoothed by every pmf and every pair, as Stan builds
+    # them on first use.
+    cut_tables <- function(fs) {
+      return(lapply(seq_len(max(c(kc, 1L))), function(id) {
+        y <- dates[which(kc == id)[1]]
+        return(lapply(fs, function(f) {
+          if (is.na(y) || y == .edt_missing_date) {
+            return(numeric(0))
+          }
+          return(fns$epidisttree_cut_smooth(
+            y, tref, tend, tobs, kw, err$kwt, err$kth, f
+          ))
+        }))
+      }))
+    }
+    call <- function(kc, skc, sk2c) {
+      return(fns$epidisttree_closed_kernel(
+        1L, sum(kids$kids[1, ] > 0L), rows(kids$kids), rows(kids$below),
+        rows(pp$index), rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf,
+        lapply(pmf, cumsum), conv, D, tref, tend, tobs, kw,
+        err$kwt[seq_len(kw), , drop = FALSE], err$kth, numeric(0), list(),
+        list(), kc, skc, sk2c
+      ))
+    }
+    per_row <- call(rep(0L, length(dates)), list(), list())
+    shared <- call(kc, cut_tables(pmf), cut_tables(conv))
+    n_shared <- n_shared + sum(kc > 0L)
+    for (j in seq_along(per_row)) {
+      expect_equal(shared[[j]], per_row[[j]], tolerance = 1e-12,
+        label = paste(i, j))
+    }
+  }
+  expect_gt(n_shared, 60L)
+})
+
 test_that("the Stan likelihoods match R with error kernels", {
   st <- toy_structure()$st
   fns <- toy_fns()
