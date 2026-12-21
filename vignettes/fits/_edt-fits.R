@@ -33,22 +33,40 @@ edt_fit_chunks <- function(file) {
   }))
 }
 
+# The package root above `file`, where the DESCRIPTION is.
+edt_package_root <- function(file) {
+  dir <- normalizePath(dirname(file))
+  while (!file.exists(file.path(dir, "DESCRIPTION"))) {
+    parent <- dirname(dir)
+    if (parent == dir) {
+      stop("No DESCRIPTION above ", file, call. = FALSE)
+    }
+    dir <- parent
+  }
+  return(dir)
+}
+
 # The hash of what every fit of `file` depends on besides its arguments:
-# the marked chunks without comments or blank lines, the package version
-# and the Stan code. A change to any of them refits every fit of the file.
+# the marked chunks without comments or blank lines, the version of the
+# package and the md5 of its R and Stan files. A change to any of them
+# refits every fit of the file, so a fix to the package never leaves a
+# stale fit.
 edt_fit_context <- function(file) {
   code <- unlist(edt_fit_chunks(file))
   code <- trimws(sub("(^|\\s)#.*$", "", code))
   code <- code[nzchar(code)]
-  stan <- list.files(
-    system.file("stan", package = "epidisttree"),
-    pattern = "[.]stan$", full.names = TRUE
+  root <- edt_package_root(file)
+  src <- c(
+    list.files(file.path(root, "R"), pattern = "[.]R$", full.names = TRUE),
+    list.files(
+      file.path(root, "inst", "stan"), pattern = "[.]stan$", full.names = TRUE
+    )
   )
-  stan <- stan[order(basename(stan))]
+  src <- src[order(basename(src))]
   return(list(
     code = code,
     version = as.character(utils::packageVersion("epidisttree")),
-    stan = unname(tools::md5sum(stan))
+    src = unname(tools::md5sum(src))
   ))
 }
 
