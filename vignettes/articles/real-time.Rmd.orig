@@ -610,41 +610,57 @@ project_data <- expand_grid(day = sim_days, data = c("cut", "final")) |>
     event = factor(event, c("report", "hosp", "death")),
     day = factor(day, sim_days, paste("Day", sim_days))
   )
-project_draw_counts <- project_counts |>
-  filter(event != "onset") |>
-  mutate(
-    event = factor(event, c("report", "hosp", "death")),
-    day = factor(day, sim_days, paste("Day", sim_days))
-  )
+project_levels <- c("hosp", "death")
+project_cuts <- tibble(
+  day = sim_days, cut = sim_start + sim_days,
+  label = factor(sim_days, sim_days, paste("Day", sim_days))
+)
+# Dates up to 40 days after each cut cover the reports still to come.
+project_window <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels) |>
+    left_join(project_cuts, by = "day") |>
+    filter(date <= cut + 40) |>
+    mutate(event = factor(event, project_levels), day = label)
+}
+project_draw_counts <- project_window(project_counts)
+project_cut_counts <- project_window(filter(project_data, data == "cut"))
+project_final_counts <- project_window(filter(project_data, data == "final"))
 p_project <- ggplot() +
-  stat_lineribbon(
-    data = project_draw_counts, aes(x = date, y = n),
-    .width = c(0.5, 0.9), colour = "black"
-  ) +
   geom_col(
-    data = filter(project_data, data == "cut"), aes(x = date, y = n),
-    fill = "grey40", alpha = 0.7
+    data = project_cut_counts,
+    aes(x = date, y = n, fill = "Recorded by the cut")
+  ) +
+  stat_lineribbon(
+    data = project_draw_counts,
+    aes(x = date, y = n, fill = "Projected median and 90% interval"),
+    .width = 0.9, colour = "#B2182B", linewidth = 0.7, alpha = 0.5
   ) +
   geom_point(
-    data = filter(project_data, data == "final"), aes(x = date, y = n),
-    shape = 4, size = 0.8
+    data = project_final_counts,
+    aes(x = date, y = n, shape = "Final data"), size = 1.2
   ) +
   geom_vline(
-    data = tibble(
-      day = factor(sim_days, sim_days, paste("Day", sim_days)),
-      cut = sim_start + sim_days
-    ),
+    data = mutate(project_cuts, day = label),
     aes(xintercept = cut), linetype = "dashed"
   ) +
-  facet_grid(event ~ day, scales = "free_y") +
-  scale_fill_brewer(name = "Interval") +
+  facet_grid(event ~ day, scales = "free") +
+  scale_fill_manual(
+    NULL, values = c(
+      "Recorded by the cut" = "grey70",
+      "Projected median and 90% interval" = "#F4A582"
+    )
+  ) +
+  scale_shape_manual(NULL, values = c("Final data" = 16)) +
   labs(x = "Date", y = "Recorded dates") +
-  theme_epidist()
+  theme_epidist() +
+  theme(legend.position = "bottom")
 ```
 
 </details>
 
-```{r project, echo = FALSE, fig.height = 6, fig.cap = "Recorded dates by event and date in the line list at each cut (bars), in the final data of the same people (crosses) and in the projection of the adjusted fit (median line, 50% and 90% intervals). The dashed lines are the cuts."}
+```{r project, echo = FALSE, fig.height = 5, fig.cap = "Hospitalisation and death dates by date at each cut. Bars are the dates recorded by the cut, points the final data of the same people, and the line and band the median and 90% interval of the projection of the adjusted fit. The dashed lines are the cuts. Each panel has its own scale."}
 p_project
 ```
 
