@@ -257,6 +257,84 @@ test_that("a last contact date before the entry event's date is an error", {
   )
 })
 
+after_contact_data <- function() {
+  return(data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+    report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-05")),
+    hosp = as.Date(c("2025-01-07", "2025-01-08", NA)),
+    contact = as.Date(c("2025-01-06", "2025-01-06", "2025-01-06"))
+  ))
+}
+
+after_contact_model <- function(ll, ..., build = as_epidist_tree_model) {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  return(build(
+    ll, delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "uniform",
+    last_contact = "contact", ...
+  ))
+}
+
+test_that("a recorded date after the last contact date is an error", {
+  ll <- after_contact_data()
+  # The message names the event, the number of rows and an example.
+  expect_error(after_contact_model(ll), "hosp")
+  expect_error(after_contact_model(ll), "2 rows")
+  expect_error(after_contact_model(ll), "2025-01-07")
+  # One event in one row is singular.
+  ll$hosp[2] <- as.Date("2025-01-06")
+  expect_error(after_contact_model(ll), "1 row")
+  # Every event over the limit is named.
+  ll$report[3] <- as.Date("2025-01-09")
+  err <- expect_error(after_contact_model(ll))
+  expect_match(conditionMessage(err), "report")
+  expect_match(conditionMessage(err), "hosp")
+})
+
+test_that("a recorded date on the last contact date is kept", {
+  ll <- after_contact_data()
+  ll$hosp <- as.Date(c("2025-01-06", "2025-01-06", NA))
+  expect_no_error(suppressMessages(after_contact_model(ll)))
+  # A row with no last contact date is not checked.
+  ll <- after_contact_data()
+  ll$contact[1:2] <- NA
+  expect_no_error(suppressMessages(after_contact_model(ll)))
+})
+
+test_that("a range counts by its first day for the last contact check", {
+  ll <- after_contact_data()
+  ll$hosp <- as.Date(c("2025-01-05", "2025-01-06", NA))
+  ll$hosp_upr <- ll$hosp + c(3, 2, 0)
+  # A range that starts on or before the last contact date is kept.
+  expect_no_error(suppressMessages(
+    after_contact_model(ll, upper = c(hosp = "hosp_upr"))
+  ))
+  ll$hosp[2] <- as.Date("2025-01-07")
+  ll$hosp_upr[2] <- as.Date("2025-01-09")
+  expect_error(
+    after_contact_model(ll, upper = c(hosp = "hosp_upr")), "1 row"
+  )
+})
+
+test_that("the latent model has the same last contact check", {
+  expect_error(
+    after_contact_model(
+      after_contact_data(),
+      build = as_epidist_tree_latent_model
+    ),
+    "hosp"
+  )
+})
+
+test_that("an entry event is checked against the last contact date only once", {
+  ll <- after_contact_data()
+  ll$contact <- as.Date("2025-01-02")
+  ll$hosp <- as.Date(NA)
+  ll$onset[] <- as.Date("2025-01-01")
+  # The entry event after the last contact date keeps its own error.
+  expect_error(after_contact_model(ll, entry = "report"), "entry")
+})
+
 test_that("a last contact without an observation date makes rows censored", {
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
