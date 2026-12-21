@@ -91,12 +91,15 @@
 #' @param ewin Number of days from `tref` a wrong date can fall on. It is
 #'   `win` unless the row is not censored, when wrong dates can fall after
 #'   the last possible root.
-#' @param tcens Censoring time of the unrecorded events, on or before
-#'   `tobs`. An unrecorded event after it may or may not have been recorded
-#'   if it happened, so it carries no evidence beyond having happened, or not
-#'   yet, by `tobs`. This holds for the root and the entry event too. The
-#'   entry event must still have happened by `tobs`. Recorded dates, the root
-#'   window and the normalising constant use `tobs`.
+#' @param tcens Last contact time, on or before `tobs`. An unrecorded event
+#'   after it may or may not have been recorded if it happened, so it carries
+#'   no evidence beyond having happened, or not yet, by `tobs`. This holds for
+#'   the root and the entry event too. The entry event must still have
+#'   happened by `tobs`. A wrong record of any other event comes from an event
+#'   that happened by `tcens`, as no event after it is recorded. The entry
+#'   event puts the row in the line list, so its wrong record needs only to
+#'   come from `tobs`. A correct record, the root window and the normalising
+#'   constant use `tobs`.
 #' @param upper Integer vector of the last day of each recorded date, as
 #'   `dates`. A date known only to a range of days has the range's last day
 #'   here and its first in `dates`. Its true date is a day of the range, or
@@ -130,8 +133,12 @@
         }
         wrong <- wrong / (upper[e] - dates[e] + 1L)
       }
+      # A wrong record comes from an event that happened by the last contact.
+      # The entry event is seen by definition, so it only needs to have
+      # happened by `tobs`.
+      seen <- if (e == entry || (entry == 0L && e == ord[1])) tobs else tcens
       ev <- kept * pe[, e] * wrong *
-        matrix(as.numeric(days <= tobs), n_s, n, byrow = TRUE)
+        matrix(as.numeric(days <= seen), n_s, n, byrow = TRUE)
       # An interval is right on each of its days.
       at <- which(days >= dates[e] & days <= upper[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])

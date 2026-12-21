@@ -57,6 +57,34 @@ test_that("a last contact before the observation time matches brute force", {
   }
 })
 
+test_that("a last contact limits a wrong record of every event but the entry", {
+  toy <- toy_structure()
+  D <- 5L
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D)
+  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
+  entry <- match("report", toy$st$events)
+  for (case in c("all_observed", "onset_missing", "implausible")) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)]
+    for (tc in c(2L, 5L)) {
+      up <- .edt_upward(
+        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
+        entry = entry, tcens = tc
+      )
+      for (s in 1:2) {
+        bf <- brute_loglik(
+          dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
+          s = s, entry = entry, tcens = tc
+        )
+        expect_equal(up$loglik[s], bf,
+          tolerance = 1e-8, label = paste(case, tc, s)
+        )
+      }
+    }
+  }
+})
+
 test_that("an unrecorded entry event is censored like any other", {
   toy <- toy_structure()
   D <- 5L
@@ -88,10 +116,13 @@ test_that("an earlier last contact leaves unrecorded events uninformative", {
   pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
   x <- toy_cases()$only_report
   dates <- x$dates[match(toy$st$events, ev)]
+  # The report is the entry event, so a last contact does not limit its
+  # wrong record.
+  entry <- match("report", toy$st$events)
   up <- function(tc) {
     return(.edt_upward(
       dates, 1L, 12L, 0L, 1L, pars, toy$st, D,
-      tcens = tc
+      entry = entry, tcens = tc
     )$loglik)
   }
   # With nothing but the report recorded, censoring after it can only make

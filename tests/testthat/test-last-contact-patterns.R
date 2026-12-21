@@ -9,8 +9,8 @@
 # and the lag, with no simulation.
 last_contact_setup <- function(tobs = 12L, D = 6L, perror = 0.1,
                                pmiss = 0.2) {
-  sigma <- 0.6
-  pmf <- .edt_pmf("lognormal", list(log(2.5), sigma), D, D)
+  spread <- 0.6
+  pmf <- .edt_pmf("lognormal", list(log(2.5), spread), D, D)
   delays <- epidisttree_delays(from = "onset", to = "hosp")
   return(list(
     tobs = tobs, D = D, perror = perror, pmiss = pmiss, f = pmf[1, ],
