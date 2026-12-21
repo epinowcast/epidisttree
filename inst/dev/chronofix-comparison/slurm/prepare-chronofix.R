@@ -72,6 +72,15 @@ need <- unique(c(
 ))
 have <- rownames(installed.packages(c(lib, .Library)))
 missing <- setdiff(need, c(have, "R"))
+# litedown (needed by ggtext) requires xfun >= 0.63, and an older xfun in the
+# site library stops it installing, so a newer xfun goes in the library.
+installed <- installed.packages(c(lib, .Library))
+if (
+  !"xfun" %in% rownames(installed) ||
+    package_version(installed["xfun", "Version"]) < "0.63"
+) {
+  missing <- union(missing, "xfun")
+}
 cat("missing:", missing, "\n")
 if (length(missing) > 0) {
   download.packages(missing, contrib, repos = repos, type = "source")
