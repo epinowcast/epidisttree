@@ -150,7 +150,10 @@ test_that("the Stan likelihood censors and limits wrong records as R does", {
     for (entry in c(0L, report)) {
       pars <- toy_pars(D, n = 1)
       pars$perror <- perror
-      for (win in c(1L, 4L)) {
+      # A window of 14 days runs past the observation time, so late roots, the
+      # ones the off-grid tails of a row without a last contact cover, are on
+      # the grid.
+      for (win in c(1L, 4L, 14L)) {
         for (case in names(toy_cases())) {
           x <- toy_cases()[[case]]
           dates <- x$dates[match(toy$st$events, ev)]
@@ -455,7 +458,7 @@ test_that("the lpmf matches log_lik with last contact dates and entry events", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   ll <- toy_linelist()
-  ll$contact <- as.Date(c("2025-01-08", "2025-01-05", "2025-01-04"))
+  ll$contact <- as.Date(c("2025-01-08", "2025-01-06", "2025-01-04"))
   # An unrecorded root, an unrecorded entry event and entry events that
   # are the root or an ancestor of unrecorded events.
   for (entry in list(NULL, "hosp", "report")) {
@@ -515,7 +518,7 @@ test_that("the lpmf with open rows censors them as the R mixture does", {
   ll <- censor_open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
   ll$contact <- as.Date(
-    c("2025-01-12", "2025-01-08", "2025-01-05", "2025-01-09")
+    c("2025-01-12", "2025-01-20", "2025-01-06", "2025-01-09")
   )
   data <- suppressMessages(as_epidist_tree_model(
     ll, with_families(censor_open_delays()),
@@ -556,7 +559,7 @@ test_that("the lpmf matches log_lik with last contact dates and growth", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   ll <- toy_linelist()
-  ll$contact <- as.Date(c("2025-01-08", "2025-01-05", "2025-01-04"))
+  ll$contact <- as.Date(c("2025-01-08", "2025-01-06", "2025-01-04"))
   data <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"),

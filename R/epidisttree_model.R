@@ -1305,15 +1305,18 @@ new_epidist_tree_model <- function(data) {
 #' @keywords internal
 .edt_check_after_contact <- function(cdate, date_mat, st, e) {
   arg <- .edt_censor_arg
-  exempt <- if (length(e) == 1L && !is.na(e) && e > 0L) e else
+  exempt <- if (length(e) == 1L && !is.na(e) && e > 0L) {
+    e
+  } else {
     unique(st$order[, 1])
+  }
   bad <- vapply(seq_along(st$events), function(j) {
     return(!j %in% exempt && any(date_mat[, j] > cdate, na.rm = TRUE))
   }, logical(1))
   if (!any(bad)) {
     return(invisible(NULL))
   }
-  lines <- vapply(which(bad), function(j) {
+  found <- vapply(which(bad), function(j) {
     rows <- which(date_mat[, j] > cdate)
     return(sprintf(
       "%s is after it in %d row%s, for example row %d (%s after %s).",
@@ -1322,12 +1325,12 @@ new_epidist_tree_model <- function(data) {
       format(as.Date(date_mat[rows[1], j])), format(as.Date(cdate[rows[1]]))
     ))
   }, character(1))
-  cli_abort(c(
+  return(cli_abort(c(
     "A recorded date is after the row's last contact date.",
-    stats::setNames(lines, rep("x", length(lines))),
+    stats::setNames(found, rep("x", length(found))),
     i = "Last contact is the last day a person's events can be recorded.
     Set {.arg {arg}} on or after the date, or to {.code NA}."
-  ))
+  )))
 }
 
 #' Dates as days since the epoch, keeping `Inf`
