@@ -542,7 +542,7 @@ This section sets out where the evidence in this article and the others points e
 - When a few dates are wrong, cleaning the pairs for `epidist` gets close for short delays.
   In this article cleaned `epidist` gives `r est(errors, "epidist, cleaned", "hosp to death")` days for hospitalisation to death, against a true 10.
 - `epidist` is much faster, and it has more families, covariates and fitting backends to hand.
-  It gets about `r round(min(speed_ratio))` to `r round(max(speed_ratio))` times as many effective samples per second as `epidisttree` here (Table \@ref(tab:speed)).
+  It gets about `r round(min(speed_ratio))` to `r round(max(speed_ratio))` times as many effective samples per second as `epidisttree` in these fits.
 - Fit `epidist` jointly to share effects between delays.
 
 ## Joint modelling matters when
@@ -561,22 +561,6 @@ This section sets out where the evidence in this article and the others points e
   The [cfrnow article](cfrnow.html) compares `cfrnow` and `epidisttree` on this.
 
 ## The cost
-
-```{r speed, echo = FALSE}
-speed |>
-  mutate(scenario = factor(scenario, scenario_levels)) |>
-  arrange(scenario, model) |>
-  transmute(
-    Scenario = scenario, Fit = model, `Seconds` = round(seconds, 1),
-    `ESS per second` = round(ess_per_second, 1)
-  ) |>
-  knitr::kable(
-    caption = paste(
-      "Sampling time and smallest bulk effective sample size per second",
-      "of the delay parameters, for each fit."
-    )
-  )
-```
 
 `epidisttree` costs more time because it sums over every possible set of true dates.
 It earns this when one of the cases above applies.
