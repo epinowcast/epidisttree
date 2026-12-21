@@ -150,6 +150,28 @@ cfrnow_linelist <- function(sim) {
   )
   return(out)
 }
+# The same line list cleaned as in the joint delays article. A record is
+# dropped if a recorded delay from onset is negative, or above the 99th
+# percentile of that delay among the recorded delays of the line list.
+clean_linelist <- function(sim) {
+  ll <- cfrnow_linelist(sim) |>
+    mutate(
+      death_days = as.numeric(death_date - onset_date),
+      recovery_days = as.numeric(recovery_date - onset_date)
+    )
+  limit <- \(x) quantile(x, 0.99, na.rm = TRUE, names = FALSE)
+  limits <- c(limit(ll$death_days), limit(ll$recovery_days))
+  negative <- (!is.na(ll$death_days) & ll$death_days < 0) |
+    (!is.na(ll$recovery_days) & ll$recovery_days < 0)
+  above <- !negative &
+    ((!is.na(ll$death_days) & ll$death_days > limits[1]) |
+      (!is.na(ll$recovery_days) & ll$recovery_days > limits[2]))
+  counts <- tibble(
+    records = nrow(ll), negative = sum(negative), above = sum(above)
+  )
+  kept <- ll[!negative & !above, names(cfrnow_linelist(sim))]
+  return(list(data = kept, counts = counts))
+}
 ```
 
 </details>
@@ -168,9 +190,10 @@ This section fits `cfrnow` and `epidisttree` to each line list.
 Both time deaths and recoveries, so they fit the same two outcomes.
 
 ```{r fit-cfrnow, eval = FALSE}
-fit_cfrnow <- function(sim, day) {
+fit_cfrnow <- function(sim, day, clean = FALSE) {
   obs_time <- if (day == "final") NULL else sim_start + cut_days[[day]]
-  cfr_data <- prepare_cfr_data(cfrnow_linelist(sim), obs_time = obs_time)
+  linelist <- if (clean) clean_linelist(sim)$data else cfrnow_linelist(sim)
+  cfr_data <- prepare_cfr_data(linelist, obs_time = obs_time)
   fit <- fit_cfr(
     cfr_data,
     delay = LogNormal(meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)),
@@ -189,13 +212,16 @@ We give both delays the same weak priors, and by default we assume a `Beta(1, 1)
 `recovery_delay` makes it time recoveries.
 
 `cfrnow` drops a death dated before onset and a death more than 60 days after it, its default `max_delay`.
+`cfrnow, cleaned` first drops the records of the line list a user might distrust, those with a negative delay from onset and those above the 99th percentile of each delay among the recorded delays on that day.
+It then fits `cfrnow` as before.
 
 ```{r fit-cfrnow-fast, eval = FALSE, include = FALSE}
 # Lower settings for local knits only.
 if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
-  fit_cfrnow <- function(sim, day) {
+  fit_cfrnow <- function(sim, day, clean = FALSE) {
     obs_time <- if (day == "final") NULL else sim_start + cut_days[[day]]
-    cfr_data <- prepare_cfr_data(cfrnow_linelist(sim), obs_time = obs_time)
+    linelist <- if (clean) clean_linelist(sim)$data else cfrnow_linelist(sim)
+    cfr_data <- prepare_cfr_data(linelist, obs_time = obs_time)
     fit <- fit_cfr(
       cfr_data,
       delay = LogNormal(meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)),
@@ -243,6 +269,7 @@ Both delays use the default `max_delay`.
 fits <- scenarios |>
   mutate(
     cfrnow = map2(sim, day, fit_cfrnow),
+    cfrnow_cleaned = map2(sim, day, \(sim, day) fit_cfrnow(sim, day, TRUE)),
     epidisttree = map2(sim, day, fit_epidisttree)
   )
 ```
@@ -282,13 +309,21 @@ epidisttree_draws <- function(fit) {
   return(bind_rows(cfr, delays))
 }
 draws <- fits |>
-  select(scenario, day, cfrnow, epidisttree) |>
-  pivot_longer(c(cfrnow, epidisttree), names_to = "fit", values_to = "obj") |>
+  select(scenario, day, cfrnow, cfrnow_cleaned, epidisttree) |>
+  pivot_longer(
+    c(cfrnow, cfrnow_cleaned, epidisttree),
+    names_to = "fit", values_to = "obj"
+  ) |>
   filter(!map_lgl(obj, is.null)) |>
   mutate(draws = map2(obj, fit, \(obj, fit) {
-    out <- if (fit == "cfrnow") cfrnow_draws(obj) else epidisttree_draws(obj)
+    out <- if (fit == "epidisttree") {
+      epidisttree_draws(obj)
+    } else {
+      cfrnow_draws(obj)
+    }
     return(out)
   })) |>
+  mutate(fit = recode(fit, cfrnow_cleaned = "cfrnow, cleaned")) |>
   select(-obj) |>
   unnest(draws)
 summaries <- draws |>
@@ -301,7 +336,8 @@ summaries <- draws |>
 plot_draws <- draws |>
   mutate(
     scenario = factor(scenario, unique(scenarios$scenario)),
-    day = factor(day, names(cut_days))
+    day = factor(day, names(cut_days)),
+    fit = factor(fit, c("cfrnow", "cfrnow, cleaned", "epidisttree"))
   )
 # The naive CFR, deaths over cases, for the CFR panels.
 naive <- scenarios |>
@@ -336,6 +372,11 @@ p_estimates <- ggplot(
 </details>
 
 ```{r numbers, eval = FALSE, include = FALSE}
+# Records dropped by the cleaning, by scenario and day.
+cleaning <- scenarios |>
+  mutate(counts = map(sim, \(s) pluck(clean_linelist(s), "counts"))) |>
+  select(scenario, day, counts) |>
+  unnest(counts)
 # Posterior median and 90% interval of one estimate as text.
 est <- function(s, d, f, q) {
   x <- filter(
