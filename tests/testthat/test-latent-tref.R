@@ -53,7 +53,7 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6) {
     ),
     lapply(pars, rep_len, length.out = nrow(data))
   )
-  return(do.call(fns$tree_lpmf, args))
+  return(do.call(fns$tree_lpmf, call_args))
 }
 
 test_that("the latent likelihood does not depend on the root window start", {
