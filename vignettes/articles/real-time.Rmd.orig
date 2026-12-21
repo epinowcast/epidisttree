@@ -738,6 +738,15 @@ project_data |>
   )
 ```
 
+The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table \@ref(tab:project-table)).
+The hospitalisation and death dates still to come are where the projection matters.
+At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+The death dates show it most clearly, as a cut holds a small share of the deaths that will be recorded.
+The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
+A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.
+The projection does not add people who are not yet in the line list.
+The counts after each cut in Figure \@ref(fig:project) are therefore the dates still to be reported for the people already reported, and not new cases.
+
 # Limits
 
 - We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.
