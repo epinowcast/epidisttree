@@ -1,4 +1,4 @@
-# When to model delays jointly
+# epidisttree and epidist: when to model delays jointly
 
 ## 1 Introduction
 

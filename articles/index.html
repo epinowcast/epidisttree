@@ -32,20 +32,21 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
     <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
     <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">epidisttree and epidist: when to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -77,14 +78,25 @@
       </dd></dl></div>
     <div class="section ">
       <h3>Background</h3>
-      <div class="section-desc"><p>How the model works and how it relates to other packages.</p></div>
+      <div class="section-desc"><p>How the model works.</p></div>
 
       <dl><dt><a href="model.html">The epidisttree model</a></dt>
         <dd><p>The delay tree, the observation model and the likelihood behind epidisttree</p>
-        </dd><dt><a href="chronofix.html">epidisttree and chronofix</a></dt>
+      </dd></dl></div>
+    <div class="section ">
+      <h3>Comparison with other packages</h3>
+      <div class="section-desc"><p>How epidisttree compares with epidist, chronofix and cfrnow on the same line lists.</p></div>
+
+      <dl><dt><a href="chronofix.html">epidisttree and chronofix</a></dt>
         <dd><p>How epidisttree compares with chronofix: what the two share, where they differ, and what each choice costs</p>
         </dd><dt><a href="ecosystem.html">epidisttree and the epinowcast ecosystem</a></dt>
         <dd><p>How epidisttree relates to the epidist models and what it uses from primarycensored, epidist, brms, epinowcast and EpiNow2</p>
+        </dd><dt><a href="joint-delays.html">epidisttree and epidist: when to model delays jointly</a></dt>
+        <dd><p>epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong</p>
+        </dd><dt><a href="chronofix-study.html">epidisttree and chronofix on 30 simulated line lists per size</a></dt>
+        <dd><p>Bias, interval coverage and speed of epidisttree and chronofix over repeated simulations of 100, 300 and 1000 people</p>
+        </dd><dt><a href="cfrnow.html">epidisttree and cfrnow: the case fatality ratio and its delays</a></dt>
+        <dd><p>cfrnow and epidisttree on a simulated outbreak with deaths and recoveries, as outcomes become known, with and without missing and wrong dates</p>
       </dd></dl></div>
     <div class="section ">
       <h3>Case studies</h3>
@@ -103,18 +115,12 @@
 
       <dl><dt><a href="growth-rates.html">Epidemic phase and the root-date prior</a></dt>
         <dd><p>How the prior on the date of the first event biases imputed dates and delays when incidence grows or declines</p>
-        </dd><dt><a href="joint-delays.html">When to model delays jointly</a></dt>
-        <dd><p>epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong</p>
         </dd><dt><a href="missing-and-wrong-dates.html">Missing and wrong dates</a></dt>
         <dd><p>How to model missing dates and wrong dates, and when a simpler model biases the delays</p>
         </dd><dt><a href="interval-dates.html">Dates known to a range of days</a></dt>
         <dd><p>How to model events recorded only to a week or another range of days, and what collapsing the range to one day costs</p>
         </dd><dt><a href="shared-events.html">Events shared by several delays</a></dt>
         <dd><p>When an unrecorded event between two records biases the delay spread, and when to set quad_nodes to 5</p>
-        </dd><dt><a href="chronofix-study.html">epidisttree and chronofix on 30 simulated line lists per size</a></dt>
-        <dd><p>Bias, interval coverage and speed of epidisttree and chronofix over repeated simulations of 100, 300 and 1000 people</p>
-        </dd><dt><a href="cfrnow.html">epidisttree and cfrnow: the case fatality ratio and its delays</a></dt>
-        <dd><p>cfrnow and epidisttree on a simulated outbreak with deaths and recoveries, as outcomes become known, with and without missing and wrong dates</p>
         </dd><dt><a href="real-time.html">Real-time delays: adjusting for right censoring, truncation and last contact</a></dt>
         <dd><p>How fits to the line list available on a date recover the delays of a retrospective fit to the same people, with and without the right censoring, truncation and last contact adjustments, in a simulated outbreak</p>
       </dd></dl></div>

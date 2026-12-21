@@ -40,13 +40,14 @@ this file wins for epidisttree.
 
 ## Documentation layout
 
-The articles fall into four groups, in this order in `_pkgdown.yml` and
+The articles fall into five groups, in this order in `_pkgdown.yml` and
 in the Articles menu.
 
 | Group | Holds | Where |
 |----|----|----|
 | Getting started | One worked fit to a simulated line list | `vignettes/epidisttree.Rmd.orig` |
-| Background | How the model works and how it relates to other packages, with little code | `vignettes/` |
+| Background | How the model works, with little code | `vignettes/` |
+| Comparison with other packages | How `epidisttree` compares with `epidist`, `chronofix` and `cfrnow` on the same line lists | `vignettes/` and `vignettes/articles/` |
 | Case studies | Worked fits to line lists, with real data or a simulated outbreak | `vignettes/articles/` |
 | Simulation studies | Simulated line lists that show when a modelling choice matters | `vignettes/articles/` |
 
