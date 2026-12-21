@@ -2271,11 +2271,25 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   )
   # The day of the root window does not split rows into strata, as the
   # curve covers every day of it.
-  agg <- .edt_order_strata(agg, data, formula, setdiff(covs, "root_day"))
+  # With rows per pathway, an individual's rows stay in one block, so a
+  # slice of `reduce_sum` never splits them (see .edt_block_layout()).
+  blocks <- if (length(derived) > 0) .edt_unit_blocks(agg) else NULL
+  agg <- .edt_order_strata(
+    agg, data, formula, setdiff(covs, "root_day"), blocks
+  )
+  n_real <- nrow(agg)
+  srow <- attr(agg, "edt_srow")
+  spmf <- attr(agg, "edt_spmf")
+  block <- attr(agg, "edt_block")
   agg$edt_curve <- 1L
   if (.edt_smooth_curve(data)) {
     agg$edt_curve <- .edt_curve_groups(agg, .edt_curve_vars(formula, agg))
     agg <- rbind(agg, .edt_window_rows(agg, attr(data, "edt_W")))
+  }
+  attr(agg, "edt_srow") <- srow
+  attr(agg, "edt_spmf") <- spmf
+  if (!is.null(block)) {
+    agg <- .edt_block_layout(agg, n_real, block, attr(block, "nb"))
   }
   agg <- .edt_set_attrs(agg, .edt_extra_attrs(data))
   class(agg) <- class(data)
@@ -2606,9 +2620,13 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'   first row of each stratum, and `edt_spmf`, the pmf of each delay in each
 #'   stratum.
 #' @keywords internal
-.edt_order_strata <- function(agg, data, formula, covs) {
+.edt_order_strata <- function(agg, data, formula, covs, blocks = NULL) {
   key <- .edt_key(c(covs, "edt_win", "edt_ewin"), agg)
   key <- paste(key, .edt_is_inf(agg$edt_tobs), sep = "\r")
+  # A stratum is split by block, as a slice holds whole blocks and each
+  # stratum's rows in it must be contiguous.
+  if (is.null(blocks)) blocks <- rep(1L, nrow(agg))
+  seg <- paste(blocks, key, sep = "\r")
   # Each delay's pmf depends only on the covariates of its own parameters.
   dkey <- lapply(.edt_delay_vars(data, formula, covs), .edt_key, data = agg)
   first <- function(k) {
@@ -2616,10 +2634,11 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   }
   n_pmf <- vapply(dkey, function(k) length(unique(k)), integer(1))
   ord <- do.call(
-    order, c(lapply(dkey[order(n_pmf)], first), list(first(key)))
+    order,
+    c(list(blocks), lapply(dkey[order(n_pmf)], first), list(first(key)))
   )
   agg <- agg[ord, , drop = FALSE]
-  key <- key[ord]
+  key <- seg[ord]
   rownames(agg) <- NULL
   agg$edt_stratum <- match(key, unique(key))
   srow <- match(unique(key), key)
@@ -2628,7 +2647,99 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     vapply(dkey, function(k) first(k[ord])[srow], integer(length(srow))),
     nrow = length(srow)
   )
+  if (!is.null(attr(blocks, "nb"))) {
+    block <- blocks[ord]
+    attr(block, "nb") <- attr(blocks, "nb")
+    attr(agg, "edt_block") <- block
+  }
   return(agg)
+}
+
+#' Threading that cuts the rows into whole blocks
+#'
+#' @param threads The `threads` argument, a number or a [brms::threading()]
+#'   object.
+#' @param blocks The attribute `edt_blocks` of the data, the number of
+#'   blocks and their size.
+#' @return A [brms::threading()] object whose grainsize is the block size
+#'   and that uses the static partitioner.
+#' @keywords internal
+.edt_block_threading <- function(threads, blocks) {
+  if (is.null(blocks)) {
+    return(NULL)
+  }
+  n <- if (inherits(threads, "brmsthreads")) threads$threads else threads
+  return(brms::threading(n, grainsize = blocks[["size"]], static = TRUE))
+}
+
+#' Blocks of whole individuals
+#'
+#' With a row per pathway an individual's rows must be in one slice of
+#' `reduce_sum`, which cuts its range by halving until a piece is no longer
+#' than the grainsize. A range of a block size times a power of two, cut
+#' with the block size as the grainsize, is cut into whole blocks. Each
+#' individual is in one of `nb` blocks, a power of two.
+#' @param agg Aggregated model data with `edt_unit`.
+#' @param nb_max Largest number of blocks.
+#' @return The block of each row, with the number of blocks as the
+#'   attribute `nb`.
+#' @keywords internal
+.edt_unit_blocks <- function(agg, nb_max = 16L) {
+  unit <- agg$edt_unit
+  units <- unique(unit)
+  nb <- 2L^floor(log2(max(1, min(nb_max, length(units)))))
+  per <- ceiling(length(units) / nb)
+  out <- as.integer(ceiling(match(unit, units) / per))
+  attr(out, "nb") <- as.integer(nb)
+  return(out)
+}
+
+#' Lay rows out in equal blocks
+#'
+#' Adds the rows with no individual, the root window rows and padding rows
+#' that hold nothing, to the end of each block, so every block has the same
+#' number of rows and there is a power of two of them. The rows of a
+#' stratum, which are also by block, stay contiguous. The padding rows have
+#' `edt_unit` `-1` and no individuals, so they add nothing.
+#' @param agg The rows of the individuals, then the window rows.
+#' @param n_real Number of rows of individuals.
+#' @param block The block of each of those rows.
+#' @param nb Number of blocks.
+#' @return `agg` in block order, with the attribute `edt_blocks`, the number
+#'   of blocks and their size.
+#' @keywords internal
+.edt_block_layout <- function(agg, n_real, block, nb) {
+  srow <- attr(agg, "edt_srow")
+  spmf <- attr(agg, "edt_spmf")
+  wind <- if (nrow(agg) > n_real) seq.int(n_real + 1L, nrow(agg)) else integer(0)
+  per <- max(1L, ceiling(length(wind) / nb))
+  wblock <- pmin(nb, ceiling(seq_along(wind) / per))
+  members <- lapply(seq_len(nb), function(b) {
+    return(c(which(block == b), wind[wblock == b]))
+  })
+  size <- max(lengths(members))
+  pad <- agg[if (length(wind) > 0) wind[1] else 1L, , drop = FALSE]
+  pad$n <- 0
+  pad$edt_unit <- -1L
+  last <- 1L
+  pieces <- lapply(seq_len(nb), function(b) {
+    x <- agg[members[[b]], , drop = FALSE]
+    real <- which(block == b)
+    if (length(real) > 0) last <<- max(agg$edt_stratum[real])
+    x$edt_stratum[!seq_len(nrow(x)) %in% seq_along(real)] <- last
+    fill <- size - nrow(x)
+    if (fill > 0) {
+      x <- rbind(x, pad[rep(1L, fill), , drop = FALSE])
+      x$edt_stratum[is.na(x$edt_stratum) | x$edt_unit == -1L] <- last
+    }
+    return(x)
+  })
+  out <- do.call(rbind, pieces)
+  rownames(out) <- NULL
+  attr(out, "edt_srow") <- match(seq_along(srow), out$edt_stratum)
+  attr(out, "edt_spmf") <- spmf
+  attr(out, "edt_blocks") <- c(nb = nb, size = size)
+  return(out)
 }
 
 #' Key of each row from some of its columns
@@ -2765,14 +2876,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       data, formula, .edt_family_info(family)$structure$pathways
     )) > 0)
   if (!is.null(args$threads) && pathway_rows) {
-    cli_inform(c(
-      "Fitting without threading.",
-      i = "Some parameters use a covariate derived from the pathway, so each
-      individual has a row for each pathway, and threading would split
-      them. Fits with per-pathway delays or per-event offsets, and no
-      covariate derived from the pathway, keep threading."
-    ))
-    args$threads <- NULL
+    args$threads <- .edt_block_threading(args$threads, attr(data, "edt_blocks"))
   }
   args <- .edt_default_metric(data, args, family, formula)
   if (!is.null(args$init)) {
