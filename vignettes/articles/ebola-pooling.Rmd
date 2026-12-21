@@ -123,7 +123,7 @@ place_of_care <- function(pathway) {
   places <- unique(sub("-.*", "", pathway))
   return(if (length(places) == 1) places else NA_character_)
 }
-# Final status and hospital admission are used only where the line list
+# Final status and hospital admission are used only where the line lis
 # would hold them: in the final data, and at a cut once the outcome is
 # reported.
 ebola <- read.csv(url) |>
@@ -274,39 +274,11 @@ fit_pooled <- function(model_data, pooling) {
   return(epidist(
     model_data,
     formula = pooled_formula(pooling), family = Gamma(link = "log"),
-    prior = pooled_prior(pooling), backend = "cmdstanr",
-    chains = 2,
+    prior = pooled_prior(pooling), backend = "cmdstanr", chains = 2,
     cores = 2, warmup = 500, iter = 1000, seed = 101, refresh = 0, silent = 2
   ))
 }
-```
-
-
-
-
-``` r
-pooled_fits <- expand_grid(
-  cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels
-) |>
-  mutate(fit_obj = map2(cut, pooling, \(cut, pooling) {
-    cut_date <- ebola_cuts_dates[match(cut, format(ebola_cuts_dates, "%B"))]
-    model_data <- as_epidist_tree_model(
-      cut_ebola(cut_date), ebola_delays,
-      pathway = "pathway", obs_date = cut_date, entry = "case_report",
-      id = "id"
-    )
-    return(fit_pooled(model_data, pooling))
-  }))
-```
-
-# District delays {#estimates}
-
-We take the mean of the delay from onset to case report and of the delay from onset to hospital admission for hospitalised survivors in each district.
-
-<details><summary>Click to expand for code to extract and plot the district means</summary>
-
-
-``` r
+# The draws of the mean delays of hospitalised survivors in each district.
 pooled_means <- function(fit) {
   rows <- epidist_strata(fit) |>
     filter(pathway == "hospitalised-alive") |>
@@ -319,9 +291,59 @@ pooled_means <- function(fit) {
   }
   return(select(out, .draw, district, delay, mean))
 }
-pooled_draws <- pooled_fits |>
-  mutate(draws = map(fit_obj, pooled_means)) |>
-  select(-fit_obj) |>
+# One fit of one cut and pooling model, as its draws.
+fit_pooled_draws <- function(cut, pooling) {
+  cut_date <- ebola_cuts_dates[match(cut, format(ebola_cuts_dates, "%B"))]
+  model_data <- as_epidist_tree_model(
+    cut_ebola(cut_date), ebola_delays,
+    pathway = "pathway", obs_date = cut_date, entry = "case_report",
+    id = "id"
+  )
+  return(pooled_means(fit_pooled(model_data, pooling)))
+}
+```
+
+Each of the nine fits is too slow for a knit.
+The fit-epidisttree workflow fits each one and stores its draws, and the knit reads them.
+
+
+``` r
+edt_fits <- list(
+  fn = fit_pooled_draws,
+  dir = file.path("epidisttree-fits", "ebola-pooling"),
+  args = pmap(
+    expand_grid(
+      cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels
+    ),
+    \(cut, pooling) list(cut = cut, pooling = pooling)
+  )
+)
+```
+
+
+
+
+``` r
+fit_stored <- stored_edt_fits(
+  edt_fits$fn, edt_fits$dir, "ebola-pooling.Rmd.orig"
+)
+pooled_draws <- expand_grid(
+  cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels
+) |>
+  mutate(draws = map2(cut, pooling, \(cut, pooling) {
+    return(fit_stored(cut = cut, pooling = pooling))
+  }))
+```
+
+# District delays {#estimates}
+
+We take the mean of the delay from onset to case report and of the delay from onset to hospital admission for hospitalised survivors in each district.
+
+<details><summary>Click to expand for code to extract and plot the district means</summary>
+
+
+``` r
+pooled_draws <- pooled_draws |>
   unnest(draws) |>
   mutate(
     delay = sub("_", " ", delay, fixed = TRUE),
@@ -360,7 +382,7 @@ The estimates settle at the later cuts, as the districts gain cases and the inte
 # Which districts borrow strength {#shrinkage}
 
 For each district, delay and cut we compare partial pooling with no pooling.
-We take the width of the 95% interval and how far the median moves towards the complete pooling estimate.
+We take the width of the 95% interval and the distance of the median from the complete pooling estimate.
 
 <details><summary>Click to expand for code to compute and plot the change</summary>
 
@@ -371,48 +393,63 @@ pooled_summ <- pooled_draws |>
   median_qi(mean, .width = 0.95) |>
   ungroup() |>
   mutate(width = .upper - .lower)
+# Every district shares one complete pooling estimate at a cut.
 shrinkage <- pooled_summ |>
-  select(cut, delay, district, pooling, mean, width) |>
-  pivot_wider(names_from = pooling, values_from = c(mean, width)) |>
-  left_join(district_counts, by = c("cut", "district")) |>
   mutate(
-    narrower = `width_partial pooling` / `width_no pooling`,
-    moved = (`mean_partial pooling` - `mean_no pooling`) /
-      (`mean_complete pooling` - `mean_no pooling`)
+    complete = mean[pooling == "complete pooling"][1],
+    distance = abs(mean - complete),
+    .by = c(cut, delay)
   ) |>
+  filter(pooling != "complete pooling") |>
+  left_join(district_counts, by = c("cut", "district")) |>
   filter(!is.na(n))
-p_shrink <- shrinkage |>
-  select(cut, delay, n, narrower, moved) |>
-  pivot_longer(c(narrower, moved), names_to = "measure") |>
-  mutate(measure = if_else(
-    measure == "narrower",
-    "Interval width, partial over no pooling",
-    "Share of the way to complete pooling"
-  )) |>
-  ggplot(aes(x = n, y = value, colour = cut)) +
+p_width <- shrinkage |>
+  select(cut, delay, district, pooling, width, n) |>
+  pivot_wider(names_from = pooling, values_from = width) |>
+  mutate(ratio = `partial pooling` / `no pooling`) |>
+  ggplot(aes(x = n, y = ratio, colour = cut)) +
   geom_point(alpha = 0.7) +
   scale_x_log10() +
-  facet_grid(
-    rows = vars(measure), cols = vars(delay), scales = "free_y",
-    labeller = label_wrap_gen(22)
-  ) +
+  facet_wrap(vars(delay)) +
   scale_colour_epidist() +
-  labs(x = "Cases in the district", y = NULL, colour = NULL) +
+  labs(
+    x = "Cases in the district",
+    y = "Interval width, partial over no pooling", colour = NULL
+  ) +
+  theme_epidist()
+p_distance <- shrinkage |>
+  ggplot(aes(x = n, y = distance, colour = pooling)) +
+  geom_point(alpha = 0.7) +
+  scale_x_log10() +
+  scale_y_log10() +
+  facet_grid(rows = vars(cut), cols = vars(delay)) +
+  scale_colour_epidist() +
+  labs(
+    x = "Cases in the district",
+    y = "Distance of the median from complete pooling (days)", colour = NULL
+  ) +
   theme_epidist()
 ```
 
 </details>
 
 <div class="figure">
-<img src="figures/ebola-pooling-shrinkage-1.png" alt="Change from no pooling to partial pooling by the number of cases in the district. The top row is the width of the 95% interval under partial pooling as a share of that under no pooling. The bottom row is how far the median moves from the no pooling estimate towards the complete pooling estimate."  />
-<p class="caption">(\#fig:shrinkage)Change from no pooling to partial pooling by the number of cases in the district. The top row is the width of the 95% interval under partial pooling as a share of that under no pooling. The bottom row is how far the median moves from the no pooling estimate towards the complete pooling estimate.</p>
+<img src="figures/ebola-pooling-shrinkage-width-1.png" alt="Width of the 95% interval of the mean delay under partial pooling as a share of that under no pooling, by the number of cases in the district."  />
+<p class="caption">(\#fig:shrinkage-width)Width of the 95% interval of the mean delay under partial pooling as a share of that under no pooling, by the number of cases in the district.</p>
 </div>
 
-Partial pooling shortens the interval most for the districts with the fewest cases (Figure \@ref(fig:shrinkage)).
+Partial pooling shortens the interval most for the districts with the fewest cases (Figure \@ref(fig:shrinkage-width)).
 For districts with 1 to 5 cases the partial pooling interval is about 0.1 to 0.3 of the no pooling interval.
 For districts with more than 30 cases it is close to 1, and a few are wider.
-The bottom row of the figure does not show the movement of the median, because one district with a median close to the complete pooling estimate sets the scale.
-We do not interpret it.
+
+<div class="figure">
+<img src="figures/ebola-pooling-shrinkage-distance-1.png" alt="Distance of the posterior median of the mean delay from the complete pooling estimate, under no pooling and partial pooling, by the number of cases in the district."  />
+<p class="caption">(\#fig:shrinkage-distance)Distance of the posterior median of the mean delay from the complete pooling estimate, under no pooling and partial pooling, by the number of cases in the district.</p>
+</div>
+
+Partial pooling moves the median of a small district towards the complete pooling estimate (Figure \@ref(fig:shrinkage-distance)).
+For districts with fewer than 10 cases, no pooling medians are up to about 10 days from the complete pooling estimate, and most partial pooling medians are within 1 to 3 days of it.
+For districts with more than 30 cases the two models give medians that are about 1 day or less from the complete pooling estimate.
 
 # Limits
 

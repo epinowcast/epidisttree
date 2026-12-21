@@ -468,6 +468,10 @@ For districts with more than 30 cases it is close to 1, and a few are wider.
 p_distance
 ```
 
+Partial pooling moves the median of a small district towards the complete pooling estimate (Figure \@ref(fig:shrinkage-distance)).
+For districts with fewer than 10 cases, no pooling medians are up to about 10 days from the complete pooling estimate, and most partial pooling medians are within 1 to 3 days of it.
+For districts with more than 30 cases the two models give medians that are about 1 day or less from the complete pooling estimate.
+
 # Limits
 
 - We use one sample of 1500 Ebola cases and three cuts.
