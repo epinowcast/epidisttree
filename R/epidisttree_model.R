@@ -213,9 +213,10 @@
 #'   that of `entry` is on or before it, so a recorded date after it is an
 #'   error. A date known to a range counts by its first day. A wrong record
 #'   of an event other than `entry` is a record of an event that happened by
-#'   the last contact date. The record of `entry` puts the person in the line
-#'   list, so a wrong record of it only needs the event to have happened by
-#'   `obs_date`, and last contact dates are often built from it. `NA` in a
+#'   the last contact date, and its date falls on a day up to it. The record
+#'   of `entry` puts the person in the line list, so its wrong record only
+#'   needs the event to have happened by `obs_date`, its date falls on any day
+#'   of the window, and last contact dates are often built from it. `NA` in a
 #'   row, and `NULL` (the default), censors the row at its `obs_date`. Entry
 #'   into the line list is still truncated at `obs_date`. The last contact
 #'   date must depend only on recorded information, such as a recorded date.

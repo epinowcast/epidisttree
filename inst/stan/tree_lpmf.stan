@@ -780,6 +780,14 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             // form when no recorded date is after it. A row with a range
             // takes the grid.
             int dcap = min(tobs[i] - tcens[i], D - 1);
+            // A wrong date of an event other than the entry event falls on
+            // a day up to the last contact, so the row has its own
+            // coefficients.
+            matrix[4, 3 * E] cfr = epidisttree_cf_cens(
+              pe, pu, pm, ewin[i], entry, order[gc, 1],
+              tcens[i] >= tobs[i] ? ewin[i]
+                                  : max(1, min(ewin[i], tcens[i] - tref[i] + 1))
+            );
             for (j in 1:E) {
               int e = kids[gc, j];
               if (e == 0) {
@@ -806,7 +814,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             }
             profile("edt_cens") {
               lp = epidisttree_cens_ll(
-                di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cf,
+                di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cfr,
                 pmf, cdf, conv, ctab0, ctabd, dcap, rho, root_prior, lwin,
                 lq, wq, order, kids, below, pair, pdelay, entry, D
               );
