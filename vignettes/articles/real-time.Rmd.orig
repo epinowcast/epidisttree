@@ -110,16 +110,6 @@ cut_data <- function(data, cut_cases, cut) {
 fit_levels <- c(
   "retrospective", "real-time, unadjusted", "real-time, adjusted"
 )
-# Posterior median and 95% interval of one fit's mean delay.
-summ_text <- function(summ, ...) {
-  out <- summ |>
-    filter(...) |>
-    mutate(
-      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
   out <- delays |>
@@ -387,34 +377,6 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 p_sim
 ```
 
-```{r sim-numbers, include = FALSE}
-sim_summ <- sim_draws |>
-  group_by(day, delay, fit) |>
-  median_qi(mean, .width = 0.95) |>
-  ungroup()
-sim_hd <- function(d, f) {
-  return(summ_text(sim_summ, day == d, fit == f, delay == "hosp to death"))
-}
-```
-
-```{r sim-table, echo = FALSE}
-sim_table <- map(fit_levels, \(f) {
-  map_chr(sim_days, \(d) sub("95% interval ", "", sim_hd(d, f), fixed = TRUE))
-}) |>
-  set_names(sub("^(.)", "\\U\\1", fit_levels, perl = TRUE))
-bind_cols(
-  tibble(Cut = paste("Day", sim_days), Truth = pull(truth, mean)[3]),
-  as_tibble(sim_table)
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean hospitalisation to",
-      "death delay in days in the simulated outbreak, for each fit at each",
-      "cut."
-    )
-  )
-```
-
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
@@ -579,30 +541,6 @@ contact_text <- function(f, q, digits = 1) {
 }
 ```
 
-```{r contact-table, echo = FALSE}
-contact_levels_all <- c(pull(truth, delay), "Missingness probability")
-bind_cols(
-  tibble(
-    Quantity = contact_levels_all,
-    Truth = c(pull(truth, mean), 0.2)
-  ),
-  map(contact_levels, \(f) {
-    map_chr(contact_levels_all, \(q) {
-      sub("95% interval ", "", contact_text(f, q, 2), fixed = TRUE)
-    })
-  }) |>
-    set_names(sub("^(.)", "\\U\\1", contact_levels, perl = TRUE)) |>
-    as_tibble()
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean of each delay in days",
-      "and of the missingness probability at the day 70 cut, with and",
-      "without the last contact dates."
-    )
-  )
-```
-
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is `r contact_text("last contact omitted", "Missingness probability", 2)` against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
 With them it is `r contact_text("last contact used", "Missingness probability", 2)`.
 The delays move with it, as the dates after a contact no longer count against recording a date.
@@ -760,47 +698,25 @@ p_project <- ggplot() +
 p_project
 ```
 
-Figure \@ref(fig:project) shows the death dates most clearly.
-At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds a similar number (Table \@ref(tab:project-table)).
-
-Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
-
-```{r project-table, echo = FALSE}
-project_data |>
-  group_by(day, event, data) |>
-  summarise(n = sum(n), .groups = "drop") |>
-  pivot_wider(names_from = data, values_from = n) |>
-  mutate(gained = final - cut) |>
-  left_join(
-    project_counts |>
-      filter(event != "onset") |>
-      group_by(day, .draw, event) |>
-      summarise(n = sum(n), .groups = "drop") |>
-      mutate(
-        event = factor(event, c("report", "hosp", "death")),
-        day = factor(day, sim_days, paste("Day", sim_days))
-      ) |>
-      group_by(day, event) |>
-      median_qi(n, .width = 0.9),
-    by = c("day", "event")
-  ) |>
-  mutate(
-    projected = sprintf("%.0f (%.0f to %.0f)", n - cut, .lower - cut, .upper - cut)
-  ) |>
-  select(day, event, cut, final, gained, projected) |>
-  knitr::kable(
-    col.names = c(
-      "Cut", "Event", "In the cut", "In the final data",
-      "Gained in the final data", "Projected gain (90% interval)"
-    ),
-    caption = "Recorded dates of each event at each cut, in the final data of the same people and the projected gain."
-  )
+```{r project-numbers, include = FALSE}
+death70 <- project_data |>
+  filter(day == "Day 70", event == "death") |>
+  summarise(n = sum(n), .by = data) |>
+  pivot_wider(names_from = data, values_from = n)
+gain70 <- project_counts |>
+  filter(day == 70, event == "death") |>
+  summarise(n = sum(n), .by = .draw) |>
+  mutate(gain = n - death70$cut) |>
+  median_qi(gain, .width = 0.9)
 ```
 
-The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table \@ref(tab:project-table)).
+Figure \@ref(fig:project) shows the death dates most clearly.
+At the day 70 cut the line list holds `r death70$cut` deaths and the final data hold `r death70$final`.
+The final data add `r death70$final - death70$cut` and the projection adds `r round(gain70$gain)`, with a 90% interval of `r round(gain70$.lower)` to `r round(gain70$.upper)`.
+
+The report date is the entry event, so every person in a cut already has a report and the projection adds none.
 The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+At each cut the projected gain is close to the gain in the final data (Figure \@ref(fig:project)).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.
