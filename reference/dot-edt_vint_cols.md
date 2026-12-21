@@ -1,8 +1,8 @@
 # Columns the `epidisttree` model passes to Stan
 
 Their order is the order of the `vint` variables in the model. The last
-days and the possible pathways of each row are kept with the data but
-not passed to the likelihood.
+days, the possible pathways and the unit of each row are kept with the
+data but not passed to the likelihood.
 
 ## Usage
 

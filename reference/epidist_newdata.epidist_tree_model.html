@@ -142,23 +142,24 @@ intercept-only model.</p></dd>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> earliest day a root can fall on.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Give `date_min` to start it on another day.</span>
 <span class="r-in"><span><span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_newdata.html" class="external-link">epidist_newdata</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 20</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 21</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-06           1        5         5       -<span style="color: #BB0000;">5</span>      11       11</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 12 more variables: edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 13 more variables: edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;, edt_d3 &lt;int&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_stratum &lt;int&gt;, edt_curve &lt;int&gt;, edt_u1 &lt;int&gt;, edt_u2 &lt;int&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_u3 &lt;int&gt;, edt_paths &lt;int&gt;, root_day &lt;int&gt;, y &lt;int&gt;, n &lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_u3 &lt;int&gt;, edt_paths &lt;int&gt;, edt_unit &lt;int&gt;, root_day &lt;int&gt;, y &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   n &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_newdata.html" class="external-link">epidist_newdata</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">site</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 21</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 22</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   site  .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> a     2025-01-01 2025-01-06           1        5         5       -<span style="color: #BB0000;">5</span>      11</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> b     2025-01-01 2025-01-06           1        5         5       -<span style="color: #BB0000;">5</span>      11</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 13 more variables: edt_ewin &lt;int&gt;, edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 14 more variables: edt_ewin &lt;int&gt;, edt_d1 &lt;int&gt;, edt_d2 &lt;int&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_d3 &lt;int&gt;, edt_stratum &lt;int&gt;, edt_curve &lt;int&gt;, edt_u1 &lt;int&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_u2 &lt;int&gt;, edt_u3 &lt;int&gt;, edt_paths &lt;int&gt;, root_day &lt;int&gt;, y &lt;int&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   n &lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   edt_u2 &lt;int&gt;, edt_u3 &lt;int&gt;, edt_paths &lt;int&gt;, edt_unit &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   root_day &lt;int&gt;, y &lt;int&gt;, n &lt;dbl&gt;</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

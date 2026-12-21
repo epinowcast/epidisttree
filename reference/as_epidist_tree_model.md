@@ -412,14 +412,14 @@ as_epidist_tree_model(ll, delays, max_delay = 10)
 #> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
-#> # A tibble: 2 × 20
+#> # A tibble: 2 × 21
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
 #> 1 2025-01-01 2025-01-06           1        5         5       -5      11       11
 #> 2 2025-01-05 2025-01-06           1        1         1       -9      11       11
-#> # ℹ 12 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
+#> # ℹ 13 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
 #> #   edt_d2 <int>, edt_u2 <int>, edt_d3 <int>, edt_u3 <int>, edt_stratum <int>,
-#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>, edt_unit <int>
 # Observed up to a later date
 as_epidist_tree_model(
   ll, delays,
@@ -428,25 +428,25 @@ as_epidist_tree_model(
 #> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
-#> # A tibble: 2 × 20
+#> # A tibble: 2 × 21
 #>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
 #> 1 2025-01-01 2025-01-10           1        9         9       -5      15       15
 #> 2 2025-01-05 2025-01-10           1        5         5       -9      15       15
-#> # ℹ 12 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
+#> # ℹ 13 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
 #> #   edt_d2 <int>, edt_u2 <int>, edt_d3 <int>, edt_u3 <int>, edt_stratum <int>,
-#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>, edt_unit <int>
 # No right censoring or truncation
 as_epidist_tree_model(ll, delays, obs_date = Inf, max_delay = 10)
 #> Starting the root window and the range of wrong dates on 2024-12-27, the
 #> earliest day a root can fall on.
 #> ℹ Give `date_min` to start it on another day.
-#> # A tibble: 2 × 20
+#> # A tibble: 2 × 21
 #>   .anchor    .obs_date edt_pathway  edt_tobs edt_tcens edt_tref edt_win edt_ewin
 #>   <date>     <date>          <int>     <int>     <int>    <int>   <int>    <int>
 #> 1 2025-01-01 Inf                 1       1e9       1e9       -5      10       11
 #> 2 2025-01-05 Inf                 1       1e9       1e9       -9      10       11
-#> # ℹ 12 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
+#> # ℹ 13 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
 #> #   edt_d2 <int>, edt_u2 <int>, edt_d3 <int>, edt_u3 <int>, edt_stratum <int>,
-#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+#> #   edt_curve <int>, y <int>, n <dbl>, edt_paths <int>, edt_unit <int>
 ```

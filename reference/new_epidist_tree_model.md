@@ -58,7 +58,7 @@ new_epidist_tree_model(as.data.frame(data))
 #>   edt_ewin root_day edt_d1 edt_u1 edt_d2 edt_u2 edt_stratum edt_curve y n
 #> 1        6        0      0      0      3      3           1         1 2 1
 #> 2        6        0      0      0      3      3           1         1 2 1
-#>   edt_paths
-#> 1         1
-#> 2         1
+#>   edt_paths edt_unit
+#> 1         1        1
+#> 2         1        2
 ```
