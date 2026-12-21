@@ -125,6 +125,12 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
     }
     int p = parent[e];
     int k = p > 0 ? pdelay[e] : 0;
+    // A case with probability 0 adds nothing, and is skipped so that no log
+    // of 0 enters the density.
+    if (rec[e] ? (b[e] == 0 ? pe[e] >= 1 : pe[e] <= 0) || pm[e] >= 1
+               : b[e] == 0 && pm[e] <= 0) {
+      return negative_infinity();
+    }
     if (rec[e] && b[e] == 0) {
       t[e] = day[e] + u[e];
       if (t[e] >= tend || t[e] < 0) {
@@ -252,7 +258,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int rec, vector u,
       lnorm, win, ewin, growth, wq, pe, pm, tend
     );
   }
-  return log_sum_exp(lps);
+  return epidisttree_log_sum_exp(lps);
 }
 
 /**
@@ -475,7 +481,9 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       pp_eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
     }
     vector[G] lpp = log_softmax(pp_eta);
-    tgt += w[n] * (log_sum_exp(lpp + lc) - log_sum_exp(lpp + nc));
+    tgt += w[n] * (
+      epidisttree_log_sum_exp(lpp + lc) - log_sum_exp(lpp + nc)
+    );
   }
   return tgt;
 }
