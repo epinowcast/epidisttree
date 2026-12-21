@@ -52,19 +52,21 @@ line list at the level of individuals.
 Each individual already in the line list keeps the dates they have.
 For each posterior draw, the true date of each of their events that is
 not recorded is drawn given the dates they do have.
-An unrecorded event that happens after the current observation time is
-reported by \code{obs_date} if its true date is on or before \code{obs_date} and the
-event is not missing, which has probability \code{1 - pmiss}.
+An unrecorded event is a candidate if it happens after the current
+observation time, or after the individual's last contact date if they
+have one.
+A candidate is reported by \code{obs_date} if its true date is on or before
+\code{obs_date} and the event is not missing, which has probability
+\code{1 - pmiss}.
 A newly reported date is wrong with probability \code{perror}, as in the model.
-An unrecorded event that happened before the current observation time
+An unrecorded event that happened before the candidate time
 stays unrecorded, as the model treats it as missing.
 }
 \details{
 People who are not yet in the line list are not added.
 This is a projection of what is still to be reported for the people
 already in it.
-The line list must be right truncated, so a model fitted with an
-observation date.
+The model must be fitted with an observation date.
 }
 \examples{
 \dontrun{

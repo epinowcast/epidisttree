@@ -13,7 +13,9 @@
 
 \item{fun}{A function of one row's samples, a list with \code{row}, \code{id},
 \code{pathway} (the pathway of each draw), \code{events}, \code{recorded} (dates),
-\code{tobs} (the row's observation time as days since 1970-01-01), \code{true} (a
+\code{tobs} (the row's observation time as days since 1970-01-01), \code{tcens}
+(the last day the row's events could be recorded, on the same scale,
+which is \code{tobs} without a last contact date), \code{true} (a
 draws by events matrix of true dates as days since 1970-01-01, \code{NA} for
 an event the draw's pathway does not have) and \code{error} (a draws by
 events logical matrix, \code{NA} for unrecorded events), \code{pars} (the
