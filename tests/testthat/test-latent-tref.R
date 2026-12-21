@@ -91,7 +91,7 @@ test_that("the latent likelihood does not depend on the root window start", {
   )
 })
 
-test_that("the latent likelihood with kernels does not depend on the window start", {
+test_that("the latent likelihood with kernels ignores the window start", {
   skip_if_no_cmdstan()
   data <- latent_with_error(latent_tref_data(), "laplace", 12L)
   expect_lt(data$edt_tref, -5L)
