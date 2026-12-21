@@ -377,6 +377,21 @@ cleaning <- scenarios |>
   mutate(counts = map(sim, \(s) pluck(clean_linelist(s), "counts"))) |>
   select(scenario, day, counts) |>
   unnest(counts)
+clean_dates <- "No missing or wrong dates"
+# Fail the knit if the sentences on cleaning no longer hold.
+stopifnot(
+  "cleaning changes the CFR with wrong dates" = all(abs(
+    filter(summaries, scenario == errors, fit == "cfrnow, cleaned",
+      quantity == "CFR")$value -
+    filter(summaries, scenario == errors, fit == "cfrnow",
+      quantity == "CFR")$value
+  ) < 0.05),
+  "cleaning does not lower onset to death with right dates" =
+    filter(summaries, scenario == clean_dates, day == "final",
+      fit == "cfrnow, cleaned", quantity == "onset to death")$value <
+    filter(summaries, scenario == clean_dates, day == "final",
+      fit == "cfrnow", quantity == "onset to death")$value
+)
 # Posterior median and 90% interval of one estimate as text.
 est <- function(s, d, f, q) {
   x <- filter(
@@ -404,6 +419,26 @@ With missing and wrong dates the two part.
 A case that stays without an outcome for long looks more likely to die (see its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death.
 `epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the true 0.3 on every day, `r est(errors, "day 40", "epidisttree", "CFR")` on day 40.
+
+Cleaning the line list for `cfrnow` does not fix this.
+On day 40 its CFR is `r est(errors, "day 40", "cfrnow, cleaned", "CFR")` after cleaning, against `r est(errors, "day 40", "cfrnow", "CFR")` before.
+Its mean onset to death on day 60 is `r est(errors, "day 60", "cfrnow, cleaned", "onset to death")` days after cleaning, against `r est(errors, "day 60", "cfrnow", "onset to death")` before and a true 10.
+Cleaning drops a few records (Table \@ref(tab:cleaning)), but not the cases whose deaths are missing, which are the cause.
+With no missing or wrong dates cleaning lowers the mean onset to death a little, from `r est(clean_dates, "final", "cfrnow", "onset to death")` to `r est(clean_dates, "final", "cfrnow, cleaned", "onset to death")` days at the final cut, as it drops the longest true delays.
+
+```{r cleaning, echo = FALSE}
+cleaning |>
+  transmute(
+    Scenario = scenario, Day = day, Records = records,
+    `Negative delay` = negative, `Above the 99th percentile` = above
+  ) |>
+  knitr::kable(
+    caption = paste(
+      "Records of each line list that the cleaning drops for",
+      "`cfrnow, cleaned`."
+    )
+  )
+```
 
 # Limits
 
