@@ -253,6 +253,57 @@ test_that("an uncut kernel is the stratum's kernel times its probability", {
   }
 })
 
+test_that("the kernel evidence matches the direct sum over the window", {
+  fns <- toy_fns()
+  # The evidence of a record on each true date, summing every run of shifts
+  # that keep a wrong date in the window directly.
+  direct <- function(y, c, kwt, kth, tref, tend, tobs) {
+    kw <- nrow(kwt)
+    out <- numeric(2 * kw + 1L)
+    if (y < tref || y > tend) {
+      return(out)
+    }
+    for (j in setdiff(-kw:kw, 0L)) {
+      u <- y + j
+      if (u > tobs) next
+      a1 <- max(1L, u - tend)
+      b1 <- min(kw, u - tref)
+      a2 <- max(1L, tref - u)
+      b2 <- min(kw, tend - u)
+      for (m in seq_len(ncol(kwt))) {
+        z <- (if (b1 >= a1) sum(kwt[a1:b1, m]) else 0) +
+          (if (b2 >= a2) sum(kwt[a2:b2, m]) else 0)
+        out[j + kw + 1L] <- out[j + kw + 1L] +
+          c * kth[m] * kwt[abs(j), m] / z
+      }
+    }
+    return(out)
+  }
+  # A long Laplace tail, with weights down to 1e-9, and a normal kernel.
+  shifts <- seq_len(60)
+  kwt <- cbind(exp(-shifts / 3), exp(-shifts^2 / (2 * 6^2)))
+  kth <- c(0.6, 0.4)
+  cases <- list(
+    list(y = 30L, tref = 1L, tend = 60L, tobs = 60L),
+    list(y = 3L, tref = 1L, tend = 60L, tobs = 60L),
+    list(y = 58L, tref = 1L, tend = 60L, tobs = 60L),
+    list(y = 30L, tref = 1L, tend = 60L, tobs = 35L),
+    list(y = 10L, tref = 5L, tend = 20L, tobs = 20L),
+    list(y = 12L, tref = 5L, tend = 20L, tobs = 14L),
+    list(y = 70L, tref = 1L, tend = 60L, tobs = 60L)
+  )
+  for (case in cases) {
+    label <- paste(unlist(case), collapse = " ")
+    expect_equal(
+      fns$epidisttree_kernel_ev(
+        case$y, 0.2, kwt, kth, case$tref, case$tend, case$tobs
+      ),
+      direct(case$y, 0.2, kwt, kth, case$tref, case$tend, case$tobs),
+      tolerance = 1e-12, label = label
+    )
+  }
+})
+
 test_that("smoothing gives the full convolution with trailing zeros left out", {
   fns <- toy_fns()
   withr::local_seed(305)

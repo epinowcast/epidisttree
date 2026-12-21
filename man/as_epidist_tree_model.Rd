@@ -107,27 +107,27 @@ delays give when such events are common. It costs time, as each
 gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.}
 
-\item{last_contact}{Optional name of a column of per-row dates after which
-an unrecorded event is censored. It is for follow-up data, where a person
-can leave contact before \code{obs_date}. An unrecorded event after the
-last contact date may or may not have happened and is not recorded, so it
-says nothing about the delays. An unrecorded event on or before it is
-missing or has not happened, as for any row. A recorded date keeps its
-usual evidence whether it is before or after the last contact date, as a
-death can reach the line list after contact is lost. A wrong record of
-an event other than \code{entry} is a record of an event that happened by the
-last contact date, as no later event is recorded. The wrong record of
-the \code{entry} event only needs it to have happened by \code{obs_date}, as its
-record puts the person in the line list and last contact dates are often
-built from it. \code{NA} in a row, and
-\code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
-line list is still truncated at \code{obs_date}. The last contact date must
-depend only on recorded information, such as a recorded date. It must not
-depend on when unrecorded events happened, or the delays are biased. It
-must be on or before the row's \code{obs_date}, and on or after its first
-recorded date and the recorded date of \code{entry}. A row censored before
-its \code{obs_date} does not share its calculations with other rows, so a
-column of distinct last contact dates is slower to fit.}
+\item{last_contact}{Optional name of a column of per-row dates. The last
+contact date is the last day a person's events can be recorded. It is
+for follow-up data, where a person can leave contact before \code{obs_date}.
+Events can still happen after it, but they are not recorded. An
+unrecorded event after it may or may not have happened, so it says
+nothing about the delays. An unrecorded event on or before it is
+missing or has not happened, as for any row. Every recorded date except
+that of \code{entry} is on or before it, so a recorded date after it is an
+error. A date known to a range counts by its first day. A wrong record
+of an event other than \code{entry} is a record of an event that happened by
+the last contact date. The record of \code{entry} puts the person in the line
+list, so a wrong record of it only needs the event to have happened by
+\code{obs_date}, and last contact dates are often built from it. \code{NA} in a
+row, and \code{NULL} (the default), censors the row at its \code{obs_date}. Entry
+into the line list is still truncated at \code{obs_date}. The last contact
+date must depend only on recorded information, such as a recorded date.
+It must not depend on when unrecorded events happened, or the delays are
+biased. It must be on or before the row's \code{obs_date}, and on or after
+its first recorded date and the recorded date of \code{entry}. A row censored
+before its \code{obs_date} does not share its calculations with other rows,
+so a column of distinct last contact dates is slower to fit.}
 
 \item{upper}{Optional named character vector giving, for some events, the
 name of a column of the last day of an interval. By default an event

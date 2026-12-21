@@ -32,20 +32,26 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
         kept <- if (real_time) 1 - pm[e] else 1
         # the error indicator summed out
         # A wrong record of a range is a wrong record of its mean day.
-        wrong <- rowMeans(matrix(
-          vapply(
-            dates[e]:upper[e], brute_wrong, numeric(length(te)),
-            u = te, tref = tref, win = ewin, pars = pars, s = s
-          ),
-          nrow = length(te)
-        ))
         # A wrong record of an event that is not the entry event comes from
-        # an event that happened by the last contact date.
+        # an event that happened by the last contact date, and its date is
+        # one of the days up to it.
         seen <- if (e == entry || (entry == 0L && e == st$order[g, 1])) {
           tlim
         } else {
           min(tcens, tlim)
         }
+        ew <- if (tcens >= tlim || seen == tlim) {
+          ewin
+        } else {
+          max(1L, min(ewin, tcens - tref + 1L))
+        }
+        wrong <- rowMeans(matrix(
+          vapply(
+            dates[e]:upper[e], brute_wrong, numeric(length(te)),
+            u = te, tref = tref, win = ew, pars = pars, s = s
+          ),
+          nrow = length(te)
+        ))
         (te <= tlim) * kept * (
           (1 - pe[e]) * (te >= dates[e] & te <= upper[e]) +
             pe[e] * wrong * (te <= seen)

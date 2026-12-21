@@ -4,9 +4,10 @@
 # An onset on day `o` of `0` to `tobs` is recorded, correctly or on a uniform
 # wrong day. The admission happens a lag after it. It is recorded only if it
 # happened on or before the last contact `cc`, with its date correct or
-# uniformly wrong, and an admission after the contact is never recorded,
-# whatever its date. Every probability here is summed over the true onset day
-# and the lag, with no simulation.
+# uniformly wrong on a day up to the contact, and an admission after the
+# contact is never recorded, whatever its date. The onset is the entry, so its
+# wrong date falls on any day up to `tobs`. Every probability here is summed
+# over the true onset day and the lag, with no simulation.
 last_contact_setup <- function(tobs = 12L, D = 6L, perror = 0.1,
                                pmiss = 0.2) {
   spread <- 0.6
@@ -36,7 +37,10 @@ last_contact_exact <- function(s, o, d, cc) {
       } else if (is.na(d)) {
         p_d <- s$pmiss
       } else {
-        p_d <- (1 - s$pmiss) * ((1 - s$perror) * (d == h) + s$perror / win)
+        # A wrong date falls on a day of the window up to the contact.
+        p_d <- (1 - s$pmiss) * (
+          (1 - s$perror) * (d == h) + s$perror / (min(cc, s$tobs) + 1L)
+        )
       }
       out <- out + p_onset[t + 1L] * s$f[lag + 1L] * p_d / win
     }
@@ -56,7 +60,7 @@ test_that("a last contact leaves the exact pattern probabilities", {
   s <- last_contact_setup()
   for (o in c(2L, 6L, 10L)) {
     for (cc in unique(pmin(s$tobs, o + c(0L, 1L, 3L)))) {
-      # A recorded admission after the contact can only be a wrong date.
+      # No admission is recorded after the contact.
       pats <- c(NA, 0:cc)
       exact <- vapply(
         pats, \(d) last_contact_exact(s, o, d, cc), numeric(1)

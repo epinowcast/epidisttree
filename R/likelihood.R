@@ -91,15 +91,17 @@
 #' @param ewin Number of days from `tref` a wrong date can fall on. It is
 #'   `win` unless the row is not censored, when wrong dates can fall after
 #'   the last possible root.
-#' @param tcens Last contact time, on or before `tobs`. An unrecorded event
-#'   after it may or may not have been recorded if it happened, so it carries
-#'   no evidence beyond having happened, or not yet, by `tobs`. This holds for
-#'   the root and the entry event too. The entry event must still have
-#'   happened by `tobs`. A wrong record of any other event comes from an event
-#'   that happened by `tcens`, as no event after it is recorded. The entry
-#'   event puts the row in the line list, so its wrong record needs only to
-#'   come from `tobs`. A correct record, the root window and the normalising
-#'   constant use `tobs`.
+#' @param tcens Last contact time, on or before `tobs`. It is the last day
+#'   an event of the row can be recorded. Events can happen after it, but
+#'   they are not recorded. An unrecorded event after it may or may not have
+#'   happened, so it carries no evidence beyond having happened, or not yet,
+#'   by `tobs`. This holds for the root and the entry event too. The entry
+#'   event must still have happened by `tobs`. Every recorded date except the
+#'   entry event's is on or before it, so a wrong record of any other event
+#'   comes from an event that happened by `tcens`. The entry event puts the
+#'   row in the line list, so its wrong record needs only to come from `tobs`.
+#'   A correct record, the root window and the normalising constant use
+#'   `tobs`.
 #' @param upper Integer vector of the last day of each recorded date, as
 #'   `dates`. A date known only to a range of days has the range's last day
 #'   here and its first in `dates`. Its true date is a day of the range, or
@@ -125,18 +127,21 @@
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
+      # A wrong record comes from an event that happened by the last contact
+      # and is dated on a day up to it. The entry event is seen by
+      # definition, so it only needs to have happened by `tobs`, and its
+      # wrong date can be any day of the window.
+      limited <- !(e == entry || (entry == 0L && e == ord[1]))
+      seen <- if (limited) tcens else tobs
+      ew <- .edt_wrong_window(ewin, tref, tobs, tcens, limited)
       # A wrong record of a range is a wrong record of its mean day.
-      wrong <- .edt_wrong(dates[e], days, tref, ewin, pars)
+      wrong <- .edt_wrong(dates[e], days, tref, ew, pars)
       if (upper[e] > dates[e]) {
         for (y in (dates[e] + 1L):upper[e]) {
-          wrong <- wrong + .edt_wrong(y, days, tref, ewin, pars)
+          wrong <- wrong + .edt_wrong(y, days, tref, ew, pars)
         }
         wrong <- wrong / (upper[e] - dates[e] + 1L)
       }
-      # A wrong record comes from an event that happened by the last contact.
-      # The entry event is seen by definition, so it only needs to have
-      # happened by `tobs`.
-      seen <- if (e == entry || (entry == 0L && e == ord[1])) tobs else tcens
       ev <- kept * pe[, e] * wrong *
         matrix(as.numeric(days <= seen), n_s, n, byrow = TRUE)
       # An interval is right on each of its days.
@@ -317,6 +322,26 @@
     out <- out + theta[, c] * f
   }
   return(out)
+}
+
+#' Days a wrong date can fall on
+#'
+#' A row with a last contact before its observation time records no date
+#' after the last contact, so the wrong date of an event other than the entry
+#' event falls on a day from `tref` up to `tcens`. The entry event puts the
+#' person in the line list, so its wrong date can fall on any day of the
+#' window. A row without a last contact keeps the whole window.
+#'
+#' @inheritParams .edt_upward
+#' @param limited Whether the event is one the last contact limits, that is
+#'   any event except the entry event.
+#' @return The number of days from `tref`.
+#' @keywords internal
+.edt_wrong_window <- function(ewin, tref, tobs, tcens, limited) {
+  if (!limited || tcens >= tobs) {
+    return(ewin)
+  }
+  return(max(1L, min(ewin, tcens - tref + 1L)))
 }
 
 #' The error families of a draw list
@@ -504,6 +529,64 @@
     after[p] <- after[p] * after[e]
   }
   return(h[[ord[1]]])
+}
+
+#' Probability of entry with no date recorded, given days before observation
+#'
+#' [.edt_none_recorded_root()] for a row with a last contact before its
+#' observation time. An event the last contact limits is recorded only if it
+#' happened by the last contact, `delta` days before the observation time, so
+#' it is unrecorded for sure until the root is `delta` days before the
+#' observation time. The days are any integers, so an infinite observation
+#' time is a large day.
+#'
+#' @inheritParams .edt_none_recorded_root
+#' @param ys Days before the observation time the root falls, sorted, at
+#'   least `0`.
+#' @param delta Days from the last contact to the observation time.
+#' @return A draw by day matrix, one column for each of `ys`.
+#' @keywords internal
+.edt_none_recorded_days <- function(pars, g, entry, st, D, ys, delta) {
+  n_s <- NROW(pars$perror)
+  n_e <- ncol(st$active)
+  pm <- .edt_event_matrix(pars$pmiss, n_s, n_e)
+  root <- st$order[g, 1]
+  events <- seq_len(n_e)
+  limited <- events != entry & !(entry == 0L & events == root)
+  thr <- ifelse(limited, delta, 0)
+  kids <- function(e) {
+    return(which(st$parent[g, ] == e & st$active[g, ] == 1L))
+  }
+  # Whether the entry event is not at or below an event.
+  clear <- function(e) {
+    return((e != entry) * prod(vapply(kids(e), clear, numeric(1))))
+  }
+  h <- function(e, y) {
+    out <- matrix(1, n_s, length(y))
+    rec <- y >= thr[e]
+    out[, rec] <- pm[, e]
+    for (k in kids(e)) {
+      out <- out * msg(k, y)
+    }
+    return(out)
+  }
+  msg <- function(k, y) {
+    pmf <- pars$pmf[[st$pdelay[g, k]]]
+    Dk <- min(D[st$pdelay[g, k]], ncol(pmf))
+    yk <- sort(unique(as.vector(outer(y, seq_len(Dk) - 1L, "-"))))
+    yk <- yk[yk >= 0]
+    hk <- h(k, yk)
+    after <- clear(k)
+    out <- matrix(0, n_s, length(y))
+    for (j in seq_along(y)) {
+      d <- 0:min(y[j], Dk - 1L)
+      p <- pmf[, d + 1L, drop = FALSE]
+      out[, j] <- rowSums(p * hk[, match(y[j] - d, yk), drop = FALSE]) +
+        after * (1 - rowSums(p))
+    }
+    return(out)
+  }
+  return(h(root, ys))
 }
 
 #' Log probability that the entry event has happened by the observation time
