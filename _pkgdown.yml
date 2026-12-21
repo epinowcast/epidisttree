@@ -40,6 +40,8 @@ navbar:
         href: articles/ebola-covariates.html
       - text: "Ebola: real-time delays"
         href: articles/ebola-real-time.html
+      - text: "Ebola: partial pooling by district"
+        href: articles/ebola-pooling.html
       - text: "──── Simulation studies ────"
         href: null
       - text: Epidemic phase and the root-date prior
@@ -90,6 +92,7 @@ articles:
   - articles/ebola
   - articles/ebola-covariates
   - articles/ebola-real-time
+  - articles/ebola-pooling
 - title: Simulation studies
   desc: Simulated line lists that show when a modelling choice matters.
   navbar: ~
