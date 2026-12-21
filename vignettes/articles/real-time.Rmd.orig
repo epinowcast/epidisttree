@@ -708,7 +708,6 @@ p_project
 
 Figure \@ref(fig:project) shows the death dates most clearly.
 At the day 70 cut the line list holds 117 deaths, and the median line of the projection adds the dates that bring the total to the 530 of the final data.
-The crosses of the final data lie inside the projection bands, as the intervals in the table below say for the totals.
 
 Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
 
