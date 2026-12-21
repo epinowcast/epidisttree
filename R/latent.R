@@ -74,7 +74,9 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   vars <- setdiff(
     all.vars(brms::brmsterms(formula)$allvars), c("y", "n", vint)
   )
-  data <- .edt_fill_pathway_covariates(data, intersect(vars, names(data)))
+  covs <- intersect(vars, names(data))
+  data <- .edt_fill_pathway_covariates(data, covs)
+  .edt_check_covariates(data, covs)
   derived <- .edt_used_pathway_covariates(data, formula)
   if (length(derived) > 0) {
     cli_abort(c(
