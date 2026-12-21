@@ -10,6 +10,8 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
 
 ## Models
 
+- Start with the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html) and the [model article](https://epidisttree.epinowcast.org/articles/model.html).
+  The [real-time](https://epidisttree.epinowcast.org/articles/real-time.html) and [Ebola](https://epidisttree.epinowcast.org/articles/ebola.html) articles show fits to line lists cut during an outbreak and to real data.
 - `as_epidist_tree_model()` is the default model.
   It sums the time of each event within its day out of the likelihood, so the true dates are not sampled.
 - `as_epidist_tree_latent_model()` gives each recorded event a time within its day as a parameter.
@@ -81,7 +83,8 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
 
 - `epidisttree` is an `epidist` model type, so it follows the names, priors, post-processing and plots of `epidist`.
 - It takes the double censored delay distributions from `primarycensored`.
-- Compared with `chronofix`, it sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list.
+- Compared with `chronofix`, it sums out the true dates rather than sampling them, so fits are faster.
+  The [chronofix study](https://epidisttree.epinowcast.org/articles/chronofix-study.html) compares the two on simulated line lists.
   It gives the first event a smooth curve over time, takes covariates and random effects on every parameter, and corrects for events that have not happened by the observation date.
 
 `chronofix` does better in three ways.
