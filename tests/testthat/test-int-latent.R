@@ -212,6 +212,29 @@ test_that("a latent time model with no wrong dates starts and fits", {
   expect_true(all(is.finite(draws[, "lp__"])))
 })
 
+test_that("a latent time model with no missing dates starts and fits", {
+  withr::local_seed(4)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    20, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-20"),
+    obs_date = as.Date("2025-01-25"), pmiss = 0, perror = 0.05
+  )
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-01-25"), max_delay = 10, primary = "uniform"
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1, pmiss = 0), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 40, warmup = 20,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
+})
+
 smooth_latent_data <- function(site = FALSE) {
   withr::local_seed(2, .local_envir = parent.frame())
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))

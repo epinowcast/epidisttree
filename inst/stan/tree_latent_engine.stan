@@ -415,7 +415,7 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
           : growth * exp(growth * time[ee]) / expm1(growth * win)
         );
       }
-      return log(out);
+      return epidisttree_log(out);
     }
     int k = pdelay[ee];
     int Dm = Dk[k];

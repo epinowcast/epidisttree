@@ -281,6 +281,37 @@ test_that("the latent time model stops for ranges of days", {
   )
 })
 
+test_that("the latent density with no wrong or missing dates is the marginal", { # nolint: line_length_linter.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  for (dp in list(
+    list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0.2),
+    list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0),
+    list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0)
+  )) {
+    got <- latent_vs_marginal(
+      delay, c(0L, 2L, NA, NA), dp, win = 16L, q = 20L
+    )
+    expect_equal(got$latent, got$marginal, tolerance = 1e-4)
+  }
+  # With every unrecorded event not yet happened the record is in the far
+  # tail of the delay, and the density is the integral of the tail of the
+  # delay over the day of the onset.
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0)
+  got <- latent_vs_marginal(
+    delay, c(0L, NA, NA, NA), dp, win = 16L, q = 20L
+  )
+  tail <- stats::integrate(function(t) {
+    return(
+      (stats::plnorm(20, 0.8, 0.5) - stats::plnorm(16 - t, 0.8, 0.5)) /
+        stats::plnorm(20, 0.8, 0.5)
+    )
+  }, 3, 4)$value
+  expect_equal(got$latent, log(tail / 16), tolerance = 1e-6)
+})
+
 test_that("the latent quantile inverts the delay's distribution function", {
   value <- c(
     mu = 1.2, sigma = 0.6, shape = 2.5, muoh = 1.8, sigmaoh = 0.5,
