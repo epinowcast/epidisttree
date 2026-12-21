@@ -20,6 +20,8 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
   It does not yet take error kernels, so wrong dates are uniform, or gengamma delays.
   It fits without threading and without covariates derived from the pathway.
   `log_lik()` and `loo()` work on a fit, but `posterior_predict()` and `posterior_epred()` do not yet.
+  `epidisttree_date_draws()`, `epidisttree_predicted_draws()`, `epidisttree_prob_draws()` and `epidisttree_delay_parameter_draws()` work on a fit.
+  They draw from the parameters of the fit through the R likelihood, not from the sampled times.
 - `quad_nodes` sets how many Gauss-Legendre nodes integrate the time within its day of an unrecorded event shared by two delays.
   The default of 1 uses daily delays.
   Five nodes remove the downward bias in the delay standard deviations that daily delays give when such events are common.
