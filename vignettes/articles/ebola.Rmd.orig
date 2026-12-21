@@ -802,8 +802,8 @@ knitr::kable(
 
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) gives the comparison.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-`epidisttree` is faster than `chronofix` at every size.
-The full line list is slower per case, as each case with an unknown pathway is fitted once for each possible pathway.
+`epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
+Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
 # Going further
 
