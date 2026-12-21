@@ -706,6 +706,10 @@ p_project <- ggplot() +
 p_project
 ```
 
+Figure \@ref(fig:project) shows the death dates most clearly.
+At the day 70 cut the line list holds 117 deaths, and the median line of the projection adds the dates that bring the total to the 530 of the final data.
+The crosses of the final data lie inside the projection bands, as the intervals in the table below say for the totals.
+
 Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
 
 ```{r project-table, echo = FALSE}
@@ -746,8 +750,6 @@ At each cut the projected gain is close to the gain in the final data, and the f
 The death dates show it most clearly, as a cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.
-The projection does not add people who are not yet in the line list.
-The counts after each cut in Figure \@ref(fig:project) are therefore the dates still to be reported for the people already reported, and not new cases.
 
 # Limits
 

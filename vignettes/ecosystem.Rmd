@@ -165,10 +165,8 @@ These can be summarised into the delay distributions that `EpiNow2` takes.
 `epidisttree` delays are truncated at `max_delay`.
 Check that the summary matches the maximum delay set in `EpiNow2`.
 
-`epidisttree` can also nowcast, but for individuals and not counts.
 `epinowcast` nowcasts the counts that will be reported from a reporting triangle.
 `epidisttree_projected_draws()` projects each person's unrecorded events from the fitted delays, missingness and errors.
-It does not add people who are not yet in the line list.
 The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#project) shows the projection and compares it with the final data.
 
 # References {-}
