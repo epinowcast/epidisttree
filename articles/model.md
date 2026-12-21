@@ -65,7 +65,11 @@ probabilities best explain what was recorded for everyone in the line
 list. It adds up the probability of the recorded dates over every
 possible set of true dates. The true dates and error indicators are
 summed out rather than sampled, so only the model parameters are
-sampled. The model is fitted through `epidist` ([Howes et al.
+sampled.
+[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md)
+instead samples a time for every event, and sums out only whether each
+date is wrong and whether each unrecorded event was missed or has not
+happened yet. The model is fitted through `epidist` ([Howes et al.
 2026](#ref-epidist)) and `brms` ([Bürkner 2017](#ref-brms)).
 
 ## 3 Notation
@@ -790,7 +794,7 @@ flags the errors.
   near the true date nor uniformly.
 - A date known to a range of days has no prior on where it falls in the
   range, other than the delays and the root prior (Section
-  [5.2](#intervals)). The latent time model does not yet take ranges.
+  [5.2](#intervals)).
 - Individuals with no recorded date are dropped, and the likelihood is
   conditioned on at least one recorded date. The probability of that
   uses the root prior over the root window, as entry conditioning does.

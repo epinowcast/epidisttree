@@ -5,15 +5,51 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Prepare a line list for the latent time model — as_epidist_tree_latent_model"><meta name="description" content="The model of as_epidist_tree_model() sums every event's time within its
-day out of the likelihood. This model instead gives each recorded event a
-time within its day as a parameter, and sums out the unrecorded events
-and the dates that are wrong. It takes the same arguments as
-as_epidist_tree_model()."><meta property="og:description" content="The model of as_epidist_tree_model() sums every event's time within its
-day out of the likelihood. This model instead gives each recorded event a
-time within its day as a parameter, and sums out the unrecorded events
-and the dates that are wrong. It takes the same arguments as
-as_epidist_tree_model()."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Prepare a line list for the latent time model — as_epidist_tree_latent_model"><meta name="description" content="Every event of every individual has a time as a parameter, whether its
+date is recorded or not, and the likelihood has no sum over days, nodes or
+the root window.
+A recorded date puts the time in its day, date + u with u in the
+unit interval.
+A date known to a range of days puts it in the range.
+An unrecorded event has a time after its parent, within the longest delay.
+It either happened before the observation date and was missed, or has not
+happened yet, and each case has its own time bounded to its range.
+A recorded date that may be wrong has a second time over the whole range
+that its parent and the observation date allow.
+The right or wrong state of each date, and the missed or not yet happened
+state of each unrecorded event, is a discrete indicator.
+Stan cannot sample discrete parameters, so it is the only quantity that is
+summed out, as the log of a sum over its two cases.
+The model is that of as_epidist_tree_model(), with the times of every
+event sampled in place of summed out.
+Each individual is conditioned on being in the line list with the
+probability that as_epidist_tree_model() uses.
+It is a constant of the stratum and pathway that does not depend on any
+individual's times, so it normalises the density and does not sum over the
+events of a row.
+The root time has the density of the root prior."><meta property="og:description" content="Every event of every individual has a time as a parameter, whether its
+date is recorded or not, and the likelihood has no sum over days, nodes or
+the root window.
+A recorded date puts the time in its day, date + u with u in the
+unit interval.
+A date known to a range of days puts it in the range.
+An unrecorded event has a time after its parent, within the longest delay.
+It either happened before the observation date and was missed, or has not
+happened yet, and each case has its own time bounded to its range.
+A recorded date that may be wrong has a second time over the whole range
+that its parent and the observation date allow.
+The right or wrong state of each date, and the missed or not yet happened
+state of each unrecorded event, is a discrete indicator.
+Stan cannot sample discrete parameters, so it is the only quantity that is
+summed out, as the log of a sum over its two cases.
+The model is that of as_epidist_tree_model(), with the times of every
+event sampled in place of summed out.
+Each individual is conditioned on being in the line list with the
+probability that as_epidist_tree_model() uses.
+It is a constant of the stratum and pathway that does not depend on any
+individual's times, so it normalises the density and does not sum over the
+events of a row.
+The root time has the density of the root prior."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -79,11 +115,29 @@ as_epidist_tree_model()."><meta property="og:image" content="https://epidisttree
     </div>
 
     <div class="ref-description section level2">
-    <p>The model of <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code> sums every event's time within its
-day out of the likelihood. This model instead gives each recorded event a
-time within its day as a parameter, and sums out the unrecorded events
-and the dates that are wrong. It takes the same arguments as
-<code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>.</p>
+    <p>Every event of every individual has a time as a parameter, whether its
+date is recorded or not, and the likelihood has no sum over days, nodes or
+the root window.
+A recorded date puts the time in its day, <code>date + u</code> with <code>u</code> in the
+unit interval.
+A date known to a range of days puts it in the range.
+An unrecorded event has a time after its parent, within the longest delay.
+It either happened before the observation date and was missed, or has not
+happened yet, and each case has its own time bounded to its range.
+A recorded date that may be wrong has a second time over the whole range
+that its parent and the observation date allow.
+The right or wrong state of each date, and the missed or not yet happened
+state of each unrecorded event, is a discrete indicator.
+Stan cannot sample discrete parameters, so it is the only quantity that is
+summed out, as the log of a sum over its two cases.
+The model is that of <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, with the times of every
+event sampled in place of summed out.
+Each individual is conditioned on being in the line list with the
+probability that <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code> uses.
+It is a constant of the stratum and pathway that does not depend on any
+individual's times, so it normalises the density and does not sum over the
+events of a row.
+The root time has the density of the root prior.</p>
     </div>
 
     <div class="section level2">
@@ -115,8 +169,8 @@ and the dates that are wrong. It takes the same arguments as
 
 
 <dt id="arg-quad-nodes">quad_nodes<a class="anchor" aria-label="anchor" href="#arg-quad-nodes"></a></dt>
-<dd><p>Gauss-Legendre nodes a day for the events summed out
-that have children, 2 or more.</p></dd>
+<dd><p>Gauss-Legendre nodes a day for the probability of being
+in the line list, 2 or more.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -130,7 +184,9 @@ that have children, 2 or more.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">brms::log_lik()</a></code> and <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> of a fit use the 5-node marginal
+    <p>The model takes the arguments of <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>.
+It does not yet take an error family other than the uniform one.</p>
+<p><code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">brms::log_lik()</a></code> and <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> of a fit use the 5-node marginal
 likelihood of the rows, whatever <code>quad_nodes</code> is.
 <code>posterior_predict()</code> and <code>posterior_epred()</code> are not yet supported.</p>
     </div>
@@ -138,7 +194,6 @@ likelihood of the rows, whatever <code>quad_nodes</code> is.
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other epidisttree_model:
 <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>,
-<code><a href="as_epidist_tree_sampled_model.html">as_epidist_tree_sampled_model()</a></code>,
 <code><a href="assert_epidist.epidist_tree_model.html">assert_epidist.epidist_tree_model()</a></code>,
 <code><a href="epidist_family_model.epidist_tree_model.html">epidist_family_model.epidist_tree_model()</a></code>,
 <code><a href="epidist_fit_args.epidist_tree_model.html">epidist_fit_args.epidist_tree_model()</a></code>,

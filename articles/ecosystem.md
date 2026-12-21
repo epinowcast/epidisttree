@@ -70,10 +70,11 @@ censoring and truncation.
   integrates the exact times out using the censored delay distributions
   of `primarycensored`, and aggregates identical observations.
 
-`epidisttree` takes the marginal route. This is a modelling choice,
-separate from using Stan or building on `epidist`. Stan could fit a
-latent version of this model, and `epidist` has both. For a single delay
-the latent model does better than the marginal model in very few
+`epidisttree` takes the marginal route by default. This is a modelling
+choice, separate from using Stan or building on `epidist`.
+[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md)
+fits a latent version of this model, as `epidist` has both. For a single
+delay the latent model does better than the marginal model in very few
 settings, and the marginal model is faster in most ([Howes et al.
 2026](#ref-epidist)). Within each day it uses the daily
 `primarycensored` pmf from [the delays

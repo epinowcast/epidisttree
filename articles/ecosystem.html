@@ -192,9 +192,9 @@ The sections below take the <code>epidist</code> models first, then each package
 <li>The <a href="https://epidist.epinowcast.org/articles/model.html#the-latent-model" class="external-link">latent model</a> samples the exact primary and secondary event times as continuous parameters <span class="citation">(<a href="#ref-ward2022transmission">Ward et al. 2022</a>; <a href="#ref-park2024estimating"><span class="nocase">Park et al.</span> 2024</a>)</span>.</li>
 <li>The <a href="https://epidist.epinowcast.org/articles/model.html#the-marginal-model" class="external-link">marginal model</a> integrates the exact times out using the censored delay distributions of <code>primarycensored</code>, and aggregates identical observations.</li>
 </ul>
-<p><code>epidisttree</code> takes the marginal route.
+<p><code>epidisttree</code> takes the marginal route by default.
 This is a modelling choice, separate from using Stan or building on <code>epidist</code>.
-Stan could fit a latent version of this model, and <code>epidist</code> has both.
+<code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code> fits a latent version of this model, as <code>epidist</code> has both.
 For a single delay the latent model does better than the marginal model in very few settings, and the marginal model is faster in most <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span>.
 Within each day it uses the daily <code>primarycensored</code> pmf from <a href="https://epidisttree.epinowcast.org/articles/model.html#delays">the delays section</a> of the model article, as the marginal model does.
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.

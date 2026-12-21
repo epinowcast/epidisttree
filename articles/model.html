@@ -165,6 +165,7 @@ Figure 2.1: The model for one person. A: events are linked by delays on a tree w
 <p>The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
+<code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code> instead samples a time for every event, and sums out only whether each date is wrong and whether each unrecorded event was missed or has not happened yet.
 The model is fitted through <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
 </div>
 <div class="section level2" number="3">
@@ -728,8 +729,7 @@ The model reads such a date as missing at random, not as a date still to be reco
 <li>One error family applies to every event of an individual.
 Each event can have its own error probability through its offset (Section <a href="#missing">5.3</a>).
 Errors such as swapped day and month fall neither near the true date nor uniformly.</li>
-<li>A date known to a range of days has no prior on where it falls in the range, other than the delays and the root prior (Section <a href="#intervals">5.2</a>).
-The latent time model does not yet take ranges.</li>
+<li>A date known to a range of days has no prior on where it falls in the range, other than the delays and the root prior (Section <a href="#intervals">5.2</a>).</li>
 <li>Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
 The probability of that uses the root prior over the root window, as entry conditioning does.</li>
 </ul>

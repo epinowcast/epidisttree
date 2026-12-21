@@ -3,7 +3,7 @@
 One case per delay of the log of its lag at a probability `P`, with
 `lP = log(P)`. A lognormal and a Weibull delay have a closed form. A
 gamma delay has the Wilson-Hilferty approximation, from which the search
-in `epidisttree_sampled_quantile()` converges in about two steps. Any
+in `epidisttree_latent_quantile()` converges in about two steps. Any
 other family starts the search at a lag of one day.
 
 ## Usage

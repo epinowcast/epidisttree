@@ -18,9 +18,6 @@ epidist_fit_args(data, args, family, formula, ...)
 
 # S3 method for class 'epidist_tree_latent_model'
 epidist_fit_args(data, args, family, formula, ...)
-
-# S3 method for class 'epidist_tree_sampled_model'
-epidist_fit_args(data, args, family, formula, ...)
 ```
 
 ## Arguments
@@ -97,7 +94,6 @@ latent time model, keep the `adapt_delta` of `brms`.
 Other epidisttree_model:
 [`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
-[`as_epidist_tree_sampled_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_sampled_model.md),
 [`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
 [`epidist_family_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md),
 [`epidist_formula_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md),

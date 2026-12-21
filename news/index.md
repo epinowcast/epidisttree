@@ -161,10 +161,10 @@ Compared with `chronofix`, it:
 - returns tibbles from its post-processing functions, as `epidist` does
   ([\#340](https://github.com/epinowcast/epidisttree/pull/340)).
 - adds
-  [`as_epidist_tree_sampled_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_sampled_model.md),
-  a model with a sampled time for every event in each row, so the only
-  sum in a row density is over the two cases of each event (date right
-  or wrong, event missed or not yet happened)
+  [`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
+  a latent time model, with a time for every event in each row as a
+  parameter, so the only sum in a row density is over the two cases of
+  each event (date right or wrong, event missed or not yet happened)
   ([\#667](https://github.com/epinowcast/epidisttree/pull/667)).
 - computes
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
