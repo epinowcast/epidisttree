@@ -166,12 +166,16 @@ models <- tibble(
 fits <- expand_grid(true_sd = sds, models) |>
   mutate(
     res = parallel::mclapply(
-      seq_len(n()), \(i) fit_nodes(true_sd[i], nodes[i]), mc.cores = 4
+      seq_len(n()), \(i) fit_nodes(true_sd[i], nodes[i]), mc.cores = 2
     )
   )
+# A fit that fails, or a forked worker that is killed, returns no draws.
+stopifnot(
+  "a fit did not return draws" = all(map_lgl(fits$res, \(x) is.list(x)))
+)
 ```
 
-The ten fits run four at a time.
+The ten fits run two at a time.
 
 # Delays
 

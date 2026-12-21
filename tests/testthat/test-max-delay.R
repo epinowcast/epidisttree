@@ -368,3 +368,35 @@ test_that("an entry event that ends a delay warns about the default", {
   expect_warning(build(as.Date("2025-03-01")), "entry event")
   expect_no_warning(build(Inf))
 })
+
+test_that("the default max_delay follows each row to its last contact", {
+  withr::local_seed(2)
+  cut <- as.Date("2025-03-01")
+  delays <- epidisttree_delays("onset", "report")
+  sim <- simulate_epidisttree(
+    1500, delays,
+    mean = 5, sd = 3, start = as.Date("2025-01-01"), end = cut,
+    pgrowth = 0.05, perror = 0, pmiss = 0, obs_date = cut, max_delay = 40
+  )
+  # Each row is last in contact on a day between its onset and the cut, and
+  # its report is recorded only if it is on or before that day.
+  ll <- sim$observed
+  ll$contact <- ll$onset +
+    floor(stats::runif(nrow(ll)) * (as.numeric(cut - ll$onset) + 1))
+  ll$report[sim$true$report > ll$contact] <- NA
+  default_of <- function(...) {
+    model <- suppressMessages(as_epidist_tree_model(
+      ll, delays,
+      primary = "uniform", ...
+    ))
+    return(unname(attr(model, "max_delay")))
+  }
+  # A row observed on its last contact date is followed as far as one with
+  # a last contact date before the cut.
+  expect_no_warning(default_of(obs_date = cut, last_contact = "contact"))
+  with_contact <- default_of(obs_date = cut, last_contact = "contact")
+  expect_identical(with_contact, default_of(obs_date = "contact"))
+  # Following every row to the cut reads the rows waiting for their report as
+  # waiting longer than they were, so too few are followed long enough.
+  expect_warning(default_of(obs_date = cut), "Too few rows were followed")
+})
