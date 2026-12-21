@@ -53,7 +53,9 @@ that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_
 
 \item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
 \code{win} unless the row is not censored, when wrong dates can fall after
-the last possible root.}
+the last possible root. With a last contact before \code{tobs}, the wrong
+date of every event but the entry event falls on a day up to \code{tcens}
+(see \code{\link[=.edt_wrong_window]{.edt_wrong_window()}}).}
 
 \item{tcens}{Last contact time, on or before \code{tobs}. It is the last day
 an event of the row can be recorded. Events can happen after it, but

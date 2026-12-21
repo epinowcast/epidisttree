@@ -459,7 +459,12 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   kids <- .edt_kids(st)
   pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
   err <- stan_errors(fns, pars, s)
-  cf <- fns$epidisttree_cf_kinds(pe, err$pu, pm, ewin, entry)
+  # The days a wrong date of an event other than the entry falls on end at
+  # the last contact.
+  cwin <- if (tcens >= tobs) ewin else max(1L, min(ewin, tcens - tref + 1L))
+  cf <- fns$epidisttree_cf_cens(
+    pe, err$pu, pm, ewin, entry, st$order[g, 1], cwin
+  )
   lnorm <- if (growth) fns$epidisttree_root_lnorm(rho, win) else log(win)
   on_curve <- !is.null(pars$lroot)
   wq <- if (on_curve) exp(pars$lroot[s, ]) else 1

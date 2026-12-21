@@ -47,7 +47,7 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
 - `last_contact` names a column of the last date each person's events can be recorded.
   Events can still happen after it but are not recorded, so an unrecorded event after it is censored, whether or not it happened.
   A recorded date after it, except the entry event's, is an error.
-  A wrong record of an event other than the entry event is a record of an event on or before it ([#692](https://github.com/epinowcast/epidisttree/issues/692)).
+  A wrong record of an event other than the entry event is a record of an event on or before it, and its date is a day up to it ([#692](https://github.com/epinowcast/epidisttree/issues/692)).
 - `upper` names the column of the last day of a date known only to a range, such as an onset recorded as a week.
 - Wrong dates fall uniformly over the root window by default.
   `epidisttree_family()` sets an error family instead, a Laplace or normal kernel near the true date or a mixture of these as in `brms::mixture()`.

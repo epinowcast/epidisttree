@@ -90,7 +90,9 @@
 #'   that at least one date is recorded (see [.edt_cond_lnorm()]).
 #' @param ewin Number of days from `tref` a wrong date can fall on. It is
 #'   `win` unless the row is not censored, when wrong dates can fall after
-#'   the last possible root.
+#'   the last possible root. With a last contact before `tobs`, the wrong
+#'   date of every event but the entry event falls on a day up to `tcens`
+#'   (see [.edt_wrong_window()]).
 #' @param tcens Last contact time, on or before `tobs`. It is the last day
 #'   an event of the row can be recorded. Events can happen after it, but
 #'   they are not recorded. An unrecorded event after it may or may not have
