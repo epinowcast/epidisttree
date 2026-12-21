@@ -24,3 +24,17 @@ test_that("the data of a fit keep each open row's possible pathways", {
   # The two open rows have both pathways.
   expect_identical(sum(lengths(sets) > 1L), 2L)
 })
+
+test_that("the data of a fit with a pathway covariate keep each unit", {
+  data <- covariate_data()
+  fit <- suppressMessages(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 0 + outcome, ppathdead ~ 1),
+    family = brms::lognormal(), fn = brms::brm, empty = TRUE
+  ))
+  fit_data <- .edt_fit_data(fit)
+  expect_true("edt_unit" %in% names(fit_data))
+  # Each individual has a row for each pathway of the fit.
+  expect_true(.edt_has_pathway_rows(fit_data))
+  expect_identical(nrow(fit_data), 8L)
+})
