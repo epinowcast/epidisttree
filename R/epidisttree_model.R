@@ -45,7 +45,8 @@
 #' With a finite `obs_date`, delays still to be recorded are cut short. So
 #' the 95th percentile is a Kaplan-Meier estimate from the same recorded
 #' delays, less the longest as above, in which each row still waiting for
-#' the later date of a delay is censored at the days it has been followed.
+#' the later date of a delay is censored at the days it has been followed, to
+#' `obs_date` or to its last contact date if that is earlier.
 #' A row is waiting only if every pathway it may take reaches the event and
 #' no event after it is recorded. A row waiting longer than the delay's
 #' maximum is taken to have a missing date, and the maximum depends on the
@@ -447,7 +448,7 @@ as_epidist_tree_model.data.frame <- function(
     .edt_check_entry_default(entry, st, row_obs)
     .edt_default_max_delay(
       date_mat, g, st, obs_time_threshold, delays$name,
-      row_obs = row_obs, paths = paths
+      row_obs = .edt_follow_time(last_contact, data, row_obs), paths = paths
     )
   } else {
     .edt_check_max_delay(max_delay, delays$name)
@@ -989,7 +990,8 @@ new_epidist_tree_model <- function(data) {
 #' @param obs_time_threshold Ratio of the maximum delay to the 95th
 #'   percentile of the recorded values of each delay.
 #' @param names The delay names.
-#' @param row_obs Observation time of each row, `Inf` where rows are not
+#' @param row_obs Time each row was followed, its observation time or its
+#'   last contact date if that is earlier, `Inf` where rows are not
 #'   censored. `NULL` takes every row as not censored.
 #' @param paths Bit mask of each row's possible pathways. `NULL` takes the
 #'   pathway `g` only.
@@ -1199,6 +1201,28 @@ new_epidist_tree_model <- function(data) {
   }
   assert_scalar(obs_date)
   return(rep(.edt_as_time(obs_date), n))
+}
+
+#' Time each row was followed
+#'
+#' A row is followed to its last contact date, or to its observation time
+#' where it has none.
+#'
+#' @param last_contact `NULL` or the name of a column of `data` of last contact
+#'   dates, `NA` for the row's observation time. A column that is not valid is
+#'   left for [.edt_censor_time()] to report.
+#' @param data The line list.
+#' @param row_obs Observation time of each row, from [.edt_obs_time()].
+#' @return A numeric vector of times, as days since the epoch.
+#' @keywords internal
+.edt_follow_time <- function(last_contact, data, row_obs) {
+  if (!is.character(last_contact) || length(last_contact) != 1L ||
+    !last_contact %in% names(data)) {
+    return(row_obs)
+  }
+  cdate <- suppressWarnings(.edt_as_time(data[[last_contact]]))
+  given <- !is.na(cdate) & is.finite(cdate)
+  return(ifelse(given, pmin(cdate, row_obs), row_obs))
 }
 
 # The name of the argument for the last contact dates, for messages.
@@ -2302,7 +2326,6 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     each <- lapply(seq_along(pathways), function(k) {
       return(unique(x[g == k]))
     })
-    each <- .edt_value_from_name(each, pathways)
     if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
       next
     }
@@ -2334,64 +2357,24 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   }
   items <- stats::setNames(
     paste0(
-      "{.field ", names(n_na), "} is missing for ", n_na, " row",
+      "{.field ", names(n_na), "} is missing for ", n_na, " individual",
       ifelse(n_na == 1L, "", "s"), "."
     ),
     rep("x", length(n_na))
   )
+  advice <- c(
+    "{.pkg brms} drops rows with a missing covariate without a message,
+    which would leave these individuals out of the fit.",
+    "Give the covariate a value for every row, or use {.var pathway}.",
+    "A covariate that follows the pathway is derived only if every pathway
+    has a row with a known value."
+  )
   cli_abort(c(
-    "A formula covariate is missing for some rows.",
+    "A formula covariate is missing for some individuals.",
     items,
-    i = "{.pkg brms} drops rows with a missing covariate without a message.",
-    "A covariate that follows the pathway is filled in where each pathway
-    has a recorded value, or where its value is a word of the pathway name."
+    stats::setNames(advice, rep("i", length(advice)))
   ))
   return(invisible(NULL))
-}
-
-#' Values of a pathway covariate for pathways with no known row
-#'
-#' A pathway with no known row has no recorded value of a covariate, as
-#' community survivors have no outcome report to close them. Where each
-#' pathway that has values has one, and each is the same word of its name,
-#' the name settles the rest. So `outcome` is the last word of
-#' `hospitalised-alive`, and of `community-alive` too. At least two pathways
-#' must have values, and one word position must hold for all of them.
-#' @param each A list with the recorded values of each pathway.
-#' @param pathways The pathway names.
-#' @return `each`, with the pathways that had no value given one where the
-#'   name settles it.
-#' @keywords internal
-.edt_value_from_name <- function(each, pathways) {
-  none <- lengths(each) == 0L
-  have <- which(lengths(each) == 1L)
-  if (!any(none) || any(lengths(each) > 1L) || length(have) < 2L) {
-    return(each)
-  }
-  words <- strsplit(pathways, "[^[:alnum:]]+")
-  n_words <- max(lengths(words))
-  # A position counts from the start of the name, or from its end.
-  at <- function(k, j, from_end) {
-    w <- words[[k]]
-    j <- if (from_end) length(w) - j + 1L else j
-    return(if (j >= 1L && j <= length(w)) w[j] else NA_character_)
-  }
-  for (from_end in c(FALSE, TRUE)) {
-    holds <- vapply(seq_len(n_words), function(j) {
-      return(all(vapply(have, function(k) {
-        return(identical(at(k, j, from_end), each[[k]]))
-      }, logical(1))))
-    }, logical(1))
-    if (sum(holds) == 1L) {
-      j <- which(holds)
-      each[none] <- lapply(which(none), function(k) {
-        value <- at(k, j, from_end)
-        return(if (is.na(value)) character(0) else value)
-      })
-      return(each)
-    }
-  }
-  return(each)
 }
 
 #' Covariates derived from the pathway that the parameters use
@@ -2908,7 +2891,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       prior$dpar %in% names(mean_of)
   ]
   free <- unique(free)
-  return(stats::setNames(mean_of[free], paste0("Intercept_", free)))
+  return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }
 
 #' Whether model data have a row for each pathway of an individual
