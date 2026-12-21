@@ -1,6 +1,6 @@
 ---
 title: "When to model delays jointly"
-description: "epidist and epidisttree give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong"
+description: "epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -285,7 +285,7 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
 <p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.</p>
 </div>
 
-With true dates, all three fits agree in every scenario (Figure \@ref(fig:estimates-plot)).
+With no missing or wrong dates, all three fits agree in every scenario (Figure \@ref(fig:estimates-plot)).
 With missing and wrong dates, `epidist` uses only the pairs with both dates recorded, and fits a wrong date as a delay.
 This lengthens onset to hospitalisation and widens its spread, so its mean is 5.8 (90% interval 5.4 to 6.2) days against a true 5, whether fitted per delay or jointly.
 For hospitalisation to death the `epidist` means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
@@ -323,7 +323,7 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 
 # When to model delays jointly {#when}
 
-- When every date is recorded and right, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)), so `epidist` is the simpler choice.
+- When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation `epidisttree` recovers the delays and `epidist` overstates onset to hospitalisation, whether fitted per delay or jointly (Figure \@ref(fig:estimates-plot)).
 - Fit `epidist` jointly to share effects between delays. Fit `epidisttree` to use every date of a chain and model wrong dates.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
