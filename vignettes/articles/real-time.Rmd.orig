@@ -689,6 +689,34 @@ project_window <- function(x) {
 project_draw_counts <- project_window(project_counts)
 project_cut_counts <- project_window(filter(project_data, data == "cut"))
 project_final_counts <- project_window(filter(project_data, data == "final"))
+# The total of each event at the cut, in the final data and in the projection.
+project_totals <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels)
+}
+project_gain <- project_totals(project_data) |>
+  group_by(day, event, data) |>
+  summarise(total = sum(n), .groups = "drop") |>
+  pivot_wider(names_from = data, values_from = total) |>
+  rename(at_cut = cut) |>
+  left_join(
+    project_totals(project_counts) |>
+      group_by(day, event, .draw) |>
+      summarise(total = sum(n), .groups = "drop") |>
+      group_by(day, event) |>
+      median_qi(total, .width = 0.9),
+    by = c("day", "event")
+  ) |>
+  mutate(
+    text = sprintf(
+      "Final data add %d\nProjected %.0f (%.0f to %.0f)",
+      final - at_cut, total - at_cut, .lower - at_cut, .upper - at_cut
+    ),
+    event = factor(event, project_levels)
+  ) |>
+  left_join(project_cuts, by = "day") |>
+  mutate(day = label)
 p_project <- ggplot() +
   geom_col(
     data = project_cut_counts,
@@ -707,6 +735,11 @@ p_project <- ggplot() +
     data = mutate(project_cuts, day = label),
     aes(xintercept = cut), linetype = "dashed"
   ) +
+  geom_text(
+    data = project_gain,
+    aes(x = -Inf, y = Inf, label = text),
+    hjust = -0.05, vjust = 1.2, size = 2.6, lineheight = 0.95
+  ) +
   facet_grid(event ~ day, scales = "free") +
   scale_fill_manual(
     NULL, values = c(
@@ -715,6 +748,7 @@ p_project <- ggplot() +
     )
   ) +
   scale_shape_manual(NULL, values = c("Final data" = 16)) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.25))) +
   labs(x = "Date", y = "Recorded dates") +
   theme_epidist() +
   theme(legend.position = "bottom")
@@ -722,7 +756,7 @@ p_project <- ggplot() +
 
 </details>
 
-```{r project, echo = FALSE, fig.height = 5, fig.cap = "Hospitalisation and death dates by date at each cut. Bars are the dates recorded by the cut, points the final data of the same people, and the line and band the median and 90% interval of the projection of the adjusted fit. The dashed lines are the cuts. Each panel has its own scale."}
+```{r project, echo = FALSE, fig.height = 5, fig.cap = "Hospitalisation and death dates by date at each cut. Bars are the dates recorded by the cut, points the final data of the same people, and the line and band the median and 90% interval of the projection of the adjusted fit. The dashed lines are the cuts. The labels give the dates each event gains after the cut, in the final data and in the projection (median and 90% interval). Each panel has its own scale."}
 p_project
 ```
 
