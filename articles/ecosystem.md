@@ -235,6 +235,14 @@ summarised into the delay distributions that `EpiNow2` takes.
 are truncated at `max_delay`. Check that the summary matches the maximum
 delay set in `EpiNow2`.
 
+`epinowcast` nowcasts the counts that will be reported from a reporting
+triangle.
+[`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
+projects each person’s unrecorded events from the fitted delays,
+missingness and errors. The [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.html#project)
+shows the projection and compares it with the final data.
+
 ## References
 
 Abbott, Sam, Sam Brand, James Mba Azam, Carl Pearson, Sebastian Funk,

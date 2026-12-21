@@ -136,6 +136,11 @@ al. (2022)](https://doi.org/10.1136/bmj-2022-073153), [Funk
   [`tidybayes::median_qi()`](https://mjskay.github.io/ggdist/reference/point_interval.html).
 - [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
   returns posterior predictive draws of the recorded dates.
+- [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
+  projects the line list to a later `obs_date`, as a nowcast at the
+  level of individuals. It reports the events still to come for people
+  already in the line list, from the fitted delays, missingness and
+  errors. It does not add people who are not yet in the line list.
 - Draws are tibbles and take `object`, `newdata` and `ndraws`, as in
   `epidist`.
 - [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md),

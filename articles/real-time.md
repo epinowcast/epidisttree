@@ -42,6 +42,8 @@ the same people.
     three fits.
 4.  Fit the day 70 cut again without the last contact dates and compare
     it with the adjusted fit.
+5.  Project each adjusted fit to the fully reported line list and
+    compare it with the final data.
 
 ### 1.2 What you will learn
 
@@ -55,6 +57,9 @@ the same people.
 - Why a last contact date must depend only on recorded information.
 - What leaving the last contact dates out does to the missingness
   probability and the delays.
+- How to project the line list to a later date with
+  [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md),
+  and what the projection does not do.
 
 ### 1.3 What might I need to know before starting
 
@@ -418,12 +423,10 @@ below the true mean, and the adjusted fit is above it with a wide
 interval that covers the truth. By day 70 the adjusted fit is at the
 truth. The gap narrows by day 100, when few dates fall after the cut.
 
-For onset to report, the delay to the entry event, all three fits are
-within about 0.3 days of the true mean of 4 at every cut. Onset to
-hospitalisation shows the pattern of hospitalisation to death at a
-smaller size. The real-time unadjusted fit is below the true mean of 5
-at every cut, by about 1 day on day 40 and 0.7 on day 100. The real-time
-adjusted fit is within about 0.5 days of it.
+For onset to report, the delay to the entry event, the retrospective and
+real-time unadjusted fits agree, as both use people selected for being
+reported by the cut. The real-time adjusted fit corrects this
+truncation, so it sits nearer the true mean.
 
 ### 2.4 Other estimates
 
@@ -603,12 +606,168 @@ read as missing, so the missingness probability is 0.25 (95% interval
 to 0.23). The delays move with it, as the dates after a contact no
 longer count against recording a date.
 
-## 4 Limits
+## 4 Projecting the line list
+
+This section uses the adjusted fit at each cut to project the line list
+to the fully reported line list. It is a nowcast of the line list at the
+level of individuals. `epinowcast` nowcasts counts from a reporting
+triangle, as the [ecosystem
+article](https://epidisttree.epinowcast.org/articles/ecosystem.html#incidence)
+describes.
+[`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
+instead takes each person in the line list and projects their unrecorded
+events from the fitted delays, missingness and errors. An event that is
+not recorded may have happened and be missing, or not have happened yet,
+or have happened after the last contact. The projection samples which,
+given the dates the person does have. It reports an event that is still
+to come with probability one minus the missingness probability, and
+makes it wrong with the error probability. People whose entry event has
+not happened yet are not in the line list, so the projection does not
+add them. It projects what is still to be reported for the people
+already in it.
+
+### 4.1 Projection
+
+We project each adjusted fit to 40 days after the end of the outbreak,
+by which every event has been reported. We count the projected reports
+by report date and event in each draw.
+
+Code
+
+``` r
+
+project_end <- sim_end + 40
+project_counts <- sim_fits |>
+  filter(fit == "real-time, adjusted") |>
+  mutate(counts = map(fit_obj, \(fit) {
+    return(
+      epidisttree_projected_draws(fit, obs_date = project_end, ndraws = 100) |>
+        filter(!is.na(projected)) |>
+        count(.draw, event, date = projected)
+    )
+  })) |>
+  select(day, counts) |>
+  unnest(counts)
+```
+
+We compare them with the counts in the cut line list and in the final
+data of the same people.
+
+Click to expand for code to count the recorded dates and plot the
+projection
+
+Code
+
+``` r
+
+count_dates <- function(cases) {
+  out <- cases |>
+    select(all_of(sim_events)) |>
+    pivot_longer(everything(), names_to = "event", values_to = "date") |>
+    filter(!is.na(date)) |>
+    count(event, date)
+  return(out)
+}
+project_data <- expand_grid(day = sim_days, data = c("cut", "final")) |>
+  mutate(counts = map2(day, data, \(day, data) {
+    x <- pluck(sim_cuts, as.character(day))
+    cases <- if (data == "cut") {
+      pluck(x, "real-time, adjusted", "cases")
+    } else {
+      pluck(x, "retrospective", "cases")
+    }
+    return(count_dates(cases))
+  })) |>
+  unnest(counts) |>
+  filter(event != "onset") |>
+  mutate(
+    event = factor(event, c("report", "hosp", "death")),
+    day = factor(day, sim_days, paste("Day", sim_days))
+  )
+project_draw_counts <- project_counts |>
+  filter(event != "onset") |>
+  mutate(
+    event = factor(event, c("report", "hosp", "death")),
+    day = factor(day, sim_days, paste("Day", sim_days))
+  )
+p_project <- ggplot() +
+  stat_lineribbon(
+    data = project_draw_counts, aes(x = date, y = n),
+    .width = c(0.5, 0.9), colour = "black"
+  ) +
+  geom_col(
+    data = filter(project_data, data == "cut"), aes(x = date, y = n),
+    fill = "grey40", alpha = 0.7
+  ) +
+  geom_point(
+    data = filter(project_data, data == "final"), aes(x = date, y = n),
+    shape = 4, size = 0.8
+  ) +
+  geom_vline(
+    data = tibble(
+      day = factor(sim_days, sim_days, paste("Day", sim_days)),
+      cut = sim_start + sim_days
+    ),
+    aes(xintercept = cut), linetype = "dashed"
+  ) +
+  facet_grid(event ~ day, scales = "free_y") +
+  scale_fill_brewer(name = "Interval") +
+  labs(x = "Date", y = "Recorded dates") +
+  theme_epidist()
+```
+
+![Recorded dates by event and date in the line list at each cut (bars),
+in the final data of the same people (crosses) and in the projection of
+the adjusted fit (median line, 50% and 90% intervals). The dashed lines
+are the cuts.](figures/real-time-project-1.png)
+
+Figure 4.1: Recorded dates by event and date in the line list at each
+cut (bars), in the final data of the same people (crosses) and in the
+projection of the adjusted fit (median line, 50% and 90% intervals). The
+dashed lines are the cuts.
+
+Figure [4.1](#fig:project) shows the death dates most clearly. At the
+day 70 cut the line list holds 117 deaths and the final data hold 530.
+The final data add 413 and the projection adds a similar number (Table
+[4.1](#tab:project-table)).
+
+Table [4.1](#tab:project-table) gives the number of dates each event
+gains after the cut.
+
+| Cut | Event | In the cut | In the final data | Gained in the final data | Projected gain (90% interval) |
+|:---|:---|---:|---:|---:|:---|
+| Day 40 | report | 207 | 207 | 0 | 0 (0 to 0) |
+| Day 40 | hosp | 91 | 113 | 22 | 26 (16 to 38) |
+| Day 40 | death | 18 | 116 | 98 | 97 (78 to 113) |
+| Day 70 | report | 1012 | 1012 | 0 | 0 (0 to 0) |
+| Day 70 | hosp | 397 | 522 | 125 | 115 (94 to 144) |
+| Day 70 | death | 117 | 530 | 413 | 398 (373 to 430) |
+| Day 100 | report | 1474 | 1474 | 0 | 0 (0 to 0) |
+| Day 100 | hosp | 603 | 765 | 162 | 174 (147 to 209) |
+| Day 100 | death | 214 | 770 | 556 | 563 (530 to 604) |
+
+Table 4.1: Recorded dates of each event at each cut, in the final data
+of the same people and the projected gain. {.table}
+
+The report date is the entry event, so every person in a cut already has
+a report and the projection adds none (Table [4.1](#tab:project-table)).
+The hospitalisation and death dates still to come are where the
+projection matters. At each cut the projected gain is close to the gain
+in the final data, and the final gain is inside the 90% interval in
+every row. A cut holds a small share of the deaths that will be
+recorded. The projection recovers them from the fitted onset to
+hospitalisation and hospitalisation to death delays and from the pathway
+of each person. A person with no hospital date may be on the community
+pathway and never have one, so the pathway probability sets how many
+dates are still to come.
+
+## 5 Limits
 
 - We use one simulated outbreak and three cuts, and one cut for the
   comparison without the last contact dates.
 - The simulated delays are lognormal and the fits assume so. Real delays
   may follow another family.
+- The projection adds no people who are not yet in the line list.
 - The delays do not change over time. The [Ebola covariates
   article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)
   fits delays that do.

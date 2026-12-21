@@ -118,6 +118,8 @@
 <code><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws()</a></code> returns the true dates as draws, with one row per person, event and draw. Each draw is an imputed line list. Summaries are taken afterwards, for example with <code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">dplyr::summarise()</a></code> or <code><a href="https://mjskay.github.io/ggdist/reference/point_interval.html" class="external-link">tidybayes::median_qi()</a></code>.</li>
 <li>
 <code><a href="../reference/epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code> returns posterior predictive draws of the recorded dates.</li>
+<li>
+<code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> projects the line list to a later <code>obs_date</code>, as a nowcast at the level of individuals. It reports the events still to come for people already in the line list, from the fitted delays, missingness and errors. It does not add people who are not yet in the line list.</li>
 <li>Draws are tibbles and take <code>object</code>, <code>newdata</code> and <code>ndraws</code>, as in <code>epidist</code>.</li>
 <li>
 <code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code>, <code><a href="../reference/plot_epidisttree_events.html">plot_epidisttree_events()</a></code> and <code><a href="../reference/plot_epidisttree_probs.html">plot_epidisttree_probs()</a></code> plot corrected and recorded dates and the probabilities.</li>

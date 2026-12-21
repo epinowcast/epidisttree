@@ -134,6 +134,9 @@ line list
 - [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
 
+- [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
+  : Posterior draws of the line list once more dates are reported
+
 - [`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
   : Posterior draws of the root curve
 

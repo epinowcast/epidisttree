@@ -144,6 +144,7 @@ For the delay to the report it shares the truncation of the cut, so the truth is
 <li>Fit the three models at each cut, and compare the real-time fits with the retrospective fit and with the truth.</li>
 <li>Compare the pathway, missingness and error probabilities of the three fits.</li>
 <li>Fit the day 70 cut again without the last contact dates and compare it with the adjusted fit.</li>
+<li>Project each adjusted fit to the fully reported line list and compare it with the final data.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -157,6 +158,7 @@ For the delay to the report it shares the truncation of the cut, so the truth is
 <li>How the pathway, missingness and error probabilities change in real time.</li>
 <li>Why a last contact date must depend only on recorded information.</li>
 <li>What leaving the last contact dates out does to the missingness probability and the delays.</li>
+<li>How to project the line list to a later date with <code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code>, and what the projection does not do.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">
@@ -487,10 +489,8 @@ Figure 2.2: Posterior median and 66% and 95% credible intervals of the mean of e
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
 The gap narrows by day 100, when few dates fall after the cut.</p>
-<p>For onset to report, the delay to the entry event, all three fits are within about 0.3 days of the true mean of 4 at every cut.
-Onset to hospitalisation shows the pattern of hospitalisation to death at a smaller size.
-The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.7 on day 100.
-The real-time adjusted fit is within about 0.5 days of it.</p>
+<p>For onset to report, the delay to the entry event, the retrospective and real-time unadjusted fits agree, as both use people selected for being reported by the cut.
+The real-time adjusted fit corrects this truncation, so it sits nearer the true mean.</p>
 </div>
 <div class="section level3" number="2.4">
 <h3 id="sim-other">
@@ -678,12 +678,215 @@ The delays move with it, as the dates after a contact no longer count against re
 </div>
 </div>
 <div class="section level2" number="4">
+<h2 id="project">
+<span class="header-section-number">4</span> Projecting the line list<a class="anchor" aria-label="anchor" href="#project"></a>
+</h2>
+<p>This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
+It is a nowcast of the line list at the level of individuals.
+<code>epinowcast</code> nowcasts counts from a reporting triangle, as the <a href="../articles/ecosystem.html#incidence">ecosystem article</a> describes.
+<code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
+An event that is not recorded may have happened and be missing, or not have happened yet, or have happened after the last contact.
+The projection samples which, given the dates the person does have.
+It reports an event that is still to come with probability one minus the missingness probability, and makes it wrong with the error probability.
+People whose entry event has not happened yet are not in the line list, so the projection does not add them.
+It projects what is still to be reported for the people already in it.</p>
+<div class="section level3" number="4.1">
+<h3 id="project-draws">
+<span class="header-section-number">4.1</span> Projection<a class="anchor" aria-label="anchor" href="#project-draws"></a>
+</h3>
+<p>We project each adjusted fit to 40 days after the end of the outbreak, by which every event has been reported.
+We count the projected reports by report date and event in each draw.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">project_end</span> <span class="op">&lt;-</span> <span class="va">sim_end</span> <span class="op">+</span> <span class="fl">40</span></span>
+<span><span class="va">project_counts</span> <span class="op">&lt;-</span> <span class="va">sim_fits</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">fit</span> <span class="op">==</span> <span class="st">"real-time, adjusted"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>counts <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fit_obj</span>, \<span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span></span>
+<span>      <span class="fu"><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws</a></span><span class="op">(</span><span class="va">fit</span>, obs_date <span class="op">=</span> <span class="va">project_end</span>, ndraws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>        <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">projected</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>        <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">.draw</span>, <span class="va">event</span>, date <span class="op">=</span> <span class="va">projected</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">day</span>, <span class="va">counts</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/unnest.html" class="external-link">unnest</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span></span></code></pre></div>
+</details><p>We compare them with the counts in the cut line list and in the final data of the same people.</p>
+<details><summary>
+Click to expand for code to count the recorded dates and plot the projection
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">count_dates</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">cases</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">sim_events</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/everything.html" class="external-link">everything</a></span><span class="op">(</span><span class="op">)</span>, names_to <span class="op">=</span> <span class="st">"event"</span>, values_to <span class="op">=</span> <span class="st">"date"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">event</span>, <span class="va">date</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">project_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span>day <span class="op">=</span> <span class="va">sim_days</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cut"</span>, <span class="st">"final"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>counts <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">day</span>, <span class="va">data</span>, \<span class="op">(</span><span class="va">day</span>, <span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sim_cuts</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">day</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">cases</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">data</span> <span class="op">==</span> <span class="st">"cut"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"real-time, adjusted"</span>, <span class="st">"cases"</span><span class="op">)</span></span>
+<span>    <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>      <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"retrospective"</span>, <span class="st">"cases"</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">count_dates</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/unnest.html" class="external-link">unnest</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">event</span> <span class="op">!=</span> <span class="st">"onset"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    event <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">event</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, <span class="va">sim_days</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Day"</span>, <span class="va">sim_days</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="va">project_draw_counts</span> <span class="op">&lt;-</span> <span class="va">project_counts</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">event</span> <span class="op">!=</span> <span class="st">"onset"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    event <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">event</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, <span class="va">sim_days</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Day"</span>, <span class="va">sim_days</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="va">p_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_lineribbon.html" class="external-link">stat_lineribbon</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">project_draw_counts</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">n</span><span class="op">)</span>,</span>
+<span>    .width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span>, colour <span class="op">=</span> <span class="st">"black"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">project_data</span>, <span class="va">data</span> <span class="op">==</span> <span class="st">"cut"</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">n</span><span class="op">)</span>,</span>
+<span>    fill <span class="op">=</span> <span class="st">"grey40"</span>, alpha <span class="op">=</span> <span class="fl">0.7</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">project_data</span>, <span class="va">data</span> <span class="op">==</span> <span class="st">"final"</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">n</span><span class="op">)</span>,</span>
+<span>    shape <span class="op">=</span> <span class="fl">4</span>, size <span class="op">=</span> <span class="fl">0.8</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
+<span>      day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">sim_days</span>, <span class="va">sim_days</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Day"</span>, <span class="va">sim_days</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>      cut <span class="op">=</span> <span class="va">sim_start</span> <span class="op">+</span> <span class="va">sim_days</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="va">cut</span><span class="op">)</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">event</span> <span class="op">~</span> <span class="va">day</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_fill_brewer</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Interval"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Date"</span>, y <span class="op">=</span> <span class="st">"Recorded dates"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</details></details><div class="figure">
+<span style="display:block;" id="fig:project"></span>
+<img src="figures/real-time-project-1.png" alt="Recorded dates by event and date in the line list at each cut (bars), in the final data of the same people (crosses) and in the projection of the adjusted fit (median line, 50% and 90% intervals). The dashed lines are the cuts."><p class="caption">
+Figure 4.1: Recorded dates by event and date in the line list at each cut (bars), in the final data of the same people (crosses) and in the projection of the adjusted fit (median line, 50% and 90% intervals). The dashed lines are the cuts.
+</p>
+</div>
+<p>Figure <a href="#fig:project">4.1</a> shows the death dates most clearly.
+At the day 70 cut the line list holds 117 deaths and the final data hold 530.
+The final data add 413 and the projection adds a similar number (Table <a href="#tab:project-table">4.1</a>).</p>
+<p>Table <a href="#tab:project-table">4.1</a> gives the number of dates each event gains after the cut.</p>
+<table class="table">
+<caption>
+<span id="tab:project-table">Table 4.1: </span>Recorded dates of each event at each cut, in the final data of the same people and the projected gain.</caption>
+<colgroup>
+<col width="8%">
+<col width="7%">
+<col width="11%">
+<col width="18%">
+<col width="25%">
+<col width="30%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Cut</th>
+<th align="left">Event</th>
+<th align="right">In the cut</th>
+<th align="right">In the final data</th>
+<th align="right">Gained in the final data</th>
+<th align="left">Projected gain (90% interval)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Day 40</td>
+<td align="left">report</td>
+<td align="right">207</td>
+<td align="right">207</td>
+<td align="right">0</td>
+<td align="left">0 (0 to 0)</td>
+</tr>
+<tr class="even">
+<td align="left">Day 40</td>
+<td align="left">hosp</td>
+<td align="right">91</td>
+<td align="right">113</td>
+<td align="right">22</td>
+<td align="left">26 (16 to 38)</td>
+</tr>
+<tr class="odd">
+<td align="left">Day 40</td>
+<td align="left">death</td>
+<td align="right">18</td>
+<td align="right">116</td>
+<td align="right">98</td>
+<td align="left">97 (78 to 113)</td>
+</tr>
+<tr class="even">
+<td align="left">Day 70</td>
+<td align="left">report</td>
+<td align="right">1012</td>
+<td align="right">1012</td>
+<td align="right">0</td>
+<td align="left">0 (0 to 0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Day 70</td>
+<td align="left">hosp</td>
+<td align="right">397</td>
+<td align="right">522</td>
+<td align="right">125</td>
+<td align="left">115 (94 to 144)</td>
+</tr>
+<tr class="even">
+<td align="left">Day 70</td>
+<td align="left">death</td>
+<td align="right">117</td>
+<td align="right">530</td>
+<td align="right">413</td>
+<td align="left">398 (373 to 430)</td>
+</tr>
+<tr class="odd">
+<td align="left">Day 100</td>
+<td align="left">report</td>
+<td align="right">1474</td>
+<td align="right">1474</td>
+<td align="right">0</td>
+<td align="left">0 (0 to 0)</td>
+</tr>
+<tr class="even">
+<td align="left">Day 100</td>
+<td align="left">hosp</td>
+<td align="right">603</td>
+<td align="right">765</td>
+<td align="right">162</td>
+<td align="left">174 (147 to 209)</td>
+</tr>
+<tr class="odd">
+<td align="left">Day 100</td>
+<td align="left">death</td>
+<td align="right">214</td>
+<td align="right">770</td>
+<td align="right">556</td>
+<td align="left">563 (530 to 604)</td>
+</tr>
+</tbody>
+</table>
+<p>The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table <a href="#tab:project-table">4.1</a>).
+The hospitalisation and death dates still to come are where the projection matters.
+At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+A cut holds a small share of the deaths that will be recorded.
+The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
+A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.</p>
+</div>
+</div>
+<div class="section level2" number="5">
 <h2 id="limits">
-<span class="header-section-number">4</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
+<span class="header-section-number">5</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>
 <li>We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.</li>
 <li>The simulated delays are lognormal and the fits assume so. Real delays may follow another family.</li>
+<li>The projection adds no people who are not yet in the line list.</li>
 <li>The delays do not change over time. The <a href="ebola-covariates.html">Ebola covariates article</a> fits delays that do.</li>
 </ul>
 </div>
