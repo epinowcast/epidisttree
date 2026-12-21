@@ -11,7 +11,7 @@
 # set there too, as `#SBATCH --output` cannot read variables.
 set -euo pipefail
 if [ -n "${CC_R_MODULE:-}" ]; then module load "$CC_R_MODULE"; fi
-export R_LIBS_USER="$CC_LIB${CC_EXTRA_LIB:+:$CC_EXTRA_LIB}"
+export R_LIBS_USER="$CC_LIB"
 export CMDSTAN="$CC_CMDSTAN"
 export OMP_NUM_THREADS=1
 export CC_SIZES=100
