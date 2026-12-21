@@ -70,7 +70,6 @@ An `epidist_tree_latent_model`, which is an `epidist_tree_model`.
 
 The model takes the arguments of
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
-It does not yet take an error family other than the uniform one.
 
 [`brms::log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
 and [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) of a fit
