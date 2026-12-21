@@ -272,7 +272,10 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
           t[e] = tlo + (thi - tlo) * pos;
           lp += log(thi - tlo);
         }
-        lp += epidisttree_latent_root_logdens(t[e], win, growth, wq);
+        // EXPERIMENT: no curve for a root that is not recorded
+        lp += epidisttree_latent_root_logdens(
+          t[e], win, growth, rec[e] ? wq : rep_vector(0, 0)
+        );
       } else {
         if (rec[e]) {
           // A wrong date has little information on its time, and is placed
