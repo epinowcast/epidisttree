@@ -25,7 +25,6 @@
 #' The root time has the density of the root prior.
 #'
 #' The model takes the arguments of [as_epidist_tree_model()].
-#' It does not yet take an error family other than the uniform one.
 #'
 #' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
 #' likelihood of the rows, whatever `quad_nodes` is.
@@ -108,12 +107,6 @@ epidist_family_model.epidist_tree_latent_model <- function(
     cli_abort(c(
       "The latent time model does not yet take {.fn gengamma} delays.",
       i = "Its density is not yet generated for the latent model."
-    ))
-  }
-  if (!identical(.edt_error_or_uniform(family$error), "uniform")) {
-    cli_abort(c(
-      "The latent time model does not yet take an error family.",
-      i = "A wrong date is uniform over the days it can fall on."
     ))
   }
   fam <- NextMethod()

@@ -212,18 +212,19 @@ latent_ref_marginal_log <- function(dates, parent, dens, win, pe, pm, tend,
 # and a record seen to `tobs` or, if `inf`, with no observation time.
 latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
                                win = 12L, shift = 3L, inf = FALSE,
-                               entry = NULL, tcens = NULL, width = NULL) {
+                               entry = NULL, tcens = NULL, width = NULL,
+                               error = "uniform", reach = 12L) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  marginal <- suppressWarnings(as_epidist_tree_model(
+  marginal <- latent_with_error(suppressWarnings(as_epidist_tree_model(
     ll, delays,
     obs_date = as.Date("2025-01-02"), max_delay = D,
     primary = "uniform", quad_nodes = Q, entry = entry
-  ))
+  )), error, if (all(error == "uniform")) 0L else reach)
   mfns <- compile_edt_functions(marginal)
   dates <- dates[match(st$events, ev)] + shift
   sdates <- dates
@@ -239,7 +240,8 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
   t_arg <- if (inf) .edt_inf_time else tobs
   ix <- .edt_row_index(
     two, c(1L, 1L), rep(t_arg, 2), st, D, 3L,
-    split = FALSE, nodes = Q
+    split = FALSE, nodes = Q, kw = if (all(error == "uniform")) 0L else reach,
+    ewin = rep(tobs + 1L, 2)
   )
   largs <- edt_lpmf_args(
     marginal, dp,
@@ -278,9 +280,16 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
                            array[] int order, int i, edt_dpars_decl,
                            array[] int Dk, vector lnorm, int win, int ewin,
                            real growth, vector wq, vector pe, vector pm,
-                           int tend, int tcl) {
+                           int tend, int tcl, real pu, vector kth,
+                           matrix kwt, int kw) {
   int E = size(parent);
   int na = size(act);
+  matrix[kw + 1, cols(kwt)] kcs = rep_matrix(0, kw + 1, cols(kwt));
+  for (m in 1:cols(kwt)) {
+    for (j in 1:kw) {
+      kcs[j + 1, m] = kcs[j, m] + kwt[j, m];
+    }
+  }
   int q = rows(nodes);
   real total = 0;
   for (g in 0:(to_int(q^na) - 1)) {
@@ -300,7 +309,8 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     }
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, pu, kth, kwt, kcs,
+      kw
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
@@ -351,7 +361,8 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
       }
       total += latent_test_integral(
         b, act[1:na], nodes, gw, day, day, rec, parent, pdelay, order, i,
-        edt_dpars_pack, Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl
+        edt_dpars_pack, Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl,
+        1.0, rep_vector(0, 0), rep_matrix(0, 0, 0), 0
       );
     }
   }
@@ -382,10 +393,44 @@ latent_happened <- function(st, entry) {
 # integrated out: the branches of the events are added, and each one's times
 # are integrated on `q` nodes. A branch that is not possible without an
 # observation date is skipped.
+# No error kernel, as the integrator takes it.
+latent_no_error <- function() {
+  return(list(pu = 1, kth = numeric(0), kwt = matrix(0, 0, 0)))
+}
+
+# The error families of a row of the latent time model, as the integrator
+# takes them, for `error` of `epidisttree_family()` with `scale` for a
+# Laplace kernel, `sd` for a normal one and `eta` for the log odds of each
+# family after the first. `reach` is the largest shift.
+latent_error <- function(data, error, scale = 3, sd = 2, eta = numeric(0),
+                         reach = 12L) {
+  fns <- compile_edt_functions(data)
+  th <- exp(c(0, eta)) / sum(exp(c(0, eta)))
+  kern <- which(error != "uniform")
+  kwt <- vapply(kern, function(c) {
+    return(fns$epidisttree_error_w(
+      match(error[c], .edt_error_kinds()),
+      if (error[c] == "laplace") scale else sd, reach
+    ))
+  }, numeric(reach))
+  return(list(
+    pu = sum(th[error == "uniform"]),
+    kth = th[kern],
+    kwt = matrix(kwt, reach, length(kern))
+  ))
+}
+
+# The model data with an error family, as `epidist_family_model()` sets it.
+latent_with_error <- function(data, error, reach = 12L) {
+  attr(data, "error") <- error
+  attr(data, "error_reach") <- reach
+  return(data)
+}
+
 latent_integrated <- function(data, st, dp, dates, win, D, tend,
                               ewin = win, q = 6L, wq = numeric(0),
                               growth = 0, entry = 0L, tcl = tend,
-                              last = dates) {
+                              last = dates, err = latent_no_error()) {
   fns <- compile_edt_functions(data, extra = latent_integrator(data))
   quad <- latent_gauss(q)
   rec <- !is.na(dates)
@@ -414,7 +459,9 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
       list(
         Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = ewin,
         growth = growth, wq = wq, pe = rep(dp$perror, E),
-        pm = rep(dp$pmiss, E), tend = tend, tcl = as.integer(tcl)
+        pm = rep(dp$pmiss, E), tend = tend, tcl = as.integer(tcl),
+        pu = err$pu, kth = as.array(err$kth), kwt = err$kwt,
+        kw = as.integer(nrow(err$kwt))
       )
     ))
   }
@@ -510,7 +557,8 @@ latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
 latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
                                shift = 3L, inf = FALSE, q = 16L,
                                entry = NULL, tcens = NULL, width = NULL,
-                               nodes = 5L) {
+                               nodes = 5L, error = "uniform", scale = 3,
+                               sd = 2, eta = numeric(0), reach = 12L) {
   st <- .edt_delay_structure(delays)
   ev <- c("onset", "report", "hosp", "death")
   ll <- data.frame(
@@ -522,6 +570,13 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
     obs_date = as.Date("2025-01-02"), max_delay = D,
     primary = "uniform", quad_nodes = nodes, entry = entry
   )))
+  kreach <- if (all(error == "uniform")) 0L else reach
+  fit_data <- latent_with_error(fit_data, error, kreach)
+  err <- if (kreach == 0L) {
+    latent_no_error()
+  } else {
+    latent_error(fit_data, error, scale, sd, eta, reach)
+  }
   rel <- dates[match(st$events, ev)] + shift
   wide <- (width %||% rep(0L, length(ev)))[match(st$events, ev)]
   wide[is.na(wide) | is.na(rel)] <- 0L
@@ -533,12 +588,12 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
     marginal = latent_marginal_ll(
       delays, dates, dp,
       Q = nodes, D = D, win = win, shift = shift, inf = inf, entry = entry,
-      tcens = tcens, width = width
+      tcens = tcens, width = width, error = error, reach = reach
     ),
     latent = latent_integrated(
       fit_data, st, pars, rel, win, D, tend,
       q = q, entry = idx, tcl = min(tcens %||% tend, tend - 1L) + 1L,
-      last = rel + wide
+      last = rel + wide, err = err
     ) - latent_log_listed(
       fit_data, st, pars, win, D, tobs, tend,
       entry = idx

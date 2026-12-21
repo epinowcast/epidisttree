@@ -1,0 +1,147 @@
+# Fits the epidisttree models that articles are too slow to fit in a knit.
+#
+# An article declares its fits in the chunks it marks `edtfit = TRUE`, which
+# define `edt_fits` (see `vignettes/fits/_edt-fits.R`). This workflow runs
+# those chunks, works out the key of every declared fit and fits only those
+# whose draws are not yet an asset of the `epidisttree-fits` release. Each
+# missing fit runs in its own job, so a job takes the time of one fit, and
+# uploads the fit's post-processed draws and the seconds it took as
+# `<article>--<key>.rds`. The key hashes the fit's arguments, the code of the
+# marked chunks, the package version and its R and Stan code. Changed code is
+# refitted and unchanged code is not.
+#
+# render-articles calls this workflow before it knits the articles that
+# declare these fits. It can also be run by hand. The `files` input fits
+# only the articles whose names or paths match a regular expression.
+on:
+  workflow_call:
+    inputs:
+      files:
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Regular expression for the names or paths whose fits to run, such as ^ebola-pooling$ (all if empty)'
+        required: false
+        default: ''
+
+name: fit-epidisttree
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      missing: ${{ steps.plan.outputs.missing }}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # A prerelease that is never latest, so it stays out of the package
+      # releases.
+      - name: Make sure the epidisttree-fits release exists
+        run: |
+          gh release view epidisttree-fits > /dev/null 2>&1 ||
+            gh release create epidisttree-fits --prerelease --latest=false \
+              --title "epidisttree fits" \
+              --notes "Draws of the epidisttree fits used by the articles. Written by the fit-epidisttree workflow."
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          # RcppEigen 0.5 breaks rstan compiles with AVX (stan-dev/rstan#1204).
+          extra-packages: |
+            any::jsonlite
+            any::knitr
+            any::tidybayes
+            local::.
+            RcppEigen@0.3.4.0.2
+
+      - name: List the fits missing from the release
+        id: plan
+        env:
+          PATTERN: ${{ inputs.files }}
+        run: |
+          gh release view epidisttree-fits --json assets \
+            --jq '.assets[].name' > "$RUNNER_TEMP/assets.txt"
+          Rscript -e '
+            source(file.path("vignettes", "fits", "_edt-fits.R"))
+            jobs <- edt_fit_jobs(Sys.getenv("PATTERN"))
+            assets <- readLines(file.path(Sys.getenv("RUNNER_TEMP"), "assets.txt"))
+            jobs$stored <- jobs$asset %in% assets
+            print(jobs, row.names = FALSE)
+            missing <- jobs[!jobs$stored, c("file", "index", "key")]
+            cat(
+              "missing=", jsonlite::toJSON(missing, dataframe = "rows"), "\n",
+              sep = "", file = Sys.getenv("GITHUB_OUTPUT"), append = TRUE
+            )
+          '
+
+  fit:
+    needs: plan
+    if: needs.plan.outputs.missing != '[]'
+    runs-on: ubuntu-latest
+    # One fit takes about an hour, so a job stays well under the 6 hour limit.
+    timeout-minutes: 300
+    name: fit ${{ matrix.fit.file }} ${{ matrix.fit.index }}
+    strategy:
+      fail-fast: false
+      matrix:
+        fit: ${{ fromJSON(needs.plan.outputs.missing) }}
+    permissions:
+      contents: write
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::knitr
+            any::tidybayes
+            local::.
+            RcppEigen@0.3.4.0.2
+
+      - name: Install cmdstan
+        uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+
+      - name: Fit
+        env:
+          FILE: ${{ matrix.fit.file }}
+          INDEX: ${{ matrix.fit.index }}
+          KEY: ${{ matrix.fit.key }}
+        run: |
+          source(file.path("vignettes", "fits", "_edt-fits.R"))
+          path <- edt_fit_run(
+            Sys.getenv("FILE"), as.integer(Sys.getenv("INDEX")),
+            Sys.getenv("KEY"), Sys.getenv("RUNNER_TEMP")
+          )
+          writeLines(path, file.path(Sys.getenv("RUNNER_TEMP"), "fit-path"))
+          cat(
+            "[timing] fit", Sys.getenv("FILE"), Sys.getenv("INDEX"), ":",
+            round(readRDS(path)$seconds), "s\n"
+          )
+        shell: Rscript {0}
+
+      - name: Upload the draws
+        run: |
+          gh release upload epidisttree-fits "$(cat "$RUNNER_TEMP/fit-path")"
