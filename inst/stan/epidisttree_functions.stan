@@ -3671,25 +3671,28 @@ vector epidisttree_partial_table(vector pmf_h, vector cdf_x, int delta,
   * Where a child of the root's message tables are kept
   *
   * A message's tables (epidisttree_cens_tab()) depend on the pathway, the
-  * child, and whether the child and its leaf are recorded. With an
-  * unrecorded child and a leaf below it they also depend on the days from
-  * the last contact to the observation time.
+  * child, and whether the child and its leaf are recorded. With a leaf
+  * below an unrecorded child, or below a recorded child whose wrong record
+  * stops at `tcens` while the leaf's reaches `tobs`, they also depend on the
+  * days from the last contact to the observation time.
   *
   * @param g,j,e,x,p The pathway, the position of the child among the root's
   *   children, the child, its leaf and the index of their pair in `conv`.
   * @param cfcol,ri,E Evidence coefficient column of each event by row, the
   *   row and the number of events.
   * @param dcap Days from `tcens` to `tobs`, at most `D - 1`.
-  * @return 1 if the tables are among those of unrecorded children with a leaf
-  *   and 0 otherwise, then the three indices into the array that holds them.
+  * @param entry Entry event, 0 for the root.
+  * @return 1 if the tables are among those that depend on `dcap` and 0
+  *   otherwise, then the three indices into the array that holds them.
   * @ingroup epidisttree
   */
 array[] int epidisttree_cens_key(int g, int j, int e, int x, int p,
-                                array[,] int cfcol, int ri, int E, int dcap) {
+                                array[,] int cfcol, int ri, int E, int dcap,
+                                int entry) {
   int rec_e = cfcol[ri, e] > E;
   int rec_x = x > 0 && cfcol[ri, x] > E;
-  if (x > 0 && !rec_e) {
-    return {1, p, 1 + rec_x, dcap};
+  if (x > 0 && (!rec_e || (e != entry && (x == entry || !rec_x)))) {
+    return {1, p, 1 + rec_e + 2 * rec_x + 4 * (x == entry), dcap};
   }
   return {0, g, j, 1 + 2 * rec_e + rec_x};
 }
@@ -3701,13 +3704,16 @@ array[] int epidisttree_cens_key(int g, int j, int e, int x, int p,
   * plus the terms that pin a recorded date, where `Gc` and `GT` depend on
   * the delays and on which of the child and its leaf are recorded, and not
   * on the row's dates. `GT` includes the constant terms, as `tobs - s` is
-  * never below 0.
+  * never below 0. The wrong record of an event other than the entry event
+  * comes from an event by `tcens`, so it is in `Gc`.
   *
   * @param e,x,g,p The child of the root, the leaf below it (0 for none), the
   *   pathway and the pair of delays.
   * @param pdelay,cfcol,ri,cf,pmf,cdf,cconv As in epidisttree_root_msg().
-  * @param dcap Days from `tcens` to `tobs`, at most `D - 1`. Used for an
-  *   unrecorded child with a leaf.
+  * @param dcap Days from `tcens` to `tobs`, at most `D - 1`. Used for a
+  *   leaf below a child that is unrecorded or whose wrong record stops at
+  *   `tcens` while the leaf's reaches `tobs`.
+  * @param entry Entry event, 0 for the root.
   * @param D Maximum delay.
   * @return A matrix with `Gc` and `GT` in its columns, at 0 to `2 D - 1`
   *   days, from which the last row is the value for any longer.
@@ -3716,7 +3722,7 @@ array[] int epidisttree_cens_key(int g, int j, int e, int x, int p,
 matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
                            array[,] int cfcol, int ri, matrix cf,
                            array[] vector pmf, array[] vector cdf,
-                           array[] vector cconv, int dcap, int D) {
+                           array[] vector cconv, int dcap, int entry, int D) {
   int E = cols(cf) %/% 3;
   int L = 2 * D - 1;
   int k = pdelay[g, e];
@@ -3727,9 +3733,12 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   // The CDFs from 0 to `2 D - 1` days.
   vector[L + 1] f_h = append_row(cdf[k][1:(D - 1)], rep_vector(1, L + 2 - D));
   matrix[L + 1, 2] out = rep_matrix(0, L + 1, 2);
+  // The wrong record of an event is limited by `tcens`, but not an entry
+  // event's, which is limited by `tobs`.
+  int lim_e = e == entry;
   if (x == 0) {
     if (rec_e) {
-      out[:, 2] = b_e * f_h;
+      out[:, lim_e ? 2 : 1] = b_e * f_h;
     } else {
       out[:, 1] = (b_e - 1) * f_h;
       out[:, 2] = (1 - c_e) * f_h + c_e;
@@ -3741,18 +3750,28 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   real b_x = cf[2, cx];
   real c_x = cf[3, cx];
   vector[L + 1] f_hx = append_row(cconv[p][1:(L - 1)], rep_vector(1, 2));
-  if (rec_e) {
-    out[:, 2] = b_e * b_x * f_hx;
-    if (!rec_x) {
-      out[:, 1] = b_e * (b_x - 1) * f_hx;
-      out[:, 2] = b_e * ((1 - c_x) * f_hx + c_x * f_h);
-    }
-    return out;
-  }
+  int lim_x = x == entry;
   vector[L + 1] q = append_row(
     epidisttree_partial_table(pmf[k], cdf[pdelay[g, x]], dcap, D), 1
   );
-  if (rec_x) {
+  if (rec_e) {
+    if (rec_x) {
+      // The wrong records of both, each up to its own limit.
+      out[:, lim_e && lim_x ? 2 : 1]
+        = b_e * b_x * (!lim_e && lim_x ? q : f_hx);
+    } else {
+      out[:, 1] = b_e * (b_x - 1) * f_hx;
+      if (lim_e) {
+        out[:, 2] = b_e * ((1 - c_x) * f_hx + c_x * f_h);
+      } else {
+        out[:, 1] += b_e * ((1 - c_x) * q + c_x * f_h);
+      }
+    }
+    return out;
+  }
+  if (rec_x && !lim_x) {
+    out[:, 1] = b_x * b_e * f_hx;
+  } else if (rec_x) {
     out[:, 1] = b_x * (b_e - 1) * q;
     out[:, 2] = b_x * f_hx;
   } else {
@@ -3772,8 +3791,8 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   * and whose recorded dates are all on or before `tcens`. An unrecorded
   * event has evidence `pmiss` up to `tcens`, 1 from there to `tobs` and `C`
   * after it, and a recorded event keeps its pinned date and its wrong date
-  * up to `tobs`. Summing the date of an unrecorded child that has a leaf
-  * below it needs the partial table of epidisttree_partial_table(), which
+  * up to `tcens`, or up to `tobs` for the entry event. Summing a date that
+  * has a leaf below it with a limit other than the leaf's needs the partial table of epidisttree_partial_table(), which
   * epidisttree_cens_tab() builds into the tables.
   *
   * @param e,x,g,p The child of the root, the leaf below it (0 for none), the
@@ -3783,6 +3802,7 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   * @param tab The tables of the child from epidisttree_cens_tab().
   * @param s0,n The first root day and their number.
   * @param tobs,tcens Observation time and censoring time.
+  * @param entry Entry event, 0 for the root.
   * @param D Maximum delay.
   * @return The message on each day.
   * @ingroup epidisttree
@@ -3791,7 +3811,7 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
                            array[] int dates, array[,] int cfcol, int ri,
                            matrix cf, array[] vector pmf, array[] vector cdf,
                            array[] vector conv, matrix tab, int s0, int n,
-                           int tobs, int tcens, int D) {
+                           int tobs, int tcens, int entry, int D) {
   int E = size(dates);
   int L = 2 * D - 1;
   int k = pdelay[g, e];
@@ -3802,9 +3822,7 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
   vector[n] m = epidisttree_rev_seg(
     tab[:, 2], tobs - s0, n, 0, tab[L + 1, 2], L
   );
-  if (!(rec_e && (x == 0 || rec_x))) {
-    m += epidisttree_rev_seg(tab[:, 1], tcens - s0, n, 0, tab[L + 1, 1], L);
-  }
+  m += epidisttree_rev_seg(tab[:, 1], tcens - s0, n, 0, tab[L + 1, 1], L);
   if (rec_e) {
     real a_e = cf[1, ce];
     if (x == 0) {
@@ -3814,7 +3832,10 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
       int kx = pdelay[g, x];
       real m_x;
       if (rec_x) {
-        m_x = cf[2, cx] * epidisttree_dcdf(cdf[kx], tobs - dates[e], D)
+        m_x = cf[2, cx]
+              * epidisttree_dcdf(
+                cdf[kx], (x == entry ? tobs : tcens) - dates[e], D
+              )
               + cf[1, cx]
                 * epidisttree_dpmf(pmf[kx], dates[x] - dates[e], D);
       } else {
@@ -3849,6 +3870,7 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
   * @param dates,g,tobs,tref,win,cfcol,ri,cf,pmf,cdf,conv,order,kids,below,pair,pdelay,D
   *   As in epidisttree_closed_ll().
   * @param tcens Censoring time of the unrecorded events, before `tobs`.
+  * @param entry Entry event, 0 for the root.
   * @param tab0,tabd The tables of each child of the root
   *   (epidisttree_cens_tab()), held by epidisttree_cens_key(), which
   *   gives `tabd` the days `dcap` from `tcens` to `tobs`, at most `D - 1`.
@@ -3865,7 +3887,7 @@ real epidisttree_cens_ll(array[] int dates, int g, int tobs, int tcens,
                         int root_prior, real lnorm, vector lq, vector wq,
                         array[,] int order, array[,] int kids,
                         array[,] int below, array[,] int pair,
-                        array[,] int pdelay, int D) {
+                        array[,] int pdelay, int entry, int D) {
   int E = size(dates);
   int r = order[g, 1];
   int s1 = min(tref + win - 1, tobs);
@@ -3880,8 +3902,14 @@ real epidisttree_cens_ll(array[] int dates, int g, int tobs, int tcens,
                        ));
   int cr = cfcol[ri, r];
   if (cr > E) {
-    // A recorded root is wrong with its error probability on any day.
+    // A recorded root is wrong with its error probability on any day up to
+    // its limit, `tobs` for the entry event and `tcens` for the others.
     vector[n] ev = rep_vector(cf[2, cr], n);
+    if (entry > 0 && tcens < s1) {
+      ev[max(1, tcens - tref + 2):n] = rep_vector(
+        0, n - max(1, tcens - tref + 2) + 1
+      );
+    }
     if (dates[r] >= tref && dates[r] <= s1) {
       ev[dates[r] - tref + 1] += cf[1, cr];
     }
@@ -3899,11 +3927,13 @@ real epidisttree_cens_ll(array[] int dates, int g, int tobs, int tcens,
     }
     int x = below[g, e];
     int p = pair[g, e];
-    array[4] int ck = epidisttree_cens_key(g, j, e, x, p, cfcol, ri, E, dcap);
+    array[4] int ck = epidisttree_cens_key(
+      g, j, e, x, p, cfcol, ri, E, dcap, entry
+    );
     vector[n] m = epidisttree_cens_msg(
       e, x, g, p, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
       ck[1] ? tabd[ck[2], ck[3], ck[4]] : tab0[ck[2], ck[3], ck[4]], tref, n,
-      tobs, tcens, D
+      tobs, tcens, entry, D
     );
     // As in epidisttree_closed_ll(), a CDF that rounds above 1 can make a
     // message slightly negative.

@@ -418,8 +418,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // observation time, and the step each was built at.
   array[G, E, 4] matrix[2 * D, 2] ctab0;
   array[G, E, 4] int cbuilt0 = rep_array(0, G, E, 4);
-  array[P, 2, D - 1] matrix[2 * D, 2] ctabd;
-  array[P, 2, D - 1] int cbuiltd = rep_array(0, P, 2, D - 1);
+  array[P, 8, D - 1] matrix[2 * D, 2] ctabd;
+  array[P, 8, D - 1] int cbuiltd = rep_array(0, P, 8, D - 1);
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
@@ -788,18 +788,18 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               int x = below[gc, e];
               int pj = pair[gc, e];
               array[4] int ck = epidisttree_cens_key(
-                gc, j, e, x, pj, cfcol, ci, E, dcap
+                gc, j, e, x, pj, cfcol, ci, E, dcap, entry
               );
               if (ck[1] && cbuiltd[ck[2], ck[3], ck[4]] != step) {
                 ctabd[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
                   e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, cconv,
-                  dcap, D
+                  dcap, entry, D
                 );
                 cbuiltd[ck[2], ck[3], ck[4]] = step;
               } else if (!ck[1] && cbuilt0[ck[2], ck[3], ck[4]] != step) {
                 ctab0[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
                   e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, cconv,
-                  dcap, D
+                  dcap, entry, D
                 );
                 cbuilt0[ck[2], ck[3], ck[4]] = step;
               }
@@ -808,7 +808,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               lp = epidisttree_cens_ll(
                 di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cf,
                 pmf, cdf, conv, ctab0, ctabd, dcap, rho, root_prior, lwin,
-                lq, wq, order, kids, below, pair, pdelay, D
+                lq, wq, order, kids, below, pair, pdelay, entry, D
               );
             }
           } else {

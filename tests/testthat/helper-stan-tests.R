@@ -473,7 +473,7 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
     return(lapply(seq_len(n_ev), function(j) rep(list(zero), 4L)))
   })
   tabd <- lapply(seq_len(nrow(pp$pairs)), function(p) {
-    return(lapply(1:2, function(r) rep(list(zero), D - 1L)))
+    return(lapply(1:8, function(r) rep(list(zero), D - 1L)))
   })
   cconv <- lapply(conv, cumsum)
   for (j in seq_len(n_ev)) {
@@ -484,11 +484,11 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
     x <- kids$below[g, e]
     pj <- pp$index[g, e]
     ck <- fns$epidisttree_cens_key(
-      g, j, e, x, pj, ix[[1]], 1L, n_ev, dcap
+      g, j, e, x, pj, ix[[1]], 1L, n_ev, dcap, entry
     )
     tab <- fns$epidisttree_cens_tab(
       e, x, g, pj, rows(st$pdelay), ix[[1]], 1L, cf, pmf, cdf, cconv,
-      dcap, D
+      dcap, entry, D
     )
     if (ck[1] == 1L) {
       tabd[[ck[2]]][[ck[3]]][[ck[4]]] <- tab
@@ -500,6 +500,6 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
     stan_dates, g, tobs, tcens, tref, win, ix[[1]], 1L, cf, pmf, cdf, conv,
     tab0, tabd, dcap, rho, prior, lnorm, lq, as.array(wq),
     rows(st$order), rows(kids$kids), rows(kids$below),
-    rows(pp$index), rows(st$pdelay), D
+    rows(pp$index), rows(st$pdelay), entry, D
   ))
 }
