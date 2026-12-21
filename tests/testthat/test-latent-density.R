@@ -292,24 +292,31 @@ test_that("one delay's latent density with entry is the marginal", {
 
 test_that("a wrong record is of an event by the last contact day", {
   # A wrong record of an event other than the entry event comes from an event
-  # on or before the last contact day, so with a record after it the density
-  # is that of the correct record alone, and the entry event keeps its limit.
+  # on or before the last contact day. The entry event's record may be after
+  # it, and keeps its limit. The records are shifted by 3 days, as is the
+  # last contact day of a record.
   delay <- with_families(
     epidisttree_delays("onset", "report", name = "a"),
     epidisttree_family("lognormal")
   )
   dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
-  got <- function(tcens, ...) {
+  got <- function(dates, tcens, ...) {
     out <- latent_vs_marginal(
-      delay, c(0L, 9L, NA, NA), dp,
+      delay, dates, dp,
       win = 16L, q = 20L, tcens = tcens, ...
     )
     return(out$latent - out$marginal)
   }
-  expect_equal(got(5L), 0, tolerance = 1e-4)
-  expect_equal(got(7L), 0, tolerance = 1e-4)
-  expect_equal(got(5L, entry = "report"), 0, tolerance = 1e-4)
-  expect_equal(got(7L, entry = "report"), 0, tolerance = 1e-4)
+  expect_equal(got(c(0L, 2L, NA, NA), 5L), 0, tolerance = 1e-4)
+  expect_equal(got(c(0L, 2L, NA, NA), 7L), 0, tolerance = 1e-4)
+  expect_equal(
+    got(c(0L, 9L, NA, NA), 5L, entry = "report"), 0,
+    tolerance = 1e-4
+  )
+  expect_equal(
+    got(c(0L, 9L, NA, NA), 7L, entry = "report"), 0,
+    tolerance = 1e-4
+  )
 })
 
 test_that("a wrong record falls on the days up to the last contact day", {
@@ -328,13 +335,13 @@ test_that("a wrong record falls on the days up to the last contact day", {
     )
     return(out$latent - out$marginal)
   }
-  expect_equal(got(c(0L, 4L, NA, NA), 6L), 0, tolerance = 1e-4)
-  expect_equal(got(c(0L, 6L, NA, NA), 6L), 0, tolerance = 1e-4)
+  expect_equal(got(c(0L, 4L, NA, NA), 9L), 0, tolerance = 1e-4)
+  expect_equal(got(c(0L, 6L, NA, NA), 9L), 0, tolerance = 1e-4)
   expect_equal(
-    got(c(0L, 4L, NA, NA), 6L, entry = "report"), 0,
+    got(c(0L, 4L, NA, NA), 9L, entry = "report"), 0,
     tolerance = 1e-4
   )
-  expect_equal(got(c(NA, 4L, NA, NA), 6L), 0, tolerance = 1e-4)
+  expect_equal(got(c(NA, 4L, NA, NA), 9L), 0, tolerance = 1e-4)
 })
 
 test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
