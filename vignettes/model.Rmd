@@ -581,7 +581,6 @@ In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/
   Each event can have its own error probability through its offset (Section \@ref(missing)).
   Errors such as swapped day and month fall neither near the true date nor uniformly.
 - A date known to a range of days has no prior on where it falls in the range, other than the delays and the root prior (Section \@ref(intervals)).
-  The latent time model does not yet take ranges.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over the root window, as entry conditioning does.
 

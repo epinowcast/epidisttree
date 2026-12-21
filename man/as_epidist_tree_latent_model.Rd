@@ -35,6 +35,7 @@ date is recorded or not, and the likelihood has no sum over days, nodes or
 the root window.
 A recorded date puts the time in its day, \code{date + u} with \code{u} in the
 unit interval.
+A date known to a range of days puts it in the range.
 An unrecorded event has a time after its parent, within the longest delay.
 It either happened before the observation date and was missed, or has not
 happened yet, and each case has its own time bounded to its range.
@@ -55,8 +56,7 @@ The root time has the density of the root prior.
 }
 \details{
 The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
-It does not yet take last contact dates, dates known to a range of days
-or an error family other than the uniform one.
+It does not yet take an error family other than the uniform one.
 
 \code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal
 likelihood of the rows, whatever \code{quad_nodes} is.
