@@ -12,6 +12,7 @@ Compared with `chronofix`, it:
 - takes any `brms` term in the root curve's formula `lroot`, such as `gp()`, `t2()`, `poly()` or random effects. Covariates such as `s(root_day, by = site)` give one curve per value ([#391](https://github.com/epinowcast/epidisttree/pull/391)).
 - takes the default rows of the draws functions and the fit check from the rows with individuals when a parameter uses a covariate derived from the pathway.
   They then hold no combination of covariates that no pathway gives, such as the outcome of one pathway with the place of another ([#472](https://github.com/epinowcast/epidisttree/issues/472)).
+- keeps the possible pathways of each row in the data of a fit, so the date and predicted draws of a fit sample each open row's pathway from all of its possible pathways ([#699](https://github.com/epinowcast/epidisttree/issues/699)).
 - finds a covariate derived from the pathway even when its value is unknown for some row with a known pathway.
   That row takes its pathway's value, so the other rows of an open individual use the right covariate and no individual is dropped ([#493](https://github.com/epinowcast/epidisttree/issues/493)).
 - stops, naming the covariate and the number of individuals, when a formula covariate is missing for some row, as `brms` would drop those rows without a message ([#688](https://github.com/epinowcast/epidisttree/issues/688)).
