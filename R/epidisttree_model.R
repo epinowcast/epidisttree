@@ -2336,6 +2336,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     each <- lapply(seq_along(pathways), function(k) {
       return(unique(x[g == k]))
     })
+    each <- .edt_value_from_name(each, pathways)
     if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
       next
     }
@@ -2385,6 +2386,51 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     stats::setNames(advice, rep("i", length(advice)))
   ))
   return(invisible(NULL))
+}
+
+#' Values of a pathway covariate for pathways with no known row
+#'
+#' A pathway with no known row has no recorded value of a covariate, as
+#' community survivors have no outcome report to close them. Where each
+#' pathway that has values has one, and each is the same word of its name,
+#' the name settles the rest. So `outcome` is the last word of
+#' `hospitalised-alive`, and of `community-alive` too. At least two pathways
+#' must have values, and one word position must hold for all of them.
+#' @param each A list with the recorded values of each pathway.
+#' @param pathways The pathway names.
+#' @return `each`, with the pathways that had no value given one where the
+#'   name settles it.
+#' @keywords internal
+.edt_value_from_name <- function(each, pathways) {
+  none <- lengths(each) == 0L
+  have <- which(lengths(each) == 1L)
+  if (!any(none) || any(lengths(each) > 1L) || length(have) < 2L) {
+    return(each)
+  }
+  words <- strsplit(pathways, "[^[:alnum:]]+")
+  n_words <- max(lengths(words))
+  # A position counts from the start of the name, or from its end.
+  at <- function(k, j, from_end) {
+    w <- words[[k]]
+    j <- if (from_end) length(w) - j + 1L else j
+    return(if (j >= 1L && j <= length(w)) w[j] else NA_character_)
+  }
+  for (from_end in c(FALSE, TRUE)) {
+    holds <- vapply(seq_len(n_words), function(j) {
+      return(all(vapply(have, function(k) {
+        return(identical(at(k, j, from_end), each[[k]]))
+      }, logical(1))))
+    }, logical(1))
+    if (sum(holds) == 1L) {
+      j <- which(holds)
+      each[none] <- lapply(which(none), function(k) {
+        value <- at(k, j, from_end)
+        return(if (is.na(value)) character(0) else value)
+      })
+      return(each)
+    }
+  }
+  return(each)
 }
 
 #' Covariates derived from the pathway that the parameters use
