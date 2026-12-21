@@ -28,7 +28,7 @@ A case with no outcome by the extraction date is *right censored*: it may still 
 A case whose outcome is not known is *open*: it may follow either pathway.
 `epidisttree` sums over both pathways for an open case, weighted by the pathway probabilities, so the CFR is the probability of the died pathway.
 
-We fit a line list with every date right and one with missing and wrong dates, each on day 40, day 60 and at a final cut once every outcome has happened.
+We fit a line list with no missing or wrong dates and one with missing and wrong dates, each on day 40, day 60 and at a final cut once every outcome has happened.
 
 ## What are we going to do in this article
 
@@ -122,7 +122,7 @@ Both `cfrnow` and `epidisttree` read it from the death and recovery dates.
 errors <- "Missing and wrong dates"
 scenarios <- bind_rows(
   tibble(
-    scenario = "Every date right", day = names(cut_days), pmiss = 0,
+    scenario = "No missing or wrong dates", day = names(cut_days), pmiss = 0,
     perror = 0
   ),
   tibble(
@@ -149,7 +149,7 @@ cfrnow_linelist <- function(sim) {
 
 
 The outbreak has 1000 cases, of whom 301 die.
-The line lists of days 40 and 60 hold 341 and 1000 cases when every date is right.
+The line lists of days 40 and 60 hold 341 and 1000 cases when no dates are missing or wrong.
 
 # Fits {#fits}
 
@@ -320,7 +320,7 @@ p_estimates <- ggplot(
 
 Figure \@ref(fig:estimates-plot) shows the estimates on each day, with and without missing and wrong dates.
 
-With every date right, `cfrnow` and `epidisttree` agree on every day.
+With no missing or wrong dates, `cfrnow` and `epidisttree` agree on every day.
 Both correct the naive CFR, which is too low while outcomes are still to come, and their intervals narrow as outcomes become known.
 
 With missing and wrong dates the two part.
