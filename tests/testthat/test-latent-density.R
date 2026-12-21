@@ -418,8 +418,6 @@ test_that("an unrecorded root is placed through the root's distribution", {
       expect_equal(exp(at[2]), mass, label = name)
     }
   }
-||||||| 35cb751a
-  expect_equal(share, 1)
 })
 
 test_that("the latent quantile inverts the delay's distribution function", {
