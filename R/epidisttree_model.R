@@ -3735,23 +3735,16 @@ epidist_stancode.epidist_tree_model <- function(
       "rep_array(0, 0)"
     }
   )
+  latent <- inherits(data, "epidist_tree_latent_model")
   code <- paste(
     .edt_stan_chunk("tree_helpers.stan"),
-    if (inherits(data, "epidist_tree_latent_model")) {
+    if (latent) {
       .edt_stan_chunk("tree_latent_density.stan")
     },
-    if (inherits(data, "epidist_tree_latent_model")) {
+    if (latent) {
       .edt_stan_chunk("tree_latent_engine.stan")
     },
-    .edt_stan_chunk(
-      if (inherits(data, "epidist_tree_sampled_model")) {
-        "tree_sampled_lpmf.stan"
-      } else if (inherits(data, "epidist_tree_latent_model")) {
-        "tree_latent_lpmf.stan"
-      } else {
-        "tree_lpmf.stan"
-      }
-    ),
+    .edt_stan_chunk(if (latent) "tree_latent_lpmf.stan" else "tree_lpmf.stan"),
     sep = "\n"
   )
   for (placeholder in names(subs)) {
@@ -3857,7 +3850,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' One case per delay of the log of its lag at a probability `P`, with
 #' `lP = log(P)`. A lognormal and a Weibull delay have a closed form. A gamma
 #' delay has the Wilson-Hilferty approximation, from which the search in
-#' `epidisttree_sampled_quantile()` converges in about two steps. Any other
+#' `epidisttree_latent_quantile()` converges in about two steps. Any other
 #' family starts the search at a lag of one day.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].

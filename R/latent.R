@@ -1,10 +1,31 @@
 #' Prepare a line list for the latent time model
 #'
-#' The model of [as_epidist_tree_model()] sums every event's time within its
-#' day out of the likelihood. This model instead gives each recorded event a
-#' time within its day as a parameter, and sums out the unrecorded events
-#' and the dates that are wrong. It takes the same arguments as
-#' [as_epidist_tree_model()].
+#' Every event of every individual has a time as a parameter, whether its
+#' date is recorded or not, and the likelihood has no sum over days, nodes or
+#' the root window.
+#' A recorded date puts the time in its day, `date + u` with `u` in the
+#' unit interval.
+#' A date known to a range of days puts it in the range.
+#' An unrecorded event has a time after its parent, within the longest delay.
+#' It either happened before the observation date and was missed, or has not
+#' happened yet, and each case has its own time bounded to its range.
+#' A recorded date that may be wrong has a second time over the whole range
+#' that its parent and the observation date allow.
+#' The right or wrong state of each date, and the missed or not yet happened
+#' state of each unrecorded event, is a discrete indicator.
+#' Stan cannot sample discrete parameters, so it is the only quantity that is
+#' summed out, as the log of a sum over its two cases.
+#' The model is that of [as_epidist_tree_model()], with the times of every
+#' event sampled in place of summed out.
+#' Each individual is conditioned on being in the line list with the
+#' probability that [as_epidist_tree_model()] uses.
+#' It is a constant of the stratum and pathway that does not depend on any
+#' individual's times, so it normalises the density and does not sum over the
+#' events of a row.
+#' The root time has the density of the root prior.
+#'
+#' The model takes the arguments of [as_epidist_tree_model()].
+#' It does not yet take an error family other than the uniform one.
 #'
 #' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
 #' likelihood of the rows, whatever `quad_nodes` is.
@@ -13,8 +34,8 @@
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"curve"` (the default), `"uniform"` or
 #'   `"expgrowth"`, as in [as_epidist_tree_model()].
-#' @param quad_nodes Gauss-Legendre nodes a day for the events summed out
-#'   that have children, 2 or more.
+#' @param quad_nodes Gauss-Legendre nodes a day for the probability of being
+#'   in the line list, 2 or more.
 #' @return An `epidist_tree_latent_model`, which is an
 #'   `epidist_tree_model`.
 #' @family epidisttree_model
@@ -24,12 +45,6 @@ as_epidist_tree_latent_model <- function(
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
-  if ("upper" %in% names(list(...))) {
-    cli_abort(
-      "The latent time model does not yet take dates known to a range of
-      days."
-    )
-  }
   out <- as_epidist_tree_model(
     data, delays,
     primary = primary, quad_nodes = quad_nodes, ...
@@ -95,14 +110,21 @@ epidist_family_model.epidist_tree_latent_model <- function(
       i = "Its density is not yet generated for the latent model."
     ))
   }
+  if (!identical(.edt_error_or_uniform(family$error), "uniform")) {
+    cli_abort(c(
+      "The latent time model does not yet take an error family.",
+      i = "A wrong date is uniform over the days it can fall on."
+    ))
+  }
   fam <- NextMethod()
   n_e <- length(attr(data, "structure")$events)
   fam$vars <- c(
     paste0("vint", seq_len(6L + n_e), "[start:end]"),
     paste0("vint", 8L + n_e, "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
-    "start", "edt_error_reach", "edt_entry", "primary_params",
-    "edt_u_all[start:end]",
+    "start", "edt_error_reach", "edt_entry", "edt_uppers",
+    "primary_params",
+    "edt_u_all[start:end]", "edt_w_all[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
   fam$log_lik <- .edt_latent_log_lik
@@ -137,9 +159,12 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   # A child on the same day as its parent has a density only after it, so
   # the times start in the order of the tree.
   u <- .edt_latent_init_u(data)
+  w <- matrix(0.5, nrow(u), ncol(u))
   chains <- args$chains %||% 4L
   args$init <- lapply(seq_len(chains), function(chain) {
-    return(c(if (!is.null(args$init)) args$init[[chain]], list(edt_u = u)))
+    return(c(
+      if (!is.null(args$init)) args$init[[chain]], list(edt_u = u, edt_w = w)
+    ))
   })
   return(args)
 }
@@ -228,7 +253,8 @@ epidist_stancode.epidist_tree_latent_model <- function(
   arrays <- list(
     edt_paths = list(as.array(data$edt_paths), "N"),
     edt_tree = list(.edt_pack_tree(st), "edt_G, 4, edt_E"),
-    edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K")
+    edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K"),
+    edt_uppers = list(.edt_model_dates(data, "edt_u"), "N, edt_E")
   )
   sv <- Reduce(`+`, c(
     list(
@@ -260,12 +286,21 @@ epidist_stancode.epidist_tree_latent_model <- function(
         scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_u;",
         pll_args = "matrix edt_u"
       ),
+      # The time of each event on its second branch, a wrong date or an
+      # event not yet happened, in its range.
+      brms::stanvar(
+        block = "parameters",
+        scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_w;",
+        pll_args = "matrix edt_w"
+      ),
       brms::stanvar(
         block = "model", position = "start",
         scode = paste0(
           "int start = 1;\n  int end = N;\n",
           "  matrix[N, edt_E] edt_u_all = append_row(\n",
-          "    edt_u, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );"
+          "    edt_u, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
+          "  matrix[N, edt_E] edt_w_all = append_row(\n",
+          "    edt_w, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );"
         )
       )
     )
