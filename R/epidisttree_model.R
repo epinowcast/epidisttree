@@ -1351,6 +1351,8 @@ new_epidist_tree_model <- function(data) {
 #' Columns the `epidisttree` model passes to Stan
 #'
 #' Their order is the order of the `vint` variables in the model.
+#' The last days and the possible pathways of each row are kept with the
+#' data but not passed to the likelihood.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @return Character vector of column names.
 #' @keywords internal
@@ -1360,7 +1362,7 @@ new_epidist_tree_model <- function(data) {
     "edt_pathway", "edt_tobs", "edt_tcens", "edt_tref", "edt_win",
     "edt_ewin",
     paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve",
-    paste0("edt_u", seq_len(n_e))
+    paste0("edt_u", seq_len(n_e)), "edt_paths"
   ))
 }
 
@@ -1465,10 +1467,11 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   n_vint <- length(vint_cols)
   curve_vint <- match("edt_curve", vint_cols)
   # The last days are one array of data, as the lpmf takes at most 65
-  # arguments in R.
+  # arguments in R. The possible pathways are only kept with the data.
   upper_vint <- match(
     paste0("edt_u", seq_along(attr(data, "structure")$events)), vint_cols
   )
+  paths_vint <- match("edt_paths", vint_cols)
   fam <- brms::custom_family(
     "tree",
     dpars = spec$dpars, links = spec$links,
@@ -1479,7 +1482,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     vars = c(
       # The root curve of each row is read through the strata.
       paste0(
-        "vint", setdiff(seq_len(n_vint), c(curve_vint, upper_vint)),
+        "vint",
+        setdiff(seq_len(n_vint), c(curve_vint, upper_vint, paths_vint)),
         "[start:end]"
       ),
       "vreal1[start:end]",
