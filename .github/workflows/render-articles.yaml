@@ -80,10 +80,10 @@ jobs:
             echo "::error::No .Rmd.orig file matches '$PATTERN'"
             exit 1
           fi
-          # Files that declare chronofix fits wait for them; the rest knit at
-          # once.
+          # Files that declare chronofix or epidisttree fits wait for them;
+          # the rest knit at once.
           marked=$(
-            grep -l -E '^```\{r .*chronofix *= *TRUE' \
+            grep -l -E '^```\{r .*(chronofix|edtfit) *= *TRUE' \
               vignettes/*.Rmd.orig vignettes/articles/*.Rmd.orig |
               jq -R -s -c 'split("\n") | map(select(length > 0))' || true
           )
@@ -104,6 +104,15 @@ jobs:
     permissions:
       contents: write
 
+  edt-fits:
+    needs: list
+    if: needs.list.outputs.chronofix != '[]'
+    uses: ./.github/workflows/fit-epidisttree.yaml
+    with:
+      files: ${{ inputs.files }}
+    permissions:
+      contents: write
+
   knit:
     needs: list
     if: needs.list.outputs.plain != '[]'
@@ -118,8 +127,10 @@ jobs:
     env: &knit-env
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # A missing chronofix summary fails the knit instead of being fitted.
+      # A missing chronofix summary or epidisttree fit fails the knit instead
+      # of being fitted.
       CHRONOFIX_NO_FIT: true
+      EDT_FITS_NO_FIT: true
     steps: &knit-steps
       - uses: actions/checkout@v7
 
@@ -158,6 +169,21 @@ jobs:
           gh release download chronofix-fits --pattern "$NAME--*.rds" \
             --dir "$RUNNER_TEMP/fits" || true
           for f in "$RUNNER_TEMP"/fits/"$NAME"--*.rds; do
+            [ -e "$f" ] || continue
+            mv "$f" "$dir/${f##*--}"
+          done
+          ls "$dir"
+
+      - name: Download epidisttree fits
+        env:
+          FILE: ${{ matrix.file.path }}
+          NAME: ${{ matrix.file.name }}
+        run: |
+          dir="$(dirname "$FILE")/epidisttree-fits/$NAME"
+          mkdir -p "$dir"
+          gh release download epidisttree-fits --pattern "$NAME--*.rds" \
+            --dir "$RUNNER_TEMP/edt-fits" || true
+          for f in "$RUNNER_TEMP"/edt-fits/"$NAME"--*.rds; do
             [ -e "$f" ] || continue
             mv "$f" "$dir/${f##*--}"
           done
@@ -245,7 +271,7 @@ jobs:
 
   # As knit, for the files with chronofix fits, once those are stored.
   knit-chronofix:
-    needs: [list, fits]
+    needs: [list, fits, edt-fits]
     if: needs.list.outputs.chronofix != '[]'
     runs-on: ubuntu-latest
     name: knit ${{ matrix.file.name }}
