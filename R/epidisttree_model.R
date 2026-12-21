@@ -482,6 +482,7 @@ as_epidist_tree_model.data.frame <- function(
   )
   .edt_inform_uncensored(out, g, st, max_delay)
   out$edt_paths <- paths
+  out$edt_unit <- seq_len(nrow(out))
   if (!is.null(id)) out$.id <- data[[id]]
   attr(out, "edt_pathway_col") <- pathway
 
@@ -1351,8 +1352,8 @@ new_epidist_tree_model <- function(data) {
 #' Columns the `epidisttree` model passes to Stan
 #'
 #' Their order is the order of the `vint` variables in the model.
-#' The last days and the possible pathways of each row are kept with the
-#' data but not passed to the likelihood.
+#' The last days, the possible pathways and the unit of each row are kept
+#' with the data but not passed to the likelihood.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @return Character vector of column names.
 #' @keywords internal
@@ -1362,7 +1363,7 @@ new_epidist_tree_model <- function(data) {
     "edt_pathway", "edt_tobs", "edt_tcens", "edt_tref", "edt_win",
     "edt_ewin",
     paste0("edt_d", seq_len(n_e)), "edt_stratum", "edt_curve",
-    paste0("edt_u", seq_len(n_e)), "edt_paths"
+    paste0("edt_u", seq_len(n_e)), "edt_paths", "edt_unit"
   ))
 }
 
@@ -1472,6 +1473,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     paste0("edt_u", seq_along(attr(data, "structure")$events)), vint_cols
   )
   paths_vint <- match("edt_paths", vint_cols)
+  unit_vint <- match("edt_unit", vint_cols)
   fam <- brms::custom_family(
     "tree",
     dpars = spec$dpars, links = spec$links,
@@ -1483,7 +1485,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
       # The root curve of each row is read through the strata.
       paste0(
         "vint",
-        setdiff(seq_len(n_vint), c(curve_vint, upper_vint, paths_vint)),
+        setdiff(
+          seq_len(n_vint),
+          c(curve_vint, upper_vint, paths_vint, unit_vint)
+        ),
         "[start:end]"
       ),
       "vreal1[start:end]",
@@ -2257,7 +2262,8 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   .edt_warn_unknown_missingness(data, formula, derived)
   # Rows with different possible pathways stay apart.
   by_cols <- unique(c(
-    "y", setdiff(vint, c("edt_stratum", "edt_curve")), "edt_paths", covs
+    "y", setdiff(vint, c("edt_stratum", "edt_curve", "edt_unit")), "edt_paths",
+    covs
   ))
   agg <- .edt_aggregate(data, by_cols)
   agg <- .edt_pathway_rows(
@@ -3735,23 +3741,16 @@ epidist_stancode.epidist_tree_model <- function(
       "rep_array(0, 0)"
     }
   )
+  latent <- inherits(data, "epidist_tree_latent_model")
   code <- paste(
     .edt_stan_chunk("tree_helpers.stan"),
-    if (inherits(data, "epidist_tree_latent_model")) {
+    if (latent) {
       .edt_stan_chunk("tree_latent_density.stan")
     },
-    if (inherits(data, "epidist_tree_latent_model")) {
+    if (latent) {
       .edt_stan_chunk("tree_latent_engine.stan")
     },
-    .edt_stan_chunk(
-      if (inherits(data, "epidist_tree_sampled_model")) {
-        "tree_sampled_lpmf.stan"
-      } else if (inherits(data, "epidist_tree_latent_model")) {
-        "tree_latent_lpmf.stan"
-      } else {
-        "tree_lpmf.stan"
-      }
-    ),
+    .edt_stan_chunk(if (latent) "tree_latent_lpmf.stan" else "tree_lpmf.stan"),
     sep = "\n"
   )
   for (placeholder in names(subs)) {
@@ -3857,7 +3856,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' One case per delay of the log of its lag at a probability `P`, with
 #' `lP = log(P)`. A lognormal and a Weibull delay have a closed form. A gamma
 #' delay has the Wilson-Hilferty approximation, from which the search in
-#' `epidisttree_sampled_quantile()` converges in about two steps. Any other
+#' `epidisttree_latent_quantile()` converges in about two steps. Any other
 #' family starts the search at a lag of one day.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].

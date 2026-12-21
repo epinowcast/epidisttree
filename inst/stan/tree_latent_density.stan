@@ -32,7 +32,7 @@ edt_delay_lcdf_cases
   *
   * Filled in by .edt_stan_lpmf() with one case per delay. A family with a
   * closed form quantile gives it, and one with an approximation gives a
-  * starting point for the search in epidisttree_sampled_quantile(). Any other
+  * starting point for the search in epidisttree_latent_quantile(). Any other
   * family gives 0, a lag of one day.
   *
   * @param k Delay.

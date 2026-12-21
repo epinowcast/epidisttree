@@ -14,11 +14,12 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
   The [real-time](https://epidisttree.epinowcast.org/articles/real-time.html) and [Ebola](https://epidisttree.epinowcast.org/articles/ebola.html) articles show fits to line lists cut during an outbreak and to real data.
 - `as_epidist_tree_model()` is the default model.
   It sums the time of each event within its day out of the likelihood, so the true dates are not sampled.
-- `as_epidist_tree_latent_model()` gives each recorded event a time within its day as a parameter.
-  It does not take dates known to a range of days.
-- `as_epidist_tree_sampled_model()` samples a time for every event, recorded or not.
-  The only sum in a row's density is over the two cases of each event, which are a date that is right or wrong and an event that was missed or has not happened yet.
-  It does not take an entry event.
+- `as_epidist_tree_latent_model()` gives every event of every person a time as a parameter, whether its date is recorded or not.
+  The only sum in a row's density is over whether each date is right or wrong, and whether each unrecorded event was missed or has not happened yet.
+  It takes pathways, entry events, last contact dates and dates known to a range.
+  It does not yet take error kernels, so wrong dates are uniform, or gengamma delays.
+  It fits without threading and without covariates derived from the pathway.
+  `log_lik()` and `loo()` work on a fit, but `posterior_predict()` and `posterior_epred()` do not yet.
 - `quad_nodes` sets how many Gauss-Legendre nodes integrate the time within its day of an unrecorded event shared by two delays.
   The default of 1 uses daily delays.
   Five nodes remove the downward bias in the delay standard deviations that daily delays give when such events are common.
