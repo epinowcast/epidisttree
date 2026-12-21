@@ -20,7 +20,7 @@ latent_delays <- function(shape = c("star", "chain")) {
   ))
 }
 
-latent_data <- function(delays, obs_date, max_delay) {
+latent_data <- function(delays, obs_date, max_delay, entry = NULL) {
   rows <- data.frame(onset = as.Date("2025-01-03"))
   for (e in setdiff(unique(c(delays$from, delays$to)), "onset")) {
     rows[[e]] <- as.Date(NA)
@@ -28,7 +28,8 @@ latent_data <- function(delays, obs_date, max_delay) {
   return(suppressMessages(as_epidist_tree_latent_model(
     rows, delays,
     obs_date = obs_date, date_min = as.Date("2025-01-01"),
-    max_delay = max_delay, primary = "uniform", quad_nodes = 5L
+    max_delay = max_delay, primary = "uniform", quad_nodes = 5L,
+    entry = entry
   )))
 }
 
@@ -169,24 +170,137 @@ test_that("the latent time densities of every record are a distribution", {
     pars <- stan_dpars(data, case[[2]])
     total <- latent_total(data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L)
     listed <- exp(latent_log_listed(data, st, pars, 4L, 5L, 3L, 4L))
-    # The gap is the quadrature's, 5e-3 on 8 nodes and 7e-4 on 20.
+    # The gap is the quadrature's, 1e-2 on 5 nodes, 8e-4 on 20 and 2e-4 on 40.
     expect_equal(total / listed, 1, tolerance = 1e-3)
   }
 })
 
-test_that("the latent time model stops for what it does not take", {
-  delays <- latent_delays("star")
-  rows <- data.frame(
-    onset = as.Date("2025-01-03"), report = as.Date("2025-01-05"),
-    hosp = as.Date(NA)
+test_that("the latent time density with an entry event is the marginal", {
+  toy <- toy_structure()
+  dp <- latent_vs_marginal_pars()
+  for (case in c("all_observed", "hosp_missing", "onset_missing")) {
+    x <- toy_cases()[[case]]
+    got <- latent_vs_marginal(
+      toy$delays, x$dates, dp, inf = TRUE, entry = "report"
+    )
+    expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
+  }
+  for (case in c("all_observed", "hosp_missing")) {
+    x <- toy_cases()[[case]]
+    got <- latent_vs_marginal(
+      toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, entry = "report"
+    )
+    expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
+  }
+})
+
+test_that("the latent time density with a last contact day is the marginal", {
+  toy <- toy_structure()
+  dp <- latent_vs_marginal_pars()
+  for (case in c("all_observed", "hosp_missing", "onset_missing")) {
+    x <- toy_cases()[[case]]
+    for (tcens in c(7L, 9L)) {
+      got <- latent_vs_marginal(
+        toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, tcens = tcens
+      )
+      expect_equal(
+        got$latent, got$marginal,
+        tolerance = 1.5e-3, label = paste(case, tcens)
+      )
+    }
+  }
+})
+
+test_that("the latent time density with ranges of days is the marginal", {
+  toy <- toy_structure()
+  dp <- latent_vs_marginal_pars()
+  for (case in c("all_observed", "hosp_missing")) {
+    x <- toy_cases()[[case]]
+    for (width in list(c(2L, 0L, 0L, 0L), c(0L, 1L, 2L, 0L))) {
+      got <- latent_vs_marginal(
+        toy$delays, x$dates, dp, win = x$tobs + 4L, q = 12L, width = width
+      )
+      expect_equal(
+        got$latent, got$marginal,
+        tolerance = 6e-3, label = paste(case, toString(width))
+      )
+    }
+  }
+})
+
+test_that("one delay's latent density with ranges is the marginal", {
+  # With one delay no recorded event is shared by two delays, so the marginal
+  # model has no within-day dependence to approximate and is exact.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
   )
-  expect_error(
-    suppressMessages(as_epidist_tree_latent_model(
-      rows, delays,
-      obs_date = as.Date("2025-01-10"), entry = "report", max_delay = 5
-    )),
-    "entry"
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  got <- function(dates, ...) {
+    out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
+    return(out$latent - out$marginal)
+  }
+  expect_equal(
+    got(c(0L, 5L, NA, NA), width = c(2L, 0L, 0L, 0L)), 0, tolerance = 1e-3
   )
+  expect_equal(
+    got(c(0L, 5L, NA, NA), width = c(0L, 2L, 0L, 0L)), 0, tolerance = 1e-3
+  )
+})
+
+test_that("one delay's latent density with last contact is the marginal", {
+  # With one delay no recorded event is shared by two delays, so the marginal
+  # model has no within-day dependence to approximate and is exact.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  got <- function(dates, ...) {
+    out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(c(0L, NA, NA, NA), tcens = 6L), 0, tolerance = 1e-3)
+  expect_equal(got(c(0L, NA, NA, NA), tcens = 9L), 0, tolerance = 1e-3)
+})
+
+test_that("one delay's latent density with entry is the marginal", {
+  # With one delay no recorded event is shared by two delays, so the marginal
+  # model has no within-day dependence to approximate and is exact.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  got <- function(dates, ...) {
+    out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(c(0L, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
+  expect_equal(
+    got(c(0L, 2L, NA, NA), entry = "report", inf = TRUE), 0, tolerance = 1e-4
+  )
+  expect_equal(got(c(NA, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
+})
+
+test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
+  star <- latent_delays("star")
+  dp <- list(
+    mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2
+  )
+  data <- suppressWarnings(
+    latent_data(star, as.Date("2025-01-04"), 5L, entry = "report")
+  )
+  st <- .edt_delay_structure(star)
+  pars <- stan_dpars(data, dp)
+  entry <- .edt_entry_index("report", st)
+  total <- latent_total(
+    data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L, entry = entry
+  )
+  listed <- exp(latent_log_listed(
+    data, st, pars, 4L, 5L, 3L, 4L, entry = entry
+  ))
+  expect_equal(total / listed, 1, tolerance = 1e-3)
 })
 
 test_that("the latent density with no wrong or missing dates is the marginal", { # nolint: line_length_linter.

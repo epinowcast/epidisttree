@@ -5,6 +5,7 @@
 #' the root window.
 #' A recorded date puts the time in its day, `date + u` with `u` in the
 #' unit interval.
+#' A date known to a range of days puts it in the range.
 #' An unrecorded event has a time after its parent, within the longest delay.
 #' It either happened before the observation date and was missed, or has not
 #' happened yet, and each case has its own time bounded to its range.
@@ -24,8 +25,7 @@
 #' The root time has the density of the root prior.
 #'
 #' The model takes the arguments of [as_epidist_tree_model()].
-#' It does not yet take an entry event, last contact dates, dates known to a
-#' range of days or an error family other than the uniform one.
+#' It does not yet take an error family other than the uniform one.
 #'
 #' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
 #' likelihood of the rows, whatever `quad_nodes` is.
@@ -45,25 +45,12 @@ as_epidist_tree_latent_model <- function(
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
-  unsupported <- c(
-    upper = "dates known to a range of days",
-    last_contact = "last contact dates"
-  )
-  given <- intersect(names(unsupported), names(list(...)))
-  if (length(given) > 0) {
-    cli_abort(
-      "The latent time model does not yet take {unsupported[given]}."
-    )
-  }
   out <- as_epidist_tree_model(
     data, delays,
     primary = primary, quad_nodes = quad_nodes, ...
   )
   if (.edt_quad_of(out) < 2L) {
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
-  }
-  if (!is.null(attr(out, "entry"))) {
-    cli_abort("The latent time model does not yet take an entry event.")
   }
   class(out) <- c("epidist_tree_latent_model", class(out))
   return(out)
@@ -135,7 +122,8 @@ epidist_family_model.epidist_tree_latent_model <- function(
     paste0("vint", seq_len(6L + n_e), "[start:end]"),
     paste0("vint", 8L + n_e, "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
-    "start", "edt_error_reach", "edt_entry", "primary_params",
+    "start", "edt_error_reach", "edt_entry", "edt_uppers",
+    "primary_params",
     "edt_u_all[start:end]", "edt_w_all[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
@@ -265,7 +253,8 @@ epidist_stancode.epidist_tree_latent_model <- function(
   arrays <- list(
     edt_paths = list(as.array(data$edt_paths), "N"),
     edt_tree = list(.edt_pack_tree(st), "edt_G, 4, edt_E"),
-    edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K")
+    edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K"),
+    edt_uppers = list(.edt_model_dates(data, "edt_u"), "N, edt_E")
   )
   sv <- Reduce(`+`, c(
     list(
