@@ -364,17 +364,13 @@ pooled_means <- function(fit) {
       place == "hospitalised"
     ) |>
     distinct(across(any_of(c("pathway", "district"))), .keep_all = TRUE)
-  # Complete pooling has no district, so every district gets its estimate.
-  if (!"district" %in% names(rows)) {
-    rows <- crossing(rows, district = sort(unique(ebola_raw$district)))
-  }
   out <- epidisttree_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
-    filter(
-      pathway == "hospitalised-alive",
-      delay %in% c("onset to case_report", "onset to hospitalisation")
-    ) |>
-    select(.draw, district, delay, mean)
-  return(out)
+    filter(delay %in% c("onset to case_report", "onset to hospitalisation"))
+  # Complete pooling has no district, so every district shares its estimate.
+  if (!"district" %in% names(out)) {
+    out <- cross_join(out, tibble(district = sort(unique(ebola_raw$district))))
+  }
+  return(select(out, .draw, district, delay, mean))
 }
 pooled_draws <- pooled_fits |>
   mutate(draws = map(fit_obj, pooled_means)) |>
