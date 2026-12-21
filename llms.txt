@@ -467,9 +467,8 @@ Simulated line lists that show when a modelling choice matters.
 - [When to model delays
   jointly](https://epidisttree.epinowcast.org/articles/joint-delays.md):
 
-  epidist and epidisttree give the same delays when every date is
-  recorded and right, and differ once dates in a chain are missing or
-  wrong
+  epidist and epidisttree give the same delays when no dates are missing
+  or wrong, and differ once dates in a chain are missing or wrong
 
 - [Missing and wrong
   dates](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.md):

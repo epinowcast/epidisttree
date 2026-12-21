@@ -21,8 +21,8 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="When to model delays jointly">
-<meta name="description" content="epidist and epidisttree give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong">
-<meta property="og:description" content="epidist and epidisttree give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong">
+<meta name="description" content="epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong">
+<meta property="og:description" content="epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong">
 <meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
@@ -357,7 +357,7 @@ Click to expand for code to collect and plot the estimates
 Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.
 </p>
 </div>
-<p>With true dates, all three fits agree in every scenario (Figure <a href="#fig:estimates-plot">4.1</a>).
+<p>With no missing or wrong dates, all three fits agree in every scenario (Figure <a href="#fig:estimates-plot">4.1</a>).
 With missing and wrong dates, <code>epidist</code> uses only the pairs with both dates recorded, and fits a wrong date as a delay.
 This lengthens onset to hospitalisation and widens its spread, so its mean is 5.8 (90% interval 5.4 to 6.2) days against a true 5, whether fitted per delay or jointly.
 For hospitalisation to death the <code>epidist</code> means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
@@ -388,7 +388,7 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 <span class="header-section-number">6</span> When to model delays jointly<a class="anchor" aria-label="anchor" href="#when"></a>
 </h2>
 <ul>
-<li>When every date is recorded and right, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>), so <code>epidist</code> is the simpler choice.</li>
+<li>When no dates are missing or wrong, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>), so <code>epidist</code> is the simpler choice.</li>
 <li>When dates in a chain are missing or wrong, in this simulation <code>epidisttree</code> recovers the delays and <code>epidist</code> overstates onset to hospitalisation, whether fitted per delay or jointly (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>Fit <code>epidist</code> jointly to share effects between delays. Fit <code>epidisttree</code> to use every date of a chain and model wrong dates.</li>
 <li>Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.</li>
