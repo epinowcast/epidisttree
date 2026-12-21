@@ -10,7 +10,7 @@
 # the commit to run. The paths come from the environment, set by submit.sh.
 set -euo pipefail
 if [ -n "${CC_R_MODULE:-}" ]; then module load "$CC_R_MODULE"; fi
-export R_LIBS_USER="$CC_LIB"
+export R_LIBS_USER="$CC_LIB${CC_EXTRA_LIB:+:$CC_EXTRA_LIB}"
 mkdir -p "$CC_LIB"
 # Some nodes lack the libxml2 headers, which igraph then fails to build with.
 # Without xml2-config and pkg-config on the path, igraph builds without its
