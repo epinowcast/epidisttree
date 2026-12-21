@@ -211,16 +211,6 @@ Click to expand for code to set up the three fits of a cut and summarise them
 <span><span class="va">fit_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"retrospective"</span>, <span class="st">"real-time, unadjusted"</span>, <span class="st">"real-time, adjusted"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co"># Posterior median and 95% interval of one fit's mean delay.</span></span>
-<span><span class="va">summ_text</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">summ</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">summ</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
-<span>      text <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.1f (95%% interval %.1f to %.1f)"</span>, <span class="va">mean</span>, <span class="va">.lower</span>, <span class="va">.upper</span><span class="op">)</span></span>
-<span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">text</span><span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
 <span><span class="co"># The per-delay max_delay of a fit as text, in the order of `delays`.</span></span>
 <span><span class="va">max_delay_text</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">max_delay</span>, <span class="va">delays</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">delays</span> <span class="op">|&gt;</span></span>
@@ -445,47 +435,6 @@ Click to expand for code to plot the estimates
 Figure 2.2: Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means.
 </p>
 </div>
-<table class="table">
-<caption>
-<span id="tab:sim-table">Table 2.1: </span>Posterior median and 95% interval of the mean hospitalisation to death delay in days in the simulated outbreak, for each fit at each cut.</caption>
-<colgroup>
-<col width="10%">
-<col width="8%">
-<col width="25%">
-<col width="29%">
-<col width="26%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Cut</th>
-<th align="right">Truth</th>
-<th align="left">Retrospective</th>
-<th align="left">Real-time, unadjusted</th>
-<th align="left">Real-time, adjusted</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Day 40</td>
-<td align="right">10</td>
-<td align="left">10.3 (9.2 to 11.8)</td>
-<td align="left">7.8 (5.8 to 10.4)</td>
-<td align="left">13.5 (9.5 to 23.9)</td>
-</tr>
-<tr class="even">
-<td align="left">Day 70</td>
-<td align="right">10</td>
-<td align="left">10.4 (9.9 to 11.0)</td>
-<td align="left">7.4 (6.7 to 8.4)</td>
-<td align="left">9.4 (8.5 to 10.9)</td>
-</tr>
-<tr class="odd">
-<td align="left">Day 100</td>
-<td align="right">10</td>
-<td align="left">10.0 (9.6 to 10.5)</td>
-<td align="left">8.1 (7.5 to 8.9)</td>
-<td align="left">9.6 (8.9 to 10.5)</td>
-</tr>
-</tbody>
-</table>
 <p>Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure <a href="#fig:sim-estimates">2.2</a>).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
@@ -631,48 +580,6 @@ Click to expand for code to plot the estimates
 Figure 3.1: Posterior median and 66% and 95% credible intervals of the mean of each delay in days and of the missingness probability for the day 70 cut, from the adjusted fit with and without the last contact dates. The dashed lines are the true values.
 </p>
 </div>
-<table class="table">
-<caption>
-<span id="tab:contact-table">Table 3.1: </span>Posterior median and 95% interval of the mean of each delay in days and of the missingness probability at the day 70 cut, with and without the last contact dates.</caption>
-<colgroup>
-<col width="32%">
-<col width="8%">
-<col width="31%">
-<col width="28%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Quantity</th>
-<th align="right">Truth</th>
-<th align="left">Last contact omitted</th>
-<th align="left">Last contact used</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">onset to report</td>
-<td align="right">4.0</td>
-<td align="left">4.13 (3.95 to 4.30)</td>
-<td align="left">4.10 (3.91 to 4.27)</td>
-</tr>
-<tr class="even">
-<td align="left">onset to hosp</td>
-<td align="right">5.0</td>
-<td align="left">4.21 (3.99 to 4.49)</td>
-<td align="left">5.19 (4.68 to 5.97)</td>
-</tr>
-<tr class="odd">
-<td align="left">hosp to death</td>
-<td align="right">10.0</td>
-<td align="left">25.22 (16.52 to 56.86)</td>
-<td align="left">9.41 (8.53 to 10.69)</td>
-</tr>
-<tr class="even">
-<td align="left">Missingness probability</td>
-<td align="right">0.2</td>
-<td align="left">0.25 (0.23 to 0.27)</td>
-<td align="left">0.21 (0.20 to 0.23)</td>
-</tr>
-</tbody>
-</table>
 <p>Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.23 to 0.27) against a true value of 0.2 (Figure <a href="#fig:contact-estimates">3.1</a>).
 With them it is 0.21 (95% interval 0.20 to 0.23).
 The delays move with it, as the dates after a contact no longer count against recording a date.</p>
@@ -776,105 +683,10 @@ Figure 4.1: Recorded dates by event and date in the line list at each cut (bars)
 </div>
 <p>Figure <a href="#fig:project">4.1</a> shows the death dates most clearly.
 At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds a similar number (Table <a href="#tab:project-table">4.1</a>).</p>
-<p>Table <a href="#tab:project-table">4.1</a> gives the number of dates each event gains after the cut.</p>
-<table class="table">
-<caption>
-<span id="tab:project-table">Table 4.1: </span>Recorded dates of each event at each cut, in the final data of the same people and the projected gain.</caption>
-<colgroup>
-<col width="8%">
-<col width="7%">
-<col width="11%">
-<col width="18%">
-<col width="25%">
-<col width="30%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Cut</th>
-<th align="left">Event</th>
-<th align="right">In the cut</th>
-<th align="right">In the final data</th>
-<th align="right">Gained in the final data</th>
-<th align="left">Projected gain (90% interval)</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Day 40</td>
-<td align="left">report</td>
-<td align="right">207</td>
-<td align="right">207</td>
-<td align="right">0</td>
-<td align="left">0 (0 to 0)</td>
-</tr>
-<tr class="even">
-<td align="left">Day 40</td>
-<td align="left">hosp</td>
-<td align="right">91</td>
-<td align="right">113</td>
-<td align="right">22</td>
-<td align="left">26 (16 to 38)</td>
-</tr>
-<tr class="odd">
-<td align="left">Day 40</td>
-<td align="left">death</td>
-<td align="right">18</td>
-<td align="right">116</td>
-<td align="right">98</td>
-<td align="left">97 (78 to 113)</td>
-</tr>
-<tr class="even">
-<td align="left">Day 70</td>
-<td align="left">report</td>
-<td align="right">1012</td>
-<td align="right">1012</td>
-<td align="right">0</td>
-<td align="left">0 (0 to 0)</td>
-</tr>
-<tr class="odd">
-<td align="left">Day 70</td>
-<td align="left">hosp</td>
-<td align="right">397</td>
-<td align="right">522</td>
-<td align="right">125</td>
-<td align="left">115 (94 to 144)</td>
-</tr>
-<tr class="even">
-<td align="left">Day 70</td>
-<td align="left">death</td>
-<td align="right">117</td>
-<td align="right">530</td>
-<td align="right">413</td>
-<td align="left">398 (373 to 430)</td>
-</tr>
-<tr class="odd">
-<td align="left">Day 100</td>
-<td align="left">report</td>
-<td align="right">1474</td>
-<td align="right">1474</td>
-<td align="right">0</td>
-<td align="left">0 (0 to 0)</td>
-</tr>
-<tr class="even">
-<td align="left">Day 100</td>
-<td align="left">hosp</td>
-<td align="right">603</td>
-<td align="right">765</td>
-<td align="right">162</td>
-<td align="left">174 (147 to 209)</td>
-</tr>
-<tr class="odd">
-<td align="left">Day 100</td>
-<td align="left">death</td>
-<td align="right">214</td>
-<td align="right">770</td>
-<td align="right">556</td>
-<td align="left">563 (530 to 604)</td>
-</tr>
-</tbody>
-</table>
-<p>The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table <a href="#tab:project-table">4.1</a>).
+The final data add 413 and the projection adds 398, with a 90% interval of 373 to 430.</p>
+<p>The report date is the entry event, so every person in a cut already has a report and the projection adds none.
 The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+At each cut the projected gain is close to the gain in the final data (Figure <a href="#fig:project">4.1</a>).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.</p>

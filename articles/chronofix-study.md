@@ -181,24 +181,10 @@ at 1000, averaged over the delays and models. At 1000 people the mean
 error is at most 0.04 days for *epidisttree, defaults* and 0.03 days for
 *chronofix*.
 
-| Model | People | Mean absolute bias (days) | Coverage of the 90% interval |
-|:---|---:|---:|---:|
-| epidisttree, defaults | 100 | 0.097 | 0.867 |
-| epidisttree, defaults | 300 | 0.049 | 0.922 |
-| epidisttree, defaults | 1000 | 0.017 | 0.911 |
-| chronofix | 100 | 0.096 | 0.878 |
-| chronofix | 300 | 0.043 | 0.933 |
-| chronofix | 1000 | 0.014 | 0.922 |
-
-Bias and coverage of the three delay means, by model and size of line
-list. Bias is the mean over 30 line lists of the posterior median minus
-the truth, averaged in absolute value over the delays. {.table}
-
-Table @ref(tab:bias-table) gives the bias and the coverage of the delay
-means. The mean absolute bias is 0.10 days at 100 people and 0.02 days
-at 1000, averaged over the models. Coverage of the delay means is below
-0.9 at 100 people for both models, by 0.033 at most. This is within two
-Monte Carlo standard errors, which are about 0.03 for 90 intervals.
+The mean absolute bias is 0.10 days at 100 people and 0.02 days at 1000,
+averaged over the models. Coverage of the delay means is below 0.9 at
+100 people for both models, by 0.033 at most. This is within two Monte
+Carlo standard errors, which are about 0.03 for 90 intervals.
 
 ## Coverage
 

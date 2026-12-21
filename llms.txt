@@ -39,7 +39,8 @@ follows a smooth latent incidence curve, which reduces bias in imputed
 dates when incidence is changing. Our method also allows for real-time
 delay estimation, adjusting for right censoring of events that have not
 yet happened and for right truncation of the line list on its entry
-event.
+event. It can also project the line list to a later date, giving the
+events still to be reported for each person already in it.
 
 ## Why epidisttree?
 
@@ -53,6 +54,8 @@ event.
   chain is still informed by the dates either side.
 - You get the delays, the probability that each date is wrong and a
   corrected date for every event, all with uncertainty.
+- You can project the line list to a later date, to see which events
+  will be reported, and when, for each person already in it.
 
 ## Quickstart
 
@@ -70,6 +73,8 @@ this order:
 - For estimates part way through an outbreak, [real-time delays adjusted
   for right censoring and
   truncation](https://epidisttree.epinowcast.org/articles/real-time.html).
+- For what will still be reported, [projecting the line list to a later
+  date](https://epidisttree.epinowcast.org/articles/real-time.html#project).
 
 ## Installation
 

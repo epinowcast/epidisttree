@@ -701,5 +701,10 @@ interval), so the recorded share lies inside the replicates.
   article](https://epidisttree.epinowcast.org/articles/real-time.html)
   for fits to the data available at each date of a simulated outbreak,
   with and without the right censoring and truncation adjustment.
+- See the [real-time
+  article](https://epidisttree.epinowcast.org/articles/real-time.html#project)
+  for
+  [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md),
+  which projects the line list to a later date.
 
 ### References

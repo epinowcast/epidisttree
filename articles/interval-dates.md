@@ -260,33 +260,6 @@ Figure [4.1](#fig:delays-plot) compares the delays with the truth.
   and 3.
 - It also moves both means up by about half a day.
 
-Table [4.1](#tab:delays-table) gives the values in the figure.
-
-Code
-
-``` r
-
-delay_est |>
-  group_by(fit, delay, summary) |>
-  median_qi(value, .width = 0.9) |>
-  mutate(value = sprintf("%.2f (%.2f to %.2f)", value, .lower, .upper)) |>
-  select(fit, delay, summary, value) |>
-  pivot_wider(names_from = summary, values_from = value) |>
-  knitr::kable()
-```
-
-| fit | delay | mean | sd |
-|:---|:---|:---|:---|
-| exact onsets | onset to report | 3.99 (3.85 to 4.14) | 2.02 (1.88 to 2.19) |
-| exact onsets | onset to hosp | 7.13 (6.91 to 7.37) | 3.22 (2.98 to 3.48) |
-| weekly onsets as ranges | onset to report | 3.98 (3.82 to 4.16) | 2.08 (1.88 to 2.30) |
-| weekly onsets as ranges | onset to hosp | 7.11 (6.88 to 7.36) | 3.17 (2.92 to 3.46) |
-| weekly onsets at midweek | onset to report | 4.52 (4.25 to 4.83) | 3.69 (3.26 to 4.24) |
-| weekly onsets at midweek | onset to hosp | 7.40 (7.13 to 7.72) | 3.96 (3.61 to 4.38) |
-
-Table 4.1: Posterior median and 90% credible interval of each delay
-summary, by treatment of the weekly onsets. {.table}
-
 Collapsing a week to its middle day adds the spread of the true onset
 within the week to every delay that starts at that onset. The delays
 then look more variable than they are. Reading the weeks as ranges lets

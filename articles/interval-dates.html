@@ -319,69 +319,6 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean and 
 <li>The fit with onsets at midweek gives standard deviations well above 2 and 3.</li>
 <li>It also moves both means up by about half a day.</li>
 </ul>
-<p>Table <a href="#tab:delays-table">4.1</a> gives the values in the figure.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">delay_est</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">delay</span>, <span class="va">summary</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/point_interval.html" class="external-link">median_qi</a></span><span class="op">(</span><span class="va">value</span>, .width <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.2f (%.2f to %.2f)"</span>, <span class="va">value</span>, <span class="va">.lower</span>, <span class="va">.upper</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">delay</span>, <span class="va">summary</span>, <span class="va">value</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">summary</span>, values_from <span class="op">=</span> <span class="va">value</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details><table class="table">
-<caption>
-<span id="tab:delays-table">Table 4.1: </span>Posterior median and 90% credible interval of each delay summary, by treatment of the weekly onsets.</caption>
-<colgroup>
-<col width="30%">
-<col width="19%">
-<col width="24%">
-<col width="24%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">fit</th>
-<th align="left">delay</th>
-<th align="left">mean</th>
-<th align="left">sd</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">exact onsets</td>
-<td align="left">onset to report</td>
-<td align="left">3.99 (3.85 to 4.14)</td>
-<td align="left">2.02 (1.88 to 2.19)</td>
-</tr>
-<tr class="even">
-<td align="left">exact onsets</td>
-<td align="left">onset to hosp</td>
-<td align="left">7.13 (6.91 to 7.37)</td>
-<td align="left">3.22 (2.98 to 3.48)</td>
-</tr>
-<tr class="odd">
-<td align="left">weekly onsets as ranges</td>
-<td align="left">onset to report</td>
-<td align="left">3.98 (3.82 to 4.16)</td>
-<td align="left">2.08 (1.88 to 2.30)</td>
-</tr>
-<tr class="even">
-<td align="left">weekly onsets as ranges</td>
-<td align="left">onset to hosp</td>
-<td align="left">7.11 (6.88 to 7.36)</td>
-<td align="left">3.17 (2.92 to 3.46)</td>
-</tr>
-<tr class="odd">
-<td align="left">weekly onsets at midweek</td>
-<td align="left">onset to report</td>
-<td align="left">4.52 (4.25 to 4.83)</td>
-<td align="left">3.69 (3.26 to 4.24)</td>
-</tr>
-<tr class="even">
-<td align="left">weekly onsets at midweek</td>
-<td align="left">onset to hosp</td>
-<td align="left">7.40 (7.13 to 7.72)</td>
-<td align="left">3.96 (3.61 to 4.38)</td>
-</tr>
-</tbody>
-</table>
 <p>Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.
 Reading the weeks as ranges lets the delays and the root prior decide where in the week each onset falls, so the spread is not added.
