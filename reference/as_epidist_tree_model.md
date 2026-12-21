@@ -221,19 +221,20 @@ no recorded pair of dates takes the largest maximum of the others.
 With a finite `obs_date`, delays still to be recorded are cut short. So
 the 95th percentile is a Kaplan-Meier estimate from the same recorded
 delays, less the longest as above, in which each row still waiting for
-the later date of a delay is censored at the days it has been followed.
-A row is waiting only if every pathway it may take reaches the event and
-no event after it is recorded. A row waiting longer than the delay's
-maximum is taken to have a missing date, and the maximum depends on the
-percentile, so the two are iterated until they settle. A date missing
-for good on a row followed less than the maximum is also read as still
-to come, so the estimate errs high. If fewer than 20 delays are
-recorded, or the estimate does not reach the 95th percentile, the
-percentile comes from the recorded delays alone, with a warning naming
-the delay. With an `entry` event after the root, the line list holds
-only those whose entry event has happened, so the delays up to it are
-cut short with no row waiting for them. The estimate cannot allow for
-that, and a warning says so.
+the later date of a delay is censored at the days it has been followed,
+to `obs_date` or to its last contact date if that is earlier. A row is
+waiting only if every pathway it may take reaches the event and no event
+after it is recorded. A row waiting longer than the delay's maximum is
+taken to have a missing date, and the maximum depends on the percentile,
+so the two are iterated until they settle. A date missing for good on a
+row followed less than the maximum is also read as still to come, so the
+estimate errs high. If fewer than 20 delays are recorded, or the
+estimate does not reach the 95th percentile, the percentile comes from
+the recorded delays alone, with a warning naming the delay. With an
+`entry` event after the root, the line list holds only those whose entry
+event has happened, so the delays up to it are cut short with no row
+waiting for them. The estimate cannot allow for that, and a warning says
+so.
 
 This default is a heuristic. Delays longer than their maximum less one
 day are read as wrong dates. So set `max_delay` for any delay you expect

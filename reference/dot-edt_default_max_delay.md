@@ -44,8 +44,9 @@ As described in
 
 - row_obs:
 
-  Observation time of each row, `Inf` where rows are not censored.
-  `NULL` takes every row as not censored.
+  Time each row was followed, its observation time or its last contact
+  date if that is earlier, `Inf` where rows are not censored. `NULL`
+  takes every row as not censored.
 
 - paths:
 

@@ -377,6 +377,10 @@ Compared with `chronofix`, it:
   An unrecorded event after it is censored whether or not it happened,
   and entry into the line list is still truncated at `obs_date`
   ([\#368](https://github.com/epinowcast/epidisttree/issues/368)).
+- follows each row to its last contact date when it sets the default
+  `max_delay`, so rows still waiting for a date are censored where they
+  were last seen and the default is no longer too short for follow-up
+  data ([\#690](https://github.com/epinowcast/epidisttree/issues/690)).
 - simulates each event once, as a continuous time that its date is the
   day of, so the delays into and out of a middle event share its time
   within the day
