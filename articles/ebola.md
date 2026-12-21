@@ -548,7 +548,7 @@ fits together.
 | Community-death mean onset to outcome report (days) | 19 (90% interval 9.4 to 35) | 20 (90% interval 10 to 36) | 15 (90% interval 9.4 to 29) |
 | P(recorded date is wrong) | 0.021 (90% interval 0.016 to 0.029) | 0.021 (90% interval 0.015 to 0.027) | 0.014 (90% interval 0.0087 to 0.02) |
 | Days from imputed onset to first recorded date | 3.6 (90% interval 2.1 to 6.7) | 3.9 (90% interval 2.2 to 7.8) | 3.2 (90% interval 1.6 to 5.9) |
-| ESS per second relative to chronofix, 500 known-pathway cases | 20 | 31 | 1 |
+| ESS per second relative to chronofix, 500 known-pathway cases | 18 | 28 | 1 |
 
 Table 5.1: Posterior median and 90% interval of each measure by fit, and
 ESS per second relative to chronofix. {.table}
@@ -670,8 +670,8 @@ so chronofix has no point there. Both axes are on the log scale.
 
 | Fit | ESS per second relative to chronofix | Run time growth, smallest to largest known-pathway line list | Full line list, seconds | Full line list, ESS per second |
 |:---|:---|:---|:---|:---|
-| epidisttree, defaults | 6 to 28 | 3.7x | 1549 | 0.65 |
-| epidisttree, chronofix settings | 11 to 69 | 2.3x | 1009 | 1.04 |
+| epidisttree, defaults | 5 to 23 | 4.8x | 1920 | 0.52 |
+| epidisttree, chronofix settings | 9 to 63 | 2.5x | 1229 | 0.85 |
 | chronofix | 1 | 16x | Not fitted | Not fitted |
 
 Table 6.1: Speed of each fit. The ESS per second ratio is the range over

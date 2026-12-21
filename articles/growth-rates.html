@@ -658,9 +658,9 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="odd">
 <td align="left">curve</td>
 <td align="right">8</td>
-<td align="right">67</td>
-<td align="right">118</td>
-<td align="right">24</td>
+<td align="right">50</td>
+<td align="right">88</td>
+<td align="right">31</td>
 <td align="right">17.4</td>
 <td align="right">1.005</td>
 <td align="right">4</td>
@@ -668,9 +668,9 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="even">
 <td align="left">uniform</td>
 <td align="right">8</td>
-<td align="right">20</td>
-<td align="right">52</td>
-<td align="right">118</td>
+<td align="right">15</td>
+<td align="right">36</td>
+<td align="right">159</td>
 <td align="right">6.8</td>
 <td align="right">1.006</td>
 <td align="right">0</td>
@@ -678,9 +678,9 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="odd">
 <td align="left">expgrowth</td>
 <td align="right">8</td>
-<td align="right">65</td>
-<td align="right">131</td>
-<td align="right">37</td>
+<td align="right">50</td>
+<td align="right">93</td>
+<td align="right">49</td>
 <td align="right">7.3</td>
 <td align="right">1.009</td>
 <td align="right">0</td>
@@ -688,9 +688,9 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="even">
 <td align="left">curve, k = 5</td>
 <td align="right">1</td>
-<td align="right">53</td>
+<td align="right">39</td>
 <td align="right">NA</td>
-<td align="right">42</td>
+<td align="right">57</td>
 <td align="right">10.6</td>
 <td align="right">1.002</td>
 <td align="right">0</td>
@@ -698,9 +698,9 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="odd">
 <td align="left">curve, k = 15</td>
 <td align="right">1</td>
-<td align="right">114</td>
+<td align="right">85</td>
 <td align="right">NA</td>
-<td align="right">19</td>
+<td align="right">25</td>
 <td align="right">24.6</td>
 <td align="right">1.002</td>
 <td align="right">0</td>
@@ -709,10 +709,10 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 </table>
 <p>Table <a href="#tab:cost">7.1</a> shows that a flat prior is the cheapest root prior.</p>
 <ul>
-<li>The default curve takes 2.7 times as long as a flat prior.</li>
+<li>The default curve takes 2.8 times as long as a flat prior.</li>
 <li>Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.</li>
 <li>Long delays add days to sum over, so the default curve takes longer with long delays.</li>
-<li>On the peaked line list the curve took 49 seconds with the default <code>k = 4</code> and 114 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.</li>
+<li>On the peaked line list the curve took 37 seconds with the default <code>k = 4</code> and 85 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.</li>
 <li>Every fit had an R-hat of at most 1.009.</li>
 <li>The number of divergent transitions over all fits was 4, 4 of them in the default curve.
 Check the divergences of a curve fit before using it.</li>

@@ -209,7 +209,7 @@ Code
 summary(fit)
 #>  Family: tree
 #>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit
-#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tcens, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve, edt_u1, edt_u2, edt_u3, edt_u4) ~ 1
+#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tcens, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve, edt_u1, edt_u2, edt_u3, edt_u4, edt_paths, edt_unit) ~ 1
 #>          lroot ~ s(root_day, k = 4)
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
@@ -233,33 +233,33 @@ summary(fit)
 #>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     0.54      0.45     0.02     1.71 1.00      384
+#> sds(lroot_sroot_day_1)     0.48      0.42     0.01     1.60 1.01      382
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      509
+#> sds(lroot_sroot_day_1)      473
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.94      0.03     0.88     1.00 1.00     1147
-#> sigma_Intercept             -0.45      0.04    -0.54    -0.36 1.00     1047
-#> muonsethosp_Intercept        1.26      0.03     1.20     1.31 1.00     1298
-#> sigmaonsethosp_Intercept    -0.80      0.06    -0.91    -0.69 1.00     1062
-#> muhospdeath_Intercept        1.98      0.03     1.92     2.04 1.00     1229
-#> sigmahospdeath_Intercept    -0.90      0.06    -1.01    -0.80 1.01      851
-#> perror_Intercept            -2.86      0.11    -3.08    -2.65 1.00     1392
-#> pmiss_Intercept             -1.33      0.05    -1.44    -1.23 1.00      952
+#> Intercept                    0.94      0.03     0.89     1.00 1.00     1210
+#> sigma_Intercept             -0.45      0.04    -0.52    -0.37 1.00     1415
+#> muonsethosp_Intercept        1.26      0.03     1.20     1.31 1.00      815
+#> sigmaonsethosp_Intercept    -0.80      0.06    -0.91    -0.68 1.00     1098
+#> muhospdeath_Intercept        1.98      0.03     1.92     2.03 1.00     1045
+#> sigmahospdeath_Intercept    -0.90      0.06    -1.02    -0.77 1.00      921
+#> perror_Intercept            -2.86      0.11    -3.09    -2.65 1.00      981
+#> pmiss_Intercept             -1.33      0.06    -1.43    -1.22 1.00     1035
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1            4.14      0.84     2.46     5.92 1.01      344
+#> lroot_sroot_day_1            4.13      0.72     2.73     5.72 1.01      329
 #>                          Tail_ESS
-#> Intercept                     769
-#> sigma_Intercept               560
-#> muonsethosp_Intercept         669
-#> sigmaonsethosp_Intercept      539
-#> muhospdeath_Intercept         454
-#> sigmahospdeath_Intercept      729
-#> perror_Intercept              813
-#> pmiss_Intercept               618
+#> Intercept                     837
+#> sigma_Intercept               748
+#> muonsethosp_Intercept         589
+#> sigmaonsethosp_Intercept      638
+#> muhospdeath_Intercept         773
+#> sigmahospdeath_Intercept      740
+#> perror_Intercept              507
+#> pmiss_Intercept               785
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             228
+#> lroot_sroot_day_1             165
 #>
 #> Further Distributional Parameters:
 #>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
@@ -298,12 +298,12 @@ head(draws)
 #> # A tibble: 6 × 13
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
-#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.940
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.955
-#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.916
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.936
-#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.938
-#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.968
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.932
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.992
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.889
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.990
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.942
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.940
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
@@ -480,7 +480,7 @@ check <- dates |>
 ```
 
 Of the 111 simulated errors, 69 have an error probability of at least
-0.5. So do 14 of the 2013 correct dates. Errors that land close to the
+0.5. So do 13 of the 2013 correct dates. Errors that land close to the
 true date are hard to detect, as they fit the delays almost as well.
 
 We plot the corrected dates of the people with a likely error.
