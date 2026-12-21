@@ -81,6 +81,7 @@ Compared with `chronofix`, it:
 - errors when the main formula names a parameter of a later delay, such as `bf(muhosp ~ x)`, which would put `x` on the first delay's `mu`. Use `bf(mu ~ 1) + lf(muhosp ~ x)` ([#552](https://github.com/epinowcast/epidisttree/issues/552)).
 - integrates the time within the day of an unrecorded event shared by several delays, when dates on at least two sides of it are recorded, at `quad_nodes` Gauss-Legendre nodes, which removes the downward bias in the delay sds that independent daily delays give ([#503](https://github.com/epinowcast/epidisttree/issues/503)).
 - takes a per-row last contact date, `last_contact`, for follow-up data. An unrecorded event after it is censored whether or not it happened, and entry into the line list is still truncated at `obs_date` ([#368](https://github.com/epinowcast/epidisttree/issues/368)).
+- follows each row to its last contact date when it sets the default `max_delay`, so rows still waiting for a date are censored where they were last seen and the default is no longer too short for follow-up data ([#690](https://github.com/epinowcast/epidisttree/issues/690)).
 - simulates each event once, as a continuous time that its date is the day of, so the delays into and out of a middle event share its time within the day ([#528](https://github.com/epinowcast/epidisttree/issues/528)). `simulate_epidisttree()` gives different draws for the same seed.
 
 `chronofix` does better in three ways.

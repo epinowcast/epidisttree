@@ -386,15 +386,15 @@ test_that("the default max_delay follows each row to its last contact", {
   ll$report[sim$true$report > ll$contact] <- NA
   default_of <- function(...) {
     model <- suppressMessages(as_epidist_tree_model(
-      ll, delays, primary = "uniform", ...
+      ll, delays,
+      primary = "uniform", ...
     ))
     return(unname(attr(model, "max_delay")))
   }
   # A row observed on its last contact date is followed as far as one with
   # a last contact date before the cut.
-  expect_no_warning(
-    with_contact <- default_of(obs_date = cut, last_contact = "contact")
-  )
+  expect_no_warning(default_of(obs_date = cut, last_contact = "contact"))
+  with_contact <- default_of(obs_date = cut, last_contact = "contact")
   expect_identical(with_contact, default_of(obs_date = "contact"))
   # Following every row to the cut reads the rows waiting for their report as
   # waiting longer than they were, so too few are followed long enough.
