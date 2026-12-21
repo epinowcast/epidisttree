@@ -26,7 +26,7 @@ navbar:
         href: articles/chronofix.html
       - text: epidisttree and the epinowcast ecosystem
         href: articles/ecosystem.html
-      - text: When to model delays jointly
+      - text: "epidisttree and epidist: when to model delays jointly"
         href: articles/joint-delays.html
       - text: epidisttree and chronofix over repeated simulations
         href: articles/chronofix-study.html

@@ -1,5 +1,5 @@
 ---
-title: "When to model delays jointly"
+title: "epidisttree and epidist: when to model delays jointly"
 description: "epidist and epidisttree give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong"
 output:
   bookdown::html_vignette2:
