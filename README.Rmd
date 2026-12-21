@@ -43,6 +43,7 @@ cat(gsub("<doi:([^>]+)>", "[doi:\\1](https://doi.org/\\1)", description))
 - During an outbreak recent cases have not had time for long delays, so estimates that ignore this are too short.
 - A person's delays share events, so a missing date in the middle of a chain is still informed by the dates either side.
 - You get the delays, the probability that each date is wrong and a corrected date for every event, all with uncertainty.
+- You can project the line list to a later date, to see which events will be reported, and when, for each person already in it.
 
 ## Quickstart
 
@@ -53,6 +54,7 @@ To learn more about `epidisttree` we recommend reading the vignettes in this ord
 * For how the model differs from `chronofix`, [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
 * For a worked example on real data, [the Ebola line list compared with `chronofix`](https://epidisttree.epinowcast.org/articles/ebola.html).
 * For estimates part way through an outbreak, [real-time delays adjusted for right censoring and truncation](https://epidisttree.epinowcast.org/articles/real-time.html).
+* For what will still be reported, [projecting the line list to a later date](https://epidisttree.epinowcast.org/articles/real-time.html#project).
 
 ## Installation
 

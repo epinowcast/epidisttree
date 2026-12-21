@@ -1,6 +1,6 @@
 ---
-title: "When to model delays jointly"
-description: "epidist and epidisttree give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong"
+title: "epidisttree and epidist: when to model delays jointly"
+description: "epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -410,7 +410,7 @@ max_delay_text <- chain_delays |>
 p_estimates
 ```
 
-With true dates, `epidist` per delay, `epidist` jointly and `epidisttree` agree in every scenario (Figure \@ref(fig:estimates-plot)).
+With no missing or wrong dates, `epidist` per delay, `epidist` jointly and `epidisttree` agree in every scenario (Figure \@ref(fig:estimates-plot)).
 The cleaned `epidist` fit sits below them, as cleaning drops the longest true delays too.
 In the chain its mean onset to hospitalisation is `r est("Chain", "epidist, cleaned", "onset to hosp")` days against a true 5.
 With missing and wrong dates, `epidist` uses only the pairs with both dates recorded, and fits a wrong date as a delay.
@@ -492,9 +492,9 @@ epidist(
 
 # When to model delays jointly {#when}
 
-- When every date is recorded and right, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)), so `epidist` is the simpler choice.
+- When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation `epidisttree` recovers the delays and `epidist` overstates onset to hospitalisation, whether fitted per delay or jointly (Figure \@ref(fig:estimates-plot)).
-- Cleaning the pairs for `epidist` reduces the bias with wrong dates, but it does not remove it and lowers the means when dates are right.
+- Cleaning the pairs for `epidist` reduces the bias with wrong dates, but it does not remove it and lowers the means when no dates are missing or wrong.
 - Fit `epidist` jointly to share effects between delays. Fit `epidisttree` to use every date of a chain and model wrong dates.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 - @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
@@ -505,7 +505,7 @@ epidist(
 - There is no right censoring or truncation. The [real-time article](real-time.html) covers both.
 - Incidence is flat, so the prior on onset dates plays no part. The [growth-rates article](growth-rates.html) covers growth and decline.
 - For `epidist` we drop pairs with a negative delay rather than model them.
-- The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when dates are right.
+- The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when no dates are missing or wrong.
 - Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}

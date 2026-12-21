@@ -656,7 +656,7 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 # Computation
 
-This section compares the time each fit took and how well it sampled, in Table \@ref(tab:cost).
+This section compares the time each fit took and how well it sampled, in Figure \@ref(fig:cost).
 
 ```{r diagnostics, eval = FALSE, include = FALSE}
 conv <- by_model |>
@@ -681,44 +681,21 @@ cost <- function(m, d = NULL, what = "seconds") {
 }
 ```
 
-```{r cost, echo = FALSE}
-# Mean seconds by delay length, NA when no line list has those delays.
-seconds_by_delays <- conv |>
-  summarise(seconds = mean(seconds), .by = c(model, delays)) |>
-  pivot_wider(
-    names_from = delays, values_from = seconds,
-    names_glue = "Seconds, {delays} delays"
-  )
-cost_table <- conv |>
-  summarise(
-    `Line lists` = n(),
-    `ESS per second` = mean(ess_s),
-    `Leapfrog steps` = mean(steps),
-    `Largest R-hat` = max(rhat),
-    `Divergent transitions` = sum(divergent),
-    .by = model
-  ) |>
-  left_join(seconds_by_delays, by = "model") |>
-  relocate(
-    `Seconds, short delays`, `Seconds, long delays`,
-    .after = `Line lists`
-  ) |>
-  arrange(model) |>
-  rename(Fit = model)
-knitr::kable(
-  cost_table,
-  digits = c(0, 0, 0, 0, 0, 1, 3, 0),
-  caption = paste(
-    "Cost and sampling of each fit, averaged over its line lists.",
-    "Seconds are the wall time of sampling with two chains in parallel.",
-    "ESS per second is the smallest bulk effective sample size of the",
-    "`b_` coefficients per second.",
-    "Leapfrog steps are per iteration after warm-up."
-  )
-)
+```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the colour is the length of the delays. Both axes are on a log scale."}
+conv |>
+  select(model, delays, Seconds = seconds, `ESS per second` = ess_s) |>
+  pivot_longer(c(Seconds, `ESS per second`), names_to = "measure") |>
+  ggplot(aes(x = value, y = model, colour = delays)) +
+  geom_point(size = 2, alpha = 0.8) +
+  facet_wrap(~measure, scales = "free_x") +
+  scale_x_log10() +
+  scale_y_discrete(limits = rev(models)) +
+  labs(x = NULL, y = NULL, colour = "Delays") +
+  scale_colour_epidist() +
+  theme_epidist()
 ```
 
-Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior.
+Figure \@ref(fig:cost) shows that a flat prior is the cheapest root prior.
 
 - The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.

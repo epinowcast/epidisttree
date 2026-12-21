@@ -28,6 +28,8 @@ abstract: Estimates the delays between events in an epidemiological line list, s
   which reduces bias in imputed dates when incidence is changing. Our method also
   allows for real-time delay estimation, adjusting for right censoring of events that
   have not yet happened and for right truncation of the line list on its entry event.
+  It can also project the line list to a later date, giving the events still to be
+  reported for each person already in it.
 authors:
 - family-names: Abbott
   given-names: Sam
@@ -44,7 +46,7 @@ preferred-citation:
     orcid: https://orcid.org/0000-0001-8057-8037
   year: '2026'
   url: https://github.com/epinowcast/epidisttree
-repository: https://epinowcast.r-universe.dev/src/contrib/epidisttree_0.1.0.tar.gz?sha256=cc64c98574e4b01c30024c2e31edad2ab787bcad073435229c1aabf252c1b4b6&file=
+repository: https://epinowcast.r-universe.dev/src/contrib/epidisttree_0.1.0.tar.gz?sha256=defd60174cb7278b6ec0088cce0b039667131cc56a8e7157c2ae70f1385d92fb&file=
 repository-code: https://github.com/epinowcast/epidisttree
 url: https://epidisttree.epinowcast.org/
 contact:
