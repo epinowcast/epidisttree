@@ -355,8 +355,16 @@ Table @ref(tab:divergence-table) counts the divergent transitions.
 14 of 30 fits have a divergence. Most *epidisttree, defaults* fits with
 a divergence have between 1 and 10 of 4000. One line list of 100 people
 has 186, a minimum effective sample size of 22 and an R-hat of 1.12, so
-that fit did not converge. Its minimum effective sample size per second
-is the lowest point in Figure @ref(fig:speed-plot).
+that fit did not converge. Refitting the same line list on another
+machine, with the same seed and with two other seeds, gave 0 to 3
+divergences and an R-hat of at most 1.003. It also gave 1 divergence
+with `adapt_delta` 0.95 and none with the diagonal metric and
+`adapt_delta` 0.8. The failure was therefore one stuck run, and we
+cannot say that the dense metric caused it. At 100 people the diagonal
+metric was not slower than the dense one on this line list (459 s
+against 419 s), so the speed gain of the dense metric shows at larger
+sizes. Its minimum effective sample size per second is the lowest point
+in Figure @ref(fig:speed-plot).
 
 | Model | People | Median time (s) | Median minimum ESS | Median minimum ESS per second |
 |:---|---:|---:|---:|---:|
