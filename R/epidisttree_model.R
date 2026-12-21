@@ -45,7 +45,8 @@
 #' With a finite `obs_date`, delays still to be recorded are cut short. So
 #' the 95th percentile is a Kaplan-Meier estimate from the same recorded
 #' delays, less the longest as above, in which each row still waiting for
-#' the later date of a delay is censored at the days it has been followed.
+#' the later date of a delay is censored at the days it has been followed, to
+#' `obs_date` or to its last contact date if that is earlier.
 #' A row is waiting only if every pathway it may take reaches the event and
 #' no event after it is recorded. A row waiting longer than the delay's
 #' maximum is taken to have a missing date, and the maximum depends on the
@@ -447,7 +448,7 @@ as_epidist_tree_model.data.frame <- function(
     .edt_check_entry_default(entry, st, row_obs)
     .edt_default_max_delay(
       date_mat, g, st, obs_time_threshold, delays$name,
-      row_obs = row_obs, paths = paths
+      row_obs = .edt_follow_time(last_contact, data, row_obs), paths = paths
     )
   } else {
     .edt_check_max_delay(max_delay, delays$name)
@@ -989,7 +990,8 @@ new_epidist_tree_model <- function(data) {
 #' @param obs_time_threshold Ratio of the maximum delay to the 95th
 #'   percentile of the recorded values of each delay.
 #' @param names The delay names.
-#' @param row_obs Observation time of each row, `Inf` where rows are not
+#' @param row_obs Time each row was followed, its observation time or its
+#'   last contact date if that is earlier, `Inf` where rows are not
 #'   censored. `NULL` takes every row as not censored.
 #' @param paths Bit mask of each row's possible pathways. `NULL` takes the
 #'   pathway `g` only.
@@ -1199,6 +1201,28 @@ new_epidist_tree_model <- function(data) {
   }
   assert_scalar(obs_date)
   return(rep(.edt_as_time(obs_date), n))
+}
+
+#' Time each row was followed
+#'
+#' A row is followed to its last contact date, or to its observation time
+#' where it has none.
+#'
+#' @param last_contact `NULL` or the name of a column of `data` of last contact
+#'   dates, `NA` for the row's observation time. A column that is not valid is
+#'   left for [.edt_censor_time()] to report.
+#' @param data The line list.
+#' @param row_obs Observation time of each row, from [.edt_obs_time()].
+#' @return A numeric vector of times, as days since the epoch.
+#' @keywords internal
+.edt_follow_time <- function(last_contact, data, row_obs) {
+  if (!is.character(last_contact) || length(last_contact) != 1L ||
+    !last_contact %in% names(data)) {
+    return(row_obs)
+  }
+  cdate <- suppressWarnings(.edt_as_time(data[[last_contact]]))
+  given <- !is.na(cdate) & is.finite(cdate)
+  return(ifelse(given, pmin(cdate, row_obs), row_obs))
 }
 
 # The name of the argument for the last contact dates, for messages.
@@ -2224,6 +2248,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   )
   covs <- intersect(vars, names(data))
   data <- .edt_fill_pathway_covariates(data, covs)
+  .edt_check_covariates(data, covs)
   derived <- .edt_used_pathway_covariates(data, formula)
   .edt_warn_unknown_missingness(data, formula, derived)
   # Rows with different possible pathways stay apart.
@@ -2309,6 +2334,47 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   out <- as.character(names(values))
   attr(out, "values") <- values
   return(out)
+}
+
+#' Stop when a formula covariate is missing
+#'
+#' `brms` drops rows with a missing covariate without a message. A fit
+#' that leaves out rows leaves out the people the model is meant to
+#' describe, and biases it.
+#' @param data An `epidist_tree_model`, after
+#'   [.edt_fill_pathway_covariates()].
+#' @param covs The formula covariates that are columns of `data`.
+#' @return `NULL`, invisibly, or an error naming each covariate and the
+#'   number of rows it is missing for.
+#' @keywords internal
+.edt_check_covariates <- function(data, covs) {
+  n_na <- vapply(covs, function(v) {
+    return(sum(is.na(data[[v]])))
+  }, integer(1))
+  n_na <- n_na[n_na > 0L]
+  if (length(n_na) == 0L) {
+    return(invisible(NULL))
+  }
+  items <- stats::setNames(
+    paste0(
+      "{.field ", names(n_na), "} is missing for ", n_na, " individual",
+      ifelse(n_na == 1L, "", "s"), "."
+    ),
+    rep("x", length(n_na))
+  )
+  advice <- c(
+    "{.pkg brms} drops rows with a missing covariate without a message,
+    which would leave these individuals out of the fit.",
+    "Give the covariate a value for every row, or use {.var pathway}.",
+    "A covariate that follows the pathway is derived only if every pathway
+    has a row with a known value."
+  )
+  cli_abort(c(
+    "A formula covariate is missing for some individuals.",
+    items,
+    stats::setNames(advice, rep("i", length(advice)))
+  ))
+  return(invisible(NULL))
 }
 
 #' Covariates derived from the pathway that the parameters use
@@ -2825,7 +2891,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       prior$dpar %in% names(mean_of)
   ]
   free <- unique(free)
-  return(stats::setNames(mean_of[free], paste0("Intercept_", free)))
+  return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }
 
 #' Whether model data have a row for each pathway of an individual
