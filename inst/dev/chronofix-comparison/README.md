@@ -99,11 +99,16 @@ slurm/submit.sh n1000 --time=12:00:00   # an sbatch option overrides the default
 |---|---|---|
 | `CC_R_MODULE` | Module that provides R, empty for none | `R/4.4.0` |
 | `CC_LIB` | R library to install into and use | `$HOME/R/chronofix-study` |
+| `CC_EXTRA_LIB` | Second library, read after `CC_LIB`, for `epidisttree`'s dependencies | `$HOME/R/4.4` |
 | `CC_REPO` | Package repository from `prepare-chronofix.R` | `$HOME/chronofix-repo` |
 | `CC_CMDSTAN` | CmdStan folder | newest of `$HOME/.cmdstan/cmdstan-*` |
 | `CC_PKG` | Clone of `epidisttree` to install | the clone that holds the script |
 | `CC_OUT` | Results folder | `$HOME/chronofix-comparison/results` |
 | `CC_LOGS` | Log folder | `$HOME/chronofix-comparison/logs` |
+
+The December 2026 run took `epidist` 1.0.0.1000, `primarycensored` 1.6.0.1000, `brms` 2.24.1, `rstan` 2.39.1 and `StanHeaders` 2.39.2 from `CC_EXTRA_LIB` (`~/R/4.4`), not from the pinned repository.
+It used `chronofix` 0.1.0 at the commit in `prepare-chronofix.R` and `monty` 0.4.15.
+The branch `feat/chronofix-rerun-selfcontained` has a `prepare-chronofix.R` that pins `epidist` and `primarycensored` and builds every dependency into `CC_LIB`.
 
 Partition, CPUs, memory and time are defaults in the sbatch files.
 Logs are `CC_LOGS/<job>_<id>.out`.
