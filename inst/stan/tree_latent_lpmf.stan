@@ -40,7 +40,7 @@ real epidisttree_latent_root_logdens(real t, int win, real growth,
   * @return The probability, from 0 to 1.
   * @ingroup epidisttree
   */
-real epidisttree_latent_root_cdf(real t, int win, real growth, vector wq) {
+real epidisttree_latent_root_below(real t, int win, real growth, vector wq) {
   if (t <= 0) {
     return 0;
   }
@@ -67,10 +67,10 @@ real epidisttree_latent_root_cdf(real t, int win, real growth, vector wq) {
 /**
   * Time of the root at a probability of the root distribution
   *
-  * The inverse of epidisttree_latent_root_cdf().
+  * The inverse of epidisttree_latent_root_below().
   *
   * @param z Probability, from 0 to 1.
-  * @param win,growth,wq As in epidisttree_latent_root_cdf().
+  * @param win,growth,wq As in epidisttree_latent_root_below().
   * @return The time from the start of the window.
   * @ingroup epidisttree
   */
@@ -102,7 +102,7 @@ real epidisttree_latent_root_quantile(real z, int win, real growth,
   *
   * @param pos Position in the allowed times, from 0 to 1.
   * @param tlo,thi The times the row allows.
-  * @param win,growth,wq As in epidisttree_latent_root_cdf().
+  * @param win,growth,wq As in epidisttree_latent_root_below().
   * @return The time, and the log of the probability of the allowed times,
   *   which is negative infinity when none is allowed.
   * @ingroup epidisttree
@@ -110,8 +110,8 @@ real epidisttree_latent_root_quantile(real z, int win, real growth,
 vector epidisttree_latent_root_place(real pos, real tlo, real thi, int win,
                                      real growth, vector wq) {
   vector[2] out;
-  real fl = epidisttree_latent_root_cdf(tlo, win, growth, wq);
-  real fh = epidisttree_latent_root_cdf(thi, win, growth, wq);
+  real fl = epidisttree_latent_root_below(tlo, win, growth, wq);
+  real fh = epidisttree_latent_root_below(thi, win, growth, wq);
   if (fh - fl <= 1e-12) {
     out[1] = 0;
     out[2] = negative_infinity();

@@ -403,7 +403,7 @@ test_that("an unrecorded root is placed through the root's distribution", {
   for (name in names(curves)) {
     cv <- curves[[name]]
     cdf <- function(t) {
-      return(fns$epidisttree_latent_root_cdf(t, win, cv$growth, cv$wq))
+      return(fns$epidisttree_latent_root_below(t, win, cv$growth, cv$wq))
     }
     tlo <- 0.7
     thi <- 4.3
