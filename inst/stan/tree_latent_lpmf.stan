@@ -456,7 +456,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         lc[h] = epidisttree_latent_row_ll(
           day, rec, u[n]', wt[n]', tree[h, 2], tree[h, 3], tree[h, 4], i,
           edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
-          tend, min(tcens[n] + 1, tend), entry
+          tend, min(tcens[n] - tref[n] + 1, tend), entry
         );
       }
       // Being in the line list is not conditioned on the censoring.
