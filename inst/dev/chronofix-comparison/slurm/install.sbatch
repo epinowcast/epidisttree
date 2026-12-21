@@ -25,7 +25,7 @@ export PATH="$shim:$PATH"
 Rscript -e '
   lib <- Sys.getenv("CC_LIB")
   install.packages(
-    c("monty", "chronofix"), lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
+    c("xfun", "monty", "chronofix"), lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
     type = "source", Ncpus = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK"))
   )
   library(chronofix)
