@@ -244,11 +244,24 @@ NULL
   x <- as.integer(rw$tobs - up$grid)
   L <- .edt_reach(st, limits)[g] + 1L
   kept <- 0
+  r <- st$order[g, 1]
   for (j in seq_along(on)) {
-    happened <- .edt_lookup(
-      .edt_joint_happened(pars, g, on[j], rw$entry, st, L), x,
-      cdf = TRUE
-    )
+    # An event the last contact limits is recorded only if it happened by
+    # then, while the entry event has only to have happened by `tobs`.
+    limited <- !(on[j] == rw$entry || (rw$entry == 0L && on[j] == r))
+    if (limited && rw$tcens < rw$tobs) {
+      xe <- as.integer(rw$tcens - up$grid)
+      delta <- as.integer(min(rw$tobs - rw$tcens, L))
+      happened <- .edt_lookup(
+        .edt_joint_happened(pars, g, on[j], rw$entry, st, L, delta), xe,
+        cdf = TRUE
+      )
+    } else {
+      happened <- .edt_lookup(
+        .edt_joint_happened(pars, g, on[j], rw$entry, st, L), x,
+        cdf = TRUE
+      )
+    }
     kept <- kept + (1 - pmiss[, j]) * happened
   }
   # Entry into the line list needs the entry event and one recorded date.
@@ -260,9 +273,18 @@ NULL
       cdf = TRUE
     )
   }
-  h <- .edt_none_recorded_root(pars, g, rw$entry, st, limits, L)
-  # Before the root nothing has happened, and past the reach `h` is flat.
-  none <- h[, pmin(pmax(x, 0L), L - 1L) + 1L, drop = FALSE]
+  if (rw$tcens < rw$tobs) {
+    # Events the last contact limits are recorded only if they happened by it.
+    ys <- sort(unique(pmax(x, 0L)))
+    h <- .edt_none_recorded_days(
+      pars, g, rw$entry, st, limits, ys, rw$tobs - rw$tcens
+    )
+    none <- h[, match(pmax(x, 0L), ys), drop = FALSE]
+  } else {
+    h <- .edt_none_recorded_root(pars, g, rw$entry, st, limits, L)
+    # Before the root nothing has happened, and past the reach `h` is flat.
+    none <- h[, pmin(pmax(x, 0L), L - 1L) + 1L, drop = FALSE]
+  }
   none[, x < 0L] <- 0
   return(rowSums(w * kept) / rowSums(w * (entered - none)))
 }
@@ -280,12 +302,15 @@ NULL
 #' above it. Without an entry event (`entry` is `0`) it is the event's cdf.
 #' @inheritParams .edt_upward
 #' @param e The event.
+#' @param delta Days the entry event's horizon is after the event's, for an
+#'   event that must have happened by a last contact before `tobs`. The
+#'   entry event's cdf is read `delta` days later, and the day is the event's.
 #' @param L Number of days to compute, from `0` to `L - 1`. From the
 #'   pathway's reach plus one day on every event has happened.
 #' @return A draw by day matrix with the probability for each day the root
 #'   falls before the observation time.
 #' @keywords internal
-.edt_joint_happened <- function(pars, g, e, entry, st, L) {
+.edt_joint_happened <- function(pars, g, e, entry, st, L, delta = 0L) {
   n_s <- NROW(pars$perror)
   chain <- function(v) {
     out <- v
@@ -316,7 +341,10 @@ NULL
   below_e <- up_e[seq_len(match(a, up_e) - 1L)]
   below_n <- up_n[seq_len(match(a, up_n) - 1L)]
   common <- setdiff(up_e[match(a, up_e):length(up_e)], st$order[g, 1])
-  both <- cdf_to(below_e) * cdf_to(below_n)
+  both <- cdf_to(below_e) * .edt_lookup(
+    path_cdf(below_n), seq_len(L) - 1L + delta,
+    cdf = TRUE
+  )
   # The pmf of the common path, from `0`, as the root's delays to `a`.
   pa <- matrix(1, n_s, 1L)
   for (v in common) {
@@ -367,6 +395,11 @@ NULL
   n_e <- length(dates)
   days <- up$grid
   r <- up$order[1]
+  # The last contact limits every event but the entry event, or the root
+  # without one: nothing else is recorded after it, and a wrong date of it
+  # falls on a day up to it.
+  limited <- !(seq_len(n_e) == entry | (entry == 0L & seq_len(n_e) == r))
+  seen <- ifelse(limited, tcens, tobs)
   draw_true <- function(ss) {
     true <- matrix(NA_integer_, length(ss), n_e)
     true[, r] <- vapply(ss, function(s) {
@@ -391,7 +424,7 @@ NULL
     .edt_is_inf(tcens)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
-    happened <- !is.na(true) & true <= tobs
+    happened <- !is.na(true) & true <= tobs & sweep(true, 2, seen, "<=")
     recorded <- if (keep_pattern) {
       happened & matrix(!is.na(dates), length(ss), n_e, byrow = TRUE)
     } else {
@@ -420,15 +453,32 @@ NULL
   out <- ifelse(recorded, x$true, NA_integer_)
   n_err <- sum(error)
   if (n_err > 0) {
-    s <- draws[which(error, arr.ind = TRUE)[, 1]]
-    out[error] <- .edt_draw_wrong(
-      err_end - sample.int(ewin, n_err, replace = TRUE) + 1L, out[error],
-      err_end - ewin + 1L, err_end, .edt_error_parts(pars),
-      .edt_error_theta(pars, NROW(pars$perror))[s, , drop = FALSE],
-      rep_len(pars$errorscale, NROW(pars$perror))[s],
-      rep_len(pars$errorsd, NROW(pars$perror))[s],
-      min(pars$error_reach, ewin - 1L)
-    )
+    cells <- which(error, arr.ind = TRUE)
+    s <- draws[cells[, 1]]
+    # Days a wrong date of each event falls on, from the first of the window.
+    ew_e <- vapply(seq_len(n_e), function(e) {
+      return(.edt_wrong_window(ewin, tref, tobs, tcens, limited[e]))
+    }, numeric(1))
+    ew <- ew_e[cells[, 2]]
+    first <- err_end - ewin + 1L
+    wrong <- if (all(ew == ewin)) {
+      err_end - sample.int(ewin, n_err, replace = TRUE) + 1L
+    } else {
+      first + ceiling(stats::runif(n_err) * ew) - 1L
+    }
+    # Draws of each window length apart, as a kernel stays within its window.
+    idx <- which(error)
+    for (w in unique(ew)) {
+      at <- which(ew == w)
+      out[idx[at]] <- .edt_draw_wrong(
+        wrong[at], out[idx[at]], first, first + w - 1L,
+        .edt_error_parts(pars),
+        .edt_error_theta(pars, NROW(pars$perror))[s[at], , drop = FALSE],
+        rep_len(pars$errorscale, NROW(pars$perror))[s[at]],
+        rep_len(pars$errorsd, NROW(pars$perror))[s[at]],
+        min(pars$error_reach, w - 1L)
+      )
+    }
   }
   error[!recorded] <- NA
   attr(out, "error") <- error
