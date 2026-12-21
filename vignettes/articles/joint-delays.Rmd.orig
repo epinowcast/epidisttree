@@ -212,6 +212,7 @@ In `epidist` a pair needs both dates.
 A wrong date can give a negative delay, which `epidist` cannot fit, so we drop those pairs.
 The cleaned `epidist` fit also drops pairs above the 99th percentile of the recorded delays of each delay, as a wrong date can give a very long delay.
 It then fits each delay as the per delay fit does.
+This removes some wrong dates without knowing which, and is one cleaning rule among many.
 The joint `epidist` fit stacks the pairs of both delays, and `mu ~ 0 + delay` and `sigma ~ 0 + delay` give each delay its own parameters.
 
 Every fit calls `epidist()` with a lognormal delay and the same settings.
@@ -416,7 +417,9 @@ With missing and wrong dates, `epidist` uses only the pairs with both dates reco
 This lengthens onset to hospitalisation and widens its spread, so its mean is `r est(errors, "epidist, per delay", "onset to hosp")` days against a true 5, whether fitted per delay or jointly.
 For hospitalisation to death the `epidist` means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
 Cleaning reduces this bias but does not remove it.
-The cleaned `epidist` mean onset to hospitalisation is `r est(errors, "epidist, cleaned", "onset to hosp")` days, and `epidist` still reads some wrong dates as delays.
+The cleaned `epidist` mean onset to hospitalisation is `r est(errors, "epidist, cleaned", "onset to hosp")` days, against `r est(errors, "epidist, per delay", "onset to hosp")` before and a true 5.
+Its standard deviation is `r est(errors, "epidist, cleaned", "onset to hosp", "sd")` after cleaning, against `r est(errors, "epidist, per delay", "onset to hosp", "sd")` before and a true 3.
+Wrong dates inside the trimmed range still fit as delays.
 It also discards pairs: Table \@ref(tab:cleaning) shows how many.
 `epidisttree` uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.
 
