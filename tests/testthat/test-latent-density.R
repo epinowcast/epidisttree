@@ -380,7 +380,7 @@ test_that("an unrecorded event is placed before its recorded descendants", {
     win = 12L, D = 10L, tend = 13L,
     b = c(0L, 0L, 0L), ev = 2L
   )
-  expect_equal(share, 1)
+  expect_identical(share, 1)
 })
 
 test_that("an unrecorded root is placed through the root's distribution", {

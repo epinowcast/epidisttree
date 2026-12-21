@@ -27,6 +27,104 @@ real epidisttree_latent_root_logdens(real t, int win, real growth,
 }
 
 /**
+  * Distribution function of the root time over the window
+  *
+  * The probability that the root time is before `t`, for the density of
+  * epidisttree_latent_root_logdens(), which is constant within each day for
+  * a root curve.
+  *
+  * @param t Time from the start of the window.
+  * @param win Days of the window.
+  * @param growth,wq Growth rate or root curve, as in
+  *   epidisttree_latent_root_logdens().
+  * @return The probability, from 0 to 1.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_root_cdf(real t, int win, real growth, vector wq) {
+  if (t <= 0) {
+    return 0;
+  }
+  if (t >= win) {
+    return 1;
+  }
+  if (rows(wq) > 0) {
+    real cum = 0;
+    for (day in 1:win) {
+      if (t >= day) {
+        cum += wq[day];
+      } else {
+        return cum + (t - (day - 1)) * wq[day];
+      }
+    }
+    return cum;
+  }
+  if (growth == 0) {
+    return t / win;
+  }
+  return expm1(growth * t) / expm1(growth * win);
+}
+
+/**
+  * Time of the root at a probability of the root distribution
+  *
+  * The inverse of epidisttree_latent_root_cdf().
+  *
+  * @param z Probability, from 0 to 1.
+  * @param win,growth,wq As in epidisttree_latent_root_cdf().
+  * @return The time from the start of the window.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_root_quantile(real z, int win, real growth,
+                                      vector wq) {
+  if (rows(wq) > 0) {
+    real cum = 0;
+    for (day in 1:win) {
+      if (z < cum + wq[day] || day == win) {
+        return (day - 1) + (z - cum) / wq[day];
+      }
+      cum += wq[day];
+    }
+  }
+  if (growth == 0) {
+    return z * win;
+  }
+  return log1p(z * expm1(growth * win)) / growth;
+}
+
+/**
+  * Place the time of an unrecorded root across the times it is allowed
+  *
+  * The root's own density is that of the root distribution, so the root is
+  * placed with the quantile of the distribution over the allowed times, and
+  * the density of the root is the probability of those times. This is the
+  * same density as placing it linearly and adding the density of the root
+  * at its time, which is a step function of the position with a root curve.
+  *
+  * @param pos Position in the allowed times, from 0 to 1.
+  * @param tlo,thi The times the row allows.
+  * @param win,growth,wq As in epidisttree_latent_root_cdf().
+  * @return The time, and the log of the probability of the allowed times,
+  *   which is negative infinity when none is allowed.
+  * @ingroup epidisttree
+  */
+vector epidisttree_latent_root_place(real pos, real tlo, real thi, int win,
+                                     real growth, vector wq) {
+  vector[2] out;
+  real fl = epidisttree_latent_root_cdf(tlo, win, growth, wq);
+  real fh = epidisttree_latent_root_cdf(thi, win, growth, wq);
+  if (fh - fl <= 1e-12) {
+    out[1] = 0;
+    out[2] = negative_infinity();
+    return out;
+  }
+  out[1] = epidisttree_latent_root_quantile(
+    fl + (fh - fl) * pos, win, growth, wq
+  );
+  out[2] = log(fh - fl);
+  return out;
+}
+
+/**
   * Quantile of a delay truncated at its maximum
   *
   * A family with a closed form quantile gives it directly. Any other is found
@@ -289,11 +387,14 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
           );
           t[e] = at[1];
           lp += at[2];
+          lp += epidisttree_latent_root_logdens(t[e], win, growth, wq);
         } else {
-          t[e] = tlo + (thi - tlo) * pos;
-          lp += log(thi - tlo);
+          vector[2] at = epidisttree_latent_root_place(
+            pos, tlo, thi, win, growth, wq
+          );
+          t[e] = at[1];
+          lp += at[2];
         }
-        lp += epidisttree_latent_root_logdens(t[e], win, growth, wq);
       } else {
         if (rec[e]) {
           // A wrong date has little information on its time, and is placed
