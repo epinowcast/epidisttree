@@ -30,6 +30,11 @@ test_that("one delay's latent density with a Laplace kernel is the marginal", {
   expect_equal(laplace(), 0, tolerance = 1e-3)
   expect_equal(laplace(tcens = 9L), 0, tolerance = 1e-3)
   expect_equal(laplace(tcens = 6L), 0, tolerance = 1e-3)
+  expect_equal(
+    kernel_gap(c(0L, 4L, NA, NA), dp, error = "laplace", scale = 3, tcens = 6L),
+    0,
+    tolerance = 1e-3
+  )
   expect_equal(laplace(entry = "report"), 0, tolerance = 1e-3)
   expect_equal(laplace(width = c(2L, 0L, 0L, 0L)), 0, tolerance = 1e-3)
   expect_equal(laplace(width = c(0L, 2L, 0L, 0L)), 0, tolerance = 1e-3)

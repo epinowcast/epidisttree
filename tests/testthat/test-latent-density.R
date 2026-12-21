@@ -301,7 +301,8 @@ test_that("a wrong record is of an event by the last contact day", {
   dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
   got <- function(tcens, ...) {
     out <- latent_vs_marginal(
-      delay, c(0L, 9L, NA, NA), dp, win = 16L, q = 20L, tcens = tcens, ...
+      delay, c(0L, 9L, NA, NA), dp,
+      win = 16L, q = 20L, tcens = tcens, ...
     )
     return(out$latent - out$marginal)
   }
@@ -309,6 +310,31 @@ test_that("a wrong record is of an event by the last contact day", {
   expect_equal(got(7L), 0, tolerance = 1e-4)
   expect_equal(got(5L, entry = "report"), 0, tolerance = 1e-4)
   expect_equal(got(7L, entry = "report"), 0, tolerance = 1e-4)
+})
+
+test_that("a wrong record falls on the days up to the last contact day", {
+  # The days a wrong date can fall on end at the last contact day for every
+  # event but the entry event, so with a record on or before it the density
+  # of a wrong date is higher.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
+  got <- function(dates, tcens, ...) {
+    out <- latent_vs_marginal(
+      delay, dates, dp,
+      win = 16L, q = 20L, tcens = tcens, ...
+    )
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(c(0L, 4L, NA, NA), 6L), 0, tolerance = 1e-4)
+  expect_equal(got(c(0L, 6L, NA, NA), 6L), 0, tolerance = 1e-4)
+  expect_equal(
+    got(c(0L, 4L, NA, NA), 6L, entry = "report"), 0,
+    tolerance = 1e-4
+  )
+  expect_equal(got(c(NA, 4L, NA, NA), 6L), 0, tolerance = 1e-4)
 })
 
 test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
