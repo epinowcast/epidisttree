@@ -13,8 +13,7 @@ Compared with `chronofix`, it:
 - takes the default rows of the draws functions and the fit check from the rows with individuals when a parameter uses a covariate derived from the pathway.
   They then hold no combination of covariates that no pathway gives, such as the outcome of one pathway with the place of another ([#472](https://github.com/epinowcast/epidisttree/issues/472)).
 - finds a covariate derived from the pathway even when its value is unknown for some row with a known pathway.
-- takes the value of a covariate derived from the pathway for a pathway with no known row from the pathway's name when each known pathway's value is the same word of its name, such as the outcome of `community-alive`.
-  It stops, naming the covariate and the number of rows, when a formula covariate is still missing, as `brms` would drop those rows without a message ([#688](https://github.com/epinowcast/epidisttree/issues/688)).
+- stops, naming the covariate and the number of individuals, when a formula covariate is missing for some row, as `brms` would drop those rows without a message ([#688](https://github.com/epinowcast/epidisttree/issues/688)).
   That row takes its pathway's value, so the other rows of an open individual use the right covariate and no individual is dropped ([#493](https://github.com/epinowcast/epidisttree/issues/493)).
 - warns when a missingness parameter uses a covariate derived from the pathway that some open rows do not know, as the data then inform only an average of the missingness over those rows' possible pathways ([#471](https://github.com/epinowcast/epidisttree/issues/471)).
 - leaves rows with no individuals, the root curve's window rows and each individual's other pathway rows, out of `log_lik()`, `posterior_predict()`, `loo()` and `pp_check()`, so they see only the data ([#438](https://github.com/epinowcast/epidisttree/pull/438)).
