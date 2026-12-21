@@ -35,7 +35,7 @@ This article checks that both recover the truth when `chronofix`'s assumptions h
 
 We simulate line lists of 100, 300 and 1000 people, 30 of each size, and fit both packages to each list.
 The study is too large for the article build.
-It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` folder of the package, and this article reads its summaries from the `chronofix-study` release.
+It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` folder of the package, and this article reads its summaries from the `chronofix-study-202612` release.
 
 ## What are we going to do in this article
 
@@ -81,7 +81,7 @@ This code reads them.
 ```{r data}
 release <- paste0(
   "https://github.com/epinowcast/epidisttree/releases/download/",
-  "chronofix-study"
+  "chronofix-study-202612"
 )
 read_asset <- function(name) {
   path <- file.path(tempdir(), name)
@@ -303,6 +303,7 @@ knitr::kable(
 
 Table \@ref(tab:divergence-table) counts the divergent transitions.
 `chronofix` is not a Hamiltonian sampler, so it has none.
+At 100 people `r divergence_table[[2]][1]` of 30 fits have a divergence.
 Most *epidisttree, defaults* fits with a divergence have between 1 and 10 of 4000.
 One line list of 100 people has `r max(divergences$divergences)`, a minimum effective sample size of `r f(divergences$min_ess[which.max(divergences$divergences)], 0)` and an R-hat of `r f(max(divergences$max_rhat), 2)`, so that fit did not converge.
 Its minimum effective sample size per second is the lowest point in Figure \@ref(fig:speed-plot).
@@ -339,7 +340,7 @@ CC_OUT=$HOME/chronofix-comparison/results \
 ```
 
 The jobs fit 60 line lists each, with one fit per core.
-The results are the summaries that `summarise.R` writes, which were uploaded to the `chronofix-study` release.
+The results are the summaries that `summarise.R` writes, which were uploaded to the `chronofix-study-202612` release.
 
 ```{r numbers}
 # Numbers for the text.
