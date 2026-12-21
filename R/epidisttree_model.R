@@ -2224,6 +2224,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   )
   covs <- intersect(vars, names(data))
   data <- .edt_fill_pathway_covariates(data, covs)
+  .edt_check_covariates(data, covs)
   derived <- .edt_used_pathway_covariates(data, formula)
   .edt_warn_unknown_missingness(data, formula, derived)
   # Rows with different possible pathways stay apart.
@@ -2309,6 +2310,47 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   out <- as.character(names(values))
   attr(out, "values") <- values
   return(out)
+}
+
+#' Stop when a formula covariate is missing
+#'
+#' `brms` drops rows with a missing covariate without a message. A fit
+#' that leaves out rows leaves out the people the model is meant to
+#' describe, and biases it.
+#' @param data An `epidist_tree_model`, after
+#'   [.edt_fill_pathway_covariates()].
+#' @param covs The formula covariates that are columns of `data`.
+#' @return `NULL`, invisibly, or an error naming each covariate and the
+#'   number of rows it is missing for.
+#' @keywords internal
+.edt_check_covariates <- function(data, covs) {
+  n_na <- vapply(covs, function(v) {
+    return(sum(is.na(data[[v]])))
+  }, integer(1))
+  n_na <- n_na[n_na > 0L]
+  if (length(n_na) == 0L) {
+    return(invisible(NULL))
+  }
+  items <- stats::setNames(
+    paste0(
+      "{.field ", names(n_na), "} is missing for ", n_na, " individual",
+      ifelse(n_na == 1L, "", "s"), "."
+    ),
+    rep("x", length(n_na))
+  )
+  advice <- c(
+    "{.pkg brms} drops rows with a missing covariate without a message,
+    which would leave these individuals out of the fit.",
+    "Give the covariate a value for every row, or use {.var pathway}.",
+    "A covariate that follows the pathway is derived only if every pathway
+    has a row with a known value."
+  )
+  cli_abort(c(
+    "A formula covariate is missing for some individuals.",
+    items,
+    stats::setNames(advice, rep("i", length(advice)))
+  ))
+  return(invisible(NULL))
 }
 
 #' Covariates derived from the pathway that the parameters use
