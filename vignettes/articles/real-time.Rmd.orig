@@ -650,45 +650,11 @@ p_project
 
 Figure \@ref(fig:project) shows the death dates most clearly.
 At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds a similar number (Table \@ref(tab:project-table)).
+The final data add 413 and the projection adds 398, with a 90% interval of 373 to 430.
 
-Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
-
-```{r project-table, echo = FALSE}
-project_data |>
-  group_by(day, event, data) |>
-  summarise(n = sum(n), .groups = "drop") |>
-  pivot_wider(names_from = data, values_from = n) |>
-  mutate(gained = final - cut) |>
-  left_join(
-    project_counts |>
-      filter(event != "onset") |>
-      group_by(day, .draw, event) |>
-      summarise(n = sum(n), .groups = "drop") |>
-      mutate(
-        event = factor(event, c("report", "hosp", "death")),
-        day = factor(day, sim_days, paste("Day", sim_days))
-      ) |>
-      group_by(day, event) |>
-      median_qi(n, .width = 0.9),
-    by = c("day", "event")
-  ) |>
-  mutate(
-    projected = sprintf("%.0f (%.0f to %.0f)", n - cut, .lower - cut, .upper - cut)
-  ) |>
-  select(day, event, cut, final, gained, projected) |>
-  knitr::kable(
-    col.names = c(
-      "Cut", "Event", "In the cut", "In the final data",
-      "Gained in the final data", "Projected gain (90% interval)"
-    ),
-    caption = "Recorded dates of each event at each cut, in the final data of the same people and the projected gain."
-  )
-```
-
-The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table \@ref(tab:project-table)).
+The report date is the entry event, so every person in a cut already has a report and the projection adds none.
 The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+At each cut the projected gain is close to the gain in the final data (Figure \@ref(fig:project)).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.

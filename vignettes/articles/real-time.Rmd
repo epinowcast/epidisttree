@@ -614,31 +614,11 @@ p_project <- ggplot() +
 
 Figure \@ref(fig:project) shows the death dates most clearly.
 At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds a similar number (Table \@ref(tab:project-table)).
+The final data add 413 and the projection adds 398, with a 90% interval of 373 to 430.
 
-Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
-
-
-
-Table: (\#tab:project-table)Recorded dates of each event at each cut, in the final data of the same people and the projected gain.
-
-|Cut     |Event  | In the cut| In the final data| Gained in the final data|Projected gain (90% interval) |
-|:-------|:------|----------:|-----------------:|------------------------:|:-----------------------------|
-|Day 40  |report |        207|               207|                        0|0 (0 to 0)                    |
-|Day 40  |hosp   |         91|               113|                       22|26 (16 to 38)                 |
-|Day 40  |death  |         18|               116|                       98|97 (78 to 113)                |
-|Day 70  |report |       1012|              1012|                        0|0 (0 to 0)                    |
-|Day 70  |hosp   |        397|               522|                      125|115 (94 to 144)               |
-|Day 70  |death  |        117|               530|                      413|398 (373 to 430)              |
-|Day 100 |report |       1474|              1474|                        0|0 (0 to 0)                    |
-|Day 100 |hosp   |        603|               765|                      162|174 (147 to 209)              |
-|Day 100 |death  |        214|               770|                      556|563 (530 to 604)              |
-
-
-
-The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table \@ref(tab:project-table)).
+The report date is the entry event, so every person in a cut already has a report and the projection adds none.
 The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+At each cut the projected gain is close to the gain in the final data (Figure \@ref(fig:project)).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.
