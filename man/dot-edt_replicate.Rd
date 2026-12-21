@@ -67,12 +67,15 @@ replicated independently for every draw.}
 \code{win} unless the row is not censored, when wrong dates can fall after
 the last possible root.}
 
-\item{tcens}{Censoring time of the unrecorded events, on or before
-\code{tobs}. An unrecorded event after it may or may not have been recorded
-if it happened, so it carries no evidence beyond having happened, or not
-yet, by \code{tobs}. This holds for the root and the entry event too. The
-entry event must still have happened by \code{tobs}. Recorded dates, the root
-window and the normalising constant use \code{tobs}.}
+\item{tcens}{Last contact time, on or before \code{tobs}. An unrecorded event
+after it may or may not have been recorded if it happened, so it carries
+no evidence beyond having happened, or not yet, by \code{tobs}. This holds for
+the root and the entry event too. The entry event must still have
+happened by \code{tobs}. A wrong record of any other event comes from an event
+that happened by \code{tcens}, as no event after it is recorded. The entry
+event puts the row in the line list, so its wrong record needs only to
+come from \code{tobs}. A correct record, the root window and the normalising
+constant use \code{tobs}.}
 
 \item{upper}{Integer vector of the last day of each recorded date, as
 \code{dates}. A date known only to a range of days has the range's last day

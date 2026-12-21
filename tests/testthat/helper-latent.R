@@ -280,8 +280,8 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
                            array[] int order, int i, edt_dpars_decl,
                            array[] int Dk, vector lnorm, int win, int ewin,
                            real growth, vector wq, vector pe, vector pm,
-                           int tend, int tcl, real pu, vector kth,
-                           matrix kwt, int kw) {
+                           int tend, int tcl, int entry, real pu,
+                           vector kth, matrix kwt, int kw) {
   int E = size(parent);
   int na = size(act);
   matrix[kw + 1, cols(kwt)] kcs = rep_matrix(0, kw + 1, cols(kwt));
@@ -309,8 +309,8 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     }
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, pu, kth, kwt, kcs,
-      kw
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
+      kwt, kcs, kw
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
@@ -323,7 +323,7 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
                         array[] int pdelay, array[] int order, int i,
                         edt_dpars_decl, array[] int Dk, vector lnorm, int win,
                         int ewin, real growth, vector wq, vector pe,
-                        vector pm, int tend, int tcl,
+                        vector pm, int tend, int tcl, int entry_index,
                         array[] int happened) {
   int E = size(parent);
   array[E] int act = rep_array(0, E);
@@ -362,7 +362,7 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
       total += latent_test_integral(
         b, act[1:na], nodes, gw, day, day, rec, parent, pdelay, order, i,
         edt_dpars_pack, Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl,
-        1.0, rep_vector(0, 0), rep_matrix(0, 0, 0), 0
+        entry_index, 1.0, rep_vector(0, 0), rep_matrix(0, 0, 0), 0
       );
     }
   }
@@ -460,6 +460,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
         Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = ewin,
         growth = growth, wq = wq, pe = rep(dp$perror, E),
         pm = rep(dp$pmiss, E), tend = tend, tcl = as.integer(tcl),
+        entry = as.integer(entry),
         pu = err$pu, kth = as.array(err$kth), kwt = err$kwt,
         kw = as.integer(nrow(err$kwt))
       )
@@ -488,7 +489,8 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
     list(
       Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = tend, growth = 0,
       wq = numeric(0), pe = rep(dp$perror, E), pm = rep(dp$pmiss, E),
-      tend = tend, tcl = tend, happened = latent_happened(st, entry)
+      tend = tend, tcl = tend, entry_index = as.integer(entry),
+      happened = latent_happened(st, entry)
     )
   )))
 }
