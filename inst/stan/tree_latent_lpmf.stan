@@ -197,6 +197,7 @@ vector epidisttree_latent_place(real pos, real tlo, real thi, int y0, int y1,
   * @param tend Time the record is seen.
   * @param tcl The first day after the last contact, at most `tend`. An
   *   unrecorded event after it is not recorded, however it happened.
+  * @param entry The event that puts a row in the line list, 0 for the root.
   * @param pu,kth,kwt,kcs,kw The error families, as in
   *   epidisttree_latent_kdens().
   * @return The log density, negative infinity where the branches are not
@@ -211,8 +212,8 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
                                 array[] int Dk, vector lnorm, int win,
                                 int ewin, real growth, vector wq,
                                 vector pe, vector pm, int tend, int tcl,
-                                real pu, vector kth, matrix kwt,
-                                matrix kcs, int kw) {
+                                int entry, real pu, vector kth,
+                                matrix kwt, matrix kcs, int kw) {
   int E = size(parent);
   vector[E] t = rep_vector(0, E);
   real lp = 0;
@@ -242,7 +243,11 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       real tlo = p > 0 ? t[p] : 0;
       real thi = p > 0 ? t[p] + Dk[k] : win;
       if (rec[e]) {
-        thi = fmin(thi, tend);
+        // A wrong record is of an event that happened by the last contact,
+        // as no later event is recorded. The entry event, or the root with
+        // no entry event, puts the row in the line list, so it only needs
+        // to have happened by the end of the record.
+        thi = fmin(thi, e == entry || (entry == 0 && p == 0) ? tend : tcl);
       } else if (b[e] == 0) {
         thi = fmin(thi, tcl);
       } else {
@@ -403,8 +408,8 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
     lps[s + 1] = possible
       ? epidisttree_latent_branch(
           b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-          Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, pu, kth, kwt,
-          kcs, kw
+          Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
+          kwt, kcs, kw
         )
       : negative_infinity();
   }
