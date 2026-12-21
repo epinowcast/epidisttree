@@ -122,7 +122,7 @@ A case with no outcome by the extraction date is <em>right censored</em>: it may
 <code>epidisttree</code> fits the same two delays as two pathways, died and recovered, and adds missing and wrong dates.
 A case whose outcome is not known is <em>open</em>: it may follow either pathway.
 <code>epidisttree</code> sums over both pathways for an open case, weighted by the pathway probabilities, so the CFR is the probability of the died pathway.</p>
-<p>We fit a line list with every date right and one with missing and wrong dates, each on day 40, day 60 and at a final cut once every outcome has happened.</p>
+<p>We fit a line list with no missing or wrong dates and one with missing and wrong dates, each on day 40, day 60 and at a final cut once every outcome has happened.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
@@ -217,7 +217,7 @@ Click to expand for code to build each line list
 <code class="sourceCode R"><span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="st">"Missing and wrong dates"</span></span>
 <span><span class="va">scenarios</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
-<span>    scenario <span class="op">=</span> <span class="st">"Every date right"</span>, day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">cut_days</span><span class="op">)</span>, pmiss <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    scenario <span class="op">=</span> <span class="st">"No missing or wrong dates"</span>, day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">cut_days</span><span class="op">)</span>, pmiss <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>    perror <span class="op">=</span> <span class="fl">0</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
@@ -238,7 +238,7 @@ Click to expand for code to build each line list
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><p>The outbreak has 1000 cases, of whom 301 die.
-The line lists of days 40 and 60 hold 341 and 1000 cases when every date is right.</p>
+The line lists of days 40 and 60 hold 341 and 1000 cases when no dates are missing or wrong.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="fits">
@@ -386,7 +386,7 @@ Figure 4.1: Posterior median and 66% and 90% credible intervals of the CFR and o
 </p>
 </div>
 <p>Figure <a href="#fig:estimates-plot">4.1</a> shows the estimates on each day, with and without missing and wrong dates.</p>
-<p>With every date right, <code>cfrnow</code> and <code>epidisttree</code> agree on every day.
+<p>With no missing or wrong dates, <code>cfrnow</code> and <code>epidisttree</code> agree on every day.
 Both correct the naive CFR, which is too low while outcomes are still to come, and their intervals narrow as outcomes become known.</p>
 <p>With missing and wrong dates the two part.
 <code>cfrnow</code> reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
