@@ -203,27 +203,27 @@
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
 #'   right censoring or truncation. As in [epidist::as_epidist_linelist_data()],
 #'   `obs_date` is a date. See Details.
-#' @param last_contact Optional name of a column of per-row dates after which
-#'   an unrecorded event is censored. It is for follow-up data, where a person
-#'   can leave contact before `obs_date`. An unrecorded event after the
-#'   last contact date may or may not have happened and is not recorded, so it
-#'   says nothing about the delays. An unrecorded event on or before it is
-#'   missing or has not happened, as for any row. A recorded date keeps its
-#'   usual evidence whether it is before or after the last contact date, as a
-#'   death can reach the line list after contact is lost. A wrong record of
-#'   an event other than `entry` is a record of an event that happened by the
-#'   last contact date, as no later event is recorded. The wrong record of
-#'   the `entry` event only needs it to have happened by `obs_date`, as its
-#'   record puts the person in the line list and last contact dates are often
-#'   built from it. `NA` in a row, and
-#'   `NULL` (the default), censors the row at its `obs_date`. Entry into the
-#'   line list is still truncated at `obs_date`. The last contact date must
-#'   depend only on recorded information, such as a recorded date. It must not
-#'   depend on when unrecorded events happened, or the delays are biased. It
-#'   must be on or before the row's `obs_date`, and on or after its first
-#'   recorded date and the recorded date of `entry`. A row censored before
-#'   its `obs_date` does not share its calculations with other rows, so a
-#'   column of distinct last contact dates is slower to fit.
+#' @param last_contact Optional name of a column of per-row dates. The last
+#'   contact date is the last day a person's events can be recorded. It is
+#'   for follow-up data, where a person can leave contact before `obs_date`.
+#'   Events can still happen after it, but they are not recorded. An
+#'   unrecorded event after it may or may not have happened, so it says
+#'   nothing about the delays. An unrecorded event on or before it is
+#'   missing or has not happened, as for any row. Every recorded date except
+#'   that of `entry` is on or before it, so a recorded date after it is an
+#'   error. A date known to a range counts by its first day. A wrong record
+#'   of an event other than `entry` is a record of an event that happened by
+#'   the last contact date. The record of `entry` puts the person in the line
+#'   list, so a wrong record of it only needs the event to have happened by
+#'   `obs_date`, and last contact dates are often built from it. `NA` in a
+#'   row, and `NULL` (the default), censors the row at its `obs_date`. Entry
+#'   into the line list is still truncated at `obs_date`. The last contact
+#'   date must depend only on recorded information, such as a recorded date.
+#'   It must not depend on when unrecorded events happened, or the delays are
+#'   biased. It must be on or before the row's `obs_date`, and on or after
+#'   its first recorded date and the recorded date of `entry`. A row censored
+#'   before its `obs_date` does not share its calculations with other rows,
+#'   so a column of distinct last contact dates is slower to fit.
 #' @param upper Optional named character vector giving, for some events, the
 #'   name of a column of the last day of an interval. By default an event
 #'   takes the column `<event>_upr` if `data` has one, as `epidist` names
@@ -1283,7 +1283,51 @@ new_epidist_tree_model <- function(data) {
       )
     }
   }
+  .edt_check_after_contact(cdate, date_mat, st, e)
   return(as.integer(ifelse(given, cdate - anchor, out$edt_tobs)))
+}
+
+#' Check that no event is recorded after the last contact date
+#'
+#' Last contact is the last day a person's events can be recorded, so every
+#' recorded date is on or before it. The entry event is checked against it
+#' by [.edt_censor_time()], and without an entry event the root of each
+#' pathway is the event that puts a person in the line list, so it is not
+#' checked here. A date known to a range counts by its first day, which is
+#' what `date_mat` holds.
+#'
+#' @param cdate Last contact dates as days, `NA` for none.
+#' @param date_mat Matrix of recorded dates as days, a column for each event.
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param e The column of the entry event, `NA` for none.
+#' @return `NULL`, or an error that names each event recorded after the last
+#'   contact date, the number of rows and an example.
+#' @keywords internal
+.edt_check_after_contact <- function(cdate, date_mat, st, e) {
+  arg <- .edt_censor_arg
+  exempt <- if (length(e) == 1L && !is.na(e) && e > 0L) e else
+    unique(st$order[, 1])
+  bad <- vapply(seq_along(st$events), function(j) {
+    return(!j %in% exempt && any(date_mat[, j] > cdate, na.rm = TRUE))
+  }, logical(1))
+  if (!any(bad)) {
+    return(invisible(NULL))
+  }
+  lines <- vapply(which(bad), function(j) {
+    rows <- which(date_mat[, j] > cdate)
+    return(sprintf(
+      "%s is after it in %d row%s, for example row %d (%s after %s).",
+      encodeString(st$events[j], quote = "\""), length(rows),
+      if (length(rows) == 1L) "" else "s", rows[1],
+      format(as.Date(date_mat[rows[1], j])), format(as.Date(cdate[rows[1]]))
+    ))
+  }, character(1))
+  cli_abort(c(
+    "A recorded date is after the row's last contact date.",
+    stats::setNames(lines, rep("x", length(lines))),
+    i = "Last contact is the last day a person's events can be recorded.
+    Set {.arg {arg}} on or after the date, or to {.code NA}."
+  ))
 }
 
 #' Dates as days since the epoch, keeping `Inf`

@@ -101,7 +101,7 @@ test_that("projected counts cover the fully reported line list", {
 
 test_that("events after the last contact date can be projected", {
   linelist <- toy_linelist()
-  linelist$contact <- as.Date(c("2025-01-03", "2025-01-04", "2025-01-04"))
+  linelist$contact <- as.Date(c("2025-01-07", "2025-01-06", "2025-01-04"))
   data <- suppressMessages(as_epidist_tree_model(
     linelist, toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-07"),

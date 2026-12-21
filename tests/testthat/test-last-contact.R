@@ -189,7 +189,7 @@ censor_data <- function(...) {
     onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
     report = as.Date(c("2025-01-04", NA, "2025-01-06")),
     hosp = as.Date(c(NA, NA, "2025-01-08")),
-    last_contact = as.Date(c("2025-01-05", NA, "2025-01-04"))
+    last_contact = as.Date(c("2025-01-05", NA, "2025-01-08"))
   )
   return(as_epidist_tree_model(
     ll, delays,
@@ -206,9 +206,9 @@ test_that("without a last contact date unrecorded events censor at obs_date", {
 test_that("a column of last contact dates gives each row's censoring time", {
   d <- suppressMessages(censor_data(last_contact = "last_contact"))
   # Days from each row's first recorded date, and `obs_date` for `NA`.
-  expect_identical(d$edt_tcens, c(4L, d$edt_tobs[2], 1L))
+  expect_identical(d$edt_tcens, c(4L, d$edt_tobs[2], 5L))
   expect_identical(d$edt_tobs, c(9L, 8L, 7L))
-  # A recorded date after the last contact date is kept.
+  # A recorded date on the last contact date is kept.
   expect_identical(d$edt_d3[3], 5L)
 })
 
@@ -395,7 +395,7 @@ test_that("the Stan lpmf censors rows at their last contact dates", {
 test_that("a fixed pmiss does not keep the pattern of a censored row", {
   toy <- toy_structure()
   ll <- toy_linelist()
-  ll$contact <- as.Date(c("2025-01-04", NA, "2025-01-03"))
+  ll$contact <- as.Date(c("2025-01-07", NA, "2025-01-04"))
   data <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = Inf, max_delay = 5L, primary = "uniform",

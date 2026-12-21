@@ -41,7 +41,11 @@ test_that("the latent time model passes each data column to its argument", {
     obs_date = as.Date("2025-01-25"), pmiss = 0.2, perror = 0.05
   )
   observed <- sim$observed
-  observed$contact <- as.Date("2025-01-23")
+  recorded <- observed[c("onset", "report", "hosp")]
+  # Every recorded date is on or before the last contact date.
+  observed$contact <- pmax(
+    do.call(pmax, c(recorded, na.rm = TRUE)), as.Date("2025-01-23")
+  )
   data <- suppressMessages(as_epidist_tree_latent_model(
     observed, delays,
     obs_date = as.Date("2025-01-25"), max_delay = 10, primary = "uniform",
@@ -449,8 +453,9 @@ test_that("a latent time model fits with last contact dates", {
   )
   observed <- sim$observed
   dates <- observed[c("onset", "report", "hosp")]
-  first <- do.call(pmin, c(dates, na.rm = TRUE))
-  observed$contact <- pmax(first, as.Date("2025-02-01"))
+  # Every recorded date is on or before the last contact date.
+  latest <- do.call(pmax, c(dates, na.rm = TRUE))
+  observed$contact <- pmax(latest, as.Date("2025-02-01"))
   data <- suppressMessages(as_epidist_tree_latent_model(
     observed, delays,
     obs_date = as.Date("2025-02-05"), max_delay = 15, primary = "uniform",
