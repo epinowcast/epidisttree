@@ -196,15 +196,6 @@ ebola_delays <- epidisttree_delays(
   ),
   name = c("report", "hosp", "outcome", "death")
 )
-ebola_formula <- bf(
-  mu ~ 0 + pathway, shape ~ 0 + pathway,
-  muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
-  muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1,
-  perror ~ 1, pmissoutcomereport ~ 0 + pathway,
-  ppathcommunitydead ~ 1, ppathhospitalisedalive ~ 1,
-  ppathhospitaliseddead ~ 1
-)
 ebola_prior <- c(
   prior(normal(2, 1), class = "b"),
   prior(normal(1, 1), class = "b", dpar = "shape"),
@@ -357,10 +348,7 @@ We take the mean of the delay from onset to case report and of the delay from on
 ```{r estimates-plot}
 pooled_means <- function(fit) {
   rows <- epidist_strata(fit) |>
-    filter(
-      pathway == "hospitalised-alive", outcome == "alive",
-      place == "hospitalised"
-    ) |>
+    filter(pathway == "hospitalised-alive") |>
     distinct(across(any_of(c("pathway", "district"))), .keep_all = TRUE)
   out <- epidisttree_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
     filter(delay %in% c("onset to case_report", "onset to hospitalisation"))
