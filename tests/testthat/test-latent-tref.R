@@ -1,0 +1,83 @@
+# The latent likelihood of a row does not depend on where the days are
+# counted from. Every day of a row is relative to the start of its root
+# window, `tref`, so a row with a window that starts well before its first
+# date has the same density as that row with every day moved to count from
+# the start of the window.
+
+latent_tref_data <- function() {
+  delays <- with_families(
+    epidisttree_delays(
+      c("onset", "onset"), c("report", "hosp"),
+      name = c("a", "oh")
+    ),
+    epidisttree_family("lognormal", oh = "gamma")
+  )
+  d0 <- as.Date("2025-01-10")
+  rows <- data.frame(
+    onset = d0, report = d0 + 3, hosp = as.Date(NA), contact = d0 + 6
+  )
+  data <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
+    rows, delays,
+    obs_date = d0 + 12, date_min = d0 - 10, max_delay = 12,
+    primary = "uniform", entry = "report", last_contact = "contact"
+  )))
+  return(data)
+}
+
+# The latent lpmf of every row of `data`, with its times fixed.
+latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6) {
+  st <- attr(data, "structure")
+  n_e <- length(st$events)
+  days <- lapply(seq_len(n_e), function(e) {
+    return(as.integer(data[[paste0("edt_d", e)]]))
+  })
+  names(days) <- paste0("d", seq_len(n_e))
+  args <- c(
+    list(
+      y = data$y, g = data$edt_pathway, tobs = data$edt_tobs,
+      tcens = data$edt_tcens, tref = data$edt_tref, win = data$edt_win,
+      ewin = data$edt_ewin
+    ),
+    days,
+    list(
+      curve = data$edt_curve, w = data$n, paths = data$edt_paths,
+      tree = Map(
+        list, rows(st$active), rows(st$parent), rows(st$pdelay),
+        rows(st$order)
+      ),
+      Dk = as.array(unname(attr(data, "max_delay"))), start = 1L,
+      error_reach = 0L,
+      entry = .edt_entry_index(attr(data, "entry"), st),
+      primary_params = numeric(0),
+      u = matrix(u, nrow(data), n_e), wt = matrix(w, nrow(data), n_e)
+    ),
+    lapply(pars, rep_len, length.out = nrow(data))
+  )
+  return(do.call(fns$tree_lpmf, args))
+}
+
+test_that("the latent likelihood does not depend on the root window start", {
+  skip_if_no_cmdstan()
+  data <- latent_tref_data()
+  expect_lt(data$edt_tref, -5L)
+  expect_lt(data$edt_tcens, data$edt_tobs)
+  dp <- list(
+    mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2
+  )
+  pars <- stan_dpars(data, dp)
+  fns <- compile_edt_functions(data)
+  here <- latent_lpmf(fns, data, pars)
+  moved <- data
+  shift <- data$edt_tref
+  for (e in seq_along(attr(data, "structure")$events)) {
+    col <- paste0("edt_d", e)
+    moved[[col]] <- ifelse(
+      data[[col]] == .edt_missing_date, data[[col]], data[[col]] - shift
+    )
+  }
+  moved$edt_tobs <- data$edt_tobs - shift
+  moved$edt_tcens <- data$edt_tcens - shift
+  moved$edt_tref <- 0L
+  expect_true(is.finite(here))
+  expect_equal(latent_lpmf(fns, moved, pars), here, tolerance = 1e-10)
+})
