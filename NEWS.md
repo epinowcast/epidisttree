@@ -68,6 +68,9 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
   Each draw is an imputed line list.
   Summaries are taken afterwards, for example with `dplyr::summarise()` or `tidybayes::median_qi()`.
 - `epidisttree_predicted_draws()` returns posterior predictive draws of the recorded dates.
+- `epidisttree_projected_draws()` projects the line list to a later `obs_date`, as a nowcast at the level of individuals.
+  It reports the events still to come for people already in the line list, from the fitted delays, missingness and errors.
+  It does not add people who are not yet in the line list.
 - Draws are tibbles and take `object`, `newdata` and `ndraws`, as in `epidist`.
 - `plot_epidisttree_dates()`, `plot_epidisttree_events()` and `plot_epidisttree_probs()` plot corrected and recorded dates and the probabilities.
 - `log_lik()`, `loo()`, `posterior_predict()` and `posterior_epred()` work on a fit of the default model.
