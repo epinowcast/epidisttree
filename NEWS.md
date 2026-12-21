@@ -68,7 +68,7 @@ It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward
 - Draws are tibbles and take `object`, `newdata` and `ndraws`, as in `epidist`.
 - `plot_epidisttree_dates()`, `plot_epidisttree_events()` and `plot_epidisttree_probs()` plot corrected and recorded dates and the probabilities.
 - `log_lik()`, `loo()`, `posterior_predict()` and `posterior_epred()` work on a fit of the default model.
-  The latent and sampled models take `log_lik()` and `loo()` only.
+  The latent model takes `log_lik()` and `loo()` only.
   `log_lik()` runs the Stan likelihood of the fit, compiled once and cached, and falls back to the R likelihood.
 - `epidisttree_check_fit()` warns when a chain treats every date as wrong.
   Fits warn when a delay has mass beyond its `max_delay`.
