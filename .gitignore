@@ -36,3 +36,5 @@ inst/stan/docs/html/
 data-raw/cache
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+
+vignettes/**/epidisttree-fits/
