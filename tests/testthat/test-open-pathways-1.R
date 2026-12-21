@@ -319,12 +319,16 @@ test_that("a covariate with no value recorded for a pathway is not derived", {
 })
 
 test_that("a pathway with no known value takes it from its name", {
-  # Only the dead pathway has a recorded outcome. Its value is a word of its
-  # name, so the alive pathway's value is the same word of its own name.
-  data <- doubled_data(c("dead", NA, NA, NA, "dead", NA, NA, NA))
+  # No row is known to be community-alive. The known values are each the last
+  # word of their pathway's name, so the value of the rest is too.
+  data <- four_data()
   derived <- .edt_pathway_covariates(data, "outcome")
   expect_identical(
-    attr(derived, "values")$outcome, c(alive = "alive", dead = "dead")
+    attr(derived, "values")$outcome,
+    c(
+      "community-alive" = "alive", "community-dead" = "dead",
+      "hospital-alive" = "alive", "hospital-dead" = "dead"
+    )
   )
   tdata <- transform_with(data, brms::bf(mu ~ 0 + outcome))
   expect_false(anyNA(tdata$outcome))
