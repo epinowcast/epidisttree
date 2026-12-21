@@ -36,9 +36,9 @@ al. (2022)](https://doi.org/10.1136/bmj-2022-073153), [Funk
   date is recorded or not. The only sum in a row’s density is over
   whether each date is right or wrong, and whether each unrecorded event
   was missed or has not happened yet. It takes pathways, entry events,
-  last contact dates, dates known to a range and error kernels (Laplace,
-  normal and mixtures). It does not yet take gengamma delays. It fits
-  without threading and without covariates derived from the pathway.
+  last contact dates, dates known to a range, error kernels (Laplace,
+  normal and mixtures) and generalised gamma delays. It fits without
+  threading and without covariates derived from the pathway.
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
   and [`loo()`](https://mc-stan.org/loo/reference/loo.html) work on a
   fit, but
