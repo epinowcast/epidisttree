@@ -39,6 +39,10 @@ Compared with `chronofix`, it:
   pathway’s value, so the other rows of an open individual use the right
   covariate and no individual is dropped
   ([\#493](https://github.com/epinowcast/epidisttree/issues/493)).
+- stops, naming the covariate and the number of individuals, when a
+  formula covariate is missing for some row, as `brms` would drop those
+  rows without a message
+  ([\#688](https://github.com/epinowcast/epidisttree/issues/688)).
 - warns when a missingness parameter uses a covariate derived from the
   pathway that some open rows do not know, as the data then inform only
   an average of the missingness over those rows’ possible pathways
