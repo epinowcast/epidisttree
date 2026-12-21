@@ -16,12 +16,12 @@ latent_tref_data <- function() {
   rows <- data.frame(
     onset = d0, report = d0 + 3, hosp = as.Date(NA), contact = d0 + 6
   )
-  data <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
+  out <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
     rows, delays,
     obs_date = d0 + 12, date_min = d0 - 10, max_delay = 12,
     primary = "uniform", entry = "report", last_contact = "contact"
   )))
-  return(data)
+  return(out)
 }
 
 # The latent lpmf of every row of `data`, with its times fixed.
@@ -32,7 +32,7 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6) {
     return(as.integer(data[[paste0("edt_d", e)]]))
   })
   names(days) <- paste0("d", seq_len(n_e))
-  args <- c(
+  call_args <- c(
     list(
       y = data$y, g = data$edt_pathway, tobs = data$edt_tobs,
       tcens = data$edt_tcens, tref = data$edt_tref, win = data$edt_win,
