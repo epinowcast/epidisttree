@@ -35,15 +35,15 @@ edt_fit_chunks <- function(file) {
 
 # The package root above `file`, where the DESCRIPTION is.
 edt_package_root <- function(file) {
-  dir <- normalizePath(dirname(file))
-  while (!file.exists(file.path(dir, "DESCRIPTION"))) {
-    parent <- dirname(dir)
-    if (parent == dir) {
+  path <- normalizePath(dirname(file))
+  while (!file.exists(file.path(path, "DESCRIPTION"))) {
+    parent <- dirname(path)
+    if (parent == path) {
       stop("No DESCRIPTION above ", file, call. = FALSE)
     }
-    dir <- parent
+    path <- parent
   }
-  return(dir)
+  return(path)
 }
 
 # The hash of what every fit of `file` depends on besides its arguments:
@@ -59,7 +59,8 @@ edt_fit_context <- function(file) {
   src <- c(
     list.files(file.path(root, "R"), pattern = "[.]R$", full.names = TRUE),
     list.files(
-      file.path(root, "inst", "stan"), pattern = "[.]stan$", full.names = TRUE
+      file.path(root, "inst", "stan"),
+      pattern = "[.]stan$", full.names = TRUE
     )
   )
   src <- src[order(basename(src))]
