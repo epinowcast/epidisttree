@@ -27,7 +27,7 @@ latent_tref_data <- function() {
 }
 
 # The latent lpmf of every row of `data`, with its times fixed.
-latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6,
+latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
                         uppers = .edt_model_dates(data, "edt_u")) {
   st <- attr(data, "structure")
   n_e <- length(st$events)
@@ -49,7 +49,7 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6,
         rows(st$order)
       ),
       Dk = as.array(unname(attr(data, "max_delay"))), start = 1L,
-      error_reach = 0L,
+      error_reach = reach,
       entry = .edt_entry_index(attr(data, "entry"), st),
       uppers = rows(uppers), primary_params = numeric(0),
       u = matrix(u, nrow(data), n_e), wt = matrix(w, nrow(data), n_e)
@@ -87,6 +87,39 @@ test_that("the latent likelihood does not depend on the root window start", {
   expect_true(is.finite(here))
   expect_equal(
     latent_lpmf(fns, moved, pars, uppers = uppers), here,
+    tolerance = 1e-10
+  )
+})
+
+test_that("the latent likelihood with kernels does not depend on the window start", {
+  skip_if_no_cmdstan()
+  data <- latent_with_error(latent_tref_data(), "laplace", 12L)
+  expect_lt(data$edt_tref, -5L)
+  expect_lt(data$edt_tcens, data$edt_tobs)
+  dp <- list(
+    mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2,
+    errorscale = 3
+  )
+  pars <- stan_dpars(data, dp)
+  fns <- compile_edt_functions(data)
+  here <- latent_lpmf(fns, data, pars, reach = 12L)
+  moved <- data
+  shift <- data$edt_tref
+  for (e in seq_along(attr(data, "structure")$events)) {
+    col <- paste0("edt_d", e)
+    moved[[col]] <- ifelse(
+      data[[col]] == .edt_missing_date, data[[col]], data[[col]] - shift
+    )
+  }
+  moved$edt_tobs <- data$edt_tobs - shift
+  moved$edt_tcens <- data$edt_tcens - shift
+  moved$edt_tref <- 0L
+  uppers <- .edt_model_dates(data, "edt_u")
+  expect_gt(max(uppers[, 1] - data$edt_d1), 0L)
+  uppers <- ifelse(uppers == .edt_missing_date, uppers, uppers - shift)
+  expect_true(is.finite(here))
+  expect_equal(
+    latent_lpmf(fns, moved, pars, uppers = uppers, reach = 12L), here,
     tolerance = 1e-10
   )
 })
