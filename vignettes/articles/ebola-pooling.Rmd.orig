@@ -148,9 +148,7 @@ ebola <- read.csv(url) |>
     case_report = as.Date(DateReport),
     hospitalisation = as.Date(DateHospitalCurrentAdmit),
     outcome_report = as.Date(DateOutcomeComp),
-    district = gsub(
-      "[^A-Za-z]", "", tools::toTitleCase(tolower(CL_DistrictRes))
-    )
+    district = tools::toTitleCase(tolower(CL_DistrictRes))
   ) |>
   mutate(first = pmin(!!!syms(ebola_events), na.rm = TRUE)) |>
   filter(!is.na(first), first < as.Date("2014-12-01"), !is.na(district))
@@ -381,8 +379,9 @@ pooled_draws <- pooled_fits |>
     cut = factor(cut, format(ebola_cuts_dates, "%B")),
     pooling = factor(pooling, pooling_levels)
   )
-# Districts in the order of their cases at the last cut.
+# Districts with cases at each cut, in the order of their cases at the last.
 pooled_draws <- pooled_draws |>
+  semi_join(district_counts, by = c("cut", "district")) |>
   mutate(district = factor(district, district_order))
 p_pooled <- pooled_draws |>
   ggplot(aes(x = mean, y = district, colour = pooling)) +
@@ -436,7 +435,10 @@ p_shrink <- shrinkage |>
   ggplot(aes(x = n, y = value, colour = cut)) +
   geom_point(alpha = 0.7) +
   scale_x_log10() +
-  facet_grid(rows = vars(measure), cols = vars(delay), scales = "free_y") +
+  facet_grid(
+    rows = vars(measure), cols = vars(delay), scales = "free_y",
+    labeller = label_wrap_gen(22)
+  ) +
   scale_colour_epidist() +
   labs(x = "Cases in the district", y = NULL, colour = NULL) +
   theme_epidist()
