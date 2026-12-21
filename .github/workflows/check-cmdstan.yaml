@@ -88,18 +88,8 @@ jobs:
             filter: '^open-pathways-4$'
           - group: open-pathways-5
             filter: '^open-pathways-5$'
-          - group: latent-marginal
-            filter: '^latent-marginal$'
-          - group: latent-marginal-2
-            filter: '^latent-marginal-2$'
           - group: int-latent
             filter: '^int-latent$'
-          - group: int-sampled
-            filter: '^int-sampled$'
-          - group: latent-curve
-            filter: '^latent-curve$'
-          - group: latent-exactness
-            filter: '^latent-exactness$'
           - group: latent-reference
             filter: '^latent-reference$'
           - group: root-curve
@@ -126,10 +116,10 @@ jobs:
             filter: '^(epidisttree_model|int-pmf-cache)$'
           - group: stan-log-lik
             filter: '^stan-log-lik$'
-          - group: sampled-density
-            filter: '^sampled-density$'
+          - group: latent-density
+            filter: '^latent-density$'
           - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-4|open-pathways-5|latent-marginal|latent-marginal-2|int-latent|int-sampled|latent-curve|latent-exactness|latent-reference|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|sampled-density)$)'
+            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|predict|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-4|open-pathways-5|int-latent|latent-reference|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|latent-density)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

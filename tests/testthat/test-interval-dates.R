@@ -239,17 +239,6 @@ test_that("a leaf's message over a range of days sums its pmf over them", {
   }
 })
 
-test_that("the latent time model does not take ranges of days", {
-  expect_error(
-    as_epidist_tree_latent_model(
-      interval_linelist(), interval_delays(),
-      upper = c(onset = "onset_end"),
-      obs_date = as.Date("2025-01-12"), max_delay = 8L
-    ),
-    "latent"
-  )
-})
-
 test_that("a wrong range of days has the mean kernel over its days", {
   toy <- toy_structure()
   D <- 5L

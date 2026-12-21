@@ -420,8 +420,10 @@ On day 40 the real-time unadjusted fit is below the true mean, and the adjusted 
 By day 70 the adjusted fit is at the truth.
 The gap narrows by day 100, when few dates fall after the cut.
 
-For onset to report, the delay to the entry event, the retrospective and real-time unadjusted fits agree, as both use people selected for being reported by the cut.
-The real-time adjusted fit corrects this truncation, so it sits nearer the true mean.
+For onset to report, the delay to the entry event, all three fits are within about 0.3 days of the true mean of 4 at every cut.
+Onset to hospitalisation shows the pattern of hospitalisation to death at a smaller size.
+The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.7 on day 100.
+The real-time adjusted fit is within about 0.5 days of it.
 
 ## Other estimates {#sim-other}
 

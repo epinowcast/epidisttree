@@ -334,7 +334,8 @@ p_estimates
 
 With true dates, all three fits agree in every scenario (Figure \@ref(fig:estimates-plot)).
 With missing and wrong dates, `epidist` uses only the pairs with both dates recorded, and fits a wrong date as a delay.
-This lengthens both delays and widens their spread, so the mean onset to hospitalisation is `r est(errors, "epidist, per delay", "onset to hosp")` days against a true 5, whether fitted per delay or jointly.
+This lengthens onset to hospitalisation and widens its spread, so its mean is `r est(errors, "epidist, per delay", "onset to hosp")` days against a true 5, whether fitted per delay or jointly.
+For hospitalisation to death the `epidist` means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
 `epidisttree` uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.
 
 # Shared and per-delay parameters {#formulas}
@@ -390,7 +391,7 @@ epidist(
 # When to model delays jointly {#when}
 
 - When every date is recorded and right, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)), so `epidist` is the simpler choice.
-- When dates in a chain are missing or wrong, in this simulation `epidisttree` recovers the delays and `epidist` overstates them, whether fitted per delay or jointly (Figure \@ref(fig:estimates-plot)).
+- When dates in a chain are missing or wrong, in this simulation `epidisttree` recovers the delays and `epidist` overstates onset to hospitalisation, whether fitted per delay or jointly (Figure \@ref(fig:estimates-plot)).
 - Fit `epidist` jointly to share effects between delays. Fit `epidisttree` to use every date of a chain and model wrong dates.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 - @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
