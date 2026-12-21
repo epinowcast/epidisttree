@@ -201,7 +201,7 @@ ebola_formula <- bf(
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
   mudeath ~ 1, shapedeath ~ 1,
-  perror ~ 1, pmissoutcomereport ~ 0 + place,
+  perror ~ 1, pmissoutcomereport ~ 0 + pathway,
   ppathcommunitydead ~ 1, ppathhospitalisedalive ~ 1,
   ppathhospitaliseddead ~ 1
 )
@@ -268,8 +268,8 @@ The three models differ only in how the district terms are tied together.
 ```{r pooled-formula}
 delay_params <- c(
   mu = "0 + pathway", shape = "0 + pathway",
-  muhosp = "0 + outcome", shapehosp = "0 + outcome",
-  muoutcome = "0 + outcome", shapeoutcome = "0 + outcome",
+  muhosp = "0 + pathway", shapehosp = "0 + pathway",
+  muoutcome = "0 + pathway", shapeoutcome = "0 + pathway",
   mudeath = "1", shapedeath = "1"
 )
 pooled_formula <- function(pooling) {
@@ -278,7 +278,7 @@ pooled_formula <- function(pooling) {
     return(as.formula(paste(par, "~", rhs, term)))
   })
   rest <- list(
-    perror ~ 1, pmissoutcomereport ~ 0 + place,
+    perror ~ 1, pmissoutcomereport ~ 0 + pathway,
     ppathcommunitydead ~ 1, ppathhospitalisedalive ~ 1,
     ppathhospitaliseddead ~ 1
   )
