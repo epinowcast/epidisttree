@@ -28,7 +28,8 @@ percentile of the recorded values of each delay.}
 
 \item{names}{The delay names.}
 
-\item{row_obs}{Observation time of each row, \code{Inf} where rows are not
+\item{row_obs}{Time each row was followed, its observation time or its
+last contact date if that is earlier, \code{Inf} where rows are not
 censored. \code{NULL} takes every row as not censored.}
 
 \item{paths}{Bit mask of each row's possible pathways. \code{NULL} takes the

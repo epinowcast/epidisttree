@@ -183,7 +183,8 @@ maximum of the others.
 With a finite \code{obs_date}, delays still to be recorded are cut short. So
 the 95th percentile is a Kaplan-Meier estimate from the same recorded
 delays, less the longest as above, in which each row still waiting for
-the later date of a delay is censored at the days it has been followed.
+the later date of a delay is censored at the days it has been followed, to
+\code{obs_date} or to its last contact date if that is earlier.
 A row is waiting only if every pathway it may take reaches the event and
 no event after it is recorded. A row waiting longer than the delay's
 maximum is taken to have a missing date, and the maximum depends on the
