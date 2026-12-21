@@ -361,6 +361,28 @@ test_that("one delay's latent density with gengamma is the marginal", {
   }
 })
 
+test_that("an unrecorded event is placed before its recorded descendants", {
+  # A time after a recorded descendant has no density, so placing the event
+  # over the days of its descendant leaves positions that the density does
+  # not allow.
+  chain <- latent_delays("chain")
+  dp <- list(
+    mu = 0.3, sigma = 0.5, murh = 1, shaperh = 2, perror = 0.1, pmiss = 0.2
+  )
+  data <- suppressWarnings(
+    latent_data(chain, as.Date("2025-01-15"), 10L)
+  )
+  st <- .edt_delay_structure(chain)
+  # Onset on day 0, the report unrecorded and the hospital admission on day 1.
+  dates <- c(0L, NA, 1L)
+  share <- latent_finite_share(
+    data, st, stan_dpars(data, dp), dates,
+    win = 12L, D = 10L, tend = 13L,
+    b = c(0L, 0L, 0L), ev = 2L
+  )
+  expect_identical(share, 1)
+})
+
 test_that("the latent quantile inverts the delay's distribution function", {
   value <- c(
     mu = 1.2, sigma = 0.6, shape = 2.5, muoh = 1.8, sigmaoh = 0.5,
