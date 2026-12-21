@@ -110,16 +110,6 @@ cut_data <- function(data, cut_cases, cut) {
 fit_levels <- c(
   "retrospective", "real-time, unadjusted", "real-time, adjusted"
 )
-# Posterior median and 95% interval of one fit's mean delay.
-summ_text <- function(summ, ...) {
-  out <- summ |>
-    filter(...) |>
-    mutate(
-      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
   out <- delays |>
@@ -387,34 +377,6 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 p_sim
 ```
 
-```{r sim-numbers, include = FALSE}
-sim_summ <- sim_draws |>
-  group_by(day, delay, fit) |>
-  median_qi(mean, .width = 0.95) |>
-  ungroup()
-sim_hd <- function(d, f) {
-  return(summ_text(sim_summ, day == d, fit == f, delay == "hosp to death"))
-}
-```
-
-```{r sim-table, echo = FALSE}
-sim_table <- map(fit_levels, \(f) {
-  map_chr(sim_days, \(d) sub("95% interval ", "", sim_hd(d, f), fixed = TRUE))
-}) |>
-  set_names(sub("^(.)", "\\U\\1", fit_levels, perl = TRUE))
-bind_cols(
-  tibble(Cut = paste("Day", sim_days), Truth = pull(truth, mean)[3]),
-  as_tibble(sim_table)
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean hospitalisation to",
-      "death delay in days in the simulated outbreak, for each fit at each",
-      "cut."
-    )
-  )
-```
-
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
@@ -577,30 +539,6 @@ contact_text <- function(f, q, digits = 1) {
     pull(text)
   return(out)
 }
-```
-
-```{r contact-table, echo = FALSE}
-contact_levels_all <- c(pull(truth, delay), "Missingness probability")
-bind_cols(
-  tibble(
-    Quantity = contact_levels_all,
-    Truth = c(pull(truth, mean), 0.2)
-  ),
-  map(contact_levels, \(f) {
-    map_chr(contact_levels_all, \(q) {
-      sub("95% interval ", "", contact_text(f, q, 2), fixed = TRUE)
-    })
-  }) |>
-    set_names(sub("^(.)", "\\U\\1", contact_levels, perl = TRUE)) |>
-    as_tibble()
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean of each delay in days",
-      "and of the missingness probability at the day 70 cut, with and",
-      "without the last contact dates."
-    )
-  )
 ```
 
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is `r contact_text("last contact omitted", "Missingness probability", 2)` against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).

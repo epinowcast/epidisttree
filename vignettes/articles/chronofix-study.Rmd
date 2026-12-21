@@ -165,19 +165,6 @@ Figure \@ref(fig:bias-plot) shows that the errors of both models are centred on 
 The standard deviation of the error falls from `r f(bias$sd_100)` days at 100 people to `r f(bias$sd_1000)` days at 1000, averaged over the delays and models.
 At 1000 people the mean error is at most `r f(bias$max_1000_edt)` days for *epidisttree, defaults* and `r f(bias$max_1000_cf)` days for *chronofix*.
 
-```{r bias-table, echo = FALSE}
-knitr::kable(
-  bias_table,
-  digits = 3,
-  caption = paste(
-    "Bias and coverage of the three delay means, by model and size of line",
-    "list. Bias is the mean over 30 line lists of the posterior median minus",
-    "the truth, averaged in absolute value over the delays."
-  )
-)
-```
-
-Table \@ref(tab:bias-table) gives the bias and the coverage of the delay means.
 The mean absolute bias is `r f(bias$tab_100)` days at 100 people and `r f(bias$tab_1000)` days at 1000, averaged over the models.
 Coverage of the delay means is below 0.9 at 100 people for both models, by `r f(0.9 - min(bias_table[[4]][bias_table$People == 100]), 3)` at most.
 This is within two Monte Carlo standard errors, which are about 0.03 for 90 intervals.

@@ -102,16 +102,6 @@ cut_data <- function(data, cut_cases, cut) {
 fit_levels <- c(
   "retrospective", "real-time, unadjusted", "real-time, adjusted"
 )
-# Posterior median and 95% interval of one fit's mean delay.
-summ_text <- function(summ, ...) {
-  out <- summ |>
-    filter(...) |>
-    mutate(
-      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
   out <- delays |>
@@ -366,19 +356,6 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 </div>
 
 
-
-
-
-Table: (\#tab:sim-table)Posterior median and 95% interval of the mean hospitalisation to death delay in days in the simulated outbreak, for each fit at each cut.
-
-|Cut     | Truth|Retrospective      |Real-time, unadjusted |Real-time, adjusted |
-|:-------|-----:|:------------------|:---------------------|:-------------------|
-|Day 40  |    10|10.3 (9.2 to 11.8) |7.8 (5.8 to 10.4)     |13.5 (9.5 to 23.9)  |
-|Day 70  |    10|10.4 (9.9 to 11.0) |7.4 (6.7 to 8.4)      |9.4 (8.5 to 10.9)   |
-|Day 100 |    10|10.0 (9.6 to 10.5) |8.1 (7.5 to 8.9)      |9.6 (8.9 to 10.5)   |
-
-
-
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
@@ -527,20 +504,6 @@ p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
 <img src="figures/real-time-contact-estimates-1.png" alt="Posterior median and 66% and 95% credible intervals of the mean of each delay in days and of the missingness probability for the day 70 cut, from the adjusted fit with and without the last contact dates. The dashed lines are the true values."  />
 <p class="caption">(\#fig:contact-estimates)Posterior median and 66% and 95% credible intervals of the mean of each delay in days and of the missingness probability for the day 70 cut, from the adjusted fit with and without the last contact dates. The dashed lines are the true values.</p>
 </div>
-
-
-
-
-
-Table: (\#tab:contact-table)Posterior median and 95% interval of the mean of each delay in days and of the missingness probability at the day 70 cut, with and without the last contact dates.
-
-|Quantity                | Truth|Last contact omitted   |Last contact used    |
-|:-----------------------|-----:|:----------------------|:--------------------|
-|onset to report         |   4.0|4.13 (3.95 to 4.30)    |4.10 (3.91 to 4.27)  |
-|onset to hosp           |   5.0|4.21 (3.99 to 4.49)    |5.19 (4.68 to 5.97)  |
-|hosp to death           |  10.0|25.22 (16.52 to 56.86) |9.41 (8.53 to 10.69) |
-|Missingness probability |   0.2|0.25 (0.23 to 0.27)    |0.21 (0.20 to 0.23)  |
-
 
 
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.23 to 0.27) against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
