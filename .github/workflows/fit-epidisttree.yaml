@@ -7,7 +7,7 @@
 # missing fit runs in its own job, so a job takes the time of one fit, and
 # uploads the fit's post-processed draws and the seconds it took as
 # `<article>--<key>.rds`. The key hashes the fit's arguments, the code of the
-# marked chunks, the package version and its R and Stan code, so changed code is
+# marked chunks, the package version and its R and Stan code. Changed code is
 # refitted and unchanged code is not.
 #
 # render-articles calls this workflow before it knits the articles that
