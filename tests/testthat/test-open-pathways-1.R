@@ -335,7 +335,7 @@ test_that("a pathway with no known value takes it from its name", {
   expect_identical(sum(tdata$n), 8)
 })
 
-test_that("a covariate missing after filling aborts rather than dropping rows", {
+test_that("a covariate still missing aborts rather than dropping rows", {
   data <- doubled_data(c("died", NA, NA, NA, "died", NA, NA, NA))
   expect_error(
     transform_with(data, brms::bf(mu ~ 0 + outcome)),
