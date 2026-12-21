@@ -42,7 +42,7 @@ edt_fit_context <- function(file) {
   code <- code[nzchar(code)]
   stan <- list.files(
     system.file("stan", package = "epidisttree"),
-    full.names = TRUE
+    pattern = "[.]stan$", full.names = TRUE
   )
   stan <- stan[order(basename(stan))]
   return(list(
@@ -57,7 +57,10 @@ edt_fit_context <- function(file) {
 # dropped so a new R release does not force a refit.
 edt_fit_key <- function(args, context) {
   key <- serialize(list(args, context), NULL, version = 2)[-(1:14)]
-  return(unname(tools::md5sum(bytes = key)))
+  path <- tempfile()
+  on.exit(unlink(path), add = TRUE)
+  writeBin(key, path)
+  return(unname(tools::md5sum(path)))
 }
 
 # The release asset that holds the draws of `key` for the article `name`.
