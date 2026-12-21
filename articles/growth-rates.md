@@ -536,7 +536,7 @@ Figure [4.2](#fig:onset-when-plot) shows the error for each group.
   are wide.
 - In growth at 5% with long delays, people first recorded then have
   imputed onsets -28.5 (-45.4 to -11.6) days out with a flat prior,
-  against -3.9 (-18.8 to 7) with the default curve.
+  against -3.1 (-17.4 to 7.4) with the default curve.
 - In a decline at 5%, people first recorded in the last two weeks have
   onsets 5 (-1 to 9.9) days late with a flat prior and long delays. Few
   people are in that window, so the interval is wide.
@@ -664,8 +664,8 @@ shape of the true onsets in each line list.
 - In the week around the peak it holds 14% (90% interval 13% to 15%) of
   onsets, against 21% of the true onsets.
 - A larger `k` holds slightly more of them.
-- Near the peak the imputed onsets were -0.1 (-0.9 to 0.8) days out with
-  `k = 4` and -0.1 (-1 to 0.8) with `k = 15`, so the more flexible curve
+- Near the peak the imputed onsets were -0.1 (-1 to 1) days out with
+  `k = 4` and -0.1 (-1 to 0.7) with `k = 15`, so the more flexible curve
   did not move them.
 
 For the limits of the root curve, see the [model
@@ -678,11 +678,11 @@ Table [7.1](#tab:cost).
 
 | Fit | Line lists | Seconds, short delays | Seconds, long delays | ESS per second | Leapfrog steps | Largest R-hat | Divergent transitions |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| curve | 8 | 69 | 114 | 25 | 16.9 | 1.007 | 6 |
-| uniform | 8 | 22 | 53 | 112 | 6.8 | 1.006 | 0 |
-| expgrowth | 8 | 71 | 140 | 34 | 7.3 | 1.009 | 0 |
-| curve, k = 5 | 1 | 46 | NA | 45 | 7.7 | 1.003 | 0 |
-| curve, k = 15 | 1 | 102 | NA | 19 | 17.6 | 1.003 | 0 |
+| curve | 8 | 67 | 118 | 24 | 17.4 | 1.005 | 4 |
+| uniform | 8 | 20 | 52 | 118 | 6.8 | 1.006 | 0 |
+| expgrowth | 8 | 65 | 131 | 37 | 7.3 | 1.009 | 0 |
+| curve, k = 5 | 1 | 53 | NA | 42 | 10.6 | 1.002 | 0 |
+| curve, k = 15 | 1 | 114 | NA | 19 | 24.6 | 1.002 | 0 |
 
 Table 7.1: Cost and sampling of each fit, averaged over its line lists.
 Seconds are the wall time of sampling with two chains in parallel. ESS
@@ -693,12 +693,12 @@ coefficients per second. Leapfrog steps are per iteration after warm-up.
 Table [7.1](#tab:cost) shows that a flat prior is the cheapest root
 prior and exponential growth the dearest.
 
-- The default curve takes 2.6 times as long as a flat prior, and
+- The default curve takes 2.7 times as long as a flat prior, and
   exponential growth takes longer still.
 - Long delays add days to sum over, so the default curve takes longer
   with long delays.
-- On the peaked line list the curve took 51 seconds with the default
-  `k = 4` and 102 with `k = 15`, so raise `k` when following changes in
+- On the peaked line list the curve took 49 seconds with the default
+  `k = 4` and 114 with `k = 15`, so raise `k` when following changes in
   the growth rate matters more than speed.
 - Every fit had an R-hat of at most 1.009.
-- The number of divergent transitions over all fits was 6.
+- The number of divergent transitions over all fits was 4.

@@ -526,7 +526,7 @@ Figure 4.2: Average error of the imputed onsets in each posterior draw, in days,
 <p>Figure <a href="#fig:onset-when-plot">4.2</a> shows the error for each group.</p>
 <ul>
 <li>The first two weeks of growth hold few people, so the intervals there are wide.</li>
-<li>In growth at 5% with long delays, people first recorded then have imputed onsets -28.5 (-45.4 to -11.6) days out with a flat prior, against -3.9 (-18.8 to 7) with the default curve.</li>
+<li>In growth at 5% with long delays, people first recorded then have imputed onsets -28.5 (-45.4 to -11.6) days out with a flat prior, against -3.1 (-17.4 to 7.4) with the default curve.</li>
 <li>In a decline at 5%, people first recorded in the last two weeks have onsets 5 (-1 to 9.9) days late with a flat prior and long delays.
 Few people are in that window, so the interval is wide.</li>
 <li>When incidence is flat a flat prior is close in the first two weeks.</li>
@@ -621,7 +621,7 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <li>The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.</li>
 <li>In the week around the peak it holds 14% (90% interval 13% to 15%) of onsets, against 21% of the true onsets.</li>
 <li>A larger <code>k</code> holds slightly more of them.</li>
-<li>Near the peak the imputed onsets were -0.1 (-0.9 to 0.8) days out with <code>k = 4</code> and -0.1 (-1 to 0.8) with <code>k = 15</code>, so the more flexible curve did not move them.</li>
+<li>Near the peak the imputed onsets were -0.1 (-1 to 1) days out with <code>k = 4</code> and -0.1 (-1 to 0.7) with <code>k = 15</code>, so the more flexible curve did not move them.</li>
 </ul>
 <p>For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
@@ -657,19 +657,19 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="odd">
 <td align="left">curve</td>
 <td align="right">8</td>
-<td align="right">69</td>
-<td align="right">114</td>
-<td align="right">25</td>
-<td align="right">16.9</td>
-<td align="right">1.007</td>
-<td align="right">6</td>
+<td align="right">67</td>
+<td align="right">118</td>
+<td align="right">24</td>
+<td align="right">17.4</td>
+<td align="right">1.005</td>
+<td align="right">4</td>
 </tr>
 <tr class="even">
 <td align="left">uniform</td>
 <td align="right">8</td>
-<td align="right">22</td>
-<td align="right">53</td>
-<td align="right">112</td>
+<td align="right">20</td>
+<td align="right">52</td>
+<td align="right">118</td>
 <td align="right">6.8</td>
 <td align="right">1.006</td>
 <td align="right">0</td>
@@ -677,9 +677,9 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="odd">
 <td align="left">expgrowth</td>
 <td align="right">8</td>
-<td align="right">71</td>
-<td align="right">140</td>
-<td align="right">34</td>
+<td align="right">65</td>
+<td align="right">131</td>
+<td align="right">37</td>
 <td align="right">7.3</td>
 <td align="right">1.009</td>
 <td align="right">0</td>
@@ -687,32 +687,32 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <tr class="even">
 <td align="left">curve, k = 5</td>
 <td align="right">1</td>
-<td align="right">46</td>
+<td align="right">53</td>
 <td align="right">NA</td>
-<td align="right">45</td>
-<td align="right">7.7</td>
-<td align="right">1.003</td>
+<td align="right">42</td>
+<td align="right">10.6</td>
+<td align="right">1.002</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left">curve, k = 15</td>
 <td align="right">1</td>
-<td align="right">102</td>
+<td align="right">114</td>
 <td align="right">NA</td>
 <td align="right">19</td>
-<td align="right">17.6</td>
-<td align="right">1.003</td>
+<td align="right">24.6</td>
+<td align="right">1.002</td>
 <td align="right">0</td>
 </tr>
 </tbody>
 </table>
 <p>Table <a href="#tab:cost">7.1</a> shows that a flat prior is the cheapest root prior and exponential growth the dearest.</p>
 <ul>
-<li>The default curve takes 2.6 times as long as a flat prior, and exponential growth takes longer still.</li>
+<li>The default curve takes 2.7 times as long as a flat prior, and exponential growth takes longer still.</li>
 <li>Long delays add days to sum over, so the default curve takes longer with long delays.</li>
-<li>On the peaked line list the curve took 51 seconds with the default <code>k = 4</code> and 102 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.</li>
+<li>On the peaked line list the curve took 49 seconds with the default <code>k = 4</code> and 114 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.</li>
 <li>Every fit had an R-hat of at most 1.009.</li>
-<li>The number of divergent transitions over all fits was 6.</li>
+<li>The number of divergent transitions over all fits was 4.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

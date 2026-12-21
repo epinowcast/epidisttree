@@ -250,10 +250,14 @@ Click to expand for code to fit and summarise a model
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span>true_sd <span class="op">=</span> <span class="va">sds</span>, <span class="va">models</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
 <span>    res <span class="op">=</span> <span class="fu">parallel</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">mclapply</a></span><span class="op">(</span></span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html" class="external-link">n</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>, \<span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu">fit_nodes</span><span class="op">(</span><span class="va">true_sd</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="va">nodes</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span>, mc.cores <span class="op">=</span> <span class="fl">4</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html" class="external-link">n</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>, \<span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu">fit_nodes</span><span class="op">(</span><span class="va">true_sd</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="va">nodes</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span>, mc.cores <span class="op">=</span> <span class="fl">2</span></span>
 <span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span></span></code></pre></div>
-</details><p>The ten fits run four at a time.</p>
+<span>  <span class="op">)</span></span>
+<span><span class="co"># A fit that fails, or a forked worker that is killed, returns no draws.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
+<span>  <span class="st">"a fit did not return draws"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_lgl</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">res</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">is.list</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</details><p>The ten fits run two at a time.</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="delays">
@@ -283,9 +287,9 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the standard 
 <p>Figure <a href="#fig:delays-plot">4.1</a> shows the estimates.</p>
 <ul>
 <li>The delay from onset to report does not pass through admission, and both models recover it at every spread.</li>
-<li>The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread up to 0.8. For a true 0.3 the daily model gives 0.27 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.</li>
+<li>The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread up to 0.8. For a true 0.3 the daily model gives 0.28 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.</li>
 <li>The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it is 0.74 against 0.77.</li>
-<li>At a true 2, close to the spread of real delays, the daily admission to death is 1.97 against 2.01 with five nodes, so the gap is within 2%.</li>
+<li>At a true 2, close to the spread of real delays, the daily admission to death is 1.96 against 2.01 with five nodes, so the gap is within 2%.</li>
 </ul>
 </div>
 <div class="section level2" number="5">
@@ -308,7 +312,7 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the standard 
 Figure 5.1: Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model.
 </p>
 </div>
-<p>Five nodes take 1.6 to 3.5 times as long per gradient as the daily model here (Figure <a href="#fig:cost-plot">5.1</a>).
+<p>Five nodes take 2.0 to 5.0 times as long per gradient as the daily model here (Figure <a href="#fig:cost-plot">5.1</a>).
 Five nodes add work for every row with an unrecorded shared event.
 Each fit is a single run on a shared machine, so only large differences say something.</p>
 </div>
