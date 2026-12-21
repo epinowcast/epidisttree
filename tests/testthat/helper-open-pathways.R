@@ -243,8 +243,10 @@ four_data <- function() {
   return(as_epidist_tree_model(
     ll, delays,
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
-    max_delay = c(report = 7L, hosp = 7L, hdeath = 13L, hdischarge = 31L,
-                  cdeath = 13L),
+    max_delay = c(
+      report = 7L, hosp = 7L, hdeath = 13L, hdischarge = 31L,
+      cdeath = 13L
+    ),
     primary = "uniform"
   ))
 }
