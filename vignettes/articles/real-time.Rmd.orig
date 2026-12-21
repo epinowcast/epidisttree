@@ -712,7 +712,7 @@ p_project
 
 Figure \@ref(fig:project) shows the death dates most clearly.
 At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The projection adds a median of 398 (90% interval 373 to 430) and the final data add 413.
+The final data add 413 and the projection adds a similar number (Table \@ref(tab:project-table)).
 
 Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
 
