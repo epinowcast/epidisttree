@@ -303,7 +303,8 @@
 #' The log root curves of every draw
 #'
 #' Each curve is the `lroot` predictor on the rows that hold its days (see
-#' [.edt_window_days()]), normalised over the window by draw, as [.edt_root_curve()]
+#' [.edt_window_days()]), normalised over the window by draw, as
+#' [.edt_root_curve()]
 #' does for the R likelihood.
 #' @inheritParams epidisttree-predict
 #' @return A draw by day by curve array.
