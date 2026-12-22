@@ -55,7 +55,7 @@ test_that("an unrecorded event uses the draws where it has happened", {
 
   # It has no dates when it has happened in no draw.
   out <- epidisttree_summarise_dates(draws, obs_date = day0)
-  expect_equal(out$p_happened, 0)
+  expect_identical(out$p_happened, 0)
   dates <- unlist(out[c("median", "mean", "q2.5", "q97.5")])
   expect_true(all(is.na(dates)))
   expect_s3_class(out$median, "Date")
