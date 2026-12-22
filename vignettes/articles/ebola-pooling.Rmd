@@ -211,13 +211,10 @@ ebola_prior <- c(
 <p class="caption">(\#fig:district-counts)Cases of each district in the sample at each cut. The dashed line marks 20 cases.</p>
 </div>
 
+Most districts have few cases at every cut (Figure \@ref(fig:district-counts)).
+These gain most from pooling.
 
-
-The sample has 44 districts.
-17 of the districts with cases have fewer than 20 of them at the first cut, and 28 at the last (Figure \@ref(fig:district-counts)).
-Most districts are small, and the small ones gain most from pooling.
-
-# Fits {#fits}
+# Fitting the three pooling models {#fits}
 
 We give the `mu` and `shape` of every delay of the model a district term, so a district can shift the mean or the spread of any delay.
 The three models differ only in how the district terms are tied together.
@@ -397,7 +394,6 @@ p_pooled <- shown_draws |>
 </div>
 
 Under no pooling the interval of a district with a few cases is very wide (Figure \@ref(fig:estimates)).
-Several districts have intervals past 40 days for both delays.
 Partial pooling pulls these districts towards the complete pooling estimate and shortens their intervals.
 Under partial pooling the districts with 1 or 2 cases sit close to the dashed complete pooling line.
 Districts with many cases at a cut keep estimates close to their no pooling values.
