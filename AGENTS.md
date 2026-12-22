@@ -62,6 +62,7 @@ Every exported function appears in the reference index.
    A table of how run time and sampling scale with the size of the line list is wanted beside its figure.
    Do not read numbers off a figure into the text.
    Say what the figure shows in a sentence, and give a number only when it is the main result or is not in the figure.
+   Do not give a model, prior or figure a voice ("the prior says so", "the fit sees", "differences say something").
    Do not announce what a page or section will say, and do not count the points it makes.
    Run `/humanizer` over new prose.
 7. A page opens with what it is for and who it is for, and points readers who need something else to the right page.
