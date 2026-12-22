@@ -147,8 +147,7 @@ epidisttree_projected_draws <- function(object, newdata = NULL,
       last - sample.int(n_win, length(at), replace = TRUE) + 1, true[at],
       first, last, .edt_error_parts(pars),
       .edt_error_theta(pars, n_s)[ds, , drop = FALSE],
-      rep_len(pars$errorscale, n_s)[ds],
-      rep_len(pars$errorsd, n_s)[ds],
+      .edt_draw_sizes(pars, n_s, ds),
       min(pars$error_reach, n_win - 1)
     )
   }
