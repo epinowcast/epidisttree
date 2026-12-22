@@ -537,12 +537,9 @@ int epidisttree_closed_window(int tref, int win, int tcut, int min_obs,
 int epidisttree_grid_size(array[] int dates, int g, int tobs,
                          array[,] int active, array[,] int order,
                          array[] int depth, array[] int reach, int kw) {
-  array[3] int bounds = epidisttree_grid(
-    dates,
-    epidisttree_grid_records(
-      epidisttree_recorded(dates, active[g]), order[g, 1], kw
-    ),
-    reach[g] + depth[g], tobs, -epidisttree_inf_time(), tobs, kw
+  array[3] int bounds = epidisttree_shared_grid(
+    dates, epidisttree_recorded(dates, active[g]), order[g, 1],
+    reach[g] + depth[g], tobs, kw
   );
   return max(0, bounds[2] - bounds[1] + 1);
 }
@@ -569,14 +566,13 @@ vector epidisttree_grid_tail(array[] int dates, int g, array[] vector pmf,
                             int D, int entry) {
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
-  vector[E] log_err = log(perror) + log(pu) - log(win);
-  vector[E] b = rep_vector(1, E);
+  vector[E] b = epidisttree_all_wrong(
+    obs, active[g], pmiss,
+    epidisttree_log_err(perror, pu, rep_array(win, E))
+  );
   vector[E] late = rep_vector(0, E);
   for (e in 1:E) {
-    if (active[g, e]) {
-      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
-      late[e] = !obs[e] && e != entry;
-    }
+    late[e] = active[g, e] && !obs[e] && e != entry;
   }
   b[order[g, 1]] = 1;
   return epidisttree_far_root(
@@ -677,19 +673,9 @@ vector epidisttree_grid_kid_table(int e, int start, int len, int reach, int g,
   int tend = tref + win - 1;
   int near = tlim < epidisttree_inf_time();
   int n = near ? min(len, tlim - start + 1) : len + reach;
-  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
-  if (entry > 0) {
-    int a = entry;
-    while (a > 0) {
-      sub[2, a] = 1;
-      a = parent[g, a];
-    }
-  }
-  vector[E] log_err = log(perror) + log(pu) - log(win);
-  vector[E] log_ok;
-  for (v in 1:E) {
-    log_ok[v] = log_sum_exp(log1m(perror[v]), log_err[v]);
-  }
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
+  vector[E] log_err = epidisttree_log_err(perror, pu, rep_array(win, E));
+  vector[E] log_ok = epidisttree_log_ok(perror, log_err);
   vector[E] log_kept = log1m(pmiss);
   vector[E] log_miss = log(pmiss);
   array[E] vector[n] incoming;
@@ -762,9 +748,8 @@ vector epidisttree_grid_msgs_shared(array[] int dates, int g, int tobs,
                                    array[] int depth, array[] int reach,
                                    vector store, array[,] int kt, int kw) {
   array[size(dates)] int obs = epidisttree_recorded(dates, active[g]);
-  array[3] int bounds = epidisttree_grid(
-    dates, epidisttree_grid_records(obs, order[g, 1], kw),
-    reach[g] + depth[g], tobs, -epidisttree_inf_time(), tobs, kw
+  array[3] int bounds = epidisttree_shared_grid(
+    dates, obs, order[g, 1], reach[g] + depth[g], tobs, kw
   );
   int n = max(0, bounds[2] - bounds[1] + 1);
   vector[n] out = rep_vector(0, n);
@@ -810,14 +795,7 @@ vector epidisttree_quad_kid_table(int e, int start, int len, int reach, int g,
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
   int near = tlim < epidisttree_inf_time();
   int n = near ? min(len, tlim - start + 1) : len + reach;
-  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
-  if (entry > 0) {
-    int a = entry;
-    while (a > 0) {
-      sub[2, a] = 1;
-      a = parent[g, a];
-    }
-  }
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
   array[sc[order[g, 1]] ? cols(kern[1, 1]) : 1] vector[n] msgs
     = epidisttree_quad_pass(
     dates, dates, g, tlim, pmf, cdf, kern, perror, pu, kwt, kth, pmiss,
@@ -862,9 +840,8 @@ vector epidisttree_quad_msgs_shared(array[] int dates, int g, int tobs,
   int Q = num_elements(wroot);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
-  array[3] int bounds = epidisttree_grid(
-    dates, epidisttree_grid_records(obs, order[g, 1], kw),
-    reach[g] + depth[g], tobs, -epidisttree_inf_time(), tobs, kw
+  array[3] int bounds = epidisttree_shared_grid(
+    dates, obs, order[g, 1], reach[g] + depth[g], tobs, kw
   );
   int n = max(0, bounds[2] - bounds[1] + 1);
   int ncol = sc[order[g, 1]] ? Q : 1;
