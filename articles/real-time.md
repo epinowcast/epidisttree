@@ -217,7 +217,8 @@ sim_true <- join_phases("true")
 # contact is their recorded report date plus Poisson(3) days, capped at the
 # cut, or the cut if the report is unrecorded. It depends only on recorded
 # information. An event other than the report is recorded only if it happened
-# on or before the last contact.
+# on or before the last contact, and its wrong date is redrawn uniformly up to
+# the last contact if it is after it.
 cut_simulation <- function(cut) {
   set.seed(as.numeric(cut))
   out <- sim_final |>
@@ -235,7 +236,12 @@ cut_simulation <- function(cut) {
       ),
       across(c(onset, hosp, death), \(x) {
         true <- pull(sim_true, cur_column())
-        return(if_else(true > contact, as.Date(NA), x))
+        x <- if_else(true > contact, as.Date(NA), x)
+        late <- coalesce(x > contact, FALSE)
+        redrawn <- sim_start - 1 + ceiling(
+          runif(sum(late)) * (as.numeric(contact[late] - sim_start) + 1)
+        )
+        return(replace(x, late, redrawn))
       })
     ) |>
     # The pathway is known only once a hospital event is recorded, otherwise
@@ -290,11 +296,13 @@ uniformly up to the cut, as the model assumes. Each person’s last
 contact is their recorded report date plus a Poisson number of days with
 a mean of 3, no later than the cut. It is the cut if the report is
 unrecorded. An event other than the report is recorded only if it
-happened on or before the last contact. The last contact depends only on
-recorded information and not on when unrecorded events happened. The
-likelihood then treats it as fixed, and a last contact drawn from an
-unrecorded event time would bias the fit. Each cut holds the people
-reported by then, and the fits set the report as the entry event.
+happened on or before the last contact, and its wrong date falls
+uniformly up to the last contact, as the last contact is the last day a
+date is recorded. The last contact depends only on recorded information
+and not on when unrecorded events happened. The likelihood then treats
+it as fixed, and a last contact drawn from an unrecorded event time
+would bias the fit. Each cut holds the people reported by then, and the
+fits set the report as the entry event.
 
 Onsets rise to a peak around day 60 and then fall (Figure
 [2.1](#fig:epicurve)).
@@ -342,7 +350,7 @@ log-odds of the hospital pathway against the community pathway. Naming
 it puts the pathway probability in the retrospective fit, where every
 pathway is known. Each `max_delay` takes its default, which in real time
 allows for cases still waiting for an event. On day 40 the defaults are
-19 days for onset to report, 15 days for onset to hosp and 74 days for
+21 days for onset to report, 15 days for onset to hosp and 74 days for
 hosp to death in the real-time fits. In the retrospective fit they are
 13 days for onset to report, 25 days for onset to hosp and 34 days for
 hosp to death.
@@ -403,10 +411,12 @@ below the true mean, and the adjusted fit is above it with a wide
 interval that covers the truth. By day 70 the adjusted fit is at the
 truth. The gap narrows by day 100, when few dates fall after the cut.
 
-For onset to report, the delay to the entry event, the retrospective and
-real-time unadjusted fits agree, as both use people selected for being
-reported by the cut. The real-time adjusted fit corrects this
-truncation, so it sits nearer the true mean.
+For onset to report, the delay to the entry event, all three fits are
+within about 0.3 days of the true mean of 4 at every cut. Onset to
+hospitalisation shows the pattern of hospitalisation to death at a
+smaller size. The real-time unadjusted fit is below the true mean of 5
+at every cut, by about 1 day on day 40 and 0.7 on day 100. The real-time
+adjusted fit is within about 0.5 days of it.
 
 ### 2.4 Other estimates
 
@@ -570,7 +580,7 @@ dates. The dashed lines are the true values.
 
 Without the last contact dates every unrecorded date after a contact is
 read as missing, so the missingness probability is 0.25 (95% interval
-0.23 to 0.27) against a true value of 0.2 (Figure
+0.24 to 0.27) against a true value of 0.2 (Figure
 [3.1](#fig:contact-estimates)). With them it is 0.21 (95% interval 0.20
 to 0.23). The delays move with it, as the dates after a contact no
 longer count against recording a date.
@@ -612,7 +622,11 @@ project_counts <- sim_fits |>
     return(
       epidisttree_projected_draws(fit, obs_date = project_end, ndraws = 100) |>
         filter(!is.na(projected)) |>
-        count(.draw, event, date = projected)
+        count(.draw, event, date = projected) |>
+        complete(
+          .draw, event,
+          date = seq(min(date), max(date), by = "day"), fill = list(n = 0L)
+        )
     )
   })) |>
   select(day, counts) |>
@@ -653,52 +667,108 @@ project_data <- expand_grid(day = sim_days, data = c("cut", "final")) |>
     event = factor(event, c("report", "hosp", "death")),
     day = factor(day, sim_days, paste("Day", sim_days))
   )
-project_draw_counts <- project_counts |>
-  filter(event != "onset") |>
+project_levels <- c("hosp", "death")
+project_cuts <- tibble(
+  day = sim_days, cut = sim_start + sim_days,
+  label = factor(sim_days, sim_days, paste("Day", sim_days))
+)
+# Dates up to 40 days after each cut cover the reports still to come.
+project_window <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels) |>
+    left_join(project_cuts, by = "day") |>
+    filter(date <= cut + 40) |>
+    mutate(event = factor(event, project_levels), day = label)
+}
+project_draw_counts <- project_window(project_counts)
+project_cut_counts <- project_window(filter(project_data, data == "cut"))
+project_final_counts <- project_window(filter(project_data, data == "final"))
+# The total of each event at the cut, in the final data and in the projection.
+project_totals <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels)
+}
+project_gain <- project_totals(project_data) |>
+  group_by(day, event, data) |>
+  summarise(total = sum(n), .groups = "drop") |>
+  pivot_wider(names_from = data, values_from = total) |>
+  rename(at_cut = cut) |>
+  left_join(
+    project_totals(project_counts) |>
+      group_by(day, event, .draw) |>
+      summarise(total = sum(n), .groups = "drop") |>
+      group_by(day, event) |>
+      median_qi(total, .width = 0.9),
+    by = c("day", "event")
+  ) |>
   mutate(
-    event = factor(event, c("report", "hosp", "death")),
-    day = factor(day, sim_days, paste("Day", sim_days))
-  )
+    text = sprintf(
+      "Final data add %d\nProjected %.0f (%.0f to %.0f)",
+      final - at_cut, total - at_cut, .lower - at_cut, .upper - at_cut
+    ),
+    event = factor(event, project_levels)
+  ) |>
+  left_join(project_cuts, by = "day") |>
+  mutate(day = label)
 p_project <- ggplot() +
-  stat_lineribbon(
-    data = project_draw_counts, aes(x = date, y = n),
-    .width = c(0.5, 0.9), colour = "black"
-  ) +
   geom_col(
-    data = filter(project_data, data == "cut"), aes(x = date, y = n),
-    fill = "grey40", alpha = 0.7
+    data = project_cut_counts,
+    aes(x = date, y = n, fill = "Recorded by the cut")
+  ) +
+  stat_lineribbon(
+    data = project_draw_counts,
+    aes(x = date, y = n, fill = "Projected median and 90% interval"),
+    .width = 0.9, colour = "#B2182B", linewidth = 0.7, alpha = 0.5
   ) +
   geom_point(
-    data = filter(project_data, data == "final"), aes(x = date, y = n),
-    shape = 4, size = 0.8
+    data = project_final_counts,
+    aes(x = date, y = n, shape = "Final data"), size = 1.2
   ) +
   geom_vline(
-    data = tibble(
-      day = factor(sim_days, sim_days, paste("Day", sim_days)),
-      cut = sim_start + sim_days
-    ),
+    data = mutate(project_cuts, day = label),
     aes(xintercept = cut), linetype = "dashed"
   ) +
-  facet_grid(event ~ day, scales = "free_y") +
-  scale_fill_brewer(name = "Interval") +
+  geom_text(
+    data = project_gain,
+    aes(x = -Inf, y = Inf, label = text),
+    hjust = -0.05, vjust = 1.2, size = 2.6, lineheight = 0.95
+  ) +
+  facet_grid(event ~ day, scales = "free") +
+  scale_fill_manual(
+    NULL, values = c(
+      "Recorded by the cut" = "grey70",
+      "Projected median and 90% interval" = "#F4A582"
+    )
+  ) +
+  scale_shape_manual(NULL, values = c("Final data" = 16)) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.25))) +
   labs(x = "Date", y = "Recorded dates") +
-  theme_epidist()
+  theme_epidist() +
+  theme(legend.position = "bottom")
 ```
 
-![Recorded dates by event and date in the line list at each cut (bars),
-in the final data of the same people (crosses) and in the projection of
-the adjusted fit (median line, 50% and 90% intervals). The dashed lines
-are the cuts.](figures/real-time-project-1.png)
+![Hospitalisation and death dates by date at each cut. Bars are the
+dates recorded by the cut, points the final data of the same people, and
+the line and band the median and 90% interval of the projection of the
+adjusted fit. The dashed lines are the cuts. The labels give the dates
+each event gains after the cut, in the final data and in the projection
+(median and 90% interval). Each panel has its own
+scale.](figures/real-time-project-1.png)
 
-Figure 4.1: Recorded dates by event and date in the line list at each
-cut (bars), in the final data of the same people (crosses) and in the
-projection of the adjusted fit (median line, 50% and 90% intervals). The
-dashed lines are the cuts.
+Figure 4.1: Hospitalisation and death dates by date at each cut. Bars
+are the dates recorded by the cut, points the final data of the same
+people, and the line and band the median and 90% interval of the
+projection of the adjusted fit. The dashed lines are the cuts. The
+labels give the dates each event gains after the cut, in the final data
+and in the projection (median and 90% interval). Each panel has its own
+scale.
 
 Figure [4.1](#fig:project) shows the death dates most clearly. At the
 day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds 398, with a 90% interval
-of 373 to 430.
+The final data add 413 and the projection adds 394, with a 90% interval
+of 364 to 431.
 
 The report date is the entry event, so every person in a cut already has
 a report and the projection adds none. The hospitalisation and death

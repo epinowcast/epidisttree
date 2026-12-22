@@ -183,27 +183,33 @@ fits |>
   mutate(draws = map(res, "draws")) |>
   select(true_sd, model, draws) |>
   unnest(draws) |>
-  ggplot(aes(x = sd, y = model, colour = model)) +
-  geom_vline(aes(xintercept = true_sd), linetype = "dashed", colour = "grey50") +
+  mutate(relative_sd = sd / true_sd) |>
+  ggplot(aes(x = relative_sd, y = model, colour = model)) +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
   stat_pointinterval(.width = c(0.66, 0.95)) +
-  facet_grid(rows = vars(true_sd), cols = vars(delay), scales = "free_x") +
+  facet_wrap(
+    vars(true_sd, delay), ncol = length(delay_names), scales = "free_x",
+    labeller = label_both
+  ) +
   scale_y_discrete(limits = rev) +
   scale_colour_epidist() +
-  labs(x = "Standard deviation (days)", y = NULL) +
+  labs(x = "Standard deviation as a share of its true value", y = NULL) +
   theme_epidist() +
   theme(legend.position = "none")
 ```
 
 ![Posterior median and 66% and 95% credible intervals of the standard
-deviation of each delay, by true standard deviation and model. The
-dashed lines are the true
-values.](figures/shared-events-delays-plot-1.png)
+deviation of each delay as a share of its true value, by true standard
+deviation and model. The dashed lines mark the true value, at 1. Each
+panel has its own scale.](figures/shared-events-delays-plot-1.png)
 
 Figure 4.1: Posterior median and 66% and 95% credible intervals of the
-standard deviation of each delay, by true standard deviation and model.
-The dashed lines are the true values.
+standard deviation of each delay as a share of its true value, by true
+standard deviation and model. The dashed lines mark the true value,
+at 1. Each panel has its own scale.
 
-Figure [4.1](#fig:delays-plot) shows the estimates.
+Figure [4.1](#fig:delays-plot) shows each estimate as a share of its
+true value, so an interval left of the dashed line is too small.
 
 - The delay from onset to report does not pass through admission, and
   both models recover it at every spread.
@@ -242,7 +248,7 @@ standard deviation and model.](figures/shared-events-cost-plot-1.png)
 Figure 5.1: Seconds of sampling per gradient evaluation, over both
 chains, by true standard deviation and model.
 
-Five nodes take 2.0 to 5.5 times as long per gradient as the daily model
+Five nodes take 2.0 to 8.5 times as long per gradient as the daily model
 here (Figure [5.1](#fig:cost-plot)). Five nodes add work for every row
 with an unrecorded shared event. Each fit is a single run on a shared
 machine, so only large differences say something.

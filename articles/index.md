@@ -17,11 +17,12 @@ How the model works.
   The delay tree, the observation model and the likelihood behind
   epidisttree
 
-- [epidisttree and epidist: when to model delays
+- [When to model delays
   jointly](https://epidisttree.epinowcast.org/articles/joint-delays.md):
 
-  epidist and epidisttree give the same delays when no dates are missing
-  or wrong, and differ once dates in a chain are missing or wrong
+  Fitting each delay on its own is often fine. Modelling a chain of
+  delays jointly matters once a shared date is missing or wrong, when
+  delays are truncated and for the case fatality ratio with open cases
 
 ### Comparison with other packages
 

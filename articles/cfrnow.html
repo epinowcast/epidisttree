@@ -237,6 +237,28 @@ Click to expand for code to build each line list
 <span>    onset_date <span class="op">=</span> <span class="va">onset</span>, death_date <span class="op">=</span> <span class="va">death</span>, recovery_date <span class="op">=</span> <span class="va">recovery</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># The same line list cleaned as in the joint delays article. A record is</span></span>
+<span><span class="co"># dropped if a recorded delay from onset is negative, or above the 99th</span></span>
+<span><span class="co"># percentile of that delay among the recorded delays of the line list.</span></span>
+<span><span class="va">clean_linelist</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">ll</span> <span class="op">&lt;-</span> <span class="fu">cfrnow_linelist</span><span class="op">(</span><span class="va">sim</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>      death_days <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">death_date</span> <span class="op">-</span> <span class="va">onset_date</span><span class="op">)</span>,</span>
+<span>      recovery_days <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">recovery_date</span> <span class="op">-</span> <span class="va">onset_date</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="va">limit</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">0.99</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span>, names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="va">limits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">limit</span><span class="op">(</span><span class="va">ll</span><span class="op">$</span><span class="va">death_days</span><span class="op">)</span>, <span class="fu">limit</span><span class="op">(</span><span class="va">ll</span><span class="op">$</span><span class="va">recovery_days</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">negative</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ll</span><span class="op">$</span><span class="va">death_days</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ll</span><span class="op">$</span><span class="va">death_days</span> <span class="op">&lt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|</span></span>
+<span>    <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ll</span><span class="op">$</span><span class="va">recovery_days</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ll</span><span class="op">$</span><span class="va">recovery_days</span> <span class="op">&lt;</span> <span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="va">above</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="va">negative</span> <span class="op">&amp;</span></span>
+<span>    <span class="op">(</span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ll</span><span class="op">$</span><span class="va">death_days</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ll</span><span class="op">$</span><span class="va">death_days</span> <span class="op">&gt;</span> <span class="va">limits</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">|</span></span>
+<span>      <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ll</span><span class="op">$</span><span class="va">recovery_days</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ll</span><span class="op">$</span><span class="va">recovery_days</span> <span class="op">&gt;</span> <span class="va">limits</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
+<span>    records <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ll</span><span class="op">)</span>, negative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">negative</span><span class="op">)</span>, above <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">above</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">kept</span> <span class="op">&lt;-</span> <span class="va">ll</span><span class="op">[</span><span class="op">!</span><span class="va">negative</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">above</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu">cfrnow_linelist</span><span class="op">(</span><span class="va">sim</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">kept</span>, counts <span class="op">=</span> <span class="va">counts</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><p>The outbreak has 1000 cases, of whom 301 die.
 The line lists of days 40 and 60 hold 341 and 1000 cases when no dates are missing or wrong.</p>
@@ -248,9 +270,10 @@ The line lists of days 40 and 60 hold 341 and 1000 cases when no dates are missi
 <p>This section fits <code>cfrnow</code> and <code>epidisttree</code> to each line list.
 Both time deaths and recoveries, so they fit the same two outcomes.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_cfrnow</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">day</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">fit_cfrnow</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">day</span>, <span class="va">clean</span> <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">obs_time</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">day</span> <span class="op">==</span> <span class="st">"final"</span><span class="op">)</span> <span class="cn">NULL</span> <span class="kw">else</span> <span class="va">sim_start</span> <span class="op">+</span> <span class="va">cut_days</span><span class="op">[[</span><span class="va">day</span><span class="op">]</span><span class="op">]</span></span>
-<span>  <span class="va">cfr_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epiforecasts.io/cfrnow/reference/prepare_cfr_data.html" class="external-link">prepare_cfr_data</a></span><span class="op">(</span><span class="fu">cfrnow_linelist</span><span class="op">(</span><span class="va">sim</span><span class="op">)</span>, obs_time <span class="op">=</span> <span class="va">obs_time</span><span class="op">)</span></span>
+<span>  <span class="va">linelist</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">clean</span><span class="op">)</span> <span class="fu">clean_linelist</span><span class="op">(</span><span class="va">sim</span><span class="op">)</span><span class="op">$</span><span class="va">data</span> <span class="kw">else</span> <span class="fu">cfrnow_linelist</span><span class="op">(</span><span class="va">sim</span><span class="op">)</span></span>
+<span>  <span class="va">cfr_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epiforecasts.io/cfrnow/reference/prepare_cfr_data.html" class="external-link">prepare_cfr_data</a></span><span class="op">(</span><span class="va">linelist</span>, obs_time <span class="op">=</span> <span class="va">obs_time</span><span class="op">)</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epiforecasts.io/cfrnow/reference/fit_cfr.html" class="external-link">fit_cfr</a></span><span class="op">(</span></span>
 <span>    <span class="va">cfr_data</span>,</span>
 <span>    delay <span class="op">=</span> <span class="fu"><a href="https://epiforecasts.io/distspec/reference/LogNormal.html" class="external-link">LogNormal</a></span><span class="op">(</span>meanlog <span class="op">=</span> <span class="fu"><a href="https://epiforecasts.io/distspec/reference/Normal.html" class="external-link">Normal</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, sdlog <span class="op">=</span> <span class="fu"><a href="https://epiforecasts.io/distspec/reference/Normal.html" class="external-link">Normal</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.3</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -265,7 +288,9 @@ Both time deaths and recoveries, so they fit the same two outcomes.</p>
 </details><p><code>cfrnow</code> takes priors on the delays as <code>distspec</code> distributions.
 We give both delays the same weak priors, and by default we assume a <code>Beta(1, 1)</code> prior on the CFR.
 <code>recovery_delay</code> makes it time recoveries.</p>
-<p><code>cfrnow</code> drops a death dated before onset and a death more than 60 days after it, its default <code>max_delay</code>.</p>
+<p><code>cfrnow</code> drops a death dated before onset and a death more than 60 days after it, its default <code>max_delay</code>.
+<code>cfrnow, cleaned</code> first drops the records of the line list a user might distrust, those with a negative delay from onset and those above the 99th percentile of each delay among the recorded delays on that day.
+It then fits <code>cfrnow</code> as before.</p>
 <p><code>epidisttree</code> takes <code>pathway = NA</code> for every case, so each case may follow either pathway.
 A recorded death or recovery date then fixes the pathway, and a case with neither stays open.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -295,6 +320,7 @@ Both delays use the default <code>max_delay</code>.</p>
 <code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="va">scenarios</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
 <span>    cfrnow <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">sim</span>, <span class="va">day</span>, <span class="va">fit_cfrnow</span><span class="op">)</span>,</span>
+<span>    cfrnow_cleaned <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">sim</span>, <span class="va">day</span>, \<span class="op">(</span><span class="va">sim</span>, <span class="va">day</span><span class="op">)</span> <span class="fu">fit_cfrnow</span><span class="op">(</span><span class="va">sim</span>, <span class="va">day</span>, <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    epidisttree <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">sim</span>, <span class="va">day</span>, <span class="va">fit_epidisttree</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
 </details><p>Every fit is on the line list of its day, so the real-time fits see only what was known then.</p>
@@ -333,13 +359,21 @@ Click to expand for code to collect and plot the estimates
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span><span class="va">cfr</span>, <span class="va">delays</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="va">fits</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">day</span>, <span class="va">cfrnow</span>, <span class="va">epidisttree</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">cfrnow</span>, <span class="va">epidisttree</span><span class="op">)</span>, names_to <span class="op">=</span> <span class="st">"fit"</span>, values_to <span class="op">=</span> <span class="st">"obj"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">day</span>, <span class="va">cfrnow</span>, <span class="va">cfrnow_cleaned</span>, <span class="va">epidisttree</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">cfrnow</span>, <span class="va">cfrnow_cleaned</span>, <span class="va">epidisttree</span><span class="op">)</span>,</span>
+<span>    names_to <span class="op">=</span> <span class="st">"fit"</span>, values_to <span class="op">=</span> <span class="st">"obj"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_lgl</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">is.null</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>draws <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">fit</span>, \<span class="op">(</span><span class="va">obj</span>, <span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">fit</span> <span class="op">==</span> <span class="st">"cfrnow"</span><span class="op">)</span> <span class="fu">cfrnow_draws</span><span class="op">(</span><span class="va">obj</span><span class="op">)</span> <span class="kw">else</span> <span class="fu">epidisttree_draws</span><span class="op">(</span><span class="va">obj</span><span class="op">)</span></span>
+<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">fit</span> <span class="op">==</span> <span class="st">"epidisttree"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="fu">epidisttree_draws</span><span class="op">(</span><span class="va">obj</span><span class="op">)</span></span>
+<span>    <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>      <span class="fu">cfrnow_draws</span><span class="op">(</span><span class="va">obj</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/recode.html" class="external-link">recode</a></span><span class="op">(</span><span class="va">fit</span>, cfrnow_cleaned <span class="op">=</span> <span class="st">"cfrnow, cleaned"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">obj</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/unnest.html" class="external-link">unnest</a></span><span class="op">(</span><span class="va">draws</span><span class="op">)</span></span>
 <span><span class="va">summaries</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
@@ -350,7 +384,8 @@ Click to expand for code to collect and plot the estimates
 <code class="sourceCode R"><span><span class="va">plot_draws</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
 <span>    scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">scenarios</span><span class="op">$</span><span class="va">scenario</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">cut_days</span><span class="op">)</span><span class="op">)</span></span>
+<span>    day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">day</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">cut_days</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cfrnow"</span>, <span class="st">"cfrnow, cleaned"</span>, <span class="st">"epidisttree"</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="co"># The naive CFR, deaths over cases, for the CFR panels.</span></span>
 <span><span class="va">naive</span> <span class="op">&lt;-</span> <span class="va">scenarios</span> <span class="op">|&gt;</span></span>
@@ -393,7 +428,74 @@ Both correct the naive CFR, which is too low while outcomes are still to come, a
 <code>cfrnow</code> reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
 A case that stays without an outcome for long looks more likely to die (see its <a href="https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing" class="external-link">getting started vignette</a>).
 Wrong death dates also lengthen its delay to death.
-<code>epidisttree</code> keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the true 0.3 on every day, 0.32 (90% interval 0.25 to 0.40) on day 40.</p>
+<code>epidisttree</code> keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the true 0.3 on every day, 0.32 (90% interval 0.25 to 0.39) on day 40.</p>
+<p>Cleaning the line list for <code>cfrnow</code> does not fix this.
+On day 40 its CFR is 0.50 (90% interval 0.40 to 0.58) after cleaning, against 0.49 (90% interval 0.39 to 0.57) before.
+Its mean onset to death on day 60 is 57.1 (90% interval 42.9 to 79.6) days after cleaning, against 55.1 (90% interval 41.9 to 78.9) before and a true 10.
+Cleaning drops a few records (Table <a href="#tab:cleaning">4.1</a>), but not the cases whose deaths are missing, which are the cause.
+With no missing or wrong dates cleaning lowers the mean onset to death a little, from 9.9 (90% interval 9.5 to 10.4) to 9.8 (90% interval 9.3 to 10.2) days at the final cut, as it drops the longest true delays.</p>
+<table class="table">
+<caption>
+<span id="tab:cleaning">Table 4.1: </span>Records of each line list that the cleaning drops for <code>cfrnow, cleaned</code>.</caption>
+<colgroup>
+<col width="31%">
+<col width="8%">
+<col width="9%">
+<col width="18%">
+<col width="31%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="left">Day</th>
+<th align="right">Records</th>
+<th align="right">Negative delay</th>
+<th align="right">Above the 99th percentile</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">No missing or wrong dates</td>
+<td align="left">day 40</td>
+<td align="right">341</td>
+<td align="right">0</td>
+<td align="right">2</td>
+</tr>
+<tr class="even">
+<td align="left">No missing or wrong dates</td>
+<td align="left">day 60</td>
+<td align="right">1000</td>
+<td align="right">0</td>
+<td align="right">6</td>
+</tr>
+<tr class="odd">
+<td align="left">No missing or wrong dates</td>
+<td align="left">final</td>
+<td align="right">1000</td>
+<td align="right">0</td>
+<td align="right">10</td>
+</tr>
+<tr class="even">
+<td align="left">Missing and wrong dates</td>
+<td align="left">day 40</td>
+<td align="right">302</td>
+<td align="right">4</td>
+<td align="right">2</td>
+</tr>
+<tr class="odd">
+<td align="left">Missing and wrong dates</td>
+<td align="left">day 60</td>
+<td align="right">868</td>
+<td align="right">12</td>
+<td align="right">4</td>
+</tr>
+<tr class="even">
+<td align="left">Missing and wrong dates</td>
+<td align="left">final</td>
+<td align="right">954</td>
+<td align="right">31</td>
+<td align="right">7</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2" number="5">
 <h2 id="limits">

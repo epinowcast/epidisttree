@@ -150,6 +150,28 @@ cfrnow_linelist <- function(sim) {
   )
   return(out)
 }
+# The same line list cleaned as in the joint delays article. A record is
+# dropped if a recorded delay from onset is negative, or above the 99th
+# percentile of that delay among the recorded delays of the line list.
+clean_linelist <- function(sim) {
+  ll <- cfrnow_linelist(sim) |>
+    mutate(
+      death_days = as.numeric(death_date - onset_date),
+      recovery_days = as.numeric(recovery_date - onset_date)
+    )
+  limit <- \(x) quantile(x, 0.99, na.rm = TRUE, names = FALSE)
+  limits <- c(limit(ll$death_days), limit(ll$recovery_days))
+  negative <- (!is.na(ll$death_days) & ll$death_days < 0) |
+    (!is.na(ll$recovery_days) & ll$recovery_days < 0)
+  above <- !negative &
+    ((!is.na(ll$death_days) & ll$death_days > limits[1]) |
+      (!is.na(ll$recovery_days) & ll$recovery_days > limits[2]))
+  counts <- tibble(
+    records = nrow(ll), negative = sum(negative), above = sum(above)
+  )
+  kept <- ll[!negative & !above, names(cfrnow_linelist(sim))]
+  return(list(data = kept, counts = counts))
+}
 ```
 
 The outbreak has 1000 cases, of whom 301 die. The line lists of days 40
@@ -164,9 +186,10 @@ Code
 
 ``` r
 
-fit_cfrnow <- function(sim, day) {
+fit_cfrnow <- function(sim, day, clean = FALSE) {
   obs_time <- if (day == "final") NULL else sim_start + cut_days[[day]]
-  cfr_data <- prepare_cfr_data(cfrnow_linelist(sim), obs_time = obs_time)
+  linelist <- if (clean) clean_linelist(sim)$data else cfrnow_linelist(sim)
+  cfr_data <- prepare_cfr_data(linelist, obs_time = obs_time)
   fit <- fit_cfr(
     cfr_data,
     delay = LogNormal(meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)),
@@ -186,7 +209,10 @@ both delays the same weak priors, and by default we assume a
 recoveries.
 
 `cfrnow` drops a death dated before onset and a death more than 60 days
-after it, its default `max_delay`.
+after it, its default `max_delay`. `cfrnow, cleaned` first drops the
+records of the line list a user might distrust, those with a negative
+delay from onset and those above the 99th percentile of each delay among
+the recorded delays on that day. It then fits `cfrnow` as before.
 
 `epidisttree` takes `pathway = NA` for every case, so each case may
 follow either pathway. A recorded death or recovery date then fixes the
@@ -230,6 +256,7 @@ Code
 fits <- scenarios |>
   mutate(
     cfrnow = map2(sim, day, fit_cfrnow),
+    cfrnow_cleaned = map2(sim, day, \(sim, day) fit_cfrnow(sim, day, TRUE)),
     epidisttree = map2(sim, day, fit_epidisttree)
   )
 ```
@@ -274,13 +301,21 @@ epidisttree_draws <- function(fit) {
   return(bind_rows(cfr, delays))
 }
 draws <- fits |>
-  select(scenario, day, cfrnow, epidisttree) |>
-  pivot_longer(c(cfrnow, epidisttree), names_to = "fit", values_to = "obj") |>
+  select(scenario, day, cfrnow, cfrnow_cleaned, epidisttree) |>
+  pivot_longer(
+    c(cfrnow, cfrnow_cleaned, epidisttree),
+    names_to = "fit", values_to = "obj"
+  ) |>
   filter(!map_lgl(obj, is.null)) |>
   mutate(draws = map2(obj, fit, \(obj, fit) {
-    out <- if (fit == "cfrnow") cfrnow_draws(obj) else epidisttree_draws(obj)
+    out <- if (fit == "epidisttree") {
+      epidisttree_draws(obj)
+    } else {
+      cfrnow_draws(obj)
+    }
     return(out)
   })) |>
+  mutate(fit = recode(fit, cfrnow_cleaned = "cfrnow, cleaned")) |>
   select(-obj) |>
   unnest(draws)
 summaries <- draws |>
@@ -296,7 +331,8 @@ Code
 plot_draws <- draws |>
   mutate(
     scenario = factor(scenario, unique(scenarios$scenario)),
-    day = factor(day, names(cut_days))
+    day = factor(day, names(cut_days)),
+    fit = factor(fit, c("cfrnow", "cfrnow, cleaned", "epidisttree"))
   )
 # The naive CFR, deaths over cases, for the CFR panels.
 naive <- scenarios |>
@@ -353,7 +389,30 @@ vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death. `epidisttree` keeps
 such cases open and gives each recorded date a probability of being
 wrong, so its CFR stays near the true 0.3 on every day, 0.32 (90%
-interval 0.25 to 0.40) on day 40.
+interval 0.25 to 0.39) on day 40.
+
+Cleaning the line list for `cfrnow` does not fix this. On day 40 its CFR
+is 0.50 (90% interval 0.40 to 0.58) after cleaning, against 0.49 (90%
+interval 0.39 to 0.57) before. Its mean onset to death on day 60 is 57.1
+(90% interval 42.9 to 79.6) days after cleaning, against 55.1 (90%
+interval 41.9 to 78.9) before and a true 10. Cleaning drops a few
+records (Table [4.1](#tab:cleaning)), but not the cases whose deaths are
+missing, which are the cause. With no missing or wrong dates cleaning
+lowers the mean onset to death a little, from 9.9 (90% interval 9.5 to
+10.4) to 9.8 (90% interval 9.3 to 10.2) days at the final cut, as it
+drops the longest true delays.
+
+| Scenario | Day | Records | Negative delay | Above the 99th percentile |
+|:---|:---|---:|---:|---:|
+| No missing or wrong dates | day 40 | 341 | 0 | 2 |
+| No missing or wrong dates | day 60 | 1000 | 0 | 6 |
+| No missing or wrong dates | final | 1000 | 0 | 10 |
+| Missing and wrong dates | day 40 | 302 | 4 | 2 |
+| Missing and wrong dates | day 60 | 868 | 12 | 4 |
+| Missing and wrong dates | final | 954 | 31 | 7 |
+
+Table 4.1: Records of each line list that the cleaning drops for
+`cfrnow, cleaned`. {.table}
 
 ## 5 Limits
 

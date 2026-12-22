@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>epidisttree and epidist: when to model delays jointly • epidisttree</title>
+<title>When to model delays jointly • epidisttree</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -20,9 +20,9 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="epidisttree and epidist: when to model delays jointly">
-<meta name="description" content="epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong">
-<meta property="og:description" content="epidist and epidisttree give the same delays when no dates are missing or wrong, and differ once dates in a chain are missing or wrong">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="When to model delays jointly">
+<meta name="description" content="Fitting each delay on its own is often fine. Modelling a chain of delays jointly matters once a shared date is missing or wrong, when delays are truncated and for the case fatality ratio with open cases">
+<meta property="og:description" content="Fitting each delay on its own is often fine. Modelling a chain of delays jointly matters once a shared date is missing or wrong, when delays are truncated and for the case fatality ratio with open cases">
 <meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
@@ -100,7 +100,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>epidisttree and epidist: when to model delays jointly</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>When to model delays jointly</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/epinowcast/epidisttree/blob/main/vignettes/articles/joint-delays.Rmd" class="external-link"><code>vignettes/articles/joint-delays.Rmd</code></a></small>
@@ -113,8 +113,11 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article is for users with several delays per person who want to choose between <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>epidisttree</code>.
+<p>This article is for users with several delays per person who want to choose between fitting each delay on its own and fitting them jointly.
 For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
+<p>Fitting each delay on its own is often fine.
+It is simple and fast, and with complete and right dates it gives the same delays as a joint model.
+We show where it stops being fine, and where each package fits.</p>
 <p>A <em>joint model</em> fits several delays in one model.
 <code>epidist</code> fits a delay from pairs of dates.
 Stacking the pairs of several delays with a column naming the delay fits them jointly.
@@ -129,7 +132,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 <ol style="list-style-type: decimal">
 <li>Simulate onset, hospital admission and death dates.</li>
 <li>Fit one delay and a chain of two delays, from true and recorded dates.</li>
-<li>Fit each with <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code>.</li>
+<li>Fit each with <code>epidist</code> per delay, <code>epidist</code> per delay after cleaning the pairs, <code>epidist</code> jointly and <code>epidisttree</code>.</li>
 <li>Compare the estimates with each other and with the truth.</li>
 </ol>
 </div>
@@ -149,6 +152,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 </h3>
 <p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html">model vignette</a>.
 The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting started vignette</a> fits one delay.
+The <a href="chronofix.html">epidisttree and chronofix article</a> and the <a href="ecosystem.html">epinowcast ecosystem article</a> place <code>epidisttree</code> among the other tools.
 The fits use the <code>cmdstanr</code> backend, so they need CmdStan, as the <a href="https://epidisttree.epinowcast.org/#installation">README</a> describes.</p>
 </div>
 <div class="section level3" number="1.4">
@@ -239,6 +243,48 @@ Click to expand for code to prepare the data
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sdate</span><span class="op">)</span> <span class="op">+</span> <span class="fl">365</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
+<span><span class="co"># The pairs of dates of each delay, negative delays included.</span></span>
+<span><span class="va">all_pairs</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">line_list</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">chain_delays</span>, <span class="va">to</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">line_list</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">delays</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://purrr.tidyverse.org/reference/pmap.html" class="external-link">pmap</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">line_list</span> <span class="op">|&gt;</span></span>
+<span>        <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span></span>
+<span>          <span class="va">id</span>,</span>
+<span>          delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">from</span>, <span class="st">"to"</span>, <span class="va">to</span><span class="op">)</span>,</span>
+<span>          pdate <span class="op">=</span> <span class="va">.data</span><span class="op">[[</span><span class="va">from</span><span class="op">]</span><span class="op">]</span>, sdate <span class="op">=</span> <span class="va">.data</span><span class="op">[[</span><span class="va">to</span><span class="op">]</span><span class="op">]</span></span>
+<span>        <span class="op">)</span></span>
+<span>      <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span>    <span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">pdate</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sdate</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>days <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">sdate</span> <span class="op">-</span> <span class="va">pdate</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># Drops negative delays, then delays above the 99th percentile of the</span></span>
+<span><span class="co"># recorded delays of each delay. It returns the pairs left and the counts.</span></span>
+<span><span class="va">clean_pairs</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">line_list</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu">all_pairs</span><span class="op">(</span><span class="va">line_list</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>      limit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">days</span>, <span class="fl">0.99</span>, names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">delay</span></span>
+<span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>      dropped <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/case-and-replace-when.html" class="external-link">case_when</a></span><span class="op">(</span></span>
+<span>        <span class="va">days</span> <span class="op">&lt;</span> <span class="fl">0</span> <span class="op">~</span> <span class="st">"negative"</span>, <span class="va">days</span> <span class="op">&gt;</span> <span class="va">limit</span> <span class="op">~</span> <span class="st">"above"</span>, .default <span class="op">=</span> <span class="st">"kept"</span></span>
+<span>      <span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="va">counts</span> <span class="op">&lt;-</span> <span class="va">pairs</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
+<span>      pairs <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html" class="external-link">n</a></span><span class="op">(</span><span class="op">)</span>, negative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">dropped</span> <span class="op">==</span> <span class="st">"negative"</span><span class="op">)</span>,</span>
+<span>      above <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">dropped</span> <span class="op">==</span> <span class="st">"above"</span><span class="op">)</span>, limit <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="va">limit</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">delay</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="va">kept</span> <span class="op">&lt;-</span> <span class="va">pairs</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">dropped</span> <span class="op">==</span> <span class="st">"kept"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">delay</span>, <span class="va">pdate</span>, <span class="va">sdate</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sdate</span><span class="op">)</span> <span class="op">+</span> <span class="fl">365</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>pairs <span class="op">=</span> <span class="va">kept</span>, counts <span class="op">=</span> <span class="va">counts</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
 <span><span class="va">epidisttree_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">line_lists</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">delays</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="st">"death"</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="va">chain_delays</span> <span class="kw">else</span> <span class="va">one_delay</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, id <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span></span>
@@ -254,6 +300,9 @@ Click to expand for code to prepare the data
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><p>In <code>epidist</code> a pair needs both dates.
 A wrong date can give a negative delay, which <code>epidist</code> cannot fit, so we drop those pairs.
+The cleaned <code>epidist</code> fit also drops pairs above the 99th percentile of the recorded delays of each delay, as a wrong date can give a very long delay.
+It then fits each delay as the per delay fit does.
+This removes some wrong dates without knowing which, and is one cleaning rule among many.
 The joint <code>epidist</code> fit stacks the pairs of both delays, and <code>mu ~ 0 + delay</code> and <code>sigma ~ 0 + delay</code> give each delay its own parameters.</p>
 <p>Every fit calls <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist()</a></code> with a lognormal delay and the same settings.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -269,7 +318,10 @@ The joint <code>epidist</code> fit stacks the pairs of both delays, and <code>mu
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_model</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">scenario</span>, <span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">stacked</span> <span class="op">&lt;-</span> <span class="fu">date_pairs</span><span class="op">(</span><span class="va">line_lists</span><span class="op">[[</span><span class="va">scenario</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">model</span> <span class="op">==</span> <span class="st">"epidist, per delay"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">model</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"epidist, per delay"</span>, <span class="st">"epidist, cleaned"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">model</span> <span class="op">==</span> <span class="st">"epidist, cleaned"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="va">stacked</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="fu">clean_pairs</span><span class="op">(</span><span class="va">line_lists</span><span class="op">[[</span><span class="va">scenario</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="st">"pairs"</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
 <span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">stacked</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">delay</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">delay</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -286,7 +338,9 @@ The joint <code>epidist</code> fit stacks the pairs of both delays, and <code>mu
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">scenario_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">line_lists</span><span class="op">)</span></span>
-<span><span class="va">model_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"epidist, per delay"</span>, <span class="st">"epidist, joint"</span>, <span class="st">"epidisttree"</span><span class="op">)</span></span>
+<span><span class="va">model_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"epidist, per delay"</span>, <span class="st">"epidist, cleaned"</span>, <span class="st">"epidist, joint"</span>, <span class="st">"epidisttree"</span></span>
+<span><span class="op">)</span></span>
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span>scenario <span class="op">=</span> <span class="va">scenario_levels</span>, model <span class="op">=</span> <span class="va">model_levels</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="op">(</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"One delay"</span> <span class="op">&amp;</span> <span class="va">model</span> <span class="op">==</span> <span class="st">"epidist, joint"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">model</span>, <span class="va">fit_model</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -302,7 +356,7 @@ For <code>epidisttree</code> with missing and wrong dates these are 21 days for 
 Click to expand for code to collect and plot the estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delay_draws</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">model</span> <span class="op">==</span> <span class="st">"epidist, per delay"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">model</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"epidist, per delay"</span>, <span class="st">"epidist, cleaned"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">fit</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://purrr.tidyverse.org/reference/imap.html" class="external-link">imap</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">f</span>, <span class="va">d</span><span class="op">)</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws</a></span><span class="op">(</span><span class="va">f</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>, delay <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -319,6 +373,34 @@ Click to expand for code to collect and plot the estimates
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">.draw</span>, <span class="va">delay</span>, <span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
+<span><span class="co"># Seconds of sampling and the smallest bulk effective sample size of the</span></span>
+<span><span class="co"># delay parameters, over the fits of a model.</span></span>
+<span><span class="va">fit_list</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">is.list</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"brmsfit"</span><span class="op">)</span><span class="op">)</span> <span class="va">x</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">fit_seconds</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_dbl</a></span><span class="op">(</span><span class="fu">fit_list</span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu">rstan</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstan/reference/stanfit-class.html" class="external-link">get_elapsed_time</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">fit_ess</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_dbl</a></span><span class="op">(</span><span class="fu">fit_list</span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/subset_draws.html" class="external-link">subset_draws</a></span><span class="op">(</span></span>
+<span>      <span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_df.html" class="external-link">as_draws_df</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, variable <span class="op">=</span> <span class="st">"^b_"</span>, regex <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="va">keep</span> <span class="op">&lt;-</span> <span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/variables.html" class="external-link">variables</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
+<span>    <span class="va">keep</span> <span class="op">&lt;-</span> <span class="va">keep</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"perror|pmiss|ppath|lroot"</span>, <span class="va">keep</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/subset_draws.html" class="external-link">subset_draws</a></span><span class="op">(</span><span class="va">d</span>, variable <span class="op">=</span> <span class="va">keep</span><span class="op">)</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">summarise_draws</a></span><span class="op">(</span><span class="va">d</span>, <span class="st">"ess_bulk"</span><span class="op">)</span><span class="op">$</span><span class="va">ess_bulk</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">speed</span> <span class="op">&lt;-</span> <span class="va">fits</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    seconds <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_dbl</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit_seconds</span><span class="op">)</span>,</span>
+<span>    ess <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_dbl</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit_ess</span><span class="op">)</span>,</span>
+<span>    ess_per_second <span class="op">=</span> <span class="va">ess</span> <span class="op">/</span> <span class="va">seconds</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">model</span>, <span class="va">seconds</span>, <span class="va">ess_per_second</span><span class="op">)</span></span>
 <span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="va">fits</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>draws <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">model</span>, <span class="va">delay_draws</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">model</span>, <span class="va">draws</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -359,11 +441,80 @@ Click to expand for code to collect and plot the estimates
 Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.
 </p>
 </div>
-<p>With no missing or wrong dates, all three fits agree in every scenario (Figure <a href="#fig:estimates-plot">4.1</a>).
+<p>With no missing or wrong dates, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> agree in every scenario (Figure <a href="#fig:estimates-plot">4.1</a>).
+The cleaned <code>epidist</code> fit sits below them, as cleaning drops the longest true delays too.
+In the chain its mean onset to hospitalisation is 4.9 (90% interval 4.7 to 5.1) days against a true 5.
 With missing and wrong dates, <code>epidist</code> uses only the pairs with both dates recorded, and fits a wrong date as a delay.
-This lengthens onset to hospitalisation and widens its spread, so its mean is 5.8 (90% interval 5.4 to 6.2) days against a true 5, whether fitted per delay or jointly.
+This lengthens onset to hospitalisation and widens its spread, so its mean is 5.7 (90% interval 5.3 to 6.1) days against a true 5, whether fitted per delay or jointly.
 For hospitalisation to death the <code>epidist</code> means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
+Cleaning reduces this bias but does not remove it.
+The cleaned <code>epidist</code> mean onset to hospitalisation is 5.3 (90% interval 4.9 to 5.6) days, against 5.7 (90% interval 5.3 to 6.1) before and a true 5.
+Its standard deviation is 3.7 (90% interval 3.2 to 4.3) after cleaning, against 4.6 (90% interval 4.1 to 5.3) before and a true 3.
+Wrong dates inside the trimmed range still fit as delays.
+It also discards pairs: Table <a href="#tab:cleaning">4.1</a> shows how many.
 <code>epidisttree</code> uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.</p>
+<table class="table">
+<caption>
+<span id="tab:cleaning">Table 4.1: </span>Pairs of dates of each delay that the cleaned <code>epidist</code> fit drops. The limit is the 99th percentile of the recorded delays.</caption>
+<colgroup>
+<col width="34%">
+<col width="15%">
+<col width="6%">
+<col width="10%">
+<col width="17%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="left">Delay</th>
+<th align="right">Pairs</th>
+<th align="right">Negative</th>
+<th align="right">Above the limit</th>
+<th align="right">Limit (days)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">One delay</td>
+<td align="left">onset to hosp</td>
+<td align="right">580</td>
+<td align="right">0</td>
+<td align="right">5</td>
+<td align="right">16</td>
+</tr>
+<tr class="even">
+<td align="left">Chain</td>
+<td align="left">hosp to death</td>
+<td align="right">580</td>
+<td align="right">0</td>
+<td align="right">6</td>
+<td align="right">28</td>
+</tr>
+<tr class="odd">
+<td align="left">Chain</td>
+<td align="left">onset to hosp</td>
+<td align="right">580</td>
+<td align="right">0</td>
+<td align="right">5</td>
+<td align="right">16</td>
+</tr>
+<tr class="even">
+<td align="left">Chain, missing and wrong dates</td>
+<td align="left">hosp to death</td>
+<td align="right">296</td>
+<td align="right">11</td>
+<td align="right">3</td>
+<td align="right">34</td>
+</tr>
+<tr class="odd">
+<td align="left">Chain, missing and wrong dates</td>
+<td align="left">onset to hosp</td>
+<td align="right">303</td>
+<td align="right">13</td>
+<td align="right">4</td>
+<td align="right">56</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2" number="5">
 <h2 id="formulas">
@@ -387,16 +538,58 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 </div>
 <div class="section level2" number="6">
 <h2 id="when">
-<span class="header-section-number">6</span> When to model delays jointly<a class="anchor" aria-label="anchor" href="#when"></a>
+<span class="header-section-number">6</span> When joint modelling matters<a class="anchor" aria-label="anchor" href="#when"></a>
 </h2>
+<p>Independent fits are often fine, and the simplest choice is to fit each delay with <code>epidist</code>.
+This section sets out where the evidence in this article and the others points each way.</p>
+<div class="section level3" number="6.1">
+<h3 id="independent-fits-are-often-enough">
+<span class="header-section-number">6.1</span> Independent fits are often enough<a class="anchor" aria-label="anchor" href="#independent-fits-are-often-enough"></a>
+</h3>
 <ul>
-<li>When no dates are missing or wrong, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>), so <code>epidist</code> is the simpler choice.</li>
-<li>When dates in a chain are missing or wrong, in this simulation <code>epidisttree</code> recovers the delays and <code>epidist</code> overstates onset to hospitalisation, whether fitted per delay or jointly (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
-<li>Fit <code>epidist</code> jointly to share effects between delays. Fit <code>epidisttree</code> to use every date of a chain and model wrong dates.</li>
-<li>Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.</li>
+<li>When no dates are missing or wrong, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
+<li>When a few dates are wrong, cleaning the pairs for <code>epidist</code> reduces the bias but does not remove it (Figure <a href="#fig:estimates-plot">4.1</a>).
+Cleaned <code>epidist</code> gives 5.3 (90% interval 4.9 to 5.6) days for onset to hospitalisation, against 5.7 (90% interval 5.3 to 6.1) before and a true 5.</li>
 <li>
-<span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> review delay estimation and <span class="citation"><span class="nocase">Charniga et al.</span> (<a href="#ref-charniga2024best">2024</a>)</span> give a checklist for applied work.</li>
+<code>epidist</code> is much faster, and it has more families, covariates and fitting backends to hand.
+It gets about 65 to 171 times as many effective samples per second as <code>epidisttree</code> in these fits.</li>
+<li>Fit <code>epidist</code> jointly to share effects between delays.</li>
 </ul>
+</div>
+<div class="section level3" number="6.2">
+<h3 id="joint-modelling-matters-when">
+<span class="header-section-number">6.2</span> Joint modelling matters when<a class="anchor" aria-label="anchor" href="#joint-modelling-matters-when"></a>
+</h3>
+<ul>
+<li>
+<em>A shared date is missing or wrong.</em>
+A missing hospitalisation date loses both the onset to hospitalisation and the hospitalisation to death pair.
+A wrong one biases both delays, and cleaning reduces this but does not remove it (Figure <a href="#fig:estimates-plot">4.1</a>).
+<code>epidisttree</code> uses every recorded date and gives each a probability of being wrong.</li>
+<li>
+<em>Wrong dates hide in a long tail.</em>
+A wrong date looks like a long delay, so it is hard to clean where true delays are long.
+The <a href="ebola.html">Ebola article</a> shows this for hospitalisation to outcome report.</li>
+<li>
+<em>Delays are right truncated along a chain.</em>
+Every delay after the first is cut short by the extraction date in a different way, which the <a href="real-time.html">real-time article</a> and the <a href="ebola-real-time.html">Ebola real-time article</a> correct.</li>
+<li>
+<em>Outcomes are open, as for the case fatality ratio.</em>
+A case with no outcome yet is neither a death nor a recovery.
+The <a href="cfrnow.html">cfrnow article</a> compares <code>cfrnow</code> and <code>epidisttree</code> on this.</li>
+</ul>
+</div>
+<div class="section level3" number="6.3">
+<h3 id="the-cost">
+<span class="header-section-number">6.3</span> The cost<a class="anchor" aria-label="anchor" href="#the-cost"></a>
+</h3>
+<p><code>epidisttree</code> costs more time because it sums over every possible set of true dates.
+It earns this when one of the cases above applies.
+Neither package estimates incidence.
+When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.
+For repeated simulations, see the <a href="chronofix-study.html">chronofix study</a>, and for the <code>epidist</code> side, the <code>epidist</code> <a href="https://epidist.epinowcast.org" class="external-link">documentation</a>.
+<span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> review delay estimation and <span class="citation"><span class="nocase">Charniga et al.</span> (<a href="#ref-charniga2024best">2024</a>)</span> give a checklist for applied work.</p>
+</div>
 </div>
 <div class="section level2" number="7">
 <h2 id="limits">
@@ -407,6 +600,7 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 <li>There is no right censoring or truncation. The <a href="real-time.html">real-time article</a> covers both.</li>
 <li>Incidence is flat, so the prior on onset dates plays no part. The <a href="growth-rates.html">growth-rates article</a> covers growth and decline.</li>
 <li>For <code>epidist</code> we drop pairs with a negative delay rather than model them.</li>
+<li>The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when no dates are missing or wrong.</li>
 <li>Every delay is lognormal, in the simulation and in the fits.</li>
 </ul>
 </div>
@@ -422,9 +616,6 @@ Abbott, Sam, Adrian Lison, Sebastian Funk, et al. 2024. <em>Epinowcast: Flexible
 </div>
 <div id="ref-charniga2024best" class="csl-entry">
 <span class="nocase">Charniga, Kelly et al.</span> 2024. <span>“Best Practices for Estimating and Reporting Epidemiological Delay Distributions of Infectious Diseases.”</span> <em>PLOS Computational Biology</em> 20 (10): e1012520. <a href="https://doi.org/10.1371/journal.pcbi.1012520" class="external-link">https://doi.org/10.1371/journal.pcbi.1012520</a>.
-</div>
-<div id="ref-epidist" class="csl-entry">
-Howes, Adam, Sang Woo Park, and Sam Abbott. 2026. <em>Epidist: Estimate Epidemiological Delay Distributions with ’Brms’</em>. <a href="https://doi.org/10.5281/zenodo.14213017" class="external-link">https://doi.org/10.5281/zenodo.14213017</a>.
 </div>
 <div id="ref-chronofix" class="csl-entry">
 Knock, Ed, and Rebecca Nash. 2026. <em>Chronofix: Probabilistic Line List Date Correction and Delay Estimation</em>. <a href="https://github.com/epic-ic/chronofix" class="external-link">https://github.com/epic-ic/chronofix</a>.

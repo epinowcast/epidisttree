@@ -529,7 +529,7 @@ Figure 4.2: Average error of the imputed onsets in each posterior draw, in days,
 <p>Figure <a href="#fig:onset-when-plot">4.2</a> shows the error for each group.</p>
 <ul>
 <li>The first two weeks of growth hold few people, so the intervals there are wide.</li>
-<li>In growth at 5% with long delays, people first recorded then have imputed onsets -28.5 (-45.4 to -11.6) days out with a flat prior, against -3.1 (-17.4 to 7.4) with the default curve.</li>
+<li>In growth at 5% with long delays, people first recorded then have imputed onsets -28.5 (-45.4 to -11.6) days out with a flat prior, against -3.9 (-18.8 to 7) with the default curve.</li>
 <li>In a decline at 5%, people first recorded in the last two weeks have onsets 5 (-1 to 9.9) days late with a flat prior and long delays.
 Few people are in that window, so the interval is wide.</li>
 <li>When incidence is flat a flat prior is close in the first two weeks.</li>
@@ -624,7 +624,7 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <li>The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.</li>
 <li>In the week around the peak it holds 14% (90% interval 13% to 15%) of onsets, against 21% of the true onsets.</li>
 <li>A larger <code>k</code> holds slightly more of them.</li>
-<li>Near the peak the imputed onsets were -0.1 (-1 to 1) days out with <code>k = 4</code> and -0.1 (-1 to 0.7) with <code>k = 15</code>, so the more flexible curve did not move them.</li>
+<li>Near the peak the imputed onsets were -0.1 (-0.9 to 0.8) days out with <code>k = 4</code> and -0.1 (-1 to 0.8) with <code>k = 15</code>, so the more flexible curve did not move them.</li>
 </ul>
 <p>For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
@@ -632,91 +632,21 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <h2 id="computation">
 <span class="header-section-number">7</span> Computation<a class="anchor" aria-label="anchor" href="#computation"></a>
 </h2>
-<p>This section compares the time each fit took and how well it sampled, in Table <a href="#tab:cost">7.1</a>.</p>
-<table class="table">
-<caption>
-<span id="tab:cost">Table 7.1: </span>Cost and sampling of each fit, averaged over its line lists. Seconds are the wall time of sampling with two chains in parallel. ESS per second is the smallest bulk effective sample size of the <code>b_</code> coefficients per second. Leapfrog steps are per iteration after warm-up.</caption>
-<colgroup>
-<col width="10%">
-<col width="8%">
-<col width="16%">
-<col width="15%">
-<col width="11%">
-<col width="11%">
-<col width="10%">
-<col width="16%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Fit</th>
-<th align="right">Line lists</th>
-<th align="right">Seconds, short delays</th>
-<th align="right">Seconds, long delays</th>
-<th align="right">ESS per second</th>
-<th align="right">Leapfrog steps</th>
-<th align="right">Largest R-hat</th>
-<th align="right">Divergent transitions</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">curve</td>
-<td align="right">8</td>
-<td align="right">50</td>
-<td align="right">88</td>
-<td align="right">31</td>
-<td align="right">17.4</td>
-<td align="right">1.005</td>
-<td align="right">4</td>
-</tr>
-<tr class="even">
-<td align="left">uniform</td>
-<td align="right">8</td>
-<td align="right">15</td>
-<td align="right">36</td>
-<td align="right">159</td>
-<td align="right">6.8</td>
-<td align="right">1.006</td>
-<td align="right">0</td>
-</tr>
-<tr class="odd">
-<td align="left">expgrowth</td>
-<td align="right">8</td>
-<td align="right">50</td>
-<td align="right">93</td>
-<td align="right">49</td>
-<td align="right">7.3</td>
-<td align="right">1.009</td>
-<td align="right">0</td>
-</tr>
-<tr class="even">
-<td align="left">curve, k = 5</td>
-<td align="right">1</td>
-<td align="right">39</td>
-<td align="right">NA</td>
-<td align="right">57</td>
-<td align="right">10.6</td>
-<td align="right">1.002</td>
-<td align="right">0</td>
-</tr>
-<tr class="odd">
-<td align="left">curve, k = 15</td>
-<td align="right">1</td>
-<td align="right">85</td>
-<td align="right">NA</td>
-<td align="right">25</td>
-<td align="right">24.6</td>
-<td align="right">1.002</td>
-<td align="right">0</td>
-</tr>
-</tbody>
-</table>
-<p>Table <a href="#tab:cost">7.1</a> shows that a flat prior is the cheapest root prior.</p>
+<p>This section compares the time each fit took and how well it sampled, in Figure <a href="#fig:cost">7.1</a>.</p>
+<div class="figure">
+<span style="display:block;" id="fig:cost"></span>
+<img src="figures/growth-rates-cost-1.png" alt="Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the colour is the length of the delays. Both axes are on a log scale."><p class="caption">
+Figure 7.1: Sampling time with two chains in parallel and smallest bulk effective sample size per second of the <code>b_</code> coefficients, by root prior. Each point is one fit to one line list, and the colour is the length of the delays. Both axes are on a log scale.
+</p>
+</div>
+<p>Figure <a href="#fig:cost">7.1</a> shows that a flat prior is the cheapest root prior.</p>
 <ul>
-<li>The default curve takes 2.8 times as long as a flat prior.</li>
+<li>The default curve takes 2.4 times as long as a flat prior.</li>
 <li>Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.</li>
 <li>Long delays add days to sum over, so the default curve takes longer with long delays.</li>
-<li>On the peaked line list the curve took 37 seconds with the default <code>k = 4</code> and 85 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.</li>
+<li>On the peaked line list the curve took 57 seconds with the default <code>k = 4</code> and 105 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.</li>
 <li>Every fit had an R-hat of at most 1.009.</li>
-<li>The number of divergent transitions over all fits was 4, 4 of them in the default curve.
+<li>The number of divergent transitions over all fits was 6, 6 of them in the default curve.
 Check the divergences of a curve fit before using it.</li>
 </ul>
 </div>

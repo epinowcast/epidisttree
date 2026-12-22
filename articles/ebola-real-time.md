@@ -429,7 +429,11 @@ it is hospitalised if its admission is recorded. The fits average over
 the pathways still possible for each case, and the retrospective fit
 uses each case’s final pathway where the final data hold it. Gaps
 between the real-time and retrospective fits show what the cut hides
-about each probability (Figure [2.3](#fig:ebola-other)).
+about each probability (Figure [2.3](#fig:ebola-other)). A community
+survivor has no outcome report and no admission date. At a cut it looks
+like a hospitalised case whose admission or outcome report has not come
+in yet. The fits cannot separate the two, so the probabilities of the
+community pathways are not recovered in real time.
 
 ## 3 Limits
 
