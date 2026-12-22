@@ -204,6 +204,8 @@ jobs:
           FILE: ${{ matrix.file.path }}
         run: |
           file <- Sys.getenv("FILE")
+          # Figures newer than this file are the ones this knit wrote.
+          file.create(file.path(Sys.getenv("RUNNER_TEMP"), "knit-started"))
           setwd(dirname(file))
           # Outside a bookdown render knitr writes a plain markdown image,
           # with no chunk label, so \@ref(fig:label) resolves to "??". This
@@ -269,8 +271,14 @@ jobs:
           NAME: ${{ matrix.file.name }}
         run: |
           dir=$(dirname "$FILE")
-          tar -czf "knit-$NAME.tar.gz" "$dir/$NAME.Rmd" \
-            $(ls "$dir"/figures/"$NAME"-* 2>/dev/null)
+          # Only figures this knit wrote. The name alone also matches the
+          # figures of articles whose names start with it, as `ebola` does
+          # for `ebola-real-time`, and their checked out copies would
+          # overwrite the new ones when the bundles are unpacked.
+          find "$dir/figures" -name "$NAME-*" \
+            -newer "$RUNNER_TEMP/knit-started" > "$RUNNER_TEMP/figures.txt"
+          tar -czf "knit-$NAME.tar.gz" -T "$RUNNER_TEMP/figures.txt" \
+            "$dir/$NAME.Rmd"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -315,6 +323,22 @@ jobs:
         run: |
           for f in knit-*.tar.gz; do
             [ -e "$f" ] || continue
+            name=${f#knit-}
+            name=${name%.tar.gz}
+            dir=$(dirname "$(tar -tzf "$f" | grep "/$name[.]Rmd$")")
+            # Remove the article's committed figures first, so one that it
+            # no longer makes is deleted. A figure that also matches a
+            # longer article name belongs to that article. Drawn figures
+            # are svg files and are kept.
+            for old in "$dir/figures/$name"-*.png; do
+              [ -e "$old" ] || continue
+              for other in "$dir/$name"-*.Rmd; do
+                case "${old##*/}" in
+                  "$(basename "$other" .Rmd)"-*) continue 2 ;;
+                esac
+              done
+              rm "$old"
+            done
             tar -xzf "$f"
             rm "$f"
           done
