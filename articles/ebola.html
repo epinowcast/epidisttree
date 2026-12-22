@@ -464,8 +464,7 @@ Click to expand for code to plot the flagged dates
 <span><span class="va">flags</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">event</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>p_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">error</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/epidisttree_summarise_dates.html">epidisttree_summarise_dates</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span><span class="va">cf_error</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">event</span>, <span class="va">p_error</span>, <span class="va">p_error_cf</span><span class="op">)</span></span>
@@ -498,19 +497,20 @@ Click to expand for code to plot the imputed onsets
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>first <span class="op">=</span> <span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span>, <span class="va">events</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">row_id</span>, <span class="va">first</span><span class="op">)</span></span>
-<span><span class="co"># Draws of each imputed onset, as days since 1970-01-01.</span></span>
-<span><span class="va">cf_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html" class="external-link">semi_join</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span><span class="op">$</span><span class="va">onset_draws</span>, <span class="va">no_onset</span>, by <span class="op">=</span> <span class="st">"row_id"</span><span class="op">)</span></span>
-<span><span class="va">onset_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chronofix <span class="op">=</span> <span class="va">cf_draws</span><span class="op">)</span>,</span>
+<span><span class="co"># Mean of each imputed onset over the draws, as days since 1970-01-01.</span></span>
+<span><span class="va">cf_onset</span> <span class="op">&lt;-</span> <span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span><span class="op">$</span><span class="va">onset_draws</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html" class="external-link">semi_join</a></span><span class="op">(</span><span class="va">no_onset</span>, by <span class="op">=</span> <span class="st">"row_id"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">row_id</span><span class="op">)</span></span>
+<span><span class="va">imputed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chronofix <span class="op">=</span> <span class="va">cf_onset</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="st">"onset"</span>, <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>row_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span>, <span class="va">.draw</span>, onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span><span class="op">)</span></span>
+<span>      <span class="fu"><a href="../reference/epidisttree_summarise_dates.html">epidisttree_summarise_dates</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>row_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span>, onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">mean</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">imputed</span> <span class="op">&lt;-</span> <span class="va">onset_draws</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="va">d</span>, onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">row_id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span>.id <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span><span class="va">no_onset</span>, by <span class="op">=</span> <span class="st">"row_id"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
@@ -640,7 +640,48 @@ Click to expand for code to measure speed and plot it
 Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The sizes up to the dashed line are cases whose pathway is known. The dashed line marks the full line list, open rows included, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale.
 </p>
 </div>
-<p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size.
+<table class="table">
+<caption>
+<span id="tab:speed-table">Table 6.1: </span>Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.</caption>
+<colgroup>
+<col width="17%">
+<col width="20%">
+<col width="32%">
+<col width="12%">
+<col width="16%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Fit</th>
+<th align="left">ESS per second relative to chronofix</th>
+<th align="left">Run time growth, smallest to largest known-pathway line list</th>
+<th align="left">Full line list, seconds</th>
+<th align="left">Full line list, ESS per second</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">epidisttree, defaults</td>
+<td align="left">8 to 26</td>
+<td align="left">11.6x</td>
+<td align="left">1934</td>
+<td align="left">0.54</td>
+</tr>
+<tr class="even">
+<td align="left">epidisttree, chronofix settings</td>
+<td align="left">25 to 51</td>
+<td align="left">7.1x</td>
+<td align="left">1345</td>
+<td align="left">0.76</td>
+</tr>
+<tr class="odd">
+<td align="left">chronofix</td>
+<td align="left">1</td>
+<td align="left">16x</td>
+<td align="left">Not fitted</td>
+<td align="left">Not fitted</td>
+</tr>
+</tbody>
+</table>
+<p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size, and Table <a href="#tab:speed-table">6.1</a> how they scale.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 <code>epidisttree</code> is faster than <code>chronofix</code> at every size, and its run time grows more slowly with the number of cases.
 It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.</p>

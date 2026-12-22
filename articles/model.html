@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>The epidisttree model • epidisttree</title>
+<title>The marginal model • epidisttree</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -20,7 +20,7 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The epidisttree model">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The marginal model">
 <meta name="description" content="The delay tree, the observation model and the likelihood behind epidisttree">
 <meta property="og:description" content="The delay tree, the observation model and the likelihood behind epidisttree">
 <meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
@@ -103,7 +103,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>The epidisttree model</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>The marginal model</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/epinowcast/epidisttree/blob/main/vignettes/model.Rmd" class="external-link"><code>vignettes/model.Rmd</code></a></small>
@@ -121,7 +121,7 @@
 <h3 id="what-are-we-going-to-do">
 <span class="header-section-number">1.1</span> What are we going to do<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do"></a>
 </h3>
-<p>We set out the model <code>epidisttree</code> fits, one piece at a time.</p>
+<p>We set out the marginal model, which <code>epidisttree</code> fits to the output of <code><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, one piece at a time.</p>
 <ol style="list-style-type: decimal">
 <li>The delays between events, arranged as a tree.</li>
 <li>How true dates become recorded dates: errors, missing dates and the observation time.</li>

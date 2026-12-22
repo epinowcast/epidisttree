@@ -1,4 +1,4 @@
-# The epidisttree model
+# The marginal model
 
 ## 1 Introduction
 
@@ -9,7 +9,9 @@ article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 ### 1.1 What are we going to do
 
-We set out the model `epidisttree` fits, one piece at a time.
+We set out the marginal model, which `epidisttree` fits to the output of
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+one piece at a time.
 
 1.  The delays between events, arranged as a tree.
 2.  How true dates become recorded dates: errors, missing dates and the

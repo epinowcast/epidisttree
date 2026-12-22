@@ -11,7 +11,7 @@
 
 How the model works.
 
-- [The epidisttree
+- [The marginal
   model](https://epidisttree.epinowcast.org/articles/model.md):
 
   The delay tree, the observation model and the likelihood behind

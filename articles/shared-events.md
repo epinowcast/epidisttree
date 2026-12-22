@@ -91,7 +91,7 @@ simulate_line_list <- function(sd, seed) {
   set.seed(seed)
   sim <- simulate_epidisttree(
     2000, delays,
-    mean = c(1.5, 2, 3), sd = rep(sd, 3),
+    mean = c(report = 1.5, hosp = 2, death = 3), sd = rep(sd, 3),
     start = start, end = end,
     pmiss = c(onset = 0.05, report = 0.05, hosp = 0.6, death = 0.05),
     perror = 0, obs_date = end, max_delay = 20

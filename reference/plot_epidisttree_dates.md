@@ -3,10 +3,10 @@
 A timeline of the corrected line list, with one row per individual and
 points coloured by event. Recorded dates that are kept are filled
 circles. A likely error is a grey cross at its recorded date, with an
-arrow to the posterior median of its true date. Imputed dates are
-triangles. Medians have thin 95% intervals. Events that have probably
-not happened yet are open triangles at the observation time, when it is
-given.
+arrow to a diamond at the posterior median of its true date. Imputed
+dates are triangles. Medians have thin 95% intervals. Events that have
+probably not happened yet are open triangles at the observation time,
+when it is given.
 
 ## Usage
 

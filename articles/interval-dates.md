@@ -76,17 +76,17 @@ Code
 
 ``` r
 
-delay_names <- c("onset to report", "onset to hosp")
-true_delays <- tibble(delay = delay_names, mean = c(4, 7), sd = c(2, 3))
 start <- as.Date("2025-01-01")
 end <- start + 89
 set.seed(1)
 sim <- simulate_epidisttree(
   800, delays,
-  mean = pull(true_delays, mean), sd = pull(true_delays, sd),
+  mean = c(report = 4, hosp = 7), sd = c(report = 2, hosp = 3),
   start = start, end = end, pgrowth = 0.02,
   pmiss = 0.1, perror = 0.02, obs_date = end, max_delay = 40
 )
+true_delays <- pluck(sim, "true_delays")
+delay_names <- pull(true_delays, delay)
 exact <- sim |>
   pluck("observed") |>
   mutate(id = row_number())

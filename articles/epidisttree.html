@@ -123,7 +123,7 @@ It simulates a line list, fits the model and checks the estimates against the tr
 <ul>
 <li>
 <code>epidisttree</code>, <code>epidist</code>, <code>ggplot2</code>, <code>ggdist</code>, <code>dplyr</code> and <code>tidyr</code> installed;</li>
-<li>a few minutes for the model to fit.</li>
+<li>about 15 minutes for the model to compile and fit.</li>
 </ul>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidisttree.epinowcast.org/">epidisttree</a></span><span class="op">)</span></span>
@@ -163,27 +163,23 @@ If it differed between pathways we would give it a formula, for example <code>mu
 <p>We simulate a line list whose dates can be wrong or missing, and whose later events are cut off by the extraction date.
 <code><a href="../reference/simulate_epidisttree.html">simulate_epidisttree()</a></code> draws true event dates and then records them with errors and missing dates.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset to report"</span>, <span class="st">"onset to hosp"</span>, <span class="st">"hosp to death"</span><span class="op">)</span>,</span>
-<span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">8</span><span class="op">)</span>,</span>
-<span>  sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span>,</span>
-<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">obs_date</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span>
 <span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_epidisttree.html">simulate_epidisttree</a></span><span class="op">(</span></span>
-<span>  <span class="fl">1000</span>, <span class="va">delays</span>,</span>
-<span>  mean <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">mean</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">sd</span><span class="op">)</span>,</span>
+<span>  <span class="fl">2000</span>, <span class="va">delays</span>,</span>
+<span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">3</span>, onsethosp <span class="op">=</span> <span class="fl">4</span>, hospdeath <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,</span>
+<span>  sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">2</span>, onsethosp <span class="op">=</span> <span class="fl">2</span>, hospdeath <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>,</span>
 <span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>,</span>
 <span>  pgrowth <span class="op">=</span> <span class="fl">0.02</span>, pmiss <span class="op">=</span> <span class="fl">0.2</span>, perror <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, max_delay <span class="op">=</span> <span class="fl">25</span></span>
+<span>  obs_date <span class="op">=</span> <span class="va">obs_date</span>, max_delay <span class="op">=</span> <span class="fl">25</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   id   pathway      onset       hosp     report      death</span></span>
-<span><span class="co">#&gt; 1  1  hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
-<span><span class="co">#&gt; 2  2 community 2025-02-28       &lt;NA&gt;       &lt;NA&gt;       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3  3  hospital       &lt;NA&gt; 2025-01-30 2025-01-28 2025-02-04</span></span>
-<span><span class="co">#&gt; 4  4 community 2025-01-30       &lt;NA&gt;       &lt;NA&gt;       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5  5  hospital 2025-02-20 2025-02-26       &lt;NA&gt;       &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6  6 community 2025-02-18       &lt;NA&gt; 2025-02-19       &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  1 community 2025-02-14       &lt;NA&gt; 2025-02-17       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 2  2 community 2025-02-28       &lt;NA&gt; 2025-03-01       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3  3  hospital 2025-01-26 2025-02-20 2025-01-29 2025-02-06</span></span>
+<span><span class="co">#&gt; 4  4  hospital 2025-01-30 2025-02-03       &lt;NA&gt; 2025-02-11</span></span>
+<span><span class="co">#&gt; 5  5  hospital       &lt;NA&gt; 2025-02-23       &lt;NA&gt;       &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 6  6 community 2025-02-18       &lt;NA&gt; 2025-02-21       &lt;NA&gt;</span></span></code></pre></div>
 </details><p>Each date is missing with probability 0.2 and wrong with probability 0.05.
 We draw each wrong date uniformly over the outbreak.
 The line list is extracted on 1 March, so some events have not happened yet.
@@ -197,8 +193,8 @@ The simulation also returns the true dates and which recorded dates are wrong.</
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span>na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  onset report   hosp  death</span></span>
-<span><span class="co">#&gt;     49     34     12     16</span></span></code></pre></div>
-</details><p>111 of the 2124 recorded dates are wrong, about one in twenty as simulated.</p>
+<span><span class="co">#&gt;     97     67     32     30</span></span></code></pre></div>
+</details><p>226 of the 4365 recorded dates are wrong, about one in twenty as simulated.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="data">
@@ -210,13 +206,13 @@ We give the pathway column, the date the line list was extracted (<code>obs_date
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
 <span>  pathway <span class="op">=</span> <span class="st">"pathway"</span>,</span>
-<span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>,</span>
+<span>  obs_date <span class="op">=</span> <span class="va">obs_date</span>, date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>,</span>
 <span>  id <span class="op">=</span> <span class="st">"id"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>By default we assume that a wrong date is equally likely to fall on any day from <code>date_min</code> to <code>obs_date</code>.
 We also assume that the date of each person’s first event follows a smooth curve over time, which is estimated with the delays.
 Each delay has a longest possible value, <code>max_delay</code>, set by default from its recorded delays.
-Here these are 15 days for onset to report, 15 days for onset to hosp and 24 days for hosp to death.</p>
+Here these are 15 days for onset to report, 21 days for onset to hosp and 27 days for hosp to death.</p>
 <p>To read more:</p>
 <ul>
 <li>
@@ -265,37 +261,37 @@ It helps for large line lists, about 1.3 times faster at 7000 cases in our runs,
 <span><span class="co">#&gt;          sigmahospdeath ~ 1</span></span>
 <span><span class="co">#&gt;          perror ~ 1</span></span>
 <span><span class="co">#&gt;          pmiss ~ 1</span></span>
-<span><span class="co">#&gt;    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 782)</span></span>
+<span><span class="co">#&gt;    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 1358)</span></span>
 <span><span class="co">#&gt;   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;</span></span>
 <span><span class="co">#&gt;          total post-warmup draws = 1000</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Smoothing Spline Hyperparameters:</span></span>
 <span><span class="co">#&gt;                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; sds(lroot_sroot_day_1)     0.50      0.41     0.02     1.57 1.00      219</span></span>
+<span><span class="co">#&gt; sds(lroot_sroot_day_1)     0.52      0.48     0.02     1.85 1.01      250</span></span>
 <span><span class="co">#&gt;                        Tail_ESS</span></span>
-<span><span class="co">#&gt; sds(lroot_sroot_day_1)      301</span></span>
+<span><span class="co">#&gt; sds(lroot_sroot_day_1)      269</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; Intercept                    0.94      0.03     0.89     1.00 1.00     1000</span></span>
-<span><span class="co">#&gt; sigma_Intercept             -0.45      0.04    -0.53    -0.36 1.01     1004</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept        1.26      0.03     1.20     1.32 1.00     1126</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.80      0.05    -0.90    -0.69 1.00     1002</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept        1.98      0.03     1.92     2.03 1.00     1027</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.90      0.06    -1.01    -0.78 1.00     1088</span></span>
-<span><span class="co">#&gt; perror_Intercept            -2.86      0.12    -3.10    -2.63 1.00     1050</span></span>
-<span><span class="co">#&gt; pmiss_Intercept             -1.33      0.06    -1.45    -1.23 1.00      685</span></span>
-<span><span class="co">#&gt; lroot_sroot_day_1            4.16      0.76     2.69     5.75 1.02      262</span></span>
+<span><span class="co">#&gt; Intercept                    0.94      0.02     0.89     0.98 1.00     1028</span></span>
+<span><span class="co">#&gt; sigma_Intercept             -0.48      0.03    -0.53    -0.42 1.00      961</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept        1.27      0.02     1.23     1.31 1.01      670</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.72      0.04    -0.79    -0.65 1.00      836</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept        1.96      0.02     1.92     2.00 1.01      623</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.79      0.04    -0.87    -0.71 1.00      621</span></span>
+<span><span class="co">#&gt; perror_Intercept            -2.89      0.09    -3.07    -2.74 1.00      771</span></span>
+<span><span class="co">#&gt; pmiss_Intercept             -1.42      0.04    -1.49    -1.34 1.00      662</span></span>
+<span><span class="co">#&gt; lroot_sroot_day_1            4.31      0.80     2.06     5.77 1.02      275</span></span>
 <span><span class="co">#&gt;                          Tail_ESS</span></span>
-<span><span class="co">#&gt; Intercept                     581</span></span>
-<span><span class="co">#&gt; sigma_Intercept               416</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept         531</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept      816</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept         608</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept      484</span></span>
-<span><span class="co">#&gt; perror_Intercept              584</span></span>
-<span><span class="co">#&gt; pmiss_Intercept               594</span></span>
-<span><span class="co">#&gt; lroot_sroot_day_1             203</span></span>
+<span><span class="co">#&gt; Intercept                     620</span></span>
+<span><span class="co">#&gt; sigma_Intercept               775</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept         514</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept      619</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept         703</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept      501</span></span>
+<span><span class="co">#&gt; perror_Intercept              610</span></span>
+<span><span class="co">#&gt; pmiss_Intercept               503</span></span>
+<span><span class="co">#&gt; lroot_sroot_day_1             111</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -316,26 +312,26 @@ We draw each delay’s parameters from the fit, with its mean and standard devia
 <span><span class="co">#&gt; # A tibble: 6 × 13</span></span>
 <span><span class="co">#&gt;    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;      &lt;int&gt; &lt;int&gt; &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;          &lt;chr&gt;  &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.935</span></span>
-<span><span class="co">#&gt; 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.963</span></span>
-<span><span class="co">#&gt; 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.911</span></span>
-<span><span class="co">#&gt; 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.972</span></span>
-<span><span class="co">#&gt; 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.926</span></span>
-<span><span class="co">#&gt; 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.939</span></span>
+<span><span class="co">#&gt; 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.925</span></span>
+<span><span class="co">#&gt; 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.941</span></span>
+<span><span class="co">#&gt; 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.930</span></span>
+<span><span class="co">#&gt; 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.952</span></span>
+<span><span class="co">#&gt; 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.918</span></span>
+<span><span class="co">#&gt; 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.956</span></span>
 <span><span class="co">#&gt; # ℹ 3 more variables: sigma &lt;dbl&gt;, mean &lt;dbl&gt;, sd &lt;dbl&gt;</span></span></code></pre></div>
 </details><p>We plot the posterior density of each delay’s parameters, with the values we simulated as dashed lines.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">draws</span>, true_values <span class="op">=</span> <span class="va">truth</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">draws</span>, true_values <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">true_delays</span><span class="op">)</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:param-plot"></span>
-<img src="figures/epidisttree-param-plot-1.png" alt="Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data."><p class="caption">
-Figure 5.1: Posterior density of each delay’s parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.
+<img src="figures/epidisttree-param-plot-1.png" alt="Posterior density of each delay's parameters. The dashed lines show the values used to simulate the data."><p class="caption">
+Figure 5.1: Posterior density of each delay’s parameters. The dashed lines show the values used to simulate the data.
 </p>
 </div>
-<p>The true mean of every delay sits within its 90% credible interval (Figure <a href="#fig:param-plot">5.1</a>).</p>
+<p>The posteriors sit around the values we simulated (Figure <a href="#fig:param-plot">5.1</a>).</p>
 <p>We can also plot the delay distributions these parameters imply.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">draws</span>, type <span class="op">=</span> <span class="st">"delay"</span>, true_values <span class="op">=</span> <span class="va">truth</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">draws</span>, type <span class="op">=</span> <span class="st">"delay"</span>, true_values <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">true_delays</span><span class="op">)</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:delay-plot"></span>
 <img src="figures/epidisttree-delay-plot-1.png" alt="Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data."><p class="caption">
@@ -360,72 +356,83 @@ Each draw gives every person a full set of dates that fit together.</p>
 <span><span class="co">#&gt; # A tibble: 6 × 10</span></span>
 <span><span class="co">#&gt;    .row .chain .iteration .draw    id pathway  event recorded   date       error</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;      &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;chr&gt;    &lt;chr&gt; &lt;date&gt;     &lt;date&gt;     &lt;lgl&gt;</span></span>
-<span><span class="co">#&gt; 1     1     NA         NA     1     1 hospital onset 2025-02-14 2025-02-14 FALSE</span></span>
-<span><span class="co">#&gt; 2     1     NA         NA     2     1 hospital onset 2025-02-14 2025-02-14 FALSE</span></span>
-<span><span class="co">#&gt; 3     1     NA         NA     3     1 hospital onset 2025-02-14 2025-02-14 FALSE</span></span>
-<span><span class="co">#&gt; 4     1     NA         NA     4     1 hospital onset 2025-02-14 2025-02-14 FALSE</span></span>
-<span><span class="co">#&gt; 5     1     NA         NA     5     1 hospital onset 2025-02-14 2025-02-14 FALSE</span></span>
-<span><span class="co">#&gt; 6     1     NA         NA     6     1 hospital onset 2025-02-14 2025-02-14 FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     1     NA         NA     1     1 communi… onset 2025-02-14 2025-02-14 FALSE</span></span>
+<span><span class="co">#&gt; 2     1     NA         NA     2     1 communi… onset 2025-02-14 2025-02-14 FALSE</span></span>
+<span><span class="co">#&gt; 3     1     NA         NA     3     1 communi… onset 2025-02-14 2025-02-14 FALSE</span></span>
+<span><span class="co">#&gt; 4     1     NA         NA     4     1 communi… onset 2025-02-14 2025-02-14 FALSE</span></span>
+<span><span class="co">#&gt; 5     1     NA         NA     5     1 communi… onset 2025-02-14 2025-02-14 FALSE</span></span>
+<span><span class="co">#&gt; 6     1     NA         NA     6     1 communi… onset 2025-02-14 2025-02-14 FALSE</span></span></code></pre></div>
 </details><p>Each row is one person, event and draw, with the sampled true <code>date</code> and whether the recorded date is wrong in that draw (<code>error</code>).</p>
-<div class="section level3" number="6.1">
+<p><code><a href="../reference/epidisttree_summarise_dates.html">epidisttree_summarise_dates()</a></code> summarises the draws as the probability that each recorded date is wrong, the probability that each event has happened by the observation date, and the median and 95% interval of each true date.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_summarise_dates.html">epidisttree_summarise_dates</a></span><span class="op">(</span><span class="va">draws</span>, obs_date <span class="op">=</span> <span class="va">obs_date</span><span class="op">)</span></span></code></pre></div>
+</details><div class="section level3" number="6.1">
 <h3 id="one-person">
 <span class="header-section-number">6.1</span> One person<a class="anchor" aria-label="anchor" href="#one-person"></a>
 </h3>
-<p>We start with one person, to see how their dates vary from draw to draw.</p>
+<p>We start with one person, to see how the model treats wrong and missing dates.
+We take the first person with one recorded date that is almost certainly wrong and one unrecorded date.</p>
 <details><summary>
 Click to expand for code to plot one person’s dates
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">one_id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">draws</span>, <span class="va">id</span><span class="op">)</span><span class="op">)</span></span>
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">one_id</span> <span class="op">&lt;-</span> <span class="va">dates</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">p_error</span> <span class="op">&gt;=</span> <span class="fl">0.95</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fl">10</span></span>
 <span><span class="va">person</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">id</span> <span class="op">==</span> <span class="va">one_id</span>, <span class="va">.draw</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">.draw</span><span class="op">)</span>, <span class="va">m</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">id</span> <span class="op">==</span> <span class="va">one_id</span>, <span class="va">.draw</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">.draw</span><span class="op">)</span>, <span class="va">m</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>event <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/reorder.factor.html" class="external-link">reorder</a></span><span class="op">(</span><span class="va">event</span>, <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">p_linelist</span> <span class="op">&lt;-</span> <span class="va">person</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">.draw</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">event</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Date"</span>, y <span class="op">=</span> <span class="st">"Draw"</span>, colour <span class="op">=</span> <span class="st">"Event"</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">event</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, group <span class="op">=</span> <span class="va">.draw</span>, colour <span class="op">=</span> <span class="st">"Draw"</span>, shape <span class="op">=</span> <span class="st">"Draw"</span><span class="op">)</span>,</span>
+<span>    position <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/position_dodge.html" class="external-link">position_dodge</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">recorded</span>, colour <span class="op">=</span> <span class="st">"Recorded"</span>, shape <span class="op">=</span> <span class="st">"Recorded"</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">person</span>, <span class="va">event</span>, <span class="va">recorded</span><span class="op">)</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">4</span>, stroke <span class="op">=</span> <span class="fl">1.2</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_shape_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Draw <span class="op">=</span> <span class="fl">16</span>, Recorded <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Date"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span>, shape <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_linelist</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:linelist"></span>
-<img src="figures/epidisttree-linelist-1.png" alt="One person's true dates in each of 10 posterior draws."><p class="caption">
-Figure 6.1: One person’s true dates in each of 10 posterior draws.
+<img src="figures/epidisttree-linelist-1.png" alt="One person's true dates in 10 posterior draws, one row of points per draw within each event. Crosses show the recorded dates."><p class="caption">
+Figure 6.1: One person’s true dates in 10 posterior draws, one row of points per draw within each event. Crosses show the recorded dates.
 </p>
 </div>
-<p>4 of this person’s 4 events have the same date in all 10 draws (Figure <a href="#fig:linelist">6.1</a>).</p>
-<p>We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">summarise_dates</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">draws</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">event</span>, <span class="va">recorded</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
-<span>      p_error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">error</span><span class="op">)</span>,</span>
-<span>      estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span>,</span>
-<span>      lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">date</span>, <span class="fl">0.025</span>, type <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
-<span>      upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">date</span>, <span class="fl">0.975</span>, type <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
-<span>      .groups <span class="op">=</span> <span class="st">"drop"</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">draws</span> <span class="op">|&gt;</span></span>
+<p>The recorded report does not fit this person’s other dates, so the draws move it (Figure <a href="#fig:linelist">6.1</a>).
+The death has no recorded date, and nearly every draw puts it after 1 March, so it has probably not happened yet.
+The spread of the points shows how sure the model is of each date.</p>
+<p>Here is the summary of their dates.
+The median and interval of an unrecorded event use only the draws in which it has happened by 1 March.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dates</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">id</span> <span class="op">==</span> <span class="va">one_id</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">summarise_dates</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">event</span>, <span class="va">recorded</span>, <span class="va">p_error</span>, <span class="va">p_happened</span>, <span class="va">median</span>, <span class="va">q2.5</span>, <span class="va">q97.5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 4 × 7</span></span>
-<span><span class="co">#&gt;      id event  recorded   p_error estimate   lower      upper</span></span>
-<span><span class="co">#&gt;   &lt;int&gt; &lt;chr&gt;  &lt;date&gt;       &lt;dbl&gt; &lt;date&gt;     &lt;date&gt;     &lt;date&gt;</span></span>
-<span><span class="co">#&gt; 1     1 death  2025-02-24    0.02 2025-02-24 2025-02-24 2025-02-24</span></span>
-<span><span class="co">#&gt; 2     1 hosp   2025-02-18    0    2025-02-18 2025-02-18 2025-02-18</span></span>
-<span><span class="co">#&gt; 3     1 onset  2025-02-14    0    2025-02-14 2025-02-14 2025-02-14</span></span>
-<span><span class="co">#&gt; 4     1 report 2025-02-15    0.01 2025-02-15 2025-02-15 2025-02-15</span></span></code></pre></div>
+<span><span class="co">#&gt;   event  recorded   p_error p_happened median     q2.5       q97.5</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;  &lt;date&gt;       &lt;dbl&gt;      &lt;dbl&gt; &lt;date&gt;     &lt;date&gt;     &lt;date&gt;</span></span>
+<span><span class="co">#&gt; 1 onset  2025-02-22    0.01       1    2025-02-22 2025-02-22 2025-02-22</span></span>
+<span><span class="co">#&gt; 2 hosp   2025-02-27    0          1    2025-02-27 2025-02-27 2025-02-27</span></span>
+<span><span class="co">#&gt; 3 report 2025-01-15    1          1    2025-02-24 2025-02-23 2025-02-28</span></span>
+<span><span class="co">#&gt; 4 death  NA           NA          0.01 2025-03-01 2025-03-01 2025-03-01</span></span></code></pre></div>
 </details>
 </div>
 <div class="section level3" number="6.2">
 <h3 id="everyone">
 <span class="header-section-number">6.2</span> Everyone<a class="anchor" aria-label="anchor" href="#everyone"></a>
 </h3>
-<p>We summarise every person’s draws in the same way, and check how well the model finds the wrong dates we simulated.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu">summarise_dates</span><span class="op">(</span><span class="va">draws</span><span class="op">)</span></span></code></pre></div>
-</details><details><summary>
+<p>We check how well the model finds the wrong dates we simulated.</p>
+<details><summary>
 Click to expand for code to match the flags with the simulated errors
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_err</span> <span class="op">&lt;-</span> <span class="va">sim</span><span class="op">$</span><span class="va">error</span> <span class="op">|&gt;</span></span>
@@ -434,25 +441,27 @@ Click to expand for code to match the flags with the simulated errors
 <span><span class="va">check</span> <span class="op">&lt;-</span> <span class="va">dates</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span><span class="va">sim_err</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>flagged <span class="op">=</span> <span class="va">status</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Likely error"</span>, <span class="st">"Highly likely error"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
 <span>    errors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">error</span><span class="op">)</span>,</span>
-<span>    found <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">p_error</span> <span class="op">&gt;=</span> <span class="fl">0.5</span> <span class="op">&amp;</span> <span class="va">error</span><span class="op">)</span>,</span>
+<span>    found <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">flagged</span> <span class="op">&amp;</span> <span class="va">error</span><span class="op">)</span>,</span>
 <span>    correct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="va">error</span><span class="op">)</span>,</span>
-<span>    false_flags <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">p_error</span> <span class="op">&gt;=</span> <span class="fl">0.5</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">error</span><span class="op">)</span></span>
+<span>    false_flags <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">flagged</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">error</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
-</details></details><p>Of the 111 simulated errors, 70 have an error probability of at least 0.5.
-So do 14 of the 2013 correct dates.
+</details></details><p>Of the 226 simulated errors, 133 have an error probability of at least 0.5.
+So do 31 of the 4139 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.</p>
 <p>We plot the corrected dates of the people with a likely error.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates</a></span><span class="op">(</span><span class="va">draws</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates</a></span><span class="op">(</span><span class="va">draws</span>, n <span class="op">=</span> <span class="fl">20</span>, obs_date <span class="op">=</span> <span class="va">obs_date</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.box <span class="op">=</span> <span class="st">"vertical"</span><span class="op">)</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:dates-plot"></span>
-<img src="figures/epidisttree-dates-plot-1.png" alt="Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line."><p class="caption">
-Figure 6.2: Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.
+<img src="figures/epidisttree-dates-plot-1.png" alt="Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to the posterior median of the true date. Likely wrong and imputed dates are shown by their posterior median, with thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line."><p class="caption">
+Figure 6.2: Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to the posterior median of the true date. Likely wrong and imputed dates are shown by their posterior median, with thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.
 </p>
 </div>
-<p>Of the 80 people with at least one likely error, Figure <a href="#fig:dates-plot">6.2</a> shows the first 30, each wrong date moved to its estimate.
+<p>Of the 157 people with at least one likely error, Figure <a href="#fig:dates-plot">6.2</a> shows the first 20, each wrong date moved to its posterior median.
 <code><a href="../reference/plot_epidisttree_dates.html">plot_epidisttree_dates()</a></code> summarises the draws itself.
 A likely error has an error probability of at least 0.5, and <em>not yet happened</em> marks unrecorded events that probably had not happened by the observation time.</p>
 </div>
@@ -460,26 +469,147 @@ A likely error has an error probability of at least 0.5, and <em>not yet happene
 <h3 id="imputed">
 <span class="header-section-number">6.3</span> Imputed line lists<a class="anchor" aria-label="anchor" href="#imputed"></a>
 </h3>
-<p>Each draw is one imputed line list.
-To analyse them, we drop the events that have not happened by the observation date and put each draw’s dates in columns.</p>
+<p>Many analyses, such as an epidemic curve by onset date, need a line list with every date filled in.
+Each draw gives one, with wrong dates corrected and missing dates filled in.
+The differences between draws carry the uncertainty in the dates.</p>
+<p>Here is part of the line list from the first draw, starting from the person in Figure <a href="#fig:linelist">6.1</a>.
+We mark the dates that differ from the recorded ones, and leave out events after 1 March.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">imputed</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">date</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">.draw</span>, <span class="va">id</span>, <span class="va">pathway</span>, <span class="va">event</span>, <span class="va">date</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">event</span>, values_from <span class="op">=</span> <span class="va">date</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">imputed</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 6 × 7</span></span>
-<span><span class="co">#&gt;   .draw    id pathway  onset      hosp       report     death</span></span>
-<span><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;chr&gt;    &lt;date&gt;     &lt;date&gt;     &lt;date&gt;     &lt;date&gt;</span></span>
-<span><span class="co">#&gt; 1     1     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
-<span><span class="co">#&gt; 2     2     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
-<span><span class="co">#&gt; 3     3     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
-<span><span class="co">#&gt; 4     4     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
-<span><span class="co">#&gt; 5     5     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span>
-<span><span class="co">#&gt; 6     6     1 hospital 2025-02-14 2025-02-18 2025-02-15 2025-02-24</span></span></code></pre></div>
-</details><div class="alert alert-warning">
+<code class="sourceCode R"><span><span class="va">draws</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span></span>
+<span>    <span class="va">.draw</span> <span class="op">==</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="va">.draw</span><span class="op">)</span>, <span class="va">id</span> <span class="op">&gt;=</span> <span class="va">one_id</span>, <span class="va">date</span> <span class="op">&lt;=</span> <span class="va">obs_date</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/case-and-replace-when.html" class="external-link">case_when</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">date</span>, <span class="st">"(filled in)"</span><span class="op">)</span>,</span>
+<span>    <span class="va">date</span> <span class="op">!=</span> <span class="va">recorded</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">date</span>, <span class="st">"(corrected)"</span><span class="op">)</span>,</span>
+<span>    .default <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span></span>
+<span>    id_cols <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">pathway</span><span class="op">)</span>, names_from <span class="op">=</span> <span class="va">event</span>, values_from <span class="op">=</span> <span class="va">date</span>,</span>
+<span>    values_fill <span class="op">=</span> <span class="st">""</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">pathway</span>, <span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</details><table class="table">
+<colgroup>
+<col width="2%">
+<col width="9%">
+<col width="21%">
+<col width="21%">
+<col width="21%">
+<col width="21%">
+</colgroup>
+<thead><tr class="header">
+<th align="right">id</th>
+<th align="left">pathway</th>
+<th align="left">onset</th>
+<th align="left">report</th>
+<th align="left">hosp</th>
+<th align="left">death</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">36</td>
+<td align="left">hospital</td>
+<td align="left">2025-02-22</td>
+<td align="left">2025-02-23 (corrected)</td>
+<td align="left">2025-02-27</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="right">37</td>
+<td align="left">hospital</td>
+<td align="left">2025-01-18</td>
+<td align="left">2025-01-23</td>
+<td align="left">2025-01-25</td>
+<td align="left">2025-02-02</td>
+</tr>
+<tr class="odd">
+<td align="right">38</td>
+<td align="left">hospital</td>
+<td align="left">2025-03-01</td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="right">39</td>
+<td align="left">hospital</td>
+<td align="left">2025-02-11</td>
+<td align="left">2025-02-20</td>
+<td align="left">2025-02-15 (filled in)</td>
+<td align="left">2025-02-19</td>
+</tr>
+<tr class="odd">
+<td align="right">40</td>
+<td align="left">hospital</td>
+<td align="left">2025-02-11</td>
+<td align="left">2025-02-12</td>
+<td align="left">2025-02-15</td>
+<td align="left">2025-02-20 (filled in)</td>
+</tr>
+<tr class="even">
+<td align="right">41</td>
+<td align="left">community</td>
+<td align="left">2025-01-30 (filled in)</td>
+<td align="left">2025-02-02</td>
+<td align="left"></td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="right">42</td>
+<td align="left">hospital</td>
+<td align="left">2025-02-16</td>
+<td align="left">2025-02-20</td>
+<td align="left">2025-02-24 (filled in)</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="right">43</td>
+<td align="left">hospital</td>
+<td align="left">2025-02-13</td>
+<td align="left">2025-02-14</td>
+<td align="left">2025-02-14</td>
+<td align="left">2025-02-19</td>
+</tr>
+</tbody>
+</table>
+<p>We use the line lists to count onsets by week.
+We count them in each draw, and compare the counts with those from the recorded onsets alone.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">week_ending</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">date</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">obs_date</span> <span class="op">-</span> <span class="fl">7</span> <span class="op">*</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">obs_date</span> <span class="op">-</span> <span class="va">date</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">7</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">onsets</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="st">"onset"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">.draw</span>, week <span class="op">=</span> <span class="fu">week_ending</span><span class="op">(</span><span class="va">date</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">recorded_onsets</span> <span class="op">&lt;-</span> <span class="va">sim</span><span class="op">$</span><span class="va">observed</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span>week <span class="op">=</span> <span class="fu">week_ending</span><span class="op">(</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">onsets</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">week</span>, y <span class="op">=</span> <span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_pointinterval.html" class="external-link">stat_pointinterval</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"Line lists"</span><span class="op">)</span>, .width <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"Recorded onsets"</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="va">recorded_onsets</span>, shape <span class="op">=</span> <span class="fl">4</span>, size <span class="op">=</span> <span class="fl">3</span>, stroke <span class="op">=</span> <span class="fl">1.2</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/expand_limits.html" class="external-link">expand_limits</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Week ending"</span>, y <span class="op">=</span> <span class="st">"Onsets"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</details><div class="figure">
+<span style="display:block;" id="fig:onsets-plot"></span>
+<img src="figures/epidisttree-onsets-plot-1.png" alt="Onsets in each week, by the last day of the week. Points and lines show the median and 90% interval over the line lists. Crosses count the recorded onsets alone. The first week has four days."><p class="caption">
+Figure 6.3: Onsets in each week, by the last day of the week. Points and lines show the median and 90% interval over the line lists. Crosses count the recorded onsets alone. The first week has four days.
+</p>
+</div>
+<p>The recorded onsets fall short in all but the first week, as some are missing, and the line lists put them back (Figure <a href="#fig:onsets-plot">6.3</a>).
+Both count only people in the line list.
+People with a recent onset may have no recorded date yet, so the last week is still too low as a count of everyone.</p>
+<div class="alert alert-warning">
 <p>There is no single corrected line list.
-Run your analysis on each imputed line list and pool the results, for example with Rubin’s rules as in <code>mice::pool()</code>.</p>
+Run your analysis on the line list from each draw and pool the results, as we did for the weekly onsets.</p>
 </div>
 </div>
 </div>
@@ -489,14 +619,14 @@ Run your analysis on each imputed line list and pool the results, for example wi
 </h2>
 <p>We now replicate the line list from the fit and compare its delays and recorded shares with the line list.
 Replicated dates can be missing, wrong or not yet happened, so comparing them with the line list checks the whole model.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_predicted_draws.html">epidisttree_predicted_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></code></pre></div>
 </details><p><code><a href="../reference/epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code> replicates every person’s recorded dates for a set of posterior draws.
 It is the line list version of <code><a href="https://mjskay.github.io/tidybayes/reference/add_predicted_draws.html" class="external-link">tidybayes::add_predicted_draws()</a></code>, which <code>epidist</code> uses for <a href="https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks" class="external-link">posterior predictive checks</a>.</p>
 <p>Each row is one person, event and draw, with the <code>recorded</code> date and its replicate <code>.prediction</code>.</p>
 <details><summary>
 Click to expand for code to plot the checks
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">recorded</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">pred</span>, <span class="va">.draw</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">.draw</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">compare</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">rep</span>, <span class="va">obs</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span>Replicated <span class="op">=</span> <span class="va">rep</span>, Recorded <span class="op">=</span> <span class="va">obs</span>, .id <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span><span class="op">)</span></span>
@@ -565,7 +695,7 @@ Click to expand for code to plot the checks
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Share of dates recorded"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_delays_check</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:delays-check"></span>
@@ -573,8 +703,8 @@ Click to expand for code to plot the checks
 Figure 7.1: Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails, which are cut off beyond 30 days.
 </p>
 </div>
-<p>The median recorded delay from hospitalisation to death is 7 days, and the replicates give 6 to 7 days (90% interval), so the recorded median lies inside the replicates (Figure <a href="#fig:delays-check">7.1</a>).</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<p>The replicated delays follow the recorded ones, so the model describes the delays well (Figure <a href="#fig:delays-check">7.1</a>).</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_missing_check</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:missing-check"></span>
@@ -583,7 +713,7 @@ Figure 7.2: Share of each event’s dates that are recorded, among people whose 
 </p>
 </div>
 <p>Later events are recorded less often because some have not happened by 1 March (Figure <a href="#fig:missing-check">7.2</a>).
-Deaths are recorded for 55% of people in the hospital pathway, and the replicates give 52% to 59% (90% interval), so the recorded share lies inside the replicates.</p>
+The recorded share of every event is close to the replicates, so the model also describes which dates are missing.</p>
 </div>
 <div class="section level2" number="8">
 <h2 id="learning-more">

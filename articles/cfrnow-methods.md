@@ -75,5 +75,3 @@ Use `epidisttree` when dates are often wrong or missing, or when you
 also want the delays between other events. A [simulation
 study](https://epidisttree.epinowcast.org/articles/cfrnow.html) fits
 both to the same line lists.
-
-## References

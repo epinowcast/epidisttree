@@ -106,8 +106,10 @@ Code
 
 quantities <- c("onset to report", "onset to hosp", "error")
 delay_sets <- list(
-  short = list(mean = c(5, 8), sd = c(3, 4)),
-  long = list(mean = c(15, 20), sd = c(10, 12))
+  short = list(mean = c(report = 5, hosp = 8), sd = c(report = 3, hosp = 4)),
+  long = list(
+    mean = c(report = 15, hosp = 20), sd = c(report = 10, hosp = 12)
+  )
 )
 # The true value of each quantity with each set of delays.
 truth <- delay_sets |>
