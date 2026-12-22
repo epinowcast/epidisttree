@@ -40,7 +40,7 @@ Both are `epidist` models.
 
 Table: (\#tab:compare) `cfrnow` and `epidisttree`.
 
-# The differences that matter
+# Where the models differ
 
 ## Open cases {#open}
 
