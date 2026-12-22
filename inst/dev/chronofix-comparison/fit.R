@@ -162,7 +162,8 @@ check_package_defaults <- function(sim, latent) {
 for (tool in intersect(c("epidisttree", "latent"), jobs$tool)) {
   first <- jobs[jobs$tool == tool, ][1, ]
   check_package_defaults(
-    simulate_rep(first$size, first$rep), latent = tool == "latent"
+    simulate_rep(first$size, first$rep),
+    latent = tool == "latent"
   )
 }
 
