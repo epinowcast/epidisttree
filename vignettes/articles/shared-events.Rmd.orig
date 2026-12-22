@@ -29,8 +29,7 @@ A person's true dates are whole days, but each event happens at some time within
 An event in the middle of a chain has one time within its day, shared by the delay into it and the delay out of it.
 When that event is unrecorded and the person has records on both sides of it, the default `quad_nodes = 1` treats its time within the day as independent for each delay.
 That adds variance to the modelled delays, so the estimated standard deviations are too small when the delays are short.
-Setting `quad_nodes = 5` integrates over the shared time.
-The [model article](model.html#quadrature) gives the maths and a figure of how the two differ.
+Setting `quad_nodes = 5` integrates over the shared time (see the [model article](model.html#quadrature)).
 Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and the cost.
 
 ## What are we going to do in this article
@@ -48,8 +47,7 @@ Here we simulate line lists with delays of different spread, fit the default and
 
 ## What might I need to know before starting
 
-Read the [getting started article](epidisttree.html) and the [shared events section](model.html#quadrature) of the model article.
-The [missing and wrong dates article](missing-and-wrong-dates.html) covers other settings for missing dates.
+Read the [getting started article](epidisttree.html) and the [shared events section](model.html#quadrature) of the model article (see the [missing and wrong dates article](missing-and-wrong-dates.html) for other settings for missing dates).
 
 ## Packages used in this article
 

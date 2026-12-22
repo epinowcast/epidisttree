@@ -16,8 +16,7 @@ bibliography: ../references.bib
 
 # Introduction
 
-This article is for users with several delays per person who want to choose between fitting each delay on its own and fitting them jointly.
-For a first fit, see the [getting started article](epidisttree.html) instead.
+This article is for users with several delays per person who want to choose between fitting each delay on its own and fitting them jointly (for a first fit, see the [getting started article](epidisttree.html)).
 
 Fitting each delay on its own is often fine.
 It is simple and fast, and with complete and right dates it gives the same delays as a joint model.
@@ -49,9 +48,7 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 
 ## What might I need to know before starting
 
-Read the [getting started article](epidisttree.html) and the [model vignette](model.html).
-The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html) fits one delay.
-The [epidisttree and chronofix article](chronofix.html) and the [epinowcast ecosystem article](ecosystem.html) place `epidisttree` among the other tools.
+Read the [getting started article](epidisttree.html), the [model vignette](model.html) and the `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html).
 The fits use the `cmdstanr` backend, so they need CmdStan, as the [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
@@ -110,7 +107,7 @@ Onsets are spread evenly over 60 days, so the prior on onset dates plays no part
 Each date is missing with probability 0.3 and wrong with probability 0.05.
 People with no recorded date are not in the line list.
 Every event has happened, so nothing is right censored or truncated.
-These fits are not set up for a line list extracted during an outbreak, which the [real-time article](real-time.html) covers.
+These fits are not set up for a line list extracted during an outbreak (see the [real-time article](real-time.html)).
 
 The line list holds 580 people.
 Of their 1740 dates, 1258 are recorded and 54 of those are wrong.
@@ -447,28 +444,25 @@ This section sets out where the evidence in this article and the others points e
   A wrong one biases both delays, and cleaning reduces this but does not remove it (Figure \@ref(fig:estimates-plot)).
   `epidisttree` uses every recorded date and gives each a probability of being wrong.
 - *Wrong dates hide in a long tail.*
-  A wrong date looks like a long delay, so it is hard to clean where true delays are long.
-  The [Ebola article](ebola.html) shows this for hospitalisation to outcome report.
+  A wrong date looks like a long delay, so it is hard to clean where true delays are long (see hospitalisation to outcome report in the [Ebola article](ebola.html)).
 - *Delays are right truncated along a chain.*
-  Every delay after the first is cut short by the extraction date in a different way, which the [real-time article](real-time.html) and the [Ebola real-time article](ebola-real-time.html) correct.
+  Every delay after the first is cut short by the extraction date in a different way (see the [real-time article](real-time.html) and the [Ebola real-time article](ebola-real-time.html)).
 - *Outcomes are open, as for the case fatality ratio.*
-  A case with no outcome yet is neither a death nor a recovery.
-  The [cfrnow article](cfrnow.html) compares `cfrnow` and `epidisttree` on this.
+  A case with no outcome yet is neither a death nor a recovery (see the [cfrnow article](cfrnow.html)).
 
 ## The cost
 
 `epidisttree` costs more time because it sums over every possible set of true dates.
 It earns this when one of the cases above applies.
-Neither package estimates incidence.
+Neither package estimates incidence (see the [epinowcast ecosystem article](ecosystem.html)).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
-For repeated simulations, see the [chronofix study](chronofix-study.html), and for the `epidist` side, the `epidist` [documentation](https://epidist.epinowcast.org).
 @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
 
 # Limits
 
-- Each scenario uses one simulated line list and one seed.
-- There is no right censoring or truncation. The [real-time article](real-time.html) covers both.
-- Incidence is flat, so the prior on onset dates plays no part. The [growth-rates article](growth-rates.html) covers growth and decline.
+- Each scenario uses one simulated line list and one seed (for repeated simulations, see the [chronofix study](chronofix-study.html)).
+- There is no right censoring or truncation (for both, see the [real-time article](real-time.html)).
+- Incidence is flat, so the prior on onset dates plays no part (for growth and decline, see the [growth-rates article](growth-rates.html)).
 - For `epidist` we drop pairs with a negative delay rather than model them.
 - The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when no dates are missing or wrong.
 - Every delay is lognormal, in the simulation and in the fits.

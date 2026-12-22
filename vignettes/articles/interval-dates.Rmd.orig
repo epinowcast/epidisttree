@@ -27,9 +27,8 @@ knitr::opts_chunk$set(
 This article is for people whose line list gives some events only to a range of days.
 A common case is an onset recorded as a week, or a date known only to a month.
 The range holds the true date, but not where it falls.
-`epidisttree` reads each range as an interval censored date.
+`epidisttree` reads each range as an interval censored date (see the [model article](model.html#intervals)).
 Here we show how to give the model the range, and what happens to the delays if the range is collapsed to one day instead.
-The [model article](model.html#intervals) gives the likelihood.
 
 ## What are we going to do in this article
 
