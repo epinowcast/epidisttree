@@ -20,8 +20,6 @@ navbar:
         href: null
       - text: The epidisttree model
         href: articles/model.html
-      - text: When to model delays jointly
-        href: articles/joint-delays.html
       - text: "──── Comparison with other packages ────"
         href: null
       - text: epidisttree and chronofix
@@ -44,6 +42,8 @@ navbar:
         href: articles/ebola-pooling.html
       - text: "──── Simulation studies ────"
         href: null
+      - text: When to model delays jointly
+        href: articles/joint-delays.html
       - text: Epidemic phase and the root-date prior
         href: articles/growth-rates.html
       - text: Missing and wrong dates
@@ -76,7 +76,6 @@ articles:
   navbar: ~
   contents:
   - model
-  - articles/joint-delays
 - title: Comparison with other packages
   desc: How epidisttree compares with epidist, chronofix and cfrnow on the same line lists.
   navbar: ~
@@ -97,6 +96,7 @@ articles:
   desc: Simulated line lists that show when a modelling choice matters.
   navbar: ~
   contents:
+  - articles/joint-delays
   - articles/growth-rates
   - articles/missing-and-wrong-dates
   - articles/interval-dates
