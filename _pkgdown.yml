@@ -23,6 +23,8 @@ navbar:
         href: null
       - text: "Marginal model"
         href: articles/model.html
+      - text: "Latent model"
+        href: articles/latent-model.html
       - text: "──── Methods compared to ────"
         href: null
       - text: "epidist"
@@ -83,6 +85,7 @@ articles:
   navbar: ~
   contents:
   - model
+  - latent-model
 - title: Methods compared to other packages
   desc: How the methods differ from those of epidist, chronofix, cfrnow, epinowcast and EpiNow2.
   navbar: ~
