@@ -57,3 +57,40 @@ test_that(".edt_pack_kids() puts kids then below for each pathway", {
     expect_identical(out[g, 2, ], kids$below[g, ])
   }
 })
+
+test_that("rows with and without late keys match log_lik together and apart", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  ll <- ll[c(1, 2, 3, 1, 2, 3), ]
+  ll$obs <- as.Date(rep(c("2025-01-10", NA), each = 3))
+  ll$obs[4:6] <- Inf
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    max_delay = 6L, quad_nodes = 1L, obs_date = "obs", primary = "uniform"
+  ))
+  fns <- compile_edt_functions(data)
+  dp <- toy_dpars(n = 1)
+  dp$perror <- 0.3
+  # The late key of each row's component.
+  late <- vapply(edt_lpmf_args(data, dp)$crow, `[`, numeric(1), 5)
+  inf <- .edt_is_inf(data$edt_tobs)
+  expect_true(any(late[!inf] > 0))
+  expect_true(all(late[inf] == 0))
+  # A fit splits rows with different windows into strata.
+  both <- data
+  both$edt_stratum <- 1L + inf
+  attr(both, "edt_srow") <- match(1:2, both$edt_stratum)
+  attr(both, "edt_spmf") <- matrix(1L, 2, nrow(attr(data, "delays")))
+  parts <- list(both = both, far = data[inf, ], near = data[!inf, ])
+  for (name in names(parts)) {
+    part <- parts[[name]]
+    prep <- mock_prep(part, dp)
+    r <- vapply(
+      seq_len(nrow(part)), prep$family$log_lik, numeric(1),
+      prep = prep
+    )
+    lp <- do.call(fns$tree_lpmf, edt_lpmf_args(part, dp))
+    expect_equal(lp, sum(part$n * r), tolerance = 1e-8, label = name)
+  }
+})
