@@ -52,7 +52,7 @@ For missingness in a real line list, see the [Ebola article](ebola.html), and fo
 
 We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
-```{r packages}
+```{r packages, edtfit = TRUE}
 library(epidisttree)
 library(epidist)
 library(brms)
@@ -74,7 +74,7 @@ The delays run from onset to report, from onset to hospitalisation and from hosp
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
 One more copy of the per-event missing line list is extracted 120 days later, once every event has happened.
 
-```{r delays}
+```{r delays, edtfit = TRUE}
 delays <- epidisttree_delays(
   c("onset", "onset", "hosp"), c("report", "hosp", "death"),
   name = c("report", "hosp", "death")
@@ -85,7 +85,7 @@ These are the three delays of every line list.
 
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
-```{r simulate}
+```{r simulate, edtfit = TRUE}
 delay_names <- c("onset to report", "onset to hosp", "hosp to death")
 true_delays <- tibble(
   delay = delay_names, mean = c(4, 6, 10), sd = c(2, 3, 5)
@@ -175,9 +175,10 @@ This section defines a function to fit and summarise a model, then fits every mo
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
-```{r fit-function}
+```{r fit-function, edtfit = TRUE}
 fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
-                           error = "uniform", obs = end, prior = NULL) {
+                           error = "uniform", obs = end, prior = NULL,
+                           threads = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
@@ -186,7 +187,7 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
     model_data,
     formula = formula, family = epidisttree_family(error = error),
     prior = prior, backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
-    refresh = 0, silent = 2
+    threads = threads, refresh = 0, silent = 2
   )
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
@@ -224,33 +225,80 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
 
 </details>
 
-```{r fit-default, cache = TRUE, results = "hide"}
-fit_default <- map(sims, fit_epidisttree)
+Each fit is one job of the fit-epidisttree workflow, which stores its draws for the knit to read.
+The declaration lists the line list and model of every fit.
+
+```{r fit-declaration, edtfit = TRUE}
+by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
+model_specs <- list(
+  default = list(),
+  `pmiss by event` = list(formula = by_event),
+  `pmiss by site` = list(formula = bf(mu ~ 1, pmiss ~ site)),
+  `perror by event` = list(formula = bf(mu ~ 1, perroronset ~ 1)),
+  laplace = list(
+    error = "laplace",
+    prior = prior(
+      normal(log(10), 0.5),
+      class = "Intercept", dpar = "errorscale"
+    ),
+    # Each chain takes two threads, so the fit uses the four cores of a runner.
+    threads = threading(2)
+  ),
+  `uniform + laplace` = list(error = c("uniform", "laplace"))
+)
+# One fit of a model to a line list, as its draws.
+fit_declared <- function(line_list, model) {
+  retro_list <- line_list %in% c("retro default", "retro by event")
+  sim <- if (retro_list) retro else pluck(sims, line_list)
+  args <- c(list(sim), pluck(model_specs, model))
+  if (retro_list) args$obs <- Inf
+  return(do.call(fit_epidisttree, args))
+}
+edt_fits <- list(
+  fn = fit_declared,
+  dir = file.path("epidisttree-fits", "missing-and-wrong-dates"),
+  args = c(
+    map(names(sims), \(l) list(line_list = l, model = "default")),
+    list(
+      list(line_list = "per-event missing", model = "pmiss by event"),
+      list(line_list = "two sites", model = "pmiss by site"),
+      list(line_list = "per-event errors", model = "perror by event"),
+      list(line_list = "near and far errors", model = "laplace"),
+      list(line_list = "near and far errors", model = "uniform + laplace"),
+      list(line_list = "retro default", model = "default"),
+      list(line_list = "retro by event", model = "pmiss by event")
+    )
+  )
+)
+```
+
+```{r fit-helper, include = FALSE, file = "../fits/_edt-fits.R"}
+```
+
+```{r fit-default, results = "hide"}
+fit_stored <- stored_edt_fits(
+  edt_fits$fn, edt_fits$dir, "missing-and-wrong-dates.Rmd.orig"
+)
+fit_default <- map(
+  set_names(names(sims)),
+  \(l) fit_stored(line_list = l, model = "default")
+)
 ```
 
 The default model, with one shared `pmiss` and `perror` and uniform errors, is fitted to every line list.
 Each fit runs two chains in parallel and uses the default `max_delay` of each delay.
 
-```{r fit-richer, cache = TRUE, results = "hide"}
-by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
-fit_pmiss_event <- fit_epidisttree(pluck(sims, "per-event missing"), by_event)
-fit_pmiss_site <- fit_epidisttree(
-  pluck(sims, "two sites"), bf(mu ~ 1, pmiss ~ site)
+```{r fit-richer, results = "hide"}
+fit_pmiss_event <- fit_stored(
+  line_list = "per-event missing", model = "pmiss by event"
 )
-fit_perror_event <- fit_epidisttree(
-  pluck(sims, "per-event errors"), bf(mu ~ 1, perroronset ~ 1)
+fit_pmiss_site <- fit_stored(line_list = "two sites", model = "pmiss by site")
+fit_perror_event <- fit_stored(
+  line_list = "per-event errors", model = "perror by event"
 )
-fit_laplace <- fit_epidisttree(
-  pluck(sims, "near and far errors"),
-  error = "laplace",
-  prior = prior(
-    normal(log(10), 0.5),
-    class = "Intercept", dpar = "errorscale"
-  )
-)
-fit_mixture <- fit_epidisttree(
-  pluck(sims, "near and far errors"),
-  error = c("uniform", "laplace")
+fit_laplace <- fit_stored(line_list = "near and far errors", model = "laplace")
+fit_mixture <- fit_stored(
+  line_list = "near and far errors", model = "uniform + laplace"
 )
 ```
 
@@ -258,9 +306,13 @@ A Laplace kernel can only explain a wrong date within the distance it extends, w
 With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
 The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.
 
-```{r fit-retro, cache = TRUE, results = "hide"}
-fit_retro_default <- fit_epidisttree(retro, obs = Inf)
-fit_retro_event <- fit_epidisttree(retro, by_event, obs = Inf)
+```{r fit-retro, results = "hide"}
+fit_retro_default <- fit_stored(
+  line_list = "retro default", model = "default"
+)
+fit_retro_event <- fit_stored(
+  line_list = "retro by event", model = "pmiss by event"
+)
 ```
 
 Each richer model is fitted to the line list it is built for.
@@ -356,6 +408,19 @@ rd <- function(res, d, s = "mean") {
     pull(all_of(s))
   return(mi(x, 1))
 }
+# The average of the true delays in the line list `retro` holds.
+retro_true_mean <- {
+  set.seed(2)
+  true_dates <- simulate_epidisttree(
+    600, delays,
+    mean = pull(true_delays, mean), sd = pull(true_delays, sd),
+    start = start, end = end, pgrowth = 0.02,
+    pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3),
+    perror = 0.05, obs_date = end + 120, max_delay = 60
+  ) |>
+    pluck("true")
+  mean(as.numeric(pull(true_dates, death) - pull(true_dates, hosp)))
+}
 ```
 
 When every event has happened, an unrecorded date can only be missing.
@@ -363,6 +428,7 @@ Each row's likelihood is then its delays and errors times `pmiss` for each unrec
 The missingness terms do not depend on the true dates, so `pmiss` cannot move the delays, `perror` or the imputed dates.
 So `epidisttree` fixes `pmiss` when no row is censored, unless the formula names it or one of its offsets.
 In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of `r rd(fit_retro_default, "hosp to death")` days and the per-event fit `r rd(fit_retro_event, "hosp to death")`, against a truth of 10.
+Both are above 10 because the true delays drawn for this line list average `r sprintf("%.1f", retro_true_mean)` days.
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
 
 Missingness matters when the line list is cut before every event has happened.
@@ -577,6 +643,7 @@ times <- function(f) {
 Richer models take longer, and error kernels most of all (Figure \@ref(fig:cost-plot)).
 On the same line list the mixture of a uniform and a Laplace kernel took `r times("uniform + laplace")` times as long as the default.
 The Laplace kernel alone took longest, `r times("laplace")` times as long, as its wide scale makes it sum over many days.
+It also ran on four cores where the other fits used two, so it needed still more computing time than that.
 Each fit is a single run, so only large differences say something.
 
 # Summary

@@ -417,11 +417,15 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // The message tables of rows with a last contact (see
   // epidisttree_cens_tab()), by pathway, child and recorded pattern, or by
   // pair of delays, recorded leaf and the days from the last contact to the
-  // observation time, and the step each was built at.
-  array[G, E, 4] matrix[2 * D, 2] ctab0;
-  array[G, E, 4] int cbuilt0 = rep_array(0, G, E, 4);
-  array[P, 8, D - 1] matrix[2 * D, 2] ctabd;
-  array[P, 8, D - 1] int cbuiltd = rep_array(0, P, 8, D - 1);
+  // observation time, and the step each was built at. Every evaluation
+  // allocates them, so they hold only the numbers of days the rows have.
+  array[D] int cslot = epidisttree_cens_slots(tobs, tcens, D);
+  int nslot = max(cslot);
+  int G0 = nslot > 0 ? G : 0;
+  array[G0, E, 4] matrix[2 * D, 2] ctab0;
+  array[G0, E, 4] int cbuilt0 = rep_array(0, G0, E, 4);
+  array[P, 8, nslot] matrix[2 * D, 2] ctabd;
+  array[P, 8, nslot] int cbuiltd = rep_array(0, P, 8, nslot);
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
@@ -782,6 +786,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             // form when no recorded date is after it. A row with a range
             // takes the grid.
             int dcap = min(tobs[i] - tcens[i], D - 1);
+            int slot = cslot[dcap + 1];
             // A wrong date of an event other than the entry event falls on
             // a day up to the last contact, so the row has its own
             // coefficients.
@@ -798,7 +803,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               int x = below[gc, e];
               int pj = pair[gc, e];
               array[4] int ck = epidisttree_cens_key(
-                gc, j, e, x, pj, cfcol, ci, E, dcap, entry
+                gc, j, e, x, pj, cfcol, ci, E, slot, entry
               );
               if (ck[1] && cbuiltd[ck[2], ck[3], ck[4]] != step) {
                 ctabd[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
@@ -817,7 +822,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             profile("edt_cens") {
               lp = epidisttree_cens_ll(
                 di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cfr,
-                pmf, cdf, conv, ctab0, ctabd, dcap, rho, root_prior, lwin,
+                pmf, cdf, conv, ctab0, ctabd, slot, rho, root_prior, lwin,
                 lq, wq, order, kids, below, pair, pdelay, entry, D
               );
             }

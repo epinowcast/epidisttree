@@ -520,18 +520,19 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
 }
 
 /**
-  * Index of a pathway, root window and last day in a list, 0 if absent
+  * Index of a pathway, root window, last day and root curve in a list, 0 if
+  * absent
   *
-  * @param seen Pathway, root window and last day of each entry.
+  * @param seen Pathway, root window, last day and root curve of each entry.
   * @param n Number of entries.
-  * @param key Pathway, root window and last day to find.
+  * @param key Pathway, root window, last day and root curve to find.
   * @return The index, or 0.
   * @ingroup epidisttree
   */
 int epidisttree_latent_find(array[,] int seen, int n, array[] int key) {
   for (j in 1:n) {
     if (seen[j, 1] == key[1] && seen[j, 2] == key[2]
-        && seen[j, 3] == key[3]) {
+        && seen[j, 3] == key[3] && seen[j, 4] == key[4]) {
       return j;
     }
   }

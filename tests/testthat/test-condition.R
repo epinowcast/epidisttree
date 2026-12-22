@@ -122,7 +122,6 @@ test_that("the R likelihood is the conditioned record probability", {
           entry = entry
         )
         up <- do.call(.edt_upward, args)
-        cf <- do.call(.edt_closed, args)
         for (s in 1:2) {
           expected <- brute_record_loglik(
             y, 1L, pars, toy$st, D, win,
@@ -130,7 +129,6 @@ test_that("the R likelihood is the conditioned record probability", {
           ) - brute_cond_lnorm(1L, entry, pars, toy$st, D, win, s)
           label <- paste(growth, entry, toString(y), s)
           expect_equal(up$loglik[s], expected, tolerance = 1e-10, label = label)
-          expect_equal(cf[s], expected, tolerance = 1e-10, label = label)
         }
       }
     }
@@ -204,7 +202,6 @@ test_that("the root prior gives no weight before date_min", {
           entry = entry
         )
         up <- do.call(.edt_upward, args)
-        cf <- do.call(.edt_closed, args)
         for (s in 1:2) {
           expected <- brute_record_loglik(
             y, 1L, pars, toy$st, D, win,
@@ -212,14 +209,13 @@ test_that("the root prior gives no weight before date_min", {
           ) - brute_cond_lnorm(1L, entry, pars, toy$st, D, win, s)
           label <- paste(growth, entry, toString(y), s)
           expect_equal(up$loglik[s], expected, tolerance = 1e-10, label = label)
-          expect_equal(cf[s], expected, tolerance = 1e-10, label = label)
         }
       }
     }
   }
 })
 
-test_that("the R likelihoods sum to one over line list records", {
+test_that("the R likelihood sums to one over line list records", {
   toy <- toy_structure()
   D <- 3L
   win <- 5L
@@ -236,18 +232,16 @@ test_that("the R likelihoods sum to one over line list records", {
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
-        return(exp(c(
-          do.call(.edt_upward, row_args)$loglik, do.call(.edt_closed, row_args)
-        )))
-      }, numeric(4))
-      expect_equal(rowSums(lik), rep(1, 4),
+        return(exp(do.call(.edt_upward, row_args)$loglik))
+      }, numeric(2))
+      expect_equal(rowSums(lik), rep(1, 2),
         tolerance = 1e-10, label = paste(growth, entry)
       )
     }
   }
 })
 
-test_that("with error kernels the R likelihoods sum to one over records", {
+test_that("with error kernels the R likelihood sums to one over records", {
   toy <- toy_structure()
   D <- 3L
   win <- 5L
@@ -264,12 +258,9 @@ test_that("with error kernels the R likelihoods sum to one over records", {
             y - anchor, 1L, win - 1L - anchor, -anchor, win, pars, toy$st, D,
             entry = entry
           )
-          return(exp(c(
-            do.call(.edt_upward, row_args)$loglik,
-            do.call(.edt_closed, row_args)
-          )))
-        }, numeric(4))
-        expect_equal(rowSums(lik), rep(1, 4),
+          return(exp(do.call(.edt_upward, row_args)$loglik))
+        }, numeric(2))
+        expect_equal(rowSums(lik), rep(1, 2),
           tolerance = 1e-10, label = paste(growth, toString(kind), entry)
         )
       }
