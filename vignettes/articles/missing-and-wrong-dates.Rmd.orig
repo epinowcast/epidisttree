@@ -223,8 +223,8 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
 
 </details>
 
-Each fit is one job of the fit-epidisttree workflow, which stores its draws for the knit to read.
-The declaration lists the line list and model of every fit.
+The fits take too long to run in this article, so it reads their saved draws.
+This code lists the line list and model of every fit.
 
 ```{r fit-declaration, edtfit = TRUE}
 by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
