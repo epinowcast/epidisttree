@@ -322,7 +322,8 @@ mock_date_draws <- function(data, n, seed) {
     }
   )
   withr::local_seed(seed)
-  return(epidisttree_date_draws(NULL, data, ndraws = n))
+  fit <- list(data = data, formula = brms::bf(y ~ 1))
+  return(epidisttree_date_draws(fit, data, ndraws = n))
 }
 
 test_that("the date draws are a tibble", {
@@ -457,7 +458,9 @@ test_that("the date functions default to the fitted rows, one per person", {
     }
   )
   withr::local_seed(3)
-  out <- epidisttree_date_draws(list(data = data))
+  out <- epidisttree_date_draws(
+    list(data = data, formula = brms::bf(y ~ 1))
+  )
   expect_length(unique(out$id), 4L)
   expect_setequal(unique(out$.row), 1:4)
 })

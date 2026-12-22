@@ -4,7 +4,7 @@
 \alias{.edt_date_rows}
 \title{Sample the true dates of every row and apply a function to each}
 \usage{
-.edt_date_rows(prep, data, fun)
+.edt_date_rows(prep, data, fun, strata = NULL)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object for the rows of \code{data}.}
@@ -25,6 +25,8 @@ the possible pathways), \code{ev} (the indices of the events) and \code{n_events
 A row with more than one possible pathway samples a pathway for
 each draw from its posterior, and its events are those of every
 possible pathway.}
+
+\item{strata}{\code{NULL} or the strata columns of \code{data}, put first.}
 }
 \value{
 The row-bound output of \code{fun}.
