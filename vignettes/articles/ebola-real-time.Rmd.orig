@@ -473,28 +473,58 @@ p_ebola <- ggplot(ebola_draws, aes(x = cut, y = mean, colour = fit)) +
 p_ebola
 ```
 
-```{r ebola-numbers, include = FALSE}
-ebola_summ <- ebola_draws |>
-  group_by(cut, delay, fit) |>
-  median_qi(mean, .width = 0.95) |>
-  ungroup()
-# The delay and cut where the real-time unadjusted fit is furthest from
-# the retrospective fit.
-ebola_gap <- ebola_summ |>
-  select(cut, delay, fit, mean) |>
-  pivot_wider(names_from = fit, values_from = mean) |>
-  mutate(
-    gap = `real-time, unadjusted` - retrospective,
-    adjusted_gap = `real-time, adjusted` - retrospective
-  ) |>
-  slice_max(abs(gap), n = 1)
+<details><summary>Click to expand for code to tabulate the estimates</summary>
+
+```{r ebola-table-code}
+# The estimates of one cut, and how far the median of each real-time fit is
+# from that of the retrospective fit.
+ebola_table <- function(at) {
+  summ <- ebola_draws |>
+    filter(cut == at) |>
+    group_by(delay, fit) |>
+    median_qi(mean, .width = 0.9) |>
+    ungroup() |>
+    mutate(text = sprintf("%.1f (%.1f, %.1f)", mean, .lower, .upper))
+  medians <- summ |>
+    select(delay, fit, mean) |>
+    pivot_wider(names_from = fit, values_from = mean) |>
+    transmute(
+      delay,
+      `Unadjusted less retrospective` =
+        `real-time, unadjusted` - retrospective,
+      `Adjusted less retrospective` = `real-time, adjusted` - retrospective
+    )
+  out <- summ |>
+    select(delay, fit, text) |>
+    pivot_wider(names_from = fit, values_from = text) |>
+    select(
+      Delay = delay, Unadjusted = `real-time, unadjusted`,
+      Adjusted = `real-time, adjusted`, Retrospective = retrospective
+    ) |>
+    left_join(medians, by = c(Delay = "delay"))
+  return(knitr::kable(
+    out, digits = 1, label = paste0("ebola-", tolower(at)),
+    caption = paste0(
+      "Posterior median and 90% interval of the mean of each delay in days ",
+      "at the ", at, " cut, and the difference of each real-time median ",
+      "from the retrospective one."
+    )
+  ))
+}
+```
+
+</details>
+
+```{r ebola-tables, echo = FALSE, results = "asis"}
+walk(levels(ebola_draws$cut), \(at) {
+  cat("\n\n")
+  print(ebola_table(at))
+  cat("\n\n")
+})
 ```
 
 People enter a cut only once their case report is in, so the retrospective fit also misses people with long reporting delays and cannot show which fit is right for onset to case report.
 
-The real-time unadjusted fit is furthest from the retrospective fit for `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)` (Figure \@ref(fig:ebola-estimates)).
-There the real-time adjusted fit is no nearer the retrospective fit.
-At the November cut the adjusted fit is close to the retrospective fit for both delays to the outcome report, and the unadjusted fit is not.
 
 ## Pathway, wrong date and missing date probabilities {#ebola-other}
 
