@@ -2,6 +2,24 @@
 # the rows share. The probability of being in the line list is stored and
 # read by later rows, so a row that reads the wrong one shows here.
 
+one_delay_pars <- list(mu = 1, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+
+# Four individuals with one delay. The second has no report date and the third
+# no onset date. `max_delay` is past any likely delay in these tests, as the
+# latent model limits the delay and the marginal model the difference in days.
+one_delay_data <- function(f, primary = "uniform") {
+  d0 <- as.Date("2025-01-10")
+  return(suppressMessages(f(
+    data.frame(
+      onset = d0 + c(0, 1, NA, 2), report = d0 + c(3, NA, 4, 4)
+    ),
+    with_families(
+      epidisttree_delays("onset", "report"), epidisttree_family("lognormal")
+    ),
+    obs_date = d0 + 5, date_min = d0 - 4, max_delay = 30, primary = primary
+  )))
+}
+
 # Individuals who recover or die, one delay after onset, with the outcome of
 # the last two not known. `max_delay` is past any likely delay, as the latent
 # model limits the delay and the marginal model the difference in days.
@@ -67,8 +85,50 @@ test_that("rows on different root curves keep their own likelihood", {
   expect_equal(lpmf(4:1), sum(alone), tolerance = 1e-12)
 })
 
+test_that("rows with no root curve keep their own likelihood", {
+  skip_if_no_cmdstan()
+  data <- one_delay_data(as_epidist_tree_latent_model)
+  expect_identical(unique(data$edt_curve), 1L)
+  # The second and third rows are observed for two days longer.
+  for (col in c("edt_tobs", "edt_tcens", "edt_win", "edt_ewin")) {
+    data[[col]] <- data[[col]] + c(0L, 2L, 2L, 0L)
+  }
+  data$n <- c(1, 3, 2, 1)
+  fns <- compile_edt_functions(data)
+  pars <- stan_dpars(data, one_delay_pars)
+  lpmf <- function(at) {
+    return(latent_lpmf(fns, data, pars, at = at))
+  }
+  alone <- vapply(1:4, lpmf, numeric(1))
+  expect_true(all(is.finite(alone)))
+  expect_equal(lpmf(1:4), sum(alone), tolerance = 1e-12)
+  expect_equal(lpmf(4:1), sum(alone), tolerance = 1e-12)
+  # A row counts once for each of its individuals.
+  once <- data
+  once$n <- 1
+  single <- vapply(1:4, function(i) {
+    return(latent_lpmf(fns, once, pars, at = i))
+  }, numeric(1))
+  expect_equal(alone, data$n * single, tolerance = 1e-12)
+})
+
 # With one delay in each pathway, no two delays share an event, so the model
 # with the times summed out is exact.
+test_that("the latent lpmf integrated over its times is the marginal", {
+  skip_if_no_cmdstan()
+  dp <- c(one_delay_pars, list(pgrowth = 0.15, perrorreport = 0.8))
+  make <- function(f) {
+    return(free_dpars(
+      one_delay_data(f, primary = "expgrowth"), "perrorreport"
+    ))
+  }
+  latent <- make(as_epidist_tree_latent_model)
+  fns <- compile_edt_functions(latent)
+  got <- latent_lpmf_integrated(fns, latent, stan_dpars(latent, dp))
+  want <- marginal_row_ll(make(as_epidist_tree_model), dp)
+  expect_equal(got, want, tolerance = 1e-3)
+})
+
 test_that("the latent lpmf of an open row is the marginal mixture", {
   skip_if_no_cmdstan()
   dp <- list(

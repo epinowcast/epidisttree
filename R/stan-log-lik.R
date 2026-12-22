@@ -26,10 +26,12 @@
   if (!isTRUE(getOption("epidisttree.stan_log_lik", TRUE))) {
     return(NULL)
   }
-  lpmf <- prep$family$edt_store$lpmf
-  if (is.null(lpmf) || !rlang::is_installed("cmdstanr")) {
+  if (!rlang::is_installed("cmdstanr")) {
     return(NULL)
   }
+  # The settings of the fit and the parameters its formula fixes give its
+  # likelihood.
+  lpmf <- .edt_stan_lpmf(.edt_prep_data(prep), profile = FALSE)
   prog <- .edt_log_lik_program(prep, lpmf)
   mod <- .edt_log_lik_model(prog$code)
   if (is.null(mod)) {
@@ -111,6 +113,8 @@
   spec <- info$spec
   stan_rows <- utils::modifyList(prep$data, .edt_prep_arrays(prep))
   vars <- sub("\\[start:end\\]$", "", prep$family$vars)
+  # The likelihood of every row starts at the first.
+  call_vars <- replace(vars, vars == "start", "1")
   vars <- setdiff(vars, "start")
   # The likelihood takes a fixed parameter as one value.
   fixed <- vapply(spec$dpars, function(dp) {
@@ -174,19 +178,8 @@
     )
   )
   call_text <- paste0(
-    "tree_rows(Y, ", toString(spec$dpars), ", ", toString(vars), ")"
+    "tree_rows(Y, ", toString(spec$dpars), ", ", toString(call_vars), ")"
   )
-  # The likelihood of every row starts at the first, `start`, which `brms`
-  # passes before `primary_params`.
-  at <- "edt_uppers, primary_params"
-  n_at <- lengths(regmatches(call_text, gregexpr(at, call_text, fixed = TRUE)))
-  if (n_at != 1L) {
-    cli_abort(
-      "The arguments of the likelihood have changed, so {.code start} does not
-      follow {.code {at}}."
-    )
-  }
-  call_text <- sub(at, "edt_uppers, 1, primary_params", call_text, fixed = TRUE)
   code <- paste(
     "functions {",
     .edt_pcd_stan_functions(),
