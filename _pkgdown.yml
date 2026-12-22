@@ -20,10 +20,18 @@ navbar:
         href: null
       - text: The epidisttree model
         href: articles/model.html
+      - text: When to model delays jointly
+        href: articles/joint-delays.html
+      - text: "──── Comparison with other packages ────"
+        href: null
       - text: epidisttree and chronofix
         href: articles/chronofix.html
       - text: epidisttree and the epinowcast ecosystem
         href: articles/ecosystem.html
+      - text: epidisttree and chronofix over repeated simulations
+        href: articles/chronofix-study.html
+      - text: "epidisttree and cfrnow: the case fatality ratio"
+        href: articles/cfrnow.html
       - text: "──── Case studies ────"
         href: null
       - text: "Ebola: comparing epidisttree with chronofix"
@@ -32,22 +40,18 @@ navbar:
         href: articles/ebola-covariates.html
       - text: "Ebola: real-time delays"
         href: articles/ebola-real-time.html
+      - text: "Ebola: partial pooling by district"
+        href: articles/ebola-pooling.html
       - text: "──── Simulation studies ────"
         href: null
       - text: Epidemic phase and the root-date prior
         href: articles/growth-rates.html
-      - text: When to model delays jointly
-        href: articles/joint-delays.html
       - text: Missing and wrong dates
         href: articles/missing-and-wrong-dates.html
       - text: Dates known to a range of days
         href: articles/interval-dates.html
       - text: Events shared by several delays
         href: articles/shared-events.html
-      - text: epidisttree and chronofix over repeated simulations
-        href: articles/chronofix-study.html
-      - text: "epidisttree and cfrnow: the case fatality ratio"
-        href: articles/cfrnow.html
       - text: "Real-time delays: adjusting for right censoring and truncation"
         href: articles/real-time.html
     reference:
@@ -68,12 +72,19 @@ articles:
   contents:
   - epidisttree
 - title: Background
-  desc: How the model works and how it relates to other packages.
+  desc: How the model works.
   navbar: ~
   contents:
   - model
+  - articles/joint-delays
+- title: Comparison with other packages
+  desc: How epidisttree compares with epidist, chronofix and cfrnow on the same line lists.
+  navbar: ~
+  contents:
   - chronofix
   - ecosystem
+  - articles/chronofix-study
+  - articles/cfrnow
 - title: Case studies
   desc: Worked fits to line lists with real data.
   navbar: ~
@@ -81,17 +92,15 @@ articles:
   - articles/ebola
   - articles/ebola-covariates
   - articles/ebola-real-time
+  - articles/ebola-pooling
 - title: Simulation studies
   desc: Simulated line lists that show when a modelling choice matters.
   navbar: ~
   contents:
   - articles/growth-rates
-  - articles/joint-delays
   - articles/missing-and-wrong-dates
   - articles/interval-dates
   - articles/shared-events
-  - articles/chronofix-study
-  - articles/cfrnow
   - articles/real-time
 
 reference:

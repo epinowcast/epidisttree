@@ -78,8 +78,8 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
     one, dp,
     dates = matrix(sd, 1), strata = one_stratum(1L, nrow(st$active), 4L),
     index = idx_args(matrix(sd, 1), g, tobs, st, D, 4L),
-    y = 2L, g = g, tobs = tobs, tref = 0L, win = 1L, ewin = 1L, stratum = 1L,
-    w = 1
+    y = 2L, g = g, tobs = tobs, tcens = tobs, tref = 0L, win = 1L,
+    ewin = 1L, stratum = 1L, w = 1
   ))
   expect_true(is.finite(lp))
   expect_equal(lp, up$loglik, tolerance = 1e-6)

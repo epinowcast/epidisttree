@@ -204,8 +204,12 @@ expect_loglik_matches <- function(formulas) {
   expect_true(attr(sim, "edt_open"))
   for (term in names(formulas)) {
     res <- loglik_and_lpmf(sim, formulas[[term]])
-    # Each individual has a row for each pathway.
-    expect_identical(nrow(res$tdata), 2L * sum(res$tdata$n > 0), label = term)
+    # Each individual has a row for each pathway, and the rest are rows that
+    # hold nothing.
+    expect_identical(
+      sum(res$tdata$edt_unit > 0), 2L * sum(res$tdata$n > 0),
+      label = term
+    )
     expect_equal(res$ll, res$lp, tolerance = 1e-8, label = term)
   }
   return(invisible(NULL))
@@ -248,5 +252,22 @@ four_data <- function() {
       cdeath = 13L
     ),
     primary = "uniform"
+  ))
+}
+
+# A line list of `n` individuals with distinct onsets, so each is its own
+# pattern, with the pathway known for some of them.
+block_data <- function(n = 23) {
+  ll <- open_linelist()[rep_len(1:4, n), ]
+  ll$onset <- ll$onset + rep_len(rep(0:(n %/% 4 + 1), each = 4), n)
+  ll$hosp <- ll$hosp + rep_len(rep(0:(n %/% 4 + 1), each = 4), n)
+  ll$pathway <- rep_len(
+    list("dead", "alive", c("alive", "dead"), c("alive", "dead")), n
+  )
+  ll$outcome <- rep_len(c("died", "lived", NA, NA), n)
+  return(as_epidist_tree_model(
+    ll, open_delays(),
+    pathway = "pathway", obs_date = as.Date("2025-02-25"),
+    max_delay = 12, primary = "uniform"
   ))
 }

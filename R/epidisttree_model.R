@@ -106,13 +106,13 @@
 #' rows whose pathway is known, and may enter any term of any parameter. Each
 #' individual then has a row for each pathway in the fit.
 #'
-#' Such a fit runs without within-chain threading.
-#' An individual's likelihood sums over its rows, and `reduce_sum` could
-#' split them across slices.
-#' So `threads` is dropped with a message, and the chains still run in
-#' parallel.
-#' A fit with per-pathway delays or per-event offsets, and no covariate
-#' derived from the pathway, keeps threading.
+#' An individual's likelihood sums over its rows, so a slice of `reduce_sum`
+#' must hold all of them.
+#' The rows are laid out in equal blocks of whole individuals, and `threads`
+#' sets the grainsize to the block size (a larger one is rounded up to whole
+#' blocks) with the static partitioner, so every slice is whole blocks.
+#' Threading helps line lists of several thousand patterns and slows small
+#' ones.
 #'
 #' With open pathways, the missingness of an event that only some pathways
 #' have is confounded with the pathway probabilities. A row with neither
@@ -203,22 +203,28 @@
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
 #'   right censoring or truncation. As in [epidist::as_epidist_linelist_data()],
 #'   `obs_date` is a date. See Details.
-#' @param last_contact Optional name of a column of per-row dates after which
-#'   an unrecorded event is censored. It is for follow-up data, where a person
-#'   can leave contact before `obs_date`. An unrecorded event after the
-#'   last contact date may or may not have happened and is not recorded, so it
-#'   says nothing about the delays. An unrecorded event on or before it is
-#'   missing or has not happened, as for any row. A recorded date keeps its
-#'   usual evidence whether it is before or after the last contact date, as a
-#'   death can reach the line list after contact is lost. `NA` in a row, and
-#'   `NULL` (the default), censors the row at its `obs_date`. Entry into the
-#'   line list is still truncated at `obs_date`. The last contact date must
-#'   depend only on recorded information, such as a recorded date. It must not
-#'   depend on when unrecorded events happened, or the delays are biased. It
-#'   must be on or before the row's `obs_date`, and on or after its first
-#'   recorded date and the recorded date of `entry`. A row censored before
-#'   its `obs_date` does not share its calculations with other rows, so a
-#'   column of distinct last contact dates is slower to fit.
+#' @param last_contact Optional name of a column of per-row dates. The last
+#'   contact date is the last day a person's events can be recorded. It is
+#'   for follow-up data, where a person can leave contact before `obs_date`.
+#'   Events can still happen after it, but they are not recorded. An
+#'   unrecorded event after it may or may not have happened, so it says
+#'   nothing about the delays. An unrecorded event on or before it is
+#'   missing or has not happened, as for any row. Every recorded date except
+#'   that of `entry` is on or before it, so a recorded date after it is an
+#'   error. A date known to a range counts by its first day. A wrong record
+#'   of an event other than `entry` is a record of an event that happened by
+#'   the last contact date, and its date falls on a day up to it. The record
+#'   of `entry` puts the person in the line list, so its wrong record only
+#'   needs the event to have happened by `obs_date`, its date falls on any day
+#'   of the window, and last contact dates are often built from it. `NA` in a
+#'   row, and `NULL` (the default), censors the row at its `obs_date`. Entry
+#'   into the line list is still truncated at `obs_date`. The last contact
+#'   date must depend only on recorded information, such as a recorded date.
+#'   It must not depend on when unrecorded events happened, or the delays are
+#'   biased. It must be on or before the row's `obs_date`, and on or after
+#'   its first recorded date and the recorded date of `entry`. A row censored
+#'   before its `obs_date` does not share its calculations with other rows,
+#'   so a column of distinct last contact dates is slower to fit.
 #' @param upper Optional named character vector giving, for some events, the
 #'   name of a column of the last day of an interval. By default an event
 #'   takes the column `<event>_upr` if `data` has one, as `epidist` names
@@ -1278,7 +1284,54 @@ new_epidist_tree_model <- function(data) {
       )
     }
   }
+  .edt_check_after_contact(cdate, date_mat, st, e)
   return(as.integer(ifelse(given, cdate - anchor, out$edt_tobs)))
+}
+
+#' Check that no event is recorded after the last contact date
+#'
+#' Last contact is the last day a person's events can be recorded, so every
+#' recorded date is on or before it. The entry event is checked against it
+#' by [.edt_censor_time()], and without an entry event the root of each
+#' pathway is the event that puts a person in the line list, so it is not
+#' checked here. A date known to a range counts by its first day, which is
+#' what `date_mat` holds.
+#'
+#' @param cdate Last contact dates as days, `NA` for none.
+#' @param date_mat Matrix of recorded dates as days, a column for each event.
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param e The column of the entry event, `NA` for none.
+#' @return `NULL`, or an error that names each event recorded after the last
+#'   contact date, the number of rows and an example.
+#' @keywords internal
+.edt_check_after_contact <- function(cdate, date_mat, st, e) {
+  arg <- .edt_censor_arg
+  exempt <- if (length(e) == 1L && !is.na(e) && e > 0L) {
+    e
+  } else {
+    unique(st$order[, 1])
+  }
+  bad <- vapply(seq_along(st$events), function(j) {
+    return(!j %in% exempt && any(date_mat[, j] > cdate, na.rm = TRUE))
+  }, logical(1))
+  if (!any(bad)) {
+    return(invisible(NULL))
+  }
+  found <- vapply(which(bad), function(j) {
+    rows <- which(date_mat[, j] > cdate)
+    return(sprintf(
+      "%s is after it in %d row%s, for example row %d (%s after %s).",
+      encodeString(st$events[j], quote = "\""), length(rows),
+      if (length(rows) == 1L) "" else "s", rows[1],
+      format(as.Date(date_mat[rows[1], j])), format(as.Date(cdate[rows[1]]))
+    ))
+  }, character(1))
+  return(cli_abort(c(
+    "A recorded date is after the row's last contact date.",
+    stats::setNames(found, rep("x", length(found))),
+    i = "Last contact is the last day a person's events can be recorded.
+    Set {.arg {arg}} on or after the date, or to {.code NA}."
+  )))
 }
 
 #' Dates as days since the epoch, keeping `Inf`
@@ -2271,11 +2324,25 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   )
   # The day of the root window does not split rows into strata, as the
   # curve covers every day of it.
-  agg <- .edt_order_strata(agg, data, formula, setdiff(covs, "root_day"))
+  # With rows per pathway, an individual's rows stay in one block, so a
+  # slice of `reduce_sum` never splits them (see .edt_block_layout()).
+  blocks <- if (length(derived) > 0) .edt_unit_blocks(agg) else NULL
+  agg <- .edt_order_strata(
+    agg, data, formula, setdiff(covs, "root_day"), blocks
+  )
+  n_real <- nrow(agg)
+  srow <- attr(agg, "edt_srow")
+  spmf <- attr(agg, "edt_spmf")
+  block <- attr(agg, "edt_block")
   agg$edt_curve <- 1L
   if (.edt_smooth_curve(data)) {
     agg$edt_curve <- .edt_curve_groups(agg, .edt_curve_vars(formula, agg))
     agg <- rbind(agg, .edt_window_rows(agg, attr(data, "edt_W")))
+  }
+  attr(agg, "edt_srow") <- srow
+  attr(agg, "edt_spmf") <- spmf
+  if (!is.null(block)) {
+    agg <- .edt_block_layout(agg, n_real, block, attr(block, "nb"))
   }
   agg <- .edt_set_attrs(agg, .edt_extra_attrs(data))
   class(agg) <- class(data)
@@ -2606,9 +2673,13 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'   first row of each stratum, and `edt_spmf`, the pmf of each delay in each
 #'   stratum.
 #' @keywords internal
-.edt_order_strata <- function(agg, data, formula, covs) {
+.edt_order_strata <- function(agg, data, formula, covs, blocks = NULL) {
   key <- .edt_key(c(covs, "edt_win", "edt_ewin"), agg)
   key <- paste(key, .edt_is_inf(agg$edt_tobs), sep = "\r")
+  # A stratum is split by block, as a slice holds whole blocks and each
+  # stratum's rows in it must be contiguous.
+  if (is.null(blocks)) blocks <- rep(1L, nrow(agg))
+  seg <- paste(blocks, key, sep = "\r")
   # Each delay's pmf depends only on the covariates of its own parameters.
   dkey <- lapply(.edt_delay_vars(data, formula, covs), .edt_key, data = agg)
   first <- function(k) {
@@ -2616,10 +2687,11 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   }
   n_pmf <- vapply(dkey, function(k) length(unique(k)), integer(1))
   ord <- do.call(
-    order, c(lapply(dkey[order(n_pmf)], first), list(first(key)))
+    order,
+    c(list(blocks), lapply(dkey[order(n_pmf)], first), list(first(key)))
   )
   agg <- agg[ord, , drop = FALSE]
-  key <- key[ord]
+  key <- seg[ord]
   rownames(agg) <- NULL
   agg$edt_stratum <- match(key, unique(key))
   srow <- match(unique(key), key)
@@ -2628,7 +2700,125 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     vapply(dkey, function(k) first(k[ord])[srow], integer(length(srow))),
     nrow = length(srow)
   )
+  if (!is.null(attr(blocks, "nb"))) {
+    block <- blocks[ord]
+    attr(block, "nb") <- attr(blocks, "nb")
+    attr(agg, "edt_block") <- block
+  }
   return(agg)
+}
+
+#' Rows in a block of rows per pathway
+#' @param data An `epidist_tree_model` after
+#'   [epidist::epidist_transform_data_model()].
+#' @return The number of rows in each block, or `0` when the rows are not in
+#'   blocks.
+#' @keywords internal
+.edt_block_size <- function(data) {
+  blocks <- attr(data, "edt_blocks")
+  return(if (is.null(blocks)) 0L else as.integer(blocks[["size"]]))
+}
+
+#' Threading that cuts the rows into whole blocks
+#'
+#' @param threads The `threads` argument, a number or a [brms::threading()]
+#'   object.
+#' @param blocks The attribute `edt_blocks` of the data, the number of
+#'   blocks and their size.
+#' @return A [brms::threading()] object whose grainsize is the block size
+#'   and that uses the static partitioner.
+#' @keywords internal
+.edt_block_threading <- function(threads, blocks) {
+  if (is.null(blocks)) {
+    return(NULL)
+  }
+  n <- if (inherits(threads, "brmsthreads")) threads$threads else threads
+  size <- as.integer(blocks[["size"]])
+  # A grainsize the user gives is rounded up to whole blocks.
+  grain <- if (inherits(threads, "brmsthreads") &&
+    !is.null(threads$grainsize)) {
+    size * ceiling(threads$grainsize / size)
+  } else {
+    size
+  }
+  return(brms::threading(n, grainsize = as.integer(grain), static = TRUE))
+}
+
+#' Blocks of whole individuals
+#'
+#' With a row per pathway an individual's rows must be in one slice of
+#' `reduce_sum`, which cuts its range by halving until a piece is no longer
+#' than the grainsize. A range of a block size times a power of two, cut
+#' with the block size as the grainsize, is cut into whole blocks. Each
+#' individual is in one of `nb` blocks, a power of two.
+#' @param agg Aggregated model data with `edt_unit`.
+#' @param nb_max Largest number of blocks.
+#' @return The block of each row, with the number of blocks as the
+#'   attribute `nb`.
+#' @keywords internal
+.edt_unit_blocks <- function(agg, nb_max = 16L) {
+  unit <- agg$edt_unit
+  ids <- unique(unit)
+  nb <- 2L^floor(log2(max(1, min(nb_max, length(ids)))))
+  per <- ceiling(length(ids) / nb)
+  out <- as.integer(ceiling(match(unit, ids) / per))
+  attr(out, "nb") <- as.integer(nb)
+  return(out)
+}
+
+#' Lay rows out in equal blocks
+#'
+#' Adds the rows with no individual, the root window rows and padding rows
+#' that hold nothing, to the end of each block, so every block has the same
+#' number of rows and there is a power of two of them. The rows of a
+#' stratum, which are also by block, stay contiguous. The padding rows have
+#' `edt_unit` `-1` and no individuals, so they add nothing.
+#' @param agg The rows of the individuals, then the window rows.
+#' @param n_real Number of rows of individuals.
+#' @param block The block of each of those rows.
+#' @param nb Number of blocks.
+#' @return `agg` in block order, with the attribute `edt_blocks`, the number
+#'   of blocks and their size.
+#' @keywords internal
+.edt_block_layout <- function(agg, n_real, block, nb) {
+  srow <- attr(agg, "edt_srow")
+  spmf <- attr(agg, "edt_spmf")
+  wind <- if (nrow(agg) > n_real) {
+    seq.int(n_real + 1L, nrow(agg))
+  } else {
+    integer(0)
+  }
+  per <- max(1L, ceiling(length(wind) / nb))
+  wblock <- pmin(nb, ceiling(seq_along(wind) / per))
+  members <- lapply(seq_len(nb), function(b) {
+    return(c(which(block == b), wind[wblock == b]))
+  })
+  size <- max(lengths(members))
+  pad <- agg[if (length(wind) > 0) wind[1] else 1L, , drop = FALSE]
+  pad$n <- 0
+  pad$edt_unit <- -1L
+  # Rows that hold nothing take the stratum of the last row of individuals
+  # before them, so strata stay in order down the data.
+  last <- 1L
+  pieces <- vector("list", nb)
+  for (b in seq_len(nb)) {
+    x <- agg[members[[b]], , drop = FALSE]
+    real <- which(block == b)
+    if (length(real) > 0) last <- max(agg$edt_stratum[real])
+    x$edt_stratum[!seq_len(nrow(x)) %in% seq_along(real)] <- last
+    fill <- size - nrow(x)
+    if (fill > 0) {
+      x <- rbind(x, pad[rep(1L, fill), , drop = FALSE])
+      x$edt_stratum[is.na(x$edt_stratum) | x$edt_unit == -1L] <- last
+    }
+    pieces[[b]] <- x
+  }
+  out <- do.call(rbind, pieces)
+  rownames(out) <- NULL
+  attr(out, "edt_srow") <- match(seq_along(srow), out$edt_stratum)
+  attr(out, "edt_spmf") <- spmf
+  attr(out, "edt_blocks") <- c(nb = nb, size = size)
+  return(out)
 }
 
 #' Key of each row from some of its columns
@@ -2713,9 +2903,10 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
-#' likelihood of an individual then needs all of its rows, which threading
-#' can split, so `threads` is dropped with a message and the chains still run
-#' in parallel.
+#' likelihood of an individual then needs all of its rows, so the rows are
+#' in blocks of whole individuals and `threads` cuts whole blocks (see
+#' [.edt_block_layout()]). The data of a fit do not keep the blocks, so
+#' `update()` with `threads` drops them with a message.
 #'
 #' The sampler adapts a dense metric, `metric = "dense_e"`, rather than the
 #' diagonal one of `brms`. The parameters of the model are strongly
@@ -2750,8 +2941,8 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' @returns `args`, with `init` set to a list with the initial values of
 #'   each chain when the user gave none, with the sampler's metric, and
 #'   `adapt_delta` when the metric is the default dense one, set when the
-#'   user gave none, and without `threads` when the model has rows per
-#'   pathway.
+#'   user gave none, and with `threads` set to cut whole blocks of rows when
+#'   the model has rows per pathway.
 #' @family epidisttree_model
 #' @method epidist_fit_args epidist_tree_model
 #' @importFrom epidist epidist_fit_args
@@ -2765,14 +2956,16 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       data, formula, .edt_family_info(family)$structure$pathways
     )) > 0)
   if (!is.null(args$threads) && pathway_rows) {
-    cli_inform(c(
-      "Fitting without threading.",
-      i = "Some parameters use a covariate derived from the pathway, so each
-      individual has a row for each pathway, and threading would split
-      them. Fits with per-pathway delays or per-event offsets, and no
-      covariate derived from the pathway, keep threading."
-    ))
-    args$threads <- NULL
+    blocks <- attr(data, "edt_blocks")
+    if (is.null(blocks)) {
+      cli_inform(c(
+        "Fitting without threading.",
+        i = "Each individual has a row for each pathway, and threading needs
+        the rows laid out in blocks of whole individuals, which the data of
+        a fit do not keep. Fit the model data again to thread."
+      ))
+    }
+    args$threads <- .edt_block_threading(args$threads, blocks)
   }
   args <- .edt_default_metric(data, args, family, formula)
   if (!is.null(args$init)) {
@@ -3109,7 +3302,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K"),
     # Data rather than a literal, so the Stan code does not depend on it.
     edt_entry_reach = list(
-      c(scalars$edt_entry, scalars$edt_error_reach), "2"
+      c(scalars$edt_entry, scalars$edt_error_reach, .edt_block_size(data)),
+      "3"
     ),
     edt_strata = list(
       .edt_pack_strata(strata), "edt_S, 3 + edt_G + edt_K"

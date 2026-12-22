@@ -107,22 +107,28 @@ delays give when such events are common. It costs time, as each
 gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.}
 
-\item{last_contact}{Optional name of a column of per-row dates after which
-an unrecorded event is censored. It is for follow-up data, where a person
-can leave contact before \code{obs_date}. An unrecorded event after the
-last contact date may or may not have happened and is not recorded, so it
-says nothing about the delays. An unrecorded event on or before it is
-missing or has not happened, as for any row. A recorded date keeps its
-usual evidence whether it is before or after the last contact date, as a
-death can reach the line list after contact is lost. \code{NA} in a row, and
-\code{NULL} (the default), censors the row at its \code{obs_date}. Entry into the
-line list is still truncated at \code{obs_date}. The last contact date must
-depend only on recorded information, such as a recorded date. It must not
-depend on when unrecorded events happened, or the delays are biased. It
-must be on or before the row's \code{obs_date}, and on or after its first
-recorded date and the recorded date of \code{entry}. A row censored before
-its \code{obs_date} does not share its calculations with other rows, so a
-column of distinct last contact dates is slower to fit.}
+\item{last_contact}{Optional name of a column of per-row dates. The last
+contact date is the last day a person's events can be recorded. It is
+for follow-up data, where a person can leave contact before \code{obs_date}.
+Events can still happen after it, but they are not recorded. An
+unrecorded event after it may or may not have happened, so it says
+nothing about the delays. An unrecorded event on or before it is
+missing or has not happened, as for any row. Every recorded date except
+that of \code{entry} is on or before it, so a recorded date after it is an
+error. A date known to a range counts by its first day. A wrong record
+of an event other than \code{entry} is a record of an event that happened by
+the last contact date, and its date falls on a day up to it. The record
+of \code{entry} puts the person in the line list, so its wrong record only
+needs the event to have happened by \code{obs_date}, its date falls on any day
+of the window, and last contact dates are often built from it. \code{NA} in a
+row, and \code{NULL} (the default), censors the row at its \code{obs_date}. Entry
+into the line list is still truncated at \code{obs_date}. The last contact
+date must depend only on recorded information, such as a recorded date.
+It must not depend on when unrecorded events happened, or the delays are
+biased. It must be on or before the row's \code{obs_date}, and on or after
+its first recorded date and the recorded date of \code{entry}. A row censored
+before its \code{obs_date} does not share its calculations with other rows,
+so a column of distinct last contact dates is slower to fit.}
 
 \item{upper}{Optional named character vector giving, for some events, the
 name of a column of the last day of an interval. By default an event
@@ -243,13 +249,13 @@ pathway, such as the outcome, is constant within each pathway among the
 rows whose pathway is known, and may enter any term of any parameter. Each
 individual then has a row for each pathway in the fit.
 
-Such a fit runs without within-chain threading.
-An individual's likelihood sums over its rows, and \code{reduce_sum} could
-split them across slices.
-So \code{threads} is dropped with a message, and the chains still run in
-parallel.
-A fit with per-pathway delays or per-event offsets, and no covariate
-derived from the pathway, keeps threading.
+An individual's likelihood sums over its rows, so a slice of \code{reduce_sum}
+must hold all of them.
+The rows are laid out in equal blocks of whole individuals, and \code{threads}
+sets the grainsize to the block size (a larger one is rounded up to whole
+blocks) with the static partitioner, so every slice is whole blocks.
+Threading helps line lists of several thousand patterns and slows small
+ones.
 
 With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither

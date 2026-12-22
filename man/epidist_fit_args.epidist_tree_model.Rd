@@ -26,8 +26,8 @@ which are passed on to \code{fn}.}
 \code{args}, with \code{init} set to a list with the initial values of
 each chain when the user gave none, with the sampler's metric, and
 \code{adapt_delta} when the metric is the default dense one, set when the
-user gave none, and without \code{threads} when the model has rows per
-pathway.
+user gave none, and with \code{threads} set to cut whole blocks of rows when
+the model has rows per pathway.
 }
 \description{
 A chain that starts with a high probability of wrong dates or of missing
@@ -41,9 +41,10 @@ sets it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()
 \details{
 When a parameter uses a covariate derived from the pathway, each
 individual has a row for each pathway (see \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}). The
-likelihood of an individual then needs all of its rows, which threading
-can split, so \code{threads} is dropped with a message and the chains still run
-in parallel.
+likelihood of an individual then needs all of its rows, so the rows are
+in blocks of whole individuals and \code{threads} cuts whole blocks (see
+\code{\link[=.edt_block_layout]{.edt_block_layout()}}). The data of a fit do not keep the blocks, so
+\code{update()} with \code{threads} drops them with a message.
 
 The sampler adapts a dense metric, \code{metric = "dense_e"}, rather than the
 diagonal one of \code{brms}. The parameters of the model are strongly

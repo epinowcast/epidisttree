@@ -110,16 +110,6 @@ cut_data <- function(data, cut_cases, cut) {
 fit_levels <- c(
   "retrospective", "real-time, unadjusted", "real-time, adjusted"
 )
-# Posterior median and 95% interval of one fit's mean delay.
-summ_text <- function(summ, ...) {
-  out <- summ |>
-    filter(...) |>
-    mutate(
-      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
   out <- delays |>
@@ -208,7 +198,8 @@ sim_true <- join_phases("true")
 # contact is their recorded report date plus Poisson(3) days, capped at the
 # cut, or the cut if the report is unrecorded. It depends only on recorded
 # information. An event other than the report is recorded only if it happened
-# on or before the last contact.
+# on or before the last contact, and its wrong date is redrawn uniformly up to
+# the last contact if it is after it.
 cut_simulation <- function(cut) {
   set.seed(as.numeric(cut))
   out <- sim_final |>
@@ -226,7 +217,12 @@ cut_simulation <- function(cut) {
       ),
       across(c(onset, hosp, death), \(x) {
         true <- pull(sim_true, cur_column())
-        return(if_else(true > contact, as.Date(NA), x))
+        x <- if_else(true > contact, as.Date(NA), x)
+        late <- coalesce(x > contact, FALSE)
+        redrawn <- sim_start - 1 + ceiling(
+          runif(sum(late)) * (as.numeric(contact[late] - sim_start) + 1)
+        )
+        return(replace(x, late, redrawn))
       })
     ) |>
     # The pathway is known only once a hospital event is recorded, otherwise
@@ -274,7 +270,7 @@ sim_cuts <- map(sim_days, \(day) {
 At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
 Each person's last contact is their recorded report date plus a Poisson number of days with a mean of 3, no later than the cut.
 It is the cut if the report is unrecorded.
-An event other than the report is recorded only if it happened on or before the last contact.
+An event other than the report is recorded only if it happened on or before the last contact, and its wrong date falls uniformly up to the last contact, as the last contact is the last day a date is recorded.
 The last contact depends only on recorded information and not on when unrecorded events happened.
 The likelihood then treats it as fixed, and a last contact drawn from an unrecorded event time would bias the fit.
 Each cut holds the people reported by then, and the fits set the report as the entry event.
@@ -387,34 +383,6 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 p_sim
 ```
 
-```{r sim-numbers, include = FALSE}
-sim_summ <- sim_draws |>
-  group_by(day, delay, fit) |>
-  median_qi(mean, .width = 0.95) |>
-  ungroup()
-sim_hd <- function(d, f) {
-  return(summ_text(sim_summ, day == d, fit == f, delay == "hosp to death"))
-}
-```
-
-```{r sim-table, echo = FALSE}
-sim_table <- map(fit_levels, \(f) {
-  map_chr(sim_days, \(d) sub("95% interval ", "", sim_hd(d, f), fixed = TRUE))
-}) |>
-  set_names(sub("^(.)", "\\U\\1", fit_levels, perl = TRUE))
-bind_cols(
-  tibble(Cut = paste("Day", sim_days), Truth = pull(truth, mean)[3]),
-  as_tibble(sim_table)
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean hospitalisation to",
-      "death delay in days in the simulated outbreak, for each fit at each",
-      "cut."
-    )
-  )
-```
-
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
 By day 70 the adjusted fit is at the truth.
@@ -422,7 +390,7 @@ The gap narrows by day 100, when few dates fall after the cut.
 
 For onset to report, the delay to the entry event, all three fits are within about 0.3 days of the true mean of 4 at every cut.
 Onset to hospitalisation shows the pattern of hospitalisation to death at a smaller size.
-The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.7 on day 100.
+The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.8 on day 100.
 The real-time adjusted fit is within about 0.5 days of it.
 
 ## Other estimates {#sim-other}
@@ -479,8 +447,9 @@ p_sim_other <- ggplot(sim_other, aes(x = day, y = value, colour = fit)) +
 p_sim_other
 ```
 
-The real-time fits see a person's pathway only once a hospital admission or death is recorded, so they estimate the hospital pathway probability from fewer known pathways than the retrospective fit (Figure \@ref(fig:sim-other)).
-The missingness and error probabilities are those of every date, and the real-time unadjusted fit treats each unrecorded date as missing.
+The real-time unadjusted fit puts the hospital pathway probability below the truth and the missingness probability above it at every cut (Figure \@ref(fig:sim-other)).
+It treats each unrecorded date as missing, and a person's pathway is known only once a hospital admission or death is recorded.
+The adjusted fit stays close to the truth and to the retrospective fit.
 
 # Leaving out the last contact date {#contact}
 
@@ -579,33 +548,11 @@ contact_text <- function(f, q, digits = 1) {
 }
 ```
 
-```{r contact-table, echo = FALSE}
-contact_levels_all <- c(pull(truth, delay), "Missingness probability")
-bind_cols(
-  tibble(
-    Quantity = contact_levels_all,
-    Truth = c(pull(truth, mean), 0.2)
-  ),
-  map(contact_levels, \(f) {
-    map_chr(contact_levels_all, \(q) {
-      sub("95% interval ", "", contact_text(f, q, 2), fixed = TRUE)
-    })
-  }) |>
-    set_names(sub("^(.)", "\\U\\1", contact_levels, perl = TRUE)) |>
-    as_tibble()
-) |>
-  knitr::kable(
-    caption = paste(
-      "Posterior median and 95% interval of the mean of each delay in days",
-      "and of the missingness probability at the day 70 cut, with and",
-      "without the last contact dates."
-    )
-  )
-```
-
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is `r contact_text("last contact omitted", "Missingness probability", 2)` against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
 With them it is `r contact_text("last contact used", "Missingness probability", 2)`.
 The delays move with it, as the dates after a contact no longer count against recording a date.
+Without the last contact dates the hospitalisation to death delay is far too long and the onset to hospitalisation delay too short.
+With them both are close to the truth (Figure \@ref(fig:contact-estimates)).
 
 # Projecting the line list {#project}
 
@@ -672,85 +619,113 @@ project_data <- expand_grid(day = sim_days, data = c("cut", "final")) |>
     event = factor(event, c("report", "hosp", "death")),
     day = factor(day, sim_days, paste("Day", sim_days))
   )
-project_draw_counts <- project_counts |>
-  filter(event != "onset") |>
+project_levels <- c("hosp", "death")
+project_cuts <- tibble(
+  day = sim_days, cut = sim_start + sim_days,
+  label = factor(sim_days, sim_days, paste("Day", sim_days))
+)
+# Dates up to 40 days after each cut cover the reports still to come.
+project_window <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels) |>
+    left_join(project_cuts, by = "day") |>
+    filter(date <= cut + 40) |>
+    mutate(event = factor(event, project_levels), day = label)
+}
+project_draw_counts <- project_window(project_counts)
+project_cut_counts <- project_window(filter(project_data, data == "cut"))
+project_final_counts <- project_window(filter(project_data, data == "final"))
+# The total of each event at the cut, in the final data and in the projection.
+project_totals <- function(x) {
+  x |>
+    mutate(day = as.numeric(sub("Day ", "", as.character(day)))) |>
+    filter(event %in% project_levels)
+}
+project_gain <- project_totals(project_data) |>
+  group_by(day, event, data) |>
+  summarise(total = sum(n), .groups = "drop") |>
+  pivot_wider(names_from = data, values_from = total) |>
+  rename(at_cut = cut) |>
+  left_join(
+    project_totals(project_counts) |>
+      group_by(day, event, .draw) |>
+      summarise(total = sum(n), .groups = "drop") |>
+      group_by(day, event) |>
+      median_qi(total, .width = 0.9),
+    by = c("day", "event")
+  ) |>
   mutate(
-    event = factor(event, c("report", "hosp", "death")),
-    day = factor(day, sim_days, paste("Day", sim_days))
-  )
+    text = sprintf(
+      "Final data add %d\nProjected %.0f (%.0f to %.0f)",
+      final - at_cut, total - at_cut, .lower - at_cut, .upper - at_cut
+    ),
+    event = factor(event, project_levels)
+  ) |>
+  left_join(project_cuts, by = "day") |>
+  mutate(day = label)
 p_project <- ggplot() +
-  stat_lineribbon(
-    data = project_draw_counts, aes(x = date, y = n),
-    .width = c(0.5, 0.9), colour = "black"
-  ) +
   geom_col(
-    data = filter(project_data, data == "cut"), aes(x = date, y = n),
-    fill = "grey40", alpha = 0.7
+    data = project_cut_counts,
+    aes(x = date, y = n, fill = "Recorded by the cut")
+  ) +
+  stat_lineribbon(
+    data = project_draw_counts,
+    aes(x = date, y = n, fill = "Projected median and 90% interval"),
+    .width = 0.9, colour = "#B2182B", linewidth = 0.7, alpha = 0.5
   ) +
   geom_point(
-    data = filter(project_data, data == "final"), aes(x = date, y = n),
-    shape = 4, size = 0.8
+    data = project_final_counts,
+    aes(x = date, y = n, shape = "Final data"), size = 1.2
   ) +
   geom_vline(
-    data = tibble(
-      day = factor(sim_days, sim_days, paste("Day", sim_days)),
-      cut = sim_start + sim_days
-    ),
+    data = mutate(project_cuts, day = label),
     aes(xintercept = cut), linetype = "dashed"
   ) +
-  facet_grid(event ~ day, scales = "free_y") +
-  scale_fill_brewer(name = "Interval") +
+  geom_text(
+    data = project_gain,
+    aes(x = -Inf, y = Inf, label = text),
+    hjust = -0.05, vjust = 1.2, size = 2.6, lineheight = 0.95
+  ) +
+  facet_grid(event ~ day, scales = "free") +
+  scale_fill_manual(
+    NULL, values = c(
+      "Recorded by the cut" = "grey70",
+      "Projected median and 90% interval" = "#F4A582"
+    )
+  ) +
+  scale_shape_manual(NULL, values = c("Final data" = 16)) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.25))) +
   labs(x = "Date", y = "Recorded dates") +
-  theme_epidist()
+  theme_epidist() +
+  theme(legend.position = "bottom")
 ```
 
 </details>
 
-```{r project, echo = FALSE, fig.height = 6, fig.cap = "Recorded dates by event and date in the line list at each cut (bars), in the final data of the same people (crosses) and in the projection of the adjusted fit (median line, 50% and 90% intervals). The dashed lines are the cuts."}
+```{r project, echo = FALSE, fig.height = 5, fig.cap = "Hospitalisation and death dates by date at each cut. Bars are the dates recorded by the cut, points the final data of the same people, and the line and band the median and 90% interval of the projection of the adjusted fit. The dashed lines are the cuts. The labels give the dates each event gains after the cut, in the final data and in the projection (median and 90% interval). Each panel has its own scale."}
 p_project
 ```
 
-Figure \@ref(fig:project) shows the death dates most clearly.
-At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds a similar number (Table \@ref(tab:project-table)).
-
-Table \@ref(tab:project-table) gives the number of dates each event gains after the cut.
-
-```{r project-table, echo = FALSE}
-project_data |>
-  group_by(day, event, data) |>
-  summarise(n = sum(n), .groups = "drop") |>
-  pivot_wider(names_from = data, values_from = n) |>
-  mutate(gained = final - cut) |>
-  left_join(
-    project_counts |>
-      filter(event != "onset") |>
-      group_by(day, .draw, event) |>
-      summarise(n = sum(n), .groups = "drop") |>
-      mutate(
-        event = factor(event, c("report", "hosp", "death")),
-        day = factor(day, sim_days, paste("Day", sim_days))
-      ) |>
-      group_by(day, event) |>
-      median_qi(n, .width = 0.9),
-    by = c("day", "event")
-  ) |>
-  mutate(
-    projected = sprintf("%.0f (%.0f to %.0f)", n - cut, .lower - cut, .upper - cut)
-  ) |>
-  select(day, event, cut, final, gained, projected) |>
-  knitr::kable(
-    col.names = c(
-      "Cut", "Event", "In the cut", "In the final data",
-      "Gained in the final data", "Projected gain (90% interval)"
-    ),
-    caption = "Recorded dates of each event at each cut, in the final data of the same people and the projected gain."
-  )
+```{r project-numbers, include = FALSE}
+death70 <- project_data |>
+  filter(day == "Day 70", event == "death") |>
+  summarise(n = sum(n), .by = data) |>
+  pivot_wider(names_from = data, values_from = n)
+gain70 <- project_counts |>
+  filter(day == 70, event == "death") |>
+  summarise(n = sum(n), .by = .draw) |>
+  mutate(gain = n - death70$cut) |>
+  median_qi(gain, .width = 0.9)
 ```
 
-The report date is the entry event, so every person in a cut already has a report and the projection adds none (Table \@ref(tab:project-table)).
+Figure \@ref(fig:project) shows the death dates most clearly.
+At the day 70 cut the line list holds `r death70$cut` deaths and the final data hold `r death70$final`.
+The final data add `r death70$final - death70$cut` and the projection adds `r round(gain70$gain)`, with a 90% interval of `r round(gain70$.lower)` to `r round(gain70$.upper)`.
+
+The report date is the entry event, so every person in a cut already has a report and the projection adds none.
 The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data, and the final gain is inside the 90% interval in every row.
+At each cut the projected gain is close to the gain in the final data (Figure \@ref(fig:project)).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.

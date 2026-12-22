@@ -15,6 +15,7 @@ Poisson
 Quickstart
 Slurm
 allcontributors
+backends
 bitmask
 bmj
 brms
@@ -35,9 +36,9 @@ epidist’
 epinowcast
 eq
 ev
-expgrowth
 frac
 gengamma
+grainsize
 infty
 knitr
 lfloor
@@ -64,7 +65,6 @@ rstb
 sd
 sds
 seabbs
-sim
 smooth's
 softmax
 softplus
@@ -72,7 +72,6 @@ stan
 stanvar's
 svg
 th
-tibbles
 u
 unnormalised
 untruncated

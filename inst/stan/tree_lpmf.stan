@@ -418,8 +418,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // observation time, and the step each was built at.
   array[G, E, 4] matrix[2 * D, 2] ctab0;
   array[G, E, 4] int cbuilt0 = rep_array(0, G, E, 4);
-  array[P, 2, D - 1] matrix[2 * D, 2] ctabd;
-  array[P, 2, D - 1] int cbuiltd = rep_array(0, P, 2, D - 1);
+  array[P, 8, D - 1] matrix[2 * D, 2] ctabd;
+  array[P, 8, D - 1] int cbuiltd = rep_array(0, P, 8, D - 1);
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
@@ -780,6 +780,14 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             // form when no recorded date is after it. A row with a range
             // takes the grid.
             int dcap = min(tobs[i] - tcens[i], D - 1);
+            // A wrong date of an event other than the entry event falls on
+            // a day up to the last contact, so the row has its own
+            // coefficients.
+            matrix[4, 3 * E] cfr = epidisttree_cf_cens(
+              pe, pu, pm, ewin[i], entry, order[gc, 1],
+              tcens[i] >= tobs[i] ? ewin[i]
+                                  : max(1, min(ewin[i], tcens[i] - tref[i] + 1))
+            );
             for (j in 1:E) {
               int e = kids[gc, j];
               if (e == 0) {
@@ -788,27 +796,27 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               int x = below[gc, e];
               int pj = pair[gc, e];
               array[4] int ck = epidisttree_cens_key(
-                gc, j, e, x, pj, cfcol, ci, E, dcap
+                gc, j, e, x, pj, cfcol, ci, E, dcap, entry
               );
               if (ck[1] && cbuiltd[ck[2], ck[3], ck[4]] != step) {
                 ctabd[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
                   e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, cconv,
-                  dcap, D
+                  dcap, entry, D
                 );
                 cbuiltd[ck[2], ck[3], ck[4]] = step;
               } else if (!ck[1] && cbuilt0[ck[2], ck[3], ck[4]] != step) {
                 ctab0[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
                   e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, cconv,
-                  dcap, D
+                  dcap, entry, D
                 );
                 cbuilt0[ck[2], ck[3], ck[4]] = step;
               }
             }
             profile("edt_cens") {
               lp = epidisttree_cens_ll(
-                di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cf,
+                di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cfr,
                 pmf, cdf, conv, ctab0, ctabd, dcap, rho, root_prior, lwin,
-                lq, wq, order, kids, below, pair, pdelay, D
+                lq, wq, order, kids, below, pair, pdelay, entry, D
               );
             }
           } else {
@@ -1089,7 +1097,8 @@ vector tree_rows(array[] int y, edt_dpars_decl,
   * @param crow Each row's `far` and `late` keys.
   * @param kb Each pathway's `kids`, then its `below`.
   * @param entry_reach The `entry` and `error_reach` of
-  *   tree_lpmf_impl().
+  *   tree_lpmf_impl(), then the block size of a model with rows per
+  *   pathway, 0 for none.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
   */
@@ -1111,6 +1120,18 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      data array[,,] int kb, data array[,] int cmp,
                      data array[,] int uppers, int start,
                      array[] real primary_paramsedt_lq_decl) {
+  // With rows per pathway the rows are in blocks of whole individuals, and
+  // a slice must be whole blocks, as an individual's likelihood sums over
+  // its rows. `reduce_sum_static` cuts its range by halving until a piece is
+  // no longer than the grainsize, which is the block size.
+  int block = entry_reach[3];
+  if (block > 0 && ((start - 1) % block != 0 || size(y) % block != 0)) {
+    reject(
+      "epidisttree: a slice must be whole blocks of ", block, " rows, but ",
+      "it is rows ", start, " to ", start + size(y) - 1,
+      ". Give threading() the block size as its grainsize."
+    );
+  }
   // The columns of `cix` that hold the tables of the children of the root.
   int nm = dims(cix)[2] - 5 - dims(tree)[3];
   return sum(tree_lpmf_impl(

@@ -488,6 +488,7 @@ Figure \@ref(fig:onset-when-plot) shows the error for each group.
   Few people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close to the truth.
+- In a decline at 5% with short delays, people first recorded in the last two weeks have onsets about 10 days early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.
 
 # Delays and wrong dates
 
@@ -539,6 +540,7 @@ Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays litt
 With long delays at 5% growth, the mean onset to report delay is 14 (90% interval 12 to 16) days with the default curve and 15 (90% interval 13 to 18) with a flat prior, against a truth of 15.
 In a decline at 5% with long delays it is 14 (90% interval 13 to 16) days with the default curve, 12 (90% interval 10 to 13) with a flat prior and 14 (90% interval 13 to 16) with exponential growth.
 A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
+With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
 # The fitted root curve
 
@@ -599,30 +601,21 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 # Computation
 
-This section compares the time each fit took and how well it sampled, in Table \@ref(tab:cost).
+This section compares the time each fit took and how well it sampled, in Figure \@ref(fig:cost).
 
 
 
+<div class="figure">
+<img src="figures/growth-rates-cost-1.png" alt="Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."  />
+<p class="caption">(\#fig:cost)Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale.</p>
+</div>
 
+Figure \@ref(fig:cost) shows that a flat prior is the cheapest root prior.
 
-Table: (\#tab:cost)Cost and sampling of each fit, averaged over its line lists. Seconds are the wall time of sampling with two chains in parallel. ESS per second is the smallest bulk effective sample size of the `b_` coefficients per second. Leapfrog steps are per iteration after warm-up.
-
-|Fit           | Line lists| Seconds, short delays| Seconds, long delays| ESS per second| Leapfrog steps| Largest R-hat| Divergent transitions|
-|:-------------|----------:|---------------------:|--------------------:|--------------:|--------------:|-------------:|---------------------:|
-|curve         |          8|                    67|                  118|             24|           17.4|         1.005|                     4|
-|uniform       |          8|                    20|                   52|            118|            6.8|         1.006|                     0|
-|expgrowth     |          8|                    65|                  131|             37|            7.3|         1.009|                     0|
-|curve, k = 5  |          1|                    53|                   NA|             42|           10.6|         1.002|                     0|
-|curve, k = 15 |          1|                   114|                   NA|             19|           24.6|         1.002|                     0|
-
-
-
-Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior.
-
-- The default curve takes 2.7 times as long as a flat prior.
+- The default curve takes 2.6 times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took 49 seconds with the default `k = 4` and 114 with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
+- On the peaked line list the curve took 40 seconds with the default `k = 4` and 88 with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
 - Every fit had an R-hat of at most 1.009.
 - The number of divergent transitions over all fits was 4, 4 of them in the default curve.
   Check the divergences of a curve fit before using it.

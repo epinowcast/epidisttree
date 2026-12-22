@@ -28,7 +28,14 @@ test_that("one delay's latent density with a Laplace kernel is the marginal", {
     return(kernel_gap(dates, dp, error = "laplace", scale = 3, ...))
   }
   expect_equal(laplace(), 0, tolerance = 1e-3)
-  expect_equal(laplace(tcens = 9L), 0, tolerance = 1e-3)
+  # The records are shifted by 3 days, so day 9 is day 12.
+  expect_equal(laplace(tcens = 12L), 0, tolerance = 1e-3)
+  expect_equal(laplace(tcens = 13L), 0, tolerance = 1e-3)
+  expect_equal(
+    kernel_gap(c(0L, 4L, NA, NA), dp, error = "laplace", scale = 3, tcens = 9L),
+    0,
+    tolerance = 1e-3
+  )
   expect_equal(laplace(entry = "report"), 0, tolerance = 1e-3)
   expect_equal(laplace(width = c(2L, 0L, 0L, 0L)), 0, tolerance = 1e-3)
   expect_equal(laplace(width = c(0L, 2L, 0L, 0L)), 0, tolerance = 1e-3)
