@@ -1,17 +1,9 @@
 # The message that counts the recorded delays over their maximum.
 
 over_message <- function(expr) {
-  said <- character(0)
-  withCallingHandlers(
-    suppressWarnings(expr),
-    message = function(m) {
-      if (inherits(m, "epidisttree_over_max_delay")) {
-        said <<- c(said, gsub("\\s+", " ", cli::ansi_strip(conditionMessage(m))))
-      }
-      invokeRestart("muffleMessage")
-    }
-  )
-  return(said)
+  said <- testthat::capture_messages(suppressWarnings(expr))
+  said <- gsub("\\s+", " ", cli::ansi_strip(said))
+  return(said[startsWith(said, "Some recorded delays")])
 }
 
 # Delays from onset to report of the days given.
@@ -36,8 +28,8 @@ test_that("recorded delays over a given max_delay are counted", {
 
 test_that("recorded delays over the default max_delay are counted", {
   ll <- report_after(c(rep(2:5, 10), 40))
-  data <- NULL
-  said <- over_message(data <- as_epidist_tree_model(ll, onset_report))
+  said <- over_message(as_epidist_tree_model(ll, onset_report))
+  data <- suppressMessages(as_epidist_tree_model(ll, onset_report))
   limit <- attr(data, "max_delay")[["onsetreport"]]
   expect_lt(limit, 40)
   expect_length(said, 1L)
@@ -55,7 +47,7 @@ test_that("rows over the maximum are those only a wrong date explains", {
     max_delay = 10, primary = "uniform"
   ))
   prep <- mock_prep(data, list(mu = 1.5, sigma = 1, perror = 0, pmiss = 0.2))
-  ll <- vapply(1:4, function(i) prep$family$log_lik(i, prep), numeric(1))
+  ll <- vapply(1:4, prep$family$log_lik, numeric(1), prep = prep)
   expect_identical(is.finite(ll), c(TRUE, TRUE, FALSE, FALSE))
 })
 
@@ -115,7 +107,7 @@ test_that("a row counts only if the delay is in each of its pathways", {
   onset <- as.Date("2025-01-01") + 1:3
   ll <- data.frame(
     onset = onset, hosp = as.Date(NA), death = onset + 20,
-    pathway = c("home", NA, "ward")
+    pathway = c("home", NA, "ward"), stringsAsFactors = FALSE
   )
   said <- over_message(as_epidist_tree_model(
     ll, delays,
