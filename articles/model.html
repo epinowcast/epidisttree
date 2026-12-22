@@ -767,7 +767,7 @@ Table <a href="#tab:priors">11.1</a> gives them for the intercept of each parame
 <td>0.12 (0.007 to 0.72)</td>
 </tr>
 <tr class="even">
-<td>Offset for one event</td>
+<td>Intercept of the offset for one event</td>
 <td>
 <code>perror&lt;event&gt;</code>, <code>pmiss&lt;event&gt;</code>
 </td>
@@ -825,6 +825,12 @@ Table <a href="#tab:priors">11.1</a> gives them for the intercept of each parame
 </table>
 <p>An offset is zero unless a formula names it.
 The curve’s intercept is fixed at zero, as only its shape matters.</p>
+<p>As in <code>brms</code>, the effect of a covariate has a flat prior unless you set one.
+This includes each level in a formula with no intercept, such as <code>pmissoutcome ~ 0 + place</code>.
+Always set a prior on the effects of a covariate on an offset, for example <code>prior(normal(0, 1), class = "b", dpar = "pmissoutcome")</code>.
+Without one the posterior can be improper when the data say little about a level.
+In real time this happens when every unrecorded outcome of a level could be still to come or belong to a pathway with no outcome, as for community cases in the <a href="https://epidisttree.epinowcast.org/articles/ebola-real-time.html#ebola-other">Ebola real-time article</a>.
+The estimates for that level then rest on the prior you set.</p>
 </div>
 <div class="section level2" number="12">
 <h2 id="postprocess">

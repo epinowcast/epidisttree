@@ -423,21 +423,32 @@ parameter's predictor on chosen rows. The parser is tested with <code>brms</code
 2.23.0 and checked weekly against its development version. A formula whose
 code it does not recognise stops with an error that names the <code>brms</code>
 version and the formula.</p>
-<p>The default priors are on the link scale of each parameter.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
+<p>The default priors are on the link scale of each parameter, and for its
+intercept unless the list says otherwise.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
 <code>normal(1.5, 1)</code> for the location and <code>normal(0, 1)</code> otherwise.</p></li>
 <li><p><code>perror</code>: <code>normal(-3, 1)</code>.</p></li>
 <li><p><code>errorscale</code> and <code>errorsd</code>, with an error kernel: <code>normal(log(3), 0.5)</code>.</p></li>
 <li><p>Each mixing weight of an error mixture: <code>logistic(0, 1)</code>, as in <code>brms</code>.</p></li>
 <li><p><code>pmiss</code>, when some row is censored or the formula names it:
 <code>normal(-2, 1.5)</code>.</p></li>
-<li><p>Each <code>perror&lt;event&gt;</code> and <code>pmiss&lt;event&gt;</code> offset named by the formula:
-<code>normal(0, 1)</code>, which shrinks the event towards the shared value.</p></li>
+<li><p>The intercept of each <code>perror&lt;event&gt;</code> and <code>pmiss&lt;event&gt;</code> offset named by
+the formula: <code>normal(0, 1)</code>, which shrinks the event towards the shared
+value.</p></li>
 <li><p>Each <code>ppath&lt;pathway&gt;</code> intercept, when the pathway probabilities are in
 the model: <code>logistic(0, 1)</code>, which with two pathways is uniform on the
 probability of the second.</p></li>
 <li><p><code>pgrowth</code>: <code>normal(0, 0.25)</code>, as in <code>epidist</code>.</p></li>
 <li><p>The standard deviation of the root curve smooth: <code>normal(0, 1)</code>.</p></li>
-</ul><p>See them with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them with the <code>prior</code>
+</ul><p>As in <code>brms</code>, the effect of a covariate has a flat prior unless you set
+one. This holds for every parameter, and for each level in a formula with
+no intercept, such as <code>pmissoutcome ~ 0 + place</code>. Always set a prior on the
+effects of a covariate on an offset, for example
+<code>brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")</code>. Without
+one the posterior can be improper when the data say little about a level.
+In real time this happens when every unrecorded outcome of a level could
+be still to come or belong to a pathway with no outcome. The estimates for
+that level then rest on the prior you set.</p>
+<p>See them with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them with the <code>prior</code>
 argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
     </div>
     <div class="section level2">

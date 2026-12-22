@@ -807,7 +807,7 @@ parameter, on the scale the formula works on and on the natural scale.
 | Gamma and Weibull delays | `shape` | log | \\\text{Normal}(0, 1)\\ | shape | 1 (0.14 to 7.1) |
 | Error probability | `perror` | logit | \\\text{Normal}(-3, 1)\\ | probability | 0.047 (0.007 to 0.26) |
 | Missingness probability | `pmiss` | logit | \\\text{Normal}(-2, 1.5)\\ | probability | 0.12 (0.007 to 0.72) |
-| Offset for one event | `perror<event>`, `pmiss<event>` | logit | \\\text{Normal}(0, 1)\\ | multiplies the odds | 1 (0.14 to 7.1) |
+| Intercept of the offset for one event | `perror<event>`, `pmiss<event>` | logit | \\\text{Normal}(0, 1)\\ | multiplies the odds | 1 (0.14 to 7.1) |
 | Error kernel scale | `errorscale`, `errorsd` | log | \\\text{Normal}(\log 3, 0.5)\\ | days | 3 (1.1 to 8.0) |
 | Error mixture weight | `errortheta<family>` | log-odds | \\\text{Logistic}(0, 1)\\ | weight, with two families | 0.5 (0.025 to 0.975) |
 | Pathway probability | `ppath<pathway>` | log-odds | \\\text{Logistic}(0, 1)\\ | probability, with two pathways | 0.5 (0.025 to 0.975) |
@@ -820,6 +820,18 @@ style="width:100%;"}
 
 An offset is zero unless a formula names it. The curve’s intercept is
 fixed at zero, as only its shape matters.
+
+As in `brms`, the effect of a covariate has a flat prior unless you set
+one. This includes each level in a formula with no intercept, such as
+`pmissoutcome ~ 0 + place`. Always set a prior on the effects of a
+covariate on an offset, for example
+`prior(normal(0, 1), class = "b", dpar = "pmissoutcome")`. Without one
+the posterior can be improper when the data say little about a level. In
+real time this happens when every unrecorded outcome of a level could be
+still to come or belong to a pathway with no outcome, as for community
+cases in the [Ebola real-time
+article](https://epidisttree.epinowcast.org/articles/ebola-real-time.html#ebola-other).
+The estimates for that level then rest on the prior you set.
 
 ## 12 Reconstructing the true dates
 
