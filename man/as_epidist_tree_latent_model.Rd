@@ -65,6 +65,11 @@ likelihood of the rows, whatever \code{quad_nodes} is.
 That includes its probability of being in the line list from the daily
 delay pmfs.
 \code{posterior_predict()} and \code{posterior_epred()} are not yet supported.
+
+\code{max_delay} cuts the time between two events here, and the number of days
+between their dates in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
+Two dates \code{max_delay} days apart can therefore both be right here, so the
+message about recorded delays counts only those longer than \code{max_delay}.
 }
 \seealso{
 Other epidisttree_model:
