@@ -289,7 +289,7 @@ real latent_test_finite(array[] int b, vector grid, int ev,
     vector[E] w = rep_vector(0.5, E);
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 1.0,
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 0, 1.0,
       rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
     );
     n_fin += !is_inf(lp);
