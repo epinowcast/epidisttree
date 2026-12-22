@@ -42,7 +42,7 @@ For each posterior draw, samples each individual's true event dates and
 whether each recorded date is wrong, given the delays, error and
 missingness probabilities of that draw. The draws are in the long format
 of \code{tidybayes}, so summarise them afterwards, for example with
-\code{dplyr::summarise()} or \code{tidybayes::median_qi()}.
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.
 }
 \examples{
 \dontrun{
@@ -72,6 +72,7 @@ Other postprocess:
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
 \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}
