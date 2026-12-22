@@ -228,6 +228,8 @@ test_that("a covariate that differs by known pathway is an ordinary one", {
     quiet_fit(known_model(data[!data$age %in% dropped, ]), formula)
   )
   expect_length(.edt_fit_pathway_covariates(fit), 0)
+  # The default rows of a fit number its pathways and do not name them.
+  expect_setequal(.edt_default_newdata(fit)$outcome, c("died", "recovered"))
 })
 
 test_that("update() of a latent time fit matches a fresh fit", {
