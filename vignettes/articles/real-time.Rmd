@@ -62,6 +62,7 @@ On each date we compare three fits to the same people (for the same comparison o
 
 ## Packages used in this article
 
+
 ``` r
 library(epidisttree)
 library(epidist)
