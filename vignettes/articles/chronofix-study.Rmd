@@ -290,7 +290,7 @@ knitr::kable(
 
 A minority of *epidisttree, defaults* fits have divergent transitions, mostly a few of the 4000 (Table \@ref(tab:divergence-table)).
 One fit to 100 people did not converge.
-Refitting the same line list with three seeds gave at most 3 divergences and an R-hat of at most 1.003.
+Refitting that line list with two other seeds gave at most 3 divergences and an R-hat of at most 1.003.
 `chronofix` is not a Hamiltonian sampler, so it has none.
 
 # Reproducing the results {#reproduce}
