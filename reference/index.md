@@ -62,14 +62,14 @@ Preparing a line list for the model, and the model’s methods for the
 
   Build `newdata` for the `epidisttree` model
 
-- [`epidist_stancode(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md)
-  [`epidist_stancode(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md)
+- [`epidist_stancode(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md)
+  [`epidist_stancode(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md)
   :
 
   The `epidisttree` likelihood as Stan code for `brms`
 
-- [`epidist_transform_data_model(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md)
-  [`epidist_transform_data_model(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md)
+- [`epidist_transform_data_model(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md)
+  [`epidist_transform_data_model(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md)
   :
 
   Transform data for the `epidisttree` model

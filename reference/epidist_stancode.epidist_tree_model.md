@@ -6,7 +6,7 @@ stan variables.
 ## Usage
 
 ``` r
-# S3 method for class 'epidist_tree_model'
+# S3 method for class 'epidist_tree_latent_model'
 epidist_stancode(
   data,
   family = epidist::epidist_family(data),
@@ -14,7 +14,7 @@ epidist_stancode(
   ...
 )
 
-# S3 method for class 'epidist_tree_latent_model'
+# S3 method for class 'epidist_tree_model'
 epidist_stancode(
   data,
   family = epidist::epidist_family(data),
@@ -58,7 +58,7 @@ Other epidisttree_model:
 [`epidist_formula_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md),
 [`epidist_model_prior.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_model_prior.epidist_tree_model.md),
 [`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
-[`epidist_transform_data_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
+[`epidist_transform_data_model.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
 [`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
 [`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
 [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md),

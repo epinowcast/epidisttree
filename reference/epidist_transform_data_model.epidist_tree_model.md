@@ -6,10 +6,10 @@ share a likelihood so each is evaluated once, with a weight `n`.
 ## Usage
 
 ``` r
-# S3 method for class 'epidist_tree_model'
+# S3 method for class 'epidist_tree_latent_model'
 epidist_transform_data_model(data, family, formula, ...)
 
-# S3 method for class 'epidist_tree_latent_model'
+# S3 method for class 'epidist_tree_model'
 epidist_transform_data_model(data, family, formula, ...)
 ```
 
@@ -49,7 +49,7 @@ Other epidisttree_model:
 [`epidist_formula_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md),
 [`epidist_model_prior.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_model_prior.epidist_tree_model.md),
 [`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
-[`epidist_stancode.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
+[`epidist_stancode.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
 [`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
 [`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
 [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md),

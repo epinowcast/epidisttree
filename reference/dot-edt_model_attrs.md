@@ -48,7 +48,10 @@ Set the attributes of the model data
   sets each from its recorded delays, allowing for delays the
   observation date cuts short (see Details). Give it to set each maximum
   yourself. It also sets when a row is treated as not censored (see
-  Details).
+  Details). A message counts the recorded delays of `max_delay` days or
+  more. The model takes at least one of the two dates of each to be
+  wrong. Raise `max_delay` if a delay can truly be that long, and leave
+  it if such a delay must be a wrong date.
 
 - entry:
 
