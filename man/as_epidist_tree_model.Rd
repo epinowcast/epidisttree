@@ -283,10 +283,13 @@ model.
 
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 finite observation time, or to the latest recorded date if that is later.
-For a row with \code{obs_date = Inf} the root window instead ends at the 99th
-percentile of the first recorded dates of such rows, as a root falls on
-or before its row's first recorded date unless that date is wrong. Its
-wrong dates can still fall up to the latest recorded date.
+For a row with \code{obs_date = Inf} the root window instead ends at the latest
+first recorded date of such rows that another date of the same row
+supports, or at the latest first recorded date when no row has one. A
+date supports another when both can be right with every delay below its
+\code{max_delay}. Wrong dates can still fall up to the latest recorded date.
+A row whose only recorded date is after the end of the root window can
+have its date read as wrong when it is right.
 
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
