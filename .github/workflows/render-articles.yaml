@@ -70,7 +70,7 @@ jobs:
           # Articles that are left out of runs with no pattern, because their
           # knit is too slow to hold up the rest. They knit when a run names
           # them in `files`. Remove an article once its knit is fast again.
-          skip='["missing-and-wrong-dates"]'
+          skip='[]'
           files=$(
             ls vignettes/*.Rmd.orig vignettes/articles/*.Rmd.orig |
               jq -R -s -c --arg p "$PATTERN" --argjson skip "$skip" '
