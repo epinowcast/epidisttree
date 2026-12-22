@@ -40,7 +40,8 @@ The line list on an extraction date holds the people reported by then, with the 
 On each date we compare three fits to the same people (for the same comparison on a real line list, see the [Ebola real-time article](ebola-real-time.html)).
 
 - **Real-time, adjusted**: that line list, with the correction and each person's last contact date.
-- **Real-time, unadjusted**: that line list without it, so every unrecorded date is treated as missing.
+- **Real-time, unadjusted**: each delay fitted on its own with `epidist`, to the people with both of its dates recorded by the cut, with no correction.
+  It leaves out everything unrecorded and drops negative delays, so it has no pathway, missing date or wrong date probabilities.
 - **Retrospective**: the final data of the same people.
   It is the target for the delays after the report.
   For the delay to the report it shares the truncation of the cut, so the truth is the target.
@@ -49,7 +50,7 @@ On each date we compare three fits to the same people (for the same comparison o
 
 1. Simulate an outbreak that grows, peaks on day 60 and declines, and cut it on days 40, 70 and 100.
 2. Fit the three models at each cut, and compare the real-time fits with the retrospective fit and with the truth.
-3. Compare the pathway, missingness and error probabilities of the three fits.
+3. Compare the pathway, missingness and error probabilities of the adjusted and retrospective fits.
 4. Fit the day 70 cut again without the last contact dates and compare it with the adjusted fit.
 5. Project each adjusted fit to the fully reported line list and compare it with the final data.
 
@@ -87,8 +88,22 @@ library(tidybayes)
 <details><summary>Click to expand for code to set up the three fits of a cut and summarise them</summary>
 
 ```{r helpers}
-# The three fits of one cut: the cut line list with and without the
-# adjustment, and the final data of the same people.
+# The pairs of dates of a delay with both recorded, as `epidist` takes them.
+# A negative delay is impossible, so it is dropped. An extraction date long
+# after the last date leaves the pairs uncorrected.
+recorded_pairs <- function(cases, from, to) {
+  out <- cases |>
+    transmute(pdate = .data[[from]], sdate = .data[[to]]) |>
+    filter(!is.na(pdate), !is.na(sdate), sdate >= pdate) |>
+    mutate(obs_date = max(sdate) + 365) |>
+    as_epidist_linelist_data(
+      pdate_lwr = "pdate", sdate_lwr = "sdate", obs_date = "obs_date"
+    ) |>
+    as_epidist_marginal_model()
+  return(out)
+}
+# The data of the three fits of one cut: the cut line list for both
+# real-time fits, and the final data of the same people.
 # Only the adjusted fit uses the last contact dates.
 cut_data <- function(data, cut_cases, cut) {
   out <- list(
@@ -96,7 +111,7 @@ cut_data <- function(data, cut_cases, cut) {
       cases = cut_cases, obs_date = cut, last_contact = "contact"
     ),
     "real-time, unadjusted" = list(
-      cases = cut_cases, obs_date = Inf, last_contact = NULL
+      cases = cut_cases
     ),
     retrospective = list(
       cases = semi_join(data, cut_cases, by = "id"), obs_date = Inf,
@@ -278,23 +293,36 @@ Onsets rise to a peak around day 60 and then fall (Figure \@ref(fig:epicurve)).
 We fit the three models at each cut.
 
 ```{r sim-fit-function}
-fit_sim <- function(model_data) {
+fit_sim <- function(model_data,
+                    formula = bf(mu ~ 1, ppathhospital ~ 1)) {
   return(epidist(
     model_data,
-    formula = bf(mu ~ 1, ppathhospital ~ 1), family = lognormal(),
+    formula = formula, family = lognormal(),
     backend = "cmdstanr", chains = 2, cores = 2, seed = 101,
     refresh = 0, silent = 2
   ))
+}
+fit_unadjusted <- function(cases) {
+  out <- sim_delays |>
+    distinct(from, to) |>
+    mutate(
+      delay = paste(from, "to", to),
+      fit_obj = map2(from, to, \(from, to) {
+        return(fit_sim(recorded_pairs(cases, from, to), formula = mu ~ 1))
+      })
+    )
+  return(out)
 }
 ```
 
 ```{r sim-fit-fast, include = FALSE}
 # Lower settings for local knits only.
 if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
-  fit_sim <- function(model_data) {
+  fit_sim <- function(model_data,
+                      formula = bf(mu ~ 1, ppathhospital ~ 1)) {
     return(epidist(
       model_data,
-      formula = bf(mu ~ 1, ppathhospital ~ 1), family = lognormal(),
+      formula = formula, family = lognormal(),
       backend = "cmdstanr", chains = 1, cores = 1, warmup = 250,
       iter = 500, seed = 101, refresh = 0, silent = 2
     ))
@@ -306,6 +334,9 @@ if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
 sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
   mutate(fit_obj = map2(day, fit, \(day, fit) {
     x <- pluck(sim_cuts, as.character(day), fit)
+    if (fit == "real-time, unadjusted") {
+      return(fit_unadjusted(pluck(x, "cases")))
+    }
     model_data <- as_epidist_tree_model(
       pluck(x, "cases"), sim_delays,
       pathway = "pathway", obs_date = pluck(x, "obs_date"),
@@ -329,12 +360,12 @@ sim_max_delay <- function(day, fit) {
 }
 ```
 
-`obs_date` sets the extraction date: the cut for the adjusted fit and `Inf` for the other two.
+`obs_date` sets the extraction date: the cut for the adjusted fit and `Inf` for the retrospective fit.
 `last_contact = "contact"` names the column of last contact dates, which only the adjusted fit uses.
 Every delay is lognormal with an intercept for each parameter.
 `ppathhospital` is the log-odds of the hospital pathway against the community pathway.
 Naming it puts the pathway probability in the retrospective fit, where every pathway is known.
-On day 40 the defaults are `r sim_max_delay(40, "real-time, adjusted")` in the real-time fits.
+On day 40 the defaults are `r sim_max_delay(40, "real-time, adjusted")` in the adjusted fit.
 In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 
 ## Estimates {#sim-estimates}
@@ -346,6 +377,18 @@ In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 ```{r sim-estimates-plot}
 sim_draws <- sim_fits |>
   mutate(draws = map(fit_obj, \(f) {
+    # The unadjusted fit is a table with one `epidist` fit per delay.
+    if (is.data.frame(f)) {
+      out <- f |>
+        transmute(delay, draws = map(fit_obj, \(x) {
+          out <- delay_summary_draws(x, ndraws = 500) |>
+            ungroup() |>
+            distinct(.draw, mean)
+          return(out)
+        })) |>
+        unnest(draws)
+      return(out)
+    }
     out <- epidisttree_delay_summary_draws(f, ndraws = 500) |>
       select(.draw, delay, mean)
     return(out)
@@ -397,6 +440,7 @@ The true values are 0.5, 0.2 and 0.05.
 
 ```{r sim-other-plot}
 sim_other <- sim_fits |>
+  filter(fit != "real-time, unadjusted") |>
   mutate(draws = map(fit_obj, \(f) {
     path <- epidisttree_pathway_draws(f, ndraws = 500) |>
       filter(pathway == "hospital") |>
@@ -438,7 +482,7 @@ p_sim_other <- ggplot(sim_other, aes(x = day, y = value, colour = fit)) +
 
 </details>
 
-```{r sim-other, echo = FALSE, fig.height = 3, fig.cap = "Posterior median and 66% and 95% credible intervals of the hospital pathway, missingness and error probabilities in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true values."}
+```{r sim-other, echo = FALSE, fig.height = 3, fig.cap = "Posterior median and 66% and 95% credible intervals of the hospital pathway, missingness and error probabilities in the simulated outbreak, for the retrospective and real-time adjusted fits at each cut. The dashed lines are the true values."}
 p_sim_other
 ```
 

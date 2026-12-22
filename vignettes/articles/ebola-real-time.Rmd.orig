@@ -30,7 +30,8 @@ Each cut holds the cases whose case report is recorded by the date, with the dat
 We compare the same three fits as the real-time article.
 
 - **Real-time, adjusted**: that line list, with the correction.
-- **Real-time, unadjusted**: that line list without it, so every unrecorded date is treated as missing.
+- **Real-time, unadjusted**: each delay fitted on its own with `epidist`, to the people with both of its dates recorded by the cut, with no correction.
+  It leaves out everything unrecorded and drops negative delays, so it has no pathway, missing date or wrong date probabilities.
 - **Retrospective**: the final data of the same cases.
   It is the target for the delays after the case report.
 
@@ -38,7 +39,7 @@ We compare the same three fits as the real-time article.
 
 1. Cut the West African Ebola line list on three dates.
 2. Fit the three models at each cut and compare the delays.
-3. Compare the pathway, error and missingness probabilities.
+3. Compare the pathway, error and missingness probabilities of the adjusted and retrospective fits.
 
 ## What you will learn
 
@@ -76,12 +77,26 @@ cut_linelist <- function(data, cut, events) {
     mutate(across(all_of(events), \(x) if_else(x > cut, as.Date(NA), x)))
   return(out)
 }
-# The three fits of one cut: the cut line list with and without the
-# adjustment, and the final data of the same people.
+# The pairs of dates of a delay with both recorded, as `epidist` takes them.
+# A negative delay is impossible, so it is dropped. An extraction date long
+# after the last date leaves the pairs uncorrected.
+recorded_pairs <- function(cases, from, to) {
+  out <- cases |>
+    transmute(pdate = .data[[from]], sdate = .data[[to]]) |>
+    filter(!is.na(pdate), !is.na(sdate), sdate >= pdate) |>
+    mutate(obs_date = max(sdate) + 365) |>
+    as_epidist_linelist_data(
+      pdate_lwr = "pdate", sdate_lwr = "sdate", obs_date = "obs_date"
+    ) |>
+    as_epidist_marginal_model()
+  return(out)
+}
+# The data of the three fits of one cut: the cut line list for both
+# real-time fits, and the final data of the same people.
 cut_data <- function(data, cut_cases, cut) {
   out <- list(
     "real-time, adjusted" = list(cases = cut_cases, obs_date = cut),
-    "real-time, unadjusted" = list(cases = cut_cases, obs_date = Inf),
+    "real-time, unadjusted" = list(cases = cut_cases),
     retrospective = list(
       cases = semi_join(data, cut_cases, by = "id"), obs_date = Inf
     )
@@ -259,11 +274,12 @@ We fit the three models at each cut, which is nine fits.
 Each runs two chains of 500 warmup and 500 sampling iterations.
 
 ```{r ebola-fit-function}
-fit_ebola <- function(model_data) {
+fit_ebola <- function(model_data, formula = ebola_formula,
+                      prior = ebola_prior) {
   return(epidist(
     model_data,
-    formula = ebola_formula, family = Gamma(link = "log"),
-    prior = ebola_prior, backend = "cmdstanr", chains = 2, cores = 2,
+    formula = formula, family = Gamma(link = "log"),
+    prior = prior, backend = "cmdstanr", chains = 2, cores = 2,
     warmup = 500, iter = 1000, seed = 101, refresh = 0, silent = 2
   ))
 }
@@ -272,14 +288,41 @@ fit_ebola <- function(model_data) {
 ```{r ebola-fit-fast, include = FALSE}
 # Lower settings for local knits only.
 if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
-  fit_ebola <- function(model_data) {
+  fit_ebola <- function(model_data, formula = ebola_formula,
+                        prior = ebola_prior) {
     return(epidist(
       model_data,
-      formula = ebola_formula, family = Gamma(link = "log"),
-      prior = ebola_prior, backend = "cmdstanr", chains = 1, cores = 1,
+      formula = formula, family = Gamma(link = "log"),
+      prior = prior, backend = "cmdstanr", chains = 1, cores = 1,
       warmup = 250, iter = 500, seed = 101, refresh = 0, silent = 2
     ))
   }
+}
+```
+
+The unadjusted fit takes the same delays as the figures below.
+An outcome is known at a cut only once it is reported, so its pairs for hospitalised survivors come from people who have left hospital by then.
+
+```{r ebola-unadjusted-function}
+ebola_shown <- tibble(
+  from = c("onset", "onset", "hospitalisation", "onset"),
+  to = c("case_report", "hospitalisation", "outcome_report", "outcome_report"),
+  pathway = c(rep("hospitalised-alive", 3), "community-dead")
+) |>
+  mutate(delay = paste(from, "to", to))
+unadjusted_prior <- c(
+  prior(normal(2, 1), class = "Intercept"),
+  prior(normal(1, 1), class = "Intercept", dpar = "shape")
+)
+fit_unadjusted <- function(cases) {
+  out <- ebola_shown |>
+    mutate(fit_obj = pmap(list(from, to, pathway), \(from, to, path) {
+      pairs <- cases |>
+        filter(map_lgl(pathway, identical, path)) |>
+        recorded_pairs(from, to)
+      return(fit_ebola(pairs, formula = mu ~ 1, prior = unadjusted_prior))
+    }))
+  return(out)
 }
 ```
 
@@ -287,6 +330,9 @@ if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
 ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   mutate(fit_obj = map2(cut, fit, \(cut, fit) {
     x <- pluck(ebola_cuts, cut, fit)
+    if (fit == "real-time, unadjusted") {
+      return(fit_unadjusted(pluck(x, "cases")))
+    }
     model_data <- as_epidist_tree_model(
       pluck(x, "cases"), ebola_delays,
       pathway = "pathway", obs_date = pluck(x, "obs_date"),
@@ -305,6 +351,18 @@ We take the mean of each delay for hospitalised survivors, and of onset to outco
 
 ```{r ebola-estimates-plot}
 ebola_means <- function(fit) {
+  # The unadjusted fit is a table with one `epidist` fit per delay.
+  if (is.data.frame(fit)) {
+    out <- fit |>
+      transmute(delay, draws = map(fit_obj, \(f) {
+        out <- delay_summary_draws(f, ndraws = 500) |>
+          ungroup() |>
+          distinct(.draw, mean)
+        return(out)
+      })) |>
+      unnest(draws)
+    return(out)
+  }
   # The strata hold every combination of the covariates, so keep the rows
   # whose outcome and place are those of their pathway.
   rows <- epidist_strata(fit) |>
@@ -404,6 +462,7 @@ ebola_other <- function(fit) {
   return(out)
 }
 ebola_other_draws <- ebola_fits |>
+  filter(fit != "real-time, unadjusted") |>
   mutate(draws = map(fit_obj, ebola_other)) |>
   select(-fit_obj) |>
   unnest(draws) |>
@@ -427,7 +486,7 @@ p_ebola_other <- ggplot(
 
 </details>
 
-```{r ebola-other, echo = FALSE, fig.height = 5, fig.cap = "Posterior median and 66% and 95% credible intervals of the pathway, error and missingness probabilities in the Ebola line list, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut."}
+```{r ebola-other, echo = FALSE, fig.height = 5, fig.cap = "Posterior median and 66% and 95% credible intervals of the pathway, error and missingness probabilities in the Ebola line list, for the retrospective and real-time adjusted fits at each cut."}
 p_ebola_other
 ```
 
