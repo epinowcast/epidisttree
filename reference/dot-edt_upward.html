@@ -187,8 +187,10 @@ the record is wrong. <code>dates</code> by default, a single day.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with the log-likelihood per draw, the log normalising
-constant it was divided by (see <code><a href="dot-edt_cond_lnorm.html">.edt_cond_lnorm()</a></code>), the grid and the
-beliefs.</p>
+constant it was divided by (see <code><a href="dot-edt_cond_lnorm.html">.edt_cond_lnorm()</a></code>), the grid, the
+beliefs and <code>p_error</code>. That holds, for each recorded event, a draw by
+day matrix over the days of its record, with the probability that the
+record is wrong when the true date is that day.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

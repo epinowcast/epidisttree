@@ -78,7 +78,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_sample</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">pars</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">win</span>, <span class="va">up</span>, upper <span class="op">=</span> <span class="va">dates</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_sample</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">pars</span>, <span class="va">st</span>, <span class="va">up</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -112,25 +112,8 @@ to use them.</p></dd>
 <dd><p>The tree structure from <code><a href="dot-edt_delay_structure.html">.edt_delay_structure()</a></code>.</p></dd>
 
 
-<dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>Maximum delay, one for every delay or one per delay. Each pmf in
-<code>pars</code> covers the largest.</p></dd>
-
-
-<dt id="arg-win">win<a class="anchor" aria-label="anchor" href="#arg-win"></a></dt>
-<dd><p>Number of days a wrong date can fall on, the <code>ewin</code> of
-<code><a href="dot-edt_upward.html">.edt_upward()</a></code>.</p></dd>
-
-
 <dt id="arg-up">up<a class="anchor" aria-label="anchor" href="#arg-up"></a></dt>
 <dd><p>Output of <code><a href="dot-edt_upward.html">.edt_upward()</a></code>.</p></dd>
-
-
-<dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
-<dd><p>Integer vector of the last day of each recorded date, as
-<code>dates</code>. A date known only to a range of days has the range's last day
-here and its first in <code>dates</code>. Its true date is a day of the range, or
-the record is wrong. <code>dates</code> by default, a single day.</p></dd>
 
 </dl></div>
     <div class="section level2">

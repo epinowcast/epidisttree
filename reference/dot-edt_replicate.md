@@ -100,19 +100,23 @@ that every replicate is in the line list.
 
   Number of days from `tref` a wrong date can fall on. It is `win`
   unless the row is not censored, when wrong dates can fall after the
-  last possible root.
+  last possible root. With a last contact before `tobs`, the wrong date
+  of every event but the entry event falls on a day up to `tcens` (see
+  [`.edt_wrong_window()`](https://epidisttree.epinowcast.org/reference/dot-edt_wrong_window.md)).
 
 - tcens:
 
-  Last contact time, on or before `tobs`. An unrecorded event after it
-  may or may not have been recorded if it happened, so it carries no
-  evidence beyond having happened, or not yet, by `tobs`. This holds for
-  the root and the entry event too. The entry event must still have
-  happened by `tobs`. A wrong record of any other event comes from an
-  event that happened by `tcens`, as no event after it is recorded. The
-  entry event puts the row in the line list, so its wrong record needs
-  only to come from `tobs`. A correct record, the root window and the
-  normalising constant use `tobs`.
+  Last contact time, on or before `tobs`. It is the last day an event of
+  the row can be recorded. Events can happen after it, but they are not
+  recorded. An unrecorded event after it may or may not have happened,
+  so it carries no evidence beyond having happened, or not yet, by
+  `tobs`. This holds for the root and the entry event too. The entry
+  event must still have happened by `tobs`. Every recorded date except
+  the entry event's is on or before it, so a wrong record of any other
+  event comes from an event that happened by `tcens`. The entry event
+  puts the row in the line list, so its wrong record needs only to come
+  from `tobs`. A correct record, the root window and the normalising
+  constant use `tobs`.
 
 - upper:
 
