@@ -2141,7 +2141,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' formula or is fixed at a value other than its default.
 #' @param formula The model formula.
 #' @param fixed A list as returned by [.edt_fixed_dpars()].
-#' @return The formula, with each parameter it does not free in `pfix`.
+#' @return The formula, with each parameter it does not free in `pfix`. Its
+#'   `edt_defaults` attribute names the parameters fixed here, which
+#'   [summary.epidist_fit()] does not print.
 #' @keywords internal
 .edt_fix_dpars <- function(formula, fixed) {
   frees <- function(dpar) {
@@ -2152,13 +2154,16 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
         (!is.null(value) && !isTRUE(value == default))
     )
   }
+  added <- character(0)
   for (dpar in names(fixed)) {
     given <- !is.null(formula$pforms[[dpar]]) ||
       !is.null(formula$pfix[[dpar]])
     if (!given && !any(vapply(fixed[[dpar]]$freed_by, frees, logical(1)))) {
       formula$pfix[[dpar]] <- fixed[[dpar]]$value
+      added <- c(added, dpar)
     }
   }
+  attr(formula, "edt_defaults") <- added
   return(formula)
 }
 

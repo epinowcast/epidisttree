@@ -77,13 +77,14 @@ We simulate a line list whose dates can be wrong or missing, and whose later eve
 `simulate_epidisttree()` draws true event dates and then records them with errors and missing dates.
 
 ```{r simulate}
+obs_date <- as.Date("2025-03-01")
 sim <- simulate_epidisttree(
   2000, delays,
   mean = c(onsetreport = 3, onsethosp = 4, hospdeath = 8),
   sd = c(onsetreport = 2, onsethosp = 2, hospdeath = 4),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
-  obs_date = as.Date("2025-03-01"), max_delay = 25
+  obs_date = obs_date, max_delay = 25
 )
 head(sim$observed)
 ```
@@ -115,7 +116,7 @@ We give the pathway column, the date the line list was extracted (`obs_date`) an
 data <- as_epidist_tree_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_date = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
+  obs_date = obs_date, date_min = as.Date("2025-01-01"),
   id = "id"
 )
 ```
@@ -174,7 +175,7 @@ summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
-The largest R-hat is 1.01, so the chains agree.
+The largest R-hat is 1.02, so the chains agree.
 The root curve has the lowest effective sample sizes, so check them there first.
 
 # Delays {#delay-estimates}
@@ -220,6 +221,12 @@ head(draws)
 
 Each row is one person, event and draw, with the sampled true `date` and whether the recorded date is wrong in that draw (`error`).
 
+`epidisttree_summarise_dates()` summarises the draws as the probability that each recorded date is wrong, the probability that each event has happened by the observation date, and the median and 95% interval of each true date.
+
+```{r dates-summary}
+dates <- epidisttree_summarise_dates(draws, obs_date = obs_date)
+```
+
 ## One person {#one-person}
 
 We start with one person, to see how the model treats wrong and missing dates.
@@ -228,14 +235,11 @@ We take the first person with one recorded date that is almost certainly wrong a
 <details><summary>Click to expand for code to plot one person's dates</summary>
 
 ```{r linelist-prep}
-one_id <- draws |>
-  group_by(id, event) |>
-  summarise(
-    wrong = !is.na(first(recorded)) & mean(error) >= 0.95,
-    missing = is.na(first(recorded)),
-    .groups = "drop_last"
+one_id <- dates |>
+  group_by(id) |>
+  filter(
+    sum(p_error >= 0.95, na.rm = TRUE) == 1, sum(is.na(recorded)) == 1
   ) |>
-  filter(sum(wrong) == 1, sum(missing) == 1) |>
   pull(id) |>
   first()
 m <- 10
@@ -270,10 +274,9 @@ event_text <- c(
   onset = "onset", report = "report", hosp = "hospitalisation",
   death = "death"
 )
-moved <- person |>
-  group_by(event) |>
-  filter(!is.na(recorded), mean(error) >= 0.5)
-filled <- filter(person, is.na(recorded))
+person_dates <- filter(dates, id == one_id)
+moved <- filter(person_dates, p_error >= 0.95)
+filled <- filter(person_dates, is.na(recorded))
 moved_event <- event_text[[as.character(first(pull(moved, event)))]]
 filled_event <- event_text[[as.character(first(pull(filled, event)))]]
 ```
@@ -282,33 +285,17 @@ The recorded `r moved_event` does not fit this person's other dates, so the draw
 They also fill in the missing `r filled_event`.
 The spread of the points shows how sure the model is of each date.
 
-We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
+Here is the summary of their dates.
 
 ```{r person-summary}
-summarise_dates <- function(draws) {
-  out <- draws |>
-    group_by(id, event, recorded) |>
-    summarise(
-      p_error = mean(error),
-      estimate = median(date),
-      lower = quantile(date, 0.025, type = 1),
-      upper = quantile(date, 0.975, type = 1),
-      .groups = "drop"
-    )
-  return(out)
-}
-draws |>
+dates |>
   filter(id == one_id) |>
-  summarise_dates()
+  select(event, recorded, p_error, p_happened, median, q2.5, q97.5)
 ```
 
 ## Everyone {#everyone}
 
-We summarise every person's draws in the same way, and check how well the model finds the wrong dates we simulated.
-
-```{r dates-summary}
-dates <- summarise_dates(draws)
-```
+We check how well the model finds the wrong dates we simulated.
 
 <details><summary>Click to expand for code to match the flags with the simulated errors</summary>
 
@@ -319,11 +306,12 @@ sim_err <- sim$error |>
 check <- dates |>
   inner_join(sim_err, by = c("id", "event")) |>
   filter(!is.na(recorded)) |>
+  mutate(flagged = status %in% c("Likely error", "Highly likely error")) |>
   summarise(
     errors = sum(error),
-    found = sum(p_error >= 0.5 & error),
+    found = sum(flagged & error),
     correct = sum(!error),
-    false_flags = sum(p_error >= 0.5 & !error)
+    false_flags = sum(flagged & !error)
   )
 ```
 
@@ -336,7 +324,7 @@ Errors that land close to the true date are hard to detect, as they fit the dela
 We plot the corrected dates of the people with a likely error.
 
 ```{r dates-plot, fig.cap = "Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to the posterior median of the true date. Likely wrong and imputed dates are shown by their posterior median, with thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.", fig.width = 8, fig.height = 8}
-plot_epidisttree_dates(draws, n = 20, obs_date = as.Date("2025-03-01")) +
+plot_epidisttree_dates(draws, n = 20, obs_date = obs_date) +
   theme(legend.box = "vertical")
 ```
 
@@ -356,7 +344,7 @@ We mark the dates that differ from the recorded ones, and leave out events after
 ```{r imputed}
 draws |>
   filter(
-    .draw == first(.draw), id >= one_id, date <= as.Date("2025-03-01")
+    .draw == first(.draw), id >= one_id, date <= obs_date
   ) |>
   mutate(date = case_when(
     is.na(recorded) ~ paste(date, "(filled in)"),
@@ -377,7 +365,6 @@ We count them in each draw, and compare the counts with those from the recorded 
 
 ```{r onsets}
 week_ending <- function(date) {
-  obs_date <- as.Date("2025-03-01")
   return(obs_date - 7 * (as.numeric(obs_date - date) %/% 7))
 }
 onsets <- draws |>

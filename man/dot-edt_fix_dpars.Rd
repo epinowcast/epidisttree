@@ -12,7 +12,9 @@
 \item{fixed}{A list as returned by \code{\link[=.edt_fixed_dpars]{.edt_fixed_dpars()}}.}
 }
 \value{
-The formula, with each parameter it does not free in \code{pfix}.
+The formula, with each parameter it does not free in \code{pfix}. Its
+\code{edt_defaults} attribute names the parameters fixed here, which
+\code{\link[=summary.epidist_fit]{summary.epidist_fit()}} does not print.
 }
 \description{
 A parameter in \code{fixed} is fixed at its value unless the formula gives it
