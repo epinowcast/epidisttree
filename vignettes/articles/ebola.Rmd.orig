@@ -205,6 +205,9 @@ prior <- c(
   prior(normal(2, 1), class = "b", dpar = "muoutcome"),
   prior(normal(1, 1), class = "b", dpar = "shapeoutcome")
 )
+prior_open <- c(
+  prior, prior(normal(0, 1), class = "b", dpar = "pmissoutcomereport")
+)
 ```
 
 The three fits are:
@@ -319,7 +322,8 @@ place_of_care <- function(pathway) {
   return(if (length(places) == 1) places else NA_character_)
 }
 
-fit_epidisttree <- function(cases, formula = formula_known, ...) {
+fit_epidisttree <- function(cases, formula = formula_known,
+                            priors = prior, ...) {
   model_data <- as_epidist_tree_model(
     mutate(cases, place = map_chr(pathway, place_of_care)), delays,
     pathway = "pathway", obs_date = Inf, id = "row_id",
@@ -327,7 +331,7 @@ fit_epidisttree <- function(cases, formula = formula_known, ...) {
   )
   fit <- epidist(
     model_data,
-    formula = formula, family = Gamma(link = "log"), prior = prior,
+    formula = formula, family = Gamma(link = "log"), prior = priors,
     backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
     refresh = 0, silent = 2
   )
@@ -608,9 +612,9 @@ scaling <- map(sizes, \(n) {
 full <- list(
   n = nrow(ebola),
   fits = list(
-    "epidisttree, defaults" = fit_epidisttree(ebola, formula_open),
+    "epidisttree, defaults" = fit_epidisttree(ebola, formula_open, prior_open),
     "epidisttree, chronofix settings" = fit_epidisttree(
-      ebola, formula_open,
+      ebola, formula_open, prior_open,
       primary = "uniform",
       date_min = min(first_recorded(ebola), na.rm = TRUE) - 15
     )
