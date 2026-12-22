@@ -100,7 +100,10 @@ test_that("a shape with no intercept starts at the same value in each group", {
   expect_equal(inits[[3]]$b_shape, array(1.5, 3), tolerance = 1e-10)
   expect_false("Intercept_shape" %in% names(inits[[1]]))
   inits <- shape_inits(brms::bf(mu ~ 1, shape ~ 0 + grp + x))
-  expect_equal(inits[[1]]$b_shape, array(c(0.5, 0.5, 0.5, 0), 4), tolerance = 1e-10)
+  expect_equal(
+    inits[[1]]$b_shape, array(c(0.5, 0.5, 0.5, 0), 4),
+    tolerance = 1e-10
+  )
 })
 
 test_that("the other terms of a shape start at zero", {
