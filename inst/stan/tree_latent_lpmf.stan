@@ -605,10 +605,11 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   // The lags between nodes, built again only when the parameters change.
   int held = 0;
   vector[size(Dk)] lnorm;
-  // The probability of no record, by pathway, root window and last day,
-  // for the parameters of the lags.
+  // The probability of no record, by pathway, root window, last day and
+  // root curve, for the parameters of the lags. Rows on different curves can
+  // have the same parameters, as `lroot` is read on the first day.
   int nk = 0;
-  array[N * G, 3] int seen;
+  array[N * G, 4] int seen;
   vector[N * G] lnone;
   // The probability the entry event has happened, for the same keys.
   vector[N * G] lent;
@@ -738,11 +739,11 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         );
       }
       // Being in the line list is not conditioned on the censoring.
-      int at = epidisttree_latent_find(seen, nk, {h, win[n], tend});
+      int at = epidisttree_latent_find(seen, nk, {h, win[n], tend, curve[n]});
       if (at == 0) {
         nk += 1;
         at = nk;
-        seen[at] = {h, win[n], tend};
+        seen[at] = {h, win[n], tend, curve[n]};
         lnone[at] = epidisttree_latent_ll(
           rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
           tree[h, 3], tree[h, 4], i, edt_dpars_pack, Dk, lnorm, lag, tails,
