@@ -125,7 +125,8 @@ test_that("posterior_epred of an open row averages over its pathways", {
       reps <- prep$family$posterior_predict(i, copies)
       expect_equal(
         epred[1, i], mean(reps),
-        tolerance = 4 * stats::sd(reps) / sqrt(n) / mean(reps), info = i
+        tolerance = 4 * stats::sd(reps) / sqrt(n) / mean(reps),
+        info = as.character(i)
       )
     }
   }

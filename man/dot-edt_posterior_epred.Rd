@@ -14,7 +14,8 @@ A matrix with one row per draw and one column per row of \code{prep}.
 }
 \description{
 The \code{posterior_epred} of the custom family: the expectation of the count
-\code{posterior_predict} replicates, exact for every row (see
-\code{\link[=.edt_epred_row]{.edt_epred_row()}}).
+\code{posterior_predict} replicates, exact for every row. It is that of each
+possible pathway (see \code{\link[=.edt_epred_row]{.edt_epred_row()}}), averaged over the posterior of
+the pathway given the row's dates.
 }
 \keyword{internal}
