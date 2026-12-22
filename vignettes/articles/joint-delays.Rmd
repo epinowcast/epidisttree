@@ -348,7 +348,8 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
   stat_pointinterval(.width = c(0.66, 0.9)) +
   facet_grid(
     rows = vars(scenario), cols = vars(delay, summary),
-    scales = "free_x", labeller = label_wrap_gen(width = 20)
+    scales = "free", space = "free_y",
+    labeller = label_wrap_gen(width = 20)
   ) +
   scale_y_discrete(limits = rev) +
   scale_colour_epidist() +
@@ -436,7 +437,7 @@ This section sets out where the evidence in this article and the others points e
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
   Cleaned `epidist` gives 5.3 (90% interval 4.9 to 5.6) days for onset to hospitalisation, against 5.7 (90% interval 5.3 to 6.1) before and a true 5.
 - `epidist` is much faster, and it has more families, covariates and fitting backends to hand.
-  It gets about 65 to 171 times as many effective samples per second as `epidisttree` in these fits.
+  It gets about 72 to 396 times as many effective samples per second as `epidisttree` in these fits.
 - Fit `epidist` jointly to share effects between delays.
 
 ## Joint modelling matters when
