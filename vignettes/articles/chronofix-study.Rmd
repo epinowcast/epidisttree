@@ -29,8 +29,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-This article is for users who want to know how `epidisttree` and [chronofix](https://epic-ic.github.io/chronofix/) compare over many simulated line lists, rather than one.
-The [Ebola article](ebola.html) fits both to one real line list, and the [`epidisttree` and `chronofix` page](chronofix.html) lists how the two differ.
+This article is for users who want to know how `epidisttree` and [chronofix](https://epic-ic.github.io/chronofix/) compare over many simulated line lists, rather than one (see the [Ebola article](ebola.html) for one real line list and the [`epidisttree` and `chronofix` page](chronofix.html) for how the two differ).
 This article checks that both recover the truth when `chronofix`'s assumptions hold, and how long each takes to do it.
 
 We simulate line lists of 100, 300 and 1000 people, 30 of each size, and fit both packages to each list.
@@ -271,42 +270,41 @@ It samples the time of every event as well as the delay parameters.
 It also gives fewer than *chronofix*, whose medians are `r f(lat$cf_100)` and `r f(lat$cf_300)`, in `r lat$below_cf_100` and `r lat$below_cf_300` of the same line lists.
 Its effective sample size at 100 people is `r f(lat$ess_ratio_100, 1)` times that of *chronofix*, but a fit takes `r f(lat$time_ratio_100, 1)` times as long.
 
-*epidisttree, latent* has a divergence in `r lat$div_100` of `r lat$n_100` line lists at 100 people and `r lat$div_300` of `r lat$n_300` at 300, with at most `r lat$div_max` of 4000 in one.
-Its largest R-hat is `r f(lat$rhat, 3)` and its lowest minimum effective sample size is `r f(lat$ess_min, 0)`, so no fit got stuck.
-
 ```{r divergence-prep}
 divergences <- fits |>
-  filter(tool == edt) |>
-  group_by(size, rep) |>
+  filter(tool != "chronofix") |>
+  group_by(tool, size, rep) |>
   summarise(
     divergences = first(divergences), min_ess = min(ess),
     max_rhat = max(rhat), .groups = "drop"
   )
-divergence_table <- divergences |>
-  group_by(size) |>
-  summarise(
-    `Line lists with a divergence` = sum(divergences > 0),
-    `Most in one line list` = max(divergences),
-    `Largest R-hat` = max(max_rhat),
-    .groups = "drop"
-  ) |>
-  rename(People = size)
+p_divergences <- divergences |>
+  ggplot(aes(x = factor(size), y = divergences, colour = tool)) +
+  geom_point(
+    position = position_jitterdodge(
+      jitter.width = 0.3, jitter.height = 0, dodge.width = 0.8, seed = 1
+    ),
+    alpha = 0.6, size = 1.2
+  ) +
+  scale_y_continuous(
+    transform = "pseudo_log",
+    breaks = c(0, 1, 3, 10, 30, 100)
+  ) +
+  labs(
+    x = "People in the line list", y = "Divergent transitions of 4000",
+    colour = NULL
+  ) +
+  scale_colour_epidist() +
+  theme_epidist()
 ```
 
-```{r divergence-table, echo = FALSE}
-knitr::kable(
-  divergence_table,
-  digits = c(0, 0, 0, 3),
-  caption = paste(
-    "Divergent transitions of the *epidisttree, defaults* fits out of 4000",
-    "per fit, over 30 line lists of each size."
-  )
-)
+```{r divergence-plot, fig.height = 4, fig.cap = "Divergent transitions of each *epidisttree* fit out of 4000, by size of line list. Each point is one line list. The latent model was not fitted at 1000 people. The axis is on a log scale that includes 0."}
+p_divergences
 ```
 
-Table \@ref(tab:divergence-table) counts the divergent transitions.
+Figure \@ref(fig:divergence-plot) shows the divergent transitions.
 `chronofix` is not a Hamiltonian sampler, so it has none.
-At 100 people `r divergence_table[[2]][1]` of 30 fits have a divergence.
+At 100 people `r sum(filter(divergences, tool == edt, size == 100)$divergences > 0)` of 30 *epidisttree, defaults* fits have a divergence.
 Most *epidisttree, defaults* fits with a divergence have between 1 and 10 of 4000.
 One line list of 100 people has `r max(divergences$divergences)`, a minimum effective sample size of `r f(divergences$min_ess[which.max(divergences$divergences)], 0)` and an R-hat of `r f(max(divergences$max_rhat), 2)`, so that fit did not converge.
 Refitting the same line list, with the same seed and with two other seeds, gave 0 to 3 divergences and an R-hat of at most 1.003.
