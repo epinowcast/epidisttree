@@ -33,7 +33,7 @@ knitr::opts_chunk$set(
 ```{r run-fits, ref.label = c("fit-chronofix", "stored-chronofix-fits", "fit-epidisttree", "fit", "scaling"), include = FALSE, cache = TRUE}
 ```
 
-```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "onset-numbers", "speed", "ratio", "summary-table-prep"), include = FALSE}
+```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "speed", "ratio"), include = FALSE}
 ```
 
 # Introduction
@@ -54,20 +54,6 @@ For a first fit, see the [getting started article](epidisttree.html) instead.
 - How to fit `epidisttree` and `chronofix` to the same Ebola cases.
 - How their delays, imputed onset dates and error probabilities compare.
 - How fast each fit is as the line list grows.
-
-```{r summary-table-prep, eval = FALSE, include = FALSE}
-summary_table <- tibble(
-  model = names(fits),
-  `Community-death mean onset to outcome report (days)` = community[model],
-  `P(recorded date is wrong)` = perror[model],
-  `Days from imputed onset to first recorded date` = gap[model],
-  `ESS per second relative to chronofix, 500 known-pathway cases` = sprintf(
-    "%.0f", map_dbl(model, at_ratio)
-  )
-) |>
-  pivot_longer(-model, names_to = "Measure") |>
-  pivot_wider(names_from = model, values_from = value)
-```
 
 ## What might I need to know before starting
 
@@ -462,12 +448,8 @@ community_rows <- cases |>
   filter(pathway == "community-dead", !is.na(onset), !is.na(outcome_report))
 n_community <- nrow(community_rows)
 n_long <- sum(community_rows$outcome_report - community_rows$onset >= 100)
-# Mean onset to outcome report in community deaths: median (90% interval).
 community_draws <- draws |>
   filter(delay == "onset to outcome_report", pathway == "community-dead")
-community <- community_draws |>
-  summarise(text = med_qi(mean), .by = model) |>
-  pull(text, name = model)
 # The text says the three 90% intervals overlap, so stop the knit if not.
 bounds <- community_draws |>
   summarise(
@@ -479,12 +461,12 @@ overlap <- bounds |>
 stopifnot(overlap)
 ```
 
-All three fits give nearly the same delays (Figure \@ref(fig:delay-plot), Table \@ref(tab:summary-table)).
+All three fits give nearly the same delays (Figure \@ref(fig:delay-plot)).
 The exception is the mean of the community-death delay from onset to outcome report, which rests on `r n_community` cases, `r n_long` of them with a delay of 100 days or more.
 The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
 The line list is retrospective, so every event has happened and right censoring does not apply.
 The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:onset-plot)).
-`chronofix` also estimates a lower probability that a recorded date is wrong (Table \@ref(tab:summary-table)).
+`chronofix` also estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
 
@@ -602,34 +584,10 @@ p_onset <- p_gap / p_curve + plot_layout(heights = c(2, 1))
 p_onset
 ```
 
-```{r onset-numbers, eval = FALSE, include = FALSE}
-# Mean days from imputed onset to first recorded date in each draw.
-gap_draws <- map(onset_draws, \(d) {
-  out <- d |>
-    inner_join(no_onset, by = "row_id") |>
-    summarise(gap = mean(as.numeric(first) - onset), .by = .draw) |>
-    pull(gap)
-  return(out)
-})
-gap <- map_chr(gap_draws, med_qi)
-```
-
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
 The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike.
 The [growth-rate article](growth-rates.html) shows on simulated data how a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
-
-Table \@ref(tab:summary-table) brings the main measures of the three fits together.
-
-```{r summary-table, echo = FALSE}
-knitr::kable(
-  summary_table,
-  caption = paste(
-    "Posterior median and 90% interval of each measure by fit, and ESS per",
-    "second relative to chronofix."
-  )
-)
-```
 
 # Speed {#speed}
 
@@ -726,15 +684,6 @@ p_speed
 ```
 
 ```{r ratio, eval = FALSE, include = FALSE}
-at <- function(m, n = n_known, what = "ess_per_s") {
-  out <- speed |>
-    filter(.data$model == m, .data$n == .env$n) |>
-    pull(.data[[what]])
-  return(out)
-}
-# The size of the known-pathway line list matching the main sample, the one
-# the speed comparison fits at 500 cases.
-n_known <- nrow(sample_cases(500, known(ebola)))
 # ESS per second of a epidisttree fit over chronofix, at each size that
 # chronofix was fitted to.
 ratio <- function(m) {
@@ -743,19 +692,6 @@ ratio <- function(m) {
     pivot_wider(id_cols = n, names_from = model, values_from = ess_per_s) |>
     filter(!is.na(chronofix))
   return(pull(out, all_of(m)) / pull(out, chronofix))
-}
-# The same ratio at the size of the main fits.
-at_ratio <- function(m) {
-  return(at(m) / at("chronofix"))
-}
-# How many times longer a fit took with the most known-pathway cases than
-# with the fewest.
-growth <- function(m) {
-  n <- speed |>
-    filter(model == m, n %in% sizes) |>
-    pull(n)
-  times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
-  return(round(times, 1))
 }
 # Fail the knit if a epidisttree fit is not faster than chronofix at some
 # size.
@@ -767,42 +703,10 @@ stopifnot(
 )
 ```
 
-```{r speed-table, echo = FALSE}
-speed_models <- c(
-  "epidisttree, defaults", "epidisttree, chronofix settings", "chronofix"
-)
-speed_table <- tibble(
-  Fit = speed_models,
-  `ESS per second relative to chronofix` = map_chr(speed_models, \(m) {
-    if (m == "chronofix") return("1")
-    return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
-  }),
-  `Run time growth, smallest to largest known-pathway line list` = map_chr(
-    speed_models, \(m) sprintf("%sx", growth(m))
-  ),
-  `Full line list, seconds` = map_chr(speed_models, \(m) {
-    if (m == "chronofix") return("Not fitted")
-    return(sprintf("%.0f", at(m, nrow(ebola), "seconds")))
-  }),
-  `Full line list, ESS per second` = map_chr(speed_models, \(m) {
-    if (m == "chronofix") return("Not fitted")
-    return(sprintf("%.2f", at(m, nrow(ebola))))
-  })
-)
-knitr::kable(
-  speed_table,
-  caption = paste(
-    "Speed of each fit.",
-    "The ESS per second ratio is the range over the", length(sizes),
-    "known-pathway sizes.",
-    "The run time growth is from", min(sizes), "to", max(sizes), "cases."
-  )
-)
-```
-
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) gives the comparison.
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 `epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
+With its defaults it gives `r sprintf("%.0f", min(ratio("epidisttree, defaults")))` to `r sprintf("%.0f", max(ratio("epidisttree, defaults")))` times the ESS per second of `chronofix`.
 Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
 # Going further
