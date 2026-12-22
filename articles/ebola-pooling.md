@@ -139,7 +139,7 @@ place_of_care <- function(pathway) {
   places <- unique(sub("-.*", "", pathway))
   return(if (length(places) == 1) places else NA_character_)
 }
-# Final status and hospital admission are used only where the line list
+# Final status and hospital admission are used only where the line lis
 # would hold them: in the final data, and at a cut once the outcome is
 # reported.
 ebola <- read.csv(url) |>
@@ -361,7 +361,8 @@ pooled_draws <- expand_grid(
 
 We take the mean of the delay from onset to case report and of the delay
 from onset to hospital admission for hospitalised survivors in each
-district.
+district. We show the 8 districts with the fewest cases at the last cut
+and the 8 with the most.
 
 Click to expand for code to extract and plot the district means
 
@@ -380,11 +381,33 @@ pooled_draws <- pooled_draws |>
 pooled_draws <- pooled_draws |>
   semi_join(district_counts, by = c("cut", "district")) |>
   mutate(district = factor(district, district_order))
-p_pooled <- pooled_draws |>
-  ggplot(aes(x = mean, y = district, colour = pooling)) +
+# The 8 districts with the fewest cases at the last cut and the 8 with the
+# most, with ties in size in the order of their names.
+shown <- district_counts |>
+  filter(cut == last(levels(cut))) |>
+  arrange(n, district) |>
+  slice(c(1:8, (n() - 7):n())) |>
+  mutate(
+    label = paste0(district, " (", n, ")"),
+    label = factor(label, rev(label))
+  )
+shown_draws <- pooled_draws |>
+  filter(pooling != "complete pooling") |>
+  inner_join(select(shown, district, label), by = "district")
+# Every district shares one complete pooling estimate at a cut.
+complete <- pooled_draws |>
+  filter(pooling == "complete pooling") |>
+  group_by(cut, delay) |>
+  summarise(mean = median(mean), .groups = "drop")
+p_pooled <- shown_draws |>
+  ggplot(aes(x = mean, y = label, colour = pooling)) +
+  geom_vline(
+    data = complete, aes(xintercept = mean), linetype = "dashed",
+    colour = "grey40"
+  ) +
   stat_pointinterval(
-    position = position_dodge(width = 0.7), .width = c(0.66, 0.95),
-    point_size = 1, interval_size_range = c(0.4, 0.8)
+    position = position_dodge(width = 0.5), .width = c(0.66, 0.95),
+    point_size = 1.5
   ) +
   facet_grid(cols = vars(cut), rows = vars(delay), scales = "free_x") +
   scale_colour_epidist() +
@@ -394,24 +417,30 @@ p_pooled <- pooled_draws |>
 
 ![Posterior median and 66% and 95% credible intervals of the mean delay
 from onset to case report and from onset to hospital admission for
-hospitalised survivors in each district, at each cut, with no pooling,
-partial pooling and complete pooling. Districts are ordered by their
-number of cases at the last cut, fewest at the
-bottom.](figures/ebola-pooling-estimates-1.png)
+hospitalised survivors, at each cut, with no pooling and partial
+pooling. The dashed line is the complete pooling median. The districts
+shown are the 8 with the fewest cases at the last cut (top) and the 8
+with the most (bottom), with their cases at the last cut in brackets. A
+district with no cases at a cut has no estimate in that
+column.](figures/ebola-pooling-estimates-1.png)
 
 Figure 4.1: Posterior median and 66% and 95% credible intervals of the
 mean delay from onset to case report and from onset to hospital
-admission for hospitalised survivors in each district, at each cut, with
-no pooling, partial pooling and complete pooling. Districts are ordered
-by their number of cases at the last cut, fewest at the bottom.
+admission for hospitalised survivors, at each cut, with no pooling and
+partial pooling. The dashed line is the complete pooling median. The
+districts shown are the 8 with the fewest cases at the last cut (top)
+and the 8 with the most (bottom), with their cases at the last cut in
+brackets. A district with no cases at a cut has no estimate in that
+column.
 
 Under no pooling the interval of a district with a few cases is very
 wide (Figure [4.1](#fig:estimates)). Several districts have intervals
 past 40 days for both delays. Partial pooling pulls these districts
 towards the complete pooling estimate and shortens their intervals.
-Districts with many cases keep estimates close to their no pooling
-values. The estimates settle at the later cuts, as the districts gain
-cases and the intervals narrow.
+Under partial pooling the districts with 1 or 2 cases sit close to the
+dashed complete pooling line. Districts with many cases keep estimates
+close to their no pooling values. The estimates settle at the later
+cuts, as the districts gain cases and the intervals narrow.
 
 ## 5 Which districts borrow strength
 
