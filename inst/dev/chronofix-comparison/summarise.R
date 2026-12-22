@@ -1,7 +1,7 @@
 # Summarises the fits saved by `fit.R`: bias and coverage of each parameter
 # and the minimum effective sample size per second, by tool and size.
 # Writes `summary.csv`, `ess-per-second.csv`, `fits.csv` (one row per fit and
-# parameter) and `summary.png` to the results folder (`$CC_OUT`, default
+# parameter) and `summary.pdf` to the results folder (`$CC_OUT`, default
 # `results`).
 #
 # Bias is the mean over replicates of the posterior median minus the truth.
@@ -115,7 +115,7 @@ p <- summary_by |>
   labs(x = "Line list size", y = NULL, colour = NULL) +
   theme_minimal() +
   theme(legend.position = "bottom")
-ggsave(file.path(out_dir, "summary.png"), p, width = 14, height = 5)
+ggsave(file.path(out_dir, "summary.pdf"), p, width = 14, height = 5)
 
 print(as.data.frame(ess_by), row.names = FALSE)
 print(as.data.frame(summary_by), row.names = FALSE, digits = 2)

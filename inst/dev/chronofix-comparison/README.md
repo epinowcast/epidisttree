@@ -61,7 +61,7 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 
 - `design.R` holds the design, the table `runs` with one row per line list, and the simulator call.
 - `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit, and one of the imputed onsets.
-- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv` and `summary.png`.
+- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv` and `summary.pdf`.
 - `slurm/` holds the scripts for a Slurm cluster.
 
 A row of `runs` has the setting, size, replicate and seed of a line list, and its number is its task in the Slurm array.
