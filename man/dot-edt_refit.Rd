@@ -19,7 +19,7 @@ which are passed on to \code{fn}.}
 }
 \value{
 A list with \code{data}, the data to fit to, and \code{args}, with
-\code{newdata} and \code{stanvars} replaced. Both are as given when \code{args} has no
+\code{newdata}, \code{stanvars} and \code{family} replaced. Both are as given when \code{args} has no
 \code{newdata}, or has \code{stanvars} from the user.
 }
 \description{

@@ -8,7 +8,7 @@
 #' of the fit.
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return A list with `data`, the data to fit to, and `args`, with
-#'   `newdata` and `stanvars` replaced. Both are as given when `args` has no
+#'   `newdata`, `stanvars` and `family` replaced. Both are as given when `args` has no
 #'   `newdata`, or has `stanvars` from the user.
 #' @keywords internal
 .edt_refit <- function(data, args, family, formula) {
@@ -33,6 +33,9 @@
   if (!is.null(reach)) {
     attr(data, "error_reach") <- reach
   }
+  # The refit has its own store, so the fit keeps its reach.
+  family$edt_store <- new.env(parent = emptyenv())
+  args$family <- family
   args$stanvars <- epidist::epidist_stancode(
     data,
     family = family, formula = formula, prior = args$prior
