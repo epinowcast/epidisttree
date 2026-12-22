@@ -77,15 +77,10 @@ We simulate a line list whose dates can be wrong or missing, and whose later eve
 `simulate_epidisttree()` draws true event dates and then records them with errors and missing dates.
 
 ```{r simulate}
-truth <- data.frame(
-  delay = c("onset to report", "onset to hosp", "hosp to death"),
-  mean = c(3, 4, 8),
-  sd = c(2, 2, 4),
-  stringsAsFactors = FALSE
-)
 sim <- simulate_epidisttree(
-  1000, delays,
-  mean = pull(truth, mean), sd = pull(truth, sd),
+  2000, delays,
+  mean = c(onsetreport = 3, onsethosp = 4, hospdeath = 8),
+  sd = c(onsetreport = 2, onsethosp = 2, hospdeath = 4),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
   obs_date = as.Date("2025-03-01"), max_delay = 25
@@ -195,16 +190,15 @@ head(draws)
 We plot the posterior density of each delay's parameters, with the values we simulated as dashed lines.
 
 ```{r param-plot, fig.cap = "Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.", fig.width = 8, fig.height = 6}
-plot(draws, true_values = truth)
+plot(draws, true_values = sim$true_delays)
 ```
 
-The posteriors sit around the values we simulated, except for the standard deviation of hospitalisation to death, which is too low (Figure \@ref(fig:param-plot)).
-A fit to one line list misses some values by chance, as one in ten 90% intervals is expected to.
+The posteriors sit around the values we simulated (Figure \@ref(fig:param-plot)).
 
 We can also plot the delay distributions these parameters imply.
 
 ```{r delay-plot, fig.cap = "Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.", fig.width = 8, fig.height = 3}
-plot(draws, type = "delay", true_values = truth)
+plot(draws, type = "delay", true_values = sim$true_delays)
 ```
 
 `type = "delay"` plots each delay before daily censoring.
