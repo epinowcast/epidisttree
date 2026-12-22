@@ -1,6 +1,6 @@
 ---
 title: "Dates known to a range of days"
-description: "How to model events recorded only to a week or another range of days, and what collapsing the range to one day costs"
+description: "How to model events recorded only to a week or another range of days, and how collapsing the range to one day biases the delays"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
