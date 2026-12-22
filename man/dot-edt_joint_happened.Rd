@@ -4,7 +4,7 @@
 \alias{.edt_joint_happened}
 \title{Probability that an event and the entry event have both happened}
 \usage{
-.edt_joint_happened(pars, g, e, entry, st, L)
+.edt_joint_happened(pars, g, e, entry, st, L, delta = 0L)
 }
 \arguments{
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
@@ -32,6 +32,10 @@ that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_
 
 \item{L}{Number of days to compute, from \code{0} to \code{L - 1}. From the
 pathway's reach plus one day on every event has happened.}
+
+\item{delta}{Days the entry event's horizon is after the event's, for an
+event that must have happened by a last contact before \code{tobs}. The
+entry event's cdf is read \code{delta} days later, and the day is the event's.}
 }
 \value{
 A draw by day matrix with the probability for each day the root
