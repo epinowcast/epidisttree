@@ -309,7 +309,6 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
 Every delay is lognormal with an intercept for each parameter.
 `ppathhospital` is the log-odds of the hospital pathway against the community pathway.
 Naming it puts the pathway probability in the retrospective fit, where every pathway is known.
-Each `max_delay` takes its default, which in real time allows for cases still waiting for an event.
 On day 40 the defaults are 21 days for onset to report, 15 days for onset to hosp and 74 days for hosp to death in the real-time fits.
 In the retrospective fit they are 13 days for onset to report, 25 days for onset to hosp and 34 days for hosp to death.
 
