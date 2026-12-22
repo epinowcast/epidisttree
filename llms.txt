@@ -322,6 +322,9 @@ Preparing a line list for the model, and the model’s methods for the
 
   Class constructor for `epidist_tree_model` objects
 
+- [`summary(`*`<epidist_fit>`*`)`](https://epidisttree.epinowcast.org/reference/summary.epidist_fit.md)
+  : Summarise a fit
+
 ## Model fitting
 
 ### Postprocess
@@ -372,6 +375,9 @@ line list
 
 - [`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
   : Posterior draws of the root curve
+
+- [`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md)
+  : Summarise draws of the true dates
 
 ## Plotting
 

@@ -4,9 +4,7 @@ For each posterior draw, samples each individual's true event dates and
 whether each recorded date is wrong, given the delays, error and
 missingness probabilities of that draw. The draws are in the long format
 of `tidybayes`, so summarise them afterwards, for example with
-[`dplyr::summarise()`](https://dplyr.tidyverse.org/reference/summarise.html)
-or
-[`tidybayes::median_qi()`](https://mjskay.github.io/ggdist/reference/point_interval.html).
+[`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md).
 
 ## Usage
 
@@ -69,7 +67,8 @@ Other postprocess:
 [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md),
 [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
 [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md),
-[`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
+[`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md),
+[`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md)
 
 ## Examples
 

@@ -23,4 +23,7 @@ formula or is fixed at a value other than its default.
 
 ## Value
 
-The formula, with each parameter it does not free in `pfix`.
+The formula, with each parameter it does not free in `pfix`. Its
+`edt_defaults` attribute names the parameters fixed here, which
+[`summary.epidist_fit()`](https://epidisttree.epinowcast.org/reference/summary.epidist_fit.md)
+does not print.

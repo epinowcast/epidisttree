@@ -12,12 +12,14 @@ Status of each date, following `chronofix_linelist()`
 
 - x:
 
-  Output rows of
-  [`.edt_summarise_draws()`](https://epidisttree.epinowcast.org/reference/dot-edt_summarise_draws.md).
+  Output of
+  [`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md),
+  without `status`.
 
 - thresholds:
 
-  Error probability thresholds.
+  As in
+  [`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md).
 
 ## Value
 

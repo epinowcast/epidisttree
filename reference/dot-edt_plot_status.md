@@ -1,19 +1,24 @@
-# Collapse date statuses for plotting
+# How each date is drawn
 
-Collapse date statuses for plotting
+How each date is drawn
 
 ## Usage
 
 ``` r
-.edt_plot_status(status)
+.edt_plot_status(dates, threshold)
 ```
 
 ## Arguments
 
-- status:
+- dates:
 
-  Statuses from
-  [`.edt_summarise_draws()`](https://epidisttree.epinowcast.org/reference/dot-edt_summarise_draws.md).
+  Output of
+  [`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md).
+
+- threshold:
+
+  The probability of error at or above which a recorded date is drawn as
+  a likely error.
 
 ## Value
 

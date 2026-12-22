@@ -104,7 +104,7 @@ given.</p>
 <span>  ids <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  obs_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.5</span>, <span class="fl">0.95</span><span class="op">)</span></span>
+<span>  threshold <span class="op">=</span> <span class="fl">0.5</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -114,8 +114,7 @@ given.</p>
 
 <dl><dt id="arg-draws">draws<a class="anchor" aria-label="anchor" href="#arg-draws"></a></dt>
 <dd><p>Output of <code><a href="epidisttree_date_draws.html">epidisttree_date_draws()</a></code>. The plot summarises
-the draws as the posterior probability that each recorded date is wrong
-and the posterior median and 95% interval of each true date.</p></dd>
+them with <code><a href="epidisttree_summarise_dates.html">epidisttree_summarise_dates()</a></code>.</p></dd>
 
 
 <dt id="arg-ids">ids<a class="anchor" aria-label="anchor" href="#arg-ids"></a></dt>
@@ -131,10 +130,9 @@ and the posterior median and 95% interval of each true date.</p></dd>
 unrecorded event with a true date after it has not happened yet.</p></dd>
 
 
-<dt id="arg-thresholds">thresholds<a class="anchor" aria-label="anchor" href="#arg-thresholds"></a></dt>
-<dd><p>Posterior error probabilities above which a recorded
-date is a possible, likely and highly likely error, as in <code>chronofix</code>.
-The plot marks likely and highly likely errors.</p></dd>
+<dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
+<dd><p>The probability of error at or above which a recorded
+date is drawn as a likely error.</p></dd>
 
 </dl></div>
     <div class="section level2">

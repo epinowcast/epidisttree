@@ -16,7 +16,7 @@ plot_epidisttree_dates(
   ids = NULL,
   n = 30,
   obs_date = NULL,
-  thresholds = c(0.05, 0.5, 0.95)
+  threshold = 0.5
 )
 ```
 
@@ -26,9 +26,8 @@ plot_epidisttree_dates(
 
   Output of
   [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md).
-  The plot summarises the draws as the posterior probability that each
-  recorded date is wrong and the posterior median and 95% interval of
-  each true date.
+  The plot summarises them with
+  [`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md).
 
 - ids:
 
@@ -43,11 +42,10 @@ plot_epidisttree_dates(
   Optional observation time, drawn as a dashed line. An unrecorded event
   with a true date after it has not happened yet.
 
-- thresholds:
+- threshold:
 
-  Posterior error probabilities above which a recorded date is a
-  possible, likely and highly likely error, as in `chronofix`. The plot
-  marks likely and highly likely errors.
+  The probability of error at or above which a recorded date is drawn as
+  a likely error.
 
 ## Value
 
