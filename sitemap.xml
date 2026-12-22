@@ -32,6 +32,9 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_as_delay_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_as_time.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_attrs.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_block_layout.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_block_size.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_block_threading.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_brms_tested.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_brmsfamily.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cache_clear.html</loc></url>
@@ -277,6 +280,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_summarise_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_tables.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_uncensored.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_unit_blocks.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_unit_comps.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_unreachable.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_upper_columns.html</loc></url>

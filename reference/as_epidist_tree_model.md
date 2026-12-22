@@ -289,11 +289,12 @@ is constant within each pathway among the rows whose pathway is known,
 and may enter any term of any parameter. Each individual then has a row
 for each pathway in the fit.
 
-Such a fit runs without within-chain threading. An individual's
-likelihood sums over its rows, and `reduce_sum` could split them across
-slices. So `threads` is dropped with a message, and the chains still run
-in parallel. A fit with per-pathway delays or per-event offsets, and no
-covariate derived from the pathway, keeps threading.
+An individual's likelihood sums over its rows, so a slice of
+`reduce_sum` must hold all of them. The rows are laid out in equal
+blocks of whole individuals, and `threads` sets the grainsize to the
+block size (a larger one is rounded up to whole blocks) with the static
+partitioner, so every slice is whole blocks. Threading helps line lists
+of several thousand patterns and slows small ones.
 
 With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither

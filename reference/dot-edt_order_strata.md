@@ -11,7 +11,7 @@ delay's pmf only when it changes.
 ## Usage
 
 ``` r
-.edt_order_strata(agg, data, formula, covs)
+.edt_order_strata(agg, data, formula, covs, blocks = NULL)
 ```
 
 ## Arguments

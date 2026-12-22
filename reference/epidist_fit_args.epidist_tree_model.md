@@ -52,16 +52,20 @@ epidist_fit_args(data, args, family, formula, ...)
 `args`, with `init` set to a list with the initial values of each chain
 when the user gave none, with the sampler's metric, and `adapt_delta`
 when the metric is the default dense one, set when the user gave none,
-and without `threads` when the model has rows per pathway.
+and with `threads` set to cut whole blocks of rows when the model has
+rows per pathway.
 
 ## Details
 
 When a parameter uses a covariate derived from the pathway, each
 individual has a row for each pathway (see
 [`.edt_pathway_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_pathway_rows.md)).
-The likelihood of an individual then needs all of its rows, which
-threading can split, so `threads` is dropped with a message and the
-chains still run in parallel.
+The likelihood of an individual then needs all of its rows, so the rows
+are in blocks of whole individuals and `threads` cuts whole blocks (see
+[`.edt_block_layout()`](https://epidisttree.epinowcast.org/reference/dot-edt_block_layout.md)).
+The data of a fit do not keep the blocks, so
+[`update()`](https://rdrr.io/r/stats/update.html) with `threads` drops
+them with a message.
 
 The sampler adapts a dense metric, `metric = "dense_e"`, rather than the
 diagonal one of `brms`. The parameters of the model are strongly

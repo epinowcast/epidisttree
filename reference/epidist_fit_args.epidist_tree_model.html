@@ -134,16 +134,17 @@ which are passed on to <code>fn</code>.</p></dd>
     <p><code>args</code>, with <code>init</code> set to a list with the initial values of
 each chain when the user gave none, with the sampler's metric, and
 <code>adapt_delta</code> when the metric is the default dense one, set when the
-user gave none, and without <code>threads</code> when the model has rows per
-pathway.</p>
+user gave none, and with <code>threads</code> set to cut whole blocks of rows when
+the model has rows per pathway.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>When a parameter uses a covariate derived from the pathway, each
 individual has a row for each pathway (see <code><a href="dot-edt_pathway_rows.html">.edt_pathway_rows()</a></code>). The
-likelihood of an individual then needs all of its rows, which threading
-can split, so <code>threads</code> is dropped with a message and the chains still run
-in parallel.</p>
+likelihood of an individual then needs all of its rows, so the rows are
+in blocks of whole individuals and <code>threads</code> cuts whole blocks (see
+<code><a href="dot-edt_block_layout.html">.edt_block_layout()</a></code>). The data of a fit do not keep the blocks, so
+<code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> with <code>threads</code> drops them with a message.</p>
 <p>The sampler adapts a dense metric, <code>metric = "dense_e"</code>, rather than the
 diagonal one of <code>brms</code>. The parameters of the model are strongly
 correlated, for example the delay parameters and the root curve, and a
