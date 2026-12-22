@@ -42,6 +42,7 @@ On each date we compare three fits to the same people (for the same comparison o
 - **Real-time, adjusted**: that line list, with the correction and each person's last contact date.
 - **Real-time, unadjusted**: each delay fitted on its own with `epidist`, to the people with both of its dates recorded by the cut, with no correction.
   It leaves out everything unrecorded and drops negative delays, so it has no pathway, missing date or wrong date probabilities.
+  It corrects neither for the cut nor for wrong dates, and the two can push the mean in opposite directions (see the [joint delays article](joint-delays.html) for wrong dates on their own).
 - **Retrospective**: the final data of the same people.
   It is the target for the delays after the report.
   For the delay to the report it shares the truncation of the cut, so the truth is the target.
@@ -101,6 +102,10 @@ recorded_pairs <- function(cases, from, to) {
     ) |>
     as_epidist_marginal_model()
   return(out)
+}
+# How many people have both dates of a delay recorded, in order.
+count_pairs <- function(cases, from, to) {
+  return(nrow(filter(cases, .data[[to]] >= .data[[from]])))
 }
 # The data of the three fits of one cut: the cut line list for both
 # real-time fits, and the final data of the same people.
@@ -171,11 +176,6 @@ We simulate the final data, in which every event has happened, and cut it on day
 <details><summary>Click to expand for code to simulate the line list</summary>
 
 ```{r sim-data}
-truth <- tibble(
-  delay = c("onset to report", "onset to hosp", "hosp to death"),
-  mean = c(4, 5, 10),
-  sd = c(2, 3, 5)
-)
 sim_events <- c("onset", "report", "hosp", "death")
 sim_start <- as.Date("2025-01-01")
 sim_peak <- sim_start + 60
@@ -185,7 +185,8 @@ simulate_phase <- function(start, end, pgrowth, seed) {
   set.seed(seed)
   sim <- simulate_epidisttree(
     1000, sim_delays,
-    mean = pull(truth, mean), sd = pull(truth, sd),
+    mean = c(onsetreport = 4, onsethosp = 5, hospdeath = 10),
+    sd = c(onsetreport = 2, onsethosp = 3, hospdeath = 5),
     start = start, end = end, pgrowth = pgrowth,
     pmiss = 0.2, perror = 0.05, date_min = sim_start, max_delay = 40
   )
@@ -195,6 +196,8 @@ sim <- list(
   growth = simulate_phase(sim_start, sim_peak, 0.05, 1),
   decline = simulate_phase(sim_peak + 1, sim_end, -0.05, 2)
 )
+# Both phases have the same true values.
+truth <- pluck(sim, "growth", "true_delays")
 join_phases <- function(part) {
   out <- sim |>
     map(part) |>
@@ -400,6 +403,19 @@ sim_draws <- sim_fits |>
     fit = factor(fit, fit_levels)
   )
 truth_delays <- mutate(truth, delay = factor(delay, pull(truth, delay)))
+sim_pairs <- expand_grid(day = sim_days, fit = fit_levels) |>
+  expand_grid(distinct(sim_delays, from, to)) |>
+  mutate(
+    pairs = pmap_int(list(day, fit, from, to), \(day, fit, from, to) {
+      out <- pluck(sim_cuts, as.character(day), fit, "cases") |>
+        count_pairs(from, to)
+      return(out)
+    }),
+    # The adjusted fit also uses people without both dates.
+    pairs = if_else(fit == "real-time, adjusted", "", as.character(pairs)),
+    delay = factor(paste(from, "to", to), pull(truth, delay)),
+    fit = factor(fit, fit_levels)
+  )
 p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
   geom_hline(
     data = truth_delays, aes(yintercept = mean),
@@ -408,7 +424,13 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
   stat_pointinterval(
     position = position_dodge(width = 12), .width = c(0.66, 0.95)
   ) +
+  geom_text(
+    data = sim_pairs, aes(y = -Inf, label = pairs),
+    position = position_dodge(width = 12), vjust = -0.5, size = 2.5,
+    show.legend = FALSE
+  ) +
   facet_wrap(vars(delay), scales = "free_y") +
+  scale_y_continuous(expand = expansion(mult = c(0.15, 0.05))) +
   scale_x_continuous(breaks = sim_days) +
   scale_colour_epidist() +
   labs(x = "Cut (day)", y = "Mean delay (days)", colour = NULL) +
@@ -417,7 +439,7 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 
 </details>
 
-```{r sim-estimates, echo = FALSE, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means."}
+```{r sim-estimates, echo = FALSE, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means. The numbers at the foot of each panel count the pairs of recorded dates behind the retrospective and unadjusted estimates."}
 p_sim
 ```
 
@@ -463,7 +485,15 @@ sim_truth <- tibble(
   quantity = c(
     "Hospital pathway", "Missingness probability", "Error probability"
   ),
-  value = c(0.5, 0.2, 0.05)
+  value = c(
+    pluck(sim, "growth", "true_pathways") |>
+      filter(pathway == "hospital") |>
+      pull(prob),
+    pluck(sim, "growth", "true_probs") |>
+      filter(event == "onset") |>
+      select(pmiss, perror) |>
+      unlist()
+  )
 )
 p_sim_other <- ggplot(sim_other, aes(x = day, y = value, colour = fit)) +
   geom_hline(
