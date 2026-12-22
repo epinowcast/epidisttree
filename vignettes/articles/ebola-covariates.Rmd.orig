@@ -120,7 +120,6 @@ cases <- ebola |>
 
 # Model
 
-This section sets out the delays, the formulas and the priors.
 The delays are those of the [Ebola article](ebola.html#model).
 
 ```{r delays}
@@ -176,7 +175,6 @@ prior <- c(
 
 # Fit
 
-This section fits the model.
 
 ```{r fit, results = "hide"}
 model_data <- as_epidist_tree_model(
@@ -211,7 +209,6 @@ Each delay uses the default `max_delay`, which comes from its recorded delays: `
 
 # Delays over time and by country
 
-This section plots the mean onset to hospitalisation by country and period.
 We ask for hospitalised survivors in each country and period.
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
@@ -246,32 +243,10 @@ p_covariates <- ggplot(
 p_covariates
 ```
 
-```{r numbers, include = FALSE}
-summ <- draws |>
-  group_by(country, period) |>
-  median_qi(mean, .width = 0.9) |>
-  ungroup()
-at <- function(cntry, p) {
-  out <- summ |>
-    filter(country == cntry, period == p) |>
-    mutate(
-      text = sprintf("%.1f (90%% interval %.1f to %.1f)", mean, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
-# The period with the most cases.
-busiest <- cases |>
-  count(period) |>
-  slice_max(n, n = 1, with_ties = FALSE) |>
-  pull(period)
-busiest_start <- format(first_date + 56 * busiest, "%B %Y")
-```
-
 `epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 
 Figure \@ref(fig:covariates-plot) shows the mean delay for hospitalised cases who survived.
-In the period with the most cases, from `r busiest_start`, it is `r at("Guinea", busiest)` days in Guinea, `r at("Liberia", busiest)` in Liberia and `r at("Sierra Leone", busiest)` in Sierra Leone.
+The delay is shortest in Sierra Leone and similar in Guinea and Liberia, though the intervals overlap.
 The first and last periods hold few cases.
 The same `brms` formulas work in `epidisttree` as in `epidist`.
 

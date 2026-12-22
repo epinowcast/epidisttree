@@ -58,7 +58,7 @@ library(tidybayes)
 
 # Simulated line lists
 
-This section simulates five line lists.
+We simulate five line lists.
 Each follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
 The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5, 0.8 or 2 days.
@@ -106,7 +106,6 @@ These are the people for whom the shared time within the day matters.
 
 # Fits
 
-This section fits the daily model and the model with five nodes to every line list.
 The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
 The two share every other setting.
 Each fit runs two chains with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.
@@ -165,11 +164,13 @@ The ten fits run two at a time.
 
 # Delays
 
-This section compares the estimated standard deviations with the truth.
+
+
+<details><summary>Click to expand for code to plot the standard deviations</summary>
 
 
 ``` r
-fits |>
+p_delays <- fits |>
   mutate(draws = map(res, "draws")) |>
   select(true_sd, model, draws) |>
   unnest(draws) |>
@@ -188,6 +189,13 @@ fits |>
   theme(legend.position = "none")
 ```
 
+</details>
+
+
+``` r
+p_delays
+```
+
 <div class="figure">
 <img src="figures/shared-events-delays-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale."  />
 <p class="caption">(\#fig:delays-plot)Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale.</p>
@@ -197,25 +205,34 @@ fits |>
 
 Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, so an interval left of the dashed line is too small.
 
-- The delay from onset to report does not pass through admission, and both models are within about 5% of it at every spread.
-- The delays into and out of admission come out too small in the daily model, by about 0.03 days against five nodes at every spread up to 0.8. For a true 0.3 the daily model gives 0.28 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.
-- The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it is 0.74 against 0.77.
-- At a true 2, close to the spread of real delays, the daily admission to death is 1.96 against 2.01 with five nodes, so the gap is within 2%.
+- The delay from onset to report does not pass through admission, and both models are close to the truth at every spread.
+- The delays into and out of admission have smaller standard deviations in the daily model than with five nodes. The daily model is too low for admission to death.
+- The gap is a larger share of a small standard deviation, and at the largest, close to that of real delays, the two models nearly agree.
 
 # How long each fit took
 
-This section compares the time each fit took.
+
+
+<details><summary>Click to expand for code to plot the sampling times</summary>
 
 
 ``` r
 cost <- fits |>
   mutate(per_gradient = map_dbl(res, "per_gradient"))
-ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
+p_cost <- cost |>
+  ggplot(aes(x = per_gradient, y = factor(true_sd), colour = model)) +
   geom_point(size = 3) +
   scale_x_log10() +
   labs(x = "Seconds per gradient (log scale)", y = "True sd", colour = NULL) +
   scale_colour_epidist() +
   theme_epidist()
+```
+
+</details>
+
+
+``` r
+p_cost
 ```
 
 <div class="figure">

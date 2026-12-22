@@ -337,7 +337,6 @@ fits <- list(
 
 # Delay estimates
 
-This section compares the delay estimates of the three fits, then the probability that a recorded date is wrong.
 
 
 
@@ -383,7 +382,6 @@ The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:ons
 
 # Flagged errors and imputed onsets
 
-This section compares which recorded dates each fit flags as wrong, then the onsets each fit imputes for cases with no onset date.
 
 <details><summary>Click to expand for code to plot the flagged dates</summary>
 
@@ -496,11 +494,9 @@ p_onset
 
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
 The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
-On simulated data a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls (see the [growth-rate article](growth-rates.html)).
 
 # Speed {#speed}
 
-This section compares how fast each fit samples, and how that changes with the size of the line list.
 We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known, so the comparison is like for like.
 We also fit both `epidisttree` fits to all 13202 cases, open rows included (Figure \@ref(fig:scaling-plot)).
 We do not fit `chronofix` to the full line list, as it needs a known pathway and would take hours.

@@ -123,7 +123,7 @@ max_delay_text <- function(max_delay, delays) {
 
 # A simulated outbreak {#simulated}
 
-This section simulates an outbreak with known delays, cuts it on three days and compares the three fits with each other and with the truth.
+We simulate an outbreak with known delays and cut it on three days.
 
 ## Simulation {#simulation}
 
@@ -361,13 +361,13 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
-By day 70 the adjusted fit is at the truth.
+By day 70 the adjusted fit is close to the truth.
 The gap narrows by day 100, when few dates fall after the cut.
 
-For onset to report, the delay to the entry event, all three fits are within about 0.3 days of the true mean of 4 at every cut.
+For onset to report, the delay to the entry event, all three fits are close to the true mean at every cut.
 Onset to hospitalisation shows the pattern of hospitalisation to death at a smaller size.
-The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.8 on day 100.
-The real-time adjusted fit is within about 0.5 days of it.
+The real-time unadjusted fit is below the true mean at every cut.
+The real-time adjusted fit is close to it.
 
 ## Pathway, missing date and wrong date probabilities {#sim-other}
 
@@ -431,8 +431,7 @@ The adjusted fit stays close to the truth and to the retrospective fit.
 
 # Leaving out the last contact date {#contact}
 
-This section fits the day 70 cut a second time without `last_contact`.
-It shows what the adjusted fit gains from the last contact dates.
+We fit the day 70 cut a second time without `last_contact`, to see what the last contact dates add.
 
 ## Fit {#contact-fits}
 
@@ -513,15 +512,14 @@ p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
 
 
 
-Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.24 to 0.27) against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
-With them it is 0.21 (95% interval 0.20 to 0.23).
+Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is too high (Figure \@ref(fig:contact-estimates)).
 The delays move with it, as the dates after a contact no longer count against recording a date.
-Without the last contact dates the hospitalisation to death delay is far too long and the onset to hospitalisation delay too short.
-With them both are close to the truth (Figure \@ref(fig:contact-estimates)).
+The hospitalisation to death delay is then far too long and the onset to hospitalisation delay too short.
+With the last contact dates all three are close to the truth.
 
 # Projecting the line list {#project}
 
-This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
+We use the adjusted fit at each cut to project the line list to the fully reported line list.
 It is a nowcast of the line list at the level of individuals.
 `epinowcast` nowcasts counts from a reporting triangle, as the [ecosystem article](../articles/ecosystem.html#incidence) describes.
 `epidisttree_projected_draws()` instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
@@ -677,9 +675,6 @@ p_project <- ggplot() +
 
 
 
-Figure \@ref(fig:project) shows the death dates most clearly.
-At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds 394, with a 90% interval of 364 to 431.
 
 The report date is the entry event, so every person in a cut already has a report and the projection adds none.
 The hospitalisation and death dates still to come are where the projection matters.

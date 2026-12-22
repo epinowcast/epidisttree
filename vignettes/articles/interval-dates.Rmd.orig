@@ -62,11 +62,10 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-These packages simulate, fit and plot the line list below.
 
 # A line list with weekly onsets
 
-This section simulates a line list and hides part of each onset date.
+We simulate a line list and hide part of each onset date.
 The line list holds about 800 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report and from onset to hospitalisation.
 The line list is extracted on the last onset day.
@@ -153,7 +152,6 @@ The recorded range is all the line list says about the onset.
 
 # Fits
 
-This section defines a function to fit and summarise a model, then fits the three versions of the line list.
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
@@ -229,9 +227,9 @@ p_delays
 
 Figure \@ref(fig:delays-plot) compares the delays with the truth.
 
-- The fits with ranges and with exact onsets recover the true means of 4 and 7 days and standard deviations of 2 and 3 days.
-- The fit with onsets at midweek gives standard deviations well above 2 and 3.
-- It also moves both means up by about half a day.
+- The fits with ranges and with exact onsets recover the true means and standard deviations.
+- The fit with onsets at midweek gives standard deviations well above the truth.
+- It also moves both means up.
 
 Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.

@@ -212,9 +212,7 @@ ebola_prior <- c(
 
 
 
-The sample has 44 districts.
-17 of the districts with cases have fewer than 20 of them at the first cut, and 28 at the last (Figure \@ref(fig:district-counts)).
-Most districts are small, and the small ones gain most from pooling.
+Most districts have fewer than 20 cases at every cut, and these gain most from pooling (Figure \@ref(fig:district-counts)).
 
 # Fits {#fits}
 
@@ -396,7 +394,6 @@ p_pooled <- shown_draws |>
 </div>
 
 Under no pooling the interval of a district with a few cases is very wide (Figure \@ref(fig:estimates)).
-Several districts have intervals past 40 days for both delays.
 Partial pooling pulls these districts towards the complete pooling estimate and shortens their intervals.
 Under partial pooling the districts with 1 or 2 cases sit close to the dashed complete pooling line.
 Districts with many cases keep estimates close to their no pooling values.
@@ -462,8 +459,7 @@ p_distance <- shrinkage |>
 </div>
 
 Partial pooling shortens the interval most for the districts with the fewest cases (Figure \@ref(fig:shrinkage-width)).
-For districts with 1 to 5 cases the partial pooling interval is mostly 0.1 to 0.5 of the no pooling interval, with a few near 1.
-For districts with more than 30 cases it is close to 1, and a few are wider.
+For districts with many cases the two intervals have similar widths, and a few are wider under partial pooling.
 
 <div class="figure">
 <img src="figures/ebola-pooling-shrinkage-distance-1.png" alt="Distance of the posterior median of the mean delay from the complete pooling estimate, under no pooling and partial pooling, by the number of cases in the district."  />
@@ -471,8 +467,7 @@ For districts with more than 30 cases it is close to 1, and a few are wider.
 </div>
 
 Partial pooling moves the median of a small district towards the complete pooling estimate (Figure \@ref(fig:shrinkage-distance)).
-For districts with fewer than 10 cases, no pooling medians are up to about 10 days from the complete pooling estimate, and most partial pooling medians are within 1 to 3 days of it.
-For districts with more than 30 cases the two models give medians that are within about 2 days of the complete pooling estimate.
+For districts with many cases the two models give similar medians.
 
 # Limits
 
