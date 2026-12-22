@@ -155,27 +155,6 @@ epidisttree_family <- function(family = brms::lognormal(), ...,
   return(family)
 }
 
-#' The error families
-#' @return The names of the error families.
-#' @keywords internal
-.edt_error_kinds <- function() {
-  return(c("uniform", "laplace", "normal"))
-}
-
-#' Check an error family
-#' @param error The `error` argument of [epidisttree_family()].
-#' @return `error`, invisibly. It errors when `error` is not one or more
-#'   distinct error families.
-#' @keywords internal
-.edt_check_error <- function(error) {
-  assert_character(error, min.len = 1, any.missing = FALSE)
-  assert_subset(error, .edt_error_kinds(), .var.name = "error")
-  if (anyDuplicated(error)) {
-    cli_abort("Each family in {.arg error} can appear once.")
-  }
-  return(invisible(error))
-}
-
 #' Convert a `chronofix` delay map to `epidisttree` delays
 #'
 #' In a `chronofix` delay map the groups in one row share a delay, and groups

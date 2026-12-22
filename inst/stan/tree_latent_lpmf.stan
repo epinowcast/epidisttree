@@ -49,14 +49,12 @@ real epidisttree_latent_root_below(real t, int win, real growth, vector wq) {
   }
   if (rows(wq) > 0) {
     real cum = 0;
-    for (day in 1:win) {
-      if (t >= day) {
-        cum += wq[day];
-      } else {
-        return cum + (t - (day - 1)) * wq[day];
-      }
+    int day = 1;
+    while (t >= day) {
+      cum += wq[day];
+      day += 1;
     }
-    return cum;
+    return cum + (t - (day - 1)) * wq[day];
   }
   if (growth == 0) {
     return t / win;
@@ -174,13 +172,17 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real lP,
   *
   * A wrong date is uniform over the days a wrong date can fall on, with
   * weight `pu`, or near the true day with the weight of each error kernel,
-  * as in epidisttree_latent_wrong(). A date known to a range of days is
+  * as in epidisttree_kernel_ev(). A kernel gives each day other than the
+  * true one a weight that falls with its distance from it, normalised over
+  * the days a wrong date can fall on. A date known to a range of days is
   * wrong at the mean over its days.
   *
   * @param y0,y1 First and last day of the record.
   * @param s True day.
   * @param ewin Days a wrong date can fall on.
-  * @param pu,kth,kwt,kw As in epidisttree_latent_wrong().
+  * @param pu,kth,kwt,kw Mixing weight of the uniform family, of each
+  *   kernel and the weights of each shift from 1 to `kw` days, as in
+  *   epidisttree_error_kwt(). `kw` is 1 or more.
   * @param kcs Cumulative sums of `kwt` down each column, with a first row
   *   of 0.
   * @return The probability of the record on each of its days, per unit
@@ -190,9 +192,6 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real lP,
 real epidisttree_latent_kdens(int y0, int y1, int s, int ewin, real pu,
                               vector kth, matrix kwt, matrix kcs, int kw) {
   real out = pu / ewin;
-  if (kw == 0) {
-    return out;
-  }
   int a1 = max(1, s - (ewin - 1));
   int b1 = min(kw, s);
   int b2 = min(kw, ewin - 1 - s);
@@ -221,7 +220,7 @@ real epidisttree_latent_kdens(int y0, int y1, int s, int ewin, real pu,
   * those days. Otherwise it is placed linearly over the whole range.
   *
   * @param pos Position in the allowed times, from 0 to 1.
-  * @param tlo,thi The times the branch allows.
+  * @param tlo,thi The times the branch allows, with `thi` after `tlo`.
   * @param y0,y1 First and last day of the record.
   * @param pu,kw As in epidisttree_latent_kdens().
   * @return The time, and the log of the length that it was placed over,
@@ -233,7 +232,7 @@ vector epidisttree_latent_place(real pos, real tlo, real thi, int y0, int y1,
   vector[2] out;
   if (pu > 0 || kw == 0) {
     out[1] = tlo + (thi - tlo) * pos;
-    out[2] = thi > tlo ? log(thi - tlo) : negative_infinity();
+    out[2] = log(thi - tlo);
     return out;
   }
   real lo1 = fmax(tlo, y0 - kw);
@@ -567,7 +566,6 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
         if (rec[e]) {
           // A wrong date has little information on its time, and is placed
           // linearly across its range.
-          tlo = fmax(tlo, t[p]);
           if (thi <= tlo) {
             return negative_infinity();
           }
@@ -699,8 +697,8 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
   * Each row's events have times from the parameters `u` and `wt`. The
   * density is that of the times and the row's record, from
   * epidisttree_latent_row_ll(), over the probability that the pathway is in the
-  * line list, which does not depend on the times and is computed as in the
-  * model with the times summed out, by epidisttree_latent_ll(). A row with more than one possible pathway
+  * line list, which does not depend on the times and is computed from
+  * epidisttree_latent_no_record(). A row with more than one possible pathway
   * is the likelihood of each, weighted by the pathway's probability, over
   * the probability of being in the line list averaged over every pathway,
   * as epidisttree_path_mix().
@@ -893,19 +891,15 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         nk += 1;
         at = nk;
         seen[at] = {h, win[n], tend, curve[n]};
-        lnone[at] = epidisttree_latent_ll(
-          rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
-          tree[h, 3], tree[h, 4], i, edt_dpars_pack, Dk, lnorm, lag, tails,
-          win[n], ewin[n], growth, pe, pm, pu, kth, kwt, kw, wq, tend - 1,
-          entry, tend
+        lnone[at] = epidisttree_latent_no_record(
+          tree[h, 2], tree[h, 3], tree[h, 4], Dk, lag, tails, win[n], growth,
+          pm, wq, entry, tend
         );
         lent[at] = 0;
         if (entry > 0 && tree[h, 2, entry] > 0) {
-          lent[at] = epidisttree_latent_ll(
-            rep_array(0, E), rep_vector(0, E), rep_array(0, E), tree[h, 2],
-            tree[h, 3], tree[h, 4], i, edt_dpars_pack, Dk, lnorm, lag, tails,
-            win[n], ewin[n], growth, pe, rep_vector(1, E), pu, kth, kwt, kw,
-            wq, tend - 1, entry, tend
+          lent[at] = epidisttree_latent_no_record(
+            tree[h, 2], tree[h, 3], tree[h, 4], Dk, lag, tails, win[n],
+            growth, rep_vector(1, E), wq, entry, tend
           );
         }
       }

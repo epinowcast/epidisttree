@@ -32,7 +32,10 @@ or a vector named by the delay names of \code{delays} with one for each.
 \code{NULL} (the default) sets each from its recorded delays, allowing for
 delays the observation date cuts short (see Details). Give it to set
 each maximum yourself. It also sets when a row is treated as not
-censored (see Details).}
+censored (see Details). A message counts the recorded delays of
+\code{max_delay} days or more. The model takes at least one of the two dates
+of each to be wrong. Raise \code{max_delay} if a delay can truly be that
+long, and leave it if such a delay must be a wrong date.}
 
 \item{entry}{Optional name of the event that puts an individual in the line
 list. It must be in every pathway. \code{NULL} (the default), or the name of

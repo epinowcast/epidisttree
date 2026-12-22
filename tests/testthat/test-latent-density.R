@@ -153,7 +153,7 @@ test_that("the latent time density with a root curve is the marginal", {
       latent, toy$st, pars, dates, win, D, tend,
       q = 14L, wq = exp(lq[, 1])
     ) - latent_log_listed(
-      latent, toy$st, pars, win, D, tobs, tend,
+      latent, toy$st, pars, win, D, tend,
       wq = exp(lq[, 1])
     )
     # Weights a day out change the log likelihood by 0.2 or more.
@@ -177,7 +177,7 @@ test_that("the latent time densities of every record are a distribution", {
     st <- .edt_delay_structure(case[[1]])
     pars <- stan_dpars(data, case[[2]])
     total <- latent_total(data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L)
-    listed <- exp(latent_log_listed(data, st, pars, 4L, 5L, 3L, 4L))
+    listed <- exp(latent_log_listed(data, st, pars, 4L, 5L, 4L))
     # The gap is the quadrature's, 1e-2 on 5 nodes, 8e-4 on 20 and 2e-4 on 40.
     expect_equal(total / listed, 1, tolerance = 1e-3)
   }
@@ -368,7 +368,7 @@ test_that("the latent time densities with an entry event are a distribution", { 
     win = 4L, D = 5L, tend = 4L, q = 20L, entry = entry
   )
   listed <- exp(latent_log_listed(
-    data, st, pars, 4L, 5L, 3L, 4L,
+    data, st, pars, 4L, 5L, 4L,
     entry = entry
   ))
   expect_equal(total / listed, 1, tolerance = 1e-3)

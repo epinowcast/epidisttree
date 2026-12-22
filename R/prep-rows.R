@@ -20,9 +20,7 @@
     own <- out$edt_unit > 0L
     out$edt_unit[own] <- seq_len(sum(own))
   }
-  info$error_reach <- .edt_error_or_default_reach(
-    prep$data$edt_error_reach, info
-  )
+  info$error_reach <- prep$data$edt_error_reach %||% info$error_reach
   info$edt_fixed <- Filter(.edt_fixed_dpar, prep$dpars)
   return(.edt_set_attrs(
     new_epidist_tree_model(tibble::as_tibble(out)),
@@ -159,17 +157,14 @@
   rows$edt_stratum <- pmax(cumsum(starts), 1L)
   first <- which(starts)
   attr(rows, "edt_srow") <- first
-  attr(rows, "edt_spmf") <- vapply(spec$delay, function(dpars) {
+  spmf <- vapply(spec$delay, function(dpars) {
     pmf_key <- do.call(paste, c(
       list(rep("", nrow(rows))),
       unname(hashes[intersect(c(dpars, "pgrowth"), free)])
     ))[first]
     return(match(pmf_key, unique(pmf_key)))
   }, integer(length(first)))
-  attr(rows, "edt_spmf") <- matrix(
-    attr(rows, "edt_spmf"),
-    nrow = length(first)
-  )
+  attr(rows, "edt_spmf") <- matrix(spmf, nrow = length(first))
   out <- .edt_row_arrays(rows, .edt_pairs(attr(rows, "structure")))
   out[[.edt_vint_name(prep, "edt_stratum")]] <- rows$edt_stratum
   return(out)
