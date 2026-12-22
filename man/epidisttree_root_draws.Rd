@@ -10,32 +10,37 @@ epidisttree_root_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_tree_model}.}
 
-\item{newdata}{Rows to evaluate the delays at. Defaults to one row per
-stratum of the variables in the model's formulas, from
-\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
-left out, as the curve is shared by every row. When a parameter uses a
-covariate derived from the pathway, the strata are those of the rows
-with individuals, so they hold only combinations of covariates that
-occur.}
+\item{newdata}{Rows to evaluate the curve at. Defaults to one row per
+stratum of the variables in the \code{lroot} formula, from
+\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day, \code{root_day}, is left out, as every
+day of the root window is returned.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
 them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
 \code{tidybayes}.}
 
+\item{vars}{Variables to stratify by, passed to
+\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. Only used when \code{newdata} is \code{NULL}.
+Defaults to the variables in the \code{lroot} formula.}
+
 \item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
 \code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
 \value{
-A \code{tibble} with columns \code{.chain}, \code{.iteration}, \code{.draw},
-\code{date} and \code{prior}, the probability of the root falling on that date.
-Each draw's \code{prior} sums to one over the root window.
+A \code{tibble} with the strata columns of \code{newdata} (the variables in
+the \code{lroot} formula and any others in \code{vars}), then \code{.row} (the row of
+\code{newdata}), \code{.chain}, \code{.iteration} and \code{.draw}, then \code{date} and \code{prior},
+the probability of the root falling on that date. Each draw's \code{prior}
+sums to one over the root window for each row of \code{newdata}.
 }
 \description{
 The prior on the date of the root event fitted with
 \code{primary = "curve"} in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. It is the share
 of root events, usually onsets, on each day of the root window, among
 individuals who would be in the line list without truncation. The draws
-are in the long format of \code{tidybayes}.
+are in the long format of \code{tidybayes}, with one row per draw, row of
+\code{newdata} and day of the root window. A curve that uses covariates, such
+as \code{lroot ~ s(root_day, by = site)}, is given for each of their values.
 }
 \examples{
 \dontrun{

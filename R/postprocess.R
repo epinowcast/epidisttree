@@ -1008,12 +1008,23 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' `primary = "curve"` in [as_epidist_tree_model()]. It is the share
 #' of root events, usually onsets, on each day of the root window, among
 #' individuals who would be in the line list without truncation. The draws
-#' are in the long format of `tidybayes`.
+#' are in the long format of `tidybayes`, with one row per draw, row of
+#' `newdata` and day of the root window. A curve that uses covariates, such
+#' as `lroot ~ s(root_day, by = site)`, is given for each of their values.
 #'
 #' @inheritParams epidisttree_prob_draws
-#' @return A `tibble` with columns `.chain`, `.iteration`, `.draw`,
-#'   `date` and `prior`, the probability of the root falling on that date.
-#'   Each draw's `prior` sums to one over the root window.
+#' @param newdata Rows to evaluate the curve at. Defaults to one row per
+#'   stratum of the variables in the `lroot` formula, from
+#'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
+#'   day of the root window is returned.
+#' @param vars Variables to stratify by, passed to
+#'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
+#'   Defaults to the variables in the `lroot` formula.
+#' @return A `tibble` with the strata columns of `newdata` (the variables in
+#'   the `lroot` formula and any others in `vars`), then `.row` (the row of
+#'   `newdata`), `.chain`, `.iteration` and `.draw`, then `date` and `prior`,
+#'   the probability of the root falling on that date. Each draw's `prior`
+#'   sums to one over the root window for each row of `newdata`.
 #' @family postprocess
 #' @examples
 #' \dontrun{
