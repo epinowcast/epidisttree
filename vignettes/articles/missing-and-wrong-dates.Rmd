@@ -24,7 +24,7 @@ Here we look at what each default assumes, when you might want another setting, 
 1. Simulate five line lists with different patterns of missing and wrong dates.
 2. Fit each with the default model and with formulas for the patterns.
 3. Compare the estimated probabilities and delays with the truth.
-4. Compare the cost of each fit.
+4. Compare how long each fit took.
 
 ## What you will learn
 
@@ -215,8 +215,8 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
 
 </details>
 
-Each fit is one job of the fit-epidisttree workflow, which stores its draws for the knit to read.
-The declaration lists the line list and model of every fit.
+The fits take too long to run in this article, so it reads their saved draws.
+This code lists the line list and model of every fit.
 
 
 ``` r
