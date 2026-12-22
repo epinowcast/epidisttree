@@ -31,9 +31,9 @@ unscaled_program <- function(code) {
     expect_match(code, from, fixed = TRUE)
     code <- sub(from, swap[[from]], code, fixed = TRUE)
   }
-  transform <- .edt_latent_transform()
-  expect_match(code, transform, fixed = TRUE)
-  return(sub(transform, "", code, fixed = TRUE))
+  scaling <- .edt_latent_transform()
+  expect_match(code, scaling, fixed = TRUE)
+  return(sub(scaling, "", code, fixed = TRUE))
 }
 
 # The gap between the log density of the model and that of the program
@@ -66,6 +66,7 @@ expect_same_density <- function(data, formula, family, pars) {
   jacobian <- sum(log(u * (1 - u))) + sum(log(w * (1 - w)))
   expect_true(is.finite(plain))
   expect_equal(scaled, plain + jacobian, tolerance = 1e-10)
+  return(invisible())
 }
 
 transformed_rows <- function(data, formula, family) {
