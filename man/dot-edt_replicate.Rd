@@ -4,79 +4,15 @@
 \alias{.edt_replicate}
 \title{Replicate the recorded dates of one individual}
 \usage{
-.edt_replicate(
-  dates,
-  g,
-  tobs,
-  tref,
-  win,
-  pars,
-  st,
-  D,
-  entry = 0L,
-  copies = 1L,
-  ewin = win,
-  tcens = tobs,
-  upper = dates
-)
+.edt_replicate(rw, up = .edt_upward(rw), copies = 1L)
 }
 \arguments{
-\item{dates}{Integer vector of recorded dates relative to the anchor,
-\code{NA} where unrecorded.}
+\item{rw}{A row, from \code{\link[=.edt_row]{.edt_row()}}.}
 
-\item{g}{Group index.}
-
-\item{tobs, tref, win}{Observation time, first day of the root window and
-number of days in it, as in the prepared data. \code{tobs} is \code{Inf}, or at
-least \code{.edt_inf_time}, for no censoring.}
-
-\item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
-delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
-event matrix when they differ by event), \code{pgrowth}
-(\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
-curve; otherwise a draw by day matrix of the log root prior over the
-root window, normalised over it).
-With \code{nodes} (see \code{\link[=.edt_node_pars]{.edt_node_pars()}}) an event whose time within its
-day is shared by two or more delays and that is unrecorded between
-records is integrated over that time at the nodes, and its beliefs are
-a list with a matrix for each node. Only the log-likelihood is meant
-to use them.}
-
-\item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
-
-\item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
-\code{pars} covers the largest.}
-
-\item{entry}{Index of the event that puts an individual in the line list,
-or \code{0} for the root. An unrecorded entry event must have happened by
-\code{tobs}. The likelihood is divided by the probability that it has and
-that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_lnorm()}}).}
+\item{up}{Output of \code{\link[=.edt_upward]{.edt_upward()}}.}
 
 \item{copies}{Number of individuals with these recorded dates. Each is
 replicated independently for every draw.}
-
-\item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
-\code{win} unless the row is not censored, when wrong dates can fall after
-the last possible root. With a last contact before \code{tobs}, the wrong
-date of every event but the entry event falls on a day up to \code{tcens}
-(see \code{\link[=.edt_wrong_window]{.edt_wrong_window()}}).}
-
-\item{tcens}{Last contact time, on or before \code{tobs}. It is the last day
-an event of the row can be recorded. Events can happen after it, but
-they are not recorded. An unrecorded event after it may or may not have
-happened, so it carries no evidence beyond having happened, or not yet,
-by \code{tobs}. This holds for the root and the entry event too. The entry
-event must still have happened by \code{tobs}. Every recorded date except the
-entry event's is on or before it, so a wrong record of any other event
-comes from an event that happened by \code{tcens}. The entry event puts the
-row in the line list, so its wrong record needs only to come from \code{tobs}.
-A correct record, the root window and the normalising constant use
-\code{tobs}.}
-
-\item{upper}{Integer vector of the last day of each recorded date, as
-\code{dates}. A date known only to a range of days has the range's last day
-here and its first in \code{dates}. Its true date is a day of the range, or
-the record is wrong. \code{dates} by default, a single day.}
 }
 \value{
 A matrix of replicated recorded dates relative to the anchor,

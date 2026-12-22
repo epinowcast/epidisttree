@@ -98,7 +98,7 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
     tobs <- 8L
     win <- 6L
     tref <- -3L
-    mix <- .edt_mix_loglik(
+    mix <- mix_loglik_of(
       dates, x$set, lpp, tobs, tref, win, pars, toy$st, D
     )
     lnum <- vapply(x$set, function(k) {
@@ -143,7 +143,7 @@ test_that("the R mixture matches brute force with missingness differing by pathw
     tobs <- 8L
     win <- 6L
     tref <- -3L
-    mix <- .edt_mix_loglik(
+    mix <- mix_loglik_of(
       dates, x$set, lpp, tobs, tref, win, pars, toy$st, D
     )
     lnum <- vapply(x$set, function(k) {
@@ -236,7 +236,7 @@ test_that("the Stan lpmf with open rows matches the R mixture", {
   dates[dates == .edt_missing_date] <- NA
   expected <- sum(vapply(seq_len(nrow(data)), function(i) {
     set <- which(bitwAnd(data$edt_paths[i], c(1L, 2L)) > 0)
-    return(data$n[i] * .edt_mix_loglik(
+    return(data$n[i] * mix_loglik_of(
       dates[i, ], set, lpp, data$edt_tobs[i], data$edt_tref[i],
       data$edt_win[i], list(pars, pars), st, D,
       ewin = data$edt_ewin[i]
@@ -280,7 +280,7 @@ test_that("log_lik of an open row is the R mixture times its count", {
   dates[dates == .edt_missing_date] <- NA
   for (i in seq_len(nrow(data))) {
     set <- which(bitwAnd(data$edt_paths[i], c(1L, 2L)) > 0)
-    expected <- data$n[i] * .edt_mix_loglik(
+    expected <- data$n[i] * mix_loglik_of(
       dates[i, ], set, lpp, data$edt_tobs[i], data$edt_tref[i],
       data$edt_win[i], list(pars, pars), st, D,
       ewin = data$edt_ewin[i]
@@ -451,7 +451,7 @@ test_that("date draws of an open row sample its pathway from its posterior", {
   pars <- .edt_row_pars(prep, i)
   lpp <- .edt_row_lpp(prep, i)
   lw <- vapply(1:2, function(k) {
-    up <- .edt_upward(
+    up <- upward_of(
       dates, k, data$edt_tobs[i], data$edt_tref[i], data$edt_win[i], pars, st,
       attr(data, "max_delay"),
       ewin = data$edt_ewin[i]
@@ -460,7 +460,7 @@ test_that("date draws of an open row sample its pathway from its posterior", {
   }, numeric(1))
   p_dead <- exp(lw[2]) / sum(exp(lw))
   withr::local_seed(1)
-  out <- .edt_date_rows(prep, data[i, ], function(s) {
+  out <- .edt_date_rows(prep_rows(prep, i), data[i, ], function(s) {
     return(.edt_row_draws(s, toy_index(ndraws)))
   })
   by_draw <- unique(out[c(".draw", "pathway")])

@@ -745,43 +745,19 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @return The row-bound output of `fun`.
 #' @keywords internal
 .edt_date_rows <- function(prep, data, fun, strata = NULL) {
-  st <- attr(data, "structure")
-  max_delay <- attr(data, "max_delay")
-  date_mat <- .edt_model_dates(data)
-  date_mat[date_mat == .edt_missing_date] <- NA
-  upper_mat <- .edt_model_dates(data, "edt_u")
-  upper_mat[upper_mat == .edt_missing_date] <- NA
-  entry <- .edt_entry_index(attr(data, "entry"), attr(data, "structure"))
   unit <- data[["edt_unit"]]
   # Rows of an individual under another pathway are read with its own row.
   own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
   out <- vector("list", length(own))
   for (j in seq_along(own)) {
     i <- own[j]
-    dates <- unname(date_mat[i, ])
-    upper <- unname(upper_mat[i, ])
-    set <- .edt_paths_set(data, i)
-    lpp <- .edt_row_lpp(prep, i)
-    if (is.null(lpp)) set <- data$edt_pathway[i]
-    pars <- lapply(seq_along(st$pathways), function(k) {
-      at <- i
-      if (!is.null(unit)) {
-        at <- which(unit == unit[i] & data$edt_pathway == k)[1]
-      }
-      return(.edt_row_pars(prep, if (is.na(at)) i else at))
-    })
-    ups <- lapply(set, function(k) {
-      return(.edt_upward(
-        dates, k, data$edt_tobs[i], data$edt_tref[i], data$edt_win[i],
-        pars[[k]], st, max_delay,
-        entry = entry, ewin = data$edt_ewin[i], tcens = data$edt_tcens[i],
-        upper = upper
-      ))
-    })
-    smps <- Map(function(k, up) {
-      return(.edt_sample(dates, k, pars[[k]], st, up))
-    }, set, ups)
-    pick <- .edt_pick_pathway(set, ups, lpp)
+    rw <- .edt_prep_row(i, prep)
+    st <- rw$st
+    paths <- .edt_row_pathways(rw, prep)
+    set <- paths$set
+    ups <- .edt_pathway_ups(paths)
+    smps <- Map(.edt_sample, paths$rows[set], ups)
+    pick <- .edt_pick_pathway(set, ups, paths$lpp)
     smp <- smps[[1]]
     for (h in seq_along(set)[-1]) {
       at <- pick == h
@@ -796,16 +772,17 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       id = if (".id" %in% names(data)) data$.id[i] else id_row,
       pathway = st$pathways[set[pick]],
       events = st$events[ev],
-      recorded = as.Date(anchor + dates[ev]),
+      recorded = as.Date(anchor + rw$dates[ev]),
       tobs = as.numeric(data$.obs_date[i]),
-      tcens = if (.edt_is_inf(data$edt_tcens[i])) {
+      tcens = if (.edt_is_inf(rw$tcens)) {
         Inf
       } else {
-        anchor + data$edt_tcens[i]
+        anchor + rw$tcens
       },
       true = anchor + smp$true[, ev, drop = FALSE],
       error = smp$error[, ev, drop = FALSE],
-      pars = pars[set], pick = pick, ev = ev, n_events = length(st$events)
+      pars = lapply(paths$rows[set], `[[`, "pars"), pick = pick, ev = ev,
+      n_events = length(st$events)
     ))
     if (!is.null(strata)) {
       at <- rep(i, nrow(out[[j]]))
@@ -815,20 +792,6 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   out <- do.call(rbind, out)
   rownames(out) <- NULL
   return(out)
-}
-
-#' Possible pathways of a row of model data
-#' @param data An `epidist_tree_model`.
-#' @param i Row.
-#' @return Indices of the row's possible pathways.
-#' @keywords internal
-.edt_paths_set <- function(data, i) {
-  m <- data$edt_paths[i]
-  if (is.null(m)) {
-    return(data$edt_pathway[i])
-  }
-  n_g <- length(attr(data, "structure")$pathways)
-  return(which(bitwAnd(m, 2L^(seq_len(n_g) - 1L)) > 0L))
 }
 
 #' Posterior probability of each pathway of a row

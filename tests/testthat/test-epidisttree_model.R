@@ -502,7 +502,7 @@ test_that("the default date_min keeps the full root support", {
   dates <- unlist(as.data.frame(data)[1, paste0("edt_d", 1:4)])
   dates[dates == .edt_missing_date] <- NA
   pars <- toy_pars(D)
-  up <- .edt_upward(
+  up <- upward_of(
     dates, 1L, data$edt_tobs[1], data$edt_tref[1], data$edt_win[1], pars,
     toy$st, D,
     ewin = data$edt_ewin[1]

@@ -121,7 +121,7 @@ test_that("the R likelihood is the conditioned record probability", {
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
-        up <- do.call(.edt_upward, args)
+        up <- do.call(upward_of, args)
         for (s in 1:2) {
           expected <- brute_record_loglik(
             y, 1L, pars, toy$st, D, win,
@@ -166,7 +166,7 @@ test_that("conditioning removes the downward bias in pmiss", {
   for (i in seq_len(nrow(keys))) {
     dates <- c(keys$edt_d1[i], keys$edt_d2[i])
     dates[dates == .edt_missing_date] <- NA
-    up <- .edt_upward(
+    up <- upward_of(
       dates, 1L, keys$edt_tobs[i], 0L, keys$edt_win[i], pars, st, D,
       ewin = keys$edt_ewin[i]
     )
@@ -201,7 +201,7 @@ test_that("the root prior gives no weight before date_min", {
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
-        up <- do.call(.edt_upward, args)
+        up <- do.call(upward_of, args)
         for (s in 1:2) {
           expected <- brute_record_loglik(
             y, 1L, pars, toy$st, D, win,
@@ -232,7 +232,7 @@ test_that("the R likelihood sums to one over line list records", {
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
-        return(exp(do.call(.edt_upward, row_args)$loglik))
+        return(exp(do.call(upward_of, row_args)$loglik))
       }, numeric(2))
       expect_equal(rowSums(lik), rep(1, 2),
         tolerance = 1e-10, label = paste(growth, entry)
@@ -258,7 +258,7 @@ test_that("with error kernels the R likelihood sums to one over records", {
             y - anchor, 1L, win - 1L - anchor, -anchor, win, pars, toy$st, D,
             entry = entry
           )
-          return(exp(do.call(.edt_upward, row_args)$loglik))
+          return(exp(do.call(upward_of, row_args)$loglik))
         }, numeric(2))
         expect_equal(rowSums(lik), rep(1, 2),
           tolerance = 1e-10, label = paste(growth, toString(kind), entry)

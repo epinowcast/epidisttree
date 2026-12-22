@@ -54,7 +54,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     tref <- x$tobs - sample(0:3, 1)
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -221,7 +221,7 @@ test_that("the closed-form Stan likelihood matches brute force with a curve", {
     win <- x$tobs - tref + 1L
     pars$lroot <- toy_lroot(win + sample(0:3, 1))
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -381,7 +381,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             # A window of 9 days up to `end`: `tref` is its first day.
             tref <- end - 8L
             tobs <- if (rt) end else Inf
-            up <- .edt_upward(dates, 1L, tobs, tref, 9L, pars, st, D)
+            up <- upward_of(dates, 1L, tobs, tref, 9L, pars, st, D)
             ll_stan <- stan_closed(
               fns, dates, 1L, tobs, tref, 9L, pars, st, D
             )
