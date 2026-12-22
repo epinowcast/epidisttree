@@ -1070,11 +1070,14 @@ root_end <- function(ll, delays, obs_date = Inf, max_delay = 10,
   day <- as.Date("2025-01-01")
   dates <- setdiff(names(ll), "pathway")
   ll[dates] <- lapply(ll[dates], \(x) day + x)
-  data <- suppressWarnings(suppressMessages(make(
+  model_data <- suppressWarnings(suppressMessages(make(
     ll, delays,
     obs_date = obs_date, max_delay = max_delay, primary = "uniform", ...
   )))
-  return(as.numeric(data$.anchor - day) + data$edt_tref + data$edt_win - 1)
+  return(
+    as.numeric(model_data$.anchor - day) + model_data$edt_tref +
+      model_data$edt_win - 1
+  )
 }
 
 test_that("a late first date needs a second date within the maximum delay", {
