@@ -14,11 +14,8 @@ mock_prep <- function(data, dpars) {
   for (j in seq_along(cols)) {
     pdata[[paste0("vint", j)]] <- data[[cols[j]]]
   }
-  # Each row's possible pathways, as the Stan data hold them.
-  comp <- .edt_components(data)
-  pdata$edt_cmp <- comp$cmp
-  pdata$edt_uppers <- .edt_model_dates(data, "edt_u")
-  pdata$edt_crow <- cbind(comp$crow, 0L, 0L, comp$unit, 0L)
+  # The size of the blocks of rows per pathway, as the Stan data hold it.
+  pdata$edt_entry_reach <- c(0L, 0L, .edt_block_size(data))
   fixed <- .edt_fixed(data)
   fixed <- fixed[setdiff(names(fixed), names(dpars))]
   return(structure(
@@ -75,6 +72,50 @@ toy_index <- function(n, nchains = 1) {
     .iteration = (draws - 1L) %% niter + 1L,
     .draw = draws
   ))
+}
+
+# The `brmsprep` of a fit, or of `newdata` for it, with the Stan data `brms`
+# builds and each free parameter at a value set by `dpar_values`, a function
+# of the parameter's name and the rows. No draws are needed, so `fit` can be
+# from `epidist::epidist(empty = TRUE)`.
+newdata_prep <- function(fit, newdata = fit$data, ndraws = 1L,
+                         dpar_values = default_dpar_values) {
+  sdata <- brms::standata(fit, newdata = newdata)
+  dpars <- fit$family$epidisttree$spec$dpars
+  values <- lapply(stats::setNames(nm = dpars), function(dpar) {
+    fixed <- fit$formula$pfix[[dpar]]
+    if (!is.null(fixed)) {
+      return(rep(as.numeric(fixed), ndraws))
+    }
+    x <- rep_len(dpar_values(dpar, newdata), nrow(newdata))
+    return(matrix(x, ndraws, nrow(newdata), byrow = TRUE))
+  })
+  return(structure(
+    list(
+      data = sdata, nobs = nrow(newdata), ndraws = ndraws,
+      family = fit$family, dpars = values
+    ),
+    class = "brmsprep"
+  ))
+}
+
+# Values that differ by row where the model has the covariate for it.
+default_dpar_values <- function(dpar, rows) {
+  if (dpar == "lroot") {
+    return(sin(rows$root_day / 4))
+  }
+  at <- c(mu = 1.5, sigma = 0.5, perror = 0.05, pmiss = 0.3, ppath = 0.8)
+  at <- at[startsWith(dpar, names(at))]
+  if (length(at) == 0) {
+    return(0)
+  }
+  # A covariate that follows the pathway moves the first delay.
+  shift <- if (dpar == "mu" && "outcome" %in% names(rows)) {
+    ifelse(rows$outcome == "died", 0.4, 0)
+  } else {
+    0
+  }
+  return(at[[1]] + shift)
 }
 
 # A simulated line list with outcomes dead and alive, where the pathway and
