@@ -43,9 +43,8 @@ On each date we compare three fits to the same people (for the same comparison o
 - **Real-time, unadjusted**: each delay fitted on its own with `epidist`, to the people with both of its dates recorded by the cut, with no correction.
   It leaves out everything unrecorded and drops negative delays, so it has no pathway, missing date or wrong date probabilities.
   It corrects neither for the cut nor for wrong dates, and the two can push the mean in opposite directions (see the [joint delays article](joint-delays.html) for wrong dates on their own).
-- **Retrospective**: the final data of the same people.
+- **Retrospective**: the people in the cut, with everything recorded about them by the end of the outbreak.
   It is the target for the delays after the report.
-  For the delay to the report it shares the truncation of the cut, so the truth is the target.
 
 ## What are we going to do in this article
 
@@ -442,6 +441,9 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 ```{r sim-estimates, echo = FALSE, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means. The numbers at the foot of each panel count the pairs of recorded dates behind the retrospective and unadjusted estimates."}
 p_sim
 ```
+
+People enter a cut only once their report is in, so the retrospective fit also misses people with long reporting delays and cannot show which fit is right for onset to report.
+We judge that delay against the true mean.
 
 Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
