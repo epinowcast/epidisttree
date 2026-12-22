@@ -2783,7 +2783,11 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 .edt_block_layout <- function(agg, n_real, block, nb) {
   srow <- attr(agg, "edt_srow")
   spmf <- attr(agg, "edt_spmf")
-  wind <- if (nrow(agg) > n_real) seq.int(n_real + 1L, nrow(agg)) else integer(0)
+  wind <- if (nrow(agg) > n_real) {
+    seq.int(n_real + 1L, nrow(agg))
+  } else {
+    integer(0)
+  }
   per <- max(1L, ceiling(length(wind) / nb))
   wblock <- pmin(nb, ceiling(seq_along(wind) / per))
   members <- lapply(seq_len(nb), function(b) {
