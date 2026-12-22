@@ -348,6 +348,32 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   }))
 ```
 
+We also fit the adjusted model with a wider prior on how often the outcome report of a community case is missing.
+We added this fit after seeing the community case fatality ratio of the first one.
+
+```{r ebola-wide-fit, results = "hide"}
+wide_prior <- c(
+  ebola_prior,
+  prior(
+    normal(0, 3), class = "b", dpar = "pmissoutcomereport",
+    coef = "placecommunity"
+  )
+)
+ebola_wide_fits <- tibble(cut = names(ebola_cuts)) |>
+  mutate(
+    fit = "real-time, adjusted, wide prior",
+    fit_obj = map(cut, \(cut) {
+      x <- pluck(ebola_cuts, cut, "real-time, adjusted")
+      model_data <- as_epidist_tree_model(
+        pluck(x, "cases"), ebola_delays,
+        pathway = "pathway", obs_date = pluck(x, "obs_date"),
+        entry = "case_report", id = "id"
+      )
+      return(fit_ebola(model_data, prior = wide_prior))
+    })
+  )
+```
+
 ## Estimates {#ebola-estimates}
 
 We take the mean of each delay for hospitalised survivors, and of onset to outcome report for community deaths.
@@ -467,43 +493,72 @@ We show the probabilities of being hospitalised and of dying, the [case fatality
 ebola_other <- function(fit) {
   paths <- epidisttree_pathway_draws(fit, ndraws = 500) |>
     distinct(.draw, pathway, prob) |>
-    summarise(
-      `Probability hospitalised` = sum(
-        prob[startsWith(pathway, "hospitalised")]
-      ),
-      `Probability of dying` = sum(prob[endsWith(pathway, "dead")]),
-      .by = .draw
-    )
+    separate_wider_delim(pathway, "-", names = c("place", "outcome")) |>
+    mutate(cfr = prob / sum(prob), .by = c(.draw, place)) |>
+    filter(outcome == "dead") |>
+    transmute(.draw, quantity = paste("CFR,", place), value = cfr)
+  hospitalised <- epidisttree_pathway_draws(fit, ndraws = 500) |>
+    distinct(.draw, pathway, prob) |>
+    filter(startsWith(as.character(pathway), "hospitalised")) |>
+    summarise(value = sum(prob), .by = .draw) |>
+    mutate(quantity = "Hospitalised")
   probs <- epidisttree_prob_draws(fit, ndraws = 500)
   error <- probs |>
     filter(event == "onset") |>
     distinct(.draw, perror) |>
-    transmute(.draw, `Probability a date is wrong` = perror)
+    transmute(.draw, quantity = "Date is wrong", value = perror)
   missing <- probs |>
-    filter(event == "outcome_report", place == "hospitalised") |>
-    distinct(.draw, pmiss) |>
-    transmute(.draw, `Probability an outcome report is missing` = pmiss)
-  out <- paths |>
-    left_join(error, by = ".draw") |>
-    left_join(missing, by = ".draw") |>
-    pivot_longer(-.draw, names_to = "quantity", values_to = "value")
-  return(out)
+    filter(event == "outcome_report", !is.na(place)) |>
+    distinct(.draw, place, pmiss) |>
+    transmute(
+      .draw, quantity = paste("Outcome report missing,", place), value = pmiss
+    )
+  return(bind_rows(paths, hospitalised, error, missing))
 }
+ebola_other_levels <- c(
+  "CFR, hospitalised", "CFR, community", "Hospitalised",
+  "Outcome report missing, hospitalised", "Outcome report missing, community",
+  "Date is wrong"
+)
+ebola_other_fits <- c(
+  "retrospective", "real-time, adjusted", "real-time, adjusted, wide prior"
+)
 ebola_other_draws <- ebola_fits |>
   filter(fit != "real-time, unadjusted") |>
+  bind_rows(ebola_wide_fits) |>
   mutate(draws = map(fit_obj, ebola_other)) |>
   select(-fit_obj) |>
   unnest(draws) |>
   mutate(
     cut = factor(cut, names(ebola_cuts)),
-    fit = factor(fit, fit_levels)
+    fit = factor(fit, ebola_other_fits),
+    quantity = factor(quantity, ebola_other_levels)
   )
-p_ebola_other <- ggplot(
-  ebola_other_draws, aes(x = cut, y = value, colour = fit)
-) +
+# The share who died among the people of each cut whose place of care and
+# outcome are both recorded in the final data.
+ebola_counted <- map(ebola_cuts, \(x) {
+  out <- ebola_raw |>
+    semi_join(pluck(x, "retrospective", "cases"), by = "id") |>
+    filter(!is.na(final_hospitalised), !is.na(final_outcome)) |>
+    summarise(
+      value = mean(final_outcome == "dead"), .by = final_hospitalised
+    )
+  return(out)
+}) |>
+  bind_rows(.id = "cut") |>
+  mutate(
+    cut = factor(cut, names(ebola_cuts)),
+    quantity = factor(
+      if_else(final_hospitalised, "CFR, hospitalised", "CFR, community"),
+      ebola_other_levels
+    )
+  )
+p_ebola_other <- ggplot(ebola_other_draws, aes(x = cut, y = value)) +
   stat_pointinterval(
+    aes(colour = fit),
     position = position_dodge(width = 0.5), .width = c(0.66, 0.95)
   ) +
+  geom_point(data = ebola_counted, shape = 4, size = 3) +
   facet_wrap(
     vars(quantity), scales = "free_y", labeller = label_wrap_gen(30)
   ) +
@@ -514,7 +569,7 @@ p_ebola_other <- ggplot(
 
 </details>
 
-```{r ebola-other, echo = FALSE, fig.height = 5, fig.cap = "Posterior median and 66% and 95% credible intervals of the pathway, error and missingness probabilities in the Ebola line list, for the retrospective and real-time adjusted fits at each cut."}
+```{r ebola-other, echo = FALSE, fig.height = 6, fig.cap = "Posterior median and 66% and 95% credible intervals of the case fatality ratio (CFR) by place of care, and of the pathway, missingness and error probabilities, for the retrospective fit and the real-time adjusted fit with each prior at each cut. The crosses are the share who died among people whose place of care and outcome are recorded in the final data."}
 p_ebola_other
 ```
 
