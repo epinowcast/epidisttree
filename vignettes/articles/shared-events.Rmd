@@ -58,7 +58,6 @@ library(tidybayes)
 
 # Simulated line lists
 
-This section simulates five line lists.
 Each follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
 The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5, 0.8 or 2 days.
@@ -106,7 +105,6 @@ These are the people for whom the shared time within the day matters.
 
 # Fits
 
-This section fits the daily model and the model with five nodes to every line list.
 The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
 The two share every other setting.
 Each fit runs two chains with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.
@@ -163,10 +161,7 @@ stopifnot(
 
 The ten fits run two at a time.
 
-# Delays
-
-This section compares the estimated standard deviations with the truth.
-
+# Bias in the standard deviations
 
 ``` r
 fits |>
@@ -203,9 +198,6 @@ Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, 
 - At a true 2, close to the spread of real delays, the daily admission to death is 1.96 against 2.01 with five nodes, so the gap is within 2%.
 
 # How long each fit took
-
-This section compares the time each fit took.
-
 
 ``` r
 cost <- fits |>

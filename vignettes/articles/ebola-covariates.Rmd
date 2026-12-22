@@ -35,7 +35,6 @@ The fit uses the `cmdstanr` backend, so it needs CmdStan, as the [README](https:
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(epidist)
@@ -110,9 +109,8 @@ cases <- ebola |>
 
 </details>
 
-# Model
+# Delays, formulas and priors
 
-This section sets out the delays, the formulas and the priors.
 The delays are those of the [Ebola article](ebola.html#model).
 
 
@@ -169,10 +167,7 @@ prior <- c(
 
 </details>
 
-# Fit
-
-This section fits the model.
-
+# Fitting the model
 
 ``` r
 model_data <- as_epidist_tree_model(
@@ -196,7 +191,6 @@ Each delay uses the default `max_delay`, which comes from its recorded delays: o
 
 # Delays over time and by country
 
-This section plots the mean onset to hospitalisation by country and period.
 We ask for hospitalised survivors in each country and period.
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
