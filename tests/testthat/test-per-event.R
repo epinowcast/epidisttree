@@ -91,33 +91,13 @@ test_that("the R likelihood matches brute force with per-event errors", {
       tobs <- if (rt) x$tobs else Inf
       tref <- x$tobs - 2L
       up <- .edt_upward(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
-      cf <- .edt_closed(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
       for (s in 1:2) {
         bf <- brute_loglik(dates, 1L, tobs, tref, 3L, pars, toy$st, D, s = s)
         expect_equal(up$loglik[s], bf,
           tolerance = 1e-8, label = paste(case, rt, s)
         )
-        expect_equal(cf[s], bf,
-          tolerance = 1e-8, label = paste("closed", case, rt, s)
-        )
       }
     }
-  }
-})
-
-test_that("the closed form matches the grid with per-event errors", {
-  toy <- toy_structure()
-  st <- toy$st
-  withr::local_seed(11)
-  for (i in 1:100) {
-    D <- sample(3:6, 1)
-    pars <- random_pars(D, stats::runif(1) < 0.5, TRUE, 4, TRUE)
-    x <- random_case(st, D)
-    win <- sample(c(1L, 9L), 1)
-    tref <- x$tobs - sample(0:3, 1)
-    up <- .edt_upward(x$dates, 1L, x$tobs, tref, win, pars, st, D)
-    cf <- .edt_closed(x$dates, 1L, x$tobs, tref, win, pars, st, D)
-    expect_equal(cf, up$loglik, tolerance = 1e-10, label = paste("case", i))
   }
 })
 

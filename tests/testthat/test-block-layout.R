@@ -55,17 +55,29 @@ test_that("padding adds no components and keeps every individual's", {
   expect_true(all(comp$cmp[units <= 0, 2] == 0))
 })
 
-test_that("the root curve's window rows are still found among the padding", {
-  data <- block_data()
-  tdata <- transform_with(data, brms::bf(mu ~ outcome))
-  if (.edt_smooth_curve(tdata)) {
-    in_window <- tdata$n == 0 & tdata$edt_unit == 0
-    expect_identical(
-      sum(in_window), as.integer(attr(tdata, "edt_W")) *
-        length(unique(tdata$edt_curve))
+test_that("the root curve is read from its window rows among the padding", {
+  tdata <- transform_with(
+    block_data(primary = "curve"), brms::bf(mu ~ outcome)
+  )
+  n_days <- attr(tdata, "edt_W")
+  expect_true(any(tdata$edt_unit == -1L))
+  in_window <- tdata$n == 0 & tdata$edt_unit == 0
+  expect_identical(tdata$root_day[in_window], seq_len(n_days) - 1L)
+  dpars <- lapply(.edt_dpar_spec(tdata)$dpars, function(x) 0.5)
+  names(dpars) <- .edt_dpar_spec(tdata)$dpars
+  dpars <- dpars[setdiff(names(dpars), names(.edt_fixed(tdata)))]
+  prep <- mock_prep(tdata, dpars)
+  # A curve with a different value on every day.
+  curve <- function(day) sin(day / 4) + day / 10
+  prep$dpars$lroot <- matrix(curve(tdata$root_day), 1)
+  expected <- curve(seq_len(n_days) - 1)
+  expected <- expected - log(sum(exp(expected)))
+  for (i in which(tdata$n > 0)) {
+    expect_equal(
+      as.vector(.edt_row_pars(prep, i)$lroot), expected,
+      tolerance = 1e-12, info = paste("row", i)
     )
   }
-  expect_gt(attr(tdata, "edt_blocks")[["nb"]], 0)
 })
 
 test_that("fits without rows per pathway have no blocks", {

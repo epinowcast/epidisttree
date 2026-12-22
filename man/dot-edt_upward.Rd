@@ -76,8 +76,10 @@ the record is wrong. \code{dates} by default, a single day.}
 }
 \value{
 A list with the log-likelihood per draw, the log normalising
-constant it was divided by (see \code{\link[=.edt_cond_lnorm]{.edt_cond_lnorm()}}), the grid and the
-beliefs.
+constant it was divided by (see \code{\link[=.edt_cond_lnorm]{.edt_cond_lnorm()}}), the grid, the
+beliefs and \code{p_error}. That holds, for each recorded event, a draw by
+day matrix over the days of its record, with the probability that the
+record is wrong when the true date is that day.
 }
 \description{
 An R version of the Stan likelihood on a daily grid that spans the whole

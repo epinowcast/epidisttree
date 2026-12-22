@@ -257,7 +257,7 @@ four_data <- function() {
 
 # A line list of `n` individuals with distinct onsets, so each is its own
 # pattern, with the pathway known for some of them.
-block_data <- function(n = 23) {
+block_data <- function(n = 23, primary = "uniform") {
   ll <- open_linelist()[rep_len(1:4, n), ]
   ll$onset <- ll$onset + rep_len(rep(0:(n %/% 4 + 1), each = 4), n)
   ll$hosp <- ll$hosp + rep_len(rep(0:(n %/% 4 + 1), each = 4), n)
@@ -268,6 +268,6 @@ block_data <- function(n = 23) {
   return(as_epidist_tree_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-02-25"),
-    max_delay = 12, primary = "uniform"
+    max_delay = 12, primary = primary
   ))
 }
