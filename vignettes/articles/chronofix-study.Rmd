@@ -51,7 +51,7 @@ It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` fold
 - All three models recover the delay means, with a bias of at most `r f(bias$max_all)` days.
 - The 90% intervals of all three models cover the truth about 90% of the time.
 - `epidisttree` with its defaults gives more effective samples per second than `chronofix` at every size, by `r f(spd$ratio_100, 0)` to `r f(spd$ratio_300, 0)` times.
-- The latent model gives almost the same estimates as the default model, and the fewest effective samples per second of the three.
+- The latent model gives almost the same estimates as the default model, with fewer effective samples per second.
 - `epidisttree` fits end with a few divergent transitions in a minority of line lists, and one small line list has many.
 
 ## Packages used in this article
@@ -272,13 +272,13 @@ Table \@ref(tab:speed-table) gives the medians behind the figure.
 The cost that matters is the time to a target effective sample size.
 At 1000 people *epidisttree, defaults* reaches 1000 effective samples of its least well sampled parameter in about `r f(spd$min_1000_edt, 0)` minutes, and *chronofix* in about `r f(spd$min_1000_cf, 0)` minutes.
 
-*epidisttree, latent* gives the fewest effective samples per second.
-Its median is `r f(lat$eps_100)` at 100 people and `r f(lat$eps_300)` at 300, against `r f(lat$cf_100)` and `r f(lat$cf_300)` for *chronofix*.
-It is below *chronofix* in `r lat$below_cf_100` of `r lat$n_100` line lists at 100 people and `r lat$below_cf_300` of `r lat$n_300` at 300, and below *epidisttree, defaults* in `r lat$below_edt_100` and `r lat$below_edt_300`.
+*epidisttree, latent* gives fewer effective samples per second than *epidisttree, defaults*.
+Its median is `r f(lat$eps_100)` at 100 people and `r f(lat$eps_300)` at 300.
+It is below *epidisttree, defaults* in `r lat$below_edt_100` of `r lat$n_100` line lists at 100 people and `r lat$below_edt_300` of `r lat$n_300` at 300.
 It samples the time of every event as well as the delay parameters.
-Its effective sample size at 100 people is `r f(lat$ess_ratio_100, 1)` times that of *chronofix*, but a fit takes `r f(lat$time_ratio_100, 1)` times as long.
 The nodes and their load differed between these fits and the others, and pairing the line lists does not remove that.
-The gap to *epidisttree, defaults* is too large for this to explain, but part of the gap to *chronofix* could come from it.
+The gap to *epidisttree, defaults* is too large for this to explain.
+The figure does not show whether *epidisttree, latent* or *chronofix* is faster on the same node.
 
 *epidisttree, latent* has a divergence in `r lat$div_100` of `r lat$n_100` line lists at 100 people and `r lat$div_300` of `r lat$n_300` at 300, with at most `r lat$div_max` of 4000 in one.
 Its largest R-hat is `r f(lat$rhat, 3)` and its lowest minimum effective sample size is `r f(lat$ess_min, 0)`, so no fit got stuck.
@@ -400,25 +400,18 @@ spd <- list(
   min_1000_edt = 1000 / speed_of(edt, 1000)[[5]] / 60,
   min_1000_cf = 1000 / speed_of("chronofix", 1000)[[5]] / 60
 )
-# The latent model against the others on the same line lists.
+# The latent model against the default model on the same line lists.
 latent <- "epidisttree, latent"
 paired <- filter(speed, tool == latent) |>
   inner_join(
     filter(speed, tool == edt),
     by = c("size", "rep"), suffix = c("", "_edt")
   ) |>
-  inner_join(
-    filter(speed, tool == "chronofix"),
-    by = c("size", "rep"), suffix = c("", "_cf")
-  ) |>
   group_by(size) |>
   summarise(
     n = n(),
     below_edt = sum(ess_per_second < ess_per_second_edt),
-    below_cf = sum(ess_per_second < ess_per_second_cf),
-    eps = median(ess_per_second), eps_cf = median(ess_per_second_cf),
-    ess_ratio = median(min_ess / min_ess_cf),
-    time_ratio = median(seconds / seconds_cf)
+    eps = median(ess_per_second)
   )
 gaps <- filter(errors, tool == latent) |>
   inner_join(
@@ -440,13 +433,8 @@ lat <- list(
   cov_300 = filter(latent_cov, size == 300)$coverage,
   n_100 = at(paired$n, 100), n_300 = at(paired$n, 300),
   eps_100 = at(paired$eps, 100), eps_300 = at(paired$eps, 300),
-  cf_100 = at(paired$eps_cf, 100), cf_300 = at(paired$eps_cf, 300),
-  below_cf_100 = at(paired$below_cf, 100),
-  below_cf_300 = at(paired$below_cf, 300),
   below_edt_100 = at(paired$below_edt, 100),
   below_edt_300 = at(paired$below_edt, 300),
-  ess_ratio_100 = at(paired$ess_ratio, 100),
-  time_ratio_100 = at(paired$time_ratio, 100),
   div_100 = diverged(100), div_300 = diverged(300),
   div_max = max(latent_fits$divergences),
   rhat = max(latent_fits$max_rhat), ess_min = min(latent_fits$min_ess)
