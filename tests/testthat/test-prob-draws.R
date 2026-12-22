@@ -46,7 +46,7 @@ test_that("probability and pathway draws take vars as epidist does", {
       return(ifelse(rows$grp == "a", 0.1, 0.2))
     }
     if (dpar == "ppathdead") {
-      return(ifelse(rows$grp == "a", 0, 1))
+      return(as.numeric(rows$grp != "a"))
     }
     return(default_dpar_values(dpar, rows))
   })
@@ -61,10 +61,16 @@ test_that("probability and pathway draws take vars as epidist does", {
     expect_identical(unique(one$.row), 1L)
   }
   probs <- epidisttree_prob_draws(fit, vars = "grp")
-  expect_equal(probs$perror, ifelse(probs$grp == "a", 0.1, 0.2))
+  expect_equal(
+    probs$perror, ifelse(probs$grp == "a", 0.1, 0.2),
+    tolerance = 1e-12
+  )
   paths <- epidisttree_pathway_draws(fit, vars = "grp")
   dead <- paths[paths$pathway == "dead", ]
-  expect_equal(dead$prob, stats::plogis(as.numeric(dead$grp == "b")))
+  expect_equal(
+    dead$prob, stats::plogis(as.numeric(dead$grp == "b")),
+    tolerance = 1e-12
+  )
   # The arguments before `vars` keep their places.
   expect_named(
     formals(epidisttree_prob_draws),
