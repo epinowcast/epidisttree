@@ -33,9 +33,12 @@ simulate_epidisttree(
 
 \item{delays}{A \code{\link[=epidisttree_delays]{epidisttree_delays()}} object.}
 
-\item{mean, sd}{Mean and standard deviation of each delay, for the
-families they fix: lognormal, gamma, Weibull and exponential. A delay
-given in \code{dpars} can have \code{NA}.}
+\item{mean, sd}{Mean and standard deviation of each delay before
+truncation, for the families they fix: lognormal, gamma, Weibull and
+exponential. An exponential delay uses \code{mean} alone. Named values are
+matched to the delays by the \code{name} column of \code{delays}, and unnamed
+values follow the order of \code{delays}. A delay given in \code{dpars} is left
+out of named values and is \code{NA} in unnamed ones.}
 
 \item{dpars}{Optional parameters of the delays, as a list named by delay
 with one named list of parameters per delay. The names are the
@@ -43,8 +46,8 @@ family's distributional parameters in \code{epidist}, such as \code{mu}, \code{s
 and \code{Q} for \code{\link[epidist:gengamma]{epidist::gengamma()}}. The values are before any link,
 each one finite number. A parameter with an identity link can be any
 number and one with another link, such as log, is above zero. A delay
-named here ignores \code{mean} and \code{sd}, so this simulates any family
-\code{epidist} supports.}
+is given here or by \code{mean} and \code{sd}, not both. This simulates any
+family \code{epidist} supports.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
 the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own.}
@@ -91,9 +94,23 @@ are truncated to \code{0} to \code{max_delay - 1} days. \code{Inf} leaves a dela
 untruncated, for every delay or for some.}
 }
 \value{
-A list of data frames \code{observed}, \code{true} and \code{error}, one row per
-individual in the line list, with columns \code{id}, \code{pathway} and one per
-event.
+A list of data frames. \code{observed}, \code{true} and \code{error} have one row
+per individual in the line list, with columns \code{id}, \code{pathway} and one per
+event. The other three hold the true values used, with the columns and
+labels of the matching draws, so they join to the draws:
+\itemize{
+\item \code{true_delays} has one row per delay, with \code{delay}, \code{delay_pathways},
+\code{mean} and \code{sd}, as in \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}}. The mean
+and standard deviation are of the untruncated delay.
+\item \code{true_probs} has one row per event, with \code{event}, \code{perror}, \code{pmiss} and
+the parameters of an error kernel or mixture, as in
+\code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}}.
+\item \code{true_pathways} has one row per pathway, with \code{pathway} and \code{prob}, as
+in \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}}.
+}
+
+\link[=plot.epidisttree_delay_draws]{plot()} takes \code{true_delays} as its
+\code{true_values}, and \code{\link[=plot_epidisttree_probs]{plot_epidisttree_probs()}} takes \code{true_probs}.
 }
 \description{
 Simulates true event dates on the delay trees of \code{delays}, then records
@@ -117,16 +134,19 @@ whose entry event is on or before \code{obs_date} are in the line list.
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   50, delays,
-  mean = c(3, 5), sd = c(2, 3),
+  mean = c(onsetreport = 3, onsethosp = 5),
+  sd = c(onsetreport = 2, onsethosp = 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   obs_date = as.Date("2025-02-20")
 )
 head(sim$observed)
+sim$true_delays
+sim$true_probs
 
 # A delay given by its parameters, here a generalised gamma
 sim <- simulate_epidisttree(
   50, delays,
-  mean = c(3, NA), sd = c(2, NA),
+  mean = c(onsetreport = 3), sd = c(onsetreport = 2),
   dpars = list(onsethosp = list(mu = 1.5, sigma = 0.5, Q = 1.2)),
   family = epidisttree_family(onsethosp = epidist::gengamma()),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
