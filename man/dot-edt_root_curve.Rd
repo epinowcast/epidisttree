@@ -19,7 +19,7 @@ A draw by day matrix of the log root prior over the root window.
 }
 \description{
 The curve is the \code{lroot} distributional parameter on the rows that hold
-the days of the row's root curve, which have a weight of zero (see
+the days of the row's root curve, which have an \code{edt_unit} of zero (see
 \code{\link[=.edt_window_rows]{.edt_window_rows()}}). It is normalised over the window for each draw.
 }
 \keyword{internal}

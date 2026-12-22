@@ -768,7 +768,7 @@ NULL
 #' The log root curve of a row of a `brmsprep`
 #'
 #' The curve is the `lroot` distributional parameter on the rows that hold
-#' the days of the row's root curve, which have a weight of zero (see
+#' the days of the row's root curve, which have an `edt_unit` of zero (see
 #' [.edt_window_rows()]). It is normalised over the window for each draw.
 #' @param prep A `brmsprep` object.
 #' @param cache An environment that keeps each curve of the last `prep`, as
@@ -785,19 +785,21 @@ NULL
     cache$lroot_prep <- prep$dpars$lroot
     cache$lroot_ndraws <- prep$ndraws
   }
-  curves <- prep$data[[paste0("vint", .edt_curve_vint(prep))]]
+  curves <- prep$data[[.edt_vint_name(prep, "edt_curve")]]
   key <- as.character(curves[i])
   if (!is.null(cache$lroot[[key]])) {
     return(cache$lroot[[key]])
   }
-  # Each curve's window rows come last among its rows that hold no
-  # individuals, after any rows of an individual under another pathway.
-  days <- utils::tail(
-    which(prep$data$vreal1 == 0 & curves == curves[i]),
-    .edt_family_info(prep)$edt_W
-  )
-  if (length(days) == 0) {
-    cli_abort("The data have no rows for the days of the root window.")
+  # Other rows can hold no individuals too, such as those of an individual
+  # under another pathway and the padding of `.edt_block_layout()`.
+  in_window <- prep$data[[.edt_vint_name(prep, "edt_unit")]] == 0
+  days <- which(in_window & curves == curves[i])
+  n_days <- .edt_family_info(prep)$edt_W
+  if (length(days) != n_days) {
+    cli_abort(
+      "The data have {length(days)} row{?s} for the {n_days} day{?s} of the
+      root window."
+    )
   }
   # brms evaluates some terms, such as Gaussian processes, on every row at
   # once, so the predictor is taken for every row and kept for all curves.
@@ -813,13 +815,14 @@ NULL
   return(cache$lroot[[key]])
 }
 
-#' Position of the root curve among the integer row data
+#' Name of an integer row column in the data of a `brmsprep`
 #' @param prep A `brmsprep` object.
-#' @return The index of `edt_curve` among the `vint` columns.
+#' @param col One of the columns in [.edt_vint_cols()].
+#' @return The name `brms` gives it, such as `"vint1"`.
 #' @keywords internal
-.edt_curve_vint <- function(prep) {
-  info <- .edt_family_info(prep)
-  return(match("edt_curve", .edt_vint_cols(info$structure)))
+.edt_vint_name <- function(prep, col) {
+  cols <- .edt_vint_cols(.edt_family_info(prep)$structure)
+  return(paste0("vint", match(col, cols)))
 }
 
 #' A probability of each event on one row of a `brmsprep`
