@@ -1,66 +1,132 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 360" font-family="Helvetica, Arial, sans-serif" font-size="14">
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
-    </marker>
-  </defs>
-  <rect width="880" height="360" fill="white"/>
-  <!-- shared header -->
-  <text x="440" y="24" font-size="13" text-anchor="middle" fill="#444">Both: a tree of delays, recorded dates that may be wrong or missing, and a posterior for every true date</text>
-  <!-- left panel: chronofix -->
-  <rect x="15" y="40" width="415" height="305" rx="10" fill="#fafafa" stroke="#ccc"/>
-  <text x="30" y="65" font-weight="bold">A. chronofix</text>
-  <text x="30" y="84" font-size="12" fill="#444">true times and error indicators are sampled</text>
-  <!-- root prior: flat -->
-  <text x="30" y="112" font-size="12">root prior</text>
-  <line x1="120" y1="125" x2="400" y2="125" stroke="#333" stroke-width="1"/>
-  <rect x="140" y="105" width="240" height="20" fill="#e8eef7" stroke="#335c99"/>
-  <text x="260" y="140" font-size="11" text-anchor="middle" fill="#555">flat over the date range</text>
-  <!-- one person's onset to hosp -->
-  <text x="30" y="178" font-size="12">one person</text>
-  <line x1="120" y1="190" x2="400" y2="190" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
-  <circle cx="175" cy="190" r="6" fill="#335c99"/>
-  <circle cx="268" cy="190" r="6" fill="#335c99"/>
-  <text x="175" y="176" font-size="11" text-anchor="middle">onset</text>
-  <text x="268" y="176" font-size="11" text-anchor="middle">hosp</text>
-  <text x="260" y="210" font-size="11" text-anchor="middle" fill="#555">continuous times, one value per MCMC step</text>
-  <text x="260" y="224" font-size="11" text-anchor="middle" fill="#555">z = 0 or 1 for each recorded date</text>
-  <!-- truncation -->
-  <text x="30" y="262" font-size="12">later events</text>
-  <text x="120" y="262" font-size="11" fill="#555">every event in the group is assumed to have happened</text>
-  <text x="30" y="292" font-size="12">wrong dates</text>
-  <text x="120" y="292" font-size="11" fill="#555">uniform over the date range, by default ±30 days</text>
-  <text x="30" y="322" font-size="12">fitting</text>
-  <text x="120" y="322" font-size="11" fill="#555">Metropolis-Hastings, one copy of each delay per group</text>
-  <!-- right panel: epidisttree -->
-  <rect x="450" y="40" width="415" height="305" rx="10" fill="#fafafa" stroke="#ccc"/>
-  <text x="465" y="65" font-weight="bold">B. epidisttree</text>
-  <text x="465" y="84" font-size="12" fill="#444">true dates and error indicators are summed out</text>
-  <!-- root prior: curve -->
-  <text x="465" y="112" font-size="12">root prior</text>
-  <line x1="555" y1="125" x2="845" y2="125" stroke="#333" stroke-width="1"/>
-  <path d="M570,124 C620,122 650,98 700,96 C750,95 780,115 810,120 L810,125 L570,125 Z" fill="#e8eef7" stroke="#335c99"/>
-  <line x1="810" y1="92" x2="810" y2="130" stroke="#b03030" stroke-dasharray="4,3"/>
-  <text x="690" y="140" font-size="11" text-anchor="middle" fill="#555">a smooth curve, estimated with the delays</text>
-  <!-- one person: daily bars -->
-  <text x="465" y="178" font-size="12">one person</text>
-  <line x1="555" y1="190" x2="845" y2="190" stroke="#333" stroke-width="1" marker-end="url(#arr)"/>
-  <g fill="#335c99">
-    <rect x="598" y="180" width="10" height="10" opacity="0.4"/>
-    <rect x="610" y="170" width="10" height="20"/>
-    <rect x="622" y="180" width="10" height="10" opacity="0.4"/>
-    <rect x="694" y="184" width="10" height="6" opacity="0.4"/>
-    <rect x="706" y="168" width="10" height="22"/>
-    <rect x="718" y="182" width="10" height="8" opacity="0.4"/>
-  </g>
-  <text x="615" y="164" font-size="11" text-anchor="middle">onset</text>
-  <text x="711" y="162" font-size="11" text-anchor="middle">hosp</text>
-  <text x="695" y="210" font-size="11" text-anchor="middle" fill="#555">every whole day is weighted exactly</text>
-  <text x="695" y="224" font-size="11" text-anchor="middle" fill="#555">dates drawn after the fit</text>
-  <text x="465" y="262" font-size="12">later events</text>
-  <text x="555" y="262" font-size="11" fill="#555">missing, or not yet happened by T</text>
-  <text x="465" y="292" font-size="12">wrong dates</text>
-  <text x="555" y="292" font-size="11" fill="#555">uniform from date_min to T</text>
-  <text x="465" y="322" font-size="12">fitting</text>
-  <text x="555" y="322" font-size="11" fill="#555">Stan via brms, delays shared, brms formulas</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="880" height="330" fill="white"/>
+  <!-- A. chronofix -->
+  <rect x="8" y="8" width="280" height="284" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="22" y="34" text-anchor="start" font-weight="bold" font-size="15">A. chronofix</text>
+  <text x="22" y="56" text-anchor="start" fill="#555">A time and an error indicator z</text>
+  <text x="22" y="74" text-anchor="start" fill="#555">for each date, both sampled</text>
+  <text x="58" y="132" text-anchor="end">onset</text>
+  <rect x="110" y="105" width="22" height="30" fill="#fdf1dc" stroke="#d08000" stroke-width="1.5"/>
+  <line x1="66" y1="135" x2="264" y2="135" stroke="#333"/>
+  <line x1="66" y1="135" x2="66" y2="140" stroke="#333"/>
+  <line x1="88" y1="135" x2="88" y2="140" stroke="#333"/>
+  <line x1="110" y1="135" x2="110" y2="140" stroke="#333"/>
+  <line x1="132" y1="135" x2="132" y2="140" stroke="#333"/>
+  <line x1="154" y1="135" x2="154" y2="140" stroke="#333"/>
+  <line x1="176" y1="135" x2="176" y2="140" stroke="#333"/>
+  <line x1="198" y1="135" x2="198" y2="140" stroke="#333"/>
+  <line x1="220" y1="135" x2="220" y2="140" stroke="#333"/>
+  <line x1="242" y1="135" x2="242" y2="140" stroke="#333"/>
+  <line x1="264" y1="135" x2="264" y2="140" stroke="#333"/>
+  <circle cx="123.2" cy="122" r="6" fill="#335c99" stroke="#335c99" stroke-width="2"/>
+  <text x="140" y="127" text-anchor="start" fill="#555">z = 0</text>
+  <text x="58" y="212" text-anchor="end">hosp</text>
+  <rect x="176" y="185" width="22" height="30" fill="#fdf1dc" stroke="#d08000" stroke-width="1.5"/>
+  <line x1="66" y1="215" x2="264" y2="215" stroke="#333"/>
+  <line x1="66" y1="215" x2="66" y2="220" stroke="#333"/>
+  <line x1="88" y1="215" x2="88" y2="220" stroke="#333"/>
+  <line x1="110" y1="215" x2="110" y2="220" stroke="#333"/>
+  <line x1="132" y1="215" x2="132" y2="220" stroke="#333"/>
+  <line x1="154" y1="215" x2="154" y2="220" stroke="#333"/>
+  <line x1="176" y1="215" x2="176" y2="220" stroke="#333"/>
+  <line x1="198" y1="215" x2="198" y2="220" stroke="#333"/>
+  <line x1="220" y1="215" x2="220" y2="220" stroke="#333"/>
+  <line x1="242" y1="215" x2="242" y2="220" stroke="#333"/>
+  <line x1="264" y1="215" x2="264" y2="220" stroke="#333"/>
+  <circle cx="147.4" cy="202" r="6" fill="#335c99" stroke="#335c99" stroke-width="2"/>
+  <text x="206" y="207" text-anchor="start" fill="#555">z = 1</text>
+  <text x="264" y="245" text-anchor="end" fill="#555" font-size="13">days</text>
+  <text x="22" y="273" text-anchor="start" fill="#555">z = 1 when the date is wrong</text>
+  <!-- B. epidisttree, latent model -->
+  <rect x="300" y="8" width="280" height="284" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="314" y="34" text-anchor="start" font-weight="bold" font-size="15">B. epidisttree, latent model</text>
+  <text x="314" y="56" text-anchor="start" fill="#555">A time if the date is right and one</text>
+  <text x="314" y="74" text-anchor="start" fill="#555">if it is wrong, both sampled</text>
+  <text x="350" y="132" text-anchor="end">onset</text>
+  <rect x="402" y="105" width="22" height="30" fill="#fdf1dc" stroke="#d08000" stroke-width="1.5"/>
+  <line x1="358" y1="135" x2="556" y2="135" stroke="#333"/>
+  <line x1="358" y1="135" x2="358" y2="140" stroke="#333"/>
+  <line x1="380" y1="135" x2="380" y2="140" stroke="#333"/>
+  <line x1="402" y1="135" x2="402" y2="140" stroke="#333"/>
+  <line x1="424" y1="135" x2="424" y2="140" stroke="#333"/>
+  <line x1="446" y1="135" x2="446" y2="140" stroke="#333"/>
+  <line x1="468" y1="135" x2="468" y2="140" stroke="#333"/>
+  <line x1="490" y1="135" x2="490" y2="140" stroke="#333"/>
+  <line x1="512" y1="135" x2="512" y2="140" stroke="#333"/>
+  <line x1="534" y1="135" x2="534" y2="140" stroke="#333"/>
+  <line x1="556" y1="135" x2="556" y2="140" stroke="#333"/>
+  <circle cx="415.2" cy="122" r="6" fill="#335c99" stroke="#335c99" stroke-width="2"/>
+  <circle cx="384.4" cy="122" r="6" fill="white" stroke="#335c99" stroke-width="2"/>
+  <text x="350" y="212" text-anchor="end">hosp</text>
+  <rect x="468" y="185" width="22" height="30" fill="#fdf1dc" stroke="#d08000" stroke-width="1.5"/>
+  <line x1="358" y1="215" x2="556" y2="215" stroke="#333"/>
+  <line x1="358" y1="215" x2="358" y2="220" stroke="#333"/>
+  <line x1="380" y1="215" x2="380" y2="220" stroke="#333"/>
+  <line x1="402" y1="215" x2="402" y2="220" stroke="#333"/>
+  <line x1="424" y1="215" x2="424" y2="220" stroke="#333"/>
+  <line x1="446" y1="215" x2="446" y2="220" stroke="#333"/>
+  <line x1="468" y1="215" x2="468" y2="220" stroke="#333"/>
+  <line x1="490" y1="215" x2="490" y2="220" stroke="#333"/>
+  <line x1="512" y1="215" x2="512" y2="220" stroke="#333"/>
+  <line x1="534" y1="215" x2="534" y2="220" stroke="#333"/>
+  <line x1="556" y1="215" x2="556" y2="220" stroke="#333"/>
+  <circle cx="476.8" cy="202" r="6" fill="#335c99" stroke="#335c99" stroke-width="2"/>
+  <circle cx="439.4" cy="202" r="6" fill="white" stroke="#335c99" stroke-width="2"/>
+  <text x="556" y="245" text-anchor="end" fill="#555" font-size="13">days</text>
+  <circle cx="322" cy="268" r="6" fill="#335c99" stroke="#335c99" stroke-width="2"/><circle cx="412" cy="268" r="6" fill="white" stroke="#335c99" stroke-width="2"/>
+  <text x="334" y="273" text-anchor="start" fill="#555">if right</text>
+  <text x="424" y="273" text-anchor="start" fill="#555">if wrong</text>
+  <!-- C. epidisttree, marginal model -->
+  <rect x="592" y="8" width="280" height="284" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="606" y="34" text-anchor="start" font-weight="bold" font-size="15">C. epidisttree, marginal model</text>
+  <text x="606" y="56" text-anchor="start" fill="#555">Every whole day is summed over,</text>
+  <text x="606" y="74" text-anchor="start" fill="#555">with the date right or wrong</text>
+  <text x="642" y="132" text-anchor="end">onset</text>
+  <rect x="694" y="105" width="22" height="30" fill="#fdf1dc" stroke="#d08000" stroke-width="1.5"/>
+  <line x1="650" y1="135" x2="848" y2="135" stroke="#333"/>
+  <line x1="650" y1="135" x2="650" y2="140" stroke="#333"/>
+  <line x1="672" y1="135" x2="672" y2="140" stroke="#333"/>
+  <line x1="694" y1="135" x2="694" y2="140" stroke="#333"/>
+  <line x1="716" y1="135" x2="716" y2="140" stroke="#333"/>
+  <line x1="738" y1="135" x2="738" y2="140" stroke="#333"/>
+  <line x1="760" y1="135" x2="760" y2="140" stroke="#333"/>
+  <line x1="782" y1="135" x2="782" y2="140" stroke="#333"/>
+  <line x1="804" y1="135" x2="804" y2="140" stroke="#333"/>
+  <line x1="826" y1="135" x2="826" y2="140" stroke="#333"/>
+  <line x1="848" y1="135" x2="848" y2="140" stroke="#333"/>
+  <rect x="654" y="132" width="14" height="3" fill="#335c99"/>
+  <rect x="676" y="130" width="14" height="5" fill="#335c99"/>
+  <rect x="698" y="111" width="14" height="24" fill="#335c99"/>
+  <rect x="720" y="129" width="14" height="6" fill="#335c99"/>
+  <rect x="742" y="131" width="14" height="4" fill="#335c99"/>
+  <rect x="764" y="133" width="14" height="2" fill="#335c99"/>
+  <rect x="786" y="133" width="14" height="2" fill="#335c99"/>
+  <rect x="808" y="133.5" width="14" height="1.5" fill="#335c99"/>
+  <rect x="830" y="133.5" width="14" height="1.5" fill="#335c99"/>
+  <text x="642" y="212" text-anchor="end">hosp</text>
+  <rect x="760" y="185" width="22" height="30" fill="#fdf1dc" stroke="#d08000" stroke-width="1.5"/>
+  <line x1="650" y1="215" x2="848" y2="215" stroke="#333"/>
+  <line x1="650" y1="215" x2="650" y2="220" stroke="#333"/>
+  <line x1="672" y1="215" x2="672" y2="220" stroke="#333"/>
+  <line x1="694" y1="215" x2="694" y2="220" stroke="#333"/>
+  <line x1="716" y1="215" x2="716" y2="220" stroke="#333"/>
+  <line x1="738" y1="215" x2="738" y2="220" stroke="#333"/>
+  <line x1="760" y1="215" x2="760" y2="220" stroke="#333"/>
+  <line x1="782" y1="215" x2="782" y2="220" stroke="#333"/>
+  <line x1="804" y1="215" x2="804" y2="220" stroke="#333"/>
+  <line x1="826" y1="215" x2="826" y2="220" stroke="#333"/>
+  <line x1="848" y1="215" x2="848" y2="220" stroke="#333"/>
+  <rect x="654" y="213.5" width="14" height="1.5" fill="#335c99"/>
+  <rect x="676" y="213" width="14" height="2" fill="#335c99"/>
+  <rect x="698" y="212" width="14" height="3" fill="#335c99"/>
+  <rect x="720" y="210" width="14" height="5" fill="#335c99"/>
+  <rect x="742" y="208" width="14" height="7" fill="#335c99"/>
+  <rect x="764" y="190" width="14" height="25" fill="#335c99"/>
+  <rect x="786" y="209" width="14" height="6" fill="#335c99"/>
+  <rect x="808" y="211" width="14" height="4" fill="#335c99"/>
+  <rect x="830" y="213" width="14" height="2" fill="#335c99"/>
+  <text x="848" y="245" text-anchor="end" fill="#555" font-size="13">days</text>
+  <text x="606" y="273" text-anchor="start" fill="#555">bars: the weight of each day</text>
+  <rect x="318" y="303" width="16" height="16" fill="#fdf1dc" stroke="#d08000" stroke-width="1.5"/>
+  <text x="342" y="316" text-anchor="start" fill="#555">the recorded day of each event</text>
 </svg>
