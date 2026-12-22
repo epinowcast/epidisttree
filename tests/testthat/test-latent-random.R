@@ -1,8 +1,9 @@
 # The latent likelihood of random rows against a direct calculation in
 # continuous time that shares no code with it.
 
-# The largest error of a row's log likelihood from the nodes in each day.
-random_row_tolerance <- 0.02
+# With 6 nodes in each day the largest error of a row's log likelihood is
+# 0.0075, and it falls as nodes are added.
+random_row_tolerance <- 0.015
 
 # Individuals on pathways of two and three events, drawn without regard to the
 # model, so some dates are out of order. Each date is recorded with probability
