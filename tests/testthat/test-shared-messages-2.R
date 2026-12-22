@@ -169,7 +169,7 @@ test_that("a covariate on one delay splits tables only where it matters", {
   ev <- c("onset", "report", "hosp", "death")
   ll <- shifted_linelist(ev, tabled_base(), shifts = c(0, 0, 3, 9, 25))
   ll$x <- rep(c(0, 1, 0, 1, 0), each = length(tabled_base()))
-  # The daily R reference has no nodes for the time within the day.
+  # One node is the day-level likelihood.
   raw <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-04-15"), max_delay = D, primary = "uniform",
@@ -277,7 +277,10 @@ test_that("shared grid tables with kernel errors leave the lpmf unchanged", {
           expect_lt(max(ix$mpat[, 1]), nrow(data))
           out <- shared_lpmfs(data, dp, fns, lq)
           label <- paste(qn, primary, toString(error), format(obs))
-          expect_true(is.finite(out[["alone"]]), label = label)
+          expect_equal(out[["shared"]], out[["expected"]],
+            tolerance = if (primary == "expgrowth") 1e-7 else 1e-8,
+            label = label
+          )
           expect_equal(out[["shared"]], out[["alone"]],
             tolerance = 1e-12, label = label
           )

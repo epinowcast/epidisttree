@@ -83,7 +83,7 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
   dp <- c(toy_dpars(n = 1), pgrowth = 0.05)
   for (primary in c("uniform", "expgrowth", "curve")) {
     for (obs in list(as.Date("2025-01-25"), Inf)) {
-      # The daily R reference has no nodes for the time within the day.
+      # One node is the day-level likelihood.
       data <- suppressMessages(as_epidist_tree_model(
         ll, toy$delays,
         obs_date = obs, max_delay = D, primary = primary,
@@ -130,7 +130,7 @@ test_that("shared grid messages leave the lpmf unchanged", {
   ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30, 45))
   for (primary in c("expgrowth", "curve")) {
     for (obs in list(as.Date("2025-03-01"), Inf)) {
-      # The daily R reference has no nodes for the time within the day.
+      # One node is the day-level likelihood.
       data <- suppressMessages(as_epidist_tree_model(
         ll, delays,
         obs_date = obs, max_delay = D, primary = primary,
@@ -256,9 +256,10 @@ test_that("shared tables of scoped rows leave the lpmf unchanged", {
       expect_lt(max(ix$mpat[ix$scoped > 0, 1]), nrow(data))
       expect_gt(sum(ix$kmsg[ix$scoped > 0, c(1, 4)] > 0), 0)
       out <- shared_lpmfs(data, dp, fns)
-      # The R reference has no nodes, so shared rows are checked against
-      # unshared ones.
       label <- paste(primary, format(obs))
+      expect_equal(out[["shared"]], out[["expected"]],
+        tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+      )
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label
       )
@@ -307,8 +308,6 @@ test_that("rows with different offsets never share messages", {
       obs = as.Date("2025-03-01"), perror_ev = "icu"
     )
   )
-  # The daily R reference has no nodes, so it checks only the day-level
-  # fit. Sharing must not change the result with nodes either.
   for (qn in c(1L, 5L)) {
     for (case in names(cases)) {
       cs <- cases[[case]]
@@ -359,9 +358,7 @@ test_that("rows with different offsets never share messages", {
         prep = prep
       ))
       lp <- do.call(fns$tree_lpmf, args)
-      if (qn == 1L) {
-        expect_equal(lp, expected, tolerance = 1e-8, label = case)
-      }
+      expect_equal(lp, expected, tolerance = 1e-8, label = case)
       expect_equal(lp, do.call(fns$tree_lpmf, alone),
         tolerance = 1e-12, label = case
       )

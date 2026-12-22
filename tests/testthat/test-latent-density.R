@@ -116,8 +116,9 @@ test_that("the latent time density with a root curve is the marginal", {
   marginal <- make(as_epidist_tree_model)
   latent <- make(as_epidist_tree_latent_model)
   mfns <- compile_edt_functions(marginal)
-  weights <- exp(0.15 * seq_len(win) - 1)
-  lq <- matrix(log(weights / sum(weights)), ncol = 1)
+  # An irregular curve, so weights a day out change the likelihood.
+  withr::local_seed(11)
+  lq <- matrix(toy_lroot(win, n = 1), ncol = 1)
   pars <- stan_dpars(latent, dp)
   for (case in c("all_observed", "hosp_missing", "onset_missing")) {
     x <- toy_cases()[[case]]
