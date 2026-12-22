@@ -4,7 +4,7 @@
 \alias{.edt_none_recorded_root}
 \title{Probability of entry with no date recorded, given the root's day}
 \usage{
-.edt_none_recorded_root(pars, g, entry, st, D, L)
+.edt_none_recorded_root(pars, g, entry, st, D, ys, delta = 0L)
 }
 \arguments{
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
@@ -30,14 +30,21 @@ that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_
 
 \item{D}{Maximum delay of each delay, from \code{\link[=.edt_limits]{.edt_limits()}}.}
 
-\item{L}{Number of days to compute. From the pathway's reach plus one
-day on, \code{h} no longer changes.}
+\item{ys}{Days before the observation time the root falls, sorted, at
+least \code{0}.}
+
+\item{delta}{Days from the last contact to the observation time, \code{0}
+without an earlier last contact.}
 }
 \value{
-A draw by day matrix.
+A draw by day matrix, one column for each of \code{ys}.
 }
 \description{
-The \code{h} of the root in \code{\link[=.edt_none_recorded]{.edt_none_recorded()}}, for the root falling \code{0}
-to \code{L - 1} days before the observation time.
+The \code{h} of the root in \code{\link[=.edt_none_recorded]{.edt_none_recorded()}}. With a last contact before
+the observation time, an event it limits is recorded only if it happened
+by the last contact, \code{delta} days before the observation time, so it is
+unrecorded for sure until the root is \code{delta} days before the observation
+time. The days are any integers, so an infinite observation time is a
+large day.
 }
 \keyword{internal}

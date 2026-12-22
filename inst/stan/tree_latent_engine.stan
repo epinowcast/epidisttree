@@ -1,24 +1,4 @@
 /**
-  * Probability the root is at or after the end of the record
-  *
-  * @param win Days of the root window.
-  * @param growth Growth rate of the root.
-  * @param tend Time the record is seen.
-  * @return The probability, 0 if the window ends before `tend`.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_root_after(real win, real growth, real tend) {
-  if (tend >= win) {
-    return 0;
-  }
-  if (growth == 0) {
-    return (win - tend) / win;
-  }
-  return expm1(growth * win - growth * tend) * exp(growth * tend)
-         / expm1(growth * win);
-}
-
-/**
   * The delays between the nodes of two days
   *
   * The delay between a node of one day and a node of another depends on the
@@ -191,200 +171,94 @@ array[] vector epidisttree_latent_tails(int i, edt_dpars_decl,
 }
 
 /**
-  * Probability a recorded date is wrong, by the day of the true date
+  * Log probability that a pathway leaves no record
   *
-  * A wrong date is uniform over the days a wrong date can fall on, or
-  * near the true date, as in epidisttree_kernel_ev(). The kernel gives
-  * each day other than the record a weight that falls with its distance
-  * from it, normalised over the true dates the window allows.
+  * The probability that every event of the pathway was missed or falls at
+  * or after `tend`. With every `pm` at 1 it is the probability that the
+  * entry event has happened, whatever is recorded.
   *
-  * @param y Recorded day from the start of the window.
-  * @param L Days of the grid.
-  * @param ewin Days a wrong date can fall on.
-  * @param pe,pm Probability the date is wrong and missing.
-  * @param pu,kth,kwt,kw Mixing weight of the uniform family, of each
-  *   kernel and the weights of each shift from 1 to `kw` days, as in
-  *   epidisttree_error_kwt().
-  * @return The probability the date is recorded, wrong and on `y`, for
-  *   the true date on each day of the grid.
-  * @ingroup epidisttree
-  */
-vector epidisttree_latent_wrong(int y, int L, int ewin, real pe, real pm,
-                               real pu, vector kth, matrix kwt, int kw) {
-  vector[L] out = rep_vector(pe * pu / ewin * (1 - pm), L);
-  if (kw == 0 || y < 0 || y >= ewin) {
-    return out;
-  }
-  for (m in 1:cols(kwt)) {
-    for (s in max(0, y - kw):min(L - 1, y + kw)) {
-      if (s == y) {
-        continue;
-      }
-      int a1 = max(1, s - (ewin - 1));
-      int b1 = min(kw, s);
-      int b2 = min(kw, ewin - 1 - s);
-      real z = (b1 >= a1 ? sum(kwt[a1:b1, m]) : 0)
-               + (b2 >= 1 ? sum(kwt[1:b2, m]) : 0);
-      out[s + 1] += pe * (1 - pm) * kth[m] * kwt[abs(y - s), m] / z;
-    }
-  }
-  return out;
-}
-
-/**
-  * Log density of a record given the time of each recorded event
-  *
-  * A recorded date is correct, so the event is at its time, or wrong, so
-  * the event is at any time. Both are carried through the message passing,
-  * and a message to a parent is the sum of the two. The time of a wrong or
-  * unrecorded event that has children is integrated out at the
-  * Gauss-Legendre nodes of each day of the record, as
-  * epidisttree_quad_nodes(). One without children is integrated in closed
-  * form with the delay's distribution function. Events at or after `tend`
-  * are not seen. A subtree whose events are all unrecorded also has the
-  * events after `tend`.
+  * Messages are passed from the last events to the root. An event with
+  * children is integrated at the Gauss-Legendre nodes of each day before
+  * `tend`, as epidisttree_quad_nodes(), and one without children in closed
+  * form with the delay's distribution function. An event at or after `tend`
+  * has every event below it after `tend` too, so its message adds the
+  * probability of that and does not read its children.
   *
   * Only the days within a delay's maximum of the parent are summed, and the
   * delay between the nodes of two days depends on the days' difference only,
   * so a message between two events on the grid is a sum of one matrix
   * product for each difference.
   *
-  * @param day,frac Day of each event from the start of the root window and
-  *   its time within the day, read for recorded events.
-  * @param rec Whether each event is recorded.
   * @param parent,pdelay Parent of each event, 0 for the root, and the
-  *   delay into it. An event the pathway lacks is never recorded.
+  *   delay into it.
   * @param order The pathway's events, each after its parent, then zeros.
-  * @param i Row.
   * @param Dk Maximum delay of each delay.
-  * @param lnorm,lag,tails From epidisttree_latent_lnorm(),
-  *   epidisttree_latent_lags() and epidisttree_latent_tails().
-  * @param win,ewin Days of the root window and of the window a wrong date
-  *   can fall in.
+  * @param lag,tails From epidisttree_latent_lags() and
+  *   epidisttree_latent_tails().
+  * @param win Days of the root window, at most `tend` without a root curve.
   * @param growth Growth rate of the root.
-  * @param pe,pm Probability of each event's date being wrong and missing.
-  * @param pu,kth,kwt,kw As in epidisttree_latent_wrong().
-  * @param tcens Last day an unrecorded event can be recorded, from the start
-  *   of the window.
-  * @param entry The event that puts a row in the line list, 0 for the root.
+  * @param pm Probability of each event's date being missing.
   * @param wq Probability of the root on each day from a root curve, or
   *   empty for a flat or growing root.
+  * @param entry The event that puts a row in the line list, 0 for the root.
+  *   It and the events before it have happened by `tend`.
   * @param tend Day the record is seen to, the end of its last day.
-  * @return The log density.
+  * @return The log probability.
   * @ingroup epidisttree
   */
-real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
-                          array[] int parent, array[] int pdelay,
-                          array[] int order, int i, edt_dpars_decl,
-                          array[] int Dk, vector lnorm, array[] matrix lag,
-                          array[] vector tails, int win, int ewin, real growth,
-                          vector pe, vector pm, real pu, vector kth,
-                          matrix kwt, int kw, vector wq, int tcens, int entry,
-                          int tend) {
-  int E = num_elements(frac);
-  if (rows(epidisttree_quad_nodes()) == 0) {
-    reject("The latent time mode needs at least 2 nodes a day");
-  }
+real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
+                                  array[] int order, array[] int Dk,
+                                  array[] matrix lag, array[] vector tails,
+                                  int win, real growth, vector pm, vector wq,
+                                  int entry, int tend) {
+  int E = size(parent);
   int nq = rows(epidisttree_quad_nodes());
   vector[nq] un = epidisttree_quad_nodes()[:, 1];
   vector[nq] gw = epidisttree_quad_nodes()[:, 2];
   // Days on the grid. An event falls less than the delays' maxima after the
   // root window starts, so later days have no density.
   array[E] int span = rep_array(0, E);
+  array[E] int kids = rep_array(0, E);
   int L = 0;
   int n_act = 0;
   for (e in 1:E) {
     if (order[e] > 0) {
       n_act += 1;
       int ee = order[e];
-      span[ee] = parent[ee] > 0 ? span[parent[ee]] + Dk[pdelay[ee]] : win;
+      int p = parent[ee];
+      span[ee] = p > 0 ? span[p] + Dk[pdelay[ee]] : win;
       L = max(L, span[ee]);
+      if (p > 0) {
+        kids[p] += 1;
+      }
     }
   }
   L = min(L, tend);
   int M = L * nq;
-  vector[E] time = rep_vector(0, E);
-  for (e in 1:E) {
-    if (rec[e]) {
-      time[e] = day[e] + frac[e];
-    }
-  }
-  // The product of the messages from an event's children, at its time if it
-  // is recorded and correct, and on the grid.
-  vector[E] at_t = rep_vector(1, E);
-  array[E] vector[M] at_x;
-  // Whether the event and every event below it are unrecorded, and its
-  // number of children.
-  array[E] int clear;
-  array[E] int kids = rep_array(0, E);
-  for (e in 1:E) {
-    at_x[e] = rep_vector(1, M);
-    clear[e] = !rec[e];
-  }
-  for (e in 1:n_act) {
-    int ee = order[n_act - e + 1];
-    if (parent[ee] > 0) {
-      kids[parent[ee]] += 1;
-      if (!clear[ee]) {
-        clear[parent[ee]] = 0;
-      }
-    }
-  }
-  // The entry event must have happened by the end of the record, so it and
-  // the events before it have no time after it.
+  // The product of the messages from an event's children on the grid.
+  array[E] vector[M] at_x = rep_array(rep_vector(1, M), E);
+  // Whether an event can fall at or after the end of the record. The entry
+  // event and the events before it cannot.
+  array[E] int late = rep_array(1, E);
   if (entry > 0 && parent[entry] > 0) {
     int up = entry;
     while (up > 0) {
-      clear[up] = 0;
+      late[up] = 0;
       up = parent[up];
     }
   }
   for (e in 1:n_act) {
     int ee = order[n_act - e + 1];
     int p = parent[ee];
-    real right = 0;
-    // The probability of the event's own record when its date is wrong or
-    // it is unrecorded, before its children.
-    real own;
-    // With an error kernel, the probability for each day of the true date.
-    // A row censored before the end of the record has an unrecorded event
-    // after its censoring day not recorded, however it happened.
-    int cens = tcens < tend - 1;
-    int useown = rec[ee] ? kw > 0 : cens;
-    vector[useown ? tend : 0] ownv;
-    if (rec[ee]) {
-      if (day[ee] < tend) {
-        right = at_t[ee] * (1 - pe[ee]) * (1 - pm[ee]);
-      }
-      own = (pe[ee] / ewin) * (1 - pm[ee]);
-      if (useown) {
-        ownv = epidisttree_latent_wrong(
-          day[ee], tend, ewin, pe[ee], pm[ee], pu, kth, kwt, kw
-        );
-      }
-    } else {
-      own = pm[ee];
-      if (useown) {
-        ownv = rep_vector(1, tend);
-        int nc = max(0, min(tend, tcens + 1));
-        ownv[1:nc] = rep_vector(pm[ee], nc);
-      }
-    }
-    vector[M] wrong = at_x[ee] * own;
-    if (useown) {
-      for (d in 1:L) {
-        wrong[((d - 1) * nq + 1):(d * nq)]
-          = at_x[ee][((d - 1) * nq + 1):(d * nq)] * ownv[d];
-      }
-    }
+    vector[M] missed = at_x[ee] * pm[ee];
     if (p == 0) {
       // The root is on a day with the weight of the root curve, if there is
       // one, flat within the day.
       int curve = num_elements(wq) > 0;
       real out = 0;
-      if (clear[ee]) {
-        out = curve ? (tend < num_elements(wq) ? 1 - sum(wq[1:tend]) : 0)
-                    : epidisttree_latent_root_after(win, growth, tend);
+      // A root curve can go on past the end of a row's record.
+      if (late[ee] && tend < num_elements(wq)) {
+        out = 1 - sum(wq[1:tend]);
       }
       int nr = min(M, win * nq);
       // The weight of each node, as the weight of its quadrature rule times
@@ -400,117 +274,38 @@ real epidisttree_latent_ll(array[] int day, vector frac, array[] int rec,
         for (j in 1:nr) {
           node_q[j] = wq[(j - 1) %/% nq + 1];
         }
-        out += dot_product(node_gw .* node_q, wrong[1:nr]);
+        out += dot_product(node_gw .* node_q, missed[1:nr]);
       } else if (growth == 0) {
-        out += dot_product(node_gw, wrong[1:nr]) / win;
+        out += dot_product(node_gw, missed[1:nr]) / win;
       } else {
         out += dot_product(
-          node_gw .* exp(growth * node_x), wrong[1:nr]
+          node_gw .* exp(growth * node_x), missed[1:nr]
         ) * growth / expm1(growth * win);
-      }
-      if (rec[ee] && day[ee] >= 0 && day[ee] < win) {
-        out += right * (
-          curve ? wq[day[ee] + 1]
-          : growth == 0 ? 1.0 / win
-          : growth * exp(growth * time[ee]) / expm1(growth * win)
-        );
       }
       return epidisttree_log(out);
     }
+    // The message to the parent at each node of the grid.
     int k = pdelay[ee];
     int Dm = Dk[k];
-    // The message to the parent when it is recorded and correct.
-    if (rec[p]) {
-      real tot = 0;
-      if (rec[ee]) {
-        tot += epidisttree_latent_dens(
-          k, i, edt_dpars_pack, time[ee] - time[p], Dm, lnorm[k]
-        ) * right;
-      }
-      if (kids[ee] == 0) {
-        // Without children the wrong or unrecorded time is summed in
-        // closed form.
-        real cdf = epidisttree_latent_cum(
-          k, i, edt_dpars_pack, tend - time[p], Dm, lnorm[k]
-        );
-        if (useown) {
-          // The mass of the wrong date's true time on each day.
-          real lo = 0;
-          real mass = 0;
-          for (d in max(0, day[p]):min(tend - 1, day[p] + Dm)) {
-            real hi = epidisttree_latent_cum(
-              k, i, edt_dpars_pack, d + 1 - time[p], Dm, lnorm[k]
-            );
-            mass += ownv[d + 1] * (hi - lo);
-            lo = hi;
-          }
-          tot += mass + (clear[ee] ? 1 - cdf : 0);
-        } else {
-          tot += own * cdf + (clear[ee] ? 1 - cdf : 0);
-        }
-      } else {
-        for (d in max(0, day[p]):min(L - 1, day[p] + Dm)) {
-          for (a in 1:nq) {
-            tot += gw[a] * wrong[d * nq + a] * epidisttree_latent_dens(
-              k, i, edt_dpars_pack, d + un[a] - time[p], Dm, lnorm[k]
-            );
-          }
-        }
-      }
-      at_t[p] *= tot;
-    }
-    // The message to the parent at each node of the grid.
-    vector[M] val = rep_vector(0, M);
-    if (rec[ee]) {
-      for (d in max(0, day[ee] - Dm):min(L - 1, day[ee])) {
-        for (a in 1:nq) {
-          val[d * nq + a] += epidisttree_latent_dens(
-            k, i, edt_dpars_pack, time[ee] - (d + un[a]), Dm, lnorm[k]
-          ) * right;
-        }
-      }
-    }
+    vector[M] val;
     if (kids[ee] == 0) {
-      if (useown) {
-        // The mass of the wrong date's true time on each day after the
-        // parent's node, from the distribution functions at the days'
-        // edges.
-        for (d in 0:(L - 1)) {
-          for (a in 1:nq) {
-            real lo = 0;
-            real mass = 0;
-            for (s in d:min(tend - 1, d + Dm)) {
-              int j = s - d + 1;
-              real hi = j <= Dm ? tails[k, (j - 1) * nq + a] : 1;
-              mass += ownv[s + 1] * (hi - lo);
-              lo = hi;
-            }
-            val[d * nq + a] += mass;
-          }
-        }
-      } else {
-        val += rep_vector(own, M);
-      }
-      for (d in max(0, tend - Dm):(L - 1)) {
-        for (a in 1:nq) {
-          real cdf = tails[k, (tend - d - 1) * nq + a];
-          if (!useown) {
-            val[d * nq + a] += own * (cdf - 1);
-          }
-          val[d * nq + a] += clear[ee] ? 1 - cdf : 0;
-        }
-      }
+      val = rep_vector(pm[ee], M);
     } else {
       profile("lat_conv") {
-        val += epidisttree_latent_conv(
-          lag[k], to_matrix(wrong, nq, L), min(Dm, L - 1) + 1
+        val = epidisttree_latent_conv(
+          lag[k], to_matrix(missed, nq, L), min(Dm, L - 1) + 1
         );
       }
-      if (clear[ee]) {
-        for (d in max(0, tend - Dm):(L - 1)) {
-          for (a in 1:nq) {
-            val[d * nq + a] += 1 - tails[k, (tend - d - 1) * nq + a];
-          }
+    }
+    // The end of the record is within the delay's maximum of these days.
+    for (d in max(0, tend - Dm):(L - 1)) {
+      for (a in 1:nq) {
+        real cdf = tails[k, (tend - d - 1) * nq + a];
+        if (kids[ee] == 0) {
+          val[d * nq + a] *= cdf;
+        }
+        if (late[ee]) {
+          val[d * nq + a] += 1 - cdf;
         }
       }
     }
