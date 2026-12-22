@@ -116,10 +116,14 @@ epidist_family_model.epidist_tree_latent_model <- function(
   data, family, ...
 ) {
   fam <- NextMethod()
-  n_e <- length(attr(data, "structure")$events)
+  # The dates are those before the stratum, which the latent model lacks.
+  vint_cols <- .edt_vint_cols(attr(data, "structure"))
+  used <- c(
+    seq_len(match("edt_stratum", vint_cols) - 1L),
+    match("edt_curve", vint_cols)
+  )
   fam$vars <- c(
-    paste0("vint", seq_len(6L + n_e), "[start:end]"),
-    paste0("vint", 8L + n_e, "[start:end]"),
+    paste0("vint", used, "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
     "start", "edt_error_reach", "edt_entry", "edt_uppers",
     "primary_params",

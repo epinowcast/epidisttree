@@ -52,11 +52,12 @@ probability \code{1 - pmiss}. When no row is censored and the model fixes
 \code{pmiss} (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}), each replicate instead
 records the events the individual has recorded. A recorded date is
 wrong with probability
-\code{perror}, in which case it is uniform over the root window, from
-\code{date_min} to the observation time. As the likelihood is conditioned on
-at least one recorded date, so are the replicates. The model is fitted
-to unique patterns of recorded dates, so each row is expanded to one
-individual per count in \code{n}.
+\code{perror}, in which case it comes from the error family (see
+\code{\link[=epidisttree_family]{epidisttree_family()}}), by default uniform from \code{date_min} to the
+observation time or the last contact date. As the likelihood is conditioned
+on at least one recorded date, so are the replicates. The model is fitted to
+unique patterns of recorded dates, so each row is expanded to one individual
+per count in \code{n}.
 }
 \examples{
 \dontrun{

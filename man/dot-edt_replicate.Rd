@@ -13,9 +13,7 @@
   pars,
   st,
   D,
-  err_end = tref + ewin - 1L,
   entry = 0L,
-  max_tries = 100L,
   copies = 1L,
   ewin = win,
   tcens = tobs,
@@ -49,16 +47,10 @@ to use them.}
 \item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
 \code{pars} covers the largest.}
 
-\item{err_end}{Last day, relative to the anchor, an erroneous date can
-take. Defaults to the last of the \code{ewin} days from \code{tref}.}
-
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by
 \code{tobs}. The likelihood is divided by the probability that it has and
 that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_lnorm()}}).}
-
-\item{max_tries}{Maximum number of times a draw is redrawn so that it is
-in the line list. Draws still outside it are kept.}
 
 \item{copies}{Number of individuals with these recorded dates. Each is
 replicated independently for every draw.}
@@ -98,9 +90,9 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability \code{1 - pmiss}, or as in
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}} when \code{pmiss} is fixed without censoring.
 A recorded date is wrong with probability \code{perror}, in which case it
-is uniform over the \code{ewin} days ending at \code{err_end}. Draws with no
-recorded date, or whose entry event is after the observation time, are
-redrawn, up to \code{max_tries} times, so that every replicate is in the line
-list.
+comes from the error family over the \code{ewin} days from \code{tref}, or the days
+of them up to the last contact date. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to 100 times, so
+that every replicate is in the line list. Draws still outside it are kept.
 }
 \keyword{internal}

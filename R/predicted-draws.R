@@ -15,11 +15,12 @@
 #' `pmiss` (see [as_epidist_tree_model()]), each replicate instead
 #' records the events the individual has recorded. A recorded date is
 #' wrong with probability
-#' `perror`, in which case it is uniform over the root window, from
-#' `date_min` to the observation time. As the likelihood is conditioned on
-#' at least one recorded date, so are the replicates. The model is fitted
-#' to unique patterns of recorded dates, so each row is expanded to one
-#' individual per count in `n`.
+#' `perror`, in which case it comes from the error family (see
+#' [epidisttree_family()]), by default uniform from `date_min` to the
+#' observation time or the last contact date. As the likelihood is conditioned
+#' on at least one recorded date, so are the replicates. The model is fitted to
+#' unique patterns of recorded dates, so each row is expanded to one individual
+#' per count in `n`.
 #'
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
