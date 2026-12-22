@@ -28,7 +28,7 @@ test_that("shared tables of the root children leave the lpmf unchanged", {
       out <- shared_lpmfs(data, pars, fns, lq)
       label <- paste(primary, format(obs))
       expect_equal(out[["shared"]], out[["expected"]],
-        tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+        tolerance = 1e-8, label = label
       )
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label
@@ -130,7 +130,7 @@ test_that("shared grid tables match unshared on random rows and shifts", {
         out <- shared_lpmfs(data, dp, fns, lq)
         label <- paste(primary, toString(error), format(obs))
         expect_equal(out[["shared"]], out[["expected"]],
-          tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+          tolerance = 1e-8, label = label
         )
         expect_equal(out[["shared"]], out[["alone"]],
           tolerance = 1e-12, label = label

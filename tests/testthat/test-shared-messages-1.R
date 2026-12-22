@@ -107,10 +107,8 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
       expect_lt(max(ix$mpat[, 1]), nrow(data))
       out <- shared_lpmfs(data, pars, fns, lq)
       label <- paste(primary, format(obs))
-      # R builds a growing primary's pmfs its own way, which differs from
-      # primarycensored in Stan by about 1e-8.
       expect_equal(out[["shared"]], out[["expected"]],
-        tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+        tolerance = 1e-8, label = label
       )
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label
@@ -150,10 +148,8 @@ test_that("shared grid messages leave the lpmf unchanged", {
       expect_lt(max(ix$mpat[, 1]), nrow(data))
       out <- shared_lpmfs(data, dp, fns, lq)
       label <- paste(primary, format(obs))
-      # R builds a growing primary's pmfs its own way, which differs from
-      # primarycensored in Stan by about 1e-8.
       expect_equal(out[["shared"]], out[["expected"]],
-        tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+        tolerance = 1e-8, label = label
       )
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label
@@ -188,7 +184,7 @@ test_that("shared grid messages condition on the entry event", {
     out <- shared_lpmfs(data, dp, fns)
     label <- format(obs)
     expect_equal(out[["shared"]], out[["expected"]],
-      tolerance = 1e-7, label = label
+      tolerance = 1e-8, label = label
     )
     expect_equal(out[["shared"]], out[["alone"]],
       tolerance = 1e-12, label = label
@@ -258,7 +254,7 @@ test_that("shared tables of scoped rows leave the lpmf unchanged", {
       out <- shared_lpmfs(data, dp, fns)
       label <- paste(primary, format(obs))
       expect_equal(out[["shared"]], out[["expected"]],
-        tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+        tolerance = 1e-8, label = label
       )
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label

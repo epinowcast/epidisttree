@@ -278,8 +278,7 @@ test_that("shared grid tables with kernel errors leave the lpmf unchanged", {
           out <- shared_lpmfs(data, dp, fns, lq)
           label <- paste(qn, primary, toString(error), format(obs))
           expect_equal(out[["shared"]], out[["expected"]],
-            tolerance = if (primary == "expgrowth") 1e-7 else 1e-8,
-            label = label
+            tolerance = 1e-8, label = label
           )
           expect_equal(out[["shared"]], out[["alone"]],
             tolerance = 1e-12, label = label
