@@ -8,8 +8,8 @@
 #' of the fit.
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return A list with `data`, the data to fit to, and `args`, with
-#'   `newdata`, `stanvars` and `family` replaced. Both are as given when `args` has no
-#'   `newdata`, or has `stanvars` from the user.
+#'   `newdata`, `stanvars` and `family` replaced. Both are as given when
+#'   `args` has no `newdata`, or has `stanvars` from the user.
 #' @keywords internal
 .edt_refit <- function(data, args, family, formula) {
   if (is.null(args$newdata) || !is.null(args$stanvars)) {
