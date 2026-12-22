@@ -15,12 +15,13 @@
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 }
 \value{
-The number of parameters, or \code{NA} if it could not be counted.
+The number of parameters, or \code{NA} with a warning if they could
+not be counted.
 }
 \description{
-Counts the parameters of the \code{brms} model from its Stan data: the
-population-level coefficients and intercepts of every parameter, the
-coefficients of smooth terms and their standard deviations, and the
-coefficients, standard deviations and correlations of random effects.
+Read from the parameters that the \code{brms} model declares in Stan, with
+their sizes from its Stan data, so every term of a formula counts. The
+priors are those of \code{brms}, as a method for \code{\link[epidist:epidist_fit_args]{epidist::epidist_fit_args()}}
+is not given the prior.
 }
 \keyword{internal}

@@ -7,7 +7,7 @@ test_that("shared tables of the root children leave the lpmf unchanged", {
   dp <- c(toy_dpars(n = 1), pgrowth = 0.05)
   for (primary in c("curve", "expgrowth")) {
     for (obs in list(as.Date("2025-02-20"), Inf)) {
-      # The daily R reference has no nodes for the time within the day.
+      # One node is the day-level likelihood.
       data <- suppressMessages(as_epidist_tree_model(
         ll, toy$delays,
         obs_date = obs, max_delay = D, primary = primary,
@@ -28,7 +28,7 @@ test_that("shared tables of the root children leave the lpmf unchanged", {
       out <- shared_lpmfs(data, pars, fns, lq)
       label <- paste(primary, format(obs))
       expect_equal(out[["shared"]], out[["expected"]],
-        tolerance = if (primary == "expgrowth") 1e-7 else 1e-8, label = label
+        tolerance = 1e-8, label = label
       )
       expect_equal(out[["shared"]], out[["alone"]],
         tolerance = 1e-12, label = label
@@ -49,8 +49,6 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
     ev, tabled_base(),
     shifts = c(0, 0, 3, 9, 25, 40, 60)
   )
-  # The daily R reference has no nodes, so it checks only one node.
-  # Sharing must not change the result with nodes either.
   for (qn in c(1L, 5L)) {
     for (error in list("laplace", c("uniform", "normal"))) {
       for (obs in list(as.Date("2025-04-15"), as.Date("2025-05-20"), Inf)) {
@@ -72,11 +70,9 @@ test_that("shared tables with kernel errors leave the lpmf unchanged", {
         label <- paste(toString(error), format(obs), qn)
         expect_gt(sum(ix$kmsg[, c(1, 4)] > 0), 0)
         out <- shared_lpmfs(data, dp, fns)
-        if (qn == 1L) {
-          expect_equal(out[["shared"]], out[["expected"]],
-            tolerance = 1e-8, label = label
-          )
-        }
+        expect_equal(out[["shared"]], out[["expected"]],
+          tolerance = 1e-8, label = label
+        )
         expect_equal(out[["shared"]], out[["alone"]],
           tolerance = 1e-12, label = label
         )
@@ -133,6 +129,9 @@ test_that("shared grid tables match unshared on random rows and shifts", {
         }
         out <- shared_lpmfs(data, dp, fns, lq)
         label <- paste(primary, toString(error), format(obs))
+        expect_equal(out[["shared"]], out[["expected"]],
+          tolerance = 1e-8, label = label
+        )
         expect_equal(out[["shared"]], out[["alone"]],
           tolerance = 1e-12, label = label
         )

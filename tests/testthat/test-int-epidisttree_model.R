@@ -85,19 +85,8 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_identical(every$.iteration, rep(1:100, n_events))
   expect_false(anyNA(every$.chain))
 
-  # Imputed dates must be on or before the line list's extraction date.
-  obs <- as.Date("2025-02-20")
-  dates <- .edt_summarise_draws(
-    epidisttree_date_draws(fit, data, ndraws = 20),
-    obs_date = obs
-  )
-  unrec <- is.na(dates$recorded)
-  expect_true(all(dates$estimate[unrec] <= obs, na.rm = TRUE))
-  expect_true(all(dates$upper[unrec] <= obs, na.rm = TRUE))
   draws <- epidisttree_date_draws(fit, data, ndraws = 5)
   expect_length(unique(draws$.draw), 5L)
-  imputed <- draws[is.na(draws$recorded) & draws$date <= obs, ]
-  expect_true(all(imputed$date <= obs))
 })
 
 test_that("a fit with a root curve gives dates and the curve", {

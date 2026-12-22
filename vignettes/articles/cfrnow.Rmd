@@ -16,8 +16,7 @@ bibliography: ../references.bib
 
 # Introduction
 
-This article is for users who want a case fatality ratio and the delays to death and recovery from a line list, and who are choosing between `cfrnow` and `epidisttree`.
-For a first `epidisttree` fit, see the [getting started article](epidisttree.html) instead.
+This article is for users who want a case fatality ratio and the delays to death and recovery from a line list, and who are choosing between `cfrnow` and `epidisttree` (for a first `epidisttree` fit, see the [getting started article](epidisttree.html)).
 
 The *case fatality ratio* (CFR) is the share of cases who die.
 `cfrnow` estimates it with a mixture cure model.
@@ -47,8 +46,7 @@ We fit a line list with no missing or wrong dates and one with missing and wrong
 
 ## What might I need to know before starting
 
-Read the [getting started article](epidisttree.html) and the [real-time article](real-time.html).
-The `cfrnow` [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html) explains its model.
+Read the [getting started article](epidisttree.html) and the [real-time article](real-time.html) (see the `cfrnow` [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html) for its model).
 
 ## Packages used in this article
 

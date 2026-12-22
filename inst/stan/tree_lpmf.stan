@@ -451,21 +451,30 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   vector[0] nok0;
   real rho;
   real lwin;
+  // Only a component with a late key uses the tables below, so a slice
+  // without one leaves them empty.
+  int NL = 0;
+  for (u in cmp[start, 1]:(cmp[last, 1] + cmp[last, 2] - 1)) {
+    if (crow[u, 5] > 0) {
+      NL = NF;
+      break;
+    }
+  }
   // The likelihood of roots after every recorded date, by pathway and
   // recorded pattern and by the number of days before the observation
   // time, and the step it was built at.
-  array[NF] vector[max(reach)] ftail;
-  array[NF] int fstep = rep_array(0, NF);
+  array[NL] vector[max(reach)] ftail;
+  array[NL] int fstep = rep_array(0, NL);
   // The terms of each child's message that pin no recorded date, by
   // pathway and recorded pattern. The likelihood of roots after every
   // recorded date is built from them.
-  array[NF, E] vector[2 * D - 2] kfree;
-  array[NF] int kfstep = rep_array(0, NF);
+  array[NL, E] vector[2 * D - 2] kfree;
+  array[NL] int kfstep = rep_array(0, NL);
   array[0] vector[2 * D - 2] none;
   // The root message of grid rows whose every record is wrong, by pathway
   // and recorded pattern, and the step it was built at.
-  array[NF] vector[max(reach) + 1] gtail;
-  array[NF] int gstep = rep_array(0, NF);
+  array[NL] vector[max(reach) + 1] gtail;
+  array[NL] int gstep = rep_array(0, NL);
   vector[0] nomsgs;
   // The root curve of the stratum being summed, its weights and their
   // running sums for the closed form, set again only when the curve
