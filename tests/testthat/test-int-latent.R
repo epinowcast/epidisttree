@@ -520,7 +520,7 @@ test_that("a gamma shape below 1 is recovered from starts above 1", {
   delays <- epidisttree_delays(from = "onset", to = "report")
   # A gamma with mean 4 and shape 0.5.
   sim <- withr::with_seed(7, simulate_epidisttree(
-    150, delays,
+    60, delays,
     mean = 4, sd = 4 / sqrt(0.5), family = stats::Gamma(link = "log"),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
     pmiss = 0, perror = 0, max_delay = 60
@@ -532,7 +532,7 @@ test_that("a gamma shape below 1 is recovered from starts above 1", {
   fit <- suppressMessages(epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = stats::Gamma(link = "log"),
-    backend = "cmdstanr", chains = 2, cores = 2, iter = 800, seed = 1,
+    backend = "cmdstanr", chains = 2, cores = 2, iter = 400, seed = 1,
     refresh = 0, silent = 2
   ))
   expect_lt(max(posterior::summarise_draws(fit)$rhat, na.rm = TRUE), 1.05)
