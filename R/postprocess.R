@@ -926,11 +926,12 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'     not;
 #'   - a column for each of `probs`, named as `posterior` names them, such as
 #'     `q2.5`. The median and quantiles are always dates in the draws;
-#'   - `status`, a label that depends only on `p_error` and `p_happened`. For a recorded date it is
-#'     `"Correct"`, when `p_error` is below every threshold,
-#'     `"Possible error"`, `"Likely error"` or `"Highly likely error"`. For
-#'     an unrecorded event it is `"Not yet happened"` when `p_happened` is
-#'     below 0.5, and `"Imputed missing"` otherwise.
+#'   - `status`, a label that depends only on `p_error` and `p_happened`.
+#'     For a recorded date it is `"Correct"`, when `p_error` is below every
+#'     threshold, `"Possible error"`, `"Likely error"` or
+#'     `"Highly likely error"`. For an unrecorded event it is
+#'     `"Not yet happened"` when `p_happened` is below 0.5, and
+#'     `"Imputed missing"` otherwise.
 #' @family postprocess
 #' @examples
 #' draws <- data.frame(

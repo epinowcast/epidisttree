@@ -42,11 +42,12 @@ hold a fraction of a day, which \code{as.numeric()} shows and printing does
 not;
 \item a column for each of \code{probs}, named as \code{posterior} names them, such as
 \code{q2.5}. The median and quantiles are always dates in the draws;
-\item \code{status}, a label that depends only on \code{p_error} and \code{p_happened}. For a recorded date it is
-\code{"Correct"}, when \code{p_error} is below every threshold,
-\code{"Possible error"}, \code{"Likely error"} or \code{"Highly likely error"}. For
-an unrecorded event it is \code{"Not yet happened"} when \code{p_happened} is
-below 0.5, and \code{"Imputed missing"} otherwise.
+\item \code{status}, a label that depends only on \code{p_error} and \code{p_happened}.
+For a recorded date it is \code{"Correct"}, when \code{p_error} is below every
+threshold, \code{"Possible error"}, \code{"Likely error"} or
+\code{"Highly likely error"}. For an unrecorded event it is
+\code{"Not yet happened"} when \code{p_happened} is below 0.5, and
+\code{"Imputed missing"} otherwise.
 }
 }
 \description{
