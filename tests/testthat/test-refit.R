@@ -54,6 +54,17 @@ test_that("update() with new model data matches a fresh fit", {
   expect_same_stan_data(refit(fit, new), quiet_fit(new))
 })
 
+test_that("update() keeps the parameters summary() leaves out", {
+  fit <- quiet_fit(sim(40, 3), brms::bf(mu ~ 1, perroronset = 0))
+  updated <- refit(fit, sim(50, 4))
+  printed <- utils::capture.output(print(summary(updated)$formula))
+  expect_identical(printed, utils::capture.output(print(summary(fit)$formula)))
+  expect_identical(
+    trimws(grep(" = ", printed, fixed = TRUE, value = TRUE)),
+    "perroronset = 0"
+  )
+})
+
 test_that("update() with rows of a fit matches a fresh fit to those rows", {
   # `age` differs between individuals, so each is one row of the fit.
   for (primary in c("uniform", "curve")) {

@@ -360,7 +360,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     r <- st$order[g, 1]
     closed <- fns$epidisttree_late_tail_closed(
       kfree, cf[2, ix[[1]][[1]][r]], st$depth[g] * (D - 1L), win, rho, prior,
-      lq, D
+      lq
     )
     expect_equal(closed, tails, tolerance = 1e-12)
     late_tail <- tails[tobs - tcut]

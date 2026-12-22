@@ -39,7 +39,7 @@ array[] int epidisttree_kid_span(array[] int dates, array[,] int cfcol,
   *
   * @param kmin,kmax Output of epidisttree_kid_span().
   * @param tlim Observation time.
-  * @param reach As in epidisttree_late_tail().
+  * @param reach As in epidisttree_late_tail_closed().
   * @param near Whether the row is near enough its observation time to be
   *   censored.
   * @param tcut As in epidisttree_closed_ll(). A near row's root takes no
@@ -529,7 +529,7 @@ int epidisttree_closed_window(int tref, int win, int tcut, int min_obs,
 /**
   * Number of values epidisttree_grid_msgs() returns
   *
-  * @param dates,g,tobs,active,order,depth,reach As in epidisttree_ll().
+  * @param dates,g,tobs,active,order,depth,reach As in epidisttree_grid_ll().
   * @param kw Largest shift of an error kernel, as in epidisttree_grid().
   * @return The number of values.
   * @ingroup epidisttree
@@ -556,7 +556,7 @@ int epidisttree_grid_size(array[] int dates, int g, int tobs,
   * them shares it.
   *
   * @param dates,g,pmf,perror,pu,pmiss,win,active,parent,pdelay,order,D,entry
-  *   As in epidisttree_ll(). The records are too far from the root for a
+  *   As in epidisttree_grid_ll(). The records are too far from the root for a
   *   kernel error.
   * @param L Number of days to compute, the pathway's reach plus one.
   * @return As epidisttree_far_root().
@@ -645,7 +645,7 @@ array[] int epidisttree_subtree_window(int e, int g, array[] int dates,
   * Table of the message of a child of the root and all below it, on the grid
   *
   * The grid pass of epidisttree_grid_msgs() for the subtree of one child of
-  * the root, without local errors, on the days of its table. A row near its
+  * the root, on the days of its table. A row near its
   * observation time has its grid end there, as in epidisttree_grid_msgs().
   * Otherwise the grid runs a reach past the table, so no message at a table
   * day sees its end. Days of the table past the grid take the last value,
@@ -656,7 +656,7 @@ array[] int epidisttree_subtree_window(int e, int g, array[] int dates,
   * @param reach The subtree's longest sum of delays, from
   *   epidisttree_subtree_window().
   * @param g,dates,pmf,cdf,perror,pu,pmiss,active,parent,pdelay,order,D,entry
-  *   As in epidisttree_ll().
+  *   As in epidisttree_grid_ll().
   * @param tlim The observation time, epidisttree_inf_time() for none.
   * @param win Number of days a wrong date can fall on.
   * @param kwt,kth,kw,tref As in epidisttree_quad_pass(). `kw` is 0 without
@@ -743,11 +743,11 @@ vector epidisttree_grid_kid_table(int e, int start, int len, int reach, int g,
 /**
   * Messages to the root on the grid, from tables shared by patterns
   *
-  * epidisttree_grid_msgs() without local errors, as the sum of the tables
+  * epidisttree_grid_msgs() as the sum of the tables
   * of the children of the root (epidisttree_grid_kid_table()) read on the
   * row's grid days.
   *
-  * @param dates,g,tobs,active,order,depth,reach As in epidisttree_ll().
+  * @param dates,g,tobs,active,order,depth,reach As in epidisttree_grid_ll().
   * @param kw Largest shift of a local error, 0 without local errors.
   * @param store Vector holding the tables.
   * @param kt For each child of the root by position in `kids`, the position
@@ -840,7 +840,7 @@ vector epidisttree_quad_kid_table(int e, int start, int len, int reach, int g,
   * Messages to the root on the grid with events at the nodes of their day,
   * from tables shared by patterns
   *
-  * epidisttree_quad_msgs() without local errors, from the tables of
+  * epidisttree_quad_msgs() from the tables of
   * epidisttree_quad_kid_table().
   *
   * @param dates,g,tobs,active,parent,order,depth,reach As in
