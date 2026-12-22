@@ -109,8 +109,10 @@
 #'   here and its first in `dates`. Its true date is a day of the range, or
 #'   the record is wrong. `dates` by default, a single day.
 #' @return A list with the log-likelihood per draw, the log normalising
-#'   constant it was divided by (see [.edt_cond_lnorm()]), the grid and the
-#'   beliefs.
+#'   constant it was divided by (see [.edt_cond_lnorm()]), the grid, the
+#'   beliefs and `p_error`. That holds, for each recorded event, a draw by
+#'   day matrix over the days of its record, with the probability that the
+#'   record is wrong when the true date is that day.
 #' @keywords internal
 .edt_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
                         ewin = win, tcens = tobs, upper = dates) {
@@ -148,21 +150,24 @@
         matrix(as.numeric(days <= seen), n_s, n, byrow = TRUE)
       # An interval is right on each of its days.
       at <- which(days >= dates[e] & days <= upper[e])
-      ev[, at] <- ev[, at] + kept * (1 - pe[, e])
-    } else {
-      # The recording of any unrecorded event is censored at `tcens`. The
-      # entry event must still have happened by `tobs`.
-      ev <- outer(pmiss[, e], as.numeric(days <= tcens)) +
-        matrix(
-          as.numeric(days > tcens & (days <= tobs | e != entry)),
-          n_s, n,
-          byrow = TRUE
-        )
+      wrong_at <- ev[, at, drop = FALSE]
+      right_at <- kept * (1 - pe[, e])
+      ev[, at] <- wrong_at + right_at
+      return(list(ev = ev, p_error = wrong_at / (wrong_at + right_at)))
     }
-    return(ev)
+    # The recording of any unrecorded event is censored at `tcens`. The
+    # entry event must still have happened by `tobs`.
+    ev <- outer(pmiss[, e], as.numeric(days <= tcens)) +
+      matrix(
+        as.numeric(days > tcens & (days <= tobs | e != entry)),
+        n_s, n,
+        byrow = TRUE
+      )
+    return(list(ev = ev))
   }
   ord <- st$order[g, st$order[g, ] > 0]
   bel <- vector("list", length(dates))
+  p_error <- vector("list", length(dates))
   # With `pars$nodes` the events whose time within the day is integrated
   # carry one message per node. Every other event has the one.
   scoped <- if (is.null(pars$nodes)) {
@@ -177,9 +182,10 @@
     return(replicate(n_node(e), matrix(1, n_s, n), simplify = FALSE))
   })
   for (e in rev(ord[-1])) {
-    ev <- evidence(e)
+    evidence_e <- evidence(e)
+    p_error[e] <- list(evidence_e$p_error)
     bel[[e]] <- lapply(incoming[[e]], function(x) {
-      return(ev * x)
+      return(evidence_e$ev * x)
     })
     k <- st$pdelay[g, e]
     p <- st$parent[g, e]
@@ -192,9 +198,10 @@
   r <- ord[1]
   root_prior <- .edt_root_weight(days, tref, win, pars)
   root_prior[, days > tc] <- 0
-  evr <- evidence(r)
+  evidence_r <- evidence(r)
+  p_error[r] <- list(evidence_r$p_error)
   bel[[r]] <- lapply(incoming[[r]], function(x) {
-    return(evr * x * root_prior)
+    return(evidence_r$ev * x * root_prior)
   })
   root_total <- 0
   for (i in seq_len(n_node(r))) {
@@ -209,7 +216,7 @@
   return(list(
     loglik = log(root_total) - lnorm, lnorm = lnorm,
     grid = days, bel = bel, order = ord,
-    obs = obs
+    obs = obs, p_error = p_error
   ))
 }
 
@@ -660,14 +667,12 @@
 #' Forward filtering, backward sampling from the beliefs of [.edt_upward()].
 #'
 #' @inheritParams .edt_upward
-#' @param win Number of days a wrong date can fall on, the `ewin` of
-#'   [.edt_upward()].
 #' @param up Output of [.edt_upward()].
 #' @return A list of draw by event matrices: `true` (relative true dates,
 #'   `NA` for events outside the group) and `error` (logical, `NA` where no
 #'   date was recorded).
 #' @keywords internal
-.edt_sample <- function(dates, g, pars, st, D, win, up, upper = dates) {
+.edt_sample <- function(dates, g, pars, st, up) {
   n_s <- NROW(pars$perror)
   n_e <- length(dates)
   days <- up$grid
@@ -693,16 +698,16 @@
       true[s, e] <- tp + pick(w) - 1L
     }
   }
-  # Only a uniform error can record the true date.
-  pe <- .edt_event_matrix(pars$perror, n_s, n_e)
-  kinds <- .edt_error_parts(pars)
-  pu <- pe * rowSums(
-    .edt_error_theta(pars, n_s)[, kinds == "uniform", drop = FALSE]
-  )
-  p_err_at_obs <- (pu / win) / ((1 - pe) + pu / win)
+  # A true date outside the record makes it wrong. One of its days can still
+  # be recorded by an error, as a uniform error can fall on the true date and
+  # a kernel can move it to another day of a range.
   for (e in which(up$obs)) {
-    error[, e] <- true[, e] < dates[e] | true[, e] > upper[e] |
-      stats::runif(n_s) < p_err_at_obs[, e]
+    day <- true[, e] - dates[e] + 1L
+    inside <- which(day >= 1L & day <= ncol(up$p_error[[e]]))
+    p <- rep(1, n_s)
+    p[inside] <- up$p_error[[e]][cbind(inside, day[inside])]
+    error[, e] <- stats::runif(n_s) < p
+    error[is.na(true[, e]), e] <- NA
   }
   return(list(true = true, error = error))
 }

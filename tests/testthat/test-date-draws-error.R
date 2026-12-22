@@ -37,13 +37,13 @@ error_data <- function(..., error = "uniform") {
     hosp = as.Date("2025-01-07"), contact = as.Date("2025-01-09"),
     report_end = as.Date("2025-01-08")
   )
-  data <- suppressMessages(as_epidist_tree_model(
+  out <- suppressMessages(as_epidist_tree_model(
     ll, delays,
     max_delay = 6L, primary = "uniform", date_min = as.Date("2025-01-01"),
     obs_date = as.Date("2025-02-09"), ...
   ))
-  attr(data, "error") <- error
-  return(data)
+  attr(out, "error") <- error
+  return(out)
 }
 
 error_prep <- function(data, n = 20000L) {
