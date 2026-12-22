@@ -1,24 +1,6 @@
 # Rows per pathway are laid out in equal blocks of whole individuals, so a
 # slice of `reduce_sum` cut as the grainsize cuts it never splits one.
 
-# A line list of `n` individuals with distinct onsets, so each is its own
-# pattern, with the pathway known for some of them.
-block_data <- function(n = 23) {
-  ll <- open_linelist()[rep(1:4, length.out = n), ]
-  ll$onset <- ll$onset + rep(0:(n %/% 4 + 1), each = 4, length.out = n)
-  ll$hosp <- ll$hosp + rep(0:(n %/% 4 + 1), each = 4, length.out = n)
-  ll$pathway <- rep(
-    list("dead", "alive", c("alive", "dead"), c("alive", "dead")),
-    length.out = n
-  )
-  ll$outcome <- rep(c("died", "lived", NA, NA), length.out = n)
-  return(as_epidist_tree_model(
-    ll, open_delays(),
-    pathway = "pathway", obs_date = as.Date("2025-02-25"),
-    max_delay = 12, primary = "uniform"
-  ))
-}
-
 test_that("rows per pathway are in equal blocks of whole individuals", {
   tdata <- transform_with(block_data(), brms::bf(mu ~ outcome))
   blocks <- attr(tdata, "edt_blocks")
@@ -83,7 +65,7 @@ test_that("the root curve's window rows are still found among the padding", {
         length(unique(tdata$edt_curve))
     )
   }
-  expect_identical(attr(tdata, "edt_blocks")[["nb"]] > 0, TRUE)
+  expect_gt(attr(tdata, "edt_blocks")[["nb"]], 0)
 })
 
 test_that("fits without rows per pathway have no blocks", {

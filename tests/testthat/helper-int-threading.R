@@ -4,9 +4,9 @@
 # a few draws of the unthreaded one. The model methods are loaded in a new R
 # session, as loading them into one that has loaded rstan, as any brms fit
 # does, segfaults on Linux.
-density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
+density_pair <- function(code_u, code_t, sdata_u, sdata_t, tpc = 1L) {
   return(callr::r(
-    function(code_u, code_t, sdata_u, sdata_t, path, cargs) {
+    function(code_u, code_t, sdata_u, sdata_t, path, cargs, tpc) {
       cmdstanr::set_cmdstan_path(path)
       compile <- function(code, threads) {
         model_dir <- tempfile("cd-model-")
@@ -23,17 +23,22 @@ density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
           )
         )))
       }
-      run <- function(mod, sdata, threads) {
+      run <- function(mod, sdata, threads, per_chain = 1) {
         sargs <- list(
           data = sdata, chains = 1, iter_warmup = 20, iter_sampling = 5,
           refresh = 0, seed = 1, show_messages = FALSE
         )
         # One thread still splits the rows into slices of the grain size.
-        if (threads) sargs$threads_per_chain <- 1
+        if (threads) sargs$threads_per_chain <- per_chain
         return(suppressWarnings(do.call(mod$sample, sargs)))
       }
       fit_u <- run(compile(code_u, FALSE), sdata_u, FALSE)
-      fit_t <- run(compile(code_t, TRUE), sdata_t, TRUE)
+      mod_t <- compile(code_t, TRUE)
+      fit_t <- run(mod_t, sdata_t, TRUE, tpc[1])
+      # The same draws whatever the number of threads.
+      lp_by <- lapply(tpc, function(k) {
+        return(as.numeric(run(mod_t, sdata_t, TRUE, k)$draws("lp__")))
+      })
       upars <- fit_u$unconstrain_draws(format = "draws_matrix")
       out <- lapply(seq_len(nrow(upars)), function(j) {
         u <- as.numeric(upars[j, ])
@@ -42,17 +47,22 @@ density_pair <- function(code_u, code_t, sdata_u, sdata_t) {
           grad = cbind(fit_u$grad_log_prob(u), fit_t$grad_log_prob(u))
         ))
       })
-      return(list(lp_t = as.numeric(fit_t$draws("lp__")), at = out))
+      return(list(
+        lp_t = as.numeric(fit_t$draws("lp__")), lp_by = lp_by, at = out
+      ))
     },
     args = list(
       code_u = code_u, code_t = code_t, sdata_u = sdata_u, sdata_t = sdata_t,
-      path = cmdstanr::cmdstan_path(), cargs = cmdstan_compile_args(TRUE)
+      path = cmdstanr::cmdstan_path(), cargs = cmdstan_compile_args(TRUE),
+      tpc = tpc
     )
   ))
 }
 
 # The threaded and unthreaded models agree in log density and gradient.
-expect_same_density <- function(data, form) {
+expect_same_density <- function(data, form,
+                                thr = brms::threading(2, grainsize = 3),
+                                tpc = 1L) {
   build <- function(fn, threads = NULL) {
     return(suppressMessages(epidist::epidist(
       data,
@@ -61,16 +71,51 @@ expect_same_density <- function(data, form) {
     )))
   }
   # A small grain size gives many slices.
-  thr <- brms::threading(2, grainsize = 3)
   out <- density_pair(
     build(brms::make_stancode), build(brms::make_stancode, thr),
     unclass(build(brms::make_standata)),
-    unclass(build(brms::make_standata, thr))
+    unclass(build(brms::make_standata, thr)),
+    tpc = tpc
   )
+  for (lp in out$lp_by) {
+    expect_identical(lp, out$lp_by[[1]])
+  }
   expect_true(all(is.finite(out$lp_t)))
   for (at in out$at) {
     expect_lt(abs(diff(at$lp)), 1e-10)
     expect_lt(max(abs(at$grad[, 2] - at$grad[, 1])), 1e-8)
   }
   return(invisible(build(brms::make_standata)))
+}
+
+# What a threaded model prints when it samples, in a new R session, for
+# data that `sdata` changes.
+threaded_output <- function(code_t, sdata_t) {
+  out <- tempfile("cd-guard-")
+  callr::r(
+    function(code, sdata, path, cargs) {
+      cmdstanr::set_cmdstan_path(path)
+      model_dir <- tempfile("cd-model-")
+      dir.create(model_dir)
+      mod <- do.call(cmdstanr::cmdstan_model, c(
+        list(cmdstanr::write_stan_file(code, dir = model_dir)), cargs,
+        list(
+          force_recompile = TRUE, quiet = TRUE,
+          cpp_options = list(O = 0, stan_threads = TRUE)
+        )
+      ))
+      try(mod$sample(
+        data = sdata, chains = 1, iter_warmup = 5, iter_sampling = 5,
+        refresh = 0, seed = 1, threads_per_chain = 1,
+        show_messages = TRUE, show_exceptions = TRUE
+      ), silent = TRUE)
+      return(invisible(NULL))
+    },
+    args = list(
+      code = code_t, sdata = sdata_t, path = cmdstanr::cmdstan_path(),
+      cargs = cmdstan_compile_args(TRUE)
+    ),
+    stdout = out, stderr = "2>&1"
+  )
+  return(paste(readLines(out), collapse = "\n"))
 }
