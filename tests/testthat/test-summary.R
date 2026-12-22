@@ -116,7 +116,7 @@ test_that("summary() leaves out the rows of what the package fixes", {
   expect_setequal(rownames(out$spec_pars), c("perrorhosp", "pmissonset"))
 })
 
-test_that("summary() leaves out the root curve's level unless a prior sets it", {
+test_that("summary() leaves out the root curve's level unless given a prior", {
   rows <- function(prior = NULL) {
     fit <- summary_fit(primary = "curve", prior = prior)
     fit <- with_draws(fit, "b_Intercept", list(b_lroot_Intercept = 0))
