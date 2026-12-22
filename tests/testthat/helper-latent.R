@@ -547,15 +547,13 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
   )))
 }
 
-# The log probability of being in the line list that the latent model uses,
-# from its own Stan function: one minus the probability of a record with no
-# dates.
-latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
-                              wq = numeric(0), entry = 0L) {
+# The probability that the first pathway leaves no record, from the latent
+# model's own Stan function. With `pmiss` at 1 it is the probability that
+# the entry event has happened.
+latent_no_record <- function(data, st, dp, win, D, tend, pmiss = dp$pmiss,
+                             growth = 0, wq = numeric(0), entry = 0L) {
   fns <- compile_edt_functions(data)
-  E <- length(st$events)
-  K <- nrow(attr(data, "delays"))
-  Dk <- rep(D, K)
+  Dk <- rep(D, nrow(attr(data, "delays")))
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
     list(i = 1L), dp, list(Dk = Dk)
   ))
@@ -565,44 +563,31 @@ latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
   tails <- do.call(fns$epidisttree_latent_tails, c(
     list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = tend)
   ))
-  none <- do.call(fns$epidisttree_latent_ll, c(
-    list(
-      day = rep(0L, E), frac = rep(0, E), rec = rep(0L, E),
-      parent = as.integer(st$parent[1, ]),
-      pdelay = as.integer(st$pdelay[1, ]),
-      order = as.integer(st$order[1, ]), i = 1L
-    ),
-    dp,
-    list(
-      Dk = Dk, lnorm = lnorm, lag = lags, tails = tails, win = win,
-      ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
-      pm = rep(dp$pmiss, E), pu = 1, kth = numeric(0),
-      kwt = matrix(0, 0, 0), kw = 0L, wq = wq, tcens = tend - 1L,
-      entry = entry, tend = tend
+  return(exp(fns$epidisttree_latent_no_record(
+    parent = as.integer(st$parent[1, ]),
+    pdelay = as.integer(st$pdelay[1, ]),
+    order = as.integer(st$order[1, ]), Dk = Dk, lag = lags, tails = tails,
+    win = win, growth = growth, pm = rep_len(pmiss, length(st$events)),
+    wq = wq, entry = entry, tend = tend
+  )))
+}
+
+# The log probability of being in the line list that the latent model uses:
+# the entry event has happened, less a record with no dates.
+latent_log_listed <- function(data, st, dp, win, D, tend, wq = numeric(0),
+                              entry = 0L) {
+  happened <- if (entry > 0L) {
+    latent_no_record(
+      data, st, dp, win, D, tend,
+      pmiss = 1, wq = wq, entry = entry
     )
-  ))
-  if (entry > 0L) {
-    # In the line list is the entry event having happened and a date
-    # recorded.
-    happened <- do.call(fns$epidisttree_latent_ll, c(
-      list(
-        day = rep(0L, E), frac = rep(0, E), rec = rep(0L, E),
-        parent = as.integer(st$parent[1, ]),
-        pdelay = as.integer(st$pdelay[1, ]),
-        order = as.integer(st$order[1, ]), i = 1L
-      ),
-      dp,
-      list(
-        Dk = Dk, lnorm = lnorm, lag = lags, tails = tails, win = win,
-        ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
-        pm = rep(1, E), pu = 1, kth = numeric(0),
-        kwt = matrix(0, 0, 0), kw = 0L, wq = wq, tcens = tend - 1L,
-        entry = entry, tend = tend
-      )
-    ))
-    return(log(exp(happened) - exp(none)))
+  } else {
+    1
   }
-  return(log1p(-exp(none)))
+  return(log(happened - latent_no_record(
+    data, st, dp, win, D, tend,
+    wq = wq, entry = entry
+  )))
 }
 
 # The latent time density of a record with its times integrated out, over
@@ -649,7 +634,7 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
       q = q, entry = idx, tcl = min(tcens %||% tend, tend - 1L) + 1L,
       last = rel + wide, err = err
     ) - latent_log_listed(
-      fit_data, st, pars, win, D, tobs, tend,
+      fit_data, st, pars, win, D, tend,
       entry = idx
     )
   ))
