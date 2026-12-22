@@ -593,6 +593,12 @@ conv <- by_model |>
   bind_rows(.id = "model") |>
   left_join(select(scenarios, line_list, delays), by = "line_list") |>
   mutate(model = factor(model, models), ess_s = ess / seconds)
+# Mean over line lists, by model and optionally delay length.
+cost <- function(m, d = NULL, what = "seconds") {
+  x <- filter(conv, model == m)
+  if (!is.null(d)) x <- filter(x, delays == d)
+  return(mean(pull(x, all_of(what))))
+}
 ```
 
 ```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."}
@@ -610,7 +616,7 @@ conv |>
 
 Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
 
-- The default curve takes longer than a flat prior.
+- The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- A larger `k` takes longer, so raise it when following changes in the growth rate matters more than speed.
+- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 4` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.

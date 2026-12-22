@@ -629,9 +629,10 @@ p_cost
 
 
 Richer models take longer, and error kernels most of all (Figure \@ref(fig:cost-plot)).
-The Laplace kernel alone takes longest, as its wide scale makes it sum over many days.
-It also used four cores where the other fits used two.
-Each fit is a single run, so only large differences say something.
+On the same line list the mixture of a uniform and a Laplace kernel took 12.6 times as long as the default.
+The Laplace kernel alone took longest, 16.7 times as long, as its wide scale makes it sum over many days.
+It also ran on four cores where the other fits used two, so it needed still more computing time than that.
+Each fit is a single run, so small differences may be chance.
 
 # Which options to use
 

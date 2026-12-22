@@ -621,10 +621,26 @@ p_cost <- fits |>
 p_cost
 ```
 
+```{r cost-numbers, include = FALSE}
+secs <- function(l, f) {
+  out <- fits |>
+    filter(line_list == l, fit == f) |>
+    pluck("res", 1, "seconds")
+  return(round(out))
+}
+# How many times as long a fit took as the default.
+times <- function(f) {
+  ratio <- secs("near and far errors", f) /
+    secs("near and far errors", "default")
+  return(sprintf("%.1f", ratio))
+}
+```
+
 Richer models take longer, and error kernels most of all (Figure \@ref(fig:cost-plot)).
-The Laplace kernel alone takes longest, as its wide scale makes it sum over many days.
-It also used four cores where the other fits used two.
-Each fit is a single run, so only large differences say something.
+On the same line list the mixture of a uniform and a Laplace kernel took `r times("uniform + laplace")` times as long as the default.
+The Laplace kernel alone took longest, `r times("laplace")` times as long, as its wide scale makes it sum over many days.
+It also ran on four cores where the other fits used two, so it needed still more computing time than that.
+Each fit is a single run, so small differences may be chance.
 
 # Which options to use
 

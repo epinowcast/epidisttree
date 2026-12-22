@@ -241,7 +241,7 @@ fits <- scenarios |>
   )
 ```
 
-Every fit is on the line list of its day, so the real-time fits see only what was known then.
+Every fit is on the line list of its day, so the real-time fits use only what was known then.
 
 # How each fit compares with the truth {#estimates}
 
