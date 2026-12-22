@@ -19,7 +19,7 @@ bibliography: references.bib
 
 This page is for users who know `epidist` and are choosing between its models and `epidisttree` (for a first fit, see the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
-`epidist` [@epidist] estimates one delay from pairs of dates.
+`epidist` [@epidist] estimates delays from pairs of dates.
 `epidisttree` is an `epidist` model for several linked delays, where dates can be wrong or missing.
 Use `epidist` for one delay whose dates you trust.
 Use `epidisttree` when delays share events, when dates are wrong or missing, or when some events have not happened yet.
@@ -29,7 +29,7 @@ Use `epidisttree` when delays share events, when dates are wrong or missing, or 
 | | `epidist` | `epidisttree` |
 |---|---|---|
 | A row is | A delay with both dates recorded. | A person, with any of their dates recorded. |
-| Delays | One in each fit. | Several, linked by the events they share. |
+| Delays | One, or several in one fit that can share parameters. Each pair of dates is treated as independent. | Several, linked by the events they share. |
 | Wrong dates | Taken as correct. | Each recorded date has a probability of being wrong. |
 | Missing dates | Both dates are needed. | The date is estimated from the person's other dates. |
 | Censored dates | Each date is known to a window. | Each date is known to a day or a range of days. |
@@ -60,7 +60,7 @@ With one delay that ends in the entry event, this is the `epidist` correction (s
 With one delay, both dates recorded and no errors, `epidisttree` gives each delay the same daily probability as the marginal model.
 It also models when first events happen, which `epidist` does not.
 
-With several delays, a separate `epidist` fit for each cannot use one date to check another.
+With several delays, `epidist` cannot use one date to check another, whether they are fitted separately or together.
 `epidisttree` can, because a wrong date may not fit the person's other dates.
 It takes longer to fit, as it sums over every possible set of true dates (see the [joint delays article](https://epidisttree.epinowcast.org/articles/joint-delays.html)).
 
