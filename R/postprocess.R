@@ -545,9 +545,9 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' }
 #' @export
 epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                      ...) {
+                                      vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
-  if (is.null(newdata)) newdata <- .edt_default_newdata(object)
+  if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   rows <- seq_len(nrow(newdata))
   pathways <- attr(fit_data, "structure")$pathways
@@ -595,8 +595,9 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   a mixture it has the weight of each error family, such as
 #'   `errorthetauniform` and `errorthetalaplace`, which sum to one. These
 #'   are shared by every event.
-#'   When no row is censored and the model fixes `pmiss`, the column holds
-#'   the fixed value, which the likelihood does not use.
+#'   When no row is censored `pmiss` is not estimated, unless the formula
+#'   names it or one of its offsets, and there is no `pmiss` column. A
+#'   `pmiss` fixed in the formula is shown at its value.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -616,28 +617,34 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' }
 #' @export
 epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                   ...) {
+                                   vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
-  if (is.null(newdata)) newdata <- .edt_default_newdata(object)
+  if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  # A `pmiss` the model fixes itself is not in the likelihood. One the user
+  # fixes is shown.
+  shown <- !"pmiss" %in% attr(object$formula, "edt_defaults")
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   return(tibble::as_tibble(.edt_prob_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
-    strata = .edt_strata_cols(object, newdata)
+    strata = .edt_strata_cols(object, newdata),
+    dpars = c("perror", if (shown) "pmiss")
   )))
 }
 
 #' Long draws of the error and missingness probabilities from a `brmsprep`
 #' @inheritParams .edt_delay_draws
+#' @param dpars The probabilities to return, `perror`, `pmiss` or both.
 #' @return A data frame as returned by [epidisttree_prob_draws()].
 #' @keywords internal
-.edt_prob_draws <- function(prep, data, index, rows, strata = NULL) {
+.edt_prob_draws <- function(prep, data, index, rows, strata = NULL,
+                            dpars = c("perror", "pmiss")) {
   out <- .edt_long_rows(index, rows, strata)
   # The error family's parameters are shared by every event, so they are
   # added before the rows are split by event.
   err <- .edt_error_draws(prep, data, rows)
   events <- attr(data, "structure")$events
   offsets <- .edt_dpar_spec(data)$offsets
-  probs <- lapply(c(perror = "perror", pmiss = "pmiss"), function(dp) {
+  probs <- lapply(stats::setNames(nm = dpars), function(dp) {
     p <- lapply(rows, function(i) {
       x <- .edt_event_prob(prep, dp, offsets[[dp]], i)
       return(matrix(x, nrow = prep$ndraws))
