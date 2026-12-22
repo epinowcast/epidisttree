@@ -391,7 +391,7 @@ Onset to hospitalisation shows the pattern of hospitalisation to death at a smal
 The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.8 on day 100.
 The real-time adjusted fit is within about 0.5 days of it.
 
-## Other estimates {#sim-other}
+## Pathway, missing date and wrong date probabilities {#sim-other}
 
 The fits also estimate the probability of the hospital pathway, and that a date is missing or wrong.
 The true values are 0.5, 0.2 and 0.05.

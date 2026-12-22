@@ -649,7 +649,7 @@ Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of t
 - A larger `k` holds slightly more of them.
 - Near the peak the imputed onsets were `r bi(peaked, "curve", "middle two weeks")` days out with `k = 4` and `r bi(peaked, "curve, k = 15", "middle two weeks")` with `k = 15`, so the more flexible curve did not move them.
 
-# Computation
+# Fit time and sampling efficiency
 
 This section compares the time each fit took and how well it sampled, in Figure \@ref(fig:cost).
 

@@ -221,7 +221,7 @@ p_delays <- delay_est |>
 
 </details>
 
-# Results
+# Estimated delays with and without the ranges
 
 ```{r delays-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by treatment of the weekly onsets. Dashed lines are the true values."}
 p_delays
