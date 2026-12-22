@@ -136,10 +136,13 @@
 #'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
-#' For a row with `obs_date = Inf` the root window instead ends at the 99th
-#' percentile of the first recorded dates of such rows, as a root falls on
-#' or before its row's first recorded date unless that date is wrong. Its
-#' wrong dates can still fall up to the latest recorded date.
+#' For a row with `obs_date = Inf` the root window instead ends at the latest
+#' first recorded date of such rows that another date of the same row
+#' supports, or at the latest first recorded date when no row has one. A
+#' date supports another when both can be right with every delay below its
+#' `max_delay`. Wrong dates can still fall up to the latest recorded date.
+#' A row whose only recorded date is after the end of the root window can
+#' have its date read as wrong when it is right.
 #'
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
@@ -163,7 +166,14 @@
 #' for example from `epinowcast` or `EpiNow2`, can be given instead with
 #' `root_curve`. A curve adds one row per day of the window for each of its
 #' values, with no individuals, to the data `brms` sees. They add nothing to
-#' the likelihood but are counted by `loo()` and shown by `pp_check()`.
+#' the likelihood, and `loo()` and `pp_check()` leave them out.
+#'
+#' To compare fits, [loo::loo()] works for every model. [brms::kfold()] and
+#' [brms::reloo()] refit the model without some rows. They work with
+#' `primary = "uniform"` or `"expgrowth"`, or a curve given as `root_curve`.
+#' They stop with an error for a fit with an estimated root curve, the
+#' default, or with a covariate that follows the pathway in a formula other
+#' than those of the pathway probabilities.
 #'
 #' `epidisttree` computes the curve in Stan from the code `brms` writes for
 #' the `lroot` formula, as `brms` has no interface for a distributional
@@ -252,7 +262,10 @@
 #'   `NULL` (the default) sets each from its recorded delays, allowing for
 #'   delays the observation date cuts short (see Details). Give it to set
 #'   each maximum yourself. It also sets when a row is treated as not
-#'   censored (see Details).
+#'   censored (see Details). A message counts the recorded delays of
+#'   `max_delay` days or more. The model takes at least one of the two dates
+#'   of each to be wrong. Raise `max_delay` if a delay can truly be that
+#'   long, and leave it if such a delay must be a wrong date.
 #' @param obs_time_threshold Ratio of the default `max_delay` of each delay
 #'   to the 95th percentile of its recorded delays, where the argument of
 #'   the same name in [epidist::as_epidist_marginal_model()] scales the
@@ -363,6 +376,75 @@ as_epidist_tree_model.default <- function(data, ...) {
   return(invisible(NULL))
 }
 
+#' Count the recorded delays over their maximum
+#'
+#' A delay counts when both its dates are recorded and it is part of every
+#' pathway the row may have, as another pathway could otherwise explain the
+#' dates. The delay between two ranges of days is the shortest it can be.
+#' @param data The model columns, with the attributes of an
+#'   `epidist_tree_model`.
+#' @param limit The shortest delay in days that is over, one for each delay.
+#' @return A data frame with one row per delay: its `name`, the number `n`
+#'   over, the number `recorded` and the `longest`, `NA` with none over.
+#' @keywords internal
+.edt_over_max <- function(data, limit) {
+  st <- attr(data, "structure")
+  first <- .edt_model_dates(data)
+  first[first == .edt_missing_date] <- NA
+  last <- .edt_model_dates(data, "edt_u")
+  last[last == .edt_missing_date] <- NA
+  each <- lapply(seq_along(limit), function(k) {
+    # The end of the delay in each pathway, 0 for one without it.
+    ends <- apply(st$pdelay == k, 1, function(x) match(TRUE, x, nomatch = 0L))
+    without <- sum(2L^(which(ends == 0L) - 1L))
+    rows <- which(bitwAnd(data$edt_paths, as.integer(without)) == 0L)
+    g <- data$edt_pathway[rows]
+    to <- ends[g]
+    from <- st$parent[cbind(g, to)]
+    gap <- first[cbind(rows, to)] - last[cbind(rows, from)]
+    gap <- gap[!is.na(gap)]
+    over <- gap[gap >= limit[k]]
+    return(data.frame(
+      n = length(over), recorded = length(gap),
+      longest = if (length(over) > 0) max(over) else NA_real_
+    ))
+  })
+  return(cbind(name = names(limit), do.call(rbind, each)))
+}
+
+#' Say how many recorded delays are over their maximum
+#' @inheritParams .edt_over_max
+#' @param allowed Days a recorded delay can reach past `max_delay - 1` and
+#'   still be possible. It is 1 for the latent model, which cuts the time
+#'   between two events at `max_delay`, so their days can be `max_delay`
+#'   apart.
+#' @return `NULL`, called for its message.
+#' @keywords internal
+.edt_inform_over_max <- function(data, allowed = 0L) {
+  max_delay <- attr(data, "max_delay")
+  over <- .edt_over_max(data, max_delay + allowed)
+  over$max_delay <- unname(max_delay)
+  over <- over[over$n > 0, , drop = FALSE]
+  if (nrow(over) == 0) {
+    return(invisible(NULL))
+  }
+  items <- sprintf(
+    "{.val %s}: %d of %d recorded, longest %d day%s, {.arg max_delay} %d.",
+    over$name, over$n, over$recorded, as.integer(over$longest),
+    ifelse(over$longest == 1, "", "s"), over$max_delay
+  )
+  reach <- if (allowed > 0L) "longer than" else "at or over"
+  cli_inform(c(
+    "Some recorded delays are {reach} their {.arg max_delay}, so the model
+    takes at least one of the two dates of each to be wrong.",
+    stats::setNames(items, rep("*", length(items))),
+    i = "Raise {.arg max_delay} for a delay that can truly be this long.
+    Judge that from what is known about the delay, as the longest recorded
+    value may itself come from a wrong date."
+  ), class = "epidisttree_over_max_delay")
+  return(invisible(NULL))
+}
+
 #' Set the attributes of the model data
 #' @inheritParams as_epidist_tree_model
 #' @param out The model columns.
@@ -462,7 +544,8 @@ as_epidist_tree_model.data.frame <- function(
   }
   win <- .edt_root_window(
     data, date_mat, obs_date, date_min,
-    min(.edt_root_first(date_mat, paths, st, max_delay)), upper_mat
+    min(.edt_root_first(date_mat, paths, st, max_delay)),
+    paths, st, max_delay, upper_mat
   )
   if (is.null(date_min)) {
     cli_inform(c(
@@ -497,6 +580,7 @@ as_epidist_tree_model.data.frame <- function(
     out, delays, st, win, max_delay, entry, primary, quad_nodes, paths,
     root_curve
   )
+  .edt_inform_over_max(out)
   out <- new_epidist_tree_model(
     .edt_set_attrs(tibble::as_tibble(out), .edt_extra_attrs(out))
   )
@@ -741,11 +825,12 @@ new_epidist_tree_model <- function(data) {
 #' The window runs from `date_min` to the latest finite observation time,
 #' or to the latest recorded date if that is later. Wrong dates can fall on
 #' any day of it. A row's root window ends at its observation time. Without
-#' censoring it ends at the 99th percentile of the rows' first recorded
-#' dates, as a root falls on or before its row's first recorded date unless
-#' that date is wrong. The percentile keeps a row whose every date is wrong
-#' and late from moving it. Any margin past it holds no roots, and a
-#' growing root prior puts its most mass there.
+#' censoring it ends at the latest first recorded date that another date of
+#' its row supports (see [.edt_supported_first()]), or at the latest first
+#' recorded date when no row has one. A root falls on or before its row's
+#' first recorded date unless that date is wrong. Later days hold few roots,
+#' and a growing root prior puts its most mass there, so a late date that is
+#' its row's only one does not move the end.
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.edt_date_matrix()].
 #' @param upper_mat Matrix of the last day of each recorded date, from
@@ -754,6 +839,7 @@ new_epidist_tree_model <- function(data) {
 #' @param start The first day of the window when `date_min` is `NULL`,
 #'   from [.edt_root_first()]. It is the earliest day any row's root can
 #'   fall on, or the earliest recorded date if that is earlier.
+#' @param paths,st,max_delay As in [.edt_supported_first()].
 #' @return A list with `row_obs`, each row's observation time (`Inf` for
 #'   no censoring), `inf`, whether it is `Inf`, `row_end`, the last day a
 #'   row's wrong dates can fall on, `row_root_end`, the end of each row's
@@ -762,7 +848,7 @@ new_epidist_tree_model <- function(data) {
 #'   integers since the epoch.
 #' @keywords internal
 .edt_root_window <- function(data, date_mat, obs_date, date_min, start,
-                             upper_mat = date_mat) {
+                             paths, st, max_delay, upper_mat = date_mat) {
   row_obs <- .edt_obs_time(obs_date, data, upper_mat)
   if (any(upper_mat > row_obs, na.rm = TRUE)) {
     cli_abort("Recorded dates must be on or before {.arg obs_date}.")
@@ -785,18 +871,96 @@ new_epidist_tree_model <- function(data) {
   row_end <- as.integer(ifelse(inf, last, row_obs))
   row_root_end <- row_end
   if (any(inf)) {
-    first_rec <- apply(date_mat[inf, , drop = FALSE], 1, min, na.rm = TRUE)
-    inf_end <- min(
-      last,
-      as.integer(stats::quantile(first_rec, 0.99, type = 1))
+    first_rec <- .edt_supported_first(
+      date_mat[inf, , drop = FALSE], upper_mat[inf, , drop = FALSE],
+      paths[inf], st, max_delay
     )
-    row_root_end[inf] <- inf_end
+    supported <- first_rec$supported
+    row_root_end[inf] <- max(
+      first_rec$day[if (any(supported)) supported else TRUE]
+    )
   }
   return(list(
     row_obs = row_obs, inf = inf, row_end = row_end,
     row_root_end = as.integer(row_root_end),
     start = first, end = last, root_end = max(row_root_end)
   ))
+}
+
+#' Each row's first recorded date and whether another date supports it
+#'
+#' Another recorded date supports the first when both can be right on one of
+#' the row's possible pathways, with every delay of that pathway shorter than
+#' its maximum. The other events of the pathway are left free, so an
+#' unrecorded event between the two, or one that both follow, is allowed for.
+#' @param date_mat,upper_mat Matrices of the first and last day of each
+#'   recorded date. The first recorded date of a row is the one with the
+#'   earliest last day, as the root can fall up to that day.
+#' @param paths The possible pathways of each row, as a bit for each.
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param max_delay Maximum delay of each delay.
+#' @return A list with `day`, the last day of each row's first recorded
+#'   date, and `supported`, whether another date supports it.
+#' @keywords internal
+.edt_supported_first <- function(date_mat, upper_mat, paths, st, max_delay) {
+  lo <- ifelse(is.na(date_mat), -Inf, date_mat)
+  hi <- ifelse(is.na(upper_mat), Inf, upper_mat)
+  n <- nrow(lo)
+  first <- max.col(-hi, ties.method = "first")
+  at <- cbind(seq_len(n), first)
+  supported <- rep(FALSE, n)
+  for (e in seq_len(ncol(lo))) {
+    pair_lo <- matrix(-Inf, n, ncol(lo))
+    pair_hi <- matrix(Inf, n, ncol(lo))
+    pair_lo[, e] <- lo[, e]
+    pair_hi[, e] <- hi[, e]
+    pair_lo[at] <- lo[at]
+    pair_hi[at] <- hi[at]
+    supported <- supported | (
+      first != e & is.finite(hi[, e]) &
+        .edt_dates_fit(pair_lo, pair_hi, paths, st, max_delay)
+    )
+  }
+  return(list(day = as.integer(hi[at]), supported = supported))
+}
+
+#' Whether some true dates fit the range of each event
+#'
+#' Every delay is from `0` to its maximum delay less one. On a tree this is
+#' checked leaf to root: each event's feasible true dates are an interval,
+#' narrowed by its own range and by its children.
+#' @param lo,hi Matrices of the first and last day each event can fall on, a
+#'   row for each individual and a column for each event, infinite where
+#'   there is no limit.
+#' @param paths The possible pathways of each row, as a bit for each. A row
+#'   fits when any of them does.
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param max_delay Maximum delay of each delay.
+#' @param root_lo,root_hi First and last day of each row's root window.
+#' @return A logical vector over the rows.
+#' @keywords internal
+.edt_dates_fit <- function(lo, hi, paths, st, max_delay, root_lo = -Inf,
+                           root_hi = Inf) {
+  dmax <- unname(max_delay)
+  ok <- rep(FALSE, nrow(lo))
+  for (g in seq_len(nrow(st$active))) {
+    from <- lo
+    to <- hi
+    root <- st$order[g, 1]
+    from[, root] <- pmax(from[, root], root_lo)
+    to[, root] <- pmin(to[, root], root_hi)
+    active <- st$active[g, ] == 1L
+    for (e in rev(st$order[g, ])) {
+      if (e == 0L || !active[e] || st$parent[g, e] == 0L) next
+      p <- st$parent[g, e]
+      span <- dmax[st$pdelay[g, e]] - 1L
+      from[, p] <- pmax(from[, p], from[, e] - span)
+      to[, p] <- pmin(to[, p], to[, e])
+    }
+    empty <- rowSums(from[, active, drop = FALSE] > to[, active, drop = FALSE])
+    ok <- ok | (bitwAnd(paths, bitwShiftL(1L, g - 1L)) > 0L & empty == 0L)
+  }
+  return(ok)
 }
 
 #' Model columns of a line list
@@ -1514,7 +1678,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   attr(data, "delays") <- .edt_set_families(
     delays, .edt_delay_families(family, delays)
   )
-  error <- .edt_error_or_uniform(family$error)
+  error <- family$error %||% "uniform"
   attr(data, "error") <- .edt_check_error(error)
   attr(data, "error_reach") <- .edt_error_reach(error)
   spec <- .edt_dpar_spec(data)
@@ -1564,9 +1728,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   fam$epidisttree <- c(.edt_info(data), list(spec = spec))
   # Shared by the rows of a `brms` call, see .edt_cache_of().
   fam$edt_cache <- new.env(parent = emptyenv())
-  # Holds the Stan code of the likelihood once the model is built, for the
-  # row log-likelihood in Stan, see .edt_stan_log_lik(), and the reach of an
-  # error kernel, for a refit, see .edt_refit().
+  # Holds the reach of an error kernel once the model is built, for a refit,
+  # see .edt_refit().
   fam$edt_store <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("epidisttree_family", class(fam))
@@ -1737,18 +1900,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #'   have uniform errors.
 #' @keywords internal
 .edt_error <- function(data) {
-  return(.edt_error_or_uniform(attr(data, "error")))
-}
-
-#' An error family, uniform when none is given
-#' @param error An error family, as in [epidisttree_family()], or `NULL`.
-#' @return `error`, or `"uniform"` when it is `NULL`.
-#' @keywords internal
-.edt_error_or_uniform <- function(error) {
-  if (is.null(error)) {
-    return("uniform")
-  }
-  return(error)
+  return(attr(data, "error") %||% "uniform")
 }
 
 #' Distributional parameters of an error family
@@ -1765,8 +1917,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #'   the first).
 #' @keywords internal
 .edt_error_dpars <- function(error) {
-  size <- c(uniform = NA_character_, laplace = "errorscale", normal = "errorsd")
-  size <- unname(size[error])
+  size <- unname(.edt_kernel_sizes(error)[error])
   theta <- c(NA_character_, sprintf("errortheta%s", error[-1]))
   sizes <- size[!is.na(size)]
   thetas <- theta[!is.na(theta)]
@@ -1810,12 +1961,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @keywords internal
 .edt_error_reach <- function(error, prior = NULL, data = NULL,
                              formula = NULL) {
-  drop_to <- c(laplace = log(100), normal = sqrt(2 * log(100)))
-  size <- c(laplace = "errorscale", normal = "errorsd")
   reach <- 0L
-  for (kind in intersect(names(size), error)) {
-    s <- exp(.edt_scale_bound(size[[kind]], prior, data, formula))
-    reach <- max(reach, as.integer(ceiling(s * drop_to[[kind]])))
+  for (kernel in .edt_error_kernels()[setdiff(error, "uniform")]) {
+    s <- exp(.edt_scale_bound(kernel$size, prior, data, formula))
+    reach <- max(reach, as.integer(ceiling(s * kernel$reach)))
   }
   limit <- if (!is.null(data) && "edt_ewin" %in% names(data)) {
     max(data$edt_ewin) - 1L
@@ -1839,8 +1988,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' its coefficient times its largest centred value in `data`, as `brms`
 #' centres the predictors of the intercept. A coefficient with a flat prior,
 #' or a term that is not a fixed effect, cannot be bounded this way, so it
-#' is left out with a warning. A scale the formula fixes, such as
-#' `errorscale = 10`, is that value.
+#' is left out with a warning, as is a non-linear formula. A scale the
+#' formula fixes, such as `errorscale = 10`, is that value.
 #' @param dpar `errorscale` or `errorsd`.
 #' @inheritParams .edt_error_reach
 #' @return The bound on the log scale.
@@ -1867,10 +2016,18 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   if (is.null(rhs)) {
     return(bound)
   }
-  terms_rhs <- attr(stats::terms(rhs), "term.labels")
-  fixed <- terms_rhs[!grepl("|", terms_rhs, fixed = TRUE) &
-    !grepl("^(s|t2|te|gp|mo|me|mi|cs)\\(", terms_rhs)]
-  if (length(fixed) < length(terms_rhs)) {
+  if (isTRUE(attr(rhs, "nl"))) {
+    cli::cli_warn(c(
+      "The non-linear formula of {.code {dpar}} does not bound how far the
+      error kernel extends.",
+      i = "It can lengthen the kernel past the bound of a scale without
+      predictors."
+    ))
+    return(bound)
+  }
+  parts <- .edt_formula_parts(rhs)
+  fixed <- attr(stats::terms(parts$fe), "term.labels")
+  if (any(c("sm", "re", "sp", "gp") %in% names(parts))) {
     cli::cli_warn(c(
       "Only the fixed effects of {.code {dpar}} bound how far the error
       kernel extends.",
@@ -1902,6 +2059,18 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     bound <- bound + size * spread[[coef]]
   }
   return(bound)
+}
+
+#' The terms of one parameter's formula by type
+#' @param f The formula of a parameter, such as `lroot ~ s(root_day)`.
+#' @return The formula as [brms::brmsterms()] splits it. `fe` holds the fixed
+#'   effects. `sm`, `re`, `sp` and `gp` are there only with smooths, group
+#'   effects, special effects such as `mo()`, and Gaussian processes.
+#' @keywords internal
+.edt_formula_parts <- function(f) {
+  # brms does not know the names of this family's parameters.
+  f[[2]] <- quote(sigma)
+  return(brms::brmsterms(brms::bf(y ~ 1, f))$dpars$sigma)
 }
 
 #' Quantile of the scale prior that sets the error kernel's reach
@@ -1942,8 +2111,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' A Laplace or normal kernel gives no probability to a wrong date beyond
 #' its reach (see [.edt_error_reach()]). Without a uniform component, an
 #' individual whose recorded dates need such a wrong date has a likelihood
-#' of zero for every parameter value, so sampling cannot start. This stops
-#' before fitting, naming how many individuals and the remedies.
+#' of zero for every parameter value, so sampling cannot start. A root that
+#' would fall outside the root window needs one too. This stops before
+#' fitting, naming how many individuals, their first recorded dates and the
+#' remedies.
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
 #' @param reach The kernel's reach in days, from the prior the fit uses.
@@ -1952,8 +2123,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @keywords internal
 .edt_check_kernel_reach <- function(data, reach) {
   error <- .edt_error(data)
-  kernels <- intersect(c("laplace", "normal"), error)
-  if ("uniform" %in% error || length(kernels) == 0L) {
+  sizes <- .edt_kernel_sizes(error)
+  if ("uniform" %in% error || length(sizes) == 0L) {
     return(invisible(NULL))
   }
   bad <- .edt_unreachable(data, reach) & data$n > 0
@@ -1961,18 +2132,23 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     return(invisible(NULL))
   }
   n_bad <- sum(data$n[bad])
-  scale_dpar <- c(laplace = "errorscale", normal = "errorsd")[[kernels[1]]]
+  from <- attr(data, "date_min")
+  firsts <- format(sort(unique(from - data$edt_tref[bad])))
+  ends <- format(range(from + data$edt_win[bad] - 1L))
+  scale_dpar <- sizes[[1]]
   return(cli::cli_abort(c(
     "{n_bad} individual{?s} cannot be explained by the error kernel alone:
     a recorded date would have to be wrong by more than the {reach} days
     that it extends.",
+    x = "First recorded: {.val {firsts}}. End of the root window:
+    {.val {unique(ends)}}.",
     i = "That distance is set from the prior on the kernel's scale. Widen it
     with a prior on {.code {scale_dpar}}, such as
     {.code prior(normal(log(10), 0.5), class = \"Intercept\",
     dpar = \"{scale_dpar}\")}, or",
     " " = "let wrong dates fall anywhere with a mixture with uniform
     errors, such as
-    {.code epidisttree_family(error = c(\"uniform\", \"{kernels[1]}\"))}."
+    {.code epidisttree_family(error = c(\"uniform\", \"{names(sizes)[1]}\"))}."
   )))
 }
 
@@ -1981,12 +2157,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' Every delay's pmf is positive from `0` to its maximum delay less one, so
 #' a row has positive likelihood under a kernel-only error family exactly
 #' when some true dates give every delay in that range and put every
-#' recorded date within `reach` of its true date. On a tree this is checked
-#' leaf to root: each event's feasible true dates are an interval, narrowed
-#' by its recorded date and by its children. An individual can be explained
-#' when any of its possible pathways can. The limits of the root window and
-#' the observation time are not used, so a row this flags cannot be
-#' explained, while a row it passes may still fail on those limits.
+#' recorded date within `reach` of its true date, with the root in the row's
+#' root window (see [.edt_dates_fit()]). The observation time of the other
+#' events is not used, so a row this flags cannot be explained, while a row
+#' it passes may still fail on it.
 #' @inheritParams .edt_check_kernel_reach
 #' @return A logical vector over the rows of `data`, `TRUE` where no true
 #'   dates can explain the row.
@@ -1995,30 +2169,21 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   st <- attr(data, "structure")
   dates <- .edt_model_dates(data)
   recorded <- dates != .edt_missing_date
-  dmax <- unname(attr(data, "max_delay"))
   paths <- data[["edt_paths"]]
   if (is.null(paths)) {
     paths <- bitwShiftL(1L, data$edt_pathway - 1L)
   }
-  ok <- rep(FALSE, nrow(data))
+  # A recorded date for an event a pathway does not have rules it out.
   for (g in seq_len(nrow(st$active))) {
-    active <- st$active[g, ] == 1L
-    # A recorded date for an event the pathway does not have rules it out.
-    possible <- bitwAnd(paths, bitwShiftL(1L, g - 1L)) > 0L &
-      rowSums(recorded[, !active, drop = FALSE]) == 0L
-    lo <- ifelse(recorded, dates - reach, -Inf)
-    hi <- ifelse(recorded, dates + reach, Inf)
-    for (e in rev(st$order[g, ])) {
-      if (e == 0L || !active[e] || st$parent[g, e] == 0L) next
-      p <- st$parent[g, e]
-      span <- dmax[st$pdelay[g, e]] - 1L
-      lo[, p] <- pmax(lo[, p], lo[, e] - span)
-      hi[, p] <- pmin(hi[, p], hi[, e])
-    }
-    fits <- rowSums(lo[, active, drop = FALSE] > hi[, active, drop = FALSE])
-    ok <- ok | (possible & fits == 0L)
+    lacks <- rowSums(recorded[, st$active[g, ] == 0L, drop = FALSE]) > 0L
+    paths[lacks] <- bitwAnd(paths[lacks], bitwNot(bitwShiftL(1L, g - 1L)))
   }
-  return(!ok)
+  return(!.edt_dates_fit(
+    ifelse(recorded, dates - reach, -Inf),
+    ifelse(recorded, dates + reach, Inf),
+    paths, st, attr(data, "max_delay"),
+    root_lo = data$edt_tref, root_hi = data$edt_tref + data$edt_win - 1L
+  ))
 }
 
 #' Reach of a model's error kernels
@@ -2026,9 +2191,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @return The `error_reach` attribute, or the reach of its error family.
 #' @keywords internal
 .edt_error_reach_of <- function(data) {
-  reach <- attr(data, "error_reach")
-  if (is.null(reach)) reach <- .edt_error_reach(.edt_error(data))
-  return(reach)
+  return(attr(data, "error_reach") %||% .edt_error_reach(.edt_error(data)))
 }
 
 #' Indices that are missing as zero
@@ -2389,12 +2552,15 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' pathway's value (see [.edt_fill_pathway_covariates()]).
 #' @param data An `epidist_tree_model`.
 #' @param vars Covariate names to check.
+#' @param pathways The pathway names.
+#' @param known Whether each row's covariates are those of its `edt_pathway`.
 #' @return The derived covariates, with attribute `values`, a list with
 #'   each derived covariate's value for each pathway, named by pathway.
 #' @keywords internal
-.edt_pathway_covariates <- function(data, vars) {
-  pathways <- attr(data, "structure")$pathways
-  known <- bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+.edt_pathway_covariates <- function(
+  data, vars, pathways = attr(data, "structure")$pathways,
+  known = bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+) {
   values <- list()
   for (v in intersect(vars, names(data))) {
     if (identical(v, attr(data, "edt_pathway_col"))) {
@@ -2511,22 +2677,33 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'
 #' Only parameters other than the pathway probabilities count, as the
 #' pathway probabilities are those of a row before its pathway is known.
-#' @param data An `epidist_tree_model`.
-#' @param formula The model formula.
+#' Without a pathway probability to estimate, each individual has one row
+#' and its covariates are those of that row, so none is derived.
+#' @inheritParams .edt_pathway_covariates
+#' @param formula The model formula, with the parameters the model fixes.
+#' @param ... `pathways` and `known`, passed to [.edt_pathway_covariates()].
 #' @return As [.edt_pathway_covariates()], or an empty vector when no
 #'   parameter mixes over pathways.
 #' @keywords internal
-.edt_used_pathway_covariates <- function(data, formula) {
-  if (!.edt_mixing(data)) {
-    return(character(0))
-  }
+.edt_used_pathway_covariates <- function(
+  data, formula, pathways = attr(data, "structure")$pathways, ...
+) {
   bt <- brms::brmsterms(formula)
   parts <- c(bt$dpars, bt$nlpars)
   parts <- parts[!startsWith(names(parts), "ppath")]
   used <- unique(unlist(lapply(parts, function(x) {
     return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
   })))
-  return(.edt_pathway_covariates(data, used))
+  if (length(used) == 0) {
+    return(character(0))
+  }
+  # Every pathway but the first has a probability parameter. They are
+  # counted, as `pathways` may be numbers.
+  n_fixed <- sum(startsWith(as.character(names(formula$pfix)), "ppath"))
+  if (n_fixed >= length(pathways) - 1L) {
+    return(character(0))
+  }
+  return(.edt_pathway_covariates(data, used, pathways, ...))
 }
 
 #' Warn about missingness that depends on a covariate open rows do not know
@@ -2595,16 +2772,27 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
   for (v in derived) {
     set <- several | is.na(data[[v]])
-    fill <- unname(values[[v]][data$edt_pathway[set]])
-    if (is.factor(data[[v]])) {
-      data[[v]][set] <- factor(fill, levels = levels(data[[v]]))
-    } else if (is.numeric(data[[v]])) {
-      data[[v]][set] <- as.numeric(fill)
-    } else {
-      data[[v]][set] <- fill
-    }
+    fill <- values[[v]][data$edt_pathway[set]]
+    data[[v]][set] <- .edt_as_column(fill, data[[v]])
   }
   return(data)
+}
+
+#' Values of a covariate in the type of its column
+#' @param values A vector of values.
+#' @param column The column they go in.
+#' @return `values` without names, as a factor with the levels of `column` or
+#'   as numbers if `column` is one.
+#' @keywords internal
+.edt_as_column <- function(values, column) {
+  values <- unname(values)
+  if (is.factor(column)) {
+    return(factor(values, levels = levels(column)))
+  }
+  if (is.numeric(column)) {
+    return(as.numeric(values))
+  }
+  return(values)
 }
 
 #' Give each individual a row for each pathway
@@ -2632,14 +2820,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     x$n[other] <- 0
     x$edt_pathway <- k
     for (v in derived) {
-      value <- rep(unname(values[[v]][k]), nrow(x))
-      x[[v]] <- if (is.factor(x[[v]])) {
-        factor(value, levels = levels(x[[v]]))
-      } else if (is.numeric(x[[v]])) {
-        as.numeric(value)
-      } else {
-        value
-      }
+      x[[v]] <- .edt_as_column(rep(values[[v]][k], nrow(x)), x[[v]])
     }
     return(x)
   })
@@ -3324,8 +3505,7 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
       brms::prior_string("constant(0)", class = "Intercept", dpar = "lroot")
     ))
   }
-  term_labels <- attr(stats::terms(f), "term.labels")
-  if (any(grepl("^(s|t2|te|ti)\\(", term_labels))) {
+  if ("sm" %in% names(.edt_formula_parts(f))) {
     out <- c(out, list(
       brms::prior_string(sds, class = "sds", dpar = "lroot")
     ))
@@ -3417,16 +3597,12 @@ epidist_stancode.epidist_tree_model <- function(
     edt_cmp = list(rows$edt_cmp, "N, 4"),
     edt_uppers = list(rows$edt_uppers, "N, edt_E")
   )
-  lpmf <- .edt_stan_lpmf(data)
-  if (is.environment(family$edt_store)) {
-    family$edt_store$lpmf <- lpmf
-  }
   sv <- Reduce(`+`, c(
     list(
       .edt_version_stanvar(),
       brms::stanvar(block = "functions", scode = .edt_pcd_stan_functions()),
       brms::stanvar(block = "functions", scode = .edt_stan_functions()),
-      brms::stanvar(block = "functions", scode = lpmf)
+      brms::stanvar(block = "functions", scode = .edt_stan_lpmf(data))
     ),
     lapply(names(scalars), function(name) {
       return(brms::stanvar(

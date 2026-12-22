@@ -92,7 +92,8 @@ test_that("building the model reports the start of the default window", {
       toy_linelist(), toy$delays,
       obs_date = as.Date("2025-01-10"), max_delay = toy_limits,
       date_min = as.Date("2025-01-01"), primary = "uniform"
-    )
+    ),
+    message = "root window"
   )
 })
 

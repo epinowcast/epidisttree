@@ -156,10 +156,43 @@ epidisttree_family <- function(family = brms::lognormal(), ...,
 }
 
 #' The error families
-#' @return The names of the error families.
+#' @return The names of the error families, in the order Stan numbers them.
 #' @keywords internal
 .edt_error_kinds <- function() {
-  return(c("uniform", "laplace", "normal"))
+  return(c("uniform", names(.edt_error_kernels())))
+}
+
+#' The error kernels
+#'
+#' The one list of what sets each kernel apart.
+#' @return A list named by kernel. Each has its `size`, the name of its scale
+#'   parameter, its `reach`, the shift in units of that scale where its weight
+#'   falls to 1% of its peak, and `log_weight`, a function of the scales `s`
+#'   and shifts `k` that gives a scale by shift matrix.
+#' @keywords internal
+.edt_error_kernels <- function() {
+  return(list(
+    laplace = list(
+      size = "errorscale", reach = log(100),
+      log_weight = function(s, k) -outer(1 / s, k)
+    ),
+    normal = list(
+      size = "errorsd", reach = sqrt(2 * log(100)),
+      log_weight = function(s, k) -outer(1 / (2 * s^2), k^2)
+    )
+  ))
+}
+
+#' Scale parameters of the error kernels
+#' @param error Error families, as in [epidisttree_family()].
+#' @return The name of the scale parameter of each kernel in `error`, named
+#'   by kernel.
+#' @keywords internal
+.edt_kernel_sizes <- function(error = .edt_error_kinds()) {
+  kernels <- .edt_error_kernels()
+  return(vapply(
+    kernels[intersect(names(kernels), error)], `[[`, character(1), "size"
+  ))
 }
 
 #' Check an error family
@@ -268,13 +301,47 @@ as_epidisttree_delays <- function(delay_map) {
       return(NA)
     }
   )
-  if (is.na(id)) {
-    cli_abort(
-      "{.val {name}} is not a delay family {.pkg primarycensored} supports."
-    )
+  if (is.na(id) || !.edt_positive_family(fam)) {
+    works <- .edt_supported_families()
+    cli_abort(c(
+      if (is.na(id)) {
+        "{.val {name}} is not a delay family {.pkg primarycensored} supports."
+      } else {
+        "{.val {name}} cannot be a delay family, as it does not cover all
+        positive times."
+      },
+      i = "The families that work are {.val {works}}."
+    ))
   }
   fam$pcd_id <- id
   return(fam)
+}
+
+#' Whether a family covers all positive times and no others
+#' @param family A `brms` or custom family.
+#' @return `TRUE` or `FALSE`, from the bounds `brms` keeps in the family.
+#' @keywords internal
+.edt_positive_family <- function(family) {
+  return(identical(as.numeric(family$ybounds), c(0, Inf)))
+}
+
+#' Names of the families a delay can have
+#'
+#' Those `primarycensored` has a Stan function for, `epidist` can resolve and
+#' [.edt_positive_family()] accepts.
+#' @return A character vector.
+#' @keywords internal
+.edt_supported_families <- function() {
+  dists <- primarycensored::pcd_distributions
+  known <- unique(c(dists$name, dists$aliases))
+  works <- vapply(known, function(name) {
+    fam <- tryCatch(
+      suppressMessages(suppressWarnings(epidist::epidist_family(NULL, name))),
+      error = function(e) NULL
+    )
+    return(!is.null(fam) && .edt_positive_family(fam))
+  }, logical(1))
+  return(sort(known[works]))
 }
 
 #' Lower case letters of a name

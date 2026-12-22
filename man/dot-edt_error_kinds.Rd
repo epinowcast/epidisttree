@@ -7,7 +7,7 @@
 .edt_error_kinds()
 }
 \value{
-The names of the error families.
+The names of the error families, in the order Stan numbers them.
 }
 \description{
 The error families

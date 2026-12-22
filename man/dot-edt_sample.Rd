@@ -30,7 +30,7 @@ to use them.}
 }
 \value{
 A list of draw by event matrices: \code{true} (relative true dates,
-\code{NA} for events outside the group) and \code{error} (logical, \code{NA} where no
+\code{NA} for events outside the pathway) and \code{error} (logical, \code{NA} where no
 date was recorded).
 }
 \description{

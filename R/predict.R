@@ -397,16 +397,12 @@ NULL
 #' by the observation time with probability `1 - pmiss`, or as in
 #' [epidisttree_predicted_draws()] when `pmiss` is fixed without censoring.
 #' A recorded date is wrong with probability `perror`, in which case it
-#' is uniform over the `ewin` days ending at `err_end`. Draws with no
-#' recorded date, or whose entry event is after the observation time, are
-#' redrawn, up to `max_tries` times, so that every replicate is in the line
-#' list.
+#' comes from the error family over the `ewin` days from `tref`, or the days
+#' of them up to the last contact date. Draws with no recorded date, or whose
+#' entry event is after the observation time, are redrawn, up to 100 times, so
+#' that every replicate is in the line list. Draws still outside it are kept.
 #'
 #' @inheritParams .edt_upward
-#' @param max_tries Maximum number of times a draw is redrawn so that it is
-#'   in the line list. Draws still outside it are kept.
-#' @param err_end Last day, relative to the anchor, an erroneous date can
-#'   take. Defaults to the last of the `ewin` days from `tref`.
 #' @param copies Number of individuals with these recorded dates. Each is
 #'   replicated independently for every draw.
 #' @return A matrix of replicated recorded dates relative to the anchor,
@@ -415,8 +411,7 @@ NULL
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
 .edt_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
-                           err_end = tref + ewin - 1L, entry = 0L,
-                           max_tries = 100L, copies = 1L, ewin = win,
+                           entry = 0L, copies = 1L, ewin = win,
                            tcens = tobs, upper = dates) {
   up <- .edt_upward(
     dates, g, tobs, tref, win, pars, st, D, entry, ewin, tcens, upper
@@ -471,7 +466,7 @@ NULL
     return(late | rowSums(x$recorded) == 0)
   }
   x <- draw_recorded(draws)
-  for (attempt in seq_len(max_tries)) {
+  for (attempt in seq_len(100L)) {
     redo <- which(out_of_list(x))
     if (length(redo) == 0) break
     y <- draw_recorded(draws[redo])
@@ -491,22 +486,20 @@ NULL
       return(.edt_wrong_window(ewin, tref, tobs, tcens, limited[e]))
     }, numeric(1))
     ew <- ew_e[cells[, 2]]
-    first <- err_end - ewin + 1L
     wrong <- if (all(ew == ewin)) {
-      err_end - sample.int(ewin, n_err, replace = TRUE) + 1L
+      tref + ewin - sample.int(ewin, n_err, replace = TRUE)
     } else {
-      first + ceiling(stats::runif(n_err) * ew) - 1L
+      tref + ceiling(stats::runif(n_err) * ew) - 1L
     }
     # Draws of each window length apart, as a kernel stays within its window.
     idx <- which(error)
     for (w in unique(ew)) {
       at <- which(ew == w)
       out[idx[at]] <- .edt_draw_wrong(
-        wrong[at], out[idx[at]], first, first + w - 1L,
+        wrong[at], out[idx[at]], tref, tref + w - 1L,
         .edt_error_parts(pars),
         .edt_error_theta(pars, NROW(pars$perror))[s[at], , drop = FALSE],
-        rep_len(pars$errorscale, NROW(pars$perror))[s[at]],
-        rep_len(pars$errorsd, NROW(pars$perror))[s[at]],
+        .edt_draw_sizes(pars, NROW(pars$perror), s[at]),
         min(pars$error_reach, w - 1L)
       )
     }
@@ -528,13 +521,13 @@ NULL
 #' @param first,last First and last day a wrong date can take.
 #' @param kinds The error families, as in [epidisttree_family()].
 #' @param theta A date by family matrix of mixing weights.
-#' @param errorscale,errorsd Kernel parameters, one per date. `NULL` when
-#'   the kernel is not in `kinds`.
+#' @param sizes A list of the scale parameters of the kernels in `kinds`, by
+#'   name, each with one value per date.
 #' @param W Largest shift of a kernel.
 #' @return Wrong dates, one per true date.
 #' @keywords internal
 .edt_draw_wrong <- function(wrong, true, first, last, kinds, theta,
-                            errorscale, errorsd, W) {
+                            sizes, W) {
   # No random numbers are drawn with uniform errors alone.
   if (identical(kinds, "uniform")) {
     return(wrong)
@@ -550,11 +543,8 @@ NULL
   for (j in which(kinds[part] != "uniform")) {
     days <- (true[j] - W):(true[j] + W)
     k <- abs(days - true[j])
-    lw <- if (kinds[part[j]] == "laplace") {
-      -k / errorscale[j]
-    } else {
-      -k^2 / (2 * errorsd[j]^2)
-    }
+    shape <- .edt_error_kernels()[[kinds[part[j]]]]
+    lw <- as.vector(shape$log_weight(sizes[[shape$size]][j], k))
     w <- exp(lw) * (k >= 1 & days >= first & days <= last)
     # A one-day window leaves a kernel no day, and the likelihood gives the
     # kernel no weight there, so the date stays uniform.
@@ -565,16 +555,16 @@ NULL
   return(wrong)
 }
 
-#' The reach of a fit's error kernel
-#' @param reach The `edt_error_reach` of the fit's Stan data, or `NULL`.
-#' @param info The model settings, as from [.edt_family_info()].
-#' @return `reach`, or the reach in `info` without it.
+#' Scales of the error kernels at given draws
+#' @inheritParams .edt_upward
+#' @param n_s Number of draws.
+#' @param draw Index of the draw of each date.
+#' @return A list of the scale parameters of the kernels in `pars`, by name,
+#'   each with one value per date.
 #' @keywords internal
-.edt_error_or_default_reach <- function(reach, info) {
-  if (is.null(reach)) {
-    return(info$error_reach)
-  }
-  return(reach)
+.edt_draw_sizes <- function(pars, n_s, draw) {
+  sizes <- pars[unname(.edt_kernel_sizes(.edt_error_parts(pars)))]
+  return(lapply(sizes, function(x) rep_len(x, n_s)[draw]))
 }
 
 #' The inputs of one row of a `brmsprep` for the `epidisttree` likelihood
@@ -762,16 +752,13 @@ NULL
   )
   perror <- .edt_event_prob(prep, "perror", spec$offsets$perror, i)
   n_s <- NROW(perror)
-  err <- spec$error
-  if (is.null(err)) err <- .edt_error_dpars("uniform")
-  kinds <- .edt_error_or_uniform(info$error)
-  size <- function(dp) {
-    if (!dp %in% spec$dpars) {
-      return(NULL)
-    }
+  err <- spec$error %||% .edt_error_dpars("uniform")
+  kinds <- info$error %||% "uniform"
+  sizes <- intersect(.edt_kernel_sizes(), spec$dpars)
+  sizes <- lapply(stats::setNames(nm = sizes), function(dp) {
     return(.edt_get_dpar(prep, dp, i))
-  }
-  return(list(
+  })
+  return(c(sizes, list(
     error_kinds = kinds,
     # Softmax of the mixing weights, with the first family as reference.
     errortheta = if (length(kinds) > 1L) {
@@ -779,10 +766,8 @@ NULL
         return(.edt_get_dpar(prep, dp, i))
       }, numeric(n_s)))
     },
-    errorscale = size("errorscale"),
-    errorsd = size("errorsd"),
     # The fit's Stan data hold the reach set from its prior.
-    error_reach = .edt_error_or_default_reach(prep$data$edt_error_reach, info),
+    error_reach = prep$data$edt_error_reach %||% info$error_reach,
     pmf = lapply(pmf, function(m) {
       return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),
@@ -795,7 +780,7 @@ NULL
     } else if (!is.null(info$root_lq)) {
       matrix(info$root_lq, n_s, length(info$root_lq), byrow = TRUE)
     }
-  ))
+  )))
 }
 
 #' The log root curve of a row of a `brmsprep`

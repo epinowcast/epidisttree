@@ -296,20 +296,6 @@
   ))
 }
 
-#' The rows of a context of [.edt_row_patterns()] in `keep`
-#' @param ctx The list [.edt_row_index()] passes to its helpers, with the
-#'   dates, pathway, observation time, `far`, stratum, `late`, `tref`,
-#'   `ewin` and `scoped` of each row, and the rest as given to it.
-#' @param keep Logical or integer index of the rows.
-#' @return `ctx` with only those rows.
-#' @keywords internal
-.edt_ctx_rows <- function(ctx, keep) {
-  by_row <- c("g", "tobs", "far", "stratum", "late", "tref", "ewin", "scoped")
-  ctx$dates <- ctx$dates[keep, , drop = FALSE]
-  ctx[by_row] <- lapply(ctx[by_row], function(x) x[keep])
-  return(ctx)
-}
-
 #' Rows that share their messages below the root
 #'
 #' The messages to the root depend only on a row's stratum and pathway, on
