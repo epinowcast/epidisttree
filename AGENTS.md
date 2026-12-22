@@ -57,7 +57,10 @@ Every exported function appears in the reference index.
    Do not write of unspecified costs, such as "any cost it brings".
    Say what is slower or biased and by how much, or leave it out.
    Do not say where or how a fit was run: no commits of this package, clusters, jobs or workflows.
+   A section with the commands to reproduce a large study is the exception.
    Pinning the commit of another package is fine where users need it to install the same version.
+   Do not read numbers off a figure into the text.
+   Say what the figure shows in a sentence, and give a number only when it is the main result or is not in the figure.
    Do not announce what a page or section will say, and do not count the points it makes.
    Run `/humanizer` over new prose.
 7. A page opens with what it is for and who it is for, and points readers who need something else to the right page.
