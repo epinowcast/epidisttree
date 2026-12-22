@@ -5,7 +5,7 @@ Sample the true dates of every row and apply a function to each
 ## Usage
 
 ``` r
-.edt_date_rows(prep, data, fun)
+.edt_date_rows(prep, data, fun, strata = NULL)
 ```
 
 ## Arguments
@@ -33,6 +33,10 @@ Sample the true dates of every row and apply a function to each
   the structure). It returns a data frame. A row with more than one
   possible pathway samples a pathway for each draw from its posterior,
   and its events are those of every possible pathway.
+
+- strata:
+
+  `NULL` or the strata columns of `data`, put first.
 
 ## Value
 

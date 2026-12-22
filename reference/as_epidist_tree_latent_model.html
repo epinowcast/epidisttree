@@ -204,6 +204,10 @@ likelihood of the rows, whatever <code>quad_nodes</code> is.
 That includes its probability of being in the line list from the daily
 delay pmfs.
 <code>posterior_predict()</code> and <code>posterior_epred()</code> are not yet supported.</p>
+<p><code>max_delay</code> cuts the time between two events here, and the number of days
+between their dates in <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>.
+Two dates <code>max_delay</code> days apart can therefore both be right here, so the
+message about recorded delays counts only those longer than <code>max_delay</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

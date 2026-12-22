@@ -9,6 +9,7 @@ draws each delay's parameters for it as
 does, and adds the mean and standard deviation of each (untruncated)
 delay distribution, and any quantiles asked for, with
 [`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html).
+There is one row per draw, stratum and delay.
 
 ## Usage
 

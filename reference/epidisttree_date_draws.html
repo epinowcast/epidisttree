@@ -128,8 +128,10 @@ smaller number for a large line list. With a subset, <code>.chain</code> and
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>tibble</code> with one row per individual, event in their group
-and draw. Columns are <code>.row</code> (the individual's row), <code>.chain</code>,
+    <p>A <code>tibble</code> with one row per individual, event in their pathway
+and draw. Columns are the strata columns (the variables in the model's
+formulas, less any derived from the pathway, which follow the sampled
+<code>pathway</code>), <code>.row</code> (the individual's row), <code>.chain</code>,
 <code>.iteration</code>, <code>.draw</code>, <code>id</code> (the <code>id</code> column given to
 <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, or the row), <code>pathway</code>, <code>event</code>,
 the <code>recorded</code> date, the sampled true <code>date</code>

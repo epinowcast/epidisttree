@@ -93,7 +93,7 @@ scale. Without an offset every event has the shared value.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">epidisttree_prob_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">epidisttree_prob_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, vars <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -121,6 +121,12 @@ them. With a subset, <code>.chain</code> and <code>.iteration</code> are <code>N
 <code>tidybayes</code>.</p></dd>
 
 
+<dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
+<dd><p>Variables to stratify by, passed to
+<code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist::epidist_strata()</a></code>. Only used when <code>newdata</code> is <code>NULL</code>.
+Defaults to the variables in the model's formulas.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Arguments passed to <code><a href="https://paulbuerkner.com/brms/reference/prepare_predictions.html" class="external-link">brms::prepare_predictions()</a></code>, such as
 <code>draw_ids</code> or <code>re_formula</code>, as in <code><a href="https://epidist.epinowcast.org/reference/delay_parameter_draws.html" class="external-link">epidist::delay_parameter_draws()</a></code>.</p></dd>
@@ -136,8 +142,9 @@ for a Laplace kernel and <code>errorsd</code> for a normal kernel, in days. With
 a mixture it has the weight of each error family, such as
 <code>errorthetauniform</code> and <code>errorthetalaplace</code>, which sum to one. These
 are shared by every event.
-When no row is censored and the model fixes <code>pmiss</code>, the column holds
-the fixed value, which the likelihood does not use.</p>
+When no row is censored <code>pmiss</code> is not estimated, unless the formula
+names it or one of its offsets, and there is no <code>pmiss</code> column. A
+<code>pmiss</code> fixed in the formula is shown at its value.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

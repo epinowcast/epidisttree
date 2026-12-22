@@ -79,6 +79,13 @@ is. That includes its probability of being in the line list from the
 daily delay pmfs. `posterior_predict()` and `posterior_epred()` are not
 yet supported.
 
+`max_delay` cuts the time between two events here, and the number of
+days between their dates in
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
+Two dates `max_delay` days apart can therefore both be right here, so
+the message about recorded delays counts only those longer than
+`max_delay`.
+
 ## See also
 
 Other epidisttree_model:

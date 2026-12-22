@@ -82,5 +82,12 @@ data <- as_epidist_tree_model(sim$observed, delays)
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.
+#> Some recorded delays are at or over their `max_delay`, so the model takes at
+#> least one of the two dates of each to be wrong.
+#> • "onsetreport": 2 of 60 recorded, longest 41 days, `max_delay` 13.
+#> • "onsethosp": 1 of 65 recorded, longest 25 days, `max_delay` 25.
+#> ℹ Raise `max_delay` for a delay that can truly be this long. Judge that from
+#>   what is known about the delay, as the longest recorded value may itself come
+#>   from a wrong date.
 plot_epidisttree_events(data, n = 50)
 ```

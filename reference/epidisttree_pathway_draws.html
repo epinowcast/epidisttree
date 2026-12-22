@@ -99,7 +99,13 @@ Covariates of the <code>ppath</code> formulas are taken from <code>newdata</code
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">epidisttree_pathway_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">epidisttree_pathway_draws</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ndraws <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  vars <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -125,6 +131,12 @@ occur.</p></dd>
 <dd><p>Number of posterior draws. <code>NULL</code>, the default, uses all of
 them. With a subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as in
 <code>tidybayes</code>.</p></dd>
+
+
+<dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
+<dd><p>Variables to stratify by, passed to
+<code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist::epidist_strata()</a></code>. Only used when <code>newdata</code> is <code>NULL</code>.
+Defaults to the variables in the model's formulas.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

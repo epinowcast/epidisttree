@@ -9,7 +9,7 @@ scale. Without an offset every event has the shared value.
 ## Usage
 
 ``` r
-epidisttree_prob_draws(object, newdata = NULL, ndraws = NULL, ...)
+epidisttree_prob_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
 ```
 
 ## Arguments
@@ -35,6 +35,13 @@ epidisttree_prob_draws(object, newdata = NULL, ndraws = NULL, ...)
   Number of posterior draws. `NULL`, the default, uses all of them. With
   a subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 
+- vars:
+
+  Variables to stratify by, passed to
+  [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
+  Only used when `newdata` is `NULL`. Defaults to the variables in the
+  model's formulas.
+
 - ...:
 
   Arguments passed to
@@ -52,8 +59,9 @@ it also has the kernel's scale, `errorscale` for a Laplace kernel and
 `errorsd` for a normal kernel, in days. With a mixture it has the weight
 of each error family, such as `errorthetauniform` and
 `errorthetalaplace`, which sum to one. These are shared by every event.
-When no row is censored and the model fixes `pmiss`, the column holds
-the fixed value, which the likelihood does not use.
+When no row is censored `pmiss` is not estimated, unless the formula
+names it or one of its offsets, and there is no `pmiss` column. A
+`pmiss` fixed in the formula is shown at its value.
 
 ## See also
 

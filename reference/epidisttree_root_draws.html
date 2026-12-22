@@ -9,11 +9,15 @@
 primary = &quot;curve&quot; in as_epidist_tree_model(). It is the share
 of root events, usually onsets, on each day of the root window, among
 individuals who would be in the line list without truncation. The draws
-are in the long format of tidybayes."><meta property="og:description" content="The prior on the date of the root event fitted with
+are in the long format of tidybayes, with one row per draw, row of
+newdata and day of the root window. A curve that uses covariates, such
+as lroot ~ s(root_day, by = site), is given for each of their values."><meta property="og:description" content="The prior on the date of the root event fitted with
 primary = &quot;curve&quot; in as_epidist_tree_model(). It is the share
 of root events, usually onsets, on each day of the root window, among
 individuals who would be in the line list without truncation. The draws
-are in the long format of tidybayes."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+are in the long format of tidybayes, with one row per draw, row of
+newdata and day of the root window. A curve that uses covariates, such
+as lroot ~ s(root_day, by = site), is given for each of their values."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -88,12 +92,14 @@ are in the long format of tidybayes."><meta property="og:image" content="https:/
 <code>primary = "curve"</code> in <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>. It is the share
 of root events, usually onsets, on each day of the root window, among
 individuals who would be in the line list without truncation. The draws
-are in the long format of <code>tidybayes</code>.</p>
+are in the long format of <code>tidybayes</code>, with one row per draw, row of
+<code>newdata</code> and day of the root window. A curve that uses covariates, such
+as <code>lroot ~ s(root_day, by = site)</code>, is given for each of their values.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">epidisttree_root_draws</span><span class="op">(</span><span class="va">object</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">epidisttree_root_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, vars <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -105,10 +111,23 @@ are in the long format of <code>tidybayes</code>.</p>
 <code>epidist_tree_model</code>.</p></dd>
 
 
+<dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
+<dd><p>Rows to evaluate the curve at. Defaults to one row per
+stratum of the variables in the <code>lroot</code> formula, from
+<code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist::epidist_strata()</a></code>. The day, <code>root_day</code>, is left out, as every
+day of the root window is returned.</p></dd>
+
+
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
 <dd><p>Number of posterior draws. <code>NULL</code>, the default, uses all of
 them. With a subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as in
 <code>tidybayes</code>.</p></dd>
+
+
+<dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
+<dd><p>Variables to stratify by, passed to
+<code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist::epidist_strata()</a></code>. Only used when <code>newdata</code> is <code>NULL</code>.
+Defaults to the variables in the <code>lroot</code> formula.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -118,9 +137,11 @@ them. With a subset, <code>.chain</code> and <code>.iteration</code> are <code>N
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>tibble</code> with columns <code>.chain</code>, <code>.iteration</code>, <code>.draw</code>,
-<code>date</code> and <code>prior</code>, the probability of the root falling on that date.
-Each draw's <code>prior</code> sums to one over the root window.</p>
+    <p>A <code>tibble</code> with the strata columns of <code>newdata</code> (the variables in
+the <code>lroot</code> formula and any others in <code>vars</code>), then <code>.row</code> (the row of
+<code>newdata</code>), <code>.chain</code>, <code>.iteration</code> and <code>.draw</code>, then <code>date</code> and <code>prior</code>,
+the probability of the root falling on that date. Each draw's <code>prior</code>
+sums to one over the root window for each row of <code>newdata</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

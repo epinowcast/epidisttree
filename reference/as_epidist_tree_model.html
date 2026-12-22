@@ -161,7 +161,10 @@ or a vector named by the delay names of <code>delays</code> with one for each.
 <code>NULL</code> (the default) sets each from its recorded delays, allowing for
 delays the observation date cuts short (see Details). Give it to set
 each maximum yourself. It also sets when a row is treated as not
-censored (see Details).</p></dd>
+censored (see Details). A message counts the recorded delays of
+<code>max_delay</code> days or more. The model takes at least one of the two dates
+of each to be wrong. Raise <code>max_delay</code> if a delay can truly be that
+long, and leave it if such a delay must be a wrong date.</p></dd>
 
 
 <dt id="arg-obs-time-threshold">obs_time_threshold<a class="anchor" aria-label="anchor" href="#arg-obs-time-threshold"></a></dt>
@@ -404,7 +407,13 @@ only its shape is estimated. A fixed curve,
 for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given instead with
 <code>root_curve</code>. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data <code>brms</code> sees. They add nothing to
-the likelihood but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
+the likelihood, and <code>loo()</code> and <code>pp_check()</code> leave them out.</p>
+<p>To compare fits, <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> works for every model. <code><a href="https://mc-stan.org/loo/reference/kfold-generic.html" class="external-link">brms::kfold()</a></code> and
+<code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> refit the model without some rows. They work with
+<code>primary = "uniform"</code> or <code>"expgrowth"</code>, or a curve given as <code>root_curve</code>.
+They stop with an error for a fit with an estimated root curve, the
+default, or with a covariate that follows the pathway in a formula other
+than those of the pathway probabilities.</p>
 <p><code>epidisttree</code> computes the curve in Stan from the code <code>brms</code> writes for
 the <code>lroot</code> formula, as <code>brms</code> has no interface for a distributional
 parameter's predictor on chosen rows. The parser is tested with <code>brms</code>

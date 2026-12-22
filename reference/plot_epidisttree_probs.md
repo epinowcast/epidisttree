@@ -5,8 +5,8 @@ that a recorded date is wrong and that a date is missing, with
 [`ggdist::stat_pointinterval()`](https://mjskay.github.io/ggdist/reference/stat_pointinterval.html).
 With an error kernel or mixture it also shows the weight of each error
 family, as a probability, and the kernel's scale in days in a panel of
-its own. When the model fixes `pmiss`, as it does when no row is
-censored, the missingness probability is left out.
+its own. The missingness probability is left out when it is not
+estimated, as when no row is censored.
 
 ## Usage
 

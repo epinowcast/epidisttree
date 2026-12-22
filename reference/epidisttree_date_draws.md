@@ -46,9 +46,11 @@ epidisttree_date_draws(object, newdata = NULL, ndraws = NULL, ...)
 
 ## Value
 
-A `tibble` with one row per individual, event in their group and draw.
-Columns are `.row` (the individual's row), `.chain`, `.iteration`,
-`.draw`, `id` (the `id` column given to
+A `tibble` with one row per individual, event in their pathway and draw.
+Columns are the strata columns (the variables in the model's formulas,
+less any derived from the pathway, which follow the sampled `pathway`),
+`.row` (the individual's row), `.chain`, `.iteration`, `.draw`, `id`
+(the `id` column given to
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
 or the row), `pathway`, `event`, the `recorded` date, the sampled true
 `date` and `error`, whether the recorded date is wrong in that draw

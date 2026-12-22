@@ -12,7 +12,13 @@ Covariates of the `ppath` formulas are taken from `newdata`.
 ## Usage
 
 ``` r
-epidisttree_pathway_draws(object, newdata = NULL, ndraws = NULL, ...)
+epidisttree_pathway_draws(
+  object,
+  newdata = NULL,
+  ndraws = NULL,
+  vars = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -37,6 +43,13 @@ epidisttree_pathway_draws(object, newdata = NULL, ndraws = NULL, ...)
 
   Number of posterior draws. `NULL`, the default, uses all of them. With
   a subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+
+- vars:
+
+  Variables to stratify by, passed to
+  [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
+  Only used when `newdata` is `NULL`. Defaults to the variables in the
+  model's formulas.
 
 - ...:
 

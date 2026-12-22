@@ -166,6 +166,13 @@ plot can be faceted by it.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` to treat fewer rows this way.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Some recorded delays are at or over their `max_delay`, so the model takes at</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> least one of the two dates of each to be wrong.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="color: #0000BB;">"onsetreport"</span>: 2 of 60 recorded, longest 41 days, `max_delay` 13.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="color: #0000BB;">"onsethosp"</span>: 1 of 65 recorded, longest 25 days, `max_delay` 25.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` for a delay that can truly be this long. Judge that from</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   what is known about the delay, as the longest recorded value may itself come</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   from a wrong date.</span>
 <span class="r-in"><span><span class="fu">plot_epidisttree_events</span><span class="op">(</span><span class="va">data</span>, n <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_epidisttree_events-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>

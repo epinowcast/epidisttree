@@ -67,13 +67,15 @@ epidisttree_projected_draws(
 ## Value
 
 A `tibble` in the long format of `tidybayes`, with one row per
-individual, event in their group and draw. Columns are `.row`, `.chain`,
-`.iteration`, `.draw`, `id`, `pathway`, `event`, the `recorded` date now
-(`NA` if unrecorded), the sampled true `date`, the `projected` date the
-event is recorded on by `obs_date` (`NA` if it is not recorded) and
-`new`, whether the event is newly recorded. Count the rows with a
-`projected` date by report date and event to give the projected reports
-in each draw.
+individual, event in their pathway and draw. Columns are the strata
+columns, as in
+[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
+`.row`, `.chain`, `.iteration`, `.draw`, `id`, `pathway`, `event`, the
+`recorded` date now (`NA` if unrecorded), the sampled true `date`, the
+`projected` date the event is recorded on by `obs_date` (`NA` if it is
+not recorded) and `new`, whether the event is newly recorded. Count the
+rows with a `projected` date by report date and event to give the
+projected reports in each draw.
 
 ## Details
 

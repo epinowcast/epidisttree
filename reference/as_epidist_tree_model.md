@@ -86,7 +86,10 @@ as_epidist_tree_model(
   sets each from its recorded delays, allowing for delays the
   observation date cuts short (see Details). Give it to set each maximum
   yourself. It also sets when a row is treated as not censored (see
-  Details).
+  Details). A message counts the recorded delays of `max_delay` days or
+  more. The model takes at least one of the two dates of each to be
+  wrong. Raise `max_delay` if a delay can truly be that long, and leave
+  it if such a delay must be a wrong date.
 
 - obs_time_threshold:
 
@@ -347,8 +350,19 @@ normalised over the window, so only its shape is estimated. A fixed
 curve, for example from `epinowcast` or `EpiNow2`, can be given instead
 with `root_curve`. A curve adds one row per day of the window for each
 of its values, with no individuals, to the data `brms` sees. They add
-nothing to the likelihood but are counted by `loo()` and shown by
-`pp_check()`.
+nothing to the likelihood, and `loo()` and `pp_check()` leave them out.
+
+To compare fits,
+[`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) works for
+every model.
+[`brms::kfold()`](https://mc-stan.org/loo/reference/kfold-generic.html)
+and
+[`brms::reloo()`](https://paulbuerkner.com/brms/reference/reloo.brmsfit.html)
+refit the model without some rows. They work with `primary = "uniform"`
+or `"expgrowth"`, or a curve given as `root_curve`. They stop with an
+error for a fit with an estimated root curve, the default, or with a
+covariate that follows the pathway in a formula other than those of the
+pathway probabilities.
 
 `epidisttree` computes the curve in Stan from the code `brms` writes for
 the `lroot` formula, as `brms` has no interface for a distributional

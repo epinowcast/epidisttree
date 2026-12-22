@@ -5,7 +5,14 @@ Long draws of the error and missingness probabilities from a `brmsprep`
 ## Usage
 
 ``` r
-.edt_prob_draws(prep, data, index, rows, strata = NULL)
+.edt_prob_draws(
+  prep,
+  data,
+  index,
+  rows,
+  strata = NULL,
+  dpars = c("perror", "pmiss")
+)
 ```
 
 ## Arguments
@@ -32,6 +39,10 @@ Long draws of the error and missingness probabilities from a `brmsprep`
 
   `NULL` or a data frame with the strata columns of each row of `prep`,
   put first.
+
+- dpars:
+
+  The probabilities to return, `perror`, `pmiss` or both.
 
 ## Value
 
