@@ -132,6 +132,32 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   expect_true(is.nan(ll))
 })
 
+test_that("a recorded root reads the messages its pattern shares", {
+  # With no wrong dates only the recorded root adds to the likelihood, so it
+  # is the root's weight times the shared message on its day.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  win <- 20L
+  dates <- toy_dates(st, c(5L, 7L, 8L, 11L))
+  for (curve in c(TRUE, FALSE)) {
+    pars <- toy_pars(D, n = 1)
+    pars$perror <- 0
+    if (curve) pars$lroot <- matrix(-log(win), 1, win)
+    ll <- function(message) {
+      return(stan_closed(
+        fns, dates, 1L, 100L, 0L, win, pars, st, D,
+        msgs = rep(message, 200)
+      ))
+    }
+    expected <- log(0.25) + log1p(-pars$pmiss) - log(win)
+    expect_equal(ll(0.25), expected, tolerance = 1e-12, label = curve)
+    # Rounding just below 0 is no weight, but a NaN is not hidden.
+    expect_identical(ll(-1e-18), -Inf, label = curve)
+    expect_true(is.nan(ll(NaN)), label = curve)
+  }
+})
+
 test_that("the growth root prior does not overflow on long runs", {
   fns <- toy_fns()
   # log(sum(exp(-r k))) for k from 0 to win - 1, computed stably.
