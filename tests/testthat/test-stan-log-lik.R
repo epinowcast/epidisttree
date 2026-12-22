@@ -146,6 +146,7 @@ test_that("the Stan row log-likelihood matches the R one with every option", {
   )
   # When the program fails, one warning says so and R gives every row.
   reference <- log_lik_with(fit, FALSE)
+  withr::local_options(epidisttree.stan_log_lik = TRUE)
   testthat::local_mocked_bindings(
     .edt_log_lik_model = function(...) stop("no program", call. = FALSE)
   )
