@@ -365,7 +365,8 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
   stat_pointinterval(.width = c(0.66, 0.9)) +
   facet_grid(
     rows = vars(scenario), cols = vars(delay, summary),
-    scales = "free_x", labeller = label_wrap_gen(width = 20)
+    scales = "free", space = "free_y",
+    labeller = label_wrap_gen(width = 20)
   ) +
   scale_y_discrete(limits = rev) +
   scale_colour_epidist() +

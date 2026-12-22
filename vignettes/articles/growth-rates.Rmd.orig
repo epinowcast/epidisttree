@@ -530,6 +530,7 @@ Figure \@ref(fig:onset-when-plot) shows the error for each group.
   Few people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close to the truth.
+- In a decline at 5% with short delays, people first recorded in the last two weeks have onsets about 10 days early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.
 
 # Delays and wrong dates
 
@@ -585,6 +586,7 @@ Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays litt
 With long delays at 5% growth, the mean onset to report delay is `r pick("onset to report", ll("growing 5%", "long"), "curve")` days with the default curve and `r pick("onset to report", ll("growing 5%", "long"), "uniform")` with a flat prior, against a truth of `r pluck(delay_sets, "long", "mean", 1)`.
 In a decline at 5% with long delays it is `r pick("onset to report", ll("declining 5%", "long"), "curve")` days with the default curve, `r pick("onset to report", ll("declining 5%", "long"), "uniform")` with a flat prior and `r pick("onset to report", ll("declining 5%", "long"), "expgrowth")` with exponential growth.
 A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
+With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
 # The fitted root curve
 
@@ -681,17 +683,16 @@ cost <- function(m, d = NULL, what = "seconds") {
 }
 ```
 
-```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the colour is the length of the delays. Both axes are on a log scale."}
+```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."}
 conv |>
   select(model, delays, Seconds = seconds, `ESS per second` = ess_s) |>
   pivot_longer(c(Seconds, `ESS per second`), names_to = "measure") |>
-  ggplot(aes(x = value, y = model, colour = delays)) +
+  ggplot(aes(x = value, y = model, shape = delays)) +
   geom_point(size = 2, alpha = 0.8) +
   facet_wrap(~measure, scales = "free_x") +
   scale_x_log10() +
   scale_y_discrete(limits = rev(models)) +
-  labs(x = NULL, y = NULL, colour = "Delays") +
-  scale_colour_epidist() +
+  labs(x = NULL, y = NULL, shape = "Delays") +
   theme_epidist()
 ```
 

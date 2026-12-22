@@ -390,7 +390,7 @@ The gap narrows by day 100, when few dates fall after the cut.
 
 For onset to report, the delay to the entry event, all three fits are within about 0.3 days of the true mean of 4 at every cut.
 Onset to hospitalisation shows the pattern of hospitalisation to death at a smaller size.
-The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.7 on day 100.
+The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.8 on day 100.
 The real-time adjusted fit is within about 0.5 days of it.
 
 ## Other estimates {#sim-other}
@@ -447,8 +447,9 @@ p_sim_other <- ggplot(sim_other, aes(x = day, y = value, colour = fit)) +
 p_sim_other
 ```
 
-The real-time fits see a person's pathway only once a hospital admission or death is recorded, so they estimate the hospital pathway probability from fewer known pathways than the retrospective fit (Figure \@ref(fig:sim-other)).
-The missingness and error probabilities are those of every date, and the real-time unadjusted fit treats each unrecorded date as missing.
+The real-time unadjusted fit puts the hospital pathway probability below the truth and the missingness probability above it at every cut (Figure \@ref(fig:sim-other)).
+It treats each unrecorded date as missing, and a person's pathway is known only once a hospital admission or death is recorded.
+The adjusted fit stays close to the truth and to the retrospective fit.
 
 # Leaving out the last contact date {#contact}
 
@@ -550,6 +551,8 @@ contact_text <- function(f, q, digits = 1) {
 Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is `r contact_text("last contact omitted", "Missingness probability", 2)` against a true value of 0.2 (Figure \@ref(fig:contact-estimates)).
 With them it is `r contact_text("last contact used", "Missingness probability", 2)`.
 The delays move with it, as the dates after a contact no longer count against recording a date.
+Without the last contact dates the hospitalisation to death delay is far too long and the onset to hospitalisation delay too short.
+With them both are close to the truth (Figure \@ref(fig:contact-estimates)).
 
 # Projecting the line list {#project}
 

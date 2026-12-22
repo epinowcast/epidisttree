@@ -488,6 +488,7 @@ Figure \@ref(fig:onset-when-plot) shows the error for each group.
   Few people are in that window, so the interval is wide.
 - When incidence is flat a flat prior is close in the first two weeks.
 - Near the peak the default curve and exponential growth are both close to the truth.
+- In a decline at 5% with short delays, people first recorded in the last two weeks have onsets about 10 days early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.
 
 # Delays and wrong dates
 
@@ -539,6 +540,7 @@ Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays litt
 With long delays at 5% growth, the mean onset to report delay is 14 (90% interval 12 to 16) days with the default curve and 15 (90% interval 13 to 18) with a flat prior, against a truth of 15.
 In a decline at 5% with long delays it is 14 (90% interval 13 to 16) days with the default curve, 12 (90% interval 10 to 13) with a flat prior and 14 (90% interval 13 to 16) with exponential growth.
 A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
+With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
 # The fitted root curve
 
