@@ -15,11 +15,12 @@
 #' `pmiss` (see [as_epidist_tree_model()]), each replicate instead
 #' records the events the individual has recorded. A recorded date is
 #' wrong with probability
-#' `perror`, in which case it is uniform over the root window, from
-#' `date_min` to the observation time. As the likelihood is conditioned on
-#' at least one recorded date, so are the replicates. The model is fitted
-#' to unique patterns of recorded dates, so each row is expanded to one
-#' individual per count in `n`.
+#' `perror`, in which case it comes from the error family (see
+#' [epidisttree_family()]), by default uniform from `date_min` to the
+#' observation time or the last contact date. As the likelihood is conditioned
+#' on at least one recorded date, so are the replicates. The model is fitted to
+#' unique patterns of recorded dates, so each row is expanded to one individual
+#' per count in `n`.
 #'
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
@@ -71,15 +72,27 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   newdata <- .edt_set_attrs(newdata, .edt_info(object), overwrite = FALSE)
   newdata <- .edt_pathway_data(object, .edt_drop_window_rows(newdata))
   pp <- .edt_prepare(object, newdata, ndraws, ...)
-  # A covariate derived from the pathway follows the pathway each draw
-  # samples, given in its own column.
-  strata <- .edt_strata_cols(object, newdata)
-  strata <- strata[setdiff(names(strata), .edt_fit_pathway_covariates(object))]
-  if (length(strata) == 0) strata <- NULL
   return(tibble::as_tibble(.edt_predicted_draws(
     pp$prep, newdata, pp$index,
-    strata = strata
+    strata = .edt_individual_strata(object, newdata)
   )))
+}
+
+#' The strata columns of draws for individuals
+#'
+#' A covariate derived from the pathway is left out, as it follows the
+#' pathway each draw samples, which has its own column.
+#' @param object A fit.
+#' @param newdata The rows of the draws.
+#' @return A data frame of the other strata columns, or `NULL` without any.
+#' @keywords internal
+.edt_individual_strata <- function(object, newdata) {
+  strata <- .edt_strata_cols(object, newdata)
+  strata <- strata[setdiff(names(strata), .edt_fit_pathway_covariates(object))]
+  if (length(strata) == 0) {
+    return(NULL)
+  }
+  return(strata)
 }
 
 #' Long posterior predictive draws of the recorded dates from a `brmsprep`

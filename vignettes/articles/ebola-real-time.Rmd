@@ -14,8 +14,7 @@ pkgdown:
 
 # Introduction
 
-This article is for users who want to see the right censoring and truncation adjustment on a real line list.
-For the method and a simulated outbreak where the truth is known, see the [real-time article](real-time.html).
+This article is for users who want to see the right censoring and truncation adjustment on a real line list (see the [real-time article](real-time.html) for the method and a simulated outbreak where the truth is known).
 
 Each cut holds the cases whose case report is recorded by the date, with the dates after it removed.
 We compare the same three fits as the real-time article.
@@ -45,7 +44,6 @@ We compare the same three fits as the real-time article.
 - CmdStan for the `cmdstanr` backend, installed as the [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
-
 
 ``` r
 library(epidisttree)
@@ -333,9 +331,8 @@ p_ebola <- ggplot(ebola_draws, aes(x = cut, y = mean, colour = fit)) +
 The real-time unadjusted fit is furthest from the retrospective fit for onset to outcome report in September (Figure \@ref(fig:ebola-estimates)).
 There the real-time adjusted fit is no nearer the retrospective fit.
 At the November cut the adjusted fit is close to the retrospective fit for both delays to the outcome report, and the unadjusted fit is not.
-Each `max_delay` takes its default.
 
-## Other estimates {#ebola-other}
+## Pathway, wrong date and missing date probabilities {#ebola-other}
 
 The fits also estimate the probability of each pathway, that a date is wrong and that an outcome report is missing.
 We show the probabilities of being hospitalised and of dying, the [case fatality ratio](cfrnow.html), the error probability and the missingness of outcome reports for hospitalised cases.
@@ -405,10 +402,3 @@ In August and September the real-time fits put the probability of being hospital
 A community survivor has no outcome report and no admission date.
 At a cut it looks like a hospitalised case whose admission or outcome report has not come in yet.
 The fits cannot separate the two, so the probabilities of the community pathways are not recovered in real time.
-
-# Limits
-
-- We use one sample of 1500 Ebola cases and three cuts.
-- The delays do not change over time.
-  The [Ebola covariates article](ebola-covariates.html) fits delays that do.
-- The retrospective fit is itself a model fit, so it shares the model's assumptions about delays and errors.

@@ -15,7 +15,7 @@
   * tree to its root. For trees of depth one or two in which every event
   * below the root has at most one child, epidisttree_closed_ll() does this
   * in closed form from tables built once per stratum. Other trees use a
-  * daily grid in epidisttree_ll(). Dates are relative to the earliest
+  * daily grid in epidisttree_grid_ll(). Dates are relative to the earliest
   * recorded date and epidisttree_missing_date() marks a missing one.
   *
   * The root event falls in a window of `win` days from `tref`. Its prior,
@@ -23,6 +23,17 @@
   * at rate `pgrowth` towards the window's last day, and 2 for the root
   * curve `lq`, the log prior of each day of the window
   * (epidisttree_root_lw()).
+  *
+  * Some words have one meaning throughout:
+  * - A kid is an event whose parent is the root.
+  * - A row is far when its latest recorded date is at least its pathway's
+  *   reach, and any kernel's largest shift, before its observation time, and
+  *   near otherwise.
+  * - Late roots are those after a near row's latest recorded date, or in the
+  *   last reach before a far row's observation time. They make every
+  *   recorded date wrong.
+  * - A scoped event has its time within the day integrated over nodes
+  *   (epidisttree_scoped()). A scoped row has such an event.
   *
   * Sources:
   * - The observation model (true dates on a tree of delays, a recorded date
@@ -75,7 +86,7 @@ real epidisttree_log(real x) {
   *
   * @param x Log terms.
   * @return log(sum(exp(x))), or -inf if every term is -inf.
-  * @ingroup chronodist
+  * @ingroup epidisttree
   */
 real epidisttree_log_sum_exp(vector x) {
   if (max(x) == negative_infinity()) {
@@ -397,7 +408,7 @@ array[] int epidisttree_recorded(array[] int dates, array[] int active) {
   * after the latest recorded date. Every true date below such a root lies
   * within `span` days of it. The grid stops at the observation time. Roots
   * outside the grid make every recorded date wrong and too far from its
-  * true date to be a local error. They are summed in epidisttree_ll()
+  * true date to be a local error. They are summed in epidisttree_grid_ll()
   * without the grid.
   *
   * @param dates Recorded dates.
@@ -469,17 +480,66 @@ array[] int epidisttree_grid_records(array[] int obs, int r, int kw) {
 }
 
 /**
-  * Which events have children and which have a recorded date below them
+  * The daily grid that rows with different root windows share
+  *
+  * epidisttree_grid() with no root window to cut it and roots up to the
+  * observation time.
+  *
+  * @param dates Recorded dates.
+  * @param obs Output of epidisttree_recorded().
+  * @param r The root event.
+  * @param span,tobs,kw As in epidisttree_grid().
+  * @return As epidisttree_grid().
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_shared_grid(array[] int dates, array[] int obs, int r,
+                                   int span, int tobs, int kw) {
+  return epidisttree_grid(
+    dates, epidisttree_grid_records(obs, r, kw), span, tobs,
+    -epidisttree_inf_time(), tobs, kw
+  );
+}
+
+/**
+  * The daily grid a row's messages are built on
+  *
+  * epidisttree_full_grid() for a row that needs every root of its window
+  * (epidisttree_full_row()), and epidisttree_shared_grid() otherwise.
+  *
+  * @param dates,uppers First and last day of each recorded date.
+  * @param obs Output of epidisttree_recorded().
+  * @param r The root event.
+  * @param span,tobs,kw As in epidisttree_grid().
+  * @param tref,win First day and number of days of the row's window.
+  * @param tcens Censoring time.
+  * @return As epidisttree_grid().
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_msgs_grid(array[] int dates, array[] int uppers,
+                                 array[] int obs, int r, int span, int tobs,
+                                 int tref, int win, int tcens, int kw) {
+  if (epidisttree_full_row(tcens, tobs, dates, uppers, obs)) {
+    return epidisttree_full_grid(span, tobs, tref, tref + win - 1);
+  }
+  return epidisttree_shared_grid(dates, obs, r, span, tobs, kw);
+}
+
+/**
+  * Which events have children and which are known to have happened
+  *
+  * An event has happened by the observation time if it or an event below it
+  * is recorded, or if it is the entry event or above it.
   *
   * @param obs Output of epidisttree_recorded().
   * @param parent Parent event of each event, 0 for the root.
   * @param order Events in topological order, root first, padded with 0.
-  * @return Two rows: whether each event has a child, and whether it or any
-  *   event below it is recorded.
+  * @param entry Entry event, 0 for the root.
+  * @return Two rows: whether each event has a child, and whether it is known
+  *   to have happened.
   * @ingroup epidisttree
   */
 array[,] int epidisttree_subtrees(array[] int obs, array[] int parent,
-                                 array[] int order) {
+                                 array[] int order, int entry) {
   int E = size(obs);
   array[2, E] int out;
   out[1] = rep_array(0, E);
@@ -490,6 +550,11 @@ array[,] int epidisttree_subtrees(array[] int obs, array[] int parent,
       out[1, parent[e]] = 1;
       out[2, parent[e]] = out[2, parent[e]] || out[2, e];
     }
+  }
+  int a = entry;
+  while (a > 0) {
+    out[2, a] = 1;
+    a = parent[a];
   }
   return out;
 }
@@ -620,7 +685,7 @@ real epidisttree_path_mix(vector lpp, array[] int path,
 /**
   * Largest shift of an error kernel in a row
   *
-  * @param perror,pu,kwt As in epidisttree_ll().
+  * @param perror,pu,kwt As in epidisttree_grid_ll().
   * @param win Number of days a wrong date can fall on. A shift is less
   *   than it.
   * @return The largest shift, 0 without a kernel.
@@ -778,6 +843,19 @@ vector epidisttree_evidence(int n, int lo, int date, int last, int obs,
 }
 
 /**
+  * Whether an event puts the individual in the line list
+  *
+  * @param e,r,entry The event, the root and the entry event (0 for the
+  *   root).
+  * @return 1 for the entry event, or the root when there is none, 0
+  *   otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_is_entry(int e, int r, int entry) {
+  return e == (entry > 0 ? entry : r);
+}
+
+/**
   * The latest day a wrong record of an event can come from
   *
   * No event after the last contact is recorded, so a wrong record comes from
@@ -792,7 +870,7 @@ vector epidisttree_evidence(int n, int lo, int date, int last, int obs,
   * @ingroup epidisttree
   */
 int epidisttree_wrong_limit(int e, int r, int entry, int tobs, int tcens) {
-  return e == entry || (entry == 0 && e == r) ? tobs : tcens;
+  return epidisttree_is_entry(e, r, entry) ? tobs : tcens;
 }
 
 /**
@@ -842,10 +920,82 @@ vector epidisttree_limit_ev(vector ev, int lo, int date, int last, int tw,
   */
 int epidisttree_event_win(int e, int r, int entry, int ewin, int tref,
                          int tobs, int tcens) {
-  if (tcens >= tobs || e == entry || (entry == 0 && e == r)) {
+  if (tcens >= tobs || epidisttree_is_entry(e, r, entry)) {
     return ewin;
   }
   return max(1, min(ewin, tcens - tref + 1));
+}
+
+/**
+  * epidisttree_event_win() for every event
+  *
+  * @param E Number of events.
+  * @param r,entry,ewin,tref,tobs,tcens As in epidisttree_event_win().
+  * @return The days a wrong date of each event can fall on.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_event_wins(int E, int r, int entry, int ewin,
+                                  int tref, int tobs, int tcens) {
+  array[E] int ew;
+  for (e in 1:E) {
+    ew[e] = epidisttree_event_win(e, r, entry, ewin, tref, tobs, tcens);
+  }
+  return ew;
+}
+
+/**
+  * Log probability that a recorded date is a given uniform wrong date
+  *
+  * @param perror Probability a recorded date is wrong, for each event.
+  * @param pu Mixing weight of the uniform error family.
+  * @param ew Days a wrong date of each event can fall on.
+  * @return The log probability for each event.
+  * @ingroup epidisttree
+  */
+vector epidisttree_log_err(vector perror, real pu, array[] int ew) {
+  return log(perror) + log(pu) - log(to_vector(ew));
+}
+
+/**
+  * Log probability of a recorded date given that it is the true one
+  *
+  * The date is right, or is a uniform wrong date that falls on the true one.
+  *
+  * @param perror Probability a recorded date is wrong, for each event.
+  * @param log_err Output of epidisttree_log_err().
+  * @return The log probability for each event.
+  * @ingroup epidisttree
+  */
+vector epidisttree_log_ok(vector perror, vector log_err) {
+  int E = num_elements(perror);
+  vector[E] out;
+  for (e in 1:E) {
+    out[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+  }
+  return out;
+}
+
+/**
+  * Evidence of each event when every recorded date is wrong
+  *
+  * @param obs Output of epidisttree_recorded().
+  * @param active Whether each event is in the pathway.
+  * @param pmiss Probability a happened event is unrecorded, for each event.
+  * @param log_err Output of epidisttree_log_err().
+  * @return The probability of each event's record, or of having none, and 1
+  *   for an event outside the pathway.
+  * @ingroup epidisttree
+  */
+vector epidisttree_all_wrong(array[] int obs, array[] int active,
+                            vector pmiss, vector log_err) {
+  int E = size(obs);
+  vector[E] b = rep_vector(1, E);
+  for (e in 1:E) {
+    if (active[e]) {
+      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
+    }
+  }
+  return b;
 }
 
 /**
@@ -1233,72 +1383,6 @@ vector epidisttree_far_root(array[] vector pmf, array[] int parent,
 }
 
 /**
-  * Likelihood of the roots after a row's latest recorded date
-  *
-  * A root after every recorded date makes every recorded date wrong, so the
-  * likelihood of such roots depends only on which events are recorded. It
-  * is the same for every row of a stratum with that pathway and pattern.
-  * A row far from its observation time `T`, with its latest recorded date
-  * at least its reach before it, takes the roots on those
-  * last days from here. A row near `T` takes the roots after its latest
-  * recorded date. Entry `u` is the likelihood of the roots on the last `u`
-  * days before `T`, so a row reads the entry for its number of days.
-  * The root window must end at `T`, as as_epidist_tree_model()
-  * builds it.
-  *
-  * @param pmf Daily pmf of each delay over 0 to D - 1 days.
-  * @param parent,pdelay,order The pathway's parent event, delay into each
-  *   event and topological order.
-  * @param active Whether each event is in the pathway.
-  * @param cfcol,ri Evidence coefficient column of each event by row, built
-  *   in R, and the row. Above the number of events means recorded.
-  * @param cf Output of epidisttree_cf_kinds() for the stratum.
-  * @param entry Entry event, 0 for the root.
-  * @param reach Latest an event can fall after the root, in days: the
-  *   longest sum along a path of the maximum delays less one.
-  * @param win Number of days the root can fall on, ending at `T`.
-  * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
-  *   grows, and the root prior, as in the group description.
-  * @param lq Log root curve over the root window, used when `root_prior`
-  *   is 2.
-  * @param D Maximum delay.
-  * @return The prior-weighted likelihood of the roots on the last 1 to
-  *   `reach` days before `T`.
-  * @ingroup epidisttree
-  */
-vector epidisttree_late_tail(array[] vector pmf, array[] int parent,
-                            array[] int pdelay, array[] int order,
-                            array[] int active, array[,] int cfcol, int ri,
-                            matrix cf, int entry, int reach, int win,
-                            real pgrowth, int root_prior, vector lq, int D) {
-  int E = size(parent);
-  int n = min(reach, win);
-  vector[reach] out = rep_vector(0, reach);
-  if (n < 1) {
-    return out;
-  }
-  vector[E] b = rep_vector(1, E);
-  vector[E] late = rep_vector(0, E);
-  for (e in 1:E) {
-    if (active[e]) {
-      // Every recorded date is wrong, so each event gives its B coefficient.
-      b[e] = cf[2, cfcol[ri, e]];
-      late[e] = cfcol[ri, e] <= E && e != entry;
-    }
-  }
-  vector[n] hr = epidisttree_far_root(
-    pmf, parent, pdelay, order, b, late, n, D
-  );
-  vector[win] lw = epidisttree_root_lw_back(win, pgrowth, root_prior, lq);
-  out[1:n] = cumulative_sum(exp(lw[1:n]) .* hr);
-  // The root cannot fall before the window.
-  if (n < reach) {
-    out[(n + 1):reach] = rep_vector(out[n], reach - n);
-  }
-  return out;
-}
-
-/**
   * Probability of entry with no date recorded
   *
   * The root message of epidisttree_far_root() with every date unrecorded,
@@ -1351,7 +1435,8 @@ real epidisttree_none_recorded(array[] vector pmf, array[] int parent,
   * recorded. Its probability is that of entry, from
   * epidisttree_entry_lnorm(), less that of entry with nothing recorded, from
   * epidisttree_none_recorded(). The same for every individual sharing
-  * parameters, a pathway and a root window.
+  * parameters, a pathway and a root window. Both are built from the daily
+  * pmfs, whether or not the model integrates over nodes of the day.
   *
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
   * @param parent,pdelay,order The pathway's parent event, delay into each
@@ -1478,8 +1563,8 @@ vector epidisttree_inner_msg(vector bel, vector pmf, vector cdf, int D,
 /**
   * Messages to the root on the grid
   *
-  * The upward pass of epidisttree_ll() on its grid. The grid runs from the
-  * pathway's reach plus its depth before the earliest recorded date that
+  * The upward pass of epidisttree_grid_ll() on its grid. The grid runs from
+  * the pathway's reach plus its depth before the earliest recorded date that
   * sets it (epidisttree_grid_records()) to the latest, and on to the
   * observation time. A message on a day depends only on later days of the
   * grid, so the start of a row's root window only cuts it. The root's own
@@ -1487,10 +1572,10 @@ vector epidisttree_inner_msg(vector bel, vector pmf, vector cdf, int D,
   * with the same pathway, dates below the root relative to their earliest
   * and grid end shares it.
   *
-  * @param dates,uppers,g,tobs,pmf,cdf,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,depth,reach,D,entry
-  *   As in epidisttree_ll().
+  * @param dates,uppers,g,tobs,pmf,cdf,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,depth,reach,D,entry,tcens
+  *   As in epidisttree_grid_ll().
   * @param tref,win First day and number of days a wrong date can fall on,
-  *   the `ewin` of epidisttree_ll(). A uniform wrong date falls on any of
+  *   the `ewin` of epidisttree_grid_ll(). A uniform wrong date falls on any of
   *   them, and a kernel is cut to them.
   * @return The log of the root's children's messages, from the first grid
   *   day to the last root day of the grid. Empty if nothing sets the grid.
@@ -1508,43 +1593,31 @@ vector epidisttree_grid_msgs(array[] int dates, array[] int uppers, int g,
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   int kw = epidisttree_error_kw(perror, pu, kwt, win);
-  int tend = tref + win - 1;
   int r = order[g, 1];
   // No root window cuts the grid, and roots run to the observation time.
   // A row censored before its observation time sums every root, as the
   // roots off the grid see the censoring time.
-  array[3] int bounds = epidisttree_full_row(tcens, tobs, dates, uppers, obs)
-    ? epidisttree_full_grid(reach[g] + depth[g], tobs, tref, tend)
-    : epidisttree_grid(
-    dates, epidisttree_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
-    -epidisttree_inf_time(), tobs, kw
+  array[3] int bounds = epidisttree_msgs_grid(
+    dates, uppers, obs, r, reach[g] + depth[g], tobs, tref, win, tcens, kw
   );
   if (bounds[2] < bounds[1]) {
     return rep_vector(0, 0);
   }
   int lo = bounds[1];
   int n = bounds[3] - lo + 1;
-  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
-  // The entry event and the events above it must have happened by tobs, so
-  // they get no mass beyond the grid.
-  if (entry > 0) {
-    int a = entry;
-    while (a > 0) {
-      sub[2, a] = 1;
-      a = parent[g, a];
-    }
-  }
+  // An event that has happened by tobs gets no mass beyond the grid.
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
   // A uniform wrong date falls anywhere in the root window.
   // The days of its window, and the last of them, for each event.
-  vector[E] log_err;
-  vector[E] log_ok;
+  array[E] int ew = epidisttree_event_wins(
+    E, r, entry, win, tref, tobs, tcens
+  );
   array[E] int tend_e;
   for (e in 1:E) {
-    int ew = epidisttree_event_win(e, r, entry, win, tref, tobs, tcens);
-    tend_e[e] = tref + ew - 1;
-    log_err[e] = log(perror[e]) + log(pu) - log(ew);
-    log_ok[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+    tend_e[e] = tref + ew[e] - 1;
   }
+  vector[E] log_err = epidisttree_log_err(perror, pu, ew);
+  vector[E] log_ok = epidisttree_log_ok(perror, log_err);
   vector[E] log_kept = log1m(pmiss);
   vector[E] log_miss = log(pmiss);
   array[E] vector[n] incoming;
@@ -1611,8 +1684,8 @@ vector epidisttree_grid_msgs(array[] int dates, array[] int uppers, int g,
   * it if it has a parent and children, or is a root with two children. It
   * is integrated over its time within the day when it is unrecorded and
   * has recorded dates on two sides of it: outside its subtree and under
-  * each child. A recorded event is pinned to its day, and with records on
-  * one side only the daily messages are exact.
+  * each child. A recorded event is pinned to its day, and an event with
+  * records on one side only keeps the daily messages.
   *
   * @param obs Output of epidisttree_recorded().
   * @param active,parent,order Pathway tree structure.
@@ -1725,7 +1798,7 @@ vector epidisttree_node_root(array[] vector bel, vector wroot) {
   * The loop of epidisttree_quad_msgs(), over every event or only those of one
   * child of the root and below it.
   *
-  * @param dates,uppers,g,tobs,pmf,cdf,kern,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,D,entry,tref,win
+  * @param dates,uppers,g,tobs,pmf,cdf,kern,perror,pu,kwt,kth,pmiss,parent,pdelay,order,D,entry,tref,win,tcens
   *   As in epidisttree_quad_msgs().
   * @param kw Largest shift of a local error, as in epidisttree_grid().
   * @param lo,n First day and length of the grid.
@@ -1752,15 +1825,15 @@ array[] vector epidisttree_quad_pass(array[] int dates, array[] int uppers,
   int Q = cols(kern[1, 1]);
   int r = order[g, 1];
   // The days of its window, and the last of them, for each event.
-  vector[E] log_err;
-  vector[E] log_ok;
+  array[E] int ew = epidisttree_event_wins(
+    E, r, entry, win, tref, tobs, tcens
+  );
   array[E] int tend_e;
   for (e in 1:E) {
-    int ew = epidisttree_event_win(e, r, entry, win, tref, tobs, tcens);
-    tend_e[e] = tref + ew - 1;
-    log_err[e] = log(perror[e]) + log(pu) - log(ew);
-    log_ok[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+    tend_e[e] = tref + ew[e] - 1;
   }
+  vector[E] log_err = epidisttree_log_err(perror, pu, ew);
+  vector[E] log_ok = epidisttree_log_ok(perror, log_err);
   vector[E] log_kept = log1m(pmiss);
   vector[E] log_miss = log(pmiss);
   array[E] vector[n] incoming;
@@ -1873,7 +1946,7 @@ array[] vector epidisttree_quad_pass(array[] int dates, array[] int uppers,
   * daily pmfs. A scoped root sums its nodes here, as its evidence does not
   * depend on its time within the day.
   *
-  * @param dates,uppers,g,tobs,pmf,cdf,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,depth,reach,D,entry,tref,win
+  * @param dates,uppers,g,tobs,pmf,cdf,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,depth,reach,D,entry,tref,win,tcens
   *   As in epidisttree_grid_msgs().
   * @param kern For each delay, the kernels from epidisttree_node_kernel():
   *   column 1 for a parent that is not at its nodes and a child at them,
@@ -1898,25 +1971,15 @@ vector epidisttree_quad_msgs(array[] int dates, array[] int uppers, int g,
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
   int kw = epidisttree_error_kw(perror, pu, kwt, win);
   int r = order[g, 1];
-  array[3] int bounds = epidisttree_full_row(tcens, tobs, dates, uppers, obs)
-    ? epidisttree_full_grid(reach[g] + depth[g], tobs, tref, tref + win - 1)
-    : epidisttree_grid(
-    dates, epidisttree_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
-    -epidisttree_inf_time(), tobs, kw
+  array[3] int bounds = epidisttree_msgs_grid(
+    dates, uppers, obs, r, reach[g] + depth[g], tobs, tref, win, tcens, kw
   );
   if (bounds[2] < bounds[1]) {
     return rep_vector(0, 0);
   }
   int lo = bounds[1];
   int n = bounds[3] - lo + 1;
-  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
-  if (entry > 0) {
-    int a = entry;
-    while (a > 0) {
-      sub[2, a] = 1;
-      a = parent[g, a];
-    }
-  }
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
   array[sc[r] ? num_elements(wroot) : 1] vector[n] top_msgs
     = epidisttree_quad_pass(
     dates, uppers, g, tobs, pmf, cdf, kern, perror, pu, kwt, kth, pmiss,
@@ -2039,14 +2102,13 @@ vector epidisttree_quad_tail(array[] int dates, int g, array[] vector pmf,
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
-  vector[E] log_err = log(perror) + log(pu) - log(win);
-  vector[E] b = rep_vector(1, E);
+  vector[E] b = epidisttree_all_wrong(
+    obs, active[g], pmiss,
+    epidisttree_log_err(perror, pu, rep_array(win, E))
+  );
   vector[E] late = rep_vector(0, E);
   for (e in 1:E) {
-    if (active[g, e]) {
-      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
-      late[e] = !obs[e] && e != entry;
-    }
+    late[e] = active[g, e] && !obs[e] && e != entry;
   }
   b[order[g, 1]] = 1;
   return epidisttree_far_root_nodes(
@@ -2057,21 +2119,53 @@ vector epidisttree_quad_tail(array[] int dates, int g, array[] vector pmf,
 /**
   * Log-likelihood of one individual's recorded dates from a shared grid
   *
-  * epidisttree_ll() with the grid messages of epidisttree_grid_msgs() and the
-  * root message of epidisttree_grid_tail() given, so rows that share them
-  * only add their root's evidence and sum over their own root window. A
-  * recorded root date off the grid adds the one day on which it is right.
+  * The grid messages of epidisttree_grid_msgs() and the root message of
+  * epidisttree_grid_tail() can be given, so rows that share them only add
+  * their root's evidence and sum over their own root window. A recorded root
+  * date off the grid adds the one day on which it is right.
   *
-  * @param dates,uppers,g,tobs,tref,win,ewin,pmf,cdf,perror,pu,kwt,kth,pmiss,pgrowth,root_prior,lq
-  *   As in epidisttree_ll().
+  * @param dates Recorded dates relative to the earliest,
+  *   epidisttree_missing_date() if missing. For a date known only to a range
+  *   of days, the first day.
+  * @param uppers The last day of each recorded date, equal to `dates` for a
+  *   single date. The true date is a day of the range if the record is
+  *   right.
+  * @param g Pathway index.
+  * @param tobs Observation time relative to the same anchor.
+  * @param tref,win First day and number of days of the root window.
+  * @param ewin Number of days from `tref` a wrong date can fall on. It is
+  *   `win` unless the row is not censored, when wrong dates can fall
+  *   after the last possible root.
+  * @param pmf,cdf Daily pmf of each delay over 0 to D - 1 days, and its
+  *   cumulative sum.
+  * @param perror Probability a recorded date is wrong, for each event.
+  * @param pu Mixing weight of the uniform error family, 1 without kernels.
+  * @param kwt,kth Weights of each shift of each error kernel, one column per
+  *   kernel and no rows without one, and their mixing weights, as in
+  *   epidisttree_kernel_ev().
+  * @param pmiss Probability a happened event is unrecorded, for each event.
+  * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
+  *   grows, and the root prior, as in the group description.
+  * @param lq Log root curve over the root window, used when `root_prior`
+  *   is 2.
   * @param cw Running sums of the root curve's weights from the window's
   *   first day, starting at 0. Used when `root_prior` is 2.
-  * @param active,parent,pdelay,order,depth,reach,D,entry As in
-  *   epidisttree_ll().
+  * @param active,parent,pdelay,order,depth Pathway tree structure.
+  * @param reach Latest an event can fall after the root, by pathway, in
+  *   days: the longest sum along a path of the maximum delays less one.
+  * @param D Maximum delay.
+  * @param entry Event that puts an individual in the line list, 0 for the
+  *   root. An unrecorded entry event must have happened by `tobs`. The
+  *   normalisation by the probability of entry is in
+  *   epidisttree_entry_lnorm().
   * @param msgs,moff A vector holding epidisttree_grid_msgs() for the row from
   *   position `moff + 1`, or an empty vector to build them here.
   * @param hr epidisttree_grid_tail() for the row's recorded pattern, or an
   *   empty vector to build it here.
+  * @param tcens Last contact time, at most `tobs`. An unrecorded event after
+  *   it carries no evidence, and a wrong record of an event other than the
+  *   entry event comes from an event on or before it. It is `tobs` for a row
+  *   with no last contact.
   * @return The log-likelihood.
   * @ingroup epidisttree
   */
@@ -2111,20 +2205,18 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
   real lnorm = epidisttree_root_lnorm(pgrowth, win);
   // Roots off the grid are too far from every record for a kernel error.
   // The days of its window for each event, as in epidisttree_grid_msgs().
-  vector[E] log_err;
-  for (e in 1:E) {
-    int ew = epidisttree_event_win(e, r, entry, ewin, tref, tobs, tcens);
-    log_err[e] = log(perror[e]) + log(pu) - log(ew);
-  }
+  array[E] int ew = epidisttree_event_wins(
+    E, r, entry, ewin, tref, tobs, tcens
+  );
+  vector[E] log_err = epidisttree_log_err(perror, pu, ew);
   real log_kept = log1m(pmiss[r]);
   real log_ok = log_sum_exp(log1m(perror[r]), log_err[r]);
   real grid_ll = negative_infinity();
   if (rhi >= lo) {
     int n = rhi - lo + 1;
     // The shared grid starts before any root window can.
-    int o = full ? 0 : lo - epidisttree_grid(
-      dates, gobs, reach[g] + depth[g], tobs, -epidisttree_inf_time(), tobs,
-      kw
+    int o = full ? 0 : lo - epidisttree_shared_grid(
+      dates, obs, r, reach[g] + depth[g], tobs, kw
     )[1];
     vector[n] m = num_elements(msgs) > 0
                     ? msgs[(moff + o + 1):(moff + o + n)]
@@ -2149,8 +2241,7 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
       ev_r = epidisttree_add_kernel_range(
         ev_r, lo, dates[r], uppers[r], kw, exp(log_kept) * perror[r], kwt,
         kth, tref,
-        tref + epidisttree_event_win(r, r, entry, ewin, tref, tobs, tcens) - 1,
-        tw_r
+        tref + ew[r] - 1, tw_r
       );
     }
     grid_ll = epidisttree_log_sum_exp(
@@ -2160,12 +2251,7 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
   }
   // Roots off the grid make every date below the root wrong. Before it
   // every event has happened, so each contributes a constant.
-  vector[E] b = rep_vector(1, E);
-  for (e in 1:E) {
-    if (active[g, e]) {
-      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
-    }
-  }
+  vector[E] b = epidisttree_all_wrong(obs, active[g], pmiss, log_err);
   real br = b[r];
   b[r] = 1;
   real c_kids = prod(b);
@@ -2228,84 +2314,27 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
 }
 
 /**
-  * Log-likelihood of one individual's recorded dates
-  *
-  * @param dates Recorded dates relative to the earliest,
-  *   epidisttree_missing_date() if missing. For a date known only to a range
-  *   of days, the first day.
-  * @param uppers The last day of each recorded date, equal to `dates` for a
-  *   single date. The true date is a day of the range if the record is
-  *   right.
-  * @param g Pathway index.
-  * @param tobs Observation time relative to the same anchor.
-  * @param tref,win First day and number of days of the root window.
-  * @param ewin Number of days from `tref` a wrong date can fall on. It is
-  *   `win` unless the row is not censored, when wrong dates can fall
-  *   after the last possible root.
-  * @param pmf Daily pmf of each delay over 0 to D - 1 days.
-  * @param perror Probability a recorded date is wrong, for each event.
-  * @param pu Mixing weight of the uniform error family, 1 without kernels.
-  * @param kwt,kth Weights of each shift of each error kernel, one column per
-  *   kernel and no rows without one, and their mixing weights, as in
-  *   epidisttree_kernel_ev().
-  * @param pmiss Probability a happened event is unrecorded, for each event,
-  *   or negative for missing at random.
-  * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
-  *   grows, and the root prior, as in the group description.
-  * @param lq Log root curve over the root window, used when `root_prior`
-  *   is 2.
-  * @param active,parent,pdelay,order,depth Pathway tree structure.
-  * @param reach Latest an event can fall after the root, by pathway, as in
-  *   epidisttree_late_tail().
-  * @param D Maximum delay.
-  * @param entry Event that puts an individual in the line list, 0 for the
-  *   root. An unrecorded entry event must have happened by `tobs`. The
-  *   normalisation by the probability of entry is in
-  *   epidisttree_entry_lnorm().
-  * @return The log-likelihood.
-  * @ingroup epidisttree
-  */
-real epidisttree_ll(array[] int dates, array[] int uppers, int g, int tobs,
-                   int tref, int win, int ewin,
-                   array[] vector pmf, array[] vector cdf, vector perror,
-                   real pu, matrix kwt, vector kth, vector pmiss,
-                   real pgrowth, int root_prior, vector lq,
-                   array[,] int active, array[,] int parent,
-                   array[,] int pdelay, array[,] int order,
-                   array[] int depth, array[] int reach, int D, int entry,
-                   int tcens) {
-  vector[0] none;
-  return epidisttree_grid_ll(
-    dates, uppers, g, tobs, tref, win, ewin, pmf, cdf, perror, pu, kwt, kth,
-    pmiss,
-    pgrowth, root_prior,
-    lq, append_row(0, cumulative_sum(exp(lq))), active, parent, pdelay,
-    order, depth, reach, D, entry, none, 0, none, tcens
-  );
-}
-
-/**
   * Coefficients of the evidence of a row with a last contact
   *
   * epidisttree_cf_kinds() with the days a wrong date can fall on set by
-  * epidisttree_event_win(): `cwin` days for an event other than the entry
-  * event, which is `win` days for the entry event or, without one, the root.
+  * epidisttree_event_win().
   *
   * @param perror,pu,pmiss As in epidisttree_cf_kinds().
   * @param win Days of the row's window.
   * @param entry,root The entry event and the root, 0 for none.
-  * @param cwin Days from the start of the window to the last contact, at
-  *   most `win`.
+  * @param tref,tobs,tcens First day of the window, observation time and
+  *   last contact time.
   * @return The coefficients, as in epidisttree_cf_kinds().
   * @ingroup epidisttree
   */
 matrix epidisttree_cf_cens(vector perror, real pu, vector pmiss, int win,
-                          int entry, int root, int cwin) {
+                          int entry, int root, int tref, int tobs,
+                          int tcens) {
   int E = num_elements(pmiss);
   matrix[4, 3 * E] cf = rep_matrix(0, 4, 3 * E);
   for (e in 1:E) {
     real kept = 1 - pmiss[e];
-    int ew = e == entry || (entry == 0 && e == root) ? win : cwin;
+    int ew = epidisttree_event_win(e, root, entry, win, tref, tobs, tcens);
     real err = perror[e] * pu / ew;
     cf[2, e] = pmiss[e];
     cf[3, e] = e != entry;
@@ -2345,7 +2374,8 @@ matrix epidisttree_cf_cens(vector perror, real pu, vector pmiss, int win,
   */
 matrix epidisttree_cf_kinds(vector perror, real pu, vector pmiss, int win,
                            int entry) {
-  return epidisttree_cf_cens(perror, pu, pmiss, win, entry, 0, win);
+  // With no last contact every event's window is `win`.
+  return epidisttree_cf_cens(perror, pu, pmiss, win, entry, 0, 0, 0, 0);
 }
 /**
   * Message from a leaf to its parent on one day, in closed form
@@ -2849,7 +2879,14 @@ vector epidisttree_root_msg_vec(int a, int n, int g, array[,] int kids,
 }
 
 /**
-  * epidisttree_late_tail() for a pathway the closed form applies to
+  * Likelihood of the late roots of a pathway the closed form applies to
+  *
+  * Late roots make every recorded date wrong, so their likelihood depends
+  * only on which events are recorded. It is the same for every row of a
+  * stratum with that pathway and pattern. Entry `u` is the likelihood of the
+  * roots on the last `u` days before the observation time `T`, so a row
+  * reads the entry for its number of days. The root window must end at `T`,
+  * as as_epidist_tree_model() builds it.
   *
   * A root after every recorded date pins no date, so its message is the
   * product of the unpinned terms of each child (epidisttree_kid_free()).
@@ -2857,16 +2894,16 @@ vector epidisttree_root_msg_vec(int a, int n, int g, array[,] int kids,
   *
   * @param kfree epidisttree_kid_free() of each child of the root.
   * @param b_root `B` coefficient of the root.
-  * @param reach As in epidisttree_late_tail().
+  * @param reach Latest an event can fall after the root, in days.
   * @param win Number of days the root can fall on, ending at `T`.
-  * @param pgrowth,root_prior,lq As in epidisttree_late_tail().
-  * @param D Maximum delay.
-  * @return As epidisttree_late_tail().
+  * @param pgrowth,root_prior,lq As in epidisttree_grid_ll().
+  * @return The prior-weighted likelihood of the roots on the last 1 to
+  *   `reach` days before `T`.
   * @ingroup epidisttree
   */
 vector epidisttree_late_tail_closed(array[] vector kfree, real b_root,
                                    int reach, int win, real pgrowth,
-                                   int root_prior, vector lq, int D) {
+                                   int root_prior, vector lq) {
   int n = min(reach, win);
   vector[reach] out = rep_vector(0, reach);
   if (n < 1) {
@@ -3340,7 +3377,7 @@ real epidisttree_free_table(int g, int n_kids, array[,] int kids,
   * @param E Number of events.
   * @param cf Output of epidisttree_cf_kinds().
   * @param kwt Weights of each shift of each error kernel.
-  * @param ewin As in epidisttree_ll().
+  * @param ewin As in epidisttree_grid_ll().
   * @return The shift, 0 when no recorded date can have a kernel error.
   * @ingroup epidisttree
   */
@@ -3447,8 +3484,8 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
 /**
   * Log-likelihood of one individual's recorded dates, in closed form
   *
-  * The same likelihood as epidisttree_ll() for trees of depth one or two in
-  * which every event below the root has at most one child. Each event's
+  * The same likelihood as epidisttree_grid_ll() for trees of depth one or
+  * two in which every event below the root has at most one child. Each event's
   * evidence is expanded into a pinned date and a free date before or after
   * the observation time (epidisttree_cf_kinds()), so the sum over every
   * date below the root takes a few lookups in delay pmfs and CDFs and in
@@ -3458,12 +3495,12 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   * entry of a table built once per stratum (epidisttree_free_table()). With
   * more children the root's date is summed day by day where the messages
   * vary (epidisttree_free_shared()). The root falls anywhere in its window,
-  * up to `tcut`, as a wrong date lets it fall far from every record. Where the window starts less than the
-  * pathway's reach plus its depth
-  * days before the earliest recorded date, the root's date is summed day by
-  * day. Everything that depends only on the row's
-  * dates (which dates are recorded, the root's days and the terms of each
-  * message) is in row indices built once in R.
+  * up to `tcut`, as a wrong date lets it fall far from every record. Where
+  * the window starts less than the pathway's reach plus its depth days
+  * before the earliest recorded date, the root's date is summed day by day.
+  * Everything that depends only on the row's dates (which dates are
+  * recorded, the root's days and the terms of each message) is in row
+  * indices built once in R.
   *
   * @param dates Recorded dates relative to the earliest,
   *   epidisttree_missing_date() if missing.
@@ -3471,9 +3508,10 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   * @param tobs Observation time relative to the same anchor,
   *   epidisttree_inf_time() for none.
   * @param tcut Last day of the root's window summed here. A row far from
-  *   its observation time sums its roots up to its reach before it here, with no observation time, and the later roots in `tail`.
+  *   its observation time sums its roots up to its reach before it here,
+  *   with no observation time, and the later roots in `tail`.
   * @param tref,win First day and number of days of the root window.
-  * @param ewin As in epidisttree_ll().
+  * @param ewin As in epidisttree_grid_ll().
   * @param cfcol Evidence coefficient column of each event by row, built
   *   in R. Above the number of events means a recorded date.
   * @param root The earliest and the latest recorded date by row, built in
@@ -3491,7 +3529,7 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   * @param near Whether the row is near enough its observation time to be
   *   censored.
   * @param order,depth Pathway tree structure.
-  * @param reach As in epidisttree_ll().
+  * @param reach As in epidisttree_grid_ll().
   * @param kids,below Children of the root and the leaf below each, by
   *   pathway.
   * @param pair,pdelay As in epidisttree_root_msg().
@@ -3499,7 +3537,7 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   *   lag and tail tables of `tab`.
   * @param tail Likelihood of the roots after `tcut`, added to the sum.
   * @param kfree As in epidisttree_root_msg_cached().
-  * @param kwt,kth As in epidisttree_ll(). A kernel's evidence, smoothed by
+  * @param kwt,kth As in epidisttree_grid_ll(). A kernel's evidence, smoothed by
   *   the pmfs each message is built from, is tabulated once per row.
   * @param k0,sk,sk2 The stratum's kernel (epidisttree_kernel_k0()), and each
   *   delay's pmf and each pair's pmf smoothed by it (epidisttree_smooth()),
@@ -3681,22 +3719,6 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
     );
   }
   return epidisttree_log(lik + cf[2, cfcol[ri, r]] * free + tail);
-}
-
-/**
-  * A delay's CDF at the lags from a run of days to a time
-  *
-  * @param cdf The CDF over 0 to `D - 1` days, or of two delays in sequence
-  *   over 0 to `2 D - 2` days.
-  * @param len The number of days the CDF covers, minus one, from which it is
-  *   1.
-  * @param tt The time.
-  * @param s0,n The first of the days and their number.
-  * @return Entry `i` is the CDF at `tt - (s0 + i - 1)` days, 0 before 0.
-  * @ingroup epidisttree
-  */
-vector epidisttree_cdf_lag(vector cdf, int len, int tt, int s0, int n) {
-  return epidisttree_rev_seg(cdf, tt - s0, n, 0, 1, len);
 }
 
 /**
@@ -3907,8 +3929,9 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   * event has evidence `pmiss` up to `tcens`, 1 from there to `tobs` and `C`
   * after it, and a recorded event keeps its pinned date and its wrong date
   * up to `tcens`, or up to `tobs` for the entry event. Summing a date that
-  * has a leaf below it with a limit other than the leaf's needs the partial table of epidisttree_partial_table(), which
-  * epidisttree_cens_tab() builds into the tables.
+  * has a leaf below it with a limit other than the leaf's needs the partial
+  * table of epidisttree_partial_table(), which epidisttree_cens_tab() builds
+  * into the tables.
   *
   * @param e,x,g,p The child of the root, the leaf below it (0 for none), the
   *   pathway and the pair of delays.
@@ -3977,8 +4000,8 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
   * Log-likelihood of one individual's recorded dates, in closed form, with
   * a last contact before the observation time
   *
-  * The same likelihood as epidisttree_ll() with `tcens` below `tobs` for the
-  * pathways epidisttree_closed_ll() covers, with no error kernels and no
+  * The same likelihood as epidisttree_grid_ll() with `tcens` below `tobs` for
+  * the pathways epidisttree_closed_ll() covers, with no error kernels and no
   * recorded date after `tcens`. It sums the root's date day by day over
   * its window up to the observation time, with each child's message from
   * epidisttree_cens_msg(), so the cost is that of one pass over the root

@@ -20,3 +20,26 @@ test_that("the Stan test helpers read the model data without warnings", {
     )
   }
 })
+
+test_that("exposing Stan functions stops before it would rebuild CmdStan", {
+  skip_if_no_cmdstan()
+  expect_error(stop_if_cmdstan_rebuilds("", linux = TRUE), "-fPIC")
+  expect_error(stop_if_cmdstan_rebuilds(NULL, linux = TRUE), "-fPIC")
+  expect_error(stop_if_cmdstan_rebuilds("O=3", linux = TRUE), "-fPIC")
+  expect_no_error(
+    stop_if_cmdstan_rebuilds("CPPFLAGS_SUNDIALS += -fPIC", linux = TRUE)
+  )
+  expect_no_error(stop_if_cmdstan_rebuilds("", linux = FALSE))
+})
+
+test_that("exposing Stan functions checks CmdStan first", {
+  expose <- expose_in_session
+  environment(expose) <- list2env(
+    list(
+      stop_if_cmdstan_rebuilds = function() stop("checked", call. = FALSE),
+      stan_session = function() stop("started", call. = FALSE)
+    ),
+    parent = environment(expose_in_session)
+  )
+  expect_error(expose("a.stan", "a"), "checked")
+})

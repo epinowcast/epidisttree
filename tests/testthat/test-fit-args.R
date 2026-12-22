@@ -8,6 +8,8 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
     obs_date = as.Date("2025-02-10")
   ))
   sim$observed$grp <- factor(rep_len(1:3, nrow(sim$observed)))
+  sim$observed$level <- rep_len(1:4, nrow(sim$observed))
+  sim$observed$x <- seq_len(nrow(sim$observed)) / 10
   cd <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
@@ -255,6 +257,54 @@ test_that("sampled parameters are counted as brms counts them", {
   random <- fit_args_setup(brms::bf(mu ~ 1 + (1 | grp)))
   expect_identical(
     .edt_n_sampled_pars(random$data, random$family, random$formula), 10L
+  )
+})
+
+test_that("every kind of term adds the parameters the sampler draws", {
+  # The model without the term samples 6.
+  extra <- function(formula) {
+    s <- fit_args_setup(formula)
+    return(.edt_n_sampled_pars(s$data, s$family, s$formula) - 6L)
+  }
+  # A coefficient, and three steps that sum to one.
+  expect_identical(extra(brms::bf(mu ~ mo(level))), 3L)
+  # The size and length scale of the process, and a weight for each basis
+  # function or each value of the covariate.
+  expect_identical(extra(brms::bf(mu ~ gp(x, k = 20, c = 5 / 4))), 22L)
+  n_x <- length(unique(fit_args_setup(brms::bf(mu ~ x))$data$x))
+  expect_identical(extra(brms::bf(mu ~ gp(x))), n_x + 2L)
+  # A linear part, three basis functions and their standard deviation.
+  expect_identical(extra(brms::bf(mu ~ s(x, k = 5))), 5L)
+  # A coefficient, two effects for each of three groups, their standard
+  # deviations and their correlation.
+  expect_identical(extra(brms::bf(mu ~ x + (1 + x | grp))), 10L)
+  expect_identical(extra(brms::bf(mu ~ x + (1 + x || grp))), 9L)
+  # Four levels replace the intercept.
+  expect_identical(extra(brms::bf(mu ~ 0 + factor(level))), 3L)
+})
+
+test_that("a large Gaussian process keeps the diagonal metric", {
+  s <- fit_args_setup(brms::bf(mu ~ gp(x, k = 60, c = 5 / 4)))
+  args <- NULL
+  count <- capture_messages({
+    args <- epidist::epidist_fit_args(
+      s$data, list(backend = "cmdstanr"),
+      family = s$family, formula = s$formula
+    )
+  })
+  expect_match(count, "68 sampled parameters", all = FALSE)
+  expect_null(args$metric)
+})
+
+test_that("a count that fails gives a warning", {
+  s <- fit_args_setup()
+  s$data$n <- NULL
+  args <- list(backend = "cmdstanr")
+  expect_warning(
+    expect_identical(
+      .edt_default_metric(s$data, args, s$family, s$formula), args
+    ),
+    "diagonal metric"
   )
 })
 

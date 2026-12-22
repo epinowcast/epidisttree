@@ -6,6 +6,10 @@ template:
 development:
   mode: auto
 
+redirects:
+- [articles/ecosystem.html, articles/epidist.html]
+- [articles/chronodist.html, articles/epidisttree.html]
+
 navbar:
   structure:
     left: [intro, reference, articles, news]
@@ -16,25 +20,25 @@ navbar:
       menu:
       - text: Getting started
         href: articles/epidisttree.html
-      - text: "──── Background ────"
+      - text: "──── Methods ────"
         href: null
-      - text: The epidisttree model
+      - text: "Marginal model"
         href: articles/model.html
-      - text: When to model delays jointly
-        href: articles/joint-delays.html
-      - text: "──── Comparison with other packages ────"
+      - text: "Latent model"
+        href: articles/latent-model.html
+      - text: "──── Methods compared to ────"
         href: null
-      - text: epidisttree and chronofix
+      - text: "epidist"
+        href: articles/epidist.html
+      - text: "chronofix"
         href: articles/chronofix.html
-      - text: epidisttree and the epinowcast ecosystem
-        href: articles/ecosystem.html
-      - text: epidisttree and chronofix over repeated simulations
-        href: articles/chronofix-study.html
-      - text: "epidisttree and cfrnow: the case fatality ratio"
-        href: articles/cfrnow.html
-      - text: "──── Case studies ────"
+      - text: "cfrnow"
+        href: articles/cfrnow-methods.html
+      - text: "epinowcast and EpiNow2"
+        href: articles/epinowcast.html
+      - text: "──── Case studies with real data ────"
         href: null
-      - text: "Ebola: comparing epidisttree with chronofix"
+      - text: "Ebola: epidisttree and chronofix"
         href: articles/ebola.html
       - text: "Ebola: delays over time and by country"
         href: articles/ebola-covariates.html
@@ -44,16 +48,22 @@ navbar:
         href: articles/ebola-pooling.html
       - text: "──── Simulation studies ────"
         href: null
-      - text: Epidemic phase and the root-date prior
-        href: articles/growth-rates.html
-      - text: Missing and wrong dates
-        href: articles/missing-and-wrong-dates.html
-      - text: Dates known to a range of days
-        href: articles/interval-dates.html
-      - text: Events shared by several delays
-        href: articles/shared-events.html
-      - text: "Real-time delays: adjusting for right censoring and truncation"
+      - text: "When to model delays jointly"
+        href: articles/joint-delays.html
+      - text: "Real-time delays"
         href: articles/real-time.html
+      - text: "Missing and wrong dates"
+        href: articles/missing-and-wrong-dates.html
+      - text: "Dates known to a range of days"
+        href: articles/interval-dates.html
+      - text: "Events shared by several delays"
+        href: articles/shared-events.html
+      - text: "Epidemic phase and the root-date prior"
+        href: articles/growth-rates.html
+      - text: "Recovery and speed against chronofix"
+        href: articles/chronofix-study.html
+      - text: "Case fatality ratio against cfrnow"
+        href: articles/cfrnow.html
     reference:
       text: Reference
       menu:
@@ -71,22 +81,22 @@ articles:
   navbar: ~
   contents:
   - epidisttree
-- title: Background
+- title: Methods
   desc: How the model works.
   navbar: ~
   contents:
   - model
-  - articles/joint-delays
-- title: Comparison with other packages
-  desc: How epidisttree compares with epidist, chronofix and cfrnow on the same line lists.
+  - latent-model
+- title: Methods compared to other packages
+  desc: How the methods differ from those of epidist, chronofix, cfrnow, epinowcast and EpiNow2.
   navbar: ~
   contents:
+  - epidist
   - chronofix
-  - ecosystem
-  - articles/chronofix-study
-  - articles/cfrnow
-- title: Case studies
-  desc: Worked fits to line lists with real data.
+  - cfrnow-methods
+  - epinowcast
+- title: Case studies with real data
+  desc: Worked fits to the West African Ebola line list.
   navbar: ~
   contents:
   - articles/ebola
@@ -97,11 +107,14 @@ articles:
   desc: Simulated line lists that show when a modelling choice matters.
   navbar: ~
   contents:
-  - articles/growth-rates
+  - articles/joint-delays
+  - articles/real-time
   - articles/missing-and-wrong-dates
   - articles/interval-dates
   - articles/shared-events
-  - articles/real-time
+  - articles/growth-rates
+  - articles/chronofix-study
+  - articles/cfrnow
 
 reference:
 - title: Data preparation

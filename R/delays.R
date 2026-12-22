@@ -178,10 +178,11 @@ epidisttree_family <- function(family = brms::lognormal(), ...,
 
 #' Convert a `chronofix` delay map to `epidisttree` delays
 #'
-#' `chronofix` gives each group its own copy of a delay. Here a delay that
-#' runs between the same events is shared across the pathways it applies
-#' to, and pathway differences can be put in its formula (for example
-#' `mu ~ pathway`).
+#' In a `chronofix` delay map the groups in one row share a delay, and groups
+#' in separate rows each have their own. Here a delay that runs between the
+#' same events is one delay for all of its pathways, whichever rows they came
+#' from. Put pathway differences in its formula (for example
+#' `mu ~ 0 + pathway`).
 #'
 #' The delay map's `distribution` column is not used, as the families are
 #' set when fitting. Pass them to [epidist::epidist()] with
@@ -267,13 +268,47 @@ as_epidisttree_delays <- function(delay_map) {
       return(NA)
     }
   )
-  if (is.na(id)) {
-    cli_abort(
-      "{.val {name}} is not a delay family {.pkg primarycensored} supports."
-    )
+  if (is.na(id) || !.edt_positive_family(fam)) {
+    works <- .edt_supported_families()
+    cli_abort(c(
+      if (is.na(id)) {
+        "{.val {name}} is not a delay family {.pkg primarycensored} supports."
+      } else {
+        "{.val {name}} cannot be a delay family, as it does not cover all
+        positive times."
+      },
+      i = "The families that work are {.val {works}}."
+    ))
   }
   fam$pcd_id <- id
   return(fam)
+}
+
+#' Whether a family covers all positive times and no others
+#' @param family A `brms` or custom family.
+#' @return `TRUE` or `FALSE`, from the bounds `brms` keeps in the family.
+#' @keywords internal
+.edt_positive_family <- function(family) {
+  return(identical(as.numeric(family$ybounds), c(0, Inf)))
+}
+
+#' Names of the families a delay can have
+#'
+#' Those `primarycensored` has a Stan function for, `epidist` can resolve and
+#' [.edt_positive_family()] accepts.
+#' @return A character vector.
+#' @keywords internal
+.edt_supported_families <- function() {
+  dists <- primarycensored::pcd_distributions
+  known <- unique(c(dists$name, dists$aliases))
+  works <- vapply(known, function(name) {
+    fam <- tryCatch(
+      suppressMessages(suppressWarnings(epidist::epidist_family(NULL, name))),
+      error = function(e) NULL
+    )
+    return(!is.null(fam) && .edt_positive_family(fam))
+  }, logical(1))
+  return(sort(known[works]))
 }
 
 #' Lower case letters of a name

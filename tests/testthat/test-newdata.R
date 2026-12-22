@@ -1,0 +1,102 @@
+# Predictions for rows given as `newdata`. A row has the same likelihood
+# whichever other rows are with it, so rows of the fitted data must give what
+# they give in the fit.
+
+empty_fit <- function(data, formula = brms::bf(mu ~ 1)) {
+  return(suppressWarnings(suppressMessages(epidist::epidist(
+    data,
+    formula = formula, family = brms::lognormal(), empty = TRUE
+  ))))
+}
+
+row_log_lik <- function(prep) {
+  withr::local_options(epidisttree.stan_log_lik = FALSE)
+  return(vapply(seq_len(prep$nobs), function(i) {
+    return(prep$family$log_lik(i, prep)[1])
+  }, numeric(1)))
+}
+
+expect_same_log_lik <- function(fit, rows, log_lik = row_log_lik) {
+  in_fit <- log_lik(newdata_prep(fit))
+  got <- log_lik(newdata_prep(fit, fit$data[rows, ]))
+  expect_equal(got, in_fit[rows], tolerance = 1e-10)
+  return(invisible(NULL))
+}
+
+test_that("log_lik of an open row does not depend on the other rows", {
+  fit <- empty_fit(open_sim(40, 3))
+  expect_same_log_lik(fit, rev(which(fit$data$n > 0)))
+  expect_same_log_lik(fit, c(9, 2, 9))
+})
+
+test_that("log_lik of new data with rows per pathway takes each individual's", {
+  fit <- empty_fit(open_sim(40, 3), brms::bf(mu ~ outcome))
+  d <- fit$data
+  units <- rev(unique(d$edt_unit[d$n > 0]))[1:6]
+  rows <- unlist(lapply(units, function(u) which(d$edt_unit == u)))
+  expect_same_log_lik(fit, rows)
+  # Without the row of the other pathway its parameters are not known.
+  alone <- newdata_prep(fit, d[which(d$n > 0)[1:3], ])
+  expect_error(row_log_lik(alone), "one row for each pathway")
+})
+
+test_that("a root curve is read by day from new data in any order", {
+  fit <- empty_fit(open_sim(40, 3, "curve"))
+  window <- which(fit$data$edt_unit == 0)
+  expect_same_log_lik(fit, c(rev(window), 7, 3))
+  without <- newdata_prep(fit, fit$data[c(7, 3), ])
+  expect_error(row_log_lik(without), "days of the root window")
+})
+
+test_that("posterior_predict of new rows uses their own pathways", {
+  fit <- empty_fit(open_sim(40, 3))
+  # A row known to be alive among open rows, first in the new data.
+  known <- which(fit$data$edt_paths == 1 & fit$data$n > 0)[1]
+  open <- which(fit$data$edt_paths == 3 & fit$data$n > 0)[1]
+  mean_count <- function(rows, i) {
+    prep <- newdata_prep(fit, fit$data[rows, ], ndraws = 4000L)
+    withr::local_seed(1)
+    return(mean(prep$family$posterior_predict(i, prep)))
+  }
+  for (row in c(known, open)) {
+    expect_equal(
+      mean_count(c(row, 1, 2), 1L), mean_count(seq_len(row), row),
+      tolerance = 1e-12
+    )
+  }
+})
+
+test_that("predictions do not reuse those of other rows of the same size", {
+  fit <- empty_fit(open_sim(40, 3))
+  # An interrupted call leaves its cache.
+  first <- newdata_prep(fit, fit$data[1:4, ])
+  first$family$log_lik(1L, first)
+  second <- newdata_prep(fit, fit$data[11:14, ])
+  expect_equal(
+    row_log_lik(second), row_log_lik(newdata_prep(fit))[11:14],
+    tolerance = 1e-10
+  )
+})
+
+test_that("the Stan row log-likelihood of new data matches the fitted rows", {
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  stan_ll <- function(prep) {
+    withr::local_options(epidisttree.stan_log_lik = TRUE)
+    return(unname(.edt_stan_log_lik(prep)[1, ]))
+  }
+  plain <- empty_fit(open_sim(40, 3))
+  expect_same_log_lik(plain, c(12, 5, 5, 20, 1), stan_ll)
+  expect_same_log_lik(plain, rev(which(plain$data$n > 0)), stan_ll)
+  curve <- empty_fit(open_sim(40, 3, "curve"), brms::bf(mu ~ outcome))
+  d <- curve$data
+  units <- rev(unique(d$edt_unit[d$n > 0]))[1:6]
+  rows <- c(
+    rev(which(d$edt_unit == 0)),
+    unlist(lapply(units, function(u) which(d$edt_unit == u)))
+  )
+  expect_same_log_lik(curve, rows, stan_ll)
+  # Both match the R likelihood.
+  new <- newdata_prep(curve, d[rows, ])
+  expect_equal(stan_ll(new), row_log_lik(new), tolerance = 1e-8)
+})

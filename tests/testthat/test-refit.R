@@ -1,0 +1,358 @@
+# `update()` with new data. The Stan data of the refit must be those of a
+# fresh fit to the same data.
+
+quiet_fit <- function(data, formula = brms::bf(mu ~ 1), ...) {
+  return(suppressWarnings(suppressMessages(epidist::epidist(
+    data,
+    formula = formula, family = brms::lognormal(), empty = TRUE, ...
+  ))))
+}
+
+# Two data sets have the same root window only with the same first day.
+sim <- function(n, seed, primary = "uniform") {
+  return(open_sim(n, seed, primary, date_min = as.Date("2024-12-01")))
+}
+
+# `update()` reads the number of draws and chains of a fit, which an empty
+# one lacks.
+refit <- function(fit, newdata, ...) {
+  skip_if_not_installed("rstan")
+  draws <- list(structure(list(), args = list(control = list())))
+  fit$fit <- methods::new(
+    methods::getClass("stanfit", where = asNamespace("rstan")),
+    sim = list(
+      iter = 20, warmup = 10, chains = 1, thin = 1, samples = draws
+    )
+  )
+  return(suppressWarnings(suppressMessages(stats::update(
+    fit,
+    newdata = newdata, empty = TRUE, recompile = TRUE, ...
+  ))))
+}
+
+expect_same_stan_data <- function(got, want) {
+  got <- brms::standata(got)
+  want <- brms::standata(want)
+  expect_setequal(names(got), names(want))
+  for (name in names(want)) {
+    expect_equal(got[[name]], want[[name]], ignore_attr = TRUE, info = name)
+  }
+  return(invisible(NULL))
+}
+
+test_that("update() with new model data matches a fresh fit", {
+  formulas <- list(
+    brms::bf(mu ~ 1), brms::bf(mu ~ age), brms::bf(mu ~ outcome)
+  )
+  for (formula in formulas) {
+    fit <- quiet_fit(sim(40, 3), formula)
+    new <- sim(50, 4)
+    expect_same_stan_data(refit(fit, new), quiet_fit(new, formula))
+  }
+  fit <- quiet_fit(sim(40, 3, "curve"))
+  new <- sim(50, 4, "curve")
+  expect_same_stan_data(refit(fit, new), quiet_fit(new))
+})
+
+test_that("update() keeps the parameters summary() leaves out", {
+  fit <- quiet_fit(sim(40, 3), brms::bf(mu ~ 1, perroronset = 0))
+  updated <- refit(fit, sim(50, 4))
+  printed <- utils::capture.output(print(summary(updated)$formula))
+  expect_identical(printed, utils::capture.output(print(summary(fit)$formula)))
+  expect_identical(
+    trimws(grep(" = ", printed, fixed = TRUE, value = TRUE)),
+    "perroronset = 0"
+  )
+})
+
+test_that("update() with rows of a fit matches a fresh fit to those rows", {
+  # `age` differs between individuals, so each is one row of the fit.
+  for (primary in c("uniform", "curve")) {
+    data <- sim(40, 3, primary)
+    data$age <- seq_len(nrow(data)) / 10
+    formula <- brms::bf(mu ~ age)
+    fit <- quiet_fit(data, formula)
+    rows <- fit$data
+    drop <- which(rows$n > 0)[c(2, 5, 11)]
+    kept <- suppressMessages(data[!data$age %in% rows$age[drop], ])
+    expect_same_stan_data(
+      refit(fit, rows[-drop, ]), quiet_fit(kept, formula)
+    )
+  }
+})
+
+test_that("rows can be left out with a growth rate or a fixed root curve", {
+  days <- seq(as.Date("2024-12-01"), as.Date("2025-03-01"), by = "day")
+  fixed <- data.frame(date = days, incidence = seq_along(days))
+  settings <- list(
+    list(primary = "expgrowth"), list(primary = "curve", root_curve = fixed)
+  )
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  obs <- withr::with_seed(3, simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3), start = as.Date("2025-01-01"),
+    end = as.Date("2025-03-01"), obs_date = as.Date("2025-03-01")
+  ))$observed
+  obs$age <- seq_len(nrow(obs)) / 10
+  for (setting in settings) {
+    build <- function(rows) {
+      return(suppressMessages(do.call(as_epidist_tree_model, c(
+        list(
+          rows, delays,
+          obs_date = as.Date("2025-03-01"), max_delay = 30,
+          date_min = as.Date("2024-12-01")
+        ),
+        setting
+      ))))
+    }
+    formula <- brms::bf(mu ~ age)
+    fit <- quiet_fit(build(obs), formula)
+    kept <- obs[!obs$age %in% fit$data$age[1:4], ]
+    got <- refit(fit, fit$data[-(1:4), ])
+    expect_same_stan_data(got, quiet_fit(build(kept), formula))
+    # The rows left out can be predicted from the refit.
+    held_out <- newdata_prep(got, fit$data[1:4, ])
+    withr::local_options(epidisttree.stan_log_lik = FALSE)
+    expect_true(is.finite(held_out$family$log_lik(1L, held_out)))
+  }
+})
+
+test_that("update() with last contact dates matches a fresh fit", {
+  contact_sim <- function(n, seed) {
+    delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+    last <- as.Date("2025-03-01")
+    obs <- withr::with_seed(seed, simulate_epidisttree(
+      n, delays,
+      mean = c(3, 5), sd = c(2, 3), start = as.Date("2025-01-01"),
+      end = last, obs_date = last
+    ))$observed
+    events <- obs[c("onset", "report", "hosp")]
+    obs$contact <- do.call(pmax, c(events, na.rm = TRUE)) + 1:3
+    obs$contact <- pmin(obs$contact, last)
+    obs$age <- seq_len(nrow(obs)) / 10
+    return(suppressMessages(as_epidist_tree_model(
+      obs, delays,
+      obs_date = last, last_contact = "contact", max_delay = 30,
+      primary = "uniform", date_min = as.Date("2024-12-01")
+    )))
+  }
+  data <- contact_sim(40, 3)
+  formula <- brms::bf(mu ~ age)
+  fit <- quiet_fit(data, formula)
+  expect_true(any(fit$data$edt_tcens < fit$data$edt_tobs))
+  new <- contact_sim(50, 4)
+  expect_same_stan_data(refit(fit, new), quiet_fit(new, formula))
+  # The same number of rows as the fit, and fewer.
+  rows <- quiet_fit(new, formula)$data[seq_len(nrow(fit$data)), ]
+  same_size <- suppressMessages(new[new$age %in% rows$age, ])
+  expect_same_stan_data(refit(fit, rows), quiet_fit(same_size, formula))
+  fewer <- suppressMessages(data[!data$age %in% fit$data$age[1:4], ])
+  expect_same_stan_data(
+    refit(fit, fit$data[-(1:4), ]), quiet_fit(fewer, formula)
+  )
+})
+
+test_that("update() with rows of a fit keeps the number in each row", {
+  fit <- quiet_fit(sim(80, 3))
+  expect_gt(max(fit$data$n), 1)
+  got <- refit(fit, fit$data[-1, ])
+  expect_identical(sum(got$data$n), sum(fit$data$n[-1]))
+})
+
+test_that("update() keeps the reach of a kernel set by the fit's prior", {
+  kernel_fit <- function(data, ...) {
+    return(suppressWarnings(suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1),
+      family = epidisttree_family(
+        brms::lognormal(),
+        error = c("uniform", "laplace")
+      ),
+      empty = TRUE, ...
+    ))))
+  }
+  narrow <- brms::set_prior(
+    "normal(-1, 0.1)",
+    class = "Intercept", dpar = "errorscale"
+  )
+  data <- sim(40, 3)
+  fit <- kernel_fit(data, prior = narrow)
+  expect_lt(
+    brms::standata(fit)$edt_error_reach,
+    brms::standata(kernel_fit(data))$edt_error_reach
+  )
+  expect_same_stan_data(refit(fit, data), fit)
+  expect_same_stan_data(refit(fit, fit$data), fit)
+})
+
+# Every pathway is known, so `outcome` is a covariate like any other and each
+# individual has one row.
+known_sim <- function(n, seed) {
+  withr::local_seed(seed)
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("death", "recovery"),
+    pathway = list("died", "recovered")
+  )
+  obs <- simulate_epidisttree(
+    n, delays,
+    mean = c(5, 8), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
+    pathway_probs = c(died = 0.5, recovered = 0.5)
+  )$observed
+  obs$outcome <- obs$pathway
+  obs$age <- seq_len(nrow(obs)) / 10
+  return(obs)
+}
+
+known_model <- function(data) {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("death", "recovery"),
+    pathway = list("died", "recovered")
+  )
+  return(suppressMessages(as_epidist_tree_model(
+    data, delays,
+    pathway = "pathway", primary = "uniform", max_delay = 40,
+    date_min = as.Date("2024-12-01")
+  )))
+}
+
+test_that("a covariate that differs by known pathway is an ordinary one", {
+  formula <- brms::bf(mu ~ outcome + age)
+  data <- known_sim(40, 3)
+  fit <- quiet_fit(known_model(data), formula)
+  expect_length(unique(fit$data$edt_unit), nrow(fit$data))
+  # Rows can be left out, as kfold() does.
+  dropped <- fit$data$age[1:4]
+  expect_same_stan_data(
+    refit(fit, fit$data[-(1:4), ]),
+    quiet_fit(known_model(data[!data$age %in% dropped, ]), formula)
+  )
+  expect_length(.edt_fit_pathway_covariates(fit), 0)
+  # The default rows of a fit number its pathways and do not name them.
+  expect_setequal(.edt_default_newdata(fit)$outcome, c("died", "recovered"))
+})
+
+test_that("update() of a latent time fit matches a fresh fit", {
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
+  }
+  fit <- quiet_fit(latent(sim(40, 3)))
+  new <- latent(sim(50, 4))
+  expect_same_stan_data(refit(fit, new), quiet_fit(new))
+  got <- refit(fit, fit$data[-(1:3), ])
+  expect_identical(brms::standata(got)$edt_Nu, sum(fit$data$n[-(1:3)] > 0))
+})
+
+test_that("update() stops for new data it cannot refit", {
+  by_outcome <- quiet_fit(sim(40, 3), brms::bf(mu ~ outcome))
+  expect_error(
+    refit(by_outcome, by_outcome$data[-1, ]), "follows the pathway"
+  )
+  curve <- quiet_fit(sim(40, 3, "curve"))
+  window <- which(curve$data$edt_unit == 0)
+  expect_error(
+    refit(curve, curve$data[-window[1:2], ]), "days of the root window"
+  )
+  fit <- quiet_fit(sim(40, 3))
+  expect_error(refit(fit, sim(40, 3, "curve")), "primary")
+  expect_error(
+    refit(fit, sim(40, 3), formula. = brms::bf(mu ~ age)), "formula"
+  )
+  expect_error(refit(fit, open_sim(50, 4)), "date_min = \"2024-12-01\"")
+  expect_error(refit(fit, data.frame(x = 1)), "as_epidist_tree_model")
+})
+
+test_that("update() starts as many chains as the fit has", {
+  s <- sim(40, 3)
+  latent <- s
+  class(latent) <- c("epidist_tree_latent_model", class(latent))
+  for (data in list(s, latent)) {
+    fit <- quiet_fit(data)
+    start <- function(newdata = NULL) {
+      rows <- newdata %||% fit$data
+      class(rows) <- unique(c(class(data), class(rows)))
+      return(epidist::epidist_fit_args(
+        rows, list(backend = "cmdstanr", newdata = newdata),
+        family = fit$family, formula = fit$formula
+      ))
+    }
+    # The number of chains is not known, so it is a function of the chain.
+    for (args in list(start(), start(fit$data[-1, ]))) {
+      expect_type(args$init, "closure")
+      expect_false(identical(args$init(1), args$init(2)))
+      expect_identical(args$init(5), args$init(1))
+      n_rows <- NROW(args$newdata %||% fit$data)
+      if (!is.null(args$init(1)$edt_u)) {
+        expect_identical(nrow(args$init(1)$edt_u), n_rows)
+      }
+    }
+  }
+})
+
+# The program `log_lik()` runs in Stan, without compiling it.
+log_lik_code <- function(fit) {
+  skip_if_not_installed("cmdstanr")
+  said <- new.env()
+  local_mocked_bindings(
+    .edt_log_lik_model = function(code) {
+      said$code <- code
+      return(NULL)
+    }
+  )
+  withr::local_options(epidisttree.stan_log_lik = TRUE)
+  .edt_stan_log_lik(newdata_prep(fit))
+  return(said$code)
+}
+
+test_that("log_lik() of a fit keeps its own code when its family is reused", {
+  data <- sim(40, 3)
+  # The offset of one event changes the code of the likelihood.
+  other <- brms::bf(mu ~ 1, perrorhosp ~ 1)
+  fit <- quiet_fit(data)
+  code <- log_lik_code(fit)
+  expect_false(identical(code, log_lik_code(quiet_fit(data, other))))
+  other <- epidist::epidist_formula(data, fit$family, other)
+  epidist::epidist_stancode(
+    epidist::epidist_transform_data_model(data, fit$family, other),
+    family = fit$family, formula = other
+  )
+  expect_identical(log_lik_code(fit), code)
+})
+
+test_that("a refit does not change the reach of the first fit's kernel", {
+  kernel_fit <- function(sd) {
+    return(suppressWarnings(suppressMessages(epidist::epidist(
+      sim(40, 3),
+      formula = brms::bf(mu ~ 1),
+      family = epidisttree_family(
+        "lognormal",
+        error = c("uniform", "laplace")
+      ),
+      prior = kernel_prior(sd), empty = TRUE
+    ))))
+  }
+  kernel_prior <- function(sd) {
+    return(brms::set_prior(
+      sprintf("normal(0, %s)", sd),
+      class = "Intercept", dpar = "errorscale"
+    ))
+  }
+  reach <- function(fit) brms::standata(fit)$edt_error_reach
+  fit <- kernel_fit(0.1)
+  wide <- refit(fit, sim(50, 4), prior = kernel_prior(0.8))
+  expect_gt(reach(wide), reach(fit))
+  # Refitted again, each keeps the reach of its own prior.
+  expect_identical(reach(refit(fit, sim(50, 4))), reach(fit))
+  expect_identical(reach(refit(wide, sim(50, 4))), reach(wide))
+})
+
+test_that("update() keeps the names of the parameters the model fixes", {
+  data <- sim(40, 3)
+  formula <- brms::bf(mu ~ 1)
+  fit <- quiet_fit(data, formula)
+  fixed <- attr(fit$formula, "edt_defaults")
+  expect_gt(length(fixed), 0)
+  again <- refit(fit, sim(50, 4))
+  expect_identical(attr(again$formula, "edt_defaults"), fixed)
+})

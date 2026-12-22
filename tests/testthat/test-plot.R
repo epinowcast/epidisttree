@@ -160,6 +160,25 @@ test_that("plot_epidisttree_dates() marks errors and imputed dates", {
   expect_identical(nrow(built$data[[4]]), 6L)
 })
 
+test_that("plot_epidisttree_dates() draws likely errors larger", {
+  p <- plot_epidisttree_dates(
+    mock_dates(),
+    ids = 1:3, obs_date = as.Date("2025-01-11")
+  )
+  points <- ggplot2::ggplot_build(p)$data[[4]]
+  wrong <- points$shape == .edt_status_shapes()[["Likely error"]]
+  expect_identical(sum(wrong), 1L)
+  # A filled diamond is drawn smaller than a circle of the same size.
+  expect_gt(points$size[wrong], max(points$size[!wrong]))
+  # It is drawn first, so it does not hide another date on the same day.
+  expect_true(wrong[1])
+  # One key gives both the shape and the size.
+  expect_identical(
+    p$scales$get_scales("size")$name, p$scales$get_scales("shape")$name
+  )
+  expect_named(.edt_status_sizes(), names(.edt_status_shapes()))
+})
+
 test_that("plot_epidisttree_dates() shows likely errors by default", {
   p <- plot_epidisttree_dates(mock_dates())
   expect_identical(unique(as.character(p$data$id)), "2")
@@ -171,65 +190,39 @@ test_that("plot_epidisttree_dates() shows likely errors by default", {
   expect_length(unique(p_cap$data$id), 2L)
 })
 
-test_that(".edt_summarise_draws() summarises draws of the true dates", {
-  d <- as.Date("2025-01-01")
-  draws <- mock_dates(n = 10)
-  # Draws of the wrong report of individual 2 differ in date and error.
-  at <- draws$id == 2 & draws$event == "report"
-  draws$date[at] <- d + 1:10
-  draws$error[at] <- rep(c(TRUE, FALSE), c(9, 1))
-  # The imputed onset of individual 3 is after the observation time in
-  # four draws.
-  at <- draws$id == 3 & draws$event == "onset"
-  draws$date[at] <- d + c(1, 2, 3, 4, 5, 6, 20, 20, 20, 20)
-  out <- .edt_summarise_draws(draws, obs_date = d + 10)
-  expect_s3_class(out, "tbl_df")
-  expect_identical(nrow(out), 6L)
-  wrong <- out[out$id == 2 & out$event == "report", ]
-  expect_equal(wrong$p_error, 0.9)
-  expect_identical(wrong$status, "Likely error")
-  expect_identical(wrong$estimate, d + 5)
-  expect_identical(wrong$lower, d + 1)
-  expect_identical(wrong$upper, d + 10)
-  imputed <- out[out$id == 3 & out$event == "onset", ]
-  expect_true(is.na(imputed$p_error))
-  expect_equal(imputed$p_happened, 0.6)
-  expect_identical(imputed$status, "Imputed missing")
-  expect_lte(as.numeric(imputed$upper), as.numeric(d + 10))
-  expect_identical(out$status[out$id == 1], c("Correct", "Correct"))
-  # With no observation time every event has happened.
-  all_in <- .edt_summarise_draws(draws)
-  expect_true(all(all_in$p_happened == 1))
-})
-
-test_that(".edt_summarise_draws() takes the thresholds as an argument", {
-  draws <- mock_dates()
-  draws$error[draws$id == 2 & draws$event == "report"] <- rep(
-    c(TRUE, FALSE), c(3, 7)
+test_that(".edt_status() labels each date", {
+  dates <- data.frame(
+    recorded = as.Date("2025-01-01") + c(0, 0, 0, 0, NA, NA),
+    p_error = c(0.01, 0.3, 0.6, 0.99, NA, NA),
+    p_happened = c(1, 1, 1, 1, 0.6, 0.4)
   )
-  strict <- .edt_summarise_draws(draws, thresholds = c(0.1, 0.2, 0.9))
-  loose <- .edt_summarise_draws(draws, thresholds = c(0.1, 0.5, 0.9))
-  expect_identical(strict$status[4], "Likely error")
-  expect_identical(loose$status[4], "Possible error")
+  expect_identical(.edt_status(dates, c(0.05, 0.5, 0.95)), c(
+    "Correct", "Possible error", "Likely error", "Highly likely error",
+    "Imputed missing", "Not yet happened"
+  ))
+  expect_identical(.edt_status(dates, c(0.1, 0.2, 0.9))[2], "Likely error")
 })
 
 test_that("plot_epidisttree_dates() needs draws", {
   expect_error(
-    plot_epidisttree_dates(data.frame(id = 1, estimate = 1)), "must include"
+    plot_epidisttree_dates(data.frame(id = 1, median = 1)), "must include"
   )
 })
 
-test_that(".edt_plot_status() collapses statuses", {
-  expect_identical(
-    .edt_plot_status(c(
-      "Correct", "Possible error", "Likely error", "Highly likely error",
-      "Imputed missing", "Not yet happened"
-    )),
-    c(
-      "Recorded", "Recorded", "Likely error", "Likely error", "Imputed",
-      "Not yet happened"
-    )
-  )
+test_that("`threshold` sets which dates are drawn as likely errors", {
+  draws <- mock_dates()
+  # Person 2's report is wrong in 3 of 10 draws.
+  at <- draws$id == 2 & draws$event == "report"
+  draws$error[at] <- rep(c(TRUE, FALSE), c(3, 7))
+  kind <- function(...) {
+    p <- plot_epidisttree_dates(draws, ids = 1:3, ...)
+    d <- p$data[p$data$id == "2" & p$data$event == "report", ]
+    return(as.character(d$kind))
+  }
+  expect_identical(kind(), "Recorded")
+  expect_identical(kind(threshold = 0.3), "Likely error")
+  expect_identical(kind(threshold = 0.31), "Recorded")
+  expect_error(kind(threshold = c(0.05, 0.5, 0.95)), "threshold")
 })
 
 test_that("subsetting delay draws keeps their class", {
@@ -386,4 +379,71 @@ test_that("the plot style is epidist's, with no local copies", {
   )) {
     expect_false(exists(f, envir = ns, inherits = FALSE), label = f)
   }
+})
+
+test_that("plot() matches true values to delays on different pathways", {
+  draws <- mock_delay_draws()
+  # The same events on two pathways, each with its own delay.
+  draws$delay <- "onset to death"
+  draws$to <- "death"
+  draws$delay_pathways <- rep(c("home", "ward"), each = 20)
+  truth <- data.frame(
+    delay = "onset to death", delay_pathways = c("home", "ward"),
+    mean = c(3, 9), sd = c(2, 4), stringsAsFactors = FALSE
+  )
+  true_means <- function(true_values) {
+    p <- plot(draws, true_values = true_values)
+    drawn <- p$layers[[length(p$layers)]]$data
+    drawn <- drawn[drawn$parameter == "mean", ]
+    return(stats::setNames(drawn$value, as.character(drawn$.facet)))
+  }
+  expected <- c("onset to death (home)" = 3, "onset to death (ward)" = 9)
+  expect_identical(true_means(truth), expected)
+  expect_identical(true_means(truth[2:1, ]), expected)
+  # Truth for one pathway is not drawn on the other.
+  expect_identical(true_means(truth[2, ]), expected[2])
+  # Truth without pathways applies to every delay with its label.
+  shared <- true_means(truth[1, c("delay", "mean", "sd")])
+  expect_identical(unname(shared), c(3, 3))
+  # A delay that is alone between its events needs no match on pathways, so
+  # a fit can leave out the pathways of the simulation.
+  draws <- draws[draws$delay_pathways == "home", ]
+  draws$delay_pathways <- "all"
+  expect_identical(unname(true_means(truth[1, ])), 3)
+})
+
+test_that("plot_epidisttree_probs() takes true values as a data frame", {
+  skip_if_not_installed("ggdist")
+  points <- function(draws, truth) {
+    p <- plot_epidisttree_probs(draws, true_values = truth)
+    d <- p$layers[[length(p$layers)]]$data
+    d <- d[order(as.character(d$.variable), d$.value), ]
+    return(stats::setNames(d$.value, as.character(d$.variable)))
+  }
+  shared <- mock_prob_draws()
+  shared <- rbind(
+    cbind(shared, event = "onset"), cbind(shared, event = "report")
+  )
+  truth <- data.frame(
+    event = c("onset", "report"), perror = 0.05, pmiss = c(0.1, 0.3),
+    errorscale = 2, stringsAsFactors = FALSE
+  )
+  # Draws with one probability for every event show each event's truth on it,
+  # and a parameter that is not in the draws is left out.
+  expect_identical(
+    points(shared, truth),
+    stats::setNames(c(0.05, 0.1, 0.3), c("Error", "Missing", "Missing"))
+  )
+  by_event <- shared
+  later <- by_event$event == "report"
+  by_event$pmiss[later] <- by_event$pmiss[later] + 0.1
+  by_event$perror[later] <- by_event$perror[later] + 0.1
+  expect_identical(
+    points(by_event, truth[2:1, ]),
+    c(
+      "Error (onset)" = 0.05, "Error (report)" = 0.05,
+      "Missing (onset)" = 0.1, "Missing (report)" = 0.3
+    )
+  )
+  expect_error(plot_epidisttree_probs(shared, truth["pmiss"]), "event")
 })

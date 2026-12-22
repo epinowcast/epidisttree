@@ -26,8 +26,10 @@ smaller number for a large line list. With a subset, \code{.chain} and
 \code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
 \value{
-A \code{tibble} with one row per individual, event in their group
-and draw. Columns are \code{.row} (the individual's row), \code{.chain},
+A \code{tibble} with one row per individual, event in their pathway
+and draw. Columns are the strata columns (the variables in the model's
+formulas, less any derived from the pathway, which follow the sampled
+\code{pathway}), \code{.row} (the individual's row), \code{.chain},
 \code{.iteration}, \code{.draw}, \code{id} (the \code{id} column given to
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, or the row), \code{pathway}, \code{event},
 the \code{recorded} date, the sampled true \code{date}
@@ -40,7 +42,7 @@ For each posterior draw, samples each individual's true event dates and
 whether each recorded date is wrong, given the delays, error and
 missingness probabilities of that draw. The draws are in the long format
 of \code{tidybayes}, so summarise them afterwards, for example with
-\code{dplyr::summarise()} or \code{tidybayes::median_qi()}.
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.
 }
 \examples{
 \dontrun{
@@ -70,6 +72,7 @@ Other postprocess:
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
 \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}

@@ -56,7 +56,7 @@ with recorded dates on at least two sides of it. Its delays are then
 integrated over its time rather than over each delay's own. The
 default \code{1} keeps the daily delay pmfs for every event. Set \code{5} to
 remove the downward bias in the delay sds that independent daily
-delays give when such events are common. It costs time, as each
+delays give when such events are common. It is slower, as each
 gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.}
 

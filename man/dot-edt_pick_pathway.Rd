@@ -18,8 +18,6 @@
 The position in \code{set} of each draw's pathway.
 }
 \description{
-Samples each draw's pathway from its posterior given the row's dates,
-with weights proportional to the pathway's probability times its
-unnormalised likelihood.
+Samples each draw's pathway from its posterior given the row's dates.
 }
 \keyword{internal}

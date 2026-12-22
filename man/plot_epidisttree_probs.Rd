@@ -9,10 +9,12 @@ plot_epidisttree_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 \arguments{
 \item{draws}{Output of \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}}.}
 
-\item{true_values}{Optional named numeric vector of true values, such as
-\code{c(perror = 0.05, pmiss = 0.2)}. Name a value for one event as, for
-example, \code{"pmiss:onset"}. Error-family parameters take their column
-names, such as \code{errorscale}. They are drawn as hollow points.}
+\item{true_values}{Optional true values, drawn as hollow points. Either a
+data frame with a row per \code{event} and the columns of \code{draws}, such as the
+\code{true_probs} of \code{\link[=simulate_epidisttree]{simulate_epidisttree()}}, or a named numeric vector, such
+as \code{c(perror = 0.05, pmiss = 0.2)}. In a vector, name a value for one
+event as, for example, \code{"pmiss:onset"}. Error-family parameters take
+their column names, such as \code{errorscale}.}
 
 \item{.width}{Widths of the credible intervals, as in \code{ggdist}.}
 }
@@ -25,8 +27,8 @@ that a recorded date is wrong and that a date is
 missing, with \code{\link[ggdist:stat_pointinterval]{ggdist::stat_pointinterval()}}. With an error kernel or
 mixture it also shows the weight of each error family, as a
 probability, and the kernel's scale in days in a panel of its own.
-When the model fixes \code{pmiss}, as it does when no row is censored, the
-missingness probability is left out.
+The missingness probability is left out when it is not estimated, as when
+no row is censored.
 }
 \examples{
 \dontrun{

@@ -163,7 +163,14 @@
 #' for example from `epinowcast` or `EpiNow2`, can be given instead with
 #' `root_curve`. A curve adds one row per day of the window for each of its
 #' values, with no individuals, to the data `brms` sees. They add nothing to
-#' the likelihood but are counted by `loo()` and shown by `pp_check()`.
+#' the likelihood, and `loo()` and `pp_check()` leave them out.
+#'
+#' To compare fits, [loo::loo()] works for every model. [brms::kfold()] and
+#' [brms::reloo()] refit the model without some rows. They work with
+#' `primary = "uniform"` or `"expgrowth"`, or a curve given as `root_curve`.
+#' They stop with an error for a fit with an estimated root curve, the
+#' default, or with a covariate that follows the pathway in a formula other
+#' than those of the pathway probabilities.
 #'
 #' `epidisttree` computes the curve in Stan from the code `brms` writes for
 #' the `lroot` formula, as `brms` has no interface for a distributional
@@ -209,16 +216,17 @@
 #'   Events can still happen after it, but they are not recorded. An
 #'   unrecorded event after it may or may not have happened, so it says
 #'   nothing about the delays. An unrecorded event on or before it is
-#'   missing or has not happened, as for any row. Every recorded date except
-#'   that of `entry` is on or before it, so a recorded date after it is an
-#'   error. A date known to a range counts by its first day. A wrong record
-#'   of an event other than `entry` is a record of an event that happened by
-#'   the last contact date, and its date falls on a day up to it. The record
-#'   of `entry` puts the person in the line list, so its wrong record only
-#'   needs the event to have happened by `obs_date`, its date falls on any day
-#'   of the window, and last contact dates are often built from it. `NA` in a
-#'   row, and `NULL` (the default), censors the row at its `obs_date`. Entry
-#'   into the line list is still truncated at `obs_date`. The last contact
+#'   missing or has not happened, as for any row. Every recorded date must be
+#'   on or before it, and one after it is an error. The exception is the root
+#'   event when `entry` is not given, as it then puts the person in the line
+#'   list. A date known to a range counts by its first day. A wrong record is
+#'   of an event that happened by the last contact date, and its date falls on
+#'   a day up to it. This does not hold for a wrong record of `entry`, or of
+#'   the root event when `entry` is not given. That event only needs to have
+#'   happened by `obs_date`, and its wrong date falls on any day of the
+#'   window. `NA` in a row, and `NULL` (the default), censors the row at its
+#'   `obs_date`. Entry into the line list is still truncated at `obs_date`,
+#'   as only people in the line list have a last contact date. The last contact
 #'   date must depend only on recorded information, such as a recorded date.
 #'   It must not depend on when unrecorded events happened, or the delays are
 #'   biased. It must be on or before the row's `obs_date`, and on or after
@@ -251,7 +259,10 @@
 #'   `NULL` (the default) sets each from its recorded delays, allowing for
 #'   delays the observation date cuts short (see Details). Give it to set
 #'   each maximum yourself. It also sets when a row is treated as not
-#'   censored (see Details).
+#'   censored (see Details). A message counts the recorded delays of
+#'   `max_delay` days or more. The model takes at least one of the two dates
+#'   of each to be wrong. Raise `max_delay` if a delay can truly be that
+#'   long, and leave it if such a delay must be a wrong date.
 #' @param obs_time_threshold Ratio of the default `max_delay` of each delay
 #'   to the 95th percentile of its recorded delays, where the argument of
 #'   the same name in [epidist::as_epidist_marginal_model()] scales the
@@ -283,7 +294,7 @@
 #'   integrated over its time rather than over each delay's own. The
 #'   default `1` keeps the daily delay pmfs for every event. Set `5` to
 #'   remove the downward bias in the delay sds that independent daily
-#'   delays give when such events are common. It costs time, as each
+#'   delays give when such events are common. It is slower, as each
 #'   gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 #'   data.
 #' @param id Optional name of an identifier column, carried through.
@@ -359,6 +370,75 @@ as_epidist_tree_model.default <- function(data, ...) {
     )
     cli_inform(stats::setNames(msg, rep("i", 3)))
   }
+  return(invisible(NULL))
+}
+
+#' Count the recorded delays over their maximum
+#'
+#' A delay counts when both its dates are recorded and it is part of every
+#' pathway the row may have, as another pathway could otherwise explain the
+#' dates. The delay between two ranges of days is the shortest it can be.
+#' @param data The model columns, with the attributes of an
+#'   `epidist_tree_model`.
+#' @param limit The shortest delay in days that is over, one for each delay.
+#' @return A data frame with one row per delay: its `name`, the number `n`
+#'   over, the number `recorded` and the `longest`, `NA` with none over.
+#' @keywords internal
+.edt_over_max <- function(data, limit) {
+  st <- attr(data, "structure")
+  first <- .edt_model_dates(data)
+  first[first == .edt_missing_date] <- NA
+  last <- .edt_model_dates(data, "edt_u")
+  last[last == .edt_missing_date] <- NA
+  each <- lapply(seq_along(limit), function(k) {
+    # The end of the delay in each pathway, 0 for one without it.
+    ends <- apply(st$pdelay == k, 1, function(x) match(TRUE, x, nomatch = 0L))
+    without <- sum(2L^(which(ends == 0L) - 1L))
+    rows <- which(bitwAnd(data$edt_paths, as.integer(without)) == 0L)
+    g <- data$edt_pathway[rows]
+    to <- ends[g]
+    from <- st$parent[cbind(g, to)]
+    gap <- first[cbind(rows, to)] - last[cbind(rows, from)]
+    gap <- gap[!is.na(gap)]
+    over <- gap[gap >= limit[k]]
+    return(data.frame(
+      n = length(over), recorded = length(gap),
+      longest = if (length(over) > 0) max(over) else NA_real_
+    ))
+  })
+  return(cbind(name = names(limit), do.call(rbind, each)))
+}
+
+#' Say how many recorded delays are over their maximum
+#' @inheritParams .edt_over_max
+#' @param allowed Days a recorded delay can reach past `max_delay - 1` and
+#'   still be possible. It is 1 for the latent model, which cuts the time
+#'   between two events at `max_delay`, so their days can be `max_delay`
+#'   apart.
+#' @return `NULL`, called for its message.
+#' @keywords internal
+.edt_inform_over_max <- function(data, allowed = 0L) {
+  max_delay <- attr(data, "max_delay")
+  over <- .edt_over_max(data, max_delay + allowed)
+  over$max_delay <- unname(max_delay)
+  over <- over[over$n > 0, , drop = FALSE]
+  if (nrow(over) == 0) {
+    return(invisible(NULL))
+  }
+  items <- sprintf(
+    "{.val %s}: %d of %d recorded, longest %d day%s, {.arg max_delay} %d.",
+    over$name, over$n, over$recorded, as.integer(over$longest),
+    ifelse(over$longest == 1, "", "s"), over$max_delay
+  )
+  reach <- if (allowed > 0L) "longer than" else "at or over"
+  cli_inform(c(
+    "Some recorded delays are {reach} their {.arg max_delay}, so the model
+    takes at least one of the two dates of each to be wrong.",
+    stats::setNames(items, rep("*", length(items))),
+    i = "Raise {.arg max_delay} for a delay that can truly be this long.
+    Judge that from what is known about the delay, as the longest recorded
+    value may itself come from a wrong date."
+  ), class = "epidisttree_over_max_delay")
   return(invisible(NULL))
 }
 
@@ -496,6 +576,7 @@ as_epidist_tree_model.data.frame <- function(
     out, delays, st, win, max_delay, entry, primary, quad_nodes, paths,
     root_curve
   )
+  .edt_inform_over_max(out)
   out <- new_epidist_tree_model(
     .edt_set_attrs(tibble::as_tibble(out), .edt_extra_attrs(out))
   )
@@ -1563,8 +1644,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   fam$epidisttree <- c(.edt_info(data), list(spec = spec))
   # Shared by the rows of a `brms` call, see .edt_cache_of().
   fam$edt_cache <- new.env(parent = emptyenv())
-  # Holds the Stan code of the likelihood once the model is built, for the
-  # row log-likelihood in Stan, see .edt_stan_log_lik().
+  # Holds the reach of an error kernel once the model is built, for a refit,
+  # see .edt_refit().
   fam$edt_store <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("epidisttree_family", class(fam))
@@ -2139,7 +2220,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' formula or is fixed at a value other than its default.
 #' @param formula The model formula.
 #' @param fixed A list as returned by [.edt_fixed_dpars()].
-#' @return The formula, with each parameter it does not free in `pfix`.
+#' @return The formula, with each parameter it does not free in `pfix`. Its
+#'   `edt_defaults` attribute names the parameters fixed here, which
+#'   [summary.epidist_fit()] does not print.
 #' @keywords internal
 .edt_fix_dpars <- function(formula, fixed) {
   frees <- function(dpar) {
@@ -2150,13 +2233,16 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
         (!is.null(value) && !isTRUE(value == default))
     )
   }
+  added <- character(0)
   for (dpar in names(fixed)) {
     given <- !is.null(formula$pforms[[dpar]]) ||
       !is.null(formula$pfix[[dpar]])
     if (!given && !any(vapply(fixed[[dpar]]$freed_by, frees, logical(1)))) {
       formula$pfix[[dpar]] <- fixed[[dpar]]$value
+      added <- c(added, dpar)
     }
   }
+  attr(formula, "edt_defaults") <- added
   return(formula)
 }
 
@@ -2382,12 +2468,15 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' pathway's value (see [.edt_fill_pathway_covariates()]).
 #' @param data An `epidist_tree_model`.
 #' @param vars Covariate names to check.
+#' @param pathways The pathway names.
+#' @param known Whether each row's covariates are those of its `edt_pathway`.
 #' @return The derived covariates, with attribute `values`, a list with
 #'   each derived covariate's value for each pathway, named by pathway.
 #' @keywords internal
-.edt_pathway_covariates <- function(data, vars) {
-  pathways <- attr(data, "structure")$pathways
-  known <- bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+.edt_pathway_covariates <- function(
+  data, vars, pathways = attr(data, "structure")$pathways,
+  known = bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+) {
   values <- list()
   for (v in intersect(vars, names(data))) {
     if (identical(v, attr(data, "edt_pathway_col"))) {
@@ -2504,22 +2593,33 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'
 #' Only parameters other than the pathway probabilities count, as the
 #' pathway probabilities are those of a row before its pathway is known.
-#' @param data An `epidist_tree_model`.
-#' @param formula The model formula.
+#' Without a pathway probability to estimate, each individual has one row
+#' and its covariates are those of that row, so none is derived.
+#' @inheritParams .edt_pathway_covariates
+#' @param formula The model formula, with the parameters the model fixes.
+#' @param ... `pathways` and `known`, passed to [.edt_pathway_covariates()].
 #' @return As [.edt_pathway_covariates()], or an empty vector when no
 #'   parameter mixes over pathways.
 #' @keywords internal
-.edt_used_pathway_covariates <- function(data, formula) {
-  if (!.edt_mixing(data)) {
-    return(character(0))
-  }
+.edt_used_pathway_covariates <- function(
+  data, formula, pathways = attr(data, "structure")$pathways, ...
+) {
   bt <- brms::brmsterms(formula)
   parts <- c(bt$dpars, bt$nlpars)
   parts <- parts[!startsWith(names(parts), "ppath")]
   used <- unique(unlist(lapply(parts, function(x) {
     return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
   })))
-  return(.edt_pathway_covariates(data, used))
+  if (length(used) == 0) {
+    return(character(0))
+  }
+  # Every pathway but the first has a probability parameter. They are
+  # counted, as `pathways` may be numbers.
+  n_fixed <- sum(startsWith(as.character(names(formula$pfix)), "ppath"))
+  if (n_fixed >= length(pathways) - 1L) {
+    return(character(0))
+  }
+  return(.edt_pathway_covariates(data, used, pathways, ...))
 }
 
 #' Warn about missingness that depends on a covariate open rows do not know
@@ -2588,16 +2688,27 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
   for (v in derived) {
     set <- several | is.na(data[[v]])
-    fill <- unname(values[[v]][data$edt_pathway[set]])
-    if (is.factor(data[[v]])) {
-      data[[v]][set] <- factor(fill, levels = levels(data[[v]]))
-    } else if (is.numeric(data[[v]])) {
-      data[[v]][set] <- as.numeric(fill)
-    } else {
-      data[[v]][set] <- fill
-    }
+    fill <- values[[v]][data$edt_pathway[set]]
+    data[[v]][set] <- .edt_as_column(fill, data[[v]])
   }
   return(data)
+}
+
+#' Values of a covariate in the type of its column
+#' @param values A vector of values.
+#' @param column The column they go in.
+#' @return `values` without names, as a factor with the levels of `column` or
+#'   as numbers if `column` is one.
+#' @keywords internal
+.edt_as_column <- function(values, column) {
+  values <- unname(values)
+  if (is.factor(column)) {
+    return(factor(values, levels = levels(column)))
+  }
+  if (is.numeric(column)) {
+    return(as.numeric(values))
+  }
+  return(values)
 }
 
 #' Give each individual a row for each pathway
@@ -2625,14 +2736,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     x$n[other] <- 0
     x$edt_pathway <- k
     for (v in derived) {
-      value <- rep(unname(values[[v]][k]), nrow(x))
-      x[[v]] <- if (is.factor(x[[v]])) {
-        factor(value, levels = levels(x[[v]]))
-      } else if (is.numeric(x[[v]])) {
-        as.numeric(value)
-      } else {
-        value
-      }
+      x[[v]] <- .edt_as_column(rep(values[[v]][k], nrow(x)), x[[v]])
     }
     return(x)
   })
@@ -2942,13 +3046,19 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'   each chain when the user gave none, with the sampler's metric, and
 #'   `adapt_delta` when the metric is the default dense one, set when the
 #'   user gave none, and with `threads` set to cut whole blocks of rows when
-#'   the model has rows per pathway.
+#'   the model has rows per pathway. When `args` has `newdata`, as from
+#'   `update()`, it is transformed for the model and `stanvars` is set to
+#'   the Stan data for its rows.
 #' @family epidisttree_model
 #' @method epidist_fit_args epidist_tree_model
 #' @importFrom epidist epidist_fit_args
 #' @export
 epidist_fit_args.epidist_tree_model <- function(data, args, family,
                                                 formula, ...) {
+  chains <- .edt_init_chains(data, args)
+  refit <- .edt_refit(data, args, family, formula)
+  data <- refit$data
+  args <- refit$args
   # A fit's data, as `update()` passes, hold the pathway of each row but
   # not its individual, so the rows per pathway are found from the formula.
   pathway_rows <- .edt_has_pathway_rows(data) ||
@@ -2975,13 +3085,42 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   if (length(means) == 0) {
     return(args)
   }
-  chains <- args$chains %||% 4L
   # Spread evenly over the half-unit around each mean.
-  spread <- if (chains > 1) seq(-0.5, 0.5, length.out = chains) else 0
-  args$init <- lapply(spread, function(x) {
+  args$init <- .edt_chain_init(chains, function(chain, n) {
+    x <- if (n > 1) (chain - 1) / (n - 1) - 0.5 else 0
     return(as.list(means + x))
   })
   return(args)
+}
+
+#' The number of chains to give starting values for
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return The number of chains, or `NULL` when `update()` keeps the number
+#'   of the original fit, which it does not pass on.
+#' @keywords internal
+.edt_init_chains <- function(data, args) {
+  updating <- !is.null(args$newdata) || is.null(attr(data, "structure"))
+  if (is.null(args$chains) && !updating) {
+    return(4L)
+  }
+  return(args$chains)
+}
+
+#' Starting values for each chain
+#' @param chains Output of [.edt_init_chains()].
+#' @param values A function of the chain and the number of chains that
+#'   returns the chain's starting values as a named list.
+#' @return A list with an element for each chain. When `chains` is `NULL`, a
+#'   function of the chain, which Stan calls for as many chains as it runs.
+#'   It spreads the chains as four are, and starts again after the fourth.
+#' @keywords internal
+.edt_chain_init <- function(chains, values) {
+  if (is.null(chains)) {
+    return(function(chain_id = 1L) {
+      return(values((chain_id - 1L) %% 4L + 1L, 4L))
+    })
+  }
+  return(lapply(seq_len(chains), values, n = chains))
 }
 
 #' Most sampled parameters for which a dense metric is the default
@@ -3077,39 +3216,94 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 
 #' Count the parameters the sampler draws
 #'
-#' Counts the parameters of the `brms` model from its Stan data: the
-#' population-level coefficients and intercepts of every parameter, the
-#' coefficients of smooth terms and their standard deviations, and the
-#' coefficients, standard deviations and correlations of random effects.
+#' Read from the parameters that the `brms` model declares in Stan, with
+#' their sizes from its Stan data, so every term of a formula counts. The
+#' priors are those of `brms`, as a method for [epidist::epidist_fit_args()]
+#' is not given the prior.
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @return The number of parameters, or `NA` if it could not be counted.
+#' @return The number of parameters, or `NA` with a warning if they could
+#'   not be counted.
 #' @keywords internal
 .edt_n_sampled_pars <- function(data, family, formula) {
-  sdata <- tryCatch(
-    brms::make_standata(
-      formula,
-      data = as.data.frame(data), family = family
-    ),
-    error = function(e) NULL
-  )
-  if (is.null(sdata)) {
-    return(NA_integer_)
-  }
-  total <- function(pattern) {
-    return(sum(unlist(sdata[grepl(pattern, names(sdata))])))
-  }
-  groups <- sub("^M_", "", grep("^M_[0-9]+$", names(sdata), value = TRUE))
-  random <- vapply(groups, function(i) {
-    m <- sdata[[paste0("M_", i)]]
-    n_cor <- sdata[[paste0("NC_", i)]] %||% 0
-    return(m * sdata[[paste0("N_", i)]] + m + n_cor)
-  }, numeric(1))
-  # K counts the intercept and the other coefficients, Ks the fixed part of a
-  # smooth, knots_ its random part and nb_ its standard deviations.
-  return(as.integer(
-    total("^K(_|$)") + total("^Ks(_|$)") + total("^knots_") +
-      total("^nb_") + sum(random)
+  return(tryCatch(
+    {
+      data <- as.data.frame(data)
+      code <- brms::make_stancode(formula, data = data, family = family)
+      sdata <- brms::make_standata(formula, data = data, family = family)
+      sizes <- vapply(
+        .edt_parameter_declarations(code), .edt_declared_size, numeric(1),
+        sdata = sdata
+      )
+      as.integer(sum(sizes))
+    },
+    error = function(e) {
+      cli::cli_warn(c(
+        "Sampling with a diagonal metric, as the sampled parameters could
+        not be counted.",
+        i = "Give {.arg metric} to {.fn epidist::epidist} to choose it."
+      ), parent = e)
+      return(NA_integer_)
+    }
   ))
+}
+
+#' The declarations in the parameters block of a Stan program
+#' @param code The Stan code of a `brms` model.
+#' @return A character vector with a declaration in each element, without
+#'   comments and bounds.
+#' @keywords internal
+.edt_parameter_declarations <- function(code) {
+  code_lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1]]
+  opens <- grep("^parameters *\\{", code_lines)
+  closes <- which(code_lines == "}")
+  inside <- seq(opens + 1L, closes[closes > opens][1] - 1L)
+  block <- sub("//.*", "", code_lines[inside])
+  out <- strsplit(paste(block, collapse = " "), ";", fixed = TRUE)[[1]]
+  out <- trimws(gsub("<[^>]*>", "", out))
+  return(out[nzchar(out)])
+}
+
+#' Number of unconstrained values in a declared Stan parameter
+#'
+#' A simplex has one fewer than its length, as it sums to one, and a
+#' correlation matrix has one for each pair.
+#' @param declaration An element of [.edt_parameter_declarations()].
+#' @param sdata The Stan data, which hold the sizes.
+#' @return A number, or an error for a type that is not known.
+#' @keywords internal
+.edt_declared_size <- function(declaration, sdata) {
+  # Sizes can have an index of their own, as in `simplex[Jmo[1]]`.
+  sizes <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
+  found <- regmatches(declaration, gregexpr(sizes, declaration, perl = TRUE))
+  dims <- lapply(found[[1]], function(size) {
+    values <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
+    return(as.numeric(eval(str2lang(values), sdata, baseenv())))
+  })
+  copies <- 1
+  if (startsWith(declaration, "array")) {
+    copies <- prod(dims[[1]])
+    dims <- dims[-1]
+    declaration <- sub(paste0("^array", sizes, " *"), "", declaration,
+      perl = TRUE
+    )
+  }
+  type <- sub("[^a-z_].*", "", declaration)
+  n <- if (length(dims) > 0) dims[[1]] else 1
+  n_cor <- n[1] * (n[1] - 1) / 2
+  each <- switch(type,
+    real = 1,
+    vector = ,
+    row_vector = ,
+    ordered = ,
+    positive_ordered = ,
+    matrix = prod(n),
+    simplex = n - 1,
+    corr_matrix = ,
+    cholesky_factor_corr = n_cor,
+    cov_matrix = n_cor + n[1],
+    cli_abort("Unknown type of parameter {.val {type}}.")
+  )
+  return(copies * each)
 }
 
 #' Prior means of the intercepts that start a `epidisttree` fit
@@ -3265,16 +3459,14 @@ epidist_stancode.epidist_tree_model <- function(
     )
   }
   .edt_check_kernel_reach(data, .edt_error_reach_of(data))
+  if (is.environment(family$edt_store)) {
+    family$edt_store$error_reach <- .edt_error_reach_of(data)
+  }
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
-  comp <- .edt_components(data)
-  ix <- .edt_data_index(comp$data)
-  tabs <- .edt_tables(
-    st, nrow(attr(data, "delays")), any(ix$far == 0L),
-    seq_pairs
-  )
-  strata <- .edt_strata(data, comp)
+  rows <- .edt_row_arrays(data, seq_pairs)
   kids <- .edt_kids(st)
+  n_e <- length(st$events)
   # Integer data: scalars, then arrays with their dimensions. The arrays are
   # passed to the lpmf in this order. Six arrays hold several logical arrays
   # side by side, so the lpmf stays under R's 65-argument limit. Each
@@ -3283,15 +3475,15 @@ epidist_stancode.epidist_tree_model <- function(
   # `tree_lpmf_impl()` by name.
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
-    edt_S = length(.edt_srow(data)), edt_K = ncol(strata$pmf),
+    edt_S = nrow(rows$edt_strata), edt_K = nrow(attr(data, "delays")),
     edt_D = max(attr(data, "max_delay")),
     edt_entry = .edt_entry_index(attr(data, "entry"), st),
     edt_error_reach = .edt_error_reach_of(data),
-    edt_P = nrow(seq_pairs$pairs), edt_NL = nrow(tabs$lags),
-    edt_NR = nrow(tabs$tails), edt_NB = nrow(tabs$lagid),
+    edt_P = nrow(seq_pairs$pairs), edt_NL = nrow(rows$edt_lags),
+    edt_NR = nrow(rows$edt_tails), edt_NB = nrow(rows$edt_lagid),
     edt_NF = as.integer(nrow(st$active) * 2L^ncol(st$active)),
-    edt_NC = nrow(comp$data),
-    edt_NU = nrow(comp$crow)
+    edt_NC = nrow(rows$edt_cix),
+    edt_NU = nrow(rows$edt_crow)
   )
   arrays <- list(
     edt_tree = list(.edt_pack_tree(st), "edt_G, 4, edt_E"),
@@ -3305,35 +3497,29 @@ epidist_stancode.epidist_tree_model <- function(
       c(scalars$edt_entry, scalars$edt_error_reach, .edt_block_size(data)),
       "3"
     ),
-    edt_strata = list(
-      .edt_pack_strata(strata), "edt_S, 3 + edt_G + edt_K"
-    ),
+    edt_strata = list(rows$edt_strata, "edt_S, 3 + edt_G + edt_K"),
     edt_pairs = list(seq_pairs$pairs, "edt_P, 2"),
     edt_pair = list(seq_pairs$index, "edt_G, edt_E"),
     edt_closed = list(as.array(seq_pairs$closed), "edt_G"),
-    edt_lags = list(tabs$lags, "edt_NL, 2"),
-    edt_tails = list(tabs$tails, "edt_NR, 2"),
-    edt_lagid = list(tabs$lagid, "edt_NB, edt_NB"),
-    edt_tailid = list(tabs$tailid, "edt_NB, edt_NB + 1"),
+    edt_lags = list(rows$edt_lags, "edt_NL, 2"),
+    edt_tails = list(rows$edt_tails, "edt_NR, 2"),
+    edt_lagid = list(rows$edt_lagid, "edt_NB, edt_NB"),
+    edt_tailid = list(rows$edt_tailid, "edt_NB, edt_NB + 1"),
     edt_cix = list(
-      .edt_pack_cix(ix), sprintf("edt_NC, %d + edt_E", 5L + ncol(ix$kmsg))
+      rows$edt_cix, sprintf("edt_NC, %d + edt_E", ncol(rows$edt_cix) - n_e)
     ),
-    edt_basis = list(.edt_pack_basis(ix$basis, ix$offset), "edt_NC, 4, 5"),
-    edt_crow = list(.edt_pack_crow(comp, ix), "edt_NU, 7"),
+    edt_basis = list(rows$edt_basis, "edt_NC, 4, 5"),
+    edt_crow = list(rows$edt_crow, "edt_NU, 7"),
     edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
-    edt_cmp = list(comp$cmp, "N, 4"),
-    edt_uppers = list(.edt_model_dates(data, "edt_u"), "N, edt_E")
+    edt_cmp = list(rows$edt_cmp, "N, 4"),
+    edt_uppers = list(rows$edt_uppers, "N, edt_E")
   )
-  lpmf <- .edt_stan_lpmf(data)
-  if (is.environment(family$edt_store)) {
-    family$edt_store$lpmf <- lpmf
-  }
   sv <- Reduce(`+`, c(
     list(
       .edt_version_stanvar(),
       brms::stanvar(block = "functions", scode = .edt_pcd_stan_functions()),
       brms::stanvar(block = "functions", scode = .edt_stan_functions()),
-      brms::stanvar(block = "functions", scode = lpmf)
+      brms::stanvar(block = "functions", scode = .edt_stan_lpmf(data))
     ),
     lapply(names(scalars), function(name) {
       return(brms::stanvar(
@@ -3362,6 +3548,35 @@ epidist_stancode.epidist_tree_model <- function(
     sv <- sv + .edt_stan_lq(data, formula, family)
   }
   return(sv)
+}
+
+#' The Stan arrays that depend on the rows of the data
+#'
+#' [.edt_prep_arrays()] builds them again for the rows predictions are made
+#' for, as `brms` keeps those of the fitted rows.
+#' @param data An `epidist_tree_model` after
+#'   [epidist::epidist_transform_data_model()].
+#' @param seq_pairs Output of [.edt_pairs()].
+#' @return A named list of integer arrays.
+#' @keywords internal
+.edt_row_arrays <- function(data, seq_pairs) {
+  st <- attr(data, "structure")
+  comp <- .edt_components(data)
+  ix <- .edt_data_index(comp$data)
+  tabs <- .edt_tables(
+    st, nrow(attr(data, "delays")), any(ix$far == 0L),
+    seq_pairs
+  )
+  return(list(
+    edt_strata = .edt_pack_strata(.edt_strata(data, comp)),
+    edt_lags = tabs$lags, edt_tails = tabs$tails,
+    edt_lagid = tabs$lagid, edt_tailid = tabs$tailid,
+    edt_cix = .edt_pack_cix(ix),
+    edt_basis = .edt_pack_basis(ix$basis, ix$offset),
+    edt_crow = .edt_pack_crow(comp, ix),
+    edt_cmp = comp$cmp,
+    edt_uppers = .edt_model_dates(data, "edt_u")
+  ))
 }
 
 #' Strata's ranges, pathways and pmfs as one array
@@ -3884,7 +4099,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' line list for each pathway, `epidisttree_cond_lnorm()`, which does not
 #' depend on a row's dates or observation time. Every row's recorded dates
 #' are passed to `epidisttree_closed_ll()` where its pathway allows, and to
-#' the grid likelihood `epidisttree_ll()` otherwise, less that log
+#' the grid likelihood `epidisttree_grid_ll()` otherwise, less that log
 #' probability, and weighted by how many individuals share them. What the
 #' closed form needs from each row's dates is built once in R
 #' ([.edt_row_index()]), so each row only looks it up.
@@ -4212,6 +4427,8 @@ epidist_stancode.epidist_tree_model <- function(
   out <- data[rep(first, each = W), , drop = FALSE]
   out$root_day <- rep(seq_len(W) - 1L, length(curves))
   out$n <- 0
+  # A row stands for its day, so the window starts `root_day` days before it.
+  out$edt_tref <- -out$root_day
   if (!is.null(out[["edt_unit"]])) out$edt_unit <- 0L
   rownames(out) <- NULL
   return(out)

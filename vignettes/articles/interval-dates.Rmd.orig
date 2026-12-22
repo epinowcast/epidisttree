@@ -1,6 +1,6 @@
 ---
 title: "Dates known to a range of days"
-description: "How to model events recorded only to a week or another range of days, and what collapsing the range to one day costs"
+description: "How to model events recorded only to a week or another range of days, and how collapsing the range to one day biases the delays"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -27,9 +27,8 @@ knitr::opts_chunk$set(
 This article is for people whose line list gives some events only to a range of days.
 A common case is an onset recorded as a week, or a date known only to a month.
 The range holds the true date, but not where it falls.
-`epidisttree` reads each range as an interval censored date.
+`epidisttree` reads each range as an interval censored date (see the [model article](model.html#intervals)).
 Here we show how to give the model the range, and what happens to the delays if the range is collapsed to one day instead.
-The [model article](model.html#intervals) gives the likelihood.
 
 ## What are we going to do in this article
 
@@ -63,11 +62,9 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-These packages simulate, fit and plot the line list below.
 
 # A line list with weekly onsets
 
-This section simulates a line list and hides part of each onset date.
 The line list holds about 800 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report and from onset to hospitalisation.
 The line list is extracted on the last onset day.
@@ -82,17 +79,17 @@ delays <- epidisttree_delays(
 <details><summary>Click to expand for code to simulate the line list</summary>
 
 ```{r simulate}
-delay_names <- c("onset to report", "onset to hosp")
-true_delays <- tibble(delay = delay_names, mean = c(4, 7), sd = c(2, 3))
 start <- as.Date("2025-01-01")
 end <- start + 89
 set.seed(1)
 sim <- simulate_epidisttree(
   800, delays,
-  mean = pull(true_delays, mean), sd = pull(true_delays, sd),
+  mean = c(report = 4, hosp = 7), sd = c(report = 2, hosp = 3),
   start = start, end = end, pgrowth = 0.02,
   pmiss = 0.1, perror = 0.02, obs_date = end, max_delay = 40
 )
+true_delays <- pluck(sim, "true_delays")
+delay_names <- pull(true_delays, delay)
 exact <- sim |>
   pluck("observed") |>
   mutate(id = row_number())
@@ -152,9 +149,7 @@ p_data
 The bar of each person covers seven days and the cross can fall on any of them.
 The recorded range is all the line list says about the onset.
 
-# Fits
-
-This section defines a function to fit and summarise a model, then fits the three versions of the line list.
+# Fitting ranges, middle days and exact onsets {#fits}
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
@@ -222,7 +217,7 @@ p_delays <- delay_est |>
 
 </details>
 
-# Results
+# Estimated delays with and without the ranges
 
 ```{r delays-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by treatment of the weekly onsets. Dashed lines are the true values."}
 p_delays
@@ -230,9 +225,9 @@ p_delays
 
 Figure \@ref(fig:delays-plot) compares the delays with the truth.
 
-- The fits with ranges and with exact onsets recover the true means of 4 and 7 days and standard deviations of 2 and 3 days.
-- The fit with onsets at midweek gives standard deviations well above 2 and 3.
-- It also moves both means up by about half a day.
+- The fits with ranges and with exact onsets recover the true means and standard deviations.
+- The fit with onsets at midweek gives standard deviations well above the truth.
+- It also moves both means up.
 
 Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.
@@ -244,6 +239,5 @@ The fit with ranges has a slightly wider interval than the fit with exact onsets
 - A range holds the true date if the record is right.
   The probability that a record is wrong is the same for a range as for a single date.
 - The model puts no prior on where the true date falls in the range, other than the delays and the root prior.
-  When cases are growing, later days of a week are more likely than earlier ones, and the root prior says so.
 - The last day of a range after the observation date is set to the observation date.
 - A row with a range does not share its calculations with other rows, so a line list with many ranges fits more slowly than one with single dates.

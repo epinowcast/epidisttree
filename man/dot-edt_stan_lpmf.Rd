@@ -25,7 +25,7 @@ that the closed form needs. So is the log probability of being in the
 line list for each pathway, \code{epidisttree_cond_lnorm()}, which does not
 depend on a row's dates or observation time. Every row's recorded dates
 are passed to \code{epidisttree_closed_ll()} where its pathway allows, and to
-the grid likelihood \code{epidisttree_ll()} otherwise, less that log
+the grid likelihood \code{epidisttree_grid_ll()} otherwise, less that log
 probability, and weighted by how many individuals share them. What the
 closed form needs from each row's dates is built once in R
 (\code{\link[=.edt_row_index]{.edt_row_index()}}), so each row only looks it up.

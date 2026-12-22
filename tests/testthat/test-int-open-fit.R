@@ -100,3 +100,36 @@ test_that("default strata drop rows no pathway can give", quiet_tail({
   sums <- epidisttree_delay_summary_draws(of$fit)
   expect_setequal(key(sums), key(seen))
 }))
+
+test_that("update() and kfold() of an open fit refit to other rows", {
+  of <- open_fit(FALSE)
+  rows <- of$fit$data
+  refit <- suppressWarnings(suppressMessages(stats::update(
+    of$fit,
+    newdata = rows[-(1:3), ], refresh = 0
+  )))
+  expect_identical(brms::standata(refit)$N, nrow(rows) - 3L)
+  expect_true(all(is.finite(brms::log_lik(refit))))
+  folds <- suppressWarnings(suppressMessages(brms::kfold(of$fit, K = 2)))
+  expect_true(all(is.finite(folds$pointwise[, "elpd_kfold"])))
+  # The rows left out are predicted worse than when they are fitted.
+  loglik <- brms::log_lik(of$fit)
+  fitted <- sum(log(colMeans(exp(loglik))))
+  expect_lt(folds$estimates["elpd_kfold", "Estimate"], fitted)
+})
+
+test_that("reloo() of an open fit refits without a row and predicts it", {
+  of <- open_fit(FALSE)
+  first <- suppressWarnings(loo::loo(of$fit))
+  # Refit for one row only. The fit has too few draws for its own values.
+  first$diagnostics$pareto_k[] <- 0
+  first$diagnostics$pareto_k[2] <- 1
+  again <- suppressWarnings(suppressMessages(brms::reloo(
+    of$fit,
+    loo = first
+  )))
+  before <- first$pointwise[, "elpd_loo"]
+  after <- again$pointwise[, "elpd_loo"]
+  expect_true(all(is.finite(after)))
+  expect_identical(which(after != before), 2L)
+})

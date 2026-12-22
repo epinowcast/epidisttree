@@ -267,7 +267,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   * parameter is shared within a stratum, so each delay pmf, pair of delays,
   * table and normaliser is built once per stratum, and again only when it
   * changes. Pathways the closed form covers use epidisttree_closed_ll() and
-  * the others epidisttree_ll().
+  * the others epidisttree_grid_ll().
   *
   * The distributional parameters, one vector over rows each, come first,
   * as brms passes them. They are read with epidisttree_dpar() and
@@ -278,6 +278,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   *   earliest.
   * @param g,tobs,tref,win Pathway, observation time, and first day and
   *   number of days of the root window, by row.
+  * @param tcens Last contact time by row, as in epidisttree_grid_ll().
   * @param ewin Number of days from `tref` a wrong date can fall on, by row.
   *   It is `win` unless the row is not censored.
   * @param uppers Last day of each recorded date, one row for each row of
@@ -286,7 +287,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   * @param stratum,w Stratum and number of individuals of each row.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
   * @param reach Latest an event can fall after the root, by pathway, as in
-  *   epidisttree_ll().
+  *   epidisttree_grid_ll().
   * @param srange,spaths,spmf First and last row, pathways used and pmf of
   *   each delay, by stratum. The third column of `srange` is the stratum's
   *   root curve, a column of `lqs`.
@@ -298,11 +299,12 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   *   event with a leaf below it, and whether the closed form covers each
   *   pathway.
   * @param lags,tails,lagid,tailid Closed-form tables and their indices.
-  * @param cfcol,root,basis,term_offset,far,late Row indices built in R,
+  * @param cfcol,root,basis,term_offset Row indices built in R,
   *   for each component of a possible pathway.
   * @param crow Each component's pathway, whether it is a possible pathway
   *   of its individual, its position in the index arrays (0 if not
-  *   possible), and its far and late keys, as for far and late rows below.
+  *   possible), its far and late keys (`far` and `late` of
+  *   .edt_row_index()), a column passed as `unit`, and whether it is scoped.
   *   A component is one pathway of an individual, with the row whose
   *   parameters it takes.
   * @param cmp For each row, its first component and number of components,
@@ -449,21 +451,30 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   vector[0] nok0;
   real rho;
   real lwin;
+  // Only a component with a late key uses the tables below, so a slice
+  // without one leaves them empty.
+  int NL = 0;
+  for (u in cmp[start, 1]:(cmp[last, 1] + cmp[last, 2] - 1)) {
+    if (crow[u, 5] > 0) {
+      NL = NF;
+      break;
+    }
+  }
   // The likelihood of roots after every recorded date, by pathway and
   // recorded pattern and by the number of days before the observation
   // time, and the step it was built at.
-  array[NF] vector[max(reach)] ftail;
-  array[NF] int fstep = rep_array(0, NF);
+  array[NL] vector[max(reach)] ftail;
+  array[NL] int fstep = rep_array(0, NL);
   // The terms of each child's message that pin no recorded date, by
-  // pathway and recorded pattern, which near rows look up and the
-  // likelihood of roots after every recorded date is built from.
-  array[NF, E] vector[2 * D - 2] kfree;
-  array[NF] int kfstep = rep_array(0, NF);
+  // pathway and recorded pattern. The likelihood of roots after every
+  // recorded date is built from them.
+  array[NL, E] vector[2 * D - 2] kfree;
+  array[NL] int kfstep = rep_array(0, NL);
   array[0] vector[2 * D - 2] none;
   // The root message of grid rows whose every record is wrong, by pathway
   // and recorded pattern, and the step it was built at.
-  array[NF] vector[max(reach) + 1] gtail;
-  array[NF] int gstep = rep_array(0, NF);
+  array[NL] vector[max(reach) + 1] gtail;
+  array[NL] int gstep = rep_array(0, NL);
   vector[0] nomsgs;
   // The root curve of the stratum being summed, its weights and their
   // running sums for the closed form, set again only when the curve
@@ -679,7 +690,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               if (fstep[lk] != step) {
                 ftail[lk][1:reach[gc]] = epidisttree_late_tail_closed(
                   kfree[lk, 1:nk], cf[2, cfcol[ci, order[gc, 1]]],
-                  reach[gc], win[i], rho, root_prior, lq, D
+                  reach[gc], win[i], rho, root_prior, lq
                 );
                 fstep[lk] = step;
               }
@@ -789,9 +800,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             // a day up to the last contact, so the row has its own
             // coefficients.
             matrix[4, 3 * E] cfr = epidisttree_cf_cens(
-              pe, pu, pm, ewin[i], entry, order[gc, 1],
-              tcens[i] >= tobs[i] ? ewin[i]
-                                  : max(1, min(ewin[i], tcens[i] - tref[i] + 1))
+              pe, pu, pm, ewin[i], entry, order[gc, 1], tref[i], tobs[i],
+              tcens[i]
             );
             for (j in 1:E) {
               int e = kids[gc, j];
@@ -966,6 +976,11 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 );
               gstep[lk] = step;
             }
+            // A row on the full grid has no roots off it, so it needs no
+            // root message for them.
+            int own_tail = lk == 0 && scoped && !epidisttree_full_row(
+              tcens[i], tobs[i], di, ui, epidisttree_recorded(di, active[gc])
+            );
             lp = epidisttree_grid_ll(
               di, ui, gc, tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,
               kwt, kth,
@@ -980,7 +995,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                        ) : nomsgs),
               mp > 0 ? moff : 0,
               lk > 0 ? gtail[lk][1:L]
-                     : (scoped ? epidisttree_quad_tail(
+                     : (own_tail ? epidisttree_quad_tail(
                          di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,
                          parent, pdelay, order, L, D, entry
                        ) : nomsgs),
@@ -1019,7 +1034,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   *   it is scoped.
   * @param kb Each pathway's `kids`, then its `below`.
   * @param entry_reach The `entry` and `error_reach` of
-  *   tree_lpmf_impl().
+  *   tree_lpmf_impl(). Arguments not listed are as there.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
   */
@@ -1093,14 +1108,8 @@ vector tree_rows(array[] int y, edt_dpars_decl,
 /**
   * Log-likelihood of a slice of rows, as brms calls it
   *
-  * Packs the recorded dates brms passes, one argument per event, and calls
-  * tree_lpmf_impl().
+  * The sum of tree_rows() over the slice. Arguments not listed are as there.
   *
-  * @param y Number of recorded dates of each row.
-  * @param strata Each stratum's `srange`, `spaths` and `spmf` of
-  *   tree_lpmf_impl() side by side.
-  * @param crow Each row's `far` and `late` keys.
-  * @param kb Each pathway's `kids`, then its `below`.
   * @param entry_reach The `entry` and `error_reach` of
   *   tree_lpmf_impl(), then the block size of a model with rows per
   *   pathway, 0 for none.

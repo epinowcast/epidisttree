@@ -19,7 +19,9 @@ The log-likelihood of each row of a fit, for every draw, from
 The Stan code is a program with a \verb{generated quantities} block that calls
 \code{tree_rows()} once for each draw. The distributional parameters of every
 draw and row are its data, together with the data the model is fitted
-to, so it works for any formula \code{brms} allows and for new data.
+to, so it works for any formula \code{brms} allows. The arrays that depend on
+the rows are built for the rows of \code{prep}, so it works for new data (see
+\code{\link[=.edt_prep_arrays]{.edt_prep_arrays()}}).
 The program is compiled once for each version of the Stan code and kept in
 the user cache directory, see \code{\link[tools:R_user_dir]{tools::R_user_dir()}}, so it is compiled
 again only when the code, the package version or CmdStan changes.

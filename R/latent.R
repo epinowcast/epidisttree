@@ -17,8 +17,11 @@
 #' summed out, as the log of a sum over its two cases.
 #' The model is that of [as_epidist_tree_model()], with the times of every
 #' event sampled in place of summed out.
-#' Each individual is conditioned on being in the line list with the
-#' probability that [as_epidist_tree_model()] uses.
+#' Each individual is conditioned on being in the line list, as in
+#' [as_epidist_tree_model()].
+#' The probability of that is computed here at `quad_nodes` nodes within each
+#' day, and in that model from the daily delay pmfs, whatever its
+#' `quad_nodes`.
 #' It is a constant of the stratum and pathway that does not depend on any
 #' individual's times, so it normalises the density and does not sum over the
 #' events of a row.
@@ -28,7 +31,14 @@
 #'
 #' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
 #' likelihood of the rows, whatever `quad_nodes` is.
+#' That includes its probability of being in the line list from the daily
+#' delay pmfs.
 #' `posterior_predict()` and `posterior_epred()` are not yet supported.
+#'
+#' `max_delay` cuts the time between two events here, and the number of days
+#' between their dates in [as_epidist_tree_model()].
+#' Two dates `max_delay` days apart can therefore both be right here, so the
+#' message about recorded delays counts only those longer than `max_delay`.
 #'
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"curve"` (the default), `"uniform"` or
@@ -44,13 +54,19 @@ as_epidist_tree_latent_model <- function(
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
-  out <- as_epidist_tree_model(
-    data, delays,
-    primary = primary, quad_nodes = quad_nodes, ...
+  # The delays over their maximum are counted below, by the limit of this
+  # model.
+  out <- withCallingHandlers(
+    as_epidist_tree_model(
+      data, delays,
+      primary = primary, quad_nodes = quad_nodes, ...
+    ),
+    epidisttree_over_max_delay = function(m) invokeRestart("muffleMessage")
   )
   if (.edt_quad_of(out) < 2L) {
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
   }
+  .edt_inform_over_max(out, allowed = 1L)
   class(out) <- c("epidist_tree_latent_model", class(out))
   return(out)
 }
@@ -100,10 +116,14 @@ epidist_family_model.epidist_tree_latent_model <- function(
   data, family, ...
 ) {
   fam <- NextMethod()
-  n_e <- length(attr(data, "structure")$events)
+  # The dates are those before the stratum, which the latent model lacks.
+  vint_cols <- .edt_vint_cols(attr(data, "structure"))
+  used <- c(
+    seq_len(match("edt_stratum", vint_cols) - 1L),
+    match("edt_curve", vint_cols)
+  )
   fam$vars <- c(
-    paste0("vint", seq_len(6L + n_e), "[start:end]"),
-    paste0("vint", 8L + n_e, "[start:end]"),
+    paste0("vint", used, "[start:end]"),
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
     "start", "edt_error_reach", "edt_entry", "edt_uppers",
     "primary_params",
@@ -130,6 +150,11 @@ epidist_fit_args.epidist_tree_latent_model <- function(
       i = "Remove {.arg threads}."
     ))
   }
+  chains <- .edt_init_chains(data, args)
+  # The starting times below need a row for each row of the new data.
+  refit <- .edt_refit(data, args, family, formula)
+  data <- refit$data
+  args <- refit$args
   start_given <- !is.null(args$init)
   # The latent times make a dense metric slow to estimate and to use.
   if (is.null(.edt_user_metric(args))) {
@@ -141,13 +166,18 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   }
   # A child on the same day as its parent has a density only after it, so
   # the times start in the order of the tree.
+  # The data of a fit have no attributes.
+  info <- .edt_family_info(family)
+  data <- .edt_set_attrs(
+    data, info[intersect(.edt_attrs(), names(info))],
+    overwrite = FALSE
+  )
   u <- .edt_latent_init_u(data)
   w <- matrix(0.5, nrow(u), ncol(u))
-  chains <- args$chains %||% 4L
-  args$init <- lapply(seq_len(chains), function(chain) {
-    return(c(
-      if (!is.null(args$init)) args$init[[chain]], list(edt_u = u, edt_w = w)
-    ))
+  means <- args$init
+  args$init <- .edt_chain_init(chains, function(chain, n) {
+    first <- if (is.function(means)) means(chain) else means[[chain]]
+    return(c(first, list(edt_u = u, edt_w = w)))
   })
   return(args)
 }
@@ -223,6 +253,9 @@ epidist_stancode.epidist_tree_latent_model <- function(
     )
   }
   .edt_check_kernel_reach(data, .edt_error_reach_of(data))
+  if (is.environment(family$edt_store)) {
+    family$edt_store$error_reach <- .edt_error_reach_of(data)
+  }
   st <- attr(data, "structure")
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),

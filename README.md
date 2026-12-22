@@ -49,8 +49,8 @@ follows a smooth latent incidence curve, which reduces bias in imputed
 dates when incidence is changing. Our method also allows for real-time
 delay estimation, adjusting for right censoring of events that have not
 yet happened and for right truncation of the line list on its entry
-event. It can also project the line list to a later date, giving the
-events still to be reported for each person already in it.
+event. It can also nowcast the line list, giving the events still to be
+reported for each person already in it.
 
 ## Why epidisttree?
 
@@ -60,12 +60,13 @@ events still to be reported for each person already in it.
   lengthens and widens it.
 - During an outbreak recent cases have not had time for long delays, so
   estimates that ignore this are too short.
+- You can nowcast the line list itself, person by person. You get which
+  events are still to be reported for each person and when, given the
+  dates they already have.
 - A person’s delays share events, so a missing date in the middle of a
   chain is still informed by the dates either side.
 - You get the delays, the probability that each date is wrong and a
   corrected date for every event, all with uncertainty.
-- You can project the line list to a later date, to see which events
-  will be reported, and when, for each person already in it.
 
 ## Quickstart
 
@@ -83,8 +84,8 @@ this order:
 - For estimates part way through an outbreak, [real-time delays adjusted
   for right censoring and
   truncation](https://epidisttree.epinowcast.org/articles/real-time.html).
-- For what will still be reported, [projecting the line list to a later
-  date](https://epidisttree.epinowcast.org/articles/real-time.html#project).
+- For what will still be reported, [nowcasting the line
+  list](https://epidisttree.epinowcast.org/articles/real-time.html#project).
 
 ## Installation
 
@@ -127,9 +128,9 @@ Installing CmdStan (optional)
 `epidisttree` fits its models with `brms` through `epidist`. The default
 `rstan` backend needs no further setup. The `cmdstanr` backend needs
 [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working
-C++ toolchain. See the [*Getting started with
+C++ toolchain (see the [*Getting started with
 `cmdstanr`*](https://mc-stan.org/cmdstanr/articles/cmdstanr.html)
-vignette for details. The brief version is:
+vignette). The brief version is:
 
 ``` r
 install.packages(
@@ -175,9 +176,8 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 ## Related packages
 
 - [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list
-  dates and estimates delays by data augmentation. The [comparison
-  article](https://epidisttree.epinowcast.org/articles/chronofix.html)
-  sets out how the two packages differ.
+  dates and estimates delays by data augmentation (see the [comparison
+  article](https://epidisttree.epinowcast.org/articles/chronofix.html)).
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
   line lists without date errors, and `epidisttree` is an `epidist`
   model.
@@ -185,19 +185,22 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
   the censored delay distributions `epidisttree` uses.
 - [`cfrnow`](https://epiforecasts.io/cfrnow/) estimates the case
   fatality ratio in real time with `epidist`.
-- [`epinowcast`](https://package.epinowcast.org/) and
-  [`EpiNow2`](https://epiforecasts.io/EpiNow2/) nowcast incidence and
-  estimate reproduction numbers from counts.
+- [`epinowcast`](https://package.epinowcast.org/) handles many of the
+  same surveillance biases, such as reporting delays, right truncation
+  and missing dates, but from counts by date of event and date of
+  report. It models incidence and reporting together, and gives
+  nowcasts, forecasts, delays and reproduction numbers.
+- [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates reproduction
+  numbers and forecasts from case counts, given the delays.
 - [EpiAware](https://epiaware.org/) builds composable models in Julia.
 
 ## Contributing
 
 We welcome contributions and new contributors. Please check and add to
 the [issues](https://github.com/epinowcast/epidisttree/issues), or open
-a [pull request](https://github.com/epinowcast/epidisttree/pulls). See
+a [pull request](https://github.com/epinowcast/epidisttree/pulls) (see
 the epinowcast [contributing
-guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)
-for more information.
+guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)).
 
 ### How to make a bug report or feature request
 

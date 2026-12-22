@@ -54,7 +54,7 @@ NULL
   lpp <- .edt_row_lpp(prep, i)
   if (!is.null(lpp)) {
     st <- rw$info$structure
-    comps <- .edt_unit_comps(prep, i, rw$g)
+    comps <- .edt_unit_comps(prep, i, cache)
     return(rw$n * .edt_mix_loglik(
       rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
       rw$win, .edt_pathway_pars(prep, comps, rw, cache, nodes = TRUE), st,
@@ -71,25 +71,19 @@ NULL
   return(rw$n * up$loglik)
 }
 
-#' The components of an individual in a fit
-#'
-#' Read from the Stan data, `edt_cmp`, `edt_crow` and `edt_unit` (see
-#' [.edt_components()]).
+#' The components of an individual
 #' @param prep A `brmsprep` object.
-#' @param i The row of the fitted data the individual is counted on.
-#' @param g The row's pathway, used when the data have no components.
+#' @param i The row the individual is counted on.
+#' @param cache An environment from [.edt_cache_of()], or `NULL`.
 #' @return A data frame with each component's `pathway`, whether it is
 #'   `possible`, and the `row` whose parameters it takes.
 #' @keywords internal
-.edt_unit_comps <- function(prep, i, g) {
-  cmp <- prep$data$edt_cmp
-  if (is.null(cmp)) {
-    return(data.frame(pathway = g, possible = TRUE, row = i))
-  }
-  crow <- prep$data$edt_crow
-  u <- crow[seq(cmp[i, 3], length.out = cmp[i, 4]), 6]
+.edt_unit_comps <- function(prep, i, cache = .edt_cache_of(prep)) {
+  comp <- .edt_prep_components(prep, cache)
+  cmp <- comp$cmp
+  u <- comp$unit[seq(cmp[i, 3], length.out = cmp[i, 4])]
   return(data.frame(
-    pathway = as.integer(crow[u, 1]), possible = crow[u, 2] == 1L,
+    pathway = comp$crow[u, 1], possible = comp$crow[u, 2] == 1L,
     row = rep(seq_len(nrow(cmp)), cmp[, 2])[u]
   ))
 }
@@ -154,18 +148,12 @@ NULL
   }
   rw <- .edt_prep_row(i, prep, cache)
   info <- rw$info
-  lpp <- .edt_row_lpp(prep, i)
-  pars <- rep(list(rw$pars), length(info$structure$pathways))
-  set <- rw$g
-  if (!is.null(lpp)) {
-    comps <- .edt_unit_comps(prep, i, rw$g)
-    set <- comps$pathway[comps$possible]
-    pars <- .edt_pathway_pars(prep, comps, rw, cache)
-  }
+  paths <- .edt_row_pathways(prep, i, rw, cache)
+  set <- paths$set
   # Each draw replicates the pathway it takes from its posterior.
   counts <- vapply(set, function(k) {
     rep_dates <- .edt_replicate(
-      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]],
+      rw$dates, k, rw$tobs, rw$tref, rw$win, paths$pars[[k]],
       info$structure, info$max_delay,
       entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     )
@@ -175,22 +163,53 @@ NULL
   if (length(set) == 1L) {
     return(counts[, 1])
   }
-  ups <- lapply(set, function(k) {
+  ups <- .edt_pathway_ups(rw, paths)
+  pick <- .edt_pick_pathway(set, ups, paths$lpp)
+  return(counts[cbind(seq_len(prep$ndraws), pick)])
+}
+
+#' The possible pathways of an individual and its parameters under each
+#' @inheritParams epidisttree-predict
+#' @param rw Output of [.edt_prep_row()] for the individual's row.
+#' @param cache An environment from [.edt_cache_of()], or `NULL`.
+#' @return A list with the possible pathways `set`, the parameters under each
+#'   pathway of the model `pars`, and `lpp`, from [.edt_row_lpp()].
+#' @keywords internal
+.edt_row_pathways <- function(prep, i, rw, cache = .edt_cache_of(prep)) {
+  lpp <- .edt_row_lpp(prep, i)
+  if (is.null(lpp)) {
+    pars <- rep(list(rw$pars), length(rw$info$structure$pathways))
+    return(list(set = rw$g, pars = pars, lpp = NULL))
+  }
+  comps <- .edt_unit_comps(prep, i, cache)
+  return(list(
+    set = comps$pathway[comps$possible],
+    pars = .edt_pathway_pars(prep, comps, rw, cache), lpp = lpp
+  ))
+}
+
+#' The upward pass of an individual under each possible pathway
+#' @param rw Output of [.edt_prep_row()].
+#' @param paths Output of [.edt_row_pathways()].
+#' @return A list of the output of [.edt_upward()] for each pathway in
+#'   `paths$set`.
+#' @keywords internal
+.edt_pathway_ups <- function(rw, paths) {
+  return(lapply(paths$set, function(k) {
     return(.edt_upward(
-      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]], info$structure,
-      info$max_delay,
+      rw$dates, k, rw$tobs, rw$tref, rw$win, paths$pars[[k]],
+      rw$info$structure, rw$info$max_delay,
       entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     ))
-  })
-  pick <- .edt_pick_pathway(set, ups, lpp)
-  return(counts[cbind(seq_len(prep$ndraws), pick)])
+  }))
 }
 
 #' Expected number of recorded dates for `brms`
 #'
 #' The `posterior_epred` of the custom family: the expectation of the count
-#' `posterior_predict` replicates, exact for every row (see
-#' [.edt_epred_row()]).
+#' `posterior_predict` replicates, exact for every row. It is that of each
+#' possible pathway (see [.edt_epred_row()]), averaged over the posterior of
+#' the pathway given the row's dates.
 #' @param prep A `brmsprep` object.
 #' @return A matrix with one row per draw and one column per row of `prep`.
 #' @keywords internal
@@ -201,12 +220,24 @@ NULL
     if (prep$data$vreal1[i] == 0) {
       return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
     }
-    return(.edt_epred_row(.edt_prep_row(i, prep, cache)))
+    rw <- .edt_prep_row(i, prep, cache)
+    paths <- .edt_row_pathways(prep, i, rw, cache)
+    each <- vapply(paths$set, function(k) {
+      rw$g <- k
+      rw$pars <- paths$pars[[k]]
+      return(.edt_epred_row(rw))
+    }, numeric(prep$ndraws))
+    each <- matrix(each, nrow = prep$ndraws)
+    if (length(paths$set) == 1L) {
+      return(each[, 1])
+    }
+    ups <- .edt_pathway_ups(rw, paths)
+    return(rowSums(each * .edt_pathway_weights(paths$set, ups, paths$lpp)))
   }, numeric(prep$ndraws))
   return(matrix(out, nrow = prep$ndraws))
 }
 
-#' Expected number of recorded dates of one row
+#' Expected number of recorded dates of one row under its pathway
 #'
 #' `sum_e (1 - pmiss_e) J_e(x) / I(x)`, each part averaged over the root's
 #' posterior, where the root falls `x` days before the observation time.
@@ -366,16 +397,12 @@ NULL
 #' by the observation time with probability `1 - pmiss`, or as in
 #' [epidisttree_predicted_draws()] when `pmiss` is fixed without censoring.
 #' A recorded date is wrong with probability `perror`, in which case it
-#' is uniform over the `ewin` days ending at `err_end`. Draws with no
-#' recorded date, or whose entry event is after the observation time, are
-#' redrawn, up to `max_tries` times, so that every replicate is in the line
-#' list.
+#' comes from the error family over the `ewin` days from `tref`, or the days
+#' of them up to the last contact date. Draws with no recorded date, or whose
+#' entry event is after the observation time, are redrawn, up to 100 times, so
+#' that every replicate is in the line list. Draws still outside it are kept.
 #'
 #' @inheritParams .edt_upward
-#' @param max_tries Maximum number of times a draw is redrawn so that it is
-#'   in the line list. Draws still outside it are kept.
-#' @param err_end Last day, relative to the anchor, an erroneous date can
-#'   take. Defaults to the last of the `ewin` days from `tref`.
 #' @param copies Number of individuals with these recorded dates. Each is
 #'   replicated independently for every draw.
 #' @return A matrix of replicated recorded dates relative to the anchor,
@@ -384,8 +411,7 @@ NULL
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
 .edt_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
-                           err_end = tref + ewin - 1L, entry = 0L,
-                           max_tries = 100L, copies = 1L, ewin = win,
+                           entry = 0L, copies = 1L, ewin = win,
                            tcens = tobs, upper = dates) {
   up <- .edt_upward(
     dates, g, tobs, tref, win, pars, st, D, entry, ewin, tcens, upper
@@ -440,7 +466,7 @@ NULL
     return(late | rowSums(x$recorded) == 0)
   }
   x <- draw_recorded(draws)
-  for (attempt in seq_len(max_tries)) {
+  for (attempt in seq_len(100L)) {
     redo <- which(out_of_list(x))
     if (length(redo) == 0) break
     y <- draw_recorded(draws[redo])
@@ -460,18 +486,17 @@ NULL
       return(.edt_wrong_window(ewin, tref, tobs, tcens, limited[e]))
     }, numeric(1))
     ew <- ew_e[cells[, 2]]
-    first <- err_end - ewin + 1L
     wrong <- if (all(ew == ewin)) {
-      err_end - sample.int(ewin, n_err, replace = TRUE) + 1L
+      tref + ewin - sample.int(ewin, n_err, replace = TRUE)
     } else {
-      first + ceiling(stats::runif(n_err) * ew) - 1L
+      tref + ceiling(stats::runif(n_err) * ew) - 1L
     }
     # Draws of each window length apart, as a kernel stays within its window.
     idx <- which(error)
     for (w in unique(ew)) {
       at <- which(ew == w)
       out[idx[at]] <- .edt_draw_wrong(
-        wrong[at], out[idx[at]], first, first + w - 1L,
+        wrong[at], out[idx[at]], tref, tref + w - 1L,
         .edt_error_parts(pars),
         .edt_error_theta(pars, NROW(pars$perror))[s[at], , drop = FALSE],
         rep_len(pars$errorscale, NROW(pars$perror))[s[at]],
@@ -600,18 +625,20 @@ NULL
 
 #' Empty a cache unless it holds the pmfs of this `prep`
 #'
-#' The parameters of `prep` are compared by value, which is quick for the
-#' same object.
+#' The parameters and data of `prep` are compared by value, which is quick for
+#' the same object. Without covariates the parameters of two sets of rows can
+#' be the same.
 #' @param cache An environment from [.edt_cache_of()], or `NULL`.
 #' @inheritParams epidisttree-predict
 #' @return `cache`, invisibly.
 #' @keywords internal
 .edt_cache_sync <- function(cache, prep) {
-  if (is.null(cache) || identical(cache$stamp, prep$dpars)) {
+  stamp <- list(prep$dpars, prep$data)
+  if (is.null(cache) || identical(cache$stamp, stamp)) {
     return(invisible(cache))
   }
   .edt_cache_clear(cache)
-  cache$stamp <- prep$dpars
+  cache$stamp <- stamp
   return(invisible(cache))
 }
 
@@ -790,17 +817,7 @@ NULL
   if (!is.null(cache$lroot[[key]])) {
     return(cache$lroot[[key]])
   }
-  # Other rows can hold no individuals too, such as those of an individual
-  # under another pathway and the padding of `.edt_block_layout()`.
-  in_window <- prep$data[[.edt_vint_name(prep, "edt_unit")]] == 0
-  days <- which(in_window & curves == curves[i])
-  n_days <- .edt_family_info(prep)$edt_W
-  if (length(days) != n_days) {
-    cli_abort(
-      "The data have {length(days)} row{?s} for the {n_days} day{?s} of the
-      root window."
-    )
-  }
+  days <- .edt_window_days(prep, curves[i])
   # brms evaluates some terms, such as Gaussian processes, on every row at
   # once, so the predictor is taken for every row and kept for all curves.
   if (is.null(cache$lroot_all)) {

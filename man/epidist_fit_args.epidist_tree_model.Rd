@@ -27,7 +27,9 @@ which are passed on to \code{fn}.}
 each chain when the user gave none, with the sampler's metric, and
 \code{adapt_delta} when the metric is the default dense one, set when the
 user gave none, and with \code{threads} set to cut whole blocks of rows when
-the model has rows per pathway.
+the model has rows per pathway. When \code{args} has \code{newdata}, as from
+\code{update()}, it is transformed for the model and \code{stanvars} is set to
+the Stan data for its rows.
 }
 \description{
 A chain that starts with a high probability of wrong dates or of missing
@@ -85,6 +87,7 @@ Other epidisttree_model:
 \code{\link[=epidist_transform_data_model.epidist_tree_model]{epidist_transform_data_model.epidist_tree_model()}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
-\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}}
+\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
+\code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }
 \concept{epidisttree_model}

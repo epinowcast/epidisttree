@@ -6,10 +6,11 @@ Codecov
 EpiAware
 EpiNow
 Garske
-HPC
 Hilferty
-LSHTM
+Jacobians
 Lifecycle
+Nowcasting
+Nowcasts
 ORCID
 Poisson
 Quickstart
@@ -30,6 +31,8 @@ delay's
 discretised
 doi
 draw's
+dt
+dv
 epidist
 epidist's
 epidist’
@@ -40,6 +43,7 @@ frac
 gengamma
 grainsize
 infty
+int
 knitr
 lfloor
 lik

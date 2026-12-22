@@ -55,6 +55,7 @@ row per stratum with \code{\link[epidist:epidist_strata]{epidist::epidist_strata
 parameters for it as \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}} does, and adds
 the mean and standard deviation of each (untruncated) delay distribution,
 and any quantiles asked for, with \code{\link[epidist:add_summaries]{epidist::add_summaries()}}.
+There is one row per draw, stratum and delay.
 }
 \examples{
 \dontrun{
@@ -86,6 +87,7 @@ Other postprocess:
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
 \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}
