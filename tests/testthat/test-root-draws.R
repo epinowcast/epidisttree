@@ -36,6 +36,7 @@ local_known_draws <- function(ndraws = 3L, .env = parent.frame()) {
     epidist_draw_index = function(object, ndraws = NULL) toy_index(ndraws),
     .package = "epidist", .env = .env
   )
+  return(invisible(NULL))
 }
 
 expect_curve <- function(draws, fit, ...) {
@@ -43,7 +44,8 @@ expect_curve <- function(draws, fit, ...) {
   want <- exp(root_height(days, ...))
   want <- want / sum(want)
   for (each in split(draws, draws$.draw)) {
-    expect_equal(each$date, .edt_info(fit)$date_min + days)
+    expect_s3_class(each$date, "Date")
+    expect_identical(as.integer(each$date - .edt_info(fit)$date_min), days)
     expect_equal(each$prior, want, tolerance = 1e-10)
   }
   return(invisible(NULL))
