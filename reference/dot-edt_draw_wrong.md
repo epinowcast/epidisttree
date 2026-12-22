@@ -9,7 +9,7 @@ in
 ## Usage
 
 ``` r
-.edt_draw_wrong(wrong, true, first, last, kinds, theta, errorscale, errorsd, W)
+.edt_draw_wrong(wrong, true, first, last, kinds, theta, sizes, W)
 ```
 
 ## Arguments
@@ -35,10 +35,10 @@ in
 
   A date by family matrix of mixing weights.
 
-- errorscale, errorsd:
+- sizes:
 
-  Kernel parameters, one per date. `NULL` when the kernel is not in
-  `kinds`.
+  A list of the scale parameters of the kernels in `kinds`, by name,
+  each with one value per date.
 
 - W:
 

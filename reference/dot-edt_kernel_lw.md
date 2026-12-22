@@ -35,4 +35,5 @@ Log weights of an error kernel
 ## Value
 
 A function of the shifts `k` giving a draw by shift matrix of log
-weights: `-k / errorscale` or `-k^2 / (2 errorsd^2)`.
+weights, from
+[`.edt_error_kernels()`](https://epidisttree.epinowcast.org/reference/dot-edt_error_kernels.md).

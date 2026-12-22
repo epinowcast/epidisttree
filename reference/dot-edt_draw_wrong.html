@@ -90,7 +90,7 @@ in <code><a href="dot-edt_kernel.html">.edt_kernel()</a></code>.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_draw_wrong</span><span class="op">(</span><span class="va">wrong</span>, <span class="va">true</span>, <span class="va">first</span>, <span class="va">last</span>, <span class="va">kinds</span>, <span class="va">theta</span>, <span class="va">errorscale</span>, <span class="va">errorsd</span>, <span class="va">W</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_draw_wrong</span><span class="op">(</span><span class="va">wrong</span>, <span class="va">true</span>, <span class="va">first</span>, <span class="va">last</span>, <span class="va">kinds</span>, <span class="va">theta</span>, <span class="va">sizes</span>, <span class="va">W</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -117,9 +117,9 @@ in <code><a href="dot-edt_kernel.html">.edt_kernel()</a></code>.</p>
 <dd><p>A date by family matrix of mixing weights.</p></dd>
 
 
-<dt id="arg-errorscale-errorsd">errorscale, errorsd<a class="anchor" aria-label="anchor" href="#arg-errorscale-errorsd"></a></dt>
-<dd><p>Kernel parameters, one per date. <code>NULL</code> when
-the kernel is not in <code>kinds</code>.</p></dd>
+<dt id="arg-sizes">sizes<a class="anchor" aria-label="anchor" href="#arg-sizes"></a></dt>
+<dd><p>A list of the scale parameters of the kernels in <code>kinds</code>, by
+name, each with one value per date.</p></dd>
 
 
 <dt id="arg-w">W<a class="anchor" aria-label="anchor" href="#arg-w"></a></dt>

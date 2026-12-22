@@ -104,6 +104,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_dpar_ref.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_dpar_rows.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_dpar_spec.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_draw_sizes.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_draw_wrong.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_drop_delay_draws_class.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_drop_rows.html</loc></url>
@@ -116,9 +117,8 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_dpars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_draws.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_kernels.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_kinds.html</loc></url>
-<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_or_default_reach.html</loc></url>
-<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_or_uniform.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_parts.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_reach.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_error_reach_of.html</loc></url>
@@ -165,6 +165,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_lw.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_of.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_sizes.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_key.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kids.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_km_quantile.html</loc></url>

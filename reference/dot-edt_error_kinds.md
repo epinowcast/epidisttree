@@ -10,4 +10,4 @@ The error families
 
 ## Value
 
-The names of the error families.
+The names of the error families, in the order Stan numbers them.
