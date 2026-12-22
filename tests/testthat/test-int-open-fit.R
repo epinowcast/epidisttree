@@ -117,3 +117,19 @@ test_that("update() and kfold() of an open fit refit to other rows", {
   fitted <- sum(log(colMeans(exp(loglik))))
   expect_lt(folds$estimates["elpd_kfold", "Estimate"], fitted)
 })
+
+test_that("reloo() of an open fit refits without a row and predicts it", {
+  of <- open_fit(FALSE)
+  first <- suppressWarnings(loo::loo(of$fit))
+  # Refit for one row only. The fit has too few draws for its own values.
+  first$diagnostics$pareto_k[] <- 0
+  first$diagnostics$pareto_k[2] <- 1
+  again <- suppressWarnings(suppressMessages(brms::reloo(
+    of$fit,
+    loo = first
+  )))
+  before <- first$pointwise[, "elpd_loo"]
+  after <- again$pointwise[, "elpd_loo"]
+  expect_true(all(is.finite(after)))
+  expect_identical(which(after != before), 2L)
+})

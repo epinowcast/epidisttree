@@ -1,8 +1,10 @@
 name: check-cmdstan
 
+# A new push to a pull request cancels its run. On a branch the run under
+# way finishes, and only the newest of those waiting runs after it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The Stan programs are generated from R, so a change under `R/**` can
 # break the syntax of every model without touching a `.stan` file. Those
@@ -87,7 +89,7 @@ jobs:
           - group: int-latent
             filter: '^int-latent$'
           - group: latent-reference
-            filter: '^latent-reference$'
+            filter: '^latent-(reference|random)$'
           - group: root-curve
             filter: '^root-curve$'
           - group: last-contact
@@ -119,7 +121,7 @@ jobs:
           - group: latent-kernels
             filter: '^latent-kernels$'
           - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-5|int-latent|latent-reference|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-threading-pathway|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|latent-density|latent-kernels)$)'
+            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-5|int-latent|latent-reference|latent-random|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-threading-pathway|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|latent-density|latent-kernels)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -156,6 +158,19 @@ jobs:
         with:
           cmdstan-version: 'latest'
           num-cores: 2
+
+      # The tests expose Stan functions, which needs SUNDIALS built with this
+      # flag. Only SUNDIALS is built again, as nothing else depends on it.
+      - name: Build SUNDIALS with -fPIC
+        run: |
+          cd "$(Rscript -e 'cat(cmdstanr::cmdstan_path())')"
+          if ! grep -qs -- "-fPIC" make/local; then
+            echo "CPPFLAGS_SUNDIALS += -fPIC" >> make/local
+            find stan/lib/stan_math/lib/sundials_* \
+              \( -name "*.o" -o -name "*.a" \) -delete
+            make -j2 build
+          fi
+        shell: bash
 
       - name: Check model syntax
         if: matrix.group == 'rest'

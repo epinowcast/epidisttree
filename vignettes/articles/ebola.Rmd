@@ -387,8 +387,7 @@ cf_error <- fits$chronofix$p_error
 flags <- map(fits[1:2], \(f) {
   out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
     filter(!is.na(recorded)) |>
-    group_by(id, event) |>
-    summarise(p_error = mean(error), .groups = "drop") |>
+    epidisttree_summarise_dates() |>
     mutate(id = as.character(id)) |>
     inner_join(cf_error, by = c("id", "event")) |>
     select(event, p_error, p_error_cf)
@@ -431,19 +430,20 @@ no_onset <- cases |>
   mutate(first = first_recorded(cases, events[-1])) |>
   filter(is.na(onset)) |>
   select(row_id, first)
-# Draws of each imputed onset, as days since 1970-01-01.
-cf_draws <- semi_join(fits$chronofix$onset_draws, no_onset, by = "row_id")
-onset_draws <- c(
-  list(chronofix = cf_draws),
+# Mean of each imputed onset over the draws, as days since 1970-01-01.
+cf_onset <- fits$chronofix$onset_draws |>
+  semi_join(no_onset, by = "row_id") |>
+  summarise(onset = mean(onset), .by = row_id)
+imputed <- c(
+  list(chronofix = cf_onset),
   map(fits[1:2], \(f) {
     out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
       filter(event == "onset", is.na(recorded)) |>
-      transmute(row_id = as.integer(id), .draw, onset = as.numeric(date))
+      epidisttree_summarise_dates() |>
+      transmute(row_id = as.integer(id), onset = as.numeric(mean))
     return(out)
   })
-)
-imputed <- onset_draws |>
-  map(\(d) summarise(d, onset = mean(onset), .by = row_id)) |>
+) |>
   bind_rows(.id = "model") |>
   inner_join(no_onset, by = "row_id") |>
   mutate(
@@ -594,9 +594,17 @@ p_speed
 
 
 
+Table: (\#tab:speed-table)Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.
+
+|Fit                             |ESS per second relative to chronofix |Run time growth, smallest to largest known-pathway line list |Full line list, seconds |Full line list, ESS per second |
+|:-------------------------------|:------------------------------------|:------------------------------------------------------------|:-----------------------|:------------------------------|
+|epidisttree, defaults           |8 to 26                              |11.6x                                                        |1934                    |0.54                           |
+|epidisttree, chronofix settings |25 to 51                             |7.1x                                                         |1345                    |0.76                           |
+|chronofix                       |1                                    |16x                                                          |Not fitted              |Not fitted                     |
 
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
+
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) how they scale.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 `epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
 It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
