@@ -173,7 +173,7 @@ A line list may also hold only people who have had one event, its <em>entry even
 <p>The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
-<code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code> instead samples a time for every event, and sums out only whether each date is wrong and whether each unrecorded event was missed or has not happened yet.
+The latent model, <code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code>, samples a time for every event instead (see the <a href="https://epidisttree.epinowcast.org/articles/latent-model.html">latent model page</a>).
 After the fit, the true dates can be drawn for each person, and so can the dates still to be reported for them (Section <a href="#nowcast">13</a>).
 The model is fitted through <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
 </div>
@@ -271,6 +271,9 @@ The scale <span class="math inline">\(s\)</span> is in days.</li>
 <li>
 <code>"normal"</code>: as <code>"laplace"</code>, with weights <span class="math inline">\(\exp\{-k^2 / (2 \sigma_e^2)\}\)</span> and standard deviation <span class="math inline">\(\sigma_e\)</span>.</li>
 </ul>
+<p>The error family does not depend on the root prior.
+When a record is wrong, the root prior and the delays set which true dates are likely.
+The days a root can fall on and the range of wrong dates both start at <code>date_min</code>, so changing it changes both.</p>
 <p>A kernel allows a wrong date to fall at most <span class="math inline">\(M\)</span> days from its true date, and only between <code>date_min</code> and <span class="math inline">\(T\)</span>.
 Its weights are rescaled to sum to one over those days.
 <span class="math inline">\(M\)</span> is where the kernel falls below 1% of its peak, with its scale at the 90th percentile of its prior.</p>
@@ -511,7 +514,8 @@ The likelihood of the individual sums over its possible pathways, <span class="m
 An individual whose pathway is known contributes <span class="math inline">\(\pi_{g_i} L_{i,g_i}\)</span>.</p>
 <p>With a “died” and a “recovered” pathway, <span class="math inline">\(\pi_{\text{died}}\)</span> is the case fatality ratio (CFR).
 A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
-This corrects the CFR in real time (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).</p>
+This corrects the CFR in real time when deaths and recoveries both have dates (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).
+If recoveries are never recorded and deaths can go unreported, a case with no outcome could be either, and the CFR then depends on the prior for missing deaths.</p>
 <p>A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
 So the individual’s parameters under pathway <span class="math inline">\(g\)</span> come from pathway <span class="math inline">\(g\)</span>’s value of the covariate.</p>

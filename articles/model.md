@@ -75,14 +75,14 @@ probabilities best explain what was recorded for everyone in the line
 list. It adds up the probability of the recorded dates over every
 possible set of true dates. The true dates and error indicators are
 summed out rather than sampled, so only the model parameters are
-sampled.
-[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md)
-instead samples a time for every event, and sums out only whether each
-date is wrong and whether each unrecorded event was missed or has not
-happened yet. After the fit, the true dates can be drawn for each
-person, and so can the dates still to be reported for them (Section
-[13](#nowcast)). The model is fitted through `epidist` ([Howes et al.
-2026](#ref-epidist)) and `brms` ([Bürkner 2017](#ref-brms)).
+sampled. The latent model,
+[`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
+samples a time for every event instead (see the [latent model
+page](https://epidisttree.epinowcast.org/articles/latent-model.html)).
+After the fit, the true dates can be drawn for each person, and so can
+the dates still to be reported for them (Section [13](#nowcast)). The
+model is fitted through `epidist` ([Howes et al. 2026](#ref-epidist))
+and `brms` ([Bürkner 2017](#ref-brms)).
 
 ## 3 Notation
 
@@ -199,6 +199,11 @@ family. There are three error families.
   \\\exp(-\|k\| / s)\\. The scale \\s\\ is in days.
 - `"normal"`: as `"laplace"`, with weights \\\exp\\-k^2 / (2
   \sigma_e^2)\\\\ and standard deviation \\\sigma_e\\.
+
+The error family does not depend on the root prior. When a record is
+wrong, the root prior and the delays set which true dates are likely.
+The days a root can fall on and the range of wrong dates both start at
+`date_min`, so changing it changes both.
 
 A kernel allows a wrong date to fall at most \\M\\ days from its true
 date, and only between `date_min` and \\T\\. Its weights are rescaled to
@@ -544,8 +549,11 @@ With a “died” and a “recovered” pathway, \\\pi\_{\text{died}}\\ is the
 case fatality ratio (CFR). A case with no outcome yet counts towards
 each pathway in proportion to how likely it is, given the time since
 onset and the delay to each outcome. This corrects the CFR in real time
-(see the [cfrnow
-article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
+when deaths and recoveries both have dates (see the [cfrnow
+article](https://epidisttree.epinowcast.org/articles/cfrnow.html)). If
+recoveries are never recorded and deaths can go unreported, a case with
+no outcome could be either, and the CFR then depends on the prior for
+missing deaths.
 
 A covariate can be derived from the pathway, such as the outcome. For an
 individual with several possible pathways it takes a different value

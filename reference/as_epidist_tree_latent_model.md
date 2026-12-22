@@ -15,13 +15,14 @@ cannot sample discrete parameters, so it is the only quantity that is
 summed out, as the log of a sum over its two cases. The model is that of
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
 with the times of every event sampled in place of summed out. Each
-individual is conditioned on being in the line list with the probability
-that
-[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
-uses. It is a constant of the stratum and pathway that does not depend
-on any individual's times, so it normalises the density and does not sum
-over the events of a row. The root time has the density of the root
-prior.
+individual is conditioned on being in the line list, as in
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
+The probability of that is computed here at `quad_nodes` nodes within
+each day, and in that model from the daily delay pmfs, whatever its
+`quad_nodes`. It is a constant of the stratum and pathway that does not
+depend on any individual's times, so it normalises the density and does
+not sum over the events of a row. The root time has the density of the
+root prior.
 
 ## Usage
 
@@ -74,7 +75,9 @@ The model takes the arguments of
 [`brms::log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
 and [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) of a fit
 use the 5-node marginal likelihood of the rows, whatever `quad_nodes`
-is. `posterior_predict()` and `posterior_epred()` are not yet supported.
+is. That includes its probability of being in the line list from the
+daily delay pmfs. `posterior_predict()` and `posterior_epred()` are not
+yet supported.
 
 ## See also
 

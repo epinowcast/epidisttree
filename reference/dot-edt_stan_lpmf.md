@@ -11,9 +11,9 @@ log probability of being in the line list for each pathway,
 `epidisttree_cond_lnorm()`, which does not depend on a row's dates or
 observation time. Every row's recorded dates are passed to
 `epidisttree_closed_ll()` where its pathway allows, and to the grid
-likelihood `epidisttree_ll()` otherwise, less that log probability, and
-weighted by how many individuals share them. What the closed form needs
-from each row's dates is built once in R
+likelihood `epidisttree_grid_ll()` otherwise, less that log probability,
+and weighted by how many individuals share them. What the closed form
+needs from each row's dates is built once in R
 ([`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md)),
 so each row only looks it up.
 
