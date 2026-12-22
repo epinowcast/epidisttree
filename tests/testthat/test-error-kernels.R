@@ -2,8 +2,11 @@ test_that("each error kernel falls to 1% of its peak at its reach", {
   for (kernel in .edt_error_kernels()) {
     size <- c(1, 4)
     weight <- exp(kernel$log_weight(size, c(0, kernel$reach * size)))
-    expect_equal(weight[, 1], c(1, 1))
-    expect_equal(c(weight[1, 2], weight[2, 3]), c(0.01, 0.01))
+    expect_identical(weight[, 1], c(1, 1))
+    expect_equal(
+      c(weight[1, 2], weight[2, 3]), c(0.01, 0.01),
+      tolerance = 1e-12
+    )
   }
 })
 

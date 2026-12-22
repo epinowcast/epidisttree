@@ -543,8 +543,8 @@ NULL
   for (j in which(kinds[part] != "uniform")) {
     days <- (true[j] - W):(true[j] + W)
     k <- abs(days - true[j])
-    kernel <- .edt_error_kernels()[[kinds[part[j]]]]
-    lw <- as.vector(kernel$log_weight(sizes[[kernel$size]][j], k))
+    shape <- .edt_error_kernels()[[kinds[part[j]]]]
+    lw <- as.vector(shape$log_weight(sizes[[shape$size]][j], k))
     w <- exp(lw) * (k >= 1 & days >= first & days <= last)
     # A one-day window leaves a kernel no day, and the likelihood gives the
     # kernel no weight there, so the date stays uniform.

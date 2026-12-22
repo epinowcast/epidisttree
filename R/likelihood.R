@@ -384,9 +384,9 @@
 #'   weights, from [.edt_error_kernels()].
 #' @keywords internal
 .edt_kernel_lw <- function(pars, kind, n_s) {
-  kernel <- .edt_error_kernels()[[kind]]
-  s <- rep_len(pars[[kernel$size]], n_s)
-  return(function(k) kernel$log_weight(s, k))
+  shape <- .edt_error_kernels()[[kind]]
+  s <- rep_len(pars[[shape$size]], n_s)
+  return(function(k) shape$log_weight(s, k))
 }
 
 #' An error kernel
