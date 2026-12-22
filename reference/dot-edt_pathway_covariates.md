@@ -10,7 +10,12 @@ pathway's value (see
 ## Usage
 
 ``` r
-.edt_pathway_covariates(data, vars)
+.edt_pathway_covariates(
+  data,
+  vars,
+  pathways = attr(data, "structure")$pathways,
+  known = bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+)
 ```
 
 ## Arguments
@@ -22,6 +27,14 @@ pathway's value (see
 - vars:
 
   Covariate names to check.
+
+- pathways:
+
+  The pathway names.
+
+- known:
+
+  Whether each row's covariates are those of its `edt_pathway`.
 
 ## Value
 

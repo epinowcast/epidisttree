@@ -42,6 +42,6 @@ pass, take the settings of the fit.
 
 ## Value
 
-A list with `data`, the data to fit to, and `args`, with `newdata` and
-`stanvars` replaced. Both are as given when `args` has no `newdata`, or
-has `stanvars` from the user.
+A list with `data`, the data to fit to, and `args`, with `newdata`,
+`stanvars` and `family` replaced. Both are as given when `args` has no
+`newdata`, or has `stanvars` from the user.

@@ -93,7 +93,12 @@ pathway's value (see <code><a href="dot-edt_fill_pathway_covariates.html">.edt_f
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_pathway_covariates</span><span class="op">(</span><span class="va">data</span>, <span class="va">vars</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_pathway_covariates</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  <span class="va">vars</span>,</span>
+<span>  pathways <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">data</span>, <span class="st">"structure"</span><span class="op">)</span><span class="op">$</span><span class="va">pathways</span>,</span>
+<span>  known <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/bitwise.html" class="external-link">bitwAnd</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">edt_paths</span>, <span class="va">data</span><span class="op">$</span><span class="va">edt_paths</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0L</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -106,6 +111,14 @@ pathway's value (see <code><a href="dot-edt_fill_pathway_covariates.html">.edt_f
 
 <dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
 <dd><p>Covariate names to check.</p></dd>
+
+
+<dt id="arg-pathways">pathways<a class="anchor" aria-label="anchor" href="#arg-pathways"></a></dt>
+<dd><p>The pathway names.</p></dd>
+
+
+<dt id="arg-known">known<a class="anchor" aria-label="anchor" href="#arg-known"></a></dt>
+<dd><p>Whether each row's covariates are those of its <code>edt_pathway</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
