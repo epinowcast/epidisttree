@@ -402,8 +402,9 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * at its lag. That density can be infinite at a lag of 0, so a correct date
   * that can be at the same time as an earlier one, by
   * epidisttree_latent_meets(), is placed in its day from its parent, as an
-  * unrecorded event is. The probability of being in the line list is a constant of the stratum, not
-  * a function of the times, and is not part of this density.
+  * unrecorded event is. The probability of being in the line list is a
+  * constant of the stratum, not a function of the times, and is not part of
+  * this density.
   *
   * @param b The branch of each event, 0 for a correct date or a missed
   *   event, and 1 for a wrong date or an event not yet happened.

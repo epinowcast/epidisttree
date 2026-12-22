@@ -109,8 +109,7 @@ If every error family is a kernel, a wrong date is placed only over the days its
 Two right dates on the same day, or on ranges of days that overlap, can be at the same time.
 The density of a delay with a shape below 1 is infinite at zero, which is hard to sample.
 The later event is then placed from the event before it, as an unrecorded event is, with its recorded days as the range $(l, h)$.
-This applies to an event and the nearest event before it with a right date.
-It also applies to two events that follow the same event, if that event's date is wrong or unrecorded.
+For example, an admission on the day of onset is placed from the onset, and if the onset date is missing, so is an admission on the day of report.
 
 The density of a person's positions is the sum over the cases of all their events:
 $$
