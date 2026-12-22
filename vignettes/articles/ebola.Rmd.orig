@@ -75,7 +75,7 @@ library(tidybayes)
 library(patchwork)
 ```
 
-# Data
+# The West African Ebola line list {#data}
 
 The line list is the supplementary data of Garske et al. (2017), compiled by the WHO Ebola Response Team.
 We download it from chronofix-analysis and select cases as chronofix-analysis does.
@@ -165,7 +165,7 @@ chronofix-analysis drops cases with an unknown outcome or hospitalisation.
 Dropping them can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways.
 The `epidisttree` defaults can keep these cases as cases with several possible pathways (see the [cfrnow article](cfrnow.html) and the [pathways section of the model vignette](model.html#pathways)).
 
-# Model
+# Delays, formulas and settings of each fit {#model}
 
 chronofix-analysis gives each pathway its own copy of every delay.
 `epidisttree` defines each delay once and puts pathway differences in the formula.
@@ -352,8 +352,7 @@ fits <- list(
 )
 ```
 
-# Delay estimates
-
+# Delays and error probability by package
 
 ```{r draws, eval = FALSE, include = FALSE}
 # Pathways each delay applies to.
@@ -466,7 +465,6 @@ The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:ons
 `chronofix` also estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
-
 
 <details><summary>Click to expand for code to plot the flagged dates</summary>
 
@@ -583,7 +581,7 @@ p_onset
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
 The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
 
-# Speed {#speed}
+# Speed as the line list grows {#speed}
 
 We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(known(ebola))` cases whose pathway is known, so the comparison is like for like.
 We also fit both `epidisttree` fits to all `r nrow(ebola)` cases, open rows included (Figure \@ref(fig:scaling-plot)).
@@ -686,6 +684,21 @@ ratio <- function(m) {
     filter(!is.na(chronofix))
   return(pull(out, all_of(m)) / pull(out, chronofix))
 }
+at <- function(m, n, what = "ess_per_s") {
+  out <- speed |>
+    filter(.data$model == m, .data$n == .env$n) |>
+    pull(.data[[what]])
+  return(out)
+}
+# How many times longer a fit took with the most known-pathway cases than
+# with the fewest.
+growth <- function(m) {
+  n <- speed |>
+    filter(model == m, n %in% sizes) |>
+    pull(n)
+  times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
+  return(round(times, 1))
+}
 # Fail the knit if a epidisttree fit is not faster than chronofix at some
 # size.
 stopifnot(
@@ -696,11 +709,43 @@ stopifnot(
 )
 ```
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
+```{r speed-table, echo = FALSE}
+speed_models <- c(
+  "epidisttree, defaults", "epidisttree, chronofix settings", "chronofix"
+)
+speed_table <- tibble(
+  Fit = speed_models,
+  `ESS per second relative to chronofix` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("1")
+    return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
+  }),
+  `Run time growth, smallest to largest known-pathway line list` = map_chr(
+    speed_models, \(m) sprintf("%sx", growth(m))
+  ),
+  `Full line list, seconds` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("Not fitted")
+    return(sprintf("%.0f", at(m, nrow(ebola), "seconds")))
+  }),
+  `Full line list, ESS per second` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("Not fitted")
+    return(sprintf("%.2f", at(m, nrow(ebola))))
+  })
+)
+knitr::kable(
+  speed_table,
+  caption = paste(
+    "Speed of each fit.",
+    "The ESS per second ratio is the range over the", length(sizes),
+    "known-pathway sizes.",
+    "The run time growth is from", min(sizes), "to", max(sizes), "cases."
+  )
+)
+```
+
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) how they scale.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 `epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
-With its defaults it gives `r sprintf("%.0f", min(ratio("epidisttree, defaults")))` to `r sprintf("%.0f", max(ratio("epidisttree, defaults")))` times the ESS per second of `chronofix`.
-Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
+It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
 # Related articles
 

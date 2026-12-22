@@ -29,10 +29,10 @@ The articles fall into five groups, in this order in `_pkgdown.yml` and in the A
 | Group | Holds | Where |
 |---|---|---|
 | Getting started | One worked fit to a simulated line list | `vignettes/epidisttree.Rmd.orig` |
-| Background | How the model works, with little code | `vignettes/` |
-| Comparison with other packages | How `epidisttree` compares with `epidist`, `chronofix` and `cfrnow` on the same line lists | `vignettes/` and `vignettes/articles/` |
-| Case studies | Worked fits to line lists, with real data or a simulated outbreak | `vignettes/articles/` |
-| Simulation studies | Simulated line lists that show when a modelling choice matters | `vignettes/articles/` |
+| Methods | How the marginal and latent models work, with little code | `vignettes/` |
+| Methods compared to other packages | How the methods differ from those of `epidist`, `chronofix`, `cfrnow` and `epinowcast`, with no fits | `vignettes/` |
+| Case studies with real data | Worked fits to real line lists | `vignettes/articles/` |
+| Simulation studies | Any article that fits simulated line lists, including those that compare packages | `vignettes/articles/` |
 
 The README is the home page, and the function reference is grouped by `@family`.
 A new article goes in the group that matches what it is for.
@@ -59,6 +59,7 @@ Every exported function appears in the reference index.
    Do not say where or how a fit was run: no commits of this package, clusters, jobs or workflows.
    A section with the commands to reproduce a large study is the exception.
    Pinning the commit of another package is fine where users need it to install the same version.
+   A table of how run time and sampling scale with the size of the line list is wanted beside its figure.
    Do not read numbers off a figure into the text.
    Say what the figure shows in a sentence, and give a number only when it is the main result or is not in the figure.
    Do not announce what a page or section will say, and do not count the points it makes.
@@ -79,8 +80,8 @@ Every exported function appears in the reference index.
 
 ## Articles
 
-15. Each section opens with a short overview of what follows.
-    The overview, both "What are we going to do" and "What you will learn", holds no tables.
+15. The heading says what a section is about, so a section opens with its first fact and not with "This section ...".
+    Both "What are we going to do" and "What you will learn" hold no tables.
     "What are we going to do" describes the scenarios and fits in short sentences.
     "What you will learn" gives lessons with at most one number each.
     A results table goes in the results section, directly after the figure it summarises.

@@ -63,7 +63,7 @@ library(tidybayes)
 ```
 
 
-# Simulated line lists
+# Line lists with different missing and wrong dates {#simulated-line-lists}
 
 Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
@@ -164,8 +164,7 @@ sizes <- map_int(sims, nrow)
 The line lists hold `r min(sizes)` to `r max(sizes)` people, as people with no recorded date, or with an onset after the extraction date, are left out.
 Each is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
-# Fits
-
+# Fitting the default and richer models {#fits}
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
@@ -602,7 +601,6 @@ Figure \@ref(fig:err-delays-plot) shows the delays.
 - For hospitalisation to death the three give similar standard deviations, near the truth.
 
 # How long each fit took
-
 
 <details><summary>Click to expand for code to plot the sampling times</summary>
 

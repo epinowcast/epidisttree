@@ -73,8 +73,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-# Simulation {#simulation}
-
+# A simulated outbreak with deaths and recoveries {#simulation}
 
 Onsets grow by 5% a day for 60 days.
 Each case dies with probability 0.3.
@@ -181,9 +180,8 @@ n_cases <- map_int(scenarios$sim, \(s) nrow(s$observed))
 The outbreak has `r nrow(final_true)` cases, of whom `r sum(final_true$pathway == "died")` die.
 The line lists of days 40 and 60 hold `r n_cases[1]` and `r n_cases[2]` cases when no dates are missing or wrong.
 
-# Fits {#fits}
+# Fitting cfrnow and epidisttree {#fits}
 
-We fit `cfrnow` and `epidisttree` to each line list.
 Both time deaths and recoveries, so they fit the same two outcomes.
 
 ```{r fit-cfrnow, eval = FALSE}
@@ -273,8 +271,7 @@ fits <- scenarios |>
 
 Every fit is on the line list of its day, so the real-time fits see only what was known then.
 
-# Estimates {#estimates}
-
+# How each fit compares with the truth {#estimates}
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
 
@@ -405,6 +402,11 @@ A case that stays without an outcome for long looks more likely to die (see its 
 Wrong death dates also lengthen its delay to death.
 `epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the truth on every day.
 
+::: {.alert .alert-warning}
+If outcome dates go missing more often than onsets, give the outcomes their own `pmiss` offset, with a prior.
+By default every event shares one probability of being missing, so missing onsets tell `epidisttree` how often an outcome date is missing.
+:::
+
 Cleaning the line list for `cfrnow` does not fix this.
 Its CFR and its delay to death stay about as far from the truth as before.
 Cleaning drops a few records (Table \@ref(tab:cleaning)), but not the cases whose deaths are missing, which are the cause.
@@ -423,12 +425,5 @@ cleaning |>
     )
   )
 ```
-
-# Limits
-
-- Each scenario uses one simulated line list and one seed.
-- The CFR is constant over time.
-- The probability that a date is missing is shared by every event, so missing onsets tell `epidisttree` how often an outcome date is missing. If outcome dates go missing more often than onsets, that needs a `pmiss` offset with a prior.
-- Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}

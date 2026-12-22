@@ -35,7 +35,6 @@ The fit uses the `cmdstanr` backend, so it needs CmdStan, as the [README](https:
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(epidist)
@@ -110,7 +109,7 @@ cases <- ebola |>
 
 </details>
 
-# Model
+# Delays, formulas and priors
 
 The delays are those of the [Ebola article](ebola.html#model).
 
@@ -168,9 +167,7 @@ prior <- c(
 
 </details>
 
-# Fit
-
-
+# Fitting the model
 
 ``` r
 model_data <- as_epidist_tree_model(
@@ -240,7 +237,7 @@ p_covariates
 `epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 
 Figure \@ref(fig:covariates-plot) shows the mean delay for hospitalised cases who survived.
-The delay is shortest in Sierra Leone and similar in Guinea and Liberia, though the intervals overlap.
+In the period with the most cases, from August 2014, it is 5.1 (90% interval 4.4 to 6.1) days in Guinea, 5.4 (90% interval 4.5 to 6.3) in Liberia and 4.0 (90% interval 3.3 to 4.9) in Sierra Leone.
 The first and last periods hold few cases.
 The same `brms` formulas work in `epidisttree` as in `epidist`.
 

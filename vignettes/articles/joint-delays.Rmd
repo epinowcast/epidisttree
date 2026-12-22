@@ -53,7 +53,6 @@ The fits use the `cmdstanr` backend, so they need CmdStan, as the [README](https
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(epidist)
@@ -66,8 +65,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-# Simulation {#simulation}
-
+# A simulated chain of two delays {#simulation}
 
 <details><summary>Click to expand for code to simulate the line list</summary>
 
@@ -111,8 +109,7 @@ These fits are not set up for a line list extracted during an outbreak (see the 
 The line list holds 580 people.
 Of their 1740 dates, 1258 are recorded and 54 of those are wrong.
 
-# Data and fits {#fits}
-
+# Preparing and fitting each scenario {#fits}
 
 `epidist` takes the pairs of dates of a delay.
 `epidisttree` takes the line list as it is.
@@ -260,8 +257,7 @@ fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
 Every fit uses its default `max_delay`.
 For `epidisttree` with missing and wrong dates these are 21 days for onset to hosp and 35 days for hosp to death.
 
-# Estimates {#estimates}
-
+# How each fit compares with the truth {#estimates}
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
 
@@ -388,7 +384,6 @@ Table: (\#tab:cleaning)Pairs of dates of each delay that the cleaned `epidist` f
 
 # Shared and per-delay parameters {#formulas}
 
-
 Both packages fit several delays in one model.
 In the joint `epidist` fit, one formula covers every delay.
 For example, with an `age` column in the stacked pairs:
@@ -445,17 +440,8 @@ Use it when one of these reasons applies.
 
 ## Other packages and guidance
 
-Neither package estimates incidence (see the [epinowcast ecosystem article](ecosystem.html)).
+Neither package estimates incidence (see [epidisttree, epinowcast and EpiNow2](epinowcast.html)).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
-
-# Limits
-
-- Each scenario uses one simulated line list and one seed (for repeated simulations, see the [chronofix study](chronofix-study.html)).
-- There is no right censoring or truncation (for both, see the [real-time article](real-time.html)).
-- Incidence is flat, so the prior on onset dates plays no part (for growth and decline, see the [growth-rates article](growth-rates.html)).
-- For `epidist` we drop pairs with a negative delay rather than model them.
-- The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when no dates are missing or wrong.
-- Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}

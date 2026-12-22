@@ -84,7 +84,7 @@ library(tidybayes)
 ```
 
 
-# Simulated line lists
+# Line lists with growth, decline and a peak {#simulated-line-lists}
 
 Each line list holds 400 people with onsets over a 90 day period, and their later events recorded by its last day.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
@@ -222,7 +222,7 @@ Missingness differs by event in the simulation, so the fits model it per event, 
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
-# Fits
+# Fitting each root prior {#fits}
 
 We fit `epidisttree` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 
@@ -413,9 +413,7 @@ collect <- function(part) {
 
 </details>
 
-# Imputed onsets
-
-We compare the imputed onsets of people with no recorded onset with their true onsets.
+# How close imputed onsets are to the truth
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
 
@@ -493,8 +491,7 @@ Figure \@ref(fig:onset-when-plot) shows the error for each group.
 - Near the peak the default curve and exponential growth are both close to the truth.
 - In a decline at 5% with short delays, people first recorded in the last two weeks have onsets too early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.
 
-# Delays and wrong dates
-
+# Bias in the delays and the error probability
 
 <details><summary>Click to expand for code to plot the estimates</summary>
 
@@ -533,9 +530,7 @@ Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays litt
 A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
 With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
-# The fitted root curve
-
-We compare the fitted root curves with the share of true onsets on each day.
+# How well the fitted curve follows true onsets
 
 <details><summary>Click to expand for code to plot the root curves</summary>
 
@@ -581,6 +576,7 @@ Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of t
 
 # Fit time and sampling efficiency
 
+Figure \@ref(fig:cost) shows the time and the sampling efficiency of each fit.
 
 ```{r diagnostics, eval = FALSE, include = FALSE}
 conv <- by_model |>

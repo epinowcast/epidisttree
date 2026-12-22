@@ -56,7 +56,6 @@ library(tidybayes)
 
 # A line list with weekly onsets
 
-We simulate a line list and hide part of each onset date.
 The line list holds about 800 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report and from onset to hospitalisation.
 The line list is extracted on the last onset day.
@@ -148,8 +147,7 @@ p_data
 The bar of each person covers seven days and the cross can fall on any of them.
 The recorded range is all the line list says about the onset.
 
-# Fits
-
+# Fitting ranges, middle days and exact onsets {#fits}
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
@@ -221,7 +219,6 @@ p_delays <- delay_est |>
 </details>
 
 # Estimated delays with and without the ranges
-
 
 ``` r
 p_delays

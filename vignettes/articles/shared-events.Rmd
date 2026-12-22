@@ -56,9 +56,8 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-# Simulated line lists
+# Line lists that differ in the spread of their delays {#simulated-line-lists}
 
-We simulate five line lists.
 Each follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
 The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5, 0.8 or 2 days.
@@ -104,7 +103,7 @@ line_lists <- map2(sds, seq_along(sds), simulate_line_list) |>
 Of the 1067 to 1091 people in each list with no recorded admission, all have a date before it and a date after it.
 These are the people for whom the shared time within the day matters.
 
-# Fits
+# Fitting one node and five nodes {#fits}
 
 The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
 The two share every other setting.
@@ -162,9 +161,7 @@ stopifnot(
 
 The ten fits run two at a time.
 
-# Delays
-
-
+# Bias in the standard deviations
 
 <details><summary>Click to expand for code to plot the standard deviations</summary>
 
@@ -210,8 +207,6 @@ Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, 
 - The gap is a larger share of a small standard deviation, and at the largest, close to that of real delays, the two models nearly agree.
 
 # How long each fit took
-
-
 
 <details><summary>Click to expand for code to plot the sampling times</summary>
 

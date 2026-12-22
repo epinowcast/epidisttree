@@ -8,6 +8,8 @@ output:
     number_sections: true
 pkgdown:
   as_is: true
+link-citations: true
+bibliography: ../references.bib
 ---
 
 
@@ -16,7 +18,7 @@ pkgdown:
 
 This article is for users who want delays that differ by place when some places have few cases.
 A district with only a handful of cases cannot pin down its own delays.
-The chronofix analysis found that groups with fewer than about 20 individuals gave less precise delay estimates, and that the coefficient of variation and the 95th quantile tended to be underestimated.
+Earlier work that estimated the delays of each group separately found less precise estimates for groups of fewer than about 20 people, and a tendency to underestimate the coefficient of variation and the 95th quantile [@chronofixstudy].
 Partial pooling lets each district borrow strength from the others, so that small districts are pulled towards the overall delay and large districts keep their own.
 
 We fit the real-time adjusted model of the [Ebola real-time article](ebola-real-time.html) at three cuts of the West African Ebola line list.
@@ -45,7 +47,6 @@ At each cut we fit the same formula three ways.
 - CmdStan for the `cmdstanr` backend, installed as the [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
-
 
 ``` r
 library(epidisttree)
@@ -214,7 +215,7 @@ ebola_prior <- c(
 
 Most districts have fewer than 20 cases at every cut, and these gain most from pooling (Figure \@ref(fig:district-counts)).
 
-# Fits {#fits}
+# Fitting the three pooling models {#fits}
 
 We give the `mu` and `shape` of every delay of the model a district term, so a district can shift the mean or the spread of any delay.
 The three models differ only in how the district terms are tied together.
@@ -469,8 +470,4 @@ For districts with many cases the two intervals have similar widths, and a few a
 Partial pooling moves the median of a small district towards the complete pooling estimate (Figure \@ref(fig:shrinkage-distance)).
 For districts with many cases the two models give similar medians.
 
-# Limits
-
-- We use one sample of 1500 Ebola cases and three cuts.
-- The no pooling model gives each district an independent normal(0, 1) prior, so it shrinks a little towards the pathway mean.
-- Districts are not independent in an outbreak, and the model does not link neighbouring districts.
+# References {-}
