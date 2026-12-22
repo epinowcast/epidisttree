@@ -78,8 +78,10 @@ test_that("projected counts cover the fully reported line list", {
   x <- sim_cut_final(5, 1500, delays, sim_dpars, cut)
   data <- suppressMessages(as_epidist_tree_model(
     x$early, delays,
-    obs_date = cut, id = "id", max_delay = 30L, primary = "uniform"
+    obs_date = cut, id = "id", max_delay = 30L, primary = "uniform",
+    date_min = as.Date("2025-01-01")
   ))
+  withr::local_seed(6)
   nd <- 200
   dp <- list(
     mu = rep(1, nd), sigma = rep(0.5, nd),

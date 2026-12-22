@@ -14,10 +14,11 @@ and optionally \code{group} and \code{distribution}.}
 A \code{\link[=epidisttree_delays]{epidisttree_delays()}} object.
 }
 \description{
-\code{chronofix} gives each group its own copy of a delay. Here a delay that
-runs between the same events is shared across the pathways it applies
-to, and pathway differences can be put in its formula (for example
-\code{mu ~ pathway}).
+In a \code{chronofix} delay map the groups in one row share a delay, and groups
+in separate rows each have their own. Here a delay that runs between the
+same events is one delay for all of its pathways, whichever rows they came
+from. Put pathway differences in its formula (for example
+\code{mu ~ 0 + pathway}).
 }
 \details{
 The delay map's \code{distribution} column is not used, as the families are

@@ -47,8 +47,11 @@ Stan cannot sample discrete parameters, so it is the only quantity that is
 summed out, as the log of a sum over its two cases.
 The model is that of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, with the times of every
 event sampled in place of summed out.
-Each individual is conditioned on being in the line list with the
-probability that \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} uses.
+Each individual is conditioned on being in the line list, as in
+\code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
+The probability of that is computed here at \code{quad_nodes} nodes within each
+day, and in that model from the daily delay pmfs, whatever its
+\code{quad_nodes}.
 It is a constant of the stratum and pathway that does not depend on any
 individual's times, so it normalises the density and does not sum over the
 events of a row.
@@ -59,6 +62,8 @@ The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_
 
 \code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal
 likelihood of the rows, whatever \code{quad_nodes} is.
+That includes its probability of being in the line list from the daily
+delay pmfs.
 \code{posterior_predict()} and \code{posterior_epred()} are not yet supported.
 }
 \seealso{

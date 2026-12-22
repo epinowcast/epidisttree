@@ -26,26 +26,25 @@ It estimates incidence, reporting delays, growth and reproduction numbers in one
 `EpiNow2` [@epinow2] estimates infections, reproduction numbers and growth rates from case counts, and forecasts.
 `epidisttree` estimates the delays and true dates of the people in a line list.
 
-# The packages side by side {#side-by-side}
+# The models side by side {#side-by-side}
 
 | | `epinowcast` | `EpiNow2` | `epidisttree` |
 |---|---|---|---|
 | Data | Counts by date of event and date of report. | Counts by date. | Each person's dates. |
 | Main results | Nowcasts, incidence, reproduction numbers, reporting delays and forecasts. | Infections, reproduction numbers, growth rates and forecasts. | Delays, true dates and pathway probabilities. |
 | Delays | The delay from event to report. It can differ by group, over time and by day of the week, and need not follow a named distribution. | Given with uncertainty. The delay to report can be estimated from past snapshots of the counts. | Several delays linked by shared events, with covariates. |
-| Missing dates | Cases with a date of report and no date of event. | Not modelled. | Any date of a person. |
 | Wrong dates | Taken as correct. | Taken as correct. | Each recorded date has a probability of being wrong. |
+| Missing dates | Cases with a date of report and no date of event. | Not modelled. | Any date of a person. |
 | Incidence | Modelled, with a renewal process as an option. | Modelled, with a renewal process by default. | A smooth curve for the dates of first events, used as a prior. |
 
 Table: (\#tab:compare) `epinowcast`, `EpiNow2` and `epidisttree`.
 
-# The differences that matter
+# Where the models differ
 
 ## What each can nowcast {#nowcast}
 
 `epinowcast` nowcasts counts.
 It estimates how many events have happened, including those of people nobody has reported yet.
-Use it to ask how many cases there were this week.
 `EpiNow2` also corrects recent counts for cases still to be reported.
 
 `epidisttree` nowcasts the line list.
@@ -54,8 +53,7 @@ It does not add people who are not in the line list yet (see the [real-time arti
 
 ## Delays that change over time {#time}
 
-`epinowcast` is the better choice for a reporting delay that changes over time or by day of the week.
-It models both directly, by date of event and by date of report.
+`epinowcast` models a reporting delay that changes over time or by day of the week, by date of event and by date of report.
 In `epidisttree` a delay can change with a covariate, such as the two-month period of a person's first date (see the [Ebola article on delays over time](https://epidisttree.epinowcast.org/articles/ebola-covariates.html)).
 It has no effect of the day of report.
 
@@ -76,5 +74,13 @@ Give a data frame with columns `date` and `incidence` as the `root_curve` argume
 Their means and standard deviations can be the priors of a delay in `EpiNow2`.
 There is no function for this step.
 Set the maximum of the delay in `EpiNow2` to the `max_delay` of the fit.
+
+# When to use each {#choose}
+
+Use `epinowcast` to estimate how many cases there were this week, or when the reporting delay changes over time or by day of the week.
+
+Use `EpiNow2` when you have counts by date alone and want infections, reproduction numbers or forecasts.
+
+Use `epidisttree` when you have a line list and want its delays or the true dates of its people.
 
 # References {-}
