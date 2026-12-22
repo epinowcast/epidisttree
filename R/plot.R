@@ -369,8 +369,7 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' given.
 #'
 #' @param draws Output of [epidisttree_date_draws()]. The plot summarises
-#'   the draws as the posterior probability that each recorded date is wrong
-#'   and the posterior median and 95% interval of each true date.
+#'   them with [epidisttree_summarise_dates()].
 #' @param ids Individuals to show. Defaults to those with a likely error.
 #' @param n Maximum number of individuals to show.
 #' @param obs_date Optional observation time, drawn as a dashed line. An
@@ -405,17 +404,10 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
                                    obs_date = NULL,
                                    thresholds = c(0.05, 0.5, 0.95)) {
   .edt_check_ggplot2()
-  assert_data_frame(draws)
-  assert_names(
-    names(draws),
-    must.include = c(
-      ".row", ".draw", "id", "pathway", "event", "recorded", "date", "error"
-    )
-  )
   assert_numeric(thresholds, lower = 0, upper = 1, len = 3, sorted = TRUE)
   assert_count(n, positive = TRUE)
-  dates <- .edt_summarise_draws(draws, obs_date, thresholds)
-  dates$kind <- .edt_plot_status(dates$status)
+  dates <- epidisttree_summarise_dates(draws, obs_date)
+  dates$kind <- .edt_plot_status(.edt_status(dates, thresholds))
   if (is.null(ids)) {
     ids <- unique(dates$id[dates$kind == "Likely error"])
     if (length(ids) == 0) {
@@ -426,22 +418,22 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   ids <- utils::head(unique(ids), n)
   d <- dates[dates$id %in% ids, , drop = FALSE]
   d$event <- factor(d$event, levels = unique(dates$event))
-  d$shown <- d$estimate
+  d$shown <- d$median
   d$shown[d$kind == "Recorded"] <- d$recorded[d$kind == "Recorded"]
   late <- d$kind == "Not yet happened"
   d$shown[late] <- if (is.null(obs_date)) NA else as.Date(obs_date)
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
   d$kind <- factor(d$kind, levels = names(.edt_status_shapes()))
-  est <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
-  wrong <- est[!is.na(est$recorded), , drop = FALSE]
+  medians <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
+  wrong <- medians[!is.na(medians$recorded), , drop = FALSE]
   p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$id, colour = .data$event)) +
     ggplot2::geom_linerange(
-      data = est, ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
+      data = medians, ggplot2::aes(xmin = .data$q2.5, xmax = .data$q97.5),
       linewidth = 0.3, na.rm = TRUE
     ) +
     ggplot2::geom_segment(
-      data = wrong, ggplot2::aes(x = .data$recorded, xend = .data$estimate),
+      data = wrong, ggplot2::aes(x = .data$recorded, xend = .data$median),
       colour = "grey50", linewidth = 0.3,
       arrow = ggplot2::arrow(length = ggplot2::unit(0.12, "cm"))
     ) +
@@ -469,7 +461,7 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
 }
 
 #' Collapse date statuses for plotting
-#' @param status Statuses from [.edt_summarise_draws()].
+#' @param status Statuses from [.edt_status()].
 #' @return A character vector: `"Recorded"`, `"Likely error"`, `"Imputed"`
 #'   or `"Not yet happened"`.
 #' @keywords internal

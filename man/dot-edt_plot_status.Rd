@@ -7,7 +7,7 @@
 .edt_plot_status(status)
 }
 \arguments{
-\item{status}{Statuses from \code{\link[=.edt_summarise_draws]{.edt_summarise_draws()}}.}
+\item{status}{Statuses from \code{\link[=.edt_status]{.edt_status()}}.}
 }
 \value{
 A character vector: \code{"Recorded"}, \code{"Likely error"}, \code{"Imputed"}

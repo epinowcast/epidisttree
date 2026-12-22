@@ -14,8 +14,7 @@ plot_epidisttree_dates(
 }
 \arguments{
 \item{draws}{Output of \code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}}. The plot summarises
-the draws as the posterior probability that each recorded date is wrong
-and the posterior median and 95\% interval of each true date.}
+them with \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.}
 
 \item{ids}{Individuals to show. Defaults to those with a likely error.}
 

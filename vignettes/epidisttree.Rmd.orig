@@ -267,24 +267,14 @@ n_fixed <- sum(pull(person_events, fixed))
 
 `r n_fixed` of this person's `r nrow(person_events)` events have the same date in all `r m` draws`r if (n_fixed < nrow(person_events)) ", and the others vary"` (Figure \@ref(fig:linelist)).
 
-We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
+We summarise their draws as the probability that each recorded date is wrong, the probability that each event has happened by the observation date, and the median and 95% interval of each true date.
 
 ```{r person-summary}
-summarise_dates <- function(draws) {
-  out <- draws |>
-    group_by(id, event, recorded) |>
-    summarise(
-      p_error = mean(error),
-      estimate = median(date),
-      lower = quantile(date, 0.025, type = 1),
-      upper = quantile(date, 0.975, type = 1),
-      .groups = "drop"
-    )
-  return(out)
-}
+obs_date <- as.Date("2025-03-01")
 draws |>
   filter(id == one_id) |>
-  summarise_dates()
+  epidisttree_summarise_dates(obs_date = obs_date) |>
+  select(event, recorded, p_error, p_happened, median, q2.5, q97.5)
 ```
 
 ## Everyone {#everyone}
@@ -292,7 +282,7 @@ draws |>
 We summarise every person's draws in the same way, and check how well the model finds the wrong dates we simulated.
 
 ```{r dates-summary}
-dates <- summarise_dates(draws)
+dates <- epidisttree_summarise_dates(draws, obs_date = obs_date)
 ```
 
 <details><summary>Click to expand for code to match the flags with the simulated errors</summary>
