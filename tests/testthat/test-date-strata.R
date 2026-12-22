@@ -57,3 +57,26 @@ test_that("draws have no strata columns without covariates", {
     expect_identical(names(draws(fit))[1], ".row")
   }
 })
+
+test_that("the date summary and plot keep the strata of each person", {
+  fit <- strata_fit(brms::bf(mu ~ age, perror ~ grp))
+  local_date_draws()
+  withr::local_seed(1)
+  draws <- epidisttree_date_draws(fit)
+  dates <- epidisttree_summarise_dates(draws)
+  expect_identical(nrow(dates), nrow(unique(draws[c(".row", "event")])))
+  expect_false(anyDuplicated(dates[c(".row", "event")]) > 0)
+  expect_identical(names(dates)[1:3], c("age", "grp", ".row"))
+  rows <- .edt_individual_rows(fit)
+  expect_identical(dates$age, rows$age[dates$.row])
+  expect_identical(dates$grp, rows$grp[dates$.row])
+  # The strata change nothing else.
+  bare <- epidisttree_summarise_dates(draws[setdiff(
+    names(draws), c("age", "grp")
+  )])
+  expect_identical(dates[names(bare)], bare)
+  # A person drawn with several events has one row per event in the plot.
+  p <- plot_epidisttree_dates(draws, ids = 1:3)
+  expect_no_error(ggplot2::ggplot_build(p))
+  expect_false(anyDuplicated(p$data[c("id", "event")]) > 0)
+})
