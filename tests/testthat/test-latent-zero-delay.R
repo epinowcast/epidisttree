@@ -21,11 +21,11 @@ zero_delay_families <- list(
     ))
   },
   weibull = function(mu, shape) {
-    scale <- mu / gamma(1 + 1 / shape)
+    size <- mu / gamma(1 + 1 / shape)
     return(list(
-      p = function(x) stats::pweibull(x, shape, scale),
-      q = function(p) stats::qweibull(p, shape, scale),
-      d = function(x) stats::dweibull(x, shape, scale)
+      p = function(x) stats::pweibull(x, shape, size),
+      q = function(p) stats::qweibull(p, shape, size),
+      d = function(x) stats::dweibull(x, shape, size)
     ))
   },
   exponential = function(mu) {
@@ -58,7 +58,7 @@ zero_delay_model <- function(families, dp) {
     ),
     epidisttree_family(families[1], oh = families[2], hd = families[3])
   )
-  data <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
+  latent <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
     data.frame(
       onset = as.Date("2025-01-03"), report = as.Date(NA),
       hosp = as.Date(NA), death = as.Date(NA)
@@ -73,8 +73,8 @@ zero_delay_model <- function(families, dp) {
     value <- unname(dp[paste0(names(formals(make)), suffix[k])])
     return(do.call(make, value))
   })
-  spec <- .edt_dpar_spec(data)
-  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  spec <- .edt_dpar_spec(latent)
+  fixed <- spec$dpars %in% names(.edt_fixed(latent))
   code <- "
 real zero_delay_branch(array[] int b, array[] int day, array[] int last,
                        array[] int rec, vector u, array[] int parent,
@@ -98,10 +98,10 @@ real zero_delay_branch(array[] int b, array[] int day, array[] int last,
   code <- gsub("edt_dpars_pack", toString(spec$dpars), code, fixed = TRUE)
   st <- .edt_delay_structure(delays)
   return(list(
-    fns = compile_edt_functions(data, extra = code), st = st,
+    fns = compile_edt_functions(latent, extra = code), st = st,
     parent = as.integer(st$parent[1, ]), pdelay = as.integer(st$pdelay[1, ]),
     order = as.integer(st$order[1, ]), dists = dists,
-    pars = stan_dpars(data, c(dp, list(perror = 0.1, pmiss = 0.2))),
+    pars = stan_dpars(latent, c(dp, list(perror = 0.1, pmiss = 0.2))),
     most = 9L, win = 3L, tend = 4L
   ))
 }
@@ -142,9 +142,25 @@ zero_delay_between <- function(m, a, b) {
 }
 
 # Whether each correct date is placed from its parent through the quantile of
-# its delay.
+# its delay. It is when an earlier correct date shares a day with it and no
+# event on the path between the two has a correct date.
 zero_delay_from_parent <- function(m, row) {
-  return(rep(FALSE, length(m$parent)))
+  right <- row$rec == 1L & row$b == 0L
+  out <- rep(FALSE, length(right))
+  at <- m$order[m$order > 0L]
+  for (j in seq_along(at)) {
+    e <- at[j]
+    for (a in at[seq_len(j - 1L)]) {
+      share <- row$day[e] <= row$last[a] && row$day[a] <= row$last[e]
+      # Dates out of order have no density however they are placed.
+      above <- a %in% zero_delay_up(m, e) && row$day[e] <= row$last[a]
+      if (right[e] && right[a] && (share || above) &&
+        !any(right[zero_delay_between(m, a, e)])) {
+        out[e] <- TRUE
+      }
+    }
+  }
+  return(out)
 }
 
 # The time of each event at the positions `u`, or `NULL` where the row has no
@@ -152,16 +168,16 @@ zero_delay_from_parent <- function(m, row) {
 zero_delay_times <- function(m, row, u) {
   right <- row$rec == 1L & row$b == 0L
   from_parent <- zero_delay_from_parent(m, row)
-  t <- rep(NA_real_, length(u))
+  times <- rep(NA_real_, length(u))
   own <- right & !from_parent
-  t[own] <- (row$day + (row$last + 1 - row$day) * u)[own]
-  low <- ifelse(from_parent, row$day, t)
-  high <- ifelse(from_parent, row$last + 1, t)
+  times[own] <- (row$day + (row$last + 1 - row$day) * u)[own]
+  low <- ifelse(from_parent, row$day, times)
+  high <- ifelse(from_parent, row$last + 1, times)
   for (e in m$order[m$order > 0L]) {
     if (own[e]) next
     p <- m$parent[e]
-    lo <- if (p > 0L) t[p] else 0
-    hi <- if (p > 0L) t[p] + m$most else m$win
+    lo <- if (p > 0L) times[p] else 0
+    hi <- if (p > 0L) times[p] + m$most else m$win
     if (right[e]) {
       lo <- max(lo, row$day[e])
       hi <- min(hi, row$last[e] + 1)
@@ -186,26 +202,26 @@ zero_delay_times <- function(m, row, u) {
       return(NULL)
     }
     if (p == 0L || (row$rec[e] == 1L && !right[e])) {
-      t[e] <- lo + (hi - lo) * u[e]
+      times[e] <- lo + (hi - lo) * u[e]
     } else {
       f <- m$dists[[m$pdelay[e]]]
-      at <- f$p(c(lo, hi) - t[p])
-      t[e] <- t[p] + f$q(at[1] + diff(at) * u[e])
+      at <- f$p(c(lo, hi) - times[p])
+      times[e] <- times[p] + f$q(at[1] + diff(at) * u[e])
     }
   }
-  return(t)
+  return(times)
 }
 
 # The log density of the times and the record in continuous time.
-zero_delay_density <- function(m, row, t) {
+zero_delay_density <- function(m, row, times) {
   lp <- 0
-  for (e in seq_along(t)) {
+  for (e in seq_along(times)) {
     p <- m$parent[e]
     if (p == 0L) {
-      lp <- lp + log((t[e] >= 0 && t[e] < m$win) / m$win)
+      lp <- lp + log((times[e] >= 0 && times[e] < m$win) / m$win)
     } else {
       f <- m$dists[[m$pdelay[e]]]
-      x <- t[e] - t[p]
+      x <- times[e] - times[p]
       if (x <= 0 || x >= m$most) {
         return(-Inf)
       }
@@ -223,19 +239,19 @@ zero_delay_density <- function(m, row, t) {
 }
 
 zero_delay_direct <- function(m, row, u) {
-  t <- zero_delay_times(m, row, u)
-  if (is.null(t)) {
+  times <- zero_delay_times(m, row, u)
+  if (is.null(times)) {
     return(-Inf)
   }
-  lp <- zero_delay_density(m, row, t)
+  lp <- zero_delay_density(m, row, times)
   if (is.infinite(lp)) {
     return(-Inf)
   }
   h <- 1e-6
   jacobian <- vapply(seq_along(u), function(j) {
-    step <- replace(rep(0, length(u)), j, h)
+    move <- replace(rep(0, length(u)), j, h)
     return((
-      zero_delay_times(m, row, u + step) - zero_delay_times(m, row, u - step)
+      zero_delay_times(m, row, u + move) - zero_delay_times(m, row, u - move)
     ) / (2 * h))
   }, numeric(length(u)))
   return(lp + log(abs(det(jacobian))))
@@ -274,13 +290,88 @@ test_that("each case's density is that of its times", {
   for (case in zero_delay_cases) {
     m <- zero_delay_model(case$families, case$dp)
     values <- vapply(1:400, function(i) {
-      row <- zero_delay_row(m)
+      one <- zero_delay_row(m)
       u <- stats::runif(length(m$parent), 0.05, 0.95)
-      return(c(zero_delay_stan(m, row, u), zero_delay_direct(m, row, u)))
+      return(c(zero_delay_stan(m, one, u), zero_delay_direct(m, one, u)))
     }, numeric(2))
     some <- is.finite(values[2, ])
     expect_gt(sum(some), 100)
     expect_identical(is.finite(values[1, ]), some)
     expect_lt(max(abs(values[1, some] - values[2, some])), 1e-4)
+  }
+})
+
+# Positions far out on the logit scale put a time very close to another. With
+# the Jacobian of the logit, the scale the sampler moves on, no case's density
+# may grow without limit there, whatever the shape.
+test_that("the density has a limit when two events are at the same time", {
+  skip_if_no_cmdstan()
+  withr::local_seed(733)
+  m <- zero_delay_model(
+    c("weibull", "gamma", "gamma"),
+    list(mu = 2, shape = 0.3, muoh = 2, shapeoh = 0.3, muhd = 2, shapehd = 0.3)
+  )
+  top <- vapply(1:4000, function(i) {
+    one <- zero_delay_row(m)
+    at <- stats::rnorm(length(m$parent), sd = 8)
+    lp <- zero_delay_stan(m, one, stats::plogis(at))
+    return(lp + sum(stats::dlogis(at, log = TRUE)))
+  }, numeric(1))
+  expect_false(anyNA(top))
+  expect_gt(sum(is.finite(top)), 1000)
+  expect_lt(max(top), 0)
+})
+
+# With one delay the marginal model is exact. With no wrong dates the only
+# case has both dates right, on one day or on ranges of days that overlap.
+test_that("a same-day delay with a shape below 1 is the marginal", {
+  skip_if_no_cmdstan()
+  for (family in c("gamma", "weibull")) {
+    delay <- with_families(
+      epidisttree_delays("onset", "report", name = "a"),
+      epidisttree_family(family)
+    )
+    for (width in list(NULL, c(1L, 0L, 0L, 0L), c(0L, 2L, 0L, 0L))) {
+      got <- latent_vs_marginal(
+        delay, c(0L, 0L, NA, NA),
+        list(mu = 2, shape = 0.5, perror = 0, pmiss = 0.2),
+        win = 12L, q = 40L, width = width
+      )
+      expect_equal(got$latent, got$marginal, tolerance = 2e-3)
+    }
+  }
+})
+
+test_that("the gradient of a model with same-day events is right", {
+  skip_if_no_cmdstan()
+  d0 <- as.Date("2025-01-10")
+  linelist <- data.frame(
+    onset = d0 + c(0, 1, 2, NA, 2), report = d0 + c(0, 3, 2, 2, 2),
+    hosp = d0 + c(0, NA, 3, 2, 4), death = d0 + c(0, 1, NA, 3, 4)
+  )
+  delays <- epidisttree_delays(
+    c("onset", "onset", "hosp"), c("report", "hosp", "death")
+  )
+  latent <- suppressWarnings(suppressMessages(as_epidist_tree_latent_model(
+    linelist, delays,
+    obs_date = d0 + 6, date_min = d0 - 2, max_delay = 20, primary = "uniform"
+  )))
+  make <- function(fn) {
+    return(suppressWarnings(suppressMessages(epidist::epidist(
+      latent,
+      formula = mu ~ 1, family = stats::Gamma("log"), fn = fn
+    ))))
+  }
+  model <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(
+    make(brms::make_stancode)
+  ))
+  sdata <- make(brms::make_standata)
+  for (seed in 1:3) {
+    at <- model$diagnose(data = unclass(sdata), seed = seed, init = 1)
+    gradients <- at$gradients()
+    expect_gt(nrow(gradients), 0)
+    expect_lt(
+      max(abs(gradients$error) / pmax(1, abs(gradients$model))), 1e-3
+    )
   }
 })
