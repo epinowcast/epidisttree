@@ -323,6 +323,22 @@ jobs:
         run: |
           for f in knit-*.tar.gz; do
             [ -e "$f" ] || continue
+            name=${f#knit-}
+            name=${name%.tar.gz}
+            dir=$(dirname "$(tar -tzf "$f" | grep "/$name[.]Rmd$")")
+            # Remove the article's committed figures first, so one that it
+            # no longer makes is deleted. A figure that also matches a
+            # longer article name belongs to that article. Drawn figures
+            # are svg files and are kept.
+            for old in "$dir/figures/$name"-*.png; do
+              [ -e "$old" ] || continue
+              for other in "$dir/$name"-*.Rmd; do
+                case "${old##*/}" in
+                  "$(basename "$other" .Rmd)"-*) continue 2 ;;
+                esac
+              done
+              rm "$old"
+            done
             tar -xzf "$f"
             rm "$f"
           done
