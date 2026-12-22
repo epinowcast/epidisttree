@@ -1,5 +1,6 @@
 # Model data and the family and formula a fit of it uses.
-fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
+fit_args_setup <- function(formula = brms::bf(mu ~ 1),
+                           family = brms::lognormal()) {
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- withr::with_seed(1, simulate_epidisttree(
     30, delays,
@@ -14,7 +15,7 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
   ))
-  fam <- epidist::epidist_family(cd, family = brms::lognormal())
+  fam <- epidist::epidist_family(cd, family = family)
   form <- epidist::epidist_formula(cd, fam, formula)
   tdata <- suppressMessages(
     epidist::epidist_transform_data_model(cd, fam, form)
@@ -61,6 +62,104 @@ test_that("an init the user gives is kept", {
     )
     expect_identical(args$init, init)
   }
+})
+
+# The starting values of three chains of a model with `formula` and `family`.
+shape_inits <- function(formula, family = stats::Gamma(link = "log")) {
+  s <- fit_args_setup(formula, family)
+  args <- suppressMessages(epidist::epidist_fit_args(
+    s$data, list(chains = 3),
+    family = s$family, formula = s$formula
+  ))
+  return(args$init)
+}
+
+test_that("gamma and Weibull shapes start above 1", {
+  for (family in list(stats::Gamma(link = "log"), brms::weibull())) {
+    inits <- shape_inits(brms::bf(mu ~ 1), family)
+    for (dp in c("Intercept_shape", "Intercept_shapeonsethosp")) {
+      expect_equal(vapply(inits, `[[`, numeric(1), dp), c(0.5, 1, 1.5))
+    }
+    expect_equal(inits[[2]]$Intercept_perror, -3)
+    expect_false("Intercept" %in% names(inits[[1]]))
+  }
+})
+
+test_that("families with a bounded density keep the starts of brms", {
+  for (family in list(brms::lognormal(), brms::exponential())) {
+    expect_named(shape_inits(brms::bf(mu ~ 1), family)[[1]],
+      c("Intercept_perror", "Intercept_pmiss"),
+      ignore.order = TRUE
+    )
+  }
+})
+
+test_that("a shape with no intercept starts at the same value in each group", {
+  inits <- shape_inits(brms::bf(mu ~ 1, shape ~ 0 + grp))
+  expect_equal(inits[[1]]$b_shape, array(0.5, 3))
+  expect_equal(inits[[3]]$b_shape, array(1.5, 3))
+  expect_null(inits[[1]]$Intercept_shape)
+  inits <- shape_inits(brms::bf(mu ~ 1, shape ~ 0 + grp + x))
+  expect_equal(inits[[1]]$b_shape, array(c(0.5, 0.5, 0.5, 0), 4))
+})
+
+test_that("the other terms of a shape start at zero", {
+  # One coefficient is still a vector in Stan.
+  init <- shape_inits(brms::bf(mu ~ x, shape ~ x))[[1]]
+  expect_equal(init$b_shape, array(0, 1))
+  expect_equal(init$Intercept_shape, 0.5)
+  expect_null(init$b)
+
+  init <- shape_inits(brms::bf(mu ~ 1, shape ~ s(x, k = 4)))[[1]]
+  expect_equal(init$bs_shape, array(0, 1))
+  expect_equal(init$zs_shape_1_1, array(0, 2))
+  expect_null(init$sds_shape_1)
+
+  init <- shape_inits(brms::bf(mu ~ (1 | level), shape ~ (1 | grp)))[[1]]
+  zero <- grep("^z_", names(init), value = TRUE)
+  expect_length(zero, 1)
+  expect_equal(init[[zero]], array(0, c(1, 3)))
+
+  # Correlated effects of the mean and shape share one matrix.
+  init <- shape_inits(brms::bf(mu ~ (1 | p | grp), shape ~ (1 | p | grp)))[[1]]
+  expect_equal(init$z_1, array(0, c(2, 3)))
+})
+
+test_that("a fixed shape has no starting value", {
+  init <- shape_inits(brms::bf(mu ~ 1, shape = 0.8))[[1]]
+  expect_length(grep("_shape$", names(init)), 0)
+  expect_equal(init$Intercept_shapeonsethosp, 0.5)
+})
+
+test_that("a shape starts at the same value on any link", {
+  shape <- exp(c(0.5, 1, 1.5))
+  inverse <- list(
+    identity = identity, softplus = \(x) log1p(exp(x)),
+    squareplus = \(x) (x + sqrt(x^2 + 4)) / 2
+  )
+  for (link in names(inverse)) {
+    inits <- shape_inits(
+      brms::bf(mu ~ 1),
+      brms::brmsfamily("gamma", link = "log", link_shape = link)
+    )
+    start <- vapply(inits, `[[`, numeric(1), "Intercept_shape")
+    expect_equal(inverse[[link]](start), shape, label = link)
+  }
+})
+
+test_that("a generalised gamma starts as a gamma with a shape above 1", {
+  s <- fit_args_setup(brms::bf(mu ~ 1), epidist::gengamma())
+  links <- .edt_family_info(s$family)$spec$links
+  names(links) <- .edt_family_info(s$family)$spec$dpars
+  init <- shape_inits(brms::bf(mu ~ 1), epidist::gengamma())[[1]]
+  native <- function(dp) {
+    return(stats::make.link(links[[dp]])$linkinv(
+      init[[paste0("Intercept_", dp)]]
+    ))
+  }
+  # The generalised gamma with `Q = sigma` is the gamma with shape `Q^-2`.
+  expect_equal(native("sigma"), native("Q"))
+  expect_equal(native("Q")^-2, exp(0.5))
 })
 
 test_that("chains default to four for the inits", {
