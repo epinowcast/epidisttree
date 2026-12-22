@@ -3,14 +3,15 @@
 stan_cache <- new.env()
 
 # The functions block of a model for `data`: the primarycensored and
-# epidisttree functions and the lpmf generated for `data`. `...` goes to
-# .edt_stan_lpmf().
+# epidisttree functions, the lpmf generated for `data` and the functions that
+# only the tests call. `...` goes to .edt_stan_lpmf().
 edt_functions_code <- function(data, ..., extra = "") {
   return(paste(
     "functions {",
     .edt_pcd_stan_functions(),
     .edt_stan_functions(),
     .edt_stan_lpmf(data, ...),
+    paste(readLines(test_path("stan", "reference.stan")), collapse = "\n"),
     extra,
     "}",
     sep = "\n"
