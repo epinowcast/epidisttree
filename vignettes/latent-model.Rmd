@@ -121,13 +121,21 @@ A last contact date $C$ takes the place of $T$ in the evidence and in the ranges
 
 If a person's pathway is not known, their density is summed over their possible pathways, weighted by the pathway probabilities (see the [model page](https://epidisttree.epinowcast.org/articles/model.html#pathways)).
 
-# What it does not support {#limits}
+::: {.alert .alert-warning}
+**Limits**
 
-- Delays or probabilities that differ by pathway, when some pathways are unknown.
-- Threading, with the `threads` argument.
-- `posterior_predict()` and `posterior_epred()`.
+When some pathways are unknown, delays and probabilities cannot differ by pathway.
+:::
+
+# After the fit {#fit}
 
 `log_lik()` and `loo()` use the marginal likelihood with `quad_nodes = 5`, not the density of the sampled times.
+
+::: {.alert .alert-warning}
+**Limits**
+
+`posterior_predict()`, `posterior_epred()` and the `threads` argument are not supported.
+:::
 
 # When to use it {#choose}
 
