@@ -27,7 +27,7 @@ test_that("a recorded date is summarised over every draw", {
   expect_identical(nrow(out), 1L)
   expect_identical(out$recorded, day0 + 30)
   expect_equal(out$p_error, 0.9)
-  expect_equal(out$p_happened, 1)
+  expect_identical(out$p_happened, 1)
   # The median and quantiles are dates in the draws. The mean is not rounded.
   expect_identical(out$median, day0 + 5)
   expect_identical(out$q2.5, day0 + 1)
@@ -43,7 +43,7 @@ test_that("an unrecorded event uses the draws where it has happened", {
   expect_identical(out$p_error, NA_real_)
   expect_equal(out$p_happened, 0.5)
   expect_identical(out$median, day0 + 3)
-  expect_equal(out$mean, day0 + 3)
+  expect_identical(out$mean, day0 + 3)
   expect_identical(out$q97.5, day0 + 5)
 
   # Without an observation date it is the chance that it ever happens.
