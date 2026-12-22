@@ -13,13 +13,16 @@
 #
 #   CC_R_MODULE  module that provides R, empty for none (R/4.4.0)
 #   CC_LIB       R library to install into and use ($HOME/R/chronofix-study)
+#   CC_EXTRA_LIB  library that holds epidisttree's dependencies (brms,
+#                epidist, primarycensored, rstan) after CC_LIB
+#                ($HOME/R/4.4)
 #   CC_REPO      local package repository made by prepare-chronofix.R
 #                ($HOME/chronofix-repo)
 #   CC_CMDSTAN   CmdStan folder (the newest of $HOME/.cmdstan/cmdstan-*)
 #   CC_PKG       clone of epidisttree to install (the clone of this script)
 #   CC_OUT       results folder ($HOME/chronofix-comparison/results)
 #   CC_LOGS      log folder ($HOME/chronofix-comparison/logs)
-#   CC_TOOLS     tools to fit, comma separated (epidisttree,chronofix)
+#   CC_TOOLS     tools to fit, comma separated (epidisttree,latent,chronofix)
 #   CC_INSTALL_EPIDISTTREE  0 to leave epidisttree alone in `install` (1)
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -32,6 +35,7 @@ case "$job" in
 esac
 export CC_R_MODULE=${CC_R_MODULE-R/4.4.0}
 export CC_LIB=${CC_LIB:-$HOME/R/chronofix-study}
+export CC_EXTRA_LIB=${CC_EXTRA_LIB-$HOME/R/4.4}
 export CC_REPO=${CC_REPO:-$HOME/chronofix-repo}
 export CC_CMDSTAN=${CC_CMDSTAN:-$(ls -d "$HOME"/.cmdstan/cmdstan-* | sort -V | tail -n 1)}
 export CC_PKG=${CC_PKG:-$(cd "$here/../../../.." && pwd)}
