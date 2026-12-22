@@ -81,10 +81,6 @@ delays <- epidisttree_delays(
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
 ```{r simulate, edtfit = TRUE}
-delay_names <- c("onset to report", "onset to hosp", "hosp to death")
-true_delays <- tibble(
-  delay = delay_names, mean = c(4, 6, 10), sd = c(2, 3, 5)
-)
 events <- c("onset", "report", "hosp", "death")
 start <- as.Date("2025-01-01")
 end <- start + 89
@@ -93,27 +89,29 @@ simulate_line_list <- function(seed, n = 600, pmiss = 0.2, perror = 0.05,
   set.seed(seed)
   sim <- simulate_epidisttree(
     n, delays,
-    mean = pull(true_delays, mean), sd = pull(true_delays, sd),
+    mean = c(report = 4, hosp = 6, death = 10),
+    sd = c(report = 2, hosp = 3, death = 5),
     start = start, end = end, pgrowth = 0.02,
     pmiss = pmiss, perror = perror, obs_date = obs, max_delay = 60, ...
   )
-  observed <- sim |>
-    pluck("observed") |>
-    mutate(id = row_number())
-  return(observed)
+  return(sim)
 }
-sims <- list(
+sites <- list(
+  a = simulate_line_list(3, n = 300, pmiss = 0.1),
+  b = simulate_line_list(4, n = 300, pmiss = 0.4)
+)
+simulated <- list(
   shared = simulate_line_list(1),
   `per-event missing` = simulate_line_list(
     2,
     pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3)
   ),
-  `two sites` = bind_rows(
-    a = simulate_line_list(3, n = 300, pmiss = 0.1),
-    b = simulate_line_list(4, n = 300, pmiss = 0.4),
-    .id = "site"
-  ) |>
-    mutate(id = row_number()),
+  `two sites` = list(
+    observed = map(sites, "observed") |>
+      bind_rows(.id = "site") |>
+      mutate(id = row_number()),
+    true_probs = bind_rows(map(sites, "true_probs"), .id = "site")
+  ),
   `per-event errors` = simulate_line_list(
     5,
     perror = c(onset = 0.2, report = 0.02, hosp = 0.02, death = 0.02)
@@ -124,35 +122,20 @@ sims <- list(
     errortheta = c(0.3, 0.7), errorscale = 2
   )
 )
+sims <- map(simulated, "observed")
+true_delays <- pluck(simulated, "shared", "true_delays")
+delay_names <- pull(true_delays, delay)
 # The per-event missing line list extracted once every event has happened.
-retro <- simulate_line_list(
+retro_sim <- simulate_line_list(
   2,
   pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3),
   obs = end + 120
 )
+retro <- pluck(retro_sim, "observed")
 # The true probability of each event in each line list.
-truth_probs <- bind_rows(
-  tibble(
-    line_list = "shared", event = events, pmiss = 0.2, perror = 0.05
-  ),
-  tibble(
-    line_list = "per-event missing", event = events,
-    pmiss = c(0.4, 0.05, 0.15, 0.3), perror = 0.05
-  ),
-  tibble(
-    line_list = "two sites", site = rep(c("a", "b"), each = 4),
-    event = rep(events, 2), pmiss = rep(c(0.1, 0.4), each = 4),
-    perror = 0.05
-  ),
-  tibble(
-    line_list = "per-event errors", event = events, pmiss = 0.2,
-    perror = c(0.2, 0.02, 0.02, 0.02)
-  ),
-  tibble(
-    line_list = "near and far errors", event = events, pmiss = 0.2,
-    perror = 0.15
-  )
-)
+truth_probs <- simulated |>
+  map("true_probs") |>
+  bind_rows(.id = "line_list")
 ```
 
 </details>
@@ -401,15 +384,7 @@ rd <- function(res, d, s = "mean") {
 }
 # The average of the true delays in the line list `retro` holds.
 retro_true_mean <- {
-  set.seed(2)
-  true_dates <- simulate_epidisttree(
-    600, delays,
-    mean = pull(true_delays, mean), sd = pull(true_delays, sd),
-    start = start, end = end, pgrowth = 0.02,
-    pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3),
-    perror = 0.05, obs_date = end + 120, max_delay = 60
-  ) |>
-    pluck("true")
+  true_dates <- pluck(retro_sim, "true")
   mean(as.numeric(pull(true_dates, death) - pull(true_dates, hosp)))
 }
 ```
