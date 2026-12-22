@@ -34,6 +34,14 @@ Rscript -e '
 '
 R CMD INSTALL -l "$CC_LIB" "$CC_PKG"
 
+Rscript -e '
+  cat(R.version.string, "\n")
+  for (p in c(
+    "epidisttree", "epidist", "primarycensored", "brms", "cmdstanr", "rstan",
+    "chronofix", "monty"
+  )) cat(p, as.character(packageVersion(p)), "\n")
+'
+
 # Compiled models load a library from the CmdStan they were compiled with, so
 # the study has its own copy, which no other work rebuilds.
 mkdir -p "$CC_BUILD"
