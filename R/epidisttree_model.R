@@ -1946,10 +1946,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   if (is.null(rhs)) {
     return(bound)
   }
-  terms_rhs <- attr(stats::terms(rhs), "term.labels")
-  fixed <- terms_rhs[!grepl("|", terms_rhs, fixed = TRUE) &
-    !grepl("^(s|t2|te|gp|mo|me|mi|cs)\\(", terms_rhs)]
-  if (length(fixed) < length(terms_rhs)) {
+  parts <- .edt_formula_parts(rhs)
+  fixed <- attr(stats::terms(parts$fe), "term.labels")
+  if (any(c("sm", "re", "sp", "gp") %in% names(parts))) {
     cli::cli_warn(c(
       "Only the fixed effects of {.code {dpar}} bound how far the error
       kernel extends.",
@@ -1981,6 +1980,18 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     bound <- bound + size * spread[[coef]]
   }
   return(bound)
+}
+
+#' The terms of one parameter's formula by type
+#' @param f The formula of a parameter, such as `lroot ~ s(root_day)`.
+#' @return The formula as [brms::brmsterms()] splits it. `fe` holds the fixed
+#'   effects. `sm`, `re`, `sp` and `gp` are there only with smooths, group
+#'   effects, special effects such as `mo()`, and Gaussian processes.
+#' @keywords internal
+.edt_formula_parts <- function(f) {
+  # brms does not know the names of this family's parameters.
+  f[[2]] <- quote(sigma)
+  return(brms::brmsterms(brms::bf(y ~ 1, f))$dpars$sigma)
 }
 
 #' Quantile of the scale prior that sets the error kernel's reach
@@ -3421,8 +3432,7 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
       brms::prior_string("constant(0)", class = "Intercept", dpar = "lroot")
     ))
   }
-  term_labels <- attr(stats::terms(f), "term.labels")
-  if (any(grepl("^(s|t2|te|ti)\\(", term_labels))) {
+  if ("sm" %in% names(.edt_formula_parts(f))) {
     out <- c(out, list(
       brms::prior_string(sds, class = "sds", dpar = "lroot")
     ))
