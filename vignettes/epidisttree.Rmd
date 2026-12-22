@@ -181,7 +181,7 @@ We then check that the chains agree.
 summary(fit)
 #>  Family: tree
 #>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit
-#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tcens, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve, edt_u1, edt_u2, edt_u3, edt_u4, edt_paths, edt_unit) ~ 1
+#> Formula: y | vreal(n) + vint(...) ~ 1
 #>          lroot ~ s(root_day, k = 4)
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
@@ -190,15 +190,6 @@ summary(fit)
 #>          sigmahospdeath ~ 1
 #>          perror ~ 1
 #>          pmiss ~ 1
-#>          perroronset = 0
-#>          perrorhosp = 0
-#>          perrorreport = 0
-#>          perrordeath = 0
-#>          pmissonset = 0
-#>          pmisshosp = 0
-#>          pmissreport = 0
-#>          pmissdeath = 0
-#>          ppathhospital = 0
 #>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 782)
 #>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
 #>          total post-warmup draws = 1000
@@ -219,7 +210,6 @@ summary(fit)
 #> sigmahospdeath_Intercept    -0.90      0.06    -1.01    -0.78 1.00     1088
 #> perror_Intercept            -2.86      0.12    -3.10    -2.63 1.00     1050
 #> pmiss_Intercept             -1.33      0.06    -1.45    -1.23 1.00      685
-#> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
 #> lroot_sroot_day_1            4.16      0.76     2.69     5.75 1.02      262
 #>                          Tail_ESS
 #> Intercept                     581
@@ -230,20 +220,7 @@ summary(fit)
 #> sigmahospdeath_Intercept      484
 #> perror_Intercept              584
 #> pmiss_Intercept               594
-#> lroot_Intercept                NA
 #> lroot_sroot_day_1             203
-#>
-#> Further Distributional Parameters:
-#>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> perroronset       0.00      0.00     0.00     0.00   NA       NA       NA
-#> perrorhosp        0.00      0.00     0.00     0.00   NA       NA       NA
-#> perrorreport      0.00      0.00     0.00     0.00   NA       NA       NA
-#> perrordeath       0.00      0.00     0.00     0.00   NA       NA       NA
-#> pmissonset        0.00      0.00     0.00     0.00   NA       NA       NA
-#> pmisshosp         0.00      0.00     0.00     0.00   NA       NA       NA
-#> pmissreport       0.00      0.00     0.00     0.00   NA       NA       NA
-#> pmissdeath        0.00      0.00     0.00     0.00   NA       NA       NA
-#> ppathhospital     0.00      0.00     0.00     0.00   NA       NA       NA
 #>
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -251,7 +228,7 @@ summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
-The largest R-hat is 1.01, so the chains agree.
+The largest R-hat is 1.02, so the chains agree.
 The root curve has the lowest effective sample sizes, so check them there first.
 
 # Delays {#delay-estimates}

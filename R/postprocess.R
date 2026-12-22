@@ -695,7 +695,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' whether each recorded date is wrong, given the delays, error and
 #' missingness probabilities of that draw. The draws are in the long format
 #' of `tidybayes`, so summarise them afterwards, for example with
-#' `dplyr::summarise()` or `tidybayes::median_qi()`.
+#' [epidisttree_summarise_dates()].
 #'
 #' @inheritParams epidisttree_prob_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
@@ -910,58 +910,160 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(out)
 }
 
-#' Summarise the draws of the true dates
+#' Summarise draws of the true dates
 #'
-#' Gives the posterior probability that each recorded date is wrong, the
-#' probability the event has happened by the observation time, the posterior
-#' median and 95% interval of the true date and a status. The true date of an
-#' unrecorded event is summarised over the draws in which it has happened by
-#' the observation time, so an imputed date is never after it.
+#' Gives one row per person and event from the draws of
+#' [epidisttree_date_draws()]. Filter the draws first to summarise some
+#' people. Keep every event of a person whose pathway is unknown, as
+#' `p_happened` is a share of the draws given.
+#'
+#' The true date of a recorded event is summarised over every draw. That of
+#' an unrecorded event is summarised over the draws in which it has happened
+#' by `obs_date`, so read it as the date given that it has happened. An
+#' event that has happened in no draw has missing dates.
 #' @param draws Output of [epidisttree_date_draws()].
-#' @param obs_date Observation time, or `NULL` if every event has happened.
-#' @param thresholds Posterior error probabilities above which a recorded
-#'   date is a possible, likely and highly likely error.
-#' @return A `tibble` with one row per individual and event, with `.row`,
-#'   `id`, `pathway`, `event`, `recorded`, `p_error`, `p_happened`,
-#'   `estimate`, `lower`, `upper` and `status`.
-#' @keywords internal
-.edt_summarise_draws <- function(draws, obs_date = NULL,
-                                 thresholds = c(0.05, 0.5, 0.95)) {
-  tobs <- if (is.null(obs_date)) Inf else as.numeric(as.Date(obs_date))
+#' @param obs_date The date the line list was extracted, or the name of a
+#'   column of `draws` with a date for each person. `NULL`, the default, and
+#'   `Inf` set no date, so an event in the future counts as happened.
+#' @param probs Probabilities of the quantiles to return.
+#' @param thresholds Three increasing values of `p_error`, at or above which
+#'   a recorded date is labelled a possible, a likely and a highly likely
+#'   error in `status`. The defaults are a 5%, a 50% and a 95% chance that
+#'   the date is wrong, as in `chronofix`. They only set the label, and
+#'   change neither the fit nor the draws.
+#' @return A `tibble` with one row per person and event, with columns
+#'   - any other columns of `draws` that have one value for each person and
+#'     event, such as covariates;
+#'   - `.row`, `id`, `pathway`, `event` and `recorded`, as in the draws.
+#'     `pathway` is `NA` for a person whose pathway differs between draws;
+#'   - `p_error`, the probability that the recorded date is wrong, `NA` for
+#'     an unrecorded event;
+#'   - `p_happened`, the probability that the event has happened by
+#'     `obs_date`, or that it happens at all when there is no `obs_date`;
+#'   - `median` and `mean`, of the true date. The mean is a `Date` that can
+#'     hold a fraction of a day, which `as.numeric()` shows and printing does
+#'     not;
+#'   - a column for each of `probs`, named as `posterior` names them, such as
+#'     `q2.5`. The median and quantiles are always dates in the draws;
+#'   - `status`, a label that depends only on `p_error` and `p_happened`.
+#'     For a recorded date it is `"Correct"`, when `p_error` is below every
+#'     threshold, `"Possible error"`, `"Likely error"` or
+#'     `"Highly likely error"`. For an unrecorded event it is
+#'     `"Not yet happened"` when `p_happened` is below 0.5, and
+#'     `"Imputed missing"` otherwise.
+#' @family postprocess
+#' @examples
+#' draws <- data.frame(
+#'   .row = 1, .draw = 1:4, id = "a", pathway = "all", event = "onset",
+#'   recorded = as.Date("2025-01-20"),
+#'   date = as.Date("2025-01-01") + c(1, 2, 2, 19),
+#'   error = c(TRUE, TRUE, TRUE, FALSE)
+#' )
+#' epidisttree_summarise_dates(draws)
+#' # Call a date a likely error only from an 80% chance that it is wrong.
+#' epidisttree_summarise_dates(draws, thresholds = c(0.05, 0.8, 0.95))
+#' @export
+epidisttree_summarise_dates <- function(draws, obs_date = NULL,
+                                        probs = c(0.025, 0.975),
+                                        thresholds = c(0.05, 0.5, 0.95)) {
+  .edt_assert_date_draws(draws)
+  assert_numeric(probs, lower = 0, upper = 1, any.missing = FALSE)
+  assert_numeric(
+    thresholds,
+    lower = 0, upper = 1, len = 3, any.missing = FALSE, sorted = TRUE
+  )
+  draws <- as.data.frame(draws)
+  day <- as.numeric(draws$date)
+  # A missing date is an event that does not happen in that draw.
+  happened <- !is.na(day) & day <= .edt_summary_obs(draws, obs_date)
+  used <- !is.na(day) & (happened | !is.na(draws$recorded))
   n_draw <- length(unique(draws$.draw))
   key <- paste(draws$.row, draws$event)
   key <- factor(key, levels = unique(key))
-  out <- lapply(split(seq_len(nrow(draws)), key), function(i) {
-    d <- draws[i, , drop = FALSE]
-    x <- as.numeric(d$date)
-    x <- x[!is.na(x)]
-    unrecorded <- is.na(d$recorded[1])
-    if (unrecorded) {
-      x <- x[x <= tobs]
-    }
-    qs <- rep(NA_real_, 3)
-    if (length(x) > 0) {
-      qs <- stats::quantile(x, c(0.5, 0.025, 0.975), type = 1, names = FALSE)
-    }
-    pe <- if (all(is.na(d$error))) NA_real_ else mean(d$error, na.rm = TRUE)
-    paths <- unique(d$pathway)
-    return(data.frame(
-      .row = d$.row[1], id = d$id[1],
-      pathway = if (length(paths) == 1L) paths else NA_character_,
-      event = d$event[1], recorded = d$recorded[1], p_error = pe,
-      p_happened = sum(as.numeric(d$date) <= tobs, na.rm = TRUE) / n_draw,
-      estimate = as.Date(qs[1]), lower = as.Date(qs[2]),
-      upper = as.Date(qs[3]), stringsAsFactors = FALSE
-    ))
+  groups <- unname(split(seq_along(key), key))
+  over <- function(fun) {
+    return(vapply(groups, fun, numeric(1)))
+  }
+  dates <- function(fun) {
+    return(as.Date(over(function(i) {
+      x <- day[i[used[i]]]
+      return(if (length(x) > 0) fun(x) else NA_real_)
+    })))
+  }
+  quantile_date <- function(prob) {
+    return(dates(function(x) {
+      return(stats::quantile(x, prob, type = 1, names = FALSE))
+    }))
+  }
+
+  out <- draws[!duplicated(key), , drop = FALSE]
+  first <- which(!duplicated(key))[as.integer(key)]
+  ids <- c(".row", "id", "pathway", "event", "recorded")
+  other <- setdiff(
+    names(draws), c(ids, ".chain", ".iteration", ".draw", "date", "error")
+  )
+  constant <- vapply(draws[other], function(x) {
+    return(identical(x, x[first]))
+  }, logical(1))
+  out <- out[c(other[constant], ids)]
+  paths <- unique(draws[c(".row", "pathway")])
+  out$pathway[out$.row %in% paths$.row[duplicated(paths$.row)]] <- NA
+  out$p_error <- over(function(i) {
+    return(if (all(is.na(draws$error[i]))) {
+      NA_real_
+    } else {
+      mean(draws$error[i], na.rm = TRUE)
+    })
   })
-  out <- do.call(rbind, unname(out))
+  out$p_happened <- over(function(i) sum(happened[i])) / n_draw
+  out$median <- quantile_date(0.5)
+  out$mean <- dates(mean)
+  out[paste0("q", 100 * probs)] <- lapply(probs, quantile_date)
   out$status <- .edt_status(out, thresholds)
   return(tibble::as_tibble(out))
 }
 
+#' Check that a data frame has the columns of draws of the true dates
+#' @param draws A data frame.
+#' @return `NULL`, invisibly. It aborts when a column is missing.
+#' @keywords internal
+.edt_assert_date_draws <- function(draws) {
+  assert_data_frame(draws)
+  assert_names(
+    names(draws),
+    must.include = c(
+      ".row", ".draw", "id", "pathway", "event", "recorded", "date", "error"
+    )
+  )
+  return(invisible(NULL))
+}
+
+#' Observation date of each row of draws of the true dates
+#' @inheritParams epidisttree_summarise_dates
+#' @return Days since 1970-01-01, `Inf` for none, with one value or one for
+#'   each row of `draws`.
+#' @keywords internal
+.edt_summary_obs <- function(draws, obs_date) {
+  if (is.null(obs_date)) {
+    return(Inf)
+  }
+  if (is.character(obs_date) && length(obs_date) == 1L &&
+    is.na(suppressWarnings(as.Date(obs_date, optional = TRUE)))) {
+    assert_names(names(draws), must.include = obs_date)
+    obs_date <- draws[[obs_date]]
+  } else if (length(obs_date) != 1L) {
+    cli_abort("{.arg obs_date} must be one date or the name of a column.")
+  }
+  out <- as.numeric(as.Date(obs_date))
+  if (anyNA(out)) {
+    cli_abort("{.arg obs_date} must not be missing.")
+  }
+  return(out)
+}
+
 #' Status of each date, following `chronofix_linelist()`
-#' @param x Output rows of [.edt_summarise_draws()].
-#' @param thresholds Error probability thresholds.
+#' @param x Output of [epidisttree_summarise_dates()], without `status`.
+#' @param thresholds As in [epidisttree_summarise_dates()].
 #' @return A character vector.
 #' @keywords internal
 .edt_status <- function(x, thresholds) {
