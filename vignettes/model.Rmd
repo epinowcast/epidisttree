@@ -27,7 +27,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-This page is for users who want to know what `epidisttree` assumes and how it computes the likelihood.
+This page is for users who want to know what `epidisttree` assumes and how it computes the likelihood (for a first fit, see the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 ## What are we going to do
 
@@ -47,10 +47,7 @@ We set out the model `epidisttree` fits, one piece at a time.
 
 ## What might I need to know
 
-The page assumes you know what a delay distribution is and why censoring and truncation matter.
-The `epidist` [model vignette](https://epidist.epinowcast.org/articles/model.html) covers both for a single delay.
-To fit a model first, read the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html).
-For how this model differs from `chronofix` [@chronofix], read [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
+The page assumes you know what a delay distribution is and why censoring and truncation matter (see the `epidist` [model vignette](https://epidist.epinowcast.org/articles/model.html)).
 
 # Overview {#overview}
 
@@ -191,33 +188,40 @@ knitr::include_graphics(file.path("figures", "model-errors.svg"))
 
 Figure \@ref(fig:errors) shows the uniform family: the true date takes weight $1 - \epsilon$ plus $\epsilon / N$, and every other day $\epsilon / N$.
 A longer range makes each wrong date less likely, so an outlying date is more often explained by a longer delay than by an error.
-The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) compares the error families and per-event error probabilities on simulated line lists.
-In the package, [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) chooses the error family.
+In the package, [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) chooses the error family (see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)).
 
 ## Dates known to a range of days {#intervals}
 
 Some events are known only to a range of days, such as an onset recorded as a week.
-A range gives a first day $a$ and a last day $b$ in place of one date.
-We read it as an interval censored date.
-If the record is right, the true date $t$ is one of the days from $a$ to $b$, and the record gives no more about where in the range it falls.
-The evidence about $t$ replaces the single-date evidence of Equation \@ref(eq:error) with
-$$
-(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N,
-$$
-so each day of the range has the evidence of a recorded date and the rest have that of a wrong one.
-The delays and the root prior then weight the days of the range, so the prior spreads the evidence.
-A range of one day is a single date, and gives the same likelihood.
+The record then gives a first day $a$ and a last day $b$ in place of one date.
 
-The weight of each day is one, not one over the length of the range.
-This is interval censoring, in which the record is certain to hold the true date if it is right, whatever the length of the range.
-It is not a record that picks one of its days at random.
-We take the evidence as uniform over the range.
-Another weighting of the days would be a prior on where the true date falls in its range.
+```{r ranges, echo = FALSE, fig.cap = "A date known to a range of days. A: the evidence about the true date $t$ from a single date $y$ and from a range $a$ to $b$, under the uniform error family. Every day of the range has the evidence that the one day $y$ has. Every other day has the evidence of a wrong record, $\\epsilon / N$. B: the range in A times the probability of the delay from $t$ to a recorded report, scaled to sum to one. The later days of the range become likelier. The dashed line is the evidence alone, scaled in the same way. The delay is gamma with mean 5 and standard deviation 3 days. Both panels use $\\epsilon = 0.65$ and $N = 20$, so that $\\epsilon / N$ is large enough to see.", fig.alt = "Two panels. Panel A has two bar charts of the evidence about the true date. For a single date one day stands high above a low band over every day. For a range the seven days from a to b form a flat block of the same height above the same low band. Panel B shows the days of the range weighted by the delay to a later report. Their shares rise from 5% on day a to 21% on day b, and the few days outside the range have small shares.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-ranges.svg"))
+```
 
-A row with a range takes the grid with every root of its window summed, as a row censored before its observation time does, and shares nothing with other rows.
-A wrong record of a range has the evidence of a kernel error at the mean over the range's days, which for a uniform family is the same $\epsilon / N$ on every day.
-A range of one day gives the kernel evidence of a single date.
-A last day after the observation time is set to it, and a range that starts after it is an error.
+### What a range means
+
+If the record is right, the true date $t$ is one of the days from $a$ to $b$.
+If it is wrong, $t$ can be any day, as for a single date.
+Under the uniform error family the evidence about $t$ from Equation \@ref(eq:error) becomes
+$$
+(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N.
+$$
+Under a kernel the second term is $\epsilon$ times the mean of $f$ over the days of the range.
+A range of one day is a single date.
+
+### Where the date falls in its range
+
+The record does not favour any day of its range.
+This is *interval censoring*: each day has the full evidence of a right record, not a share of it (Figure \@ref(fig:ranges)A).
+The delays and the root prior then make some days likelier than others.
+In Figure \@ref(fig:ranges)B the delay to a recorded report favours the later days of the range.
+
+### In the package
+
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html) reads the first day from the event's own column and the last day from the column that `upper` names for it, or from `<event>_upr` by default (see the [interval dates article](https://epidisttree.epinowcast.org/articles/interval-dates.html)).
+A last day after the observation time $T$ is set to $T$.
+A range that starts after $T$ is an error.
 
 ## Missing dates and the observation time {#missing}
 
@@ -237,8 +241,7 @@ Covariates on $\mu$ and $\epsilon$ apply to every event, and covariates on an of
 
 Events are often missing at different rates.
 One shared $\mu$ would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
-The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) shows this bias on a simulated line list and how to avoid it.
-There the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
+On a simulated line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate (see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)).
 
 Each event $e$ has an *evidence* function $\ell_e(t)$, the probability of what was recorded for it given its true date $t$.
 For a recorded event,
@@ -260,7 +263,7 @@ So these rows are fitted as if $T = \infty$.
 A pathway with one event cannot inform $\mu$, as its one date is always recorded.
 There the prior on $\mu$ alone sets it.
 
-With $T = \infty$ there is no right censoring or truncation.
+With $T = \infty$ there is no right censoring or truncation (see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for fits with and without the correction).
 Every event has happened, so an unrecorded event is missing.
 Then $\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]$ for a recorded event and $\ell_e(t) = \mu$ otherwise.
 The $\mu$ terms do not depend on the true dates, so $\mu$ cannot move the delays, $\epsilon$ or the imputed dates.
@@ -269,7 +272,6 @@ With unknown pathways (Section \@ref(pathways)) $\mu$ stays in the model, as eac
 $N$ then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows' first recorded dates, as a root falls on or before its row's first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.
-The [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) fits a line list with and without this correction.
 
 ## The root event {#root}
 
@@ -319,7 +321,7 @@ Rows with a recorded root date inform the curve at that date.
 A row with a missing root date has a range of possible root days, weighted by the curve and by the delays to its recorded dates (Figure \@ref(fig:root-curve)B).
 It informs the curve only through that spread (Figure \@ref(fig:root-curve)C).
 Section \@ref(limitations) sets out what the curve can and cannot do.
-In the package, [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html) sets the root prior, and the [growth-rate article](https://epidisttree.epinowcast.org/articles/growth-rates.html) shows how to change the curve.
+In the package, [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html) sets the root prior and the curve (see the [growth-rate article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 ## Entry to the line list {#entry}
 
@@ -352,8 +354,7 @@ An individual whose pathway is known contributes $\pi_{g_i} L_{i,g_i}$ (Figure \
 So the model estimates which pathway people take as well as their delays (Figure \@ref(fig:pathways)).
 With a "died" and a "recovered" pathway, $\pi_{\text{died}}$ is the case fatality ratio (CFR).
 A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
-This corrects the CFR in real time, as `cfrnow` does.
-The [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html) compares the two.
+This corrects the CFR in real time, as `cfrnow` does (see the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
 
 A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
@@ -388,10 +389,9 @@ This term is the same for every individual in a pathway with the same parameters
 With unknown pathways (Section \@ref(pathways)) the normalising term is averaged over every pathway, $\sum_g \pi_g P_g$, as any pathway could have led to the individual being in the line list.
 With $T = \infty$ it is one less the probability that every event is missing.
 
-`epidisttree` follows the marginal model of `epidist` and uses the daily pmfs of `primarycensored`.
+`epidisttree` follows the marginal model of `epidist` and uses the daily pmfs of `primarycensored` (see [epidisttree and the epinowcast ecosystem](https://epidisttree.epinowcast.org/articles/ecosystem.html)).
 The `epidist` marginal model keeps only completed delays, so it needs a right truncation adjustment only.
 `epidisttree` keeps people whose pathways have not finished, so it needs both right censoring and right truncation.
-[epidisttree and the epinowcast ecosystem](https://epidisttree.epinowcast.org/articles/ecosystem.html) sets out how, and what `epidisttree` uses from each package.
 
 # Computation {#computation}
 
@@ -450,6 +450,8 @@ A recorded root date off the grid adds the one day on which it is right.
 An event with nothing recorded at or below it can fall after the end of the grid.
 It and everything below it are then unrecorded with probability one.
 That mass is added to the message in closed form, as one minus the delay's cdf.
+
+A row with a date known to a range of days (Section \@ref(intervals)) is computed on its own, with a sum over every root of its window.
 
 ## Leaves in closed form {#leaves}
 
@@ -559,7 +561,7 @@ They are recovered for each draw by forward filtering, backward sampling.
 
 Each draw is an imputed line list.
 Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
-Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix`.
+Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix` [@chronofix] (see [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)).
 In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html) returns the draws and [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.html) flags the errors.
 
 # Assumptions and limitations {#limitations}
@@ -607,12 +609,10 @@ Each choice of prior has its own limits.
   Rows with both a root date and later dates limit this.
 - Fits with the estimated curve are slower than with a flat prior.
 
-The curve's job is to impute root dates and correct the delays.
+The curve's job is to impute root dates and correct the delays (see the [growth-rate article](https://epidisttree.epinowcast.org/articles/growth-rates.html) for each root prior on simulated line lists).
 For incidence itself, renewal models such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such as [`epinowcast`](https://package.epinowcast.org) use case counts and a model of transmission, and are the better tool.
 `EpiNow2` fits a time series of case counts, often by report date, and takes the delays as fixed or as priors.
 Missing onset dates then do not enter it.
 `epidisttree` estimates the curve and the delays together from the line list, so missing root dates weaken both.
-
-The [growth-rate article](https://epidisttree.epinowcast.org/articles/growth-rates.html) shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.
 
 # References {-}
