@@ -67,11 +67,11 @@ test_that("an init the user gives is kept", {
 # The starting values of three chains of a model with `formula` and `family`.
 shape_inits <- function(formula, family = stats::Gamma(link = "log")) {
   s <- fit_args_setup(formula, family)
-  args <- suppressMessages(epidist::epidist_fit_args(
+  out <- suppressMessages(epidist::epidist_fit_args(
     s$data, list(chains = 3),
     family = s$family, formula = s$formula
   ))
-  return(args$init)
+  return(out$init)
 }
 
 test_that("gamma and Weibull shapes start above 1", {
@@ -80,7 +80,7 @@ test_that("gamma and Weibull shapes start above 1", {
     for (dp in c("Intercept_shape", "Intercept_shapeonsethosp")) {
       expect_equal(vapply(inits, `[[`, numeric(1), dp), c(0.5, 1, 1.5))
     }
-    expect_equal(inits[[2]]$Intercept_perror, -3)
+    expect_identical(inits[[2]]$Intercept_perror, -3)
     expect_false("Intercept" %in% names(inits[[1]]))
   }
 })
@@ -96,11 +96,11 @@ test_that("families with a bounded density keep the starts of brms", {
 
 test_that("a shape with no intercept starts at the same value in each group", {
   inits <- shape_inits(brms::bf(mu ~ 1, shape ~ 0 + grp))
-  expect_equal(inits[[1]]$b_shape, array(0.5, 3))
-  expect_equal(inits[[3]]$b_shape, array(1.5, 3))
+  expect_equal(inits[[1]]$b_shape, array(0.5, 3), tolerance = 1e-10)
+  expect_equal(inits[[3]]$b_shape, array(1.5, 3), tolerance = 1e-10)
   expect_false("Intercept_shape" %in% names(inits[[1]]))
   inits <- shape_inits(brms::bf(mu ~ 1, shape ~ 0 + grp + x))
-  expect_equal(inits[[1]]$b_shape, array(c(0.5, 0.5, 0.5, 0), 4))
+  expect_equal(inits[[1]]$b_shape, array(c(0.5, 0.5, 0.5, 0), 4), tolerance = 1e-10)
 })
 
 test_that("the other terms of a shape start at zero", {
@@ -159,7 +159,7 @@ test_that("a generalised gamma starts as a gamma with a shape above 1", {
   }
   # The generalised gamma with `Q = sigma` is the gamma with shape `Q^-2`.
   expect_identical(native("sigma"), native("Q"))
-  expect_equal(native("Q")^-2, exp(0.5))
+  expect_equal(native("Q")^-2, exp(0.5), tolerance = 1e-10)
 })
 
 test_that("chains default to four for the inits", {

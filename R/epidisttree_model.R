@@ -3312,7 +3312,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 .edt_init_shapes <- function(data, family, formula) {
   info <- .edt_family_info(family)
   families <- info$delays$family
-  start <- function(x) {
+  start_at <- function(x) {
     return(unlist(lapply(seq_along(families), function(k) {
       values <- .edt_shape_start(families[[k]], 1 + x)
       dpars <- info$spec$delay[[k]][match(names(values), families[[k]]$dpars)]
@@ -3320,7 +3320,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       return(stats::setNames(Map(.edt_link, values, links), dpars))
     }), recursive = FALSE))
   }
-  dpars <- names(start(0))
+  dpars <- names(start_at(0))
   if (length(dpars) == 0) {
     return(function(x) list())
   }
@@ -3337,11 +3337,12 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   dims <- lapply(declared, function(d) {
     return(unlist(.edt_declared_dims(d, sdata)))
   })
-  parts <- lapply(stats::setNames(dpars, dpars), function(dp) {
-    return(.edt_init_terms(dp, dims, sdata, code))
-  })
+  parts <- lapply(
+    stats::setNames(dpars, dpars), .edt_init_terms,
+    dims = dims, sdata = sdata, code = code
+  )
   return(function(x) {
-    values <- start(x)
+    values <- start_at(x)
     out <- lapply(dpars, function(dp) {
       return(lapply(parts[[dp]], `*`, values[[dp]]))
     })
@@ -3363,10 +3364,10 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   coefs <- paste0("b_", dp)
   # The groups of random effects are numbered, and the effects of a group are
   # named after the parameters they are in.
-  effects <- regmatches(
+  in_groups <- regmatches(
     code, gregexpr(sprintf("\\br_[0-9]+_%s_[0-9]+\\b", dp), code)
   )[[1]]
-  groups <- unique(sub("^r_([0-9]+)_.*", "\\1", effects))
+  groups <- unique(sub("^r_([0-9]+)_.*", "\\1", in_groups))
   zero <- names(dims)[
     grepl(sprintf("^(b|bs|bsp|bcs|zs|zgp)_%s(_[0-9]+)*$", dp), names(dims)) |
       names(dims) %in% paste0("z_", groups)
