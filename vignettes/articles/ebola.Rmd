@@ -335,11 +335,7 @@ fits <- list(
 )
 ```
 
-# Delay estimates
-
-This section compares the delay estimates of the three fits, then the probability that a recorded date is wrong.
-
-
+# Delays and error probability by package
 
 <details><summary>Click to expand for code to plot the delays</summary>
 
@@ -382,8 +378,6 @@ The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:ons
 `chronofix` also estimates a lower probability that a recorded date is wrong, with a median of 0.014 (90% interval 0.0087 to 0.02) against 0.021 (90% interval 0.016 to 0.029) for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
-
-This section compares which recorded dates each fit flags as wrong, then the onsets each fit imputes for cases with no onset date.
 
 <details><summary>Click to expand for code to plot the flagged dates</summary>
 
@@ -498,9 +492,8 @@ The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plo
 The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
 On simulated data a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls (see the [growth-rate article](growth-rates.html)).
 
-# Speed {#speed}
+# Speed as the line list grows {#speed}
 
-This section compares how fast each fit samples, and how that changes with the size of the line list.
 We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known, so the comparison is like for like.
 We also fit both `epidisttree` fits to all 13202 cases, open rows included (Figure \@ref(fig:scaling-plot)).
 We do not fit `chronofix` to the full line list, as it needs a known pathway and would take hours.
@@ -607,8 +600,7 @@ p_speed
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 `epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
-With its defaults it gives 1 to 21 times the ESS per second of `chronofix`.
-Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
+It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
 # Related articles
 

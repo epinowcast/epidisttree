@@ -50,7 +50,6 @@ Read the [getting started article](epidisttree.html) and the [real-time article]
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(cfrnow)
@@ -64,8 +63,6 @@ library(tidybayes)
 ```
 
 # Simulation {#simulation}
-
-This section simulates the outbreak behind every scenario.
 
 Onsets grow by 5% a day for 60 days.
 Each case dies with probability 0.3.
@@ -173,7 +170,6 @@ The line lists of days 40 and 60 hold 341 and 1000 cases when no dates are missi
 
 # Fits {#fits}
 
-This section fits `cfrnow` and `epidisttree` to each line list.
 Both time deaths and recoveries, so they fit the same two outcomes.
 
 
@@ -247,9 +243,7 @@ fits <- scenarios |>
 
 Every fit is on the line list of its day, so the real-time fits see only what was known then.
 
-# Estimates {#estimates}
-
-This section compares the CFR and the mean delays with the truth, one scenario at a time.
+# How each fit compares with the truth {#estimates}
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
 
