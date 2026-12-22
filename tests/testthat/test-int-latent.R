@@ -174,7 +174,7 @@ test_that("a latent time model stops for pathway covariates", {
   )
 })
 
-test_that("a latent time model starts each event after its parent", {
+test_that("a latent time model starts each time in the middle", {
   x <- latent_unsupported_data()
   data <- suppressMessages(as_epidist_tree_latent_model(
     x$linelist, x$delays,
@@ -186,9 +186,7 @@ test_that("a latent time model starts each event after its parent", {
   expect_length(args$init, 2)
   u <- args$init[[1]]$edt_u
   expect_identical(dim(u), c(nrow(data), 3L))
-  expect_true(all(u > 0 & u < 1))
-  # The onset is the root, so each other event starts after it.
-  expect_true(all(u[, 2:3] > u[, 1]))
+  expect_true(all(u == 0.5))
   # An init from the user is kept.
   kept <- epidist::epidist_fit_args(
     data, list(chains = 2, init = 0.1), fam, form

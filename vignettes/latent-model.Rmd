@@ -87,12 +87,13 @@ Table \@ref(tab:placement) gives the time and the Jacobian in each case.
 There $(l, h)$ is the range of times the event could have.
 It starts at the time of the event before it and ends at the maximum delay after that.
 An event that had not happened yet falls after day $T$, and any other falls by the end of it.
-The range also ends before any later event whose recorded date is right.
+The range also ends before any later event whose recorded date is right, or at the end of its recorded days if that event is placed from the one before it.
 
 | Case | Time | Jacobian |
 |---|---|---|
 | Right date $y$ | $y + u$ | $1$ |
 | Right range of days, $a$ to $b$ | $a + (b + 1 - a)\, u$ | $b + 1 - a$ |
+| Right date that can be at the same time as another | $t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}$ | $(P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})$ |
 | Wrong date | $l + (h - l)\, w$ | $h - l$ |
 | Unrecorded event | $t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}$, or with $w$ | $(P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})$ |
 
@@ -102,6 +103,12 @@ For an unrecorded event the delay's density cancels with the Jacobian.
 What is left is $P_h - P_l$, the probability that the delay ends in the range.
 An unrecorded root event is placed in the same way, with the root prior in place of the delay.
 If every error family is a kernel, a wrong date is placed only over the days its kernel reaches.
+
+Two right dates on the same day, or on ranges of days that overlap, can be at the same time.
+The density of a delay with a shape below 1 is infinite at zero, which is hard to sample.
+The later event is then placed from the event before it, as an unrecorded event is, with its recorded days as the range $(l, h)$.
+This applies to an event and the nearest event before it with a right date.
+It also applies to two events that follow the same event, if that event's date is wrong or unrecorded.
 
 The density of a person's positions is the sum over the cases of all their events:
 $$

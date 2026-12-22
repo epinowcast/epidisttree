@@ -164,47 +164,22 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   if (start_given || is.null(data[["edt_pathway"]])) {
     return(args)
   }
-  # A child on the same day as its parent has a density only after it, so
-  # the times start in the order of the tree.
   # The data of a fit have no attributes.
   info <- .edt_family_info(family)
   data <- .edt_set_attrs(
     data, info[intersect(.edt_attrs(), names(info))],
     overwrite = FALSE
   )
-  u <- .edt_latent_init_u(data)
-  w <- matrix(0.5, nrow(u), ncol(u))
+  # Any position gives a time in the range that the other events leave.
+  middle <- matrix(
+    0.5, sum(data$n > 0), length(attr(data, "structure")$events)
+  )
   means <- args$init
   args$init <- .edt_chain_init(chains, function(chain, n) {
     first <- if (is.function(means)) means(chain) else means[[chain]]
-    return(c(first, list(edt_u = u, edt_w = w)))
+    return(c(first, list(edt_u = middle, edt_w = middle)))
   })
   return(args)
-}
-
-#' Starting times within the day of a latent time model
-#'
-#' Each event starts later in its day than its parent, by its depth in the
-#' pathway's tree. A recorded date that is not after its parent's gives a
-#' zero density whatever the time, and only a wrong date can explain it.
-#' @param data An `epidist_tree_latent_model` with a pathway for each row.
-#' @return A matrix with a row for each individual of `data` and a column for
-#'   each event, with values strictly between 0 and 1.
-#' @keywords internal
-.edt_latent_init_u <- function(data) {
-  st <- attr(data, "structure")
-  depth <- matrix(0L, nrow(st$parent), ncol(st$parent))
-  for (g in seq_len(nrow(depth))) {
-    for (e in seq_len(ncol(depth))) {
-      up <- st$parent[g, e]
-      while (up > 0L) {
-        depth[g, e] <- depth[g, e] + 1L
-        up <- st$parent[g, up]
-      }
-    }
-  }
-  d <- depth[data$edt_pathway[data$n > 0], , drop = FALSE]
-  return((d + 1) / (max(depth) + 2))
 }
 
 #' Nodes a day of the marginal likelihood that `log_lik` of a latent fit uses
