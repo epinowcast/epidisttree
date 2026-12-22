@@ -51,7 +51,7 @@ It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` fold
 - All three models recover the delay means, with a bias of at most `r f(bias$max_all)` days.
 - The 90% intervals of all three models cover the truth about 90% of the time.
 - `epidisttree` with its defaults gives more effective samples per second than `chronofix` at every size, by `r f(spd$ratio_100, 0)` to `r f(spd$ratio_300, 0)` times.
-- The latent model gives almost the same estimates as the default model, with fewer effective samples per second.
+- The latent model gives almost the same estimates as the default model, with the fewest effective samples per second of the three.
 - `epidisttree` fits end with a few divergent transitions in a minority of line lists, and one small line list has many.
 
 ## Packages used in this article
@@ -101,7 +101,7 @@ models <- c(
   latent = "epidisttree, latent",
   chronofix = "chronofix"
 )
-fits <- bind_rows(read_asset("fits.csv"), read_asset("fits-latent.csv")) |>
+fits <- read_asset("fits-all.csv") |>
   mutate(
     tool = factor(models[tool], models),
     covered = lower <= truth & truth <= upper
@@ -117,7 +117,6 @@ We fit three models.
 
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
 Every fit runs on one core with its chains one after another, and the time of a fit is the time spent sampling.
-The *epidisttree, latent* fits ran a day after the others, on other nodes of the same cluster and with twice as many fits at once.
 We did not fit *epidisttree, latent* to the lists of 1000 people.
 We do not compare `pmiss`, as `chronofix` has no parameter for it.
 
@@ -276,9 +275,8 @@ At 1000 people *epidisttree, defaults* reaches 1000 effective samples of its lea
 Its median is `r f(lat$eps_100)` at 100 people and `r f(lat$eps_300)` at 300.
 It is below *epidisttree, defaults* in `r lat$below_edt_100` of `r lat$n_100` line lists at 100 people and `r lat$below_edt_300` of `r lat$n_300` at 300.
 It samples the time of every event as well as the delay parameters.
-The nodes and their load differed between these fits and the others, and pairing the line lists does not remove that.
-The gap to *epidisttree, defaults* is too large for this to explain.
-The figure does not show whether *epidisttree, latent* or *chronofix* is faster on the same node.
+It also gives fewer than *chronofix*, whose medians are `r f(lat$cf_100)` and `r f(lat$cf_300)`, in `r lat$below_cf_100` and `r lat$below_cf_300` of the same line lists.
+Its effective sample size at 100 people is `r f(lat$ess_ratio_100, 1)` times that of *chronofix*, but a fit takes `r f(lat$time_ratio_100, 1)` times as long.
 
 *epidisttree, latent* has a divergence in `r lat$div_100` of `r lat$n_100` line lists at 100 people and `r lat$div_300` of `r lat$n_300` at 300, with at most `r lat$div_max` of 4000 in one.
 Its largest R-hat is `r f(lat$rhat, 3)` and its lowest minimum effective sample size is `r f(lat$ess_min, 0)`, so no fit got stuck.
@@ -318,7 +316,7 @@ Table \@ref(tab:divergence-table) counts the divergent transitions.
 At 100 people `r divergence_table[[2]][1]` of 30 fits have a divergence.
 Most *epidisttree, defaults* fits with a divergence have between 1 and 10 of 4000.
 One line list of 100 people has `r max(divergences$divergences)`, a minimum effective sample size of `r f(divergences$min_ess[which.max(divergences$divergences)], 0)` and an R-hat of `r f(max(divergences$max_rhat), 2)`, so that fit did not converge.
-Refitting the same line list on another machine, with the same seed and with two other seeds, gave 0 to 3 divergences and an R-hat of at most 1.003.
+Refitting the same line list, with the same seed and with two other seeds, gave 0 to 3 divergences and an R-hat of at most 1.003.
 It also gave 1 divergence with `adapt_delta` 0.95 and none with the diagonal metric and `adapt_delta` 0.8.
 The failure was therefore one stuck run, and we cannot say that the dense metric caused it.
 At 100 people the diagonal metric was not slower than the dense one on this line list (459 s against 419 s), so the speed gain of the dense metric shows at larger sizes.
@@ -338,7 +336,7 @@ knitr::kable(
 # Reproducing the results
 
 The study is in `inst/dev/chronofix-comparison` of the repository, and its README describes it.
-The results here came from one run of the Slurm jobs below on the LSHTM HPC.
+The results here came from the Slurm jobs below on the LSHTM HPC.
 The `metadata.json` asset of the release gives the commits, package versions and job numbers.
 
 ```sh
@@ -348,7 +346,7 @@ module load R/4.4.0
 Rscript inst/dev/chronofix-comparison/slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
 inst/dev/chronofix-comparison/slurm/submit.sh install
 export CC_TOOLS=epidisttree,chronofix
-inst/dev/chronofix-comparison/slurm/submit.sh n100
+inst/dev/chronofix-comparison/slurm/submit.sh n100 --cpus-per-task=8 --mem=16G
 inst/dev/chronofix-comparison/slurm/submit.sh n300
 inst/dev/chronofix-comparison/slurm/submit.sh n1000
 export CC_TOOLS=latent
@@ -361,7 +359,7 @@ CC_OUT=$HOME/chronofix-comparison/results \
 
 The jobs run 60 fits each, or 30 for the latent model, with one fit per core.
 The results are the summaries that `summarise.R` writes, which were uploaded to the `chronofix-study-202612` release.
-The fits of the latent model are in their own file, `fits-latent.csv`.
+The article reads the `fits.csv` it writes, which the release holds as `fits-all.csv`.
 
 ```{r numbers}
 # Numbers for the text.
@@ -400,18 +398,25 @@ spd <- list(
   min_1000_edt = 1000 / speed_of(edt, 1000)[[5]] / 60,
   min_1000_cf = 1000 / speed_of("chronofix", 1000)[[5]] / 60
 )
-# The latent model against the default model on the same line lists.
+# The latent model against the others on the same line lists.
 latent <- "epidisttree, latent"
 paired <- filter(speed, tool == latent) |>
   inner_join(
     filter(speed, tool == edt),
     by = c("size", "rep"), suffix = c("", "_edt")
   ) |>
+  inner_join(
+    filter(speed, tool == "chronofix"),
+    by = c("size", "rep"), suffix = c("", "_cf")
+  ) |>
   group_by(size) |>
   summarise(
     n = n(),
     below_edt = sum(ess_per_second < ess_per_second_edt),
-    eps = median(ess_per_second)
+    below_cf = sum(ess_per_second < ess_per_second_cf),
+    eps = median(ess_per_second), eps_cf = median(ess_per_second_cf),
+    ess_ratio = median(min_ess / min_ess_cf),
+    time_ratio = median(seconds / seconds_cf)
   )
 gaps <- filter(errors, tool == latent) |>
   inner_join(
@@ -433,6 +438,11 @@ lat <- list(
   cov_300 = filter(latent_cov, size == 300)$coverage,
   n_100 = at(paired$n, 100), n_300 = at(paired$n, 300),
   eps_100 = at(paired$eps, 100), eps_300 = at(paired$eps, 300),
+  cf_100 = at(paired$eps_cf, 100), cf_300 = at(paired$eps_cf, 300),
+  below_cf_100 = at(paired$below_cf, 100),
+  below_cf_300 = at(paired$below_cf, 300),
+  ess_ratio_100 = at(paired$ess_ratio, 100),
+  time_ratio_100 = at(paired$time_ratio, 100),
   below_edt_100 = at(paired$below_edt, 100),
   below_edt_300 = at(paired$below_edt, 300),
   div_100 = diverged(100), div_300 = diverged(300),

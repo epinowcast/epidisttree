@@ -7,6 +7,11 @@
 # Fits epidisttree and chronofix to every replicate of the size 100 line
 # lists, 4 fits at once on one core each. Fits that were saved by an
 # earlier run are skipped, so the job can be submitted again to resume.
+# Times are only comparable between fits on the same type of node, so run
+# every model on one type (`--nodelist` or `--partition` picks it).
+# The published fits ran 8 at once on c26 (AMD EPYC 9654P): the latent model
+# at 0d731a79 in job 8246573, and epidisttree at 623e0f1b and chronofix in
+# job 8248630.
 # The paths come from the environment, set by submit.sh. The log file is
 # set there too, as `#SBATCH --output` cannot read variables.
 set -euo pipefail
