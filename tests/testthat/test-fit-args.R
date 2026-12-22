@@ -285,26 +285,27 @@ test_that("every kind of term adds the parameters the sampler draws", {
 
 test_that("a large Gaussian process keeps the diagonal metric", {
   s <- fit_args_setup(brms::bf(mu ~ gp(x, k = 60, c = 5 / 4)))
-  expect_message(
+  args <- NULL
+  count <- capture_messages({
     args <- epidist::epidist_fit_args(
       s$data, list(backend = "cmdstanr"),
       family = s$family, formula = s$formula
-    ),
-    "68 sampled parameters"
-  )
+    )
+  })
+  expect_match(count, "68 sampled parameters", all = FALSE)
   expect_null(args$metric)
 })
 
 test_that("a count that fails gives a warning", {
   s <- fit_args_setup()
   s$data$n <- NULL
+  args <- list(backend = "cmdstanr")
   expect_warning(
-    args <- .edt_default_metric(
-      s$data, list(backend = "cmdstanr"), s$family, s$formula
+    expect_identical(
+      .edt_default_metric(s$data, args, s$family, s$formula), args
     ),
     "diagonal metric"
   )
-  expect_null(args$metric)
 })
 
 curve_rows <- function() {

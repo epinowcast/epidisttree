@@ -3114,11 +3114,11 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #'   comments and bounds.
 #' @keywords internal
 .edt_parameter_declarations <- function(code) {
-  lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1]]
-  start <- which(grepl("^parameters *\\{", lines))
-  end <- which(lines == "}")
-  end <- end[end > start][1]
-  block <- sub("//.*", "", lines[seq_len(end - start - 1L) + start])
+  code_lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1]]
+  opens <- grep("^parameters *\\{", code_lines)
+  closes <- which(code_lines == "}")
+  inside <- seq(opens + 1L, closes[closes > opens][1] - 1L)
+  block <- sub("//.*", "", code_lines[inside])
   out <- strsplit(paste(block, collapse = " "), ";", fixed = TRUE)[[1]]
   out <- trimws(gsub("<[^>]*>", "", out))
   return(out[nzchar(out)])
@@ -3137,8 +3137,8 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   sizes <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
   found <- regmatches(declaration, gregexpr(sizes, declaration, perl = TRUE))
   dims <- lapply(found[[1]], function(size) {
-    call <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
-    return(as.numeric(eval(str2lang(call), sdata, baseenv())))
+    values <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
+    return(as.numeric(eval(str2lang(values), sdata, baseenv())))
   })
   copies <- 1
   if (startsWith(declaration, "array")) {
@@ -3150,7 +3150,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   }
   type <- sub("[^a-z_].*", "", declaration)
   n <- if (length(dims) > 0) dims[[1]] else 1
-  pairs <- n[1] * (n[1] - 1) / 2
+  n_cor <- n[1] * (n[1] - 1) / 2
   each <- switch(type,
     real = 1,
     vector = ,
@@ -3160,8 +3160,8 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     matrix = prod(n),
     simplex = n - 1,
     corr_matrix = ,
-    cholesky_factor_corr = pairs,
-    cov_matrix = pairs + n[1],
+    cholesky_factor_corr = n_cor,
+    cov_matrix = n_cor + n[1],
     cli_abort("Unknown type of parameter {.val {type}}.")
   )
   return(copies * each)
