@@ -136,8 +136,9 @@ Its day is <span class="math inline">\(t_e = \lfloor t^*_e \rfloor\)</span>.</p>
 <p>Two things are still summed over for each person:</p>
 <ul>
 <li>whether each recorded date is right or wrong</li>
-<li>whether each unrecorded event was missed or had not happened yet.</li>
+<li>whether each unrecorded event was missed or was too late to be recorded.</li>
 </ul>
+<p>An event is too late if it falls after day <span class="math inline">\(T\)</span>, or after the person’s last contact date if they have one.</p>
 <p>Stan cannot sample discrete parameters, so the model adds up the two cases of each.</p>
 </div>
 <div class="section level2" number="3">
@@ -150,7 +151,7 @@ L_i(t^*) = q^*(t^*_r)\, \ell_r(t_r) \prod_{e \ne r} \tilde{f}_{k(e)}\!\left(t^*_
 \]</span></p>
 <ul>
 <li>
-<span class="math inline">\(\ell_e\)</span> is the evidence of the <a href="https://epidisttree.epinowcast.org/articles/model.html#missing">model page</a>, which already sums over right and wrong, and over missed and not yet happened.</li>
+<span class="math inline">\(\ell_e\)</span> is the evidence of the <a href="https://epidisttree.epinowcast.org/articles/model.html#missing">model page</a>, which already sums over right and wrong, and over missed and too late.</li>
 <li>
 <span class="math inline">\(\tilde{f}_k(x) = f_k(x) / F_k(D_k)\)</span> for <span class="math inline">\(0 &lt; x &lt; D_k\)</span> is the density of the delay, cut off at its maximum. Here <span class="math inline">\(F_k\)</span> is the cumulative distribution function of the continuous delay.</li>
 <li>
@@ -190,13 +191,13 @@ This matters only if delays close to the maximum are likely.</p>
 <p>Stan samples positions between 0 and 1, and the model turns them into times.
 Each event has two positions, <span class="math inline">\(u_e\)</span> and <span class="math inline">\(w_e\)</span>, one for each of its two cases.
 A recorded event uses <span class="math inline">\(u_e\)</span> if its date is right and <span class="math inline">\(w_e\)</span> if it is wrong.
-An unrecorded event uses <span class="math inline">\(u_e\)</span> if it was missed and <span class="math inline">\(w_e\)</span> if it had not happened yet.</p>
+An unrecorded event uses <span class="math inline">\(u_e\)</span> if it was missed and <span class="math inline">\(w_e\)</span> if it was too late.</p>
 <p>Changing variables from a time to a position multiplies the density by the <em>Jacobian</em>, the rate at which the time changes with the position.
 Table <a href="#tab:placement">4.1</a> gives the time and the Jacobian in each case.
 There <span class="math inline">\((l, h)\)</span> is the range of times the event could have.
 It starts at the time of the event before it and ends at the maximum delay after that.
-An event that had not happened yet falls after day <span class="math inline">\(T\)</span>, and any other falls by the end of it.
-The range also ends before any later event whose recorded date is right.</p>
+An event that was too late falls after day <span class="math inline">\(T\)</span>, and any other falls by the end of it.
+The range also ends before any later event whose recorded date is right, or at the end of its recorded days if that event is placed from the one before it.</p>
 <table class="table">
 <caption>
 <span id="tab:placement">Table 4.1: </span> The time of an event in each case. <span class="math inline">\(\tilde{F}\)</span> is the cumulative distribution function of <span class="math inline">\(\tilde{f}\)</span>, and <span class="math inline">\(P_l\)</span> and <span class="math inline">\(P_h\)</span> are its values at the two ends of the range.</caption>
@@ -224,11 +225,16 @@ The range also ends before any later event whose recorded date is right.</p>
 <td><span class="math inline">\(b + 1 - a\)</span></td>
 </tr>
 <tr class="odd">
+<td>Right date that can be at the same time as another</td>
+<td><span class="math inline">\(t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}\)</span></td>
+<td><span class="math inline">\((P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})\)</span></td>
+</tr>
+<tr class="even">
 <td>Wrong date</td>
 <td><span class="math inline">\(l + (h - l)\, w\)</span></td>
 <td><span class="math inline">\(h - l\)</span></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Unrecorded event</td>
 <td>
 <span class="math inline">\(t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}\)</span>, or with <span class="math inline">\(w\)</span>
@@ -241,6 +247,10 @@ The range also ends before any later event whose recorded date is right.</p>
 What is left is <span class="math inline">\(P_h - P_l\)</span>, the probability that the delay ends in the range.
 An unrecorded root event is placed in the same way, with the root prior in place of the delay.
 If every error family is a kernel, a wrong date is placed only over the days its kernel reaches.</p>
+<p>Two right dates on the same day, or on ranges of days that overlap, can be at the same time.
+The density of a delay with a shape below 1 is infinite at zero, which is hard to sample.
+The later event is then placed from the event before it, as an unrecorded event is, with its recorded days as the range <span class="math inline">\((l, h)\)</span>.
+For example, an admission on the day of onset is placed from the onset, and if the onset date is missing, so is an admission on the day of report.</p>
 <p>The density of a person’s positions is the sum over the cases of all their events:
 <span class="math display">\[
 \sum_{c} L_{i,c}\!\left(t^*_c(u, w)\right) J_c(u, w),
@@ -255,8 +265,11 @@ The sum therefore has the same integral as Equation <a href="#eq:latent">(3.1)</
 </h2>
 <p>Each person’s density is divided by the probability of being in the line list, as in the <a href="https://epidisttree.epinowcast.org/articles/model.html#entry">marginal model</a>.
 That probability does not depend on the person’s own times, so it is not sampled.
-It is computed as in the marginal model, by default with <code>quad_nodes = 5</code>.</p>
-<p>A last contact date <span class="math inline">\(C\)</span> takes the place of <span class="math inline">\(T\)</span> in the evidence and in the ranges above, except for a wrong record of the entry event (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#contact">model page</a>).</p>
+It is computed at <code>quad_nodes</code> points within each day, 5 by default, while the marginal model computes it from the daily delay pmfs.</p>
+<p>A last contact date <span class="math inline">\(C\)</span> takes the place of <span class="math inline">\(T\)</span> in the evidence and in the ranges above, except for a wrong record of the entry event (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#contact">model page</a>).
+The entry event and the events before it have happened by the end of day <span class="math inline">\(T\)</span>.
+If one of them has no recorded date, it was either missed or happened after <span class="math inline">\(C\)</span> and by the end of day <span class="math inline">\(T\)</span>.
+Without a last contact date it can only have been missed.</p>
 <p>If a person’s pathway is not known, their density is summed over their possible pathways, weighted by the pathway probabilities (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#pathways">model page</a>).</p>
 <div class="alert alert-warning">
 <p><strong>Limits</strong></p>

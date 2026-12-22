@@ -38,7 +38,11 @@ with the delay parameters (Figure [2.1](#fig:schematic)). Its day is
 Two things are still summed over for each person:
 
 - whether each recorded date is right or wrong
-- whether each unrecorded event was missed or had not happened yet.
+- whether each unrecorded event was missed or was too late to be
+  recorded.
+
+An event is too late if it falls after day \\T\\, or after the person’s
+last contact date if they have one.
 
 Stan cannot sample discrete parameters, so the model adds up the two
 cases of each.
@@ -52,8 +56,7 @@ q^\*(t^\*\_r)\\ \ell_r(t_r) \prod\_{e \ne r}
 
 - \\\ell_e\\ is the evidence of the [model
   page](https://epidisttree.epinowcast.org/articles/model.html#missing),
-  which already sums over right and wrong, and over missed and not yet
-  happened.
+  which already sums over right and wrong, and over missed and too late.
 - \\\tilde{f}\_k(x) = f_k(x) / F_k(D_k)\\ for \\0 \< x \< D_k\\ is the
   density of the delay, cut off at its maximum. Here \\F_k\\ is the
   cumulative distribution function of the continuous delay.
@@ -99,21 +102,23 @@ Stan samples positions between 0 and 1, and the model turns them into
 times. Each event has two positions, \\u_e\\ and \\w_e\\, one for each
 of its two cases. A recorded event uses \\u_e\\ if its date is right and
 \\w_e\\ if it is wrong. An unrecorded event uses \\u_e\\ if it was
-missed and \\w_e\\ if it had not happened yet.
+missed and \\w_e\\ if it was too late.
 
 Changing variables from a time to a position multiplies the density by
 the *Jacobian*, the rate at which the time changes with the position.
 Table [4.1](#tab:placement) gives the time and the Jacobian in each
 case. There \\(l, h)\\ is the range of times the event could have. It
 starts at the time of the event before it and ends at the maximum delay
-after that. An event that had not happened yet falls after day \\T\\,
-and any other falls by the end of it. The range also ends before any
-later event whose recorded date is right.
+after that. An event that was too late falls after day \\T\\, and any
+other falls by the end of it. The range also ends before any later event
+whose recorded date is right, or at the end of its recorded days if that
+event is placed from the one before it.
 
 | Case | Time | Jacobian |
 |----|----|----|
 | Right date \\y\\ | \\y + u\\ | \\1\\ |
 | Right range of days, \\a\\ to \\b\\ | \\a + (b + 1 - a)\\ u\\ | \\b + 1 - a\\ |
+| Right date that can be at the same time as another | \\t^\*\_{\pi} + \tilde{F}^{-1}\\P_l + (P_h - P_l)\\ u\\\\ | \\(P_h - P_l) / \tilde{f}(t^\* - t^\*\_{\pi})\\ |
 | Wrong date | \\l + (h - l)\\ w\\ | \\h - l\\ |
 | Unrecorded event | \\t^\*\_{\pi} + \tilde{F}^{-1}\\P_l + (P_h - P_l)\\ u\\\\, or with \\w\\ | \\(P_h - P_l) / \tilde{f}(t^\* - t^\*\_{\pi})\\ |
 
@@ -126,6 +131,14 @@ What is left is \\P_h - P_l\\, the probability that the delay ends in
 the range. An unrecorded root event is placed in the same way, with the
 root prior in place of the delay. If every error family is a kernel, a
 wrong date is placed only over the days its kernel reaches.
+
+Two right dates on the same day, or on ranges of days that overlap, can
+be at the same time. The density of a delay with a shape below 1 is
+infinite at zero, which is hard to sample. The later event is then
+placed from the event before it, as an unrecorded event is, with its
+recorded days as the range \\(l, h)\\. For example, an admission on the
+day of onset is placed from the onset, and if the onset date is missing,
+so is an admission on the day of report.
 
 The density of a person’s positions is the sum over the cases of all
 their events: \\ \sum\_{c} L\_{i,c}\\\left(t^\*\_c(u, w)\right) J_c(u,
@@ -142,13 +155,17 @@ Each person’s density is divided by the probability of being in the line
 list, as in the [marginal
 model](https://epidisttree.epinowcast.org/articles/model.html#entry).
 That probability does not depend on the person’s own times, so it is not
-sampled. It is computed as in the marginal model, by default with
-`quad_nodes = 5`.
+sampled. It is computed at `quad_nodes` points within each day, 5 by
+default, while the marginal model computes it from the daily delay pmfs.
 
 A last contact date \\C\\ takes the place of \\T\\ in the evidence and
 in the ranges above, except for a wrong record of the entry event (see
 the [model
 page](https://epidisttree.epinowcast.org/articles/model.html#contact)).
+The entry event and the events before it have happened by the end of day
+\\T\\. If one of them has no recorded date, it was either missed or
+happened after \\C\\ and by the end of day \\T\\. Without a last contact
+date it can only have been missed.
 
 If a person’s pathway is not known, their density is summed over their
 possible pathways, weighted by the pathway probabilities (see the [model
