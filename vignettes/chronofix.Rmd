@@ -88,7 +88,7 @@ The marginal model with these settings and `chronofix` give nearly the same dela
 The exception is the mean of one delay that rests on 27 cases.
 They agree on which dates are likely to be wrong for at least 99% of recorded dates (see the [Ebola article](https://epidisttree.epinowcast.org/articles/ebola.html)).
 
-# The differences that matter
+# Where the models differ
 
 ## Imputed onsets {#root}
 
