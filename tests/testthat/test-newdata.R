@@ -49,6 +49,7 @@ test_that("a root curve is read by day from new data in any order", {
 })
 
 test_that("posterior_predict of new rows uses their own pathways", {
+  skip_on_cran()
   fit <- empty_fit(open_sim(40, 3))
   # A row known to be alive among open rows, first in the new data.
   known <- which(fit$data$edt_paths == 1 & fit$data$n > 0)[1]

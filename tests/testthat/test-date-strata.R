@@ -29,6 +29,7 @@ individual_draws <- list(
 )
 
 test_that("date and projected draws have the strata of each individual", {
+  skip_on_cran()
   fit <- strata_fit(brms::bf(mu ~ age, perror ~ grp))
   local_date_draws()
   rows <- .edt_individual_rows(fit)
