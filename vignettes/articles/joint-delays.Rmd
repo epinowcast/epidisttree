@@ -420,7 +420,6 @@ Independent fits are often fine, and the simplest choice is to fit each delay wi
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
 - `epidist` is much faster, and it has more families, covariates and fitting backends to hand.
   It gets about 72 to 396 times as many effective samples per second as `epidisttree` in these fits.
-- Fit `epidist` jointly to share effects between delays.
 
 ## Reasons to model delays jointly
 
@@ -434,9 +433,6 @@ Independent fits are often fine, and the simplest choice is to fit each delay wi
   Every delay after the first is cut short by the extraction date in a different way (see the [real-time article](real-time.html) and the [Ebola real-time article](ebola-real-time.html)).
 - *Outcomes are open, as for the case fatality ratio.*
   A case with no outcome yet is neither a death nor a recovery (see the [cfrnow article](cfrnow.html)).
-
-`epidisttree` takes longer to fit than `epidist`, because it sums over every possible set of true dates.
-Use it when one of these reasons applies.
 
 ## Other packages and guidance
 
