@@ -4,7 +4,7 @@
 \alias{.edt_sample}
 \title{Sample true dates and error indicators for one individual}
 \usage{
-.edt_sample(dates, g, pars, st, D, win, up, upper = dates)
+.edt_sample(dates, g, pars, st, up)
 }
 \arguments{
 \item{dates}{Integer vector of recorded dates relative to the anchor,
@@ -26,18 +26,7 @@ to use them.}
 
 \item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
 
-\item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
-\code{pars} covers the largest.}
-
-\item{win}{Number of days a wrong date can fall on, the \code{ewin} of
-\code{\link[=.edt_upward]{.edt_upward()}}.}
-
 \item{up}{Output of \code{\link[=.edt_upward]{.edt_upward()}}.}
-
-\item{upper}{Integer vector of the last day of each recorded date, as
-\code{dates}. A date known only to a range of days has the range's last day
-here and its first in \code{dates}. Its true date is a day of the range, or
-the record is wrong. \code{dates} by default, a single day.}
 }
 \value{
 A list of draw by event matrices: \code{true} (relative true dates,

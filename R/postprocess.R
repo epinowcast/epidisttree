@@ -778,10 +778,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       ))
     })
     smps <- Map(function(k, up) {
-      return(.edt_sample(
-        dates, k, pars[[k]], st, max_delay, data$edt_ewin[i], up,
-        upper = upper
-      ))
+      return(.edt_sample(dates, k, pars[[k]], st, up))
     }, set, ups)
     pick <- .edt_pick_pathway(set, ups, lpp)
     smp <- smps[[1]]

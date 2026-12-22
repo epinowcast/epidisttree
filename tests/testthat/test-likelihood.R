@@ -159,7 +159,7 @@ test_that("an implausible date is flagged as an error", {
   x <- toy_cases()$implausible
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
   up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
-  smp <- .edt_sample(dates, 1L, pars, toy$st, D, 1L, up)
+  smp <- .edt_sample(dates, 1L, pars, toy$st, up)
   p_err <- colMeans(smp$error)
   names(p_err) <- toy$st$events
   expect_gt(p_err[["report"]], 0.9)

@@ -65,17 +65,21 @@ replicated independently for every draw.}
 
 \item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
 \code{win} unless the row is not censored, when wrong dates can fall after
-the last possible root.}
+the last possible root. With a last contact before \code{tobs}, the wrong
+date of every event but the entry event falls on a day up to \code{tcens}
+(see \code{\link[=.edt_wrong_window]{.edt_wrong_window()}}).}
 
-\item{tcens}{Last contact time, on or before \code{tobs}. An unrecorded event
-after it may or may not have been recorded if it happened, so it carries
-no evidence beyond having happened, or not yet, by \code{tobs}. This holds for
-the root and the entry event too. The entry event must still have
-happened by \code{tobs}. A wrong record of any other event comes from an event
-that happened by \code{tcens}, as no event after it is recorded. The entry
-event puts the row in the line list, so its wrong record needs only to
-come from \code{tobs}. A correct record, the root window and the normalising
-constant use \code{tobs}.}
+\item{tcens}{Last contact time, on or before \code{tobs}. It is the last day
+an event of the row can be recorded. Events can happen after it, but
+they are not recorded. An unrecorded event after it may or may not have
+happened, so it carries no evidence beyond having happened, or not yet,
+by \code{tobs}. This holds for the root and the entry event too. The entry
+event must still have happened by \code{tobs}. Every recorded date except the
+entry event's is on or before it, so a wrong record of any other event
+comes from an event that happened by \code{tcens}. The entry event puts the
+row in the line list, so its wrong record needs only to come from \code{tobs}.
+A correct record, the root window and the normalising constant use
+\code{tobs}.}
 
 \item{upper}{Integer vector of the last day of each recorded date, as
 \code{dates}. A date known only to a range of days has the range's last day
