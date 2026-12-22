@@ -455,7 +455,7 @@ Use it when one of these reasons applies.
 
 ## Other packages and guidance
 
-Neither package estimates incidence (see the [epinowcast ecosystem article](ecosystem.html)).
+Neither package estimates incidence (see [epidisttree, epinowcast and EpiNow2](epinowcast.html)).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
 

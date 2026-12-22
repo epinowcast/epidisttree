@@ -523,7 +523,7 @@ With them both are close to the truth (Figure \@ref(fig:contact-estimates)).
 
 This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
 It is a nowcast of the line list at the level of individuals.
-`epinowcast` nowcasts counts from a reporting triangle, as the [ecosystem article](../articles/ecosystem.html#incidence) describes.
+`epinowcast` nowcasts counts from a reporting triangle (see [epidisttree, epinowcast and EpiNow2](epinowcast.html#nowcast)).
 `epidisttree_projected_draws()` instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
 An event that is not recorded may have happened and be missing, or not have happened yet, or have happened after the last contact.
 The projection samples which, given the dates the person does have.
