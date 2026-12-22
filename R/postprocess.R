@@ -1251,17 +1251,16 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @keywords internal
 .edt_check_reach <- function(prep) {
   info <- .edt_family_info(prep)
-  reach <- .edt_error_or_default_reach(prep$data$edt_error_reach, info)
-  kinds <- .edt_error_or_uniform(info$error)
-  drop_to <- c(laplace = log(100), normal = sqrt(2 * log(100)))
-  size <- c(laplace = "errorscale", normal = "errorsd")
-  for (kind in intersect(names(size), kinds)) {
+  reach <- prep$data$edt_error_reach %||% info$error_reach
+  kinds <- info$error %||% "uniform"
+  size <- .edt_kernel_sizes(kinds)
+  for (kind in names(size)) {
     if (!size[[kind]] %in% info$spec$dpars) next
     s <- stats::quantile(
       as.numeric(brms::get_dpar(prep, size[[kind]])), 0.99,
       names = FALSE
     )
-    needed <- as.integer(ceiling(s * drop_to[[kind]]))
+    needed <- as.integer(ceiling(s * .edt_error_kernels()[[kind]]$reach))
     if (needed > reach) {
       cli::cli_warn(c(
         "The posterior of {.code {size[[kind]]}} needs an error kernel

@@ -1594,7 +1594,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   attr(data, "delays") <- .edt_set_families(
     delays, .edt_delay_families(family, delays)
   )
-  error <- .edt_error_or_uniform(family$error)
+  error <- family$error %||% "uniform"
   attr(data, "error") <- .edt_check_error(error)
   attr(data, "error_reach") <- .edt_error_reach(error)
   spec <- .edt_dpar_spec(data)
@@ -1816,18 +1816,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #'   have uniform errors.
 #' @keywords internal
 .edt_error <- function(data) {
-  return(.edt_error_or_uniform(attr(data, "error")))
-}
-
-#' An error family, uniform when none is given
-#' @param error An error family, as in [epidisttree_family()], or `NULL`.
-#' @return `error`, or `"uniform"` when it is `NULL`.
-#' @keywords internal
-.edt_error_or_uniform <- function(error) {
-  if (is.null(error)) {
-    return("uniform")
-  }
-  return(error)
+  return(attr(data, "error") %||% "uniform")
 }
 
 #' Distributional parameters of an error family
@@ -1844,8 +1833,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #'   the first).
 #' @keywords internal
 .edt_error_dpars <- function(error) {
-  size <- c(uniform = NA_character_, laplace = "errorscale", normal = "errorsd")
-  size <- unname(size[error])
+  size <- unname(.edt_kernel_sizes(error)[error])
   theta <- c(NA_character_, sprintf("errortheta%s", error[-1]))
   sizes <- size[!is.na(size)]
   thetas <- theta[!is.na(theta)]
@@ -1889,12 +1877,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @keywords internal
 .edt_error_reach <- function(error, prior = NULL, data = NULL,
                              formula = NULL) {
-  drop_to <- c(laplace = log(100), normal = sqrt(2 * log(100)))
-  size <- c(laplace = "errorscale", normal = "errorsd")
   reach <- 0L
-  for (kind in intersect(names(size), error)) {
-    s <- exp(.edt_scale_bound(size[[kind]], prior, data, formula))
-    reach <- max(reach, as.integer(ceiling(s * drop_to[[kind]])))
+  for (kernel in .edt_error_kernels()[setdiff(error, "uniform")]) {
+    s <- exp(.edt_scale_bound(kernel$size, prior, data, formula))
+    reach <- max(reach, as.integer(ceiling(s * kernel$reach)))
   }
   limit <- if (!is.null(data) && "edt_ewin" %in% names(data)) {
     max(data$edt_ewin) - 1L
@@ -2031,8 +2017,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @keywords internal
 .edt_check_kernel_reach <- function(data, reach) {
   error <- .edt_error(data)
-  kernels <- intersect(c("laplace", "normal"), error)
-  if ("uniform" %in% error || length(kernels) == 0L) {
+  sizes <- .edt_kernel_sizes(error)
+  if ("uniform" %in% error || length(sizes) == 0L) {
     return(invisible(NULL))
   }
   bad <- .edt_unreachable(data, reach) & data$n > 0
@@ -2040,7 +2026,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     return(invisible(NULL))
   }
   n_bad <- sum(data$n[bad])
-  scale_dpar <- c(laplace = "errorscale", normal = "errorsd")[[kernels[1]]]
+  scale_dpar <- sizes[[1]]
   return(cli::cli_abort(c(
     "{n_bad} individual{?s} cannot be explained by the error kernel alone:
     a recorded date would have to be wrong by more than the {reach} days
@@ -2051,7 +2037,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     dpar = \"{scale_dpar}\")}, or",
     " " = "let wrong dates fall anywhere with a mixture with uniform
     errors, such as
-    {.code epidisttree_family(error = c(\"uniform\", \"{kernels[1]}\"))}."
+    {.code epidisttree_family(error = c(\"uniform\", \"{names(sizes)[1]}\"))}."
   )))
 }
 
@@ -2105,9 +2091,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @return The `error_reach` attribute, or the reach of its error family.
 #' @keywords internal
 .edt_error_reach_of <- function(data) {
-  reach <- attr(data, "error_reach")
-  if (is.null(reach)) reach <- .edt_error_reach(.edt_error(data))
-  return(reach)
+  return(attr(data, "error_reach") %||% .edt_error_reach(.edt_error(data)))
 }
 
 #' Indices that are missing as zero

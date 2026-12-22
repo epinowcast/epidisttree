@@ -499,8 +499,7 @@ NULL
         wrong[at], out[idx[at]], tref, tref + w - 1L,
         .edt_error_parts(pars),
         .edt_error_theta(pars, NROW(pars$perror))[s[at], , drop = FALSE],
-        rep_len(pars$errorscale, NROW(pars$perror))[s[at]],
-        rep_len(pars$errorsd, NROW(pars$perror))[s[at]],
+        .edt_draw_sizes(pars, NROW(pars$perror), s[at]),
         min(pars$error_reach, w - 1L)
       )
     }
@@ -522,13 +521,13 @@ NULL
 #' @param first,last First and last day a wrong date can take.
 #' @param kinds The error families, as in [epidisttree_family()].
 #' @param theta A date by family matrix of mixing weights.
-#' @param errorscale,errorsd Kernel parameters, one per date. `NULL` when
-#'   the kernel is not in `kinds`.
+#' @param sizes A list of the scale parameters of the kernels in `kinds`, by
+#'   name, each with one value per date.
 #' @param W Largest shift of a kernel.
 #' @return Wrong dates, one per true date.
 #' @keywords internal
 .edt_draw_wrong <- function(wrong, true, first, last, kinds, theta,
-                            errorscale, errorsd, W) {
+                            sizes, W) {
   # No random numbers are drawn with uniform errors alone.
   if (identical(kinds, "uniform")) {
     return(wrong)
@@ -544,11 +543,8 @@ NULL
   for (j in which(kinds[part] != "uniform")) {
     days <- (true[j] - W):(true[j] + W)
     k <- abs(days - true[j])
-    lw <- if (kinds[part[j]] == "laplace") {
-      -k / errorscale[j]
-    } else {
-      -k^2 / (2 * errorsd[j]^2)
-    }
+    kernel <- .edt_error_kernels()[[kinds[part[j]]]]
+    lw <- as.vector(kernel$log_weight(sizes[[kernel$size]][j], k))
     w <- exp(lw) * (k >= 1 & days >= first & days <= last)
     # A one-day window leaves a kernel no day, and the likelihood gives the
     # kernel no weight there, so the date stays uniform.
@@ -559,16 +555,16 @@ NULL
   return(wrong)
 }
 
-#' The reach of a fit's error kernel
-#' @param reach The `edt_error_reach` of the fit's Stan data, or `NULL`.
-#' @param info The model settings, as from [.edt_family_info()].
-#' @return `reach`, or the reach in `info` without it.
+#' Scales of the error kernels at given draws
+#' @inheritParams .edt_upward
+#' @param n_s Number of draws.
+#' @param draw Index of the draw of each date.
+#' @return A list of the scale parameters of the kernels in `pars`, by name,
+#'   each with one value per date.
 #' @keywords internal
-.edt_error_or_default_reach <- function(reach, info) {
-  if (is.null(reach)) {
-    return(info$error_reach)
-  }
-  return(reach)
+.edt_draw_sizes <- function(pars, n_s, draw) {
+  sizes <- pars[unname(.edt_kernel_sizes(.edt_error_parts(pars)))]
+  return(lapply(sizes, function(x) rep_len(x, n_s)[draw]))
 }
 
 #' The inputs of one row of a `brmsprep` for the `epidisttree` likelihood
@@ -756,16 +752,13 @@ NULL
   )
   perror <- .edt_event_prob(prep, "perror", spec$offsets$perror, i)
   n_s <- NROW(perror)
-  err <- spec$error
-  if (is.null(err)) err <- .edt_error_dpars("uniform")
-  kinds <- .edt_error_or_uniform(info$error)
-  size <- function(dp) {
-    if (!dp %in% spec$dpars) {
-      return(NULL)
-    }
+  err <- spec$error %||% .edt_error_dpars("uniform")
+  kinds <- info$error %||% "uniform"
+  sizes <- intersect(.edt_kernel_sizes(), spec$dpars)
+  sizes <- lapply(stats::setNames(nm = sizes), function(dp) {
     return(.edt_get_dpar(prep, dp, i))
-  }
-  return(list(
+  })
+  return(c(sizes, list(
     error_kinds = kinds,
     # Softmax of the mixing weights, with the first family as reference.
     errortheta = if (length(kinds) > 1L) {
@@ -773,10 +766,8 @@ NULL
         return(.edt_get_dpar(prep, dp, i))
       }, numeric(n_s)))
     },
-    errorscale = size("errorscale"),
-    errorsd = size("errorsd"),
     # The fit's Stan data hold the reach set from its prior.
-    error_reach = .edt_error_or_default_reach(prep$data$edt_error_reach, info),
+    error_reach = prep$data$edt_error_reach %||% info$error_reach,
     pmf = lapply(pmf, function(m) {
       return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),
@@ -789,7 +780,7 @@ NULL
     } else if (!is.null(info$root_lq)) {
       matrix(info$root_lq, n_s, length(info$root_lq), byrow = TRUE)
     }
-  ))
+  )))
 }
 
 #' The log root curve of a row of a `brmsprep`

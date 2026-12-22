@@ -358,7 +358,7 @@
 #' @return `pars$error_kinds`, or `"uniform"` without it.
 #' @keywords internal
 .edt_error_parts <- function(pars) {
-  return(.edt_error_or_uniform(pars$error_kinds))
+  return(pars$error_kinds %||% "uniform")
 }
 
 #' Mixing weights of the error families
@@ -381,15 +381,12 @@
 #' @param kind `"laplace"` or `"normal"`.
 #' @param n_s Number of draws.
 #' @return A function of the shifts `k` giving a draw by shift matrix of log
-#'   weights: `-k / errorscale` or `-k^2 / (2 errorsd^2)`.
+#'   weights, from [.edt_error_kernels()].
 #' @keywords internal
 .edt_kernel_lw <- function(pars, kind, n_s) {
-  if (kind == "laplace") {
-    s <- rep_len(pars$errorscale, n_s)
-    return(function(k) -outer(1 / s, k))
-  }
-  s <- rep_len(pars$errorsd, n_s)
-  return(function(k) -outer(1 / (2 * s^2), k^2))
+  kernel <- .edt_error_kernels()[[kind]]
+  s <- rep_len(pars[[kernel$size]], n_s)
+  return(function(k) kernel$log_weight(s, k))
 }
 
 #' An error kernel

@@ -20,9 +20,7 @@
     own <- out$edt_unit > 0L
     out$edt_unit[own] <- seq_len(sum(own))
   }
-  info$error_reach <- .edt_error_or_default_reach(
-    prep$data$edt_error_reach, info
-  )
+  info$error_reach <- prep$data$edt_error_reach %||% info$error_reach
   info$edt_fixed <- Filter(.edt_fixed_dpar, prep$dpars)
   return(.edt_set_attrs(
     new_epidist_tree_model(tibble::as_tibble(out)),

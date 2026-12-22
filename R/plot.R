@@ -186,7 +186,7 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
   }
   cols <- intersect(c("perror", "pmiss"), names(draws))
   err_cols <- c(
-    intersect(c("errorscale", "errorsd"), names(draws)),
+    intersect(.edt_kernel_sizes(), names(draws)),
     grep("^errortheta", names(draws), value = TRUE)
   )
   if (length(cols) == 0) {
