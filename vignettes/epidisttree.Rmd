@@ -256,8 +256,8 @@ plot(draws, true_values = sim$true_delays)
 ```
 
 <div class="figure">
-<img src="figures/epidisttree-param-plot-1.png" alt="Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data."  />
-<p class="caption">(\#fig:param-plot)Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.</p>
+<img src="figures/epidisttree-param-plot-1.png" alt="Posterior density of each delay's parameters. The dashed lines show the values used to simulate the data."  />
+<p class="caption">(\#fig:param-plot)Posterior density of each delay's parameters. The dashed lines show the values used to simulate the data.</p>
 </div>
 
 The posteriors sit around the values we simulated (Figure \@ref(fig:param-plot)).
@@ -362,10 +362,11 @@ p_linelist
 
 
 The recorded report does not fit this person's other dates, so the draws move it (Figure \@ref(fig:linelist)).
-They also fill in the missing death.
+The death has no recorded date, and nearly every draw puts it after 1 March, so it has probably not happened yet.
 The spread of the points shows how sure the model is of each date.
 
 Here is the summary of their dates.
+The median and interval of an unrecorded event use only the draws in which it has happened by 1 March.
 
 
 ``` r
@@ -506,7 +507,7 @@ ggplot(onsets, aes(x = week, y = n)) +
 <p class="caption">(\#fig:onsets-plot)Onsets in each week, by the last day of the week. Points and lines show the median and 90% interval over the line lists. Crosses count the recorded onsets alone. The first week has four days.</p>
 </div>
 
-The recorded onsets fall short in every week, as some are missing, and the line lists put them back (Figure \@ref(fig:onsets-plot)).
+The recorded onsets fall short in all but the first week, as some are missing, and the line lists put them back (Figure \@ref(fig:onsets-plot)).
 Both count only people in the line list.
 People with a recent onset may have no recorded date yet, so the last week is still too low as a count of everyone.
 
@@ -629,7 +630,7 @@ p_missing_check
 </div>
 
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
-The replicates cover the recorded share of every event, so the model also describes which dates are missing.
+The recorded share of every event is close to the replicates, so the model also describes which dates are missing.
 
 # Learning more {#learning-more}
 

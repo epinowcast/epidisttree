@@ -190,7 +190,7 @@ head(draws)
 
 We plot the posterior density of each delay's parameters, with the values we simulated as dashed lines.
 
-```{r param-plot, fig.cap = "Posterior density of each delay's parameters, with the median and 90% credible interval. The dashed lines show the values used to simulate the data.", fig.width = 8, fig.height = 6}
+```{r param-plot, fig.cap = "Posterior density of each delay's parameters. The dashed lines show the values used to simulate the data.", fig.width = 8, fig.height = 6}
 plot(draws, true_values = sim$true_delays)
 ```
 
@@ -282,10 +282,11 @@ filled_event <- event_text[[as.character(first(pull(filled, event)))]]
 ```
 
 The recorded `r moved_event` does not fit this person's other dates, so the draws move it (Figure \@ref(fig:linelist)).
-They also fill in the missing `r filled_event`.
+The `r filled_event` has no recorded date, and nearly every draw puts it after 1 March, so it has probably not happened yet.
 The spread of the points shows how sure the model is of each date.
 
 Here is the summary of their dates.
+The median and interval of an unrecorded event use only the draws in which it has happened by 1 March.
 
 ```{r person-summary}
 dates |>
@@ -388,7 +389,7 @@ ggplot(onsets, aes(x = week, y = n)) +
   theme_epidist()
 ```
 
-The recorded onsets fall short in every week, as some are missing, and the line lists put them back (Figure \@ref(fig:onsets-plot)).
+The recorded onsets fall short in all but the first week, as some are missing, and the line lists put them back (Figure \@ref(fig:onsets-plot)).
 Both count only people in the line list.
 People with a recent onset may have no recorded date yet, so the last week is still too low as a count of everyone.
 
@@ -497,7 +498,7 @@ p_missing_check
 ```
 
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
-The replicates cover the recorded share of every event, so the model also describes which dates are missing.
+The recorded share of every event is close to the replicates, so the model also describes which dates are missing.
 
 # Learning more {#learning-more}
 
