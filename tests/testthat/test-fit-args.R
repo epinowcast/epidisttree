@@ -1,6 +1,7 @@
 # Model data and the family and formula a fit of it uses.
 fit_args_setup <- function(formula = brms::bf(mu ~ 1),
-                           family = brms::lognormal()) {
+                           family = brms::lognormal(),
+                           prepare = as_epidist_tree_model) {
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- withr::with_seed(1, simulate_epidisttree(
     30, delays,
@@ -11,7 +12,7 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1),
   sim$observed$grp <- factor(rep_len(1:3, nrow(sim$observed)))
   sim$observed$level <- rep_len(1:4, nrow(sim$observed))
   sim$observed$x <- seq_len(nrow(sim$observed)) / 10
-  cd <- suppressMessages(as_epidist_tree_model(
+  cd <- suppressMessages(prepare(
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
   ))
@@ -64,9 +65,11 @@ test_that("an init the user gives is kept", {
   }
 })
 
-# The starting values of three chains of a model with `formula` and `family`.
-shape_inits <- function(formula, family = stats::Gamma(link = "log")) {
-  s <- fit_args_setup(formula, family)
+# The starting values of three chains of a latent time model with `formula`
+# and `family`, or of another model from `prepare`.
+shape_inits <- function(formula, family = stats::Gamma(link = "log"),
+                        prepare = as_epidist_tree_latent_model) {
+  s <- fit_args_setup(formula, family, prepare)
   out <- suppressMessages(epidist::epidist_fit_args(
     s$data, list(chains = 3),
     family = s$family, formula = s$formula
@@ -88,10 +91,17 @@ test_that("gamma and Weibull shapes start above 1", {
 test_that("families with a bounded density keep the starts of brms", {
   for (family in list(brms::lognormal(), brms::exponential())) {
     expect_named(shape_inits(brms::bf(mu ~ 1), family)[[1]],
-      c("Intercept_perror", "Intercept_pmiss"),
+      c("Intercept_perror", "Intercept_pmiss", "edt_u", "edt_w"),
       ignore.order = TRUE
     )
   }
+})
+
+test_that("the marginal model keeps the starts of brms for shapes", {
+  inits <- shape_inits(brms::bf(mu ~ 1), prepare = as_epidist_tree_model)
+  expect_named(inits[[1]], c("Intercept_perror", "Intercept_pmiss"),
+    ignore.order = TRUE
+  )
 })
 
 test_that("a shape with no intercept starts at the same value in each group", {
@@ -151,7 +161,9 @@ test_that("a shape starts at the same value on any link", {
 })
 
 test_that("a generalised gamma starts as a gamma with a shape above 1", {
-  s <- fit_args_setup(brms::bf(mu ~ 1), epidist::gengamma())
+  s <- fit_args_setup(
+    brms::bf(mu ~ 1), epidist::gengamma(), as_epidist_tree_latent_model
+  )
   links <- .edt_family_info(s$family)$spec$links
   names(links) <- .edt_family_info(s$family)$spec$dpars
   init <- shape_inits(brms::bf(mu ~ 1), epidist::gengamma())[[1]]
