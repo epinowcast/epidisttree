@@ -35,6 +35,11 @@
 #' delay pmfs.
 #' `posterior_predict()` and `posterior_epred()` are not yet supported.
 #'
+#' `max_delay` cuts the time between two events here, and the number of days
+#' between their dates in [as_epidist_tree_model()].
+#' Two dates `max_delay` days apart can therefore both be right here, so the
+#' message about recorded delays counts only those longer than `max_delay`.
+#'
 #' @inheritParams as_epidist_tree_model
 #' @param primary The root prior, `"curve"` (the default), `"uniform"` or
 #'   `"expgrowth"`, as in [as_epidist_tree_model()].
@@ -49,13 +54,19 @@ as_epidist_tree_latent_model <- function(
   quad_nodes = 5L, ...
 ) {
   primary <- match.arg(primary)
-  out <- as_epidist_tree_model(
-    data, delays,
-    primary = primary, quad_nodes = quad_nodes, ...
+  # The delays over their maximum are counted below, by the limit of this
+  # model.
+  out <- withCallingHandlers(
+    as_epidist_tree_model(
+      data, delays,
+      primary = primary, quad_nodes = quad_nodes, ...
+    ),
+    epidisttree_over_max_delay = function(m) invokeRestart("muffleMessage")
   )
   if (.edt_quad_of(out) < 2L) {
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
   }
+  .edt_inform_over_max(out, allowed = 1L)
   class(out) <- c("epidist_tree_latent_model", class(out))
   return(out)
 }
