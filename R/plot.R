@@ -17,8 +17,10 @@
 #'   [epidisttree_delay_parameter_draws()].
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
-#'   `sd`, such as the values used to simulate the data. They are drawn as
-#'   dashed lines in the panels of the delays they give. `epidist`'s plot
+#'   `sd`, such as the `true_delays` of [simulate_epidisttree()]. They are
+#'   drawn as dashed lines in the panels of the delays they give. When several
+#'   delays run between the same events, a `delay_pathways` column says which
+#'   one each row is for. `epidist`'s plot
 #'   takes a named vector of parameters for its one delay, while this takes
 #'   one row per delay.
 #' @param by Optional columns of the draws to colour by. Defaults to `.row`
@@ -87,7 +89,10 @@ autoplot.epidisttree_delay_draws <- function(object,
       type = type, by = by, ...
     )
     p$data$.facet <- factor(lab, levels = levels(facet))
-    truth <- .edt_panel_truth(true_values, d$delay[1], d$family[1], type, p)
+    truth <- .edt_panel_truth(
+      .edt_pathway_truth(true_values, d, draws), d$delay[1], d$family[1],
+      type, p
+    )
     return(list(plot = p, truth = truth))
   })
   p <- panels[[1]]$plot
@@ -136,10 +141,12 @@ autoplot.epidisttree_delay_draws <- function(object,
 #' no row is censored.
 #'
 #' @param draws Output of [epidisttree_prob_draws()].
-#' @param true_values Optional named numeric vector of true values, such as
-#'   `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
-#'   example, `"pmiss:onset"`. Error-family parameters take their column
-#'   names, such as `errorscale`. They are drawn as hollow points.
+#' @param true_values Optional true values, drawn as hollow points. Either a
+#'   data frame with a row per `event` and the columns of `draws`, such as the
+#'   `true_probs` of [simulate_epidisttree()], or a named numeric vector, such
+#'   as `c(perror = 0.05, pmiss = 0.2)`. In a vector, name a value for one
+#'   event as, for example, `"pmiss:onset"`. Error-family parameters take
+#'   their column names, such as `errorscale`.
 #' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
@@ -172,7 +179,11 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
   }
   assert_data_frame(draws)
   assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
-  assert_numeric(true_values, names = "unique", null.ok = TRUE)
+  if (is.data.frame(true_values)) {
+    assert_names(names(true_values), must.include = "event")
+  } else {
+    assert_numeric(true_values, names = "unique", null.ok = TRUE)
+  }
   cols <- intersect(c("perror", "pmiss"), names(draws))
   err_cols <- c(
     intersect(c("errorscale", "errorsd"), names(draws)),
@@ -203,6 +214,11 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
       ggplot2::labs(colour = "Row")
   }
   if (!is.null(true_values)) {
+    if (is.data.frame(true_values)) {
+      true_values <- .edt_prob_truth(
+        true_values, c(cols, err_cols), levels(long$.variable)
+      )
+    }
     # A shared true value is drawn on every event of that probability.
     lab <- .edt_prob_label(names(true_values))
     tr <- do.call(rbind, Map(function(l, v) {
@@ -553,6 +569,32 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   ))
 }
 
+#' True values for the pathways of one panel's delay
+#'
+#' Delays between the same events share a label, so their true values are
+#' told apart by `delay_pathways`. A label that is one delay in both the draws
+#' and the true values needs no match on the pathways, which can then differ
+#' between the simulation and the fit.
+#' @param true_values `NULL` or a data frame, as in [.edt_delay_truth()].
+#' @param d Draws of the panel's delay.
+#' @param draws Draws of every delay.
+#' @return The rows of `true_values` that the panel can use.
+#' @keywords internal
+.edt_pathway_truth <- function(true_values, d, draws) {
+  if (!all(vapply(list(true_values, draws), function(x) {
+    return("delay_pathways" %in% names(x))
+  }, logical(1)))) {
+    return(true_values)
+  }
+  same <- true_values$delay == d$delay[1]
+  paths <- unique(draws$delay_pathways[draws$delay == d$delay[1]])
+  if (sum(same) <= 1L && length(paths) == 1L) {
+    return(true_values)
+  }
+  keep <- same & true_values$delay_pathways == d$delay_pathways[1]
+  return(true_values[keep, , drop = FALSE])
+}
+
 #' True values of one delay
 #'
 #' Gives the delay's mean and standard deviation and, for the families
@@ -634,6 +676,28 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   )
   long$.panel <- .edt_prob_panel(as.character(long$.variable))
   return(long)
+}
+
+#' True probabilities as a named vector for plotting
+#'
+#' A probability plotted once for every event takes each distinct true value,
+#' and one plotted for each event takes that event's.
+#' @param true_values A data frame with `event` and the true values.
+#' @param cols The plotted columns of the draws.
+#' @param plotted Labels of the plotted parameters.
+#' @return A named numeric vector.
+#' @keywords internal
+.edt_prob_truth <- function(true_values, cols, plotted) {
+  cols <- intersect(cols, names(true_values))
+  values <- lapply(cols, function(col) {
+    x <- true_values[[col]]
+    if (.edt_prob_label(col) %in% plotted) {
+      x <- unique(x)
+      return(stats::setNames(x, rep(col, length(x))))
+    }
+    return(stats::setNames(x, paste0(col, ":", true_values$event)))
+  })
+  return(unlist(values))
 }
 
 #' The panel of each plotted parameter

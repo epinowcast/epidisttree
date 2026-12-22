@@ -5,7 +5,7 @@
     </marker>
   </defs>
   <rect width="880" height="300" fill="white"/>
-  <text x="20" y="28" font-weight="bold">Messages run from the leaves up to the root</text>
+  <text x="20" y="28" font-weight="bold">Probabilities are passed back from the last events to the root</text>
   <!-- tree edges (delays) -->
   <g stroke="#bbb" stroke-width="1.5">
     <line x1="150" y1="150" x2="330" y2="80"/>
@@ -36,15 +36,18 @@
     <text x="215" y="250">m_hosp(s)</text>
   </g>
   <g font-size="11" fill="#444">
-    <text x="420" y="78">leaf: closed form</text>
-    <text x="660" y="218">leaf: closed form</text>
-    <text x="300" y="268">inner event: convolve the delay pmf</text>
-    <text x="300" y="282">with ℓ_hosp(t) m_death(t)</text>
+    <text x="420" y="78">nothing follows from it:</text>
+    <text x="420" y="92">a formula</text>
+    <text x="660" y="218">nothing follows from it:</text>
+    <text x="660" y="232">a formula</text>
+    <text x="300" y="268">death follows from it: sum over its days t,</text>
+    <text x="300" y="282">delay pmf × ℓ_hosp(t) m_death(t)</text>
     <text x="20" y="200">root: sum over its day s</text>
     <text x="20" y="214">L = Σ q(s) ℓ_onset(s)</text>
     <text x="20" y="228">× m_report(s) m_hosp(s)</text>
   </g>
-  <text x="700" y="90" font-size="12" fill="#555">m_e(s): probability of all</text>
-  <text x="700" y="106" font-size="12" fill="#555">dates recorded at or below e,</text>
-  <text x="700" y="122" font-size="12" fill="#555">given its parent is on day s</text>
+  <text x="700" y="90" font-size="12" fill="#555">m_e(s): probability of what</text>
+  <text x="700" y="106" font-size="12" fill="#555">was recorded for e and all that</text>
+  <text x="700" y="122" font-size="12" fill="#555">follows, if the event before</text>
+  <text x="700" y="138" font-size="12" fill="#555">it is on day s</text>
 </svg>

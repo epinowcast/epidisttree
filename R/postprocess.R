@@ -261,13 +261,14 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   delays <- attr(data, "delays")
   spec <- .edt_dpar_spec(data)
   long <- .edt_long_rows(index, rows, strata)
+  delay_labels <- .edt_delay_labels(delays)
   out <- lapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     d <- data.frame(
       long,
-      delay = paste(delays$from[k], "to", delays$to[k]),
+      delay = delay_labels$delay[k],
       from = delays$from[k], to = delays$to[k],
-      delay_pathways = toString(delays$pathway[[k]]),
+      delay_pathways = delay_labels$delay_pathways[k],
       family = delays$dist[k],
       stringsAsFactors = FALSE
     )
@@ -280,6 +281,19 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
     return(.edt_add_summaries(d, fam, probs, ...))
   })
   return(.edt_new_delay_draws(.edt_rbind_fill(out)))
+}
+
+#' Labels of the delays in draws and true values
+#' @param delays A [epidisttree_delays()] object.
+#' @return A data frame with one row per delay and columns `delay` and
+#'   `delay_pathways`.
+#' @keywords internal
+.edt_delay_labels <- function(delays) {
+  return(data.frame(
+    delay = paste(delays$from, "to", delays$to),
+    delay_pathways = vapply(delays$pathway, toString, character(1)),
+    stringsAsFactors = FALSE
+  ))
 }
 
 #' Add delay summaries with `epidist`
