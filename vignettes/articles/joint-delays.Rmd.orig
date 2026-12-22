@@ -509,7 +509,7 @@ p_speed
 ```
 
 `epidist` per delay gets about `r round(min(speed_ratio))` to `r round(max(speed_ratio))` times as many effective samples per second as `epidisttree` (Figure \@ref(fig:speed-plot)).
-Each fit is a single run, so only large differences say something.
+Each fit is a single run, so small differences may be chance.
 
 # Shared and per-delay parameters {#formulas}
 
@@ -589,7 +589,7 @@ Use it when one of these reasons applies.
 
 ## Other packages and guidance
 
-Neither package estimates incidence (see the [epinowcast ecosystem article](ecosystem.html)).
+Neither package estimates incidence (see [epidisttree, epinowcast and EpiNow2](epinowcast.html)).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
 

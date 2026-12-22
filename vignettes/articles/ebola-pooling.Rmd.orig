@@ -8,6 +8,8 @@ output:
     number_sections: true
 pkgdown:
   as_is: true
+link-citations: true
+bibliography: ../references.bib
 ---
 
 ```{r setup, include = FALSE}
@@ -26,7 +28,7 @@ knitr::opts_chunk$set(
 
 This article is for users who want delays that differ by place when some places have few cases.
 A district with only a handful of cases cannot pin down its own delays.
-The chronofix analysis found that groups with fewer than about 20 individuals gave less precise delay estimates, and that the coefficient of variation and the 95th quantile tended to be underestimated.
+Earlier work that estimated the delays of each group separately found less precise estimates for groups of fewer than about 20 people, and a tendency to underestimate the coefficient of variation and the 95th quantile [@chronofixstudy].
 Partial pooling lets each district borrow strength from the others, so that small districts are pulled towards the overall delay and large districts keep their own.
 
 We fit the real-time adjusted model of the [Ebola real-time article](ebola-real-time.html) at three cuts of the West African Ebola line list.
@@ -495,8 +497,4 @@ Partial pooling moves the median of a small district towards the complete poolin
 For districts with fewer than 10 cases, no pooling medians are up to about 10 days from the complete pooling estimate, and most partial pooling medians are within 1 to 3 days of it.
 For districts with more than 30 cases the two models give medians that are within about 2 days of the complete pooling estimate.
 
-# Limits
-
-- We use one sample of 1500 Ebola cases and three cuts.
-- The no pooling model gives each district an independent normal(0, 1) prior, so it shrinks a little towards the pathway mean.
-- Districts are not independent in an outbreak, and the model does not link neighbouring districts.
+# References {-}

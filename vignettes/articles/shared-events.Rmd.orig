@@ -238,7 +238,7 @@ ratio <- cost |>
 
 Five nodes take `r sprintf("%.1f", min(ratio))` to `r sprintf("%.1f", max(ratio))` times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Five nodes add work for every row with an unrecorded shared event.
-Each fit is a single run, so only large differences say something.
+Each fit is a single run, so small differences may be chance.
 
 # When to use five nodes
 
