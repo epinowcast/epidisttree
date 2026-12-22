@@ -176,7 +176,10 @@ test_that("each truth table joins to its draws with no row unmatched", {
   )
   ll <- sim$observed
   ll$pathway[1:20] <- NA
-  data <- suppressMessages(as_epidist_tree_model(ll, delays, max_delay = 30))
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, delays,
+    pathway = "pathway", max_delay = 30
+  ))
   family <- epidisttree_family(error = c("uniform", "laplace"))
   fit <- suppressMessages(epidist::epidist(
     data,

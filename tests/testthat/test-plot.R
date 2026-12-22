@@ -400,10 +400,9 @@ test_that("plot() matches true values to delays on different pathways", {
   )
   true_means <- function(true_values) {
     p <- plot(draws, true_values = true_values)
-    lines <- ggplot2::ggplot_build(p)$plot$layers
-    lines <- lines[[length(lines)]]$data
-    lines <- lines[lines$parameter == "mean", ]
-    return(stats::setNames(lines$value, as.character(lines$.facet)))
+    drawn <- p$layers[[length(p$layers)]]$data
+    drawn <- drawn[drawn$parameter == "mean", ]
+    return(stats::setNames(drawn$value, as.character(drawn$.facet)))
   }
   expected <- c("onset to death (home)" = 3, "onset to death (ward)" = 9)
   expect_identical(true_means(truth), expected)
@@ -413,6 +412,11 @@ test_that("plot() matches true values to delays on different pathways", {
   # Truth without pathways applies to every delay with its label.
   shared <- true_means(truth[1, c("delay", "mean", "sd")])
   expect_identical(unname(shared), c(3, 3))
+  # A delay that is alone between its events needs no match on pathways, so
+  # a fit can leave out the pathways of the simulation.
+  draws <- draws[draws$delay_pathways == "home", ]
+  draws$delay_pathways <- "all"
+  expect_identical(unname(true_means(truth[1, ])), 3)
 })
 
 test_that("plot_epidisttree_probs() takes true values as a data frame", {
@@ -434,7 +438,8 @@ test_that("plot_epidisttree_probs() takes true values as a data frame", {
   # Draws with one probability for every event show each event's truth on it,
   # and a parameter that is not in the draws is left out.
   expect_identical(
-    points(shared, truth), c(Error = 0.05, Missing = 0.1, Missing = 0.3)
+    points(shared, truth),
+    stats::setNames(c(0.05, 0.1, 0.3), c("Error", "Missing", "Missing"))
   )
   by_event <- shared
   later <- by_event$event == "report"
