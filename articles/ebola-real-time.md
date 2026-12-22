@@ -3,9 +3,9 @@
 ## 1 Introduction
 
 This article is for users who want to see the right censoring and
-truncation adjustment on a real line list. For the method and a
-simulated outbreak where the truth is known, see the [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md).
+truncation adjustment on a real line list (see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.md) for
+the method and a simulated outbreak where the truth is known).
 
 Each cut holds the cases whose case report is recorded by the date, with
 the dates after it removed. We compare the same three fits as the
@@ -443,8 +443,8 @@ of the community pathways are not recovered in real time.
 ## 3 Limits
 
 - We use one sample of 1500 Ebola cases and three cuts.
-- The delays do not change over time. The [Ebola covariates
-  article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)
-  fits delays that do.
+- The delays do not change over time (for delays that do, see the [Ebola
+  covariates
+  article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)).
 - The retrospective fit is itself a model fit, so it shares the model’s
   assumptions about delays and errors.

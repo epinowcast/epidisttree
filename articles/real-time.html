@@ -113,8 +113,7 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article is for users who fit line lists during an outbreak, before every event has happened.
-For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
+<p>This article is for users who fit line lists during an outbreak, before every event has happened (for a first fit, see the <a href="epidisttree.html">getting started article</a>).</p>
 <p>A line list extracted during an outbreak holds only the events that have happened by then.
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right censoring.
@@ -123,10 +122,9 @@ People whose entry event has not happened yet are absent altogether, which is ri
 Follow-up data add a third problem.
 A person may have been last contacted before the extraction date, so their later events are absent although they happened.
 The <em>last contact date</em> is the last day a person’s events could be recorded.
-<code>last_contact</code> names a column that holds it.
-The <a href="ebola-real-time.html">Ebola real-time article</a> repeats the comparison on the West African Ebola line list.</p>
+<code>last_contact</code> names a column that holds it.</p>
 <p>The line list on an extraction date holds the people reported by then, with the dates after it removed.
-On each date we compare three fits to the same people.</p>
+On each date we compare three fits to the same people (for the same comparison on a real line list, see the <a href="ebola-real-time.html">Ebola real-time article</a>).</p>
 <ul>
 <li>
 <strong>Real-time, adjusted</strong>: that line list, with the correction and each person’s last contact date.</li>
@@ -766,7 +764,7 @@ A person with no hospital date may be on the community pathway and never have on
 <li>We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.</li>
 <li>The simulated delays are lognormal and the fits assume so. Real delays may follow another family.</li>
 <li>The projection adds no people who are not yet in the line list.</li>
-<li>The delays do not change over time. The <a href="ebola-covariates.html">Ebola covariates article</a> fits delays that do.</li>
+<li>The delays do not change over time (for delays that do, see the <a href="ebola-covariates.html">Ebola covariates article</a>).</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

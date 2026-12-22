@@ -115,8 +115,7 @@
 </h2>
 <p>This article is for people choosing how <code>epidisttree</code> models dates that are missing or wrong.
 By default one probability that a date is missing (<code>pmiss</code>) and one that it is wrong (<code>perror</code>) are shared by every event, and we assume that a wrong date is equally likely to fall on any day of the window.
-Each can be made richer: an <em>offset</em> gives an event its own probability, a formula lets a probability vary with a covariate, and an <em>error family</em> puts wrong dates near the true date.
-The <a href="model.html#missing">model article</a> defines these.
+Each can be made richer: an <em>offset</em> gives an event its own probability, a formula lets a probability vary with a covariate, and an <em>error family</em> puts wrong dates near the true date (see the <a href="model.html#missing">model article</a>).
 Here we look at what each default assumes, when you might want another setting, and how the options compare on simulated line lists built to need them.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
@@ -143,8 +142,7 @@ Here we look at what each default assumes, when you might want another setting, 
 <h3 id="what-might-i-need-to-know-before-starting">
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
-<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html#errors">error</a> and <a href="model.html#missing">missingness</a> sections of the model article.
-For missingness in a real line list, see the <a href="ebola.html">Ebola article</a>, and for line lists cut before every event has happened, the <a href="real-time.html">real-time article</a>.</p>
+<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html#errors">error</a> and <a href="model.html#missing">missingness</a> sections of the model article (see the <a href="ebola.html">Ebola article</a> for missingness in a real line list).</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages-used-in-this-article">
@@ -472,9 +470,8 @@ In the per-event missing line list extracted after every event, the default esti
 Both are above 10 because the true delays drawn for this line list average 10.5 days.
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.</p>
 <p>Missingness matters when the line list is cut before every event has happened.
-An unrecorded event near the extraction date is then either missing or not yet happened, and <code>pmiss</code> sets the balance between the two.
-The rest of this section uses line lists extracted on the last onset day.
-The <a href="real-time.html">real-time article</a> covers right censoring and truncation in more depth.</p>
+An unrecorded event near the extraction date is then either missing or not yet happened, and <code>pmiss</code> sets the balance between the two (see the <a href="real-time.html">real-time article</a>).
+The rest of this section uses line lists extracted on the last onset day.</p>
 <details><summary>
 Click to expand for code to plot the missingness estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">

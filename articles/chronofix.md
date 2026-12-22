@@ -3,10 +3,9 @@
 ## 1 Introduction
 
 This page is for users who know `chronofix` and want to see how
-`epidisttree` differs from it. For a first `epidisttree` fit, see the
+`epidisttree` differs from it (for a first `epidisttree` fit, see the
 [getting started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.html)
-instead.
+article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 ### 1.1 What are we going to do
 
@@ -32,11 +31,9 @@ better.
 ### 1.3 What might I need to know
 
 The page assumes you have read [the epidisttree
-model](https://epidisttree.epinowcast.org/articles/model.html). For
-`chronofix` itself, see its
-[documentation](https://epic-ic.github.io/chronofix/). The [Ebola
-article](https://epidisttree.epinowcast.org/articles/ebola.html) fits
-both packages to the same line list.
+model](https://epidisttree.epinowcast.org/articles/model.html) and know
+`chronofix` (see its
+[documentation](https://epic-ic.github.io/chronofix/)).
 
 ## 2 Two models side by side
 
@@ -139,10 +136,9 @@ Metropolis-Hastings sampler (Table [2.1](#tab:compare), Inference row).
 Hamiltonian Monte Carlo in Stan through `brms`. People with the same
 pattern of dates share one likelihood term, so the cost does not grow
 with every date in the line list. `chronofix` is easier to extend, as
-each new piece is one more conditional update. The [Ebola
-article](https://epidisttree.epinowcast.org/articles/ebola.html)
-compares the two, with more effective samples per second for
-`epidisttree` at every size we tried.
+each new piece is one more conditional update. `epidisttree` gave more
+effective samples per second at every size we tried (see the [Ebola
+article](https://epidisttree.epinowcast.org/articles/ebola.html)).
 
 ### 5.2 Whole days
 
@@ -151,11 +147,11 @@ row). `epidisttree` uses whole days, with the double censored daily pmfs
 of `primarycensored`. This matches how dates are recorded. An event
 between two delays is dated to the day, so the two delays do not share
 its time within the day, as they do in `chronofix`. Each pmf is
-truncated at `max_delay`, which `chronofix` does not do. The [model
+truncated at `max_delay`, which `chronofix` does not do (see the [model
 article](https://epidisttree.epinowcast.org/articles/model.html#several-delays)
 and the [Ebola
-article](https://epidisttree.epinowcast.org/articles/ebola.html) show
-the effects.
+article](https://epidisttree.epinowcast.org/articles/ebola.html) for the
+effects).
 
 ### 5.3 Right censoring
 
@@ -163,12 +159,11 @@ the effects.
 [2.1](#tab:compare), Right censoring and truncation row). During an
 outbreak, people with long delays have often not reached their later
 events yet, so every delay looks too short. `epidisttree` gives every
-row an observation time, which corrects right censoring in every delay.
+row an observation time, which corrects right censoring in every delay
+(see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.html)).
 The cost is a missingness model for rows near the observation time, and
-`obs_date = Inf` gives the `chronofix` assumption. The [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.html)
-shows how well real-time fits recover the true delays of a simulated
-outbreak.
+`obs_date = Inf` gives the `chronofix` assumption.
 
 ### 5.4 The root prior
 
@@ -180,10 +175,9 @@ curve over calendar time on the root date by default, estimated with the
 delays, and flat and exponential growth priors are options. The curve
 removes most of the bias in imputed onsets, but takes about 3 times as
 long to fit as a flat prior and is uncertain near the observation time.
-The [growth-rates
-article](https://epidisttree.epinowcast.org/articles/growth-rates.html)
-finds that the prior moves the delays little, except where incidence
-falls and delays are long.
+The prior moves the delays little, except where incidence falls and
+delays are long (see the [growth-rates
+article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 ### 5.5 The error model
 
@@ -193,10 +187,10 @@ range runs from 30 days before the earliest recorded date to 30 days
 after the latest. In `epidisttree` an error family sets where a wrong
 date falls. The default `"uniform"` family runs from `date_min` to the
 observation time, and `"laplace"` and `"normal"` put it near the true
-date. Setting `date_min` 30 days before the earliest record matches the
-`chronofix` start. The [model
-article](https://epidisttree.epinowcast.org/articles/model.html#errors)
-gives the details.
+date (see the [model
+article](https://epidisttree.epinowcast.org/articles/model.html#errors)).
+Setting `date_min` 30 days before the earliest record matches the
+`chronofix` start.
 
 ### 5.6 Groups and covariates
 
@@ -210,11 +204,10 @@ Every delay parameter and the error, missingness and growth parameters
 take a `brms` formula, including random effects.
 
 Shared delays and formulas let groups borrow strength and let delays
-vary with covariates. The `chronofix` set-up, with a separate copy of
-each delay per group, is one setting of these formulas (Section
-[6](#chronofix-settings)). The [Ebola covariates
-article](https://epidisttree.epinowcast.org/articles/ebola-covariates.html)
-fits a delay that changes over time and by country.
+vary with covariates (see the [Ebola covariates
+article](https://epidisttree.epinowcast.org/articles/ebola-covariates.html)).
+The `chronofix` set-up, with a separate copy of each delay per group, is
+one setting of these formulas (Section [6](#chronofix-settings)).
 
 ### 5.7 Unknown pathways and the CFR
 
@@ -225,28 +218,24 @@ not estimated. In `epidisttree` a person with an unknown pathway sums
 over the pathways that agree with what is recorded, weighted by each
 pathway’s probability. With died and recovered pathways, the probability
 of dying is the CFR, corrected in real time, and cases with no outcome
-still inform the delays they have. Missing outcomes and the pathway
-probabilities can trade off, which the [missing and wrong dates
-article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)
-covers. The [cfrnow
-article](https://epidisttree.epinowcast.org/articles/cfrnow.html)
-compares the CFR with `cfrnow`.
+still inform the delays they have (see the [cfrnow
+article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
+Missing outcomes and the pathway probabilities can trade off (see the
+[missing and wrong dates
+article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)).
 
 ## 6 epidisttree, chronofix settings
 
 “epidisttree, chronofix settings” is `epidisttree` fitted with the
-assumptions of `chronofix`.
+assumptions of `chronofix` (see the [Ebola
+article](https://epidisttree.epinowcast.org/articles/ebola.html) for a
+fit).
 
 - `obs_date = Inf`, so every event is assumed to have happened.
 - `primary = "uniform"`, for a flat root prior.
 - `0 + pathway` in the formula of each delay parameter, for one copy of
   each delay per pathway.
 - A gamma or lognormal family, the two `chronofix` supports.
-
-The [Ebola
-article](https://epidisttree.epinowcast.org/articles/ebola.html) fits
-this setup alongside `chronofix` and the `epidisttree` defaults, all
-with `obs_date = Inf` and pathway formulas.
 
 ## References
 

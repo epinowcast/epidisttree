@@ -6,16 +6,14 @@ and some are wrong. During an outbreak, some events have not happened by
 the extraction date, so delays into them are cut off (*right
 censoring*), and people whose entry event is after it are left out
 (*right truncation*). `epidisttree` estimates the delays between events
-while allowing for all three. It also gives the probability that each
-recorded date is wrong and a posterior for every true date.
+while allowing for all three (see the [model
+schematic](https://epidisttree.epinowcast.org/articles/model.html#overview)).
+It also gives the probability that each recorded date is wrong and a
+posterior for every true date.
 
 This vignette is for anyone fitting `epidisttree` for the first time. It
 simulates a line list, fits the model and checks the estimates against
-the truth. The [model
-schematic](https://epidisttree.epinowcast.org/articles/model.html#overview)
-shows these pieces for one person, and
-[`vignette("model")`](https://epidisttree.epinowcast.org/articles/model.md)
-gives the maths.
+the truth.
 
 You will need:
 
@@ -352,10 +350,9 @@ in the long format of `tidybayes`, so `ggdist` and `tidybayes` summaries
 work on them directly.
 
 [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.html)
-gives draws of the probabilities that a date is wrong or missing. The
-[missing and wrong dates
-article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)
-plots them and shows how to let them differ by event or covariate.
+gives draws of the probabilities that a date is wrong or missing. They
+can differ by event or covariate (see the [missing and wrong dates
+article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)).
 
 ## 6 Correct the dates
 

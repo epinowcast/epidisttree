@@ -3,27 +3,23 @@
 ## 1 Introduction
 
 This article is for users who want to know when the prior on onset dates
-matters, and which prior to use. For a first fit, see the [getting
+matters, and which prior to use (for a first fit, see the [getting
 started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
-instead.
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)).
 
 When a person’s onset date is missing, `epidisttree` imputes it from
 their later dates. Where it lands depends on the prior on the *root
 date*, the date of the first event, here the onset. By default we assume
 that onset dates follow the *root curve*, a smooth curve over calendar
-time. The root curve figure in the [model
-vignette](https://epidisttree.epinowcast.org/articles/model.html#root)
-shows it. A flat prior makes onsets equally likely on every day. It is
-also the prior of
+time (see the [model
+vignette](https://epidisttree.epinowcast.org/articles/model.html#root)).
+A flat prior makes onsets equally likely on every day. It is also the
+prior of
 [`chronofix`](https://epidisttree.epinowcast.org/articles/chronofix.html#root),
-so the flat-prior fits here show how `chronofix` behaves. The
-[`chronofix`
-comparison](https://epidisttree.epinowcast.org/articles/chronofix.md)
-and the [Ebola
-article](https://epidisttree.epinowcast.org/articles/ebola.md) compare
-the two packages directly. An exponential growth prior makes onsets grow
-or decline at one rate, estimated with the delays.
+so the flat-prior fits here show how `chronofix` behaves (see the [Ebola
+article](https://epidisttree.epinowcast.org/articles/ebola.md) for both
+packages fitted to one line list). An exponential growth prior makes
+onsets grow or decline at one rate, estimated with the delays.
 
 A person’s onset can fall anywhere in the spread of the delays before
 their recorded dates. When incidence grows, later days in that spread
@@ -54,8 +50,6 @@ Read the [getting started
 article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
 the [root date section of the model
 vignette](https://epidisttree.epinowcast.org/articles/model.html#root).
-For a fit to real data, see the [Ebola
-article](https://epidisttree.epinowcast.org/articles/ebola.md).
 
 ### 1.4 Packages used in this article
 
@@ -227,11 +221,10 @@ growth or curve prior would put onsets on days before the outbreak
 began. Each line list is collected on the last day of the period, and
 the fits set `obs_date` to it. The model accounts for events not yet
 recorded, so the root prior is still the only thing that differs between
-fits. The [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md)
-covers right censoring in more detail. Missingness differs by event in
-the simulation, so the fits model it per event, as in the [missing and
-wrong dates
+fits (see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.md) for
+right censoring). Missingness differs by event in the simulation, so the
+fits model it per event, as in the [missing and wrong dates
 article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html#covariates-and-open-pathways).
 Each person is labelled by when their first date was recorded, to look
 at the start, the peak and the end. Each line list is one simulated
@@ -668,16 +661,14 @@ Figure [6.1](#fig:curve-plot) shows that the default curve follows the
 shape of the true onsets in each line list.
 
 - The curve smooths the sharpest changes, such as the end of growth at
-  5% a day and the peak.
+  5% a day and the peak (for its limits, see the [model
+  vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations)).
 - In the week around the peak it holds 14% (90% interval 13% to 15%) of
   onsets, against 21% of the true onsets.
 - A larger `k` holds slightly more of them.
 - Near the peak the imputed onsets were -0.1 (-1 to 1) days out with
   `k = 4` and -0.1 (-1 to 0.7) with `k = 15`, so the more flexible curve
   did not move them.
-
-For the limits of the root curve, see the [model
-vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations).
 
 ## 7 Computation
 

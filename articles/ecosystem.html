@@ -113,8 +113,7 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This page is for users who know the epinowcast packages and want to see where <code>epidisttree</code> fits among them.
-For a first fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a> instead.</p>
+<p>This page is for users who know the epinowcast packages and want to see where <code>epidisttree</code> fits among them (for a first fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a>).</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do">
 <span class="header-section-number">1.1</span> What are we going to do<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do"></a>
@@ -137,9 +136,7 @@ We set out how the <code>epidisttree</code> model relates to the <code>epidist</
 <h3 id="what-might-i-need-to-know">
 <span class="header-section-number">1.3</span> What might I need to know<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know"></a>
 </h3>
-<p>The page assumes you have read <a href="https://epidisttree.epinowcast.org/articles/model.html">the epidisttree model</a>.
-The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/model.html" class="external-link">model vignette</a> sets out its latent and marginal models for a single delay.
-For how <code>epidisttree</code> differs from <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, read <a href="https://epidisttree.epinowcast.org/articles/chronofix.html">epidisttree and chronofix</a>.</p>
+<p>The page assumes you have read <a href="https://epidisttree.epinowcast.org/articles/model.html">the epidisttree model</a> (see the <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/model.html" class="external-link">model vignette</a> for a single delay).</p>
 </div>
 </div>
 <div class="section level2" number="2">
@@ -212,7 +209,7 @@ Division by a probability, as in <code>epidist</code>, enters only through <code
 When the line list is defined by a later event, each row is divided by the probability that its entry event happened by <span class="math inline">\(T\)</span>.
 With one delay and its secondary event as <code>entry</code>, the delay’s term is the <code>epidist</code> correction.
 Each row also gets a term for its primary date, given that its entry event happened by <span class="math inline">\(T\)</span>.</p>
-<p><code>chronofix</code> is the latent model’s counterpart.
+<p><code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span> is the latent model’s counterpart (see <a href="https://epidisttree.epinowcast.org/articles/chronofix.html">epidisttree and chronofix</a>).
 It extends the latent variable models of <span class="citation">Ward et al. (<a href="#ref-ward2022transmission">2022</a>)</span> and <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> from a single delay to a set of delays linked through shared events.
 It samples the true times, and it also samples the error indicators.</p>
 <p>If you use <code>epidisttree</code>, please also cite <code>primarycensored</code> and <code>epidist</code>, as <code>epidist</code> <a href="https://epidist.epinowcast.org/#citation" class="external-link">asks</a> for its marginal model.</p>
@@ -298,10 +295,9 @@ These can be summarised into the delay distributions that <code>EpiNow2</code> t
 Check that the summary matches the maximum delay set in <code>EpiNow2</code>.</p>
 <p><code>epinowcast</code> and <code>epidisttree</code> both nowcast, but from different data.
 <code>epinowcast</code> nowcasts counts, including cases that have not been reported at all.
-<code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> nowcasts the line list.
+<code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> nowcasts the line list (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html#project">real-time article</a>).
 It samples each person’s unrecorded events from the fitted delays, missingness and errors, given the dates that person has.
-It does not add people who are not yet in the line list.
-The <a href="https://epidisttree.epinowcast.org/articles/real-time.html#project">real-time article</a> shows the projection and compares it with the final data.</p>
+It does not add people who are not yet in the line list.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

@@ -113,8 +113,7 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This page is for users who know <code>chronofix</code> and want to see how <code>epidisttree</code> differs from it.
-For a first <code>epidisttree</code> fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a> instead.</p>
+<p>This page is for users who know <code>chronofix</code> and want to see how <code>epidisttree</code> differs from it (for a first <code>epidisttree</code> fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a>).</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do">
 <span class="header-section-number">1.1</span> What are we going to do<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do"></a>
@@ -140,9 +139,7 @@ For each difference we say what it costs, if anything, and where <code>chronofix
 <h3 id="what-might-i-need-to-know">
 <span class="header-section-number">1.3</span> What might I need to know<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know"></a>
 </h3>
-<p>The page assumes you have read <a href="https://epidisttree.epinowcast.org/articles/model.html">the epidisttree model</a>.
-For <code>chronofix</code> itself, see its <a href="https://epic-ic.github.io/chronofix/" class="external-link">documentation</a>.
-The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> fits both packages to the same line list.</p>
+<p>The page assumes you have read <a href="https://epidisttree.epinowcast.org/articles/model.html">the epidisttree model</a> and know <code>chronofix</code> (see its <a href="https://epic-ic.github.io/chronofix/" class="external-link">documentation</a>).</p>
 </div>
 </div>
 <div class="section level2" number="2">
@@ -284,7 +281,7 @@ Table <a href="#tab:compare">2.1</a> lists them, and the sections below set out 
 <code>epidisttree</code> sums them out of the likelihood (Figure <a href="#fig:side-by-side">2.1</a>B) and samples only the parameters, with Hamiltonian Monte Carlo in Stan through <code>brms</code>.
 People with the same pattern of dates share one likelihood term, so the cost does not grow with every date in the line list.
 <code>chronofix</code> is easier to extend, as each new piece is one more conditional update.
-The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> compares the two, with more effective samples per second for <code>epidisttree</code> at every size we tried.</p>
+<code>epidisttree</code> gave more effective samples per second at every size we tried (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a>).</p>
 </div>
 <div class="section level3" number="5.2">
 <h3 id="days">
@@ -294,8 +291,7 @@ The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola artic
 <code>epidisttree</code> uses whole days, with the double censored daily pmfs of <code>primarycensored</code>.
 This matches how dates are recorded.
 An event between two delays is dated to the day, so the two delays do not share its time within the day, as they do in <code>chronofix</code>.
-Each pmf is truncated at <code>max_delay</code>, which <code>chronofix</code> does not do.
-The <a href="https://epidisttree.epinowcast.org/articles/model.html#several-delays">model article</a> and the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> show the effects.</p>
+Each pmf is truncated at <code>max_delay</code>, which <code>chronofix</code> does not do (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#several-delays">model article</a> and the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> for the effects).</p>
 </div>
 <div class="section level3" number="5.3">
 <h3 id="censoring">
@@ -303,9 +299,8 @@ The <a href="https://epidisttree.epinowcast.org/articles/model.html#several-dela
 </h3>
 <p><code>chronofix</code> assumes every event in a group has happened (Table <a href="#tab:compare">2.1</a>, Right censoring and truncation row).
 During an outbreak, people with long delays have often not reached their later events yet, so every delay looks too short.
-<code>epidisttree</code> gives every row an observation time, which corrects right censoring in every delay.
-The cost is a missingness model for rows near the observation time, and <code>obs_date = Inf</code> gives the <code>chronofix</code> assumption.
-The <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a> shows how well real-time fits recover the true delays of a simulated outbreak.</p>
+<code>epidisttree</code> gives every row an observation time, which corrects right censoring in every delay (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a>).
+The cost is a missingness model for rows near the observation time, and <code>obs_date = Inf</code> gives the <code>chronofix</code> assumption.</p>
 </div>
 <div class="section level3" number="5.4">
 <h3 id="root">
@@ -315,7 +310,7 @@ The <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-ti
 During growth this pushes imputed onsets too early, and in decline too late.
 <code>epidisttree</code> puts a smooth curve over calendar time on the root date by default, estimated with the delays, and flat and exponential growth priors are options.
 The curve removes most of the bias in imputed onsets, but takes about 3 times as long to fit as a flat prior and is uncertain near the observation time.
-The <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rates article</a> finds that the prior moves the delays little, except where incidence falls and delays are long.</p>
+The prior moves the delays little, except where incidence falls and delays are long (see the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rates article</a>).</p>
 </div>
 <div class="section level3" number="5.5">
 <h3 id="errors">
@@ -324,9 +319,8 @@ The <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">grow
 <p><code>chronofix</code> places a wrong date uniformly over a range, other than the true day (Table <a href="#tab:compare">2.1</a>, Wrong dates row).
 By default the range runs from 30 days before the earliest recorded date to 30 days after the latest.
 In <code>epidisttree</code> an error family sets where a wrong date falls.
-The default <code>"uniform"</code> family runs from <code>date_min</code> to the observation time, and <code>"laplace"</code> and <code>"normal"</code> put it near the true date.
-Setting <code>date_min</code> 30 days before the earliest record matches the <code>chronofix</code> start.
-The <a href="https://epidisttree.epinowcast.org/articles/model.html#errors">model article</a> gives the details.</p>
+The default <code>"uniform"</code> family runs from <code>date_min</code> to the observation time, and <code>"laplace"</code> and <code>"normal"</code> put it near the true date (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#errors">model article</a>).
+Setting <code>date_min</code> 30 days before the earliest record matches the <code>chronofix</code> start.</p>
 </div>
 <div class="section level3" number="5.6">
 <h3 id="covariates">
@@ -336,9 +330,8 @@ The <a href="https://epidisttree.epinowcast.org/articles/model.html#errors">mode
 Differences by place, time or age need separate groups, and groups share no information.</p>
 <p>In <code>epidisttree</code> a delay is shared across the pathways it applies to.
 Every delay parameter and the error, missingness and growth parameters take a <code>brms</code> formula, including random effects.</p>
-<p>Shared delays and formulas let groups borrow strength and let delays vary with covariates.
-The <code>chronofix</code> set-up, with a separate copy of each delay per group, is one setting of these formulas (Section <a href="#chronofix-settings">6</a>).
-The <a href="https://epidisttree.epinowcast.org/articles/ebola-covariates.html">Ebola covariates article</a> fits a delay that changes over time and by country.</p>
+<p>Shared delays and formulas let groups borrow strength and let delays vary with covariates (see the <a href="https://epidisttree.epinowcast.org/articles/ebola-covariates.html">Ebola covariates article</a>).
+The <code>chronofix</code> set-up, with a separate copy of each delay per group, is one setting of these formulas (Section <a href="#chronofix-settings">6</a>).</p>
 </div>
 <div class="section level3" number="5.7">
 <h3 id="pathways">
@@ -347,16 +340,15 @@ The <a href="https://epidisttree.epinowcast.org/articles/ebola-covariates.html">
 <p>In <code>chronofix</code> each person’s group must be known (Table <a href="#tab:compare">2.1</a>, Pathways row).
 Cases with no outcome yet are left out or given a group they may not end in, and the share in each group is not estimated.
 In <code>epidisttree</code> a person with an unknown pathway sums over the pathways that agree with what is recorded, weighted by each pathway’s probability.
-With died and recovered pathways, the probability of dying is the CFR, corrected in real time, and cases with no outcome still inform the delays they have.
-Missing outcomes and the pathway probabilities can trade off, which the <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> covers.
-The <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a> compares the CFR with <code>cfrnow</code>.</p>
+With died and recovered pathways, the probability of dying is the CFR, corrected in real time, and cases with no outcome still inform the delays they have (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).
+Missing outcomes and the pathway probabilities can trade off (see the <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a>).</p>
 </div>
 </div>
 <div class="section level2" number="6">
 <h2 id="chronofix-settings">
 <span class="header-section-number">6</span> epidisttree, chronofix settings<a class="anchor" aria-label="anchor" href="#chronofix-settings"></a>
 </h2>
-<p>“epidisttree, chronofix settings” is <code>epidisttree</code> fitted with the assumptions of <code>chronofix</code>.</p>
+<p>“epidisttree, chronofix settings” is <code>epidisttree</code> fitted with the assumptions of <code>chronofix</code> (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> for a fit).</p>
 <ul>
 <li>
 <code>obs_date = Inf</code>, so every event is assumed to have happened.</li>
@@ -366,7 +358,6 @@ The <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow art
 <code>0 + pathway</code> in the formula of each delay parameter, for one copy of each delay per pathway.</li>
 <li>A gamma or lognormal family, the two <code>chronofix</code> supports.</li>
 </ul>
-<p>The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> fits this setup alongside <code>chronofix</code> and the <code>epidisttree</code> defaults, all with <code>obs_date = Inf</code> and pathway formulas.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

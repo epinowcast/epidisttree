@@ -112,11 +112,10 @@
 <p>Line lists record several dates for each person, such as symptom onset, report, hospital admission and death.
 Some of these dates are missing and some are wrong.
 During an outbreak, some events have not happened by the extraction date, so delays into them are cut off (<em>right censoring</em>), and people whose entry event is after it are left out (<em>right truncation</em>).
-<code>epidisttree</code> estimates the delays between events while allowing for all three.
+<code>epidisttree</code> estimates the delays between events while allowing for all three (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#overview">model schematic</a>).
 It also gives the probability that each recorded date is wrong and a posterior for every true date.</p>
 <p>This vignette is for anyone fitting <code>epidisttree</code> for the first time.
-It simulates a line list, fits the model and checks the estimates against the truth.
-The <a href="https://epidisttree.epinowcast.org/articles/model.html#overview">model schematic</a> shows these pieces for one person, and <code><a href="../articles/model.html">vignette("model")</a></code> gives the maths.</p>
+It simulates a line list, fits the model and checks the estimates against the truth.</p>
 <p>You will need:</p>
 <ul>
 <li>
@@ -366,7 +365,7 @@ Figure 5.2: Posterior density of each continuous delay, with its median and 90% 
 <p><code>type = "delay"</code> plots each delay before daily censoring.
 The draws are in the long format of <code>tidybayes</code>, so <code>ggdist</code> and <code>tidybayes</code> summaries work on them directly.</p>
 <p><a href="https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.html"><code>epidisttree_prob_draws()</code></a> gives draws of the probabilities that a date is wrong or missing.
-The <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> plots them and shows how to let them differ by event or covariate.</p>
+They can differ by event or covariate (see the <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a>).</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="dates">

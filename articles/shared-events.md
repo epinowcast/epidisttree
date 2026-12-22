@@ -11,11 +11,10 @@ unrecorded and the person has records on both sides of it, the default
 `quad_nodes = 1` treats its time within the day as independent for each
 delay. That adds variance to the modelled delays, so the estimated
 standard deviations are too small when the delays are short. Setting
-`quad_nodes = 5` integrates over the shared time. The [model
-article](https://epidisttree.epinowcast.org/articles/model.html#quadrature)
-gives the maths and a figure of how the two differ. Here we simulate
-line lists with delays of different spread, fit the default and five
-nodes to each, and compare the estimates and the cost.
+`quad_nodes = 5` integrates over the shared time (see the [model
+article](https://epidisttree.epinowcast.org/articles/model.html#quadrature)).
+Here we simulate line lists with delays of different spread, fit the
+default and five nodes to each, and compare the estimates and the cost.
 
 ### 1.1 What are we going to do in this article
 
@@ -37,9 +36,9 @@ Read the [getting started
 article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
 the [shared events
 section](https://epidisttree.epinowcast.org/articles/model.html#quadrature)
-of the model article. The [missing and wrong dates
+of the model article (see the [missing and wrong dates
 article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.md)
-covers other settings for missing dates.
+for other settings for missing dates).
 
 ### 1.4 Packages used in this article
 

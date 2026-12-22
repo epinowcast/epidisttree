@@ -3,9 +3,8 @@
 ## 1 Introduction
 
 This article is for users who want delays that change over time or with
-covariates. For a first fit, see the [getting started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
-instead.
+covariates (for a first fit, see the [getting started
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)).
 
 ### 1.1 What are we going to do in this article
 
@@ -204,9 +203,8 @@ fit <- epidist(
 
 As in the Ebola article, we set `obs_date = Inf`, which turns off right
 censoring and right truncation, so an unrecorded date is missing. This
-fit is not set up for a real-time outbreak. For `epidisttree` set up for
-real-time use, see the [Ebola real-time
-article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md).
+fit is not set up for a real-time outbreak (see the [Ebola real-time
+article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)).
 
 Each delay uses the default `max_delay`, which comes from its recorded
 delays: onset to case report 21, onset to hospitalisation 23,

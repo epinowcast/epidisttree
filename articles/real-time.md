@@ -3,9 +3,8 @@
 ## 1 Introduction
 
 This article is for users who fit line lists during an outbreak, before
-every event has happened. For a first fit, see the [getting started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
-instead.
+every event has happened (for a first fit, see the [getting started
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)).
 
 A line list extracted during an outbreak holds only the events that have
 happened by then. Recent cases have had less time for long delays, so
@@ -16,13 +15,13 @@ date each line list was extracted. Follow-up data add a third problem. A
 person may have been last contacted before the extraction date, so their
 later events are absent although they happened. The *last contact date*
 is the last day a person’s events could be recorded. `last_contact`
-names a column that holds it. The [Ebola real-time
-article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
-repeats the comparison on the West African Ebola line list.
+names a column that holds it.
 
 The line list on an extraction date holds the people reported by then,
 with the dates after it removed. On each date we compare three fits to
-the same people.
+the same people (for the same comparison on a real line list, see the
+[Ebola real-time
+article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)).
 
 - **Real-time, adjusted**: that line list, with the correction and each
   person’s last contact date.
@@ -791,6 +790,6 @@ dates are still to come.
 - The simulated delays are lognormal and the fits assume so. Real delays
   may follow another family.
 - The projection adds no people who are not yet in the line list.
-- The delays do not change over time. The [Ebola covariates
-  article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)
-  fits delays that do.
+- The delays do not change over time (for delays that do, see the [Ebola
+  covariates
+  article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)).

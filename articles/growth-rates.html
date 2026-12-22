@@ -114,15 +114,12 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article is for users who want to know when the prior on onset dates matters, and which prior to use.
-For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
+<p>This article is for users who want to know when the prior on onset dates matters, and which prior to use (for a first fit, see the <a href="epidisttree.html">getting started article</a>).</p>
 <p>When a person’s onset date is missing, <code>epidisttree</code> imputes it from their later dates.
 Where it lands depends on the prior on the <em>root date</em>, the date of the first event, here the onset.
-By default we assume that onset dates follow the <em>root curve</em>, a smooth curve over calendar time.
-The root curve figure in the <a href="model.html#root">model vignette</a> shows it.
+By default we assume that onset dates follow the <em>root curve</em>, a smooth curve over calendar time (see the <a href="model.html#root">model vignette</a>).
 A flat prior makes onsets equally likely on every day.
-It is also the prior of <a href="chronofix.html#root"><code>chronofix</code></a>, so the flat-prior fits here show how <code>chronofix</code> behaves.
-The <a href="chronofix.html"><code>chronofix</code> comparison</a> and the <a href="ebola.html">Ebola article</a> compare the two packages directly.
+It is also the prior of <a href="chronofix.html#root"><code>chronofix</code></a>, so the flat-prior fits here show how <code>chronofix</code> behaves (see the <a href="ebola.html">Ebola article</a> for both packages fitted to one line list).
 An exponential growth prior makes onsets grow or decline at one rate, estimated with the delays.</p>
 <p>A person’s onset can fall anywhere in the spread of the delays before their recorded dates.
 When incidence grows, later days in that spread hold more onsets than earlier ones.
@@ -154,8 +151,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 <h3 id="what-might-i-need-to-know-before-starting">
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
-<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html#root">root date section of the model vignette</a>.
-For a fit to real data, see the <a href="ebola.html">Ebola article</a>.</p>
+<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html#root">root date section of the model vignette</a>.</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages-used-in-this-article">
@@ -301,8 +297,7 @@ Click to expand for code to simulate the line lists
 </details></details><p>The outbreak starts on the first day of the period, and <code>date_min</code> is that day.
 The default window starts before the first recorded date, so a growth or curve prior would put onsets on days before the outbreak began.
 Each line list is collected on the last day of the period, and the fits set <code>obs_date</code> to it.
-The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits.
-The <a href="real-time.html">real-time article</a> covers right censoring in more detail.
+The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits (see the <a href="real-time.html">real-time article</a> for right censoring).
 Missingness differs by event in the simulation, so the fits model it per event, as in the <a href="missing-and-wrong-dates.html#covariates-and-open-pathways">missing and wrong dates article</a>.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.</p>
@@ -623,12 +618,11 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 </div>
 <p>Figure <a href="#fig:curve-plot">6.1</a> shows that the default curve follows the shape of the true onsets in each line list.</p>
 <ul>
-<li>The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.</li>
+<li>The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the <a href="model.html#root-limitations">model vignette</a>).</li>
 <li>In the week around the peak it holds 14% (90% interval 13% to 15%) of onsets, against 21% of the true onsets.</li>
 <li>A larger <code>k</code> holds slightly more of them.</li>
 <li>Near the peak the imputed onsets were -0.1 (-1 to 1) days out with <code>k = 4</code> and -0.1 (-1 to 0.7) with <code>k = 15</code>, so the more flexible curve did not move them.</li>
 </ul>
-<p>For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
 <div class="section level2" number="7">
 <h2 id="computation">

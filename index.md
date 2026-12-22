@@ -106,9 +106,9 @@ Installing CmdStan (optional)
 `epidisttree` fits its models with `brms` through `epidist`. The default
 `rstan` backend needs no further setup. The `cmdstanr` backend needs
 [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working
-C++ toolchain. See the [*Getting started with
+C++ toolchain (see the [*Getting started with
 `cmdstanr`*](https://mc-stan.org/cmdstanr/articles/cmdstanr.html)
-vignette for details. The brief version is:
+vignette). The brief version is:
 
 ``` r
 
@@ -139,9 +139,8 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 ## Related packages
 
 - [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list
-  dates and estimates delays by data augmentation. The [comparison
-  article](https://epidisttree.epinowcast.org/articles/chronofix.html)
-  sets out how the two packages differ.
+  dates and estimates delays by data augmentation (see the [comparison
+  article](https://epidisttree.epinowcast.org/articles/chronofix.html)).
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
   line lists without date errors, and `epidisttree` is an `epidist`
   model.
@@ -162,10 +161,9 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 
 We welcome contributions and new contributors. Please check and add to
 the [issues](https://github.com/epinowcast/epidisttree/issues), or open
-a [pull request](https://github.com/epinowcast/epidisttree/pulls). See
+a [pull request](https://github.com/epinowcast/epidisttree/pulls) (see
 the epinowcast [contributing
-guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)
-for more information.
+guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)).
 
 ### How to make a bug report or feature request
 

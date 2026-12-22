@@ -5,11 +5,11 @@
 This article is for people whose line list gives some events only to a
 range of days. A common case is an onset recorded as a week, or a date
 known only to a month. The range holds the true date, but not where it
-falls. `epidisttree` reads each range as an interval censored date. Here
-we show how to give the model the range, and what happens to the delays
-if the range is collapsed to one day instead. The [model
-article](https://epidisttree.epinowcast.org/articles/model.html#intervals)
-gives the likelihood.
+falls. `epidisttree` reads each range as an interval censored date (see
+the [model
+article](https://epidisttree.epinowcast.org/articles/model.html#intervals)).
+Here we show how to give the model the range, and what happens to the
+delays if the range is collapsed to one day instead.
 
 ### 1.1 What are we going to do in this article
 

@@ -3,10 +3,9 @@
 ## 1 Introduction
 
 This article is for users with several delays per person who want to
-choose between fitting each delay on its own and fitting them jointly.
-For a first fit, see the [getting started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
-instead.
+choose between fitting each delay on its own and fitting them jointly
+(for a first fit, see the [getting started
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)).
 
 Fitting each delay on its own is often fine. It is simple and fast, and
 with complete and right dates it gives the same delays as a joint model.
@@ -45,17 +44,12 @@ and wrong dates.
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md),
 the [model
-vignette](https://epidisttree.epinowcast.org/articles/model.md). The
+vignette](https://epidisttree.epinowcast.org/articles/model.md) and the
 `epidist` [getting started
-vignette](https://epidist.epinowcast.org/articles/epidist.html) fits one
-delay. The [epidisttree and chronofix
-article](https://epidisttree.epinowcast.org/articles/chronofix.md) and
-the [epinowcast ecosystem
-article](https://epidisttree.epinowcast.org/articles/ecosystem.md) place
-`epidisttree` among the other tools. The fits use the `cmdstanr`
-backend, so they need CmdStan, as the
+vignette](https://epidist.epinowcast.org/articles/epidist.html). The
+fits use the `cmdstanr` backend, so they need CmdStan, as the
 [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ### 1.4 Packages used in this article
@@ -117,9 +111,8 @@ onset dates plays no part. Each date is missing with probability 0.3 and
 wrong with probability 0.05. People with no recorded date are not in the
 line list. Every event has happened, so nothing is right censored or
 truncated. These fits are not set up for a line list extracted during an
-outbreak, which the [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md)
-covers.
+outbreak (see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.md)).
 
 The line list holds 580 people. Of their 1740 dates, 1258 are recorded
 and 54 of those are wrong.
@@ -492,47 +485,43 @@ article and the others points each way.
   `epidisttree` uses every recorded date and gives each a probability of
   being wrong.
 - *Wrong dates hide in a long tail.* A wrong date looks like a long
-  delay, so it is hard to clean where true delays are long. The [Ebola
-  article](https://epidisttree.epinowcast.org/articles/ebola.md) shows
-  this for hospitalisation to outcome report.
+  delay, so it is hard to clean where true delays are long (see
+  hospitalisation to outcome report in the [Ebola
+  article](https://epidisttree.epinowcast.org/articles/ebola.md)).
 - *Delays are right truncated along a chain.* Every delay after the
-  first is cut short by the extraction date in a different way, which
-  the [real-time
+  first is cut short by the extraction date in a different way (see the
+  [real-time
   article](https://epidisttree.epinowcast.org/articles/real-time.md) and
   the [Ebola real-time
-  article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
-  correct.
+  article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)).
 - *Outcomes are open, as for the case fatality ratio.* A case with no
-  outcome yet is neither a death nor a recovery. The [cfrnow
-  article](https://epidisttree.epinowcast.org/articles/cfrnow.md)
-  compares `cfrnow` and `epidisttree` on this.
+  outcome yet is neither a death nor a recovery (see the [cfrnow
+  article](https://epidisttree.epinowcast.org/articles/cfrnow.md)).
 
 ### 6.3 The cost
 
 `epidisttree` costs more time because it sums over every possible set of
 true dates. It earns this when one of the cases above applies. Neither
-package estimates incidence. When delays and case counts have to be
-estimated together, for example to nowcast cases that are not yet
-reported, see `epinowcast` ([Abbott et al. 2024](#ref-epinowcast)) and
-`EpiNow2` ([Abbott et al. 2026](#ref-epinow2)). For repeated
-simulations, see the [chronofix
-study](https://epidisttree.epinowcast.org/articles/chronofix-study.md),
-and for the `epidist` side, the `epidist`
-[documentation](https://epidist.epinowcast.org). Park et al.
-([2024](#ref-park2024estimating)) review delay estimation and Charniga
-et al. ([2024](#ref-charniga2024best)) give a checklist for applied
-work.
+package estimates incidence (see the [epinowcast ecosystem
+article](https://epidisttree.epinowcast.org/articles/ecosystem.md)).
+When delays and case counts have to be estimated together, for example
+to nowcast cases that are not yet reported, see `epinowcast` ([Abbott et
+al. 2024](#ref-epinowcast)) and `EpiNow2` ([Abbott et al.
+2026](#ref-epinow2)). Park et al. ([2024](#ref-park2024estimating))
+review delay estimation and Charniga et al.
+([2024](#ref-charniga2024best)) give a checklist for applied work.
 
 ## 7 Limits
 
-- Each scenario uses one simulated line list and one seed.
-- There is no right censoring or truncation. The [real-time
-  article](https://epidisttree.epinowcast.org/articles/real-time.md)
-  covers both.
-- Incidence is flat, so the prior on onset dates plays no part. The
-  [growth-rates
-  article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
-  covers growth and decline.
+- Each scenario uses one simulated line list and one seed (for repeated
+  simulations, see the [chronofix
+  study](https://epidisttree.epinowcast.org/articles/chronofix-study.md)).
+- There is no right censoring or truncation (for both, see the
+  [real-time
+  article](https://epidisttree.epinowcast.org/articles/real-time.md)).
+- Incidence is flat, so the prior on onset dates plays no part (for
+  growth and decline, see the [growth-rates
+  article](https://epidisttree.epinowcast.org/articles/growth-rates.md)).
 - For `epidist` we drop pairs with a negative delay rather than model
   them.
 - The cleaning limit is the 99th percentile of the recorded delays, so

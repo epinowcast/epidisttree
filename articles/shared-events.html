@@ -118,8 +118,7 @@ A person’s true dates are whole days, but each event happens at some time with
 An event in the middle of a chain has one time within its day, shared by the delay into it and the delay out of it.
 When that event is unrecorded and the person has records on both sides of it, the default <code>quad_nodes = 1</code> treats its time within the day as independent for each delay.
 That adds variance to the modelled delays, so the estimated standard deviations are too small when the delays are short.
-Setting <code>quad_nodes = 5</code> integrates over the shared time.
-The <a href="model.html#quadrature">model article</a> gives the maths and a figure of how the two differ.
+Setting <code>quad_nodes = 5</code> integrates over the shared time (see the <a href="model.html#quadrature">model article</a>).
 Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and the cost.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
@@ -146,8 +145,7 @@ Here we simulate line lists with delays of different spread, fit the default and
 <h3 id="what-might-i-need-to-know-before-starting">
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
-<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html#quadrature">shared events section</a> of the model article.
-The <a href="missing-and-wrong-dates.html">missing and wrong dates article</a> covers other settings for missing dates.</p>
+<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html#quadrature">shared events section</a> of the model article (see the <a href="missing-and-wrong-dates.html">missing and wrong dates article</a> for other settings for missing dates).</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages-used-in-this-article">

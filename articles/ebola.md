@@ -6,10 +6,9 @@ This article fits `epidisttree` and
 [chronofix](https://epic-ic.github.io/chronofix/) to the West African
 Ebola line list analysed in
 [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis). It
-is for users who want to compare the two packages on real data. For a
+is for users who want to compare the two packages on real data (for a
 first fit, see the [getting started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
-instead.
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)).
 
 ### 1.1 What are we going to do in this article
 
@@ -151,11 +150,10 @@ chronofix-analysis drops cases with an unknown outcome or
 hospitalisation. Dropping them can bias estimates, most of all pathway
 probabilities such as the case fatality ratio, when status is unknown
 more often for some pathways. The `epidisttree` defaults can keep these
-cases as cases with several possible pathways. The [cfrnow
-article](https://epidisttree.epinowcast.org/articles/cfrnow.md) shows
-this, and the [pathways section of the model
-vignette](https://epidisttree.epinowcast.org/articles/model.html#pathways)
-explains the model.
+cases as cases with several possible pathways (see the [cfrnow
+article](https://epidisttree.epinowcast.org/articles/cfrnow.md) and the
+[pathways section of the model
+vignette](https://epidisttree.epinowcast.org/articles/model.html#pathways)).
 
 ## 3 Model
 
@@ -215,10 +213,9 @@ The three fits are:
 
 Both `epidisttree` fits share these settings.
 
-- No right censoring (`obs_date = Inf`), as in `chronofix`. The [Ebola
-  real-time
-  article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
-  fits cuts of this line list in real time.
+- No right censoring (`obs_date = Inf`), as in `chronofix` (for
+  real-time fits to cuts of this line list, see the [Ebola real-time
+  article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)).
 - Known pathways, so there is no missingness term. A recorded or missing
   date does not depend on the true dates when nothing is censored, so
   the probability that a date is missing leaves the model.
@@ -533,12 +530,11 @@ The fits impute onsets differently over the epidemic (Figure
 [5.2](#fig:onset-plot)). The default curve follows the rise and fall of
 cases in the lower panel, so it moves onsets most where incidence
 changes fast, while the flat prior of the other two fits treats every
-day alike. The [growth-rate
-article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
-shows on simulated data how a flat prior, as in `chronofix`, biases
-imputed onsets while incidence grows or falls. For the limits of the
-root curve, see the [model
-vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations).
+day alike (for the limits of the curve, see the [model
+vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations)).
+On simulated data a flat prior, as in `chronofix`, biases imputed onsets
+while incidence grows or falls (see the [growth-rate
+article](https://epidisttree.epinowcast.org/articles/growth-rates.md)).
 
 ## 6 Speed
 

@@ -113,8 +113,7 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article is for users with several delays per person who want to choose between fitting each delay on its own and fitting them jointly.
-For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
+<p>This article is for users with several delays per person who want to choose between fitting each delay on its own and fitting them jointly (for a first fit, see the <a href="epidisttree.html">getting started article</a>).</p>
 <p>Fitting each delay on its own is often fine.
 It is simple and fast, and with complete and right dates it gives the same delays as a joint model.
 We show where it stops being fine, and where each package fits.</p>
@@ -150,9 +149,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 <h3 id="what-might-i-need-to-know-before-starting">
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
-<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html">model vignette</a>.
-The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting started vignette</a> fits one delay.
-The <a href="chronofix.html">epidisttree and chronofix article</a> and the <a href="ecosystem.html">epinowcast ecosystem article</a> place <code>epidisttree</code> among the other tools.
+<p>Read the <a href="epidisttree.html">getting started article</a>, the <a href="model.html">model vignette</a> and the <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting started vignette</a>.
 The fits use the <code>cmdstanr</code> backend, so they need CmdStan, as the <a href="https://epidisttree.epinowcast.org/#installation">README</a> describes.</p>
 </div>
 <div class="section level3" number="1.4">
@@ -209,7 +206,7 @@ Onsets are spread evenly over 60 days, so the prior on onset dates plays no part
 Each date is missing with probability 0.3 and wrong with probability 0.05.
 People with no recorded date are not in the line list.
 Every event has happened, so nothing is right censored or truncated.
-These fits are not set up for a line list extracted during an outbreak, which the <a href="real-time.html">real-time article</a> covers.</p>
+These fits are not set up for a line list extracted during an outbreak (see the <a href="real-time.html">real-time article</a>).</p>
 <p>The line list holds 580 people.
 Of their 1740 dates, 1258 are recorded and 54 of those are wrong.</p>
 </div>
@@ -569,15 +566,13 @@ A wrong one biases both delays, and cleaning reduces this but does not remove it
 <code>epidisttree</code> uses every recorded date and gives each a probability of being wrong.</li>
 <li>
 <em>Wrong dates hide in a long tail.</em>
-A wrong date looks like a long delay, so it is hard to clean where true delays are long.
-The <a href="ebola.html">Ebola article</a> shows this for hospitalisation to outcome report.</li>
+A wrong date looks like a long delay, so it is hard to clean where true delays are long (see hospitalisation to outcome report in the <a href="ebola.html">Ebola article</a>).</li>
 <li>
 <em>Delays are right truncated along a chain.</em>
-Every delay after the first is cut short by the extraction date in a different way, which the <a href="real-time.html">real-time article</a> and the <a href="ebola-real-time.html">Ebola real-time article</a> correct.</li>
+Every delay after the first is cut short by the extraction date in a different way (see the <a href="real-time.html">real-time article</a> and the <a href="ebola-real-time.html">Ebola real-time article</a>).</li>
 <li>
 <em>Outcomes are open, as for the case fatality ratio.</em>
-A case with no outcome yet is neither a death nor a recovery.
-The <a href="cfrnow.html">cfrnow article</a> compares <code>cfrnow</code> and <code>epidisttree</code> on this.</li>
+A case with no outcome yet is neither a death nor a recovery (see the <a href="cfrnow.html">cfrnow article</a>).</li>
 </ul>
 </div>
 <div class="section level3" number="6.3">
@@ -586,9 +581,8 @@ The <a href="cfrnow.html">cfrnow article</a> compares <code>cfrnow</code> and <c
 </h3>
 <p><code>epidisttree</code> costs more time because it sums over every possible set of true dates.
 It earns this when one of the cases above applies.
-Neither package estimates incidence.
+Neither package estimates incidence (see the <a href="ecosystem.html">epinowcast ecosystem article</a>).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.
-For repeated simulations, see the <a href="chronofix-study.html">chronofix study</a>, and for the <code>epidist</code> side, the <code>epidist</code> <a href="https://epidist.epinowcast.org" class="external-link">documentation</a>.
 <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> review delay estimation and <span class="citation"><span class="nocase">Charniga et al.</span> (<a href="#ref-charniga2024best">2024</a>)</span> give a checklist for applied work.</p>
 </div>
 </div>
@@ -597,9 +591,9 @@ For repeated simulations, see the <a href="chronofix-study.html">chronofix study
 <span class="header-section-number">7</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>
-<li>Each scenario uses one simulated line list and one seed.</li>
-<li>There is no right censoring or truncation. The <a href="real-time.html">real-time article</a> covers both.</li>
-<li>Incidence is flat, so the prior on onset dates plays no part. The <a href="growth-rates.html">growth-rates article</a> covers growth and decline.</li>
+<li>Each scenario uses one simulated line list and one seed (for repeated simulations, see the <a href="chronofix-study.html">chronofix study</a>).</li>
+<li>There is no right censoring or truncation (for both, see the <a href="real-time.html">real-time article</a>).</li>
+<li>Incidence is flat, so the prior on onset dates plays no part (for growth and decline, see the <a href="growth-rates.html">growth-rates article</a>).</li>
 <li>For <code>epidist</code> we drop pairs with a negative delay rather than model them.</li>
 <li>The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when no dates are missing or wrong.</li>
 <li>Every delay is lognormal, in the simulation and in the fits.</li>

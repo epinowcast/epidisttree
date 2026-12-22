@@ -3,10 +3,9 @@
 ## 1 Introduction
 
 This page is for users who know the epinowcast packages and want to see
-where `epidisttree` fits among them. For a first fit, see the [getting
+where `epidisttree` fits among them (for a first fit, see the [getting
 started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.html)
-instead.
+article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 ### 1.1 What are we going to do
 
@@ -25,13 +24,10 @@ from each package.
 ### 1.3 What might I need to know
 
 The page assumes you have read [the epidisttree
-model](https://epidisttree.epinowcast.org/articles/model.html). The
+model](https://epidisttree.epinowcast.org/articles/model.html) (see the
 `epidist` [model
-vignette](https://epidist.epinowcast.org/articles/model.html) sets out
-its latent and marginal models for a single delay. For how `epidisttree`
-differs from `chronofix` ([Knock and Nash 2026](#ref-chronofix)), read
-[epidisttree and
-chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
+vignette](https://epidist.epinowcast.org/articles/model.html) for a
+single delay).
 
 ## 2 Overview
 
@@ -104,11 +100,14 @@ happened by \\T\\. With one delay and its secondary event as `entry`,
 the delay’s term is the `epidist` correction. Each row also gets a term
 for its primary date, given that its entry event happened by \\T\\.
 
-`chronofix` is the latent model’s counterpart. It extends the latent
-variable models of Ward et al. ([2022](#ref-ward2022transmission)) and
-Park et al. ([2024](#ref-park2024estimating)) from a single delay to a
-set of delays linked through shared events. It samples the true times,
-and it also samples the error indicators.
+`chronofix` ([Knock and Nash 2026](#ref-chronofix)) is the latent
+model’s counterpart (see [epidisttree and
+chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)).
+It extends the latent variable models of Ward et al.
+([2022](#ref-ward2022transmission)) and Park et al.
+([2024](#ref-park2024estimating)) from a single delay to a set of delays
+linked through shared events. It samples the true times, and it also
+samples the error indicators.
 
 If you use `epidisttree`, please also cite `primarycensored` and
 `epidist`, as `epidist` [asks](https://epidist.epinowcast.org/#citation)
@@ -244,12 +243,11 @@ delay set in `EpiNow2`.
 `epinowcast` nowcasts counts, including cases that have not been
 reported at all.
 [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
-nowcasts the line list. It samples each person’s unrecorded events from
-the fitted delays, missingness and errors, given the dates that person
-has. It does not add people who are not yet in the line list. The
-[real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.html#project)
-shows the projection and compares it with the final data.
+nowcasts the line list (see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.html#project)).
+It samples each person’s unrecorded events from the fitted delays,
+missingness and errors, given the dates that person has. It does not add
+people who are not yet in the line list.
 
 ## References
 

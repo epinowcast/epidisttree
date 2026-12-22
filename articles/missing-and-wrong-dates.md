@@ -8,11 +8,11 @@ are missing or wrong. By default one probability that a date is missing
 and we assume that a wrong date is equally likely to fall on any day of
 the window. Each can be made richer: an *offset* gives an event its own
 probability, a formula lets a probability vary with a covariate, and an
-*error family* puts wrong dates near the true date. The [model
-article](https://epidisttree.epinowcast.org/articles/model.html#missing)
-defines these. Here we look at what each default assumes, when you might
-want another setting, and how the options compare on simulated line
-lists built to need them.
+*error family* puts wrong dates near the true date (see the [model
+article](https://epidisttree.epinowcast.org/articles/model.html#missing)).
+Here we look at what each default assumes, when you might want another
+setting, and how the options compare on simulated line lists built to
+need them.
 
 ### 1.1 What are we going to do in this article
 
@@ -37,11 +37,9 @@ the
 [error](https://epidisttree.epinowcast.org/articles/model.html#errors)
 and
 [missingness](https://epidisttree.epinowcast.org/articles/model.html#missing)
-sections of the model article. For missingness in a real line list, see
-the [Ebola
-article](https://epidisttree.epinowcast.org/articles/ebola.md), and for
-line lists cut before every event has happened, the [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md).
+sections of the model article (see the [Ebola
+article](https://epidisttree.epinowcast.org/articles/ebola.md) for
+missingness in a real line list).
 
 ### 1.4 Packages used in this article
 
@@ -439,10 +437,9 @@ rates.
 Missingness matters when the line list is cut before every event has
 happened. An unrecorded event near the extraction date is then either
 missing or not yet happened, and `pmiss` sets the balance between the
-two. The rest of this section uses line lists extracted on the last
-onset day. The [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md)
-covers right censoring and truncation in more depth.
+two (see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.md)). The
+rest of this section uses line lists extracted on the last onset day.
 
 Click to expand for code to plot the missingness estimates
 

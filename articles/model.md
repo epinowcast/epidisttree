@@ -3,7 +3,9 @@
 ## 1 Introduction
 
 This page is for users who want to know what `epidisttree` assumes and
-how it computes the likelihood.
+how it computes the likelihood (for a first fit, see the [getting
+started
+article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 ### 1.1 What are we going to do
 
@@ -25,13 +27,8 @@ We set out the model `epidisttree` fits, one piece at a time.
 ### 1.3 What might I need to know
 
 The page assumes you know what a delay distribution is and why censoring
-and truncation matter. The `epidist` [model
-vignette](https://epidist.epinowcast.org/articles/model.html) covers
-both for a single delay. To fit a model first, read the [getting started
-article](https://epidisttree.epinowcast.org/articles/epidisttree.html).
-For how this model differs from `chronofix` ([Knock and Nash
-2026](#ref-chronofix)), read [epidisttree and
-chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
+and truncation matter (see the `epidist` [model
+vignette](https://epidist.epinowcast.org/articles/model.html)).
 
 ## 2 Overview
 
@@ -221,12 +218,10 @@ Figure [5.1](#fig:errors) shows the uniform family: the true date takes
 weight \\1 - \epsilon\\ plus \\\epsilon / N\\, and every other day
 \\\epsilon / N\\. A longer range makes each wrong date less likely, so
 an outlying date is more often explained by a longer delay than by an
-error. The [missing and wrong dates
-article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)
-compares the error families and per-event error probabilities on
-simulated line lists. In the package,
+error. In the package,
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html)
-chooses the error family.
+chooses the error family (see the [missing and wrong dates
+article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)).
 
 ### 5.2 Dates known to a range of days
 
@@ -283,12 +278,11 @@ event alone.
 
 Events are often missing at different rates. One shared \\\mu\\ would
 read the extra unrecorded dates of the most often missing event as not
-yet happened, and so lengthen the delays into it. The [missing and wrong
-dates
-article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)
-shows this bias on a simulated line list and how to avoid it. There the
-shift in the delays was small against their posterior width, and
-per-event offsets recovered each event’s missing rate.
+yet happened, and so lengthen the delays into it. On a simulated line
+list the shift in the delays was small against their posterior width,
+and per-event offsets recovered each event’s missing rate (see the
+[missing and wrong dates
+article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)).
 
 Each event \\e\\ has an *evidence* function \\\ell_e(t)\\, the
 probability of what was recorded for it given its true date \\t\\. For a
@@ -310,25 +304,25 @@ as if \\T = \infty\\.
 A pathway with one event cannot inform \\\mu\\, as its one date is
 always recorded. There the prior on \\\mu\\ alone sets it.
 
-With \\T = \infty\\ there is no right censoring or truncation. Every
-event has happened, so an unrecorded event is missing. Then \\\ell_e(t)
-= (1 - \mu) \left\[(1 - \epsilon)\\ \mathbb{1}(y_e = t) + \epsilon /
-N\right\]\\ for a recorded event and \\\ell_e(t) = \mu\\ otherwise. The
-\\\mu\\ terms do not depend on the true dates, so \\\mu\\ cannot move
-the delays, \\\epsilon\\ or the imputed dates. When every row has \\T =
-\infty\\, \\\mu\\ is fixed and leaves the model, unless it or one of its
-offsets is estimated. With unknown pathways (Section [5.6](#pathways))
-\\\mu\\ stays in the model, as each pathway leaves its own number of
-events unrecorded, so when pathways differ in length \\\mu\\ moves the
-pathway probabilities. \\N\\ then ends at the latest recorded date, or
-at the latest finite observation time of other rows. The root window
-ends earlier, at the 99th percentile of the rows’ first recorded dates,
-as a root falls on or before its row’s first recorded date unless that
-date is wrong. Late events and wrong dates then do not stretch the root
-window past the last possible root, which would flatten an exponential
-growth prior. The [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.html)
-fits a line list with and without this correction.
+With \\T = \infty\\ there is no right censoring or truncation (see the
+[real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.html) for
+fits with and without the correction). Every event has happened, so an
+unrecorded event is missing. Then \\\ell_e(t) = (1 - \mu) \left\[(1 -
+\epsilon)\\ \mathbb{1}(y_e = t) + \epsilon / N\right\]\\ for a recorded
+event and \\\ell_e(t) = \mu\\ otherwise. The \\\mu\\ terms do not depend
+on the true dates, so \\\mu\\ cannot move the delays, \\\epsilon\\ or
+the imputed dates. When every row has \\T = \infty\\, \\\mu\\ is fixed
+and leaves the model, unless it or one of its offsets is estimated. With
+unknown pathways (Section [5.6](#pathways)) \\\mu\\ stays in the model,
+as each pathway leaves its own number of events unrecorded, so when
+pathways differ in length \\\mu\\ moves the pathway probabilities. \\N\\
+then ends at the latest recorded date, or at the latest finite
+observation time of other rows. The root window ends earlier, at the
+99th percentile of the rows’ first recorded dates, as a root falls on or
+before its row’s first recorded date unless that date is wrong. Late
+events and wrong dates then do not stretch the root window past the last
+possible root, which would flatten an exponential growth prior.
 
 ### 5.4 The root event
 
@@ -403,9 +397,8 @@ informs the curve only through that spread (Figure
 [5.3](#fig:root-curve)C). Section [10](#limitations) sets out what the
 curve can and cannot do. In the package,
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html)
-sets the root prior, and the [growth-rate
-article](https://epidisttree.epinowcast.org/articles/growth-rates.html)
-shows how to change the curve.
+sets the root prior and the curve (see the [growth-rate
+article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 ### 5.5 Entry to the line list
 
@@ -468,9 +461,8 @@ So the model estimates which pathway people take as well as their delays
 \\\pi\_{\text{died}}\\ is the case fatality ratio (CFR). A case with no
 outcome yet counts towards each pathway in proportion to how likely it
 is, given the time since onset and the delay to each outcome. This
-corrects the CFR in real time, as `cfrnow` does. The [cfrnow
-article](https://epidisttree.epinowcast.org/articles/cfrnow.html)
-compares the two.
+corrects the CFR in real time, as `cfrnow` does (see the [cfrnow
+article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
 
 A covariate can be derived from the pathway, such as the outcome. For an
 individual with several possible pathways it takes a different value
@@ -515,13 +507,12 @@ pathway could have led to the individual being in the line list. With
 missing.
 
 `epidisttree` follows the marginal model of `epidist` and uses the daily
-pmfs of `primarycensored`. The `epidist` marginal model keeps only
-completed delays, so it needs a right truncation adjustment only.
-`epidisttree` keeps people whose pathways have not finished, so it needs
-both right censoring and right truncation. [epidisttree and the
-epinowcast
-ecosystem](https://epidisttree.epinowcast.org/articles/ecosystem.html)
-sets out how, and what `epidisttree` uses from each package.
+pmfs of `primarycensored` (see [epidisttree and the epinowcast
+ecosystem](https://epidisttree.epinowcast.org/articles/ecosystem.html)).
+The `epidist` marginal model keeps only completed delays, so it needs a
+right truncation adjustment only. `epidisttree` keeps people whose
+pathways have not finished, so it needs both right censoring and right
+truncation.
 
 ## 7 Computation
 
@@ -761,7 +752,10 @@ each recorded date is wrong, the posterior median and 95% interval of
 every true date and the probability that an unrecorded event has
 happened are taken over the draws afterwards. Dates are flagged as
 possible, likely and highly likely errors at error probabilities of
-0.05, 0.5 and 0.95, as in `chronofix`. In the package,
+0.05, 0.5 and 0.95, as in `chronofix` ([Knock and Nash
+2026](#ref-chronofix)) (see [epidisttree and
+chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)).
+In the package,
 [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html)
 returns the draws and
 [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.html)
@@ -831,20 +825,17 @@ prior has its own limits.
   date and later dates limit this.
 - Fits with the estimated curve are slower than with a flat prior.
 
-The curve’s job is to impute root dates and correct the delays. For
-incidence itself, renewal models such as
-[`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such
-as [`epinowcast`](https://package.epinowcast.org) use case counts and a
-model of transmission, and are the better tool. `EpiNow2` fits a time
-series of case counts, often by report date, and takes the delays as
-fixed or as priors. Missing onset dates then do not enter it.
-`epidisttree` estimates the curve and the delays together from the line
-list, so missing root dates weaken both.
-
-The [growth-rate
+The curve’s job is to impute root dates and correct the delays (see the
+[growth-rate
 article](https://epidisttree.epinowcast.org/articles/growth-rates.html)
-shows how each root prior performs on simulated line lists that grow,
-stay flat, decline, or rise and fall.
+for each root prior on simulated line lists). For incidence itself,
+renewal models such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and
+nowcasting models such as [`epinowcast`](https://package.epinowcast.org)
+use case counts and a model of transmission, and are the better tool.
+`EpiNow2` fits a time series of case counts, often by report date, and
+takes the delays as fixed or as priors. Missing onset dates then do not
+enter it. `epidisttree` estimates the curve and the delays together from
+the line list, so missing root dates weaken both.
 
 ## References
 

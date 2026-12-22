@@ -115,8 +115,7 @@
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
 <p>This article fits <code>epidisttree</code> and <a href="https://epic-ic.github.io/chronofix/" class="external-link">chronofix</a> to the West African Ebola line list analysed in <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>.
-It is for users who want to compare the two packages on real data.
-For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
+It is for users who want to compare the two packages on real data (for a first fit, see the <a href="epidisttree.html">getting started article</a>).</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
@@ -247,8 +246,7 @@ The other 5763 cases have an unknown outcome or hospitalisation.
 The <a href="#speed">speed section</a> fits larger line lists, up to all 13202 cases for <code>epidisttree</code>.</p>
 <p>chronofix-analysis drops cases with an unknown outcome or hospitalisation.
 Dropping them can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways.
-The <code>epidisttree</code> defaults can keep these cases as cases with several possible pathways.
-The <a href="cfrnow.html">cfrnow article</a> shows this, and the <a href="model.html#pathways">pathways section of the model vignette</a> explains the model.</p>
+The <code>epidisttree</code> defaults can keep these cases as cases with several possible pathways (see the <a href="cfrnow.html">cfrnow article</a> and the <a href="model.html#pathways">pathways section of the model vignette</a>).</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="model">
@@ -302,7 +300,7 @@ The <a href="cfrnow.html">cfrnow article</a> shows this, and the <a href="model.
 </ul>
 <p>Both <code>epidisttree</code> fits share these settings.</p>
 <ul>
-<li>No right censoring (<code>obs_date = Inf</code>), as in <code>chronofix</code>. The <a href="ebola-real-time.html">Ebola real-time article</a> fits cuts of this line list in real time.</li>
+<li>No right censoring (<code>obs_date = Inf</code>), as in <code>chronofix</code> (for real-time fits to cuts of this line list, see the <a href="ebola-real-time.html">Ebola real-time article</a>).</li>
 <li>Known pathways, so there is no missingness term. A recorded or missing date does not depend on the true dates when nothing is censored, so the probability that a date is missing leaves the model.</li>
 <li>The default maximum delay for each delay: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.</li>
 <li>The pathway formulas above, which share delays across pathways.</li>
@@ -549,9 +547,8 @@ Figure 5.2: Top: days from the imputed onset to the first recorded date for each
 </p>
 </div>
 <p>The fits impute onsets differently over the epidemic (Figure <a href="#fig:onset-plot">5.2</a>).
-The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike.
-The <a href="growth-rates.html">growth-rate article</a> shows on simulated data how a flat prior, as in <code>chronofix</code>, biases imputed onsets while incidence grows or falls.
-For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
+The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the <a href="model.html#root-limitations">model vignette</a>).
+On simulated data a flat prior, as in <code>chronofix</code>, biases imputed onsets while incidence grows or falls (see the <a href="growth-rates.html">growth-rate article</a>).</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="speed">
