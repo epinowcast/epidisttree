@@ -63,8 +63,6 @@ library(ggplot2)
 
 # Simulated line lists and fits
 
-This section describes the simulation and the settings of each package.
-
 Every line list has four events and three gamma delays.
 Onset to report has mean 4 days and standard deviation 2, onset to hospitalisation 6 and 3, and hospitalisation to death 10 and 5.
 Onsets are uniform over 90 days.
@@ -116,9 +114,7 @@ We use the settings of the Ebola article for `chronofix` because its package def
 Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
 We do not compare `pmiss`, as `chronofix` has no parameter for it.
 
-# Bias
-
-This section asks whether the posterior median of each delay mean is close to the truth, and how the error changes with the size of the line list.
+# Bias in the delay means
 
 <details><summary>Click to expand for code to plot the errors</summary>
 
@@ -156,9 +152,7 @@ p_bias
 
 The errors of both packages are centred on zero and narrow as the line list grows (Figure \@ref(fig:bias-plot)).
 
-# Coverage
-
-This section asks whether the 90% interval of each parameter holds the truth in about 90% of the line lists.
+# How often the intervals hold the truth
 
 <details><summary>Click to expand for code to plot the coverage</summary>
 
@@ -196,9 +190,9 @@ p_coverage
 Both packages cover the truth about as often as they should, at every size (Figure \@ref(fig:coverage-plot)).
 With 30 line lists a single point can fall between 0.8 and 1 by chance.
 
-# Speed
+# Speed as the line list grows
 
-This section compares the minimum effective sample size per second of the delay means, delay standard deviations and `perror`, the speed of the least well sampled parameter.
+We measure speed as the effective sample size per second of the least well sampled parameter.
 
 <details><summary>Click to expand for code to plot the speed</summary>
 
@@ -211,7 +205,10 @@ speed <- fits |>
   mutate(ess_per_second = min_ess / seconds)
 speed_medians <- speed |>
   group_by(tool, size) |>
-  summarise(ess_per_second = median(ess_per_second), .groups = "drop")
+  summarise(
+    seconds = median(seconds), min_ess = median(min_ess),
+    ess_per_second = median(ess_per_second), .groups = "drop"
+  )
 p_speed <- speed |>
   ggplot(aes(x = factor(size), y = ess_per_second, colour = tool)) +
   geom_point(
@@ -238,7 +235,24 @@ p_speed <- speed |>
 p_speed
 ```
 
-*epidisttree, defaults* is faster at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot)).
+*epidisttree, defaults* is faster at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
+
+```{r speed-table, echo = FALSE}
+speed_medians |>
+  select(
+    People = size, Model = tool, `Time (s)` = seconds,
+    `Minimum effective sample size` = min_ess,
+    `Effective samples per second` = ess_per_second
+  ) |>
+  arrange(People, Model) |>
+  knitr::kable(
+    digits = c(0, 0, 0, 0, 2),
+    caption = paste(
+      "Time and sampling of each fit on one core, as medians over 30 line",
+      "lists of each size."
+    )
+  )
+```
 
 <details><summary>Click to expand for code to count the divergent transitions</summary>
 

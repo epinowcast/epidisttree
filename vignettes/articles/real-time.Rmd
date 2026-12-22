@@ -62,7 +62,6 @@ On each date we compare three fits to the same people (for the same comparison o
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(epidist)
@@ -122,8 +121,6 @@ max_delay_text <- function(max_delay, delays) {
 </details>
 
 # A simulated outbreak {#simulated}
-
-This section simulates an outbreak with known delays, cuts it on three days and compares the three fits with each other and with the truth.
 
 ## Simulation {#simulation}
 
@@ -431,8 +428,7 @@ The adjusted fit stays close to the truth and to the retrospective fit.
 
 # Leaving out the last contact date {#contact}
 
-This section fits the day 70 cut a second time without `last_contact`.
-It shows what the adjusted fit gains from the last contact dates.
+Here we fit the day 70 cut again without `last_contact`.
 
 ## Fit {#contact-fits}
 
@@ -521,8 +517,7 @@ With them both are close to the truth (Figure \@ref(fig:contact-estimates)).
 
 # Projecting the line list {#project}
 
-This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
-It is a nowcast of the line list at the level of individuals.
+The adjusted fit can also project each cut to the line list once everything is reported, which is a nowcast for individuals.
 `epinowcast` nowcasts counts from a reporting triangle (see [epidisttree, epinowcast and EpiNow2](epinowcast.html#nowcast)).
 `epidisttree_projected_draws()` instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
 An event that is not recorded may have happened and be missing, or not have happened yet, or have happened after the last contact.

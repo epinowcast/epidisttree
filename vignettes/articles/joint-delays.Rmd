@@ -53,7 +53,6 @@ The fits use the `cmdstanr` backend, so they need CmdStan, as the [README](https
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(epidist)
@@ -67,8 +66,6 @@ library(tidybayes)
 ```
 
 # Simulation {#simulation}
-
-This section simulates the line list behind all three scenarios.
 
 <details><summary>Click to expand for code to simulate the line list</summary>
 
@@ -112,9 +109,7 @@ These fits are not set up for a line list extracted during an outbreak (see the 
 The line list holds 580 people.
 Of their 1740 dates, 1258 are recorded and 54 of those are wrong.
 
-# Data and fits {#fits}
-
-This section prepares each scenario for each fit and runs the fits.
+# Preparing and fitting each scenario {#fits}
 
 `epidist` takes the pairs of dates of a delay.
 `epidisttree` takes the line list as it is.
@@ -262,9 +257,7 @@ fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
 Every fit uses its default `max_delay`.
 For `epidisttree` with missing and wrong dates these are 21 days for onset to hosp and 35 days for hosp to death.
 
-# Estimates {#estimates}
-
-This section compares the estimates of every fit with the truth, one scenario at a time.
+# How each fit compares with the truth {#estimates}
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
 
@@ -395,8 +388,6 @@ Table: (\#tab:cleaning)Pairs of dates of each delay that the cleaned `epidist` f
 
 # Shared and per-delay parameters {#formulas}
 
-This section shows how each package lets the parameters of several delays share or differ.
-
 Both packages fit several delays in one model.
 In the joint `epidist` fit, one formula covers every delay.
 For example, with an `age` column in the stacked pairs:
@@ -426,7 +417,6 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 # Choosing between separate and joint fits {#when}
 
 Independent fits are often fine, and the simplest choice is to fit each delay with `epidist`.
-This section sets out where the evidence in this article and the others points each way.
 
 ## When separate fits are enough
 

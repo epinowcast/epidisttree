@@ -78,8 +78,6 @@ The model is fitted through `epidist` [@epidist] and `brms` [@brms].
 
 # Notation {#notation}
 
-This section names the pieces of the model for the equations below.
-
 Each individual $i$ follows a *pathway* $g_i$, the set of events $\mathcal{E}_g$ that can happen to them.
 For example, a "hospital" pathway might hold onset, report, hospital admission and death.
 A "community" pathway might hold only onset and report.
@@ -105,7 +103,6 @@ In the package, [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/r
 # The delays between events {#delays}
 
 The delays are what most users want to estimate.
-This section says which distributions they can follow and how each becomes a probability for every whole number of days.
 
 Each delay $k$ has a continuous distribution with density $f_k$.
 Its family can be any that both `epidist` and `primarycensored` [@primarycensored] support.
@@ -150,13 +147,12 @@ In the package, [`epidisttree_family()`](https://epidisttree.epinowcast.org/refe
 
 # How dates are recorded (the observation model) {#observation}
 
-This section says how a true date becomes what the line list holds, which is the right date, a wrong date, a range of days or nothing.
+The line list may hold the right date of an event, a wrong date, a range of days or nothing.
 Each row has an observation time $T$, and every piece below is set relative to it.
 
 ## Wrong dates {#errors}
 
 Some recorded dates are wrong.
-This section says how likely that is and where a wrong date can fall.
 
 A recorded date is correct with probability $1 - \epsilon$.
 Otherwise it is wrong, and an *error family* sets where it falls.
@@ -237,7 +233,7 @@ A range that starts after $T$ is an error.
 ## Missing dates and the observation time {#missing}
 
 An event with no recorded date is either missing or has not happened yet.
-This section says how the observation time helps to tell the two apart (Figure \@ref(fig:obs-time)).
+The observation time helps to tell the two apart (Figure \@ref(fig:obs-time)).
 
 ```{r obs-time, echo = FALSE, fig.cap = "The observation time and the last contact. For an early case every event has happened by $T$, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet. For a person last contacted at $C$, before $T$, an unrecorded death may be missing or may fall on any day after $C$.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-observation-time.svg"))
@@ -396,7 +392,7 @@ The line list is defined by the first recorded date or by one entry event, not b
 
 An individual's pathway may not be known.
 A case with no outcome recorded by $T$ may yet die or recover.
-This section says how the model keeps such people and estimates how often each pathway is taken (Figure \@ref(fig:pathways)).
+The model keeps such people and estimates how often each pathway is taken (Figure \@ref(fig:pathways)).
 
 ```{r pathways, echo = FALSE, fig.cap = "Unknown pathways. A: cases branch after onset into died, with probability $\\pi_{\\text{died}}$ (the case fatality ratio), and recovered. At $T$ a case known to have died contributes $\\pi_{\\text{died}}$, one known to have recovered contributes $1 - \\pi_{\\text{died}}$, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by $T$ could have died or recovered. Each pathway has a probability and a likelihood, and the person's likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. The parameters of each row follow from its covariates, and the likelihood mixes the rows with the pathway probabilities.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-pathways.svg"))
@@ -449,7 +445,7 @@ With $T = \infty$ it is one less the probability that every event is missing.
 # How the likelihood is computed {#computation}
 
 The likelihood is a sum over every combination of true dates, which is too many to add one by one.
-This section says how `epidisttree` gets the same sum faster, and you do not need it to use the package.
+`epidisttree` gets the same sum faster, and you can use the package without reading how.
 It computes Equation \@ref(eq:lik) one event at a time, starting from the events that nothing follows and working back to the root (Figure \@ref(fig:messages)).
 How much work an event takes depends on what follows it in the person's pathway.
 
@@ -618,7 +614,7 @@ Each draw is an imputed line list (see [`epidisttree_date_draws()`](https://epid
 # Nowcasting the line list {#nowcast}
 
 Some events of the people in a line list are still to be reported when it is extracted.
-This section says how the model projects which of them will be reported by a later date $T'$, and with what dates (Figure \@ref(fig:nowcast)).
+The model projects which of them will be reported by a later date $T'$, and with what dates (Figure \@ref(fig:nowcast)).
 
 ```{r nowcast, echo = FALSE, fig.cap = "Nowcasting one person with an onset and a report recorded by $T$ and no death. Each draw gives the death a true date. In draw 1 it falls between $T$ and $T'$ and is reported. In draw 2 it falls after $T'$, so it is not reported by then. In draw 3 it fell before $T$ and its date is missing, so it stays unrecorded.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-nowcast.svg"))
