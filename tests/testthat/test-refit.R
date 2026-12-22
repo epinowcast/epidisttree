@@ -81,6 +81,77 @@ test_that("update() with rows of a fit matches a fresh fit to those rows", {
   }
 })
 
+test_that("rows can be left out with a growth rate or a fixed root curve", {
+  days <- seq(as.Date("2024-12-01"), as.Date("2025-03-01"), by = "day")
+  fixed <- data.frame(date = days, incidence = seq_along(days))
+  settings <- list(
+    list(primary = "expgrowth"), list(primary = "curve", root_curve = fixed)
+  )
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  obs <- withr::with_seed(3, simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3), start = as.Date("2025-01-01"),
+    end = as.Date("2025-03-01"), obs_date = as.Date("2025-03-01")
+  ))$observed
+  obs$age <- seq_len(nrow(obs)) / 10
+  for (setting in settings) {
+    build <- function(rows) {
+      return(suppressMessages(do.call(as_epidist_tree_model, c(
+        list(
+          rows, delays,
+          obs_date = as.Date("2025-03-01"), max_delay = 30,
+          date_min = as.Date("2024-12-01")
+        ),
+        setting
+      ))))
+    }
+    formula <- brms::bf(mu ~ age)
+    fit <- quiet_fit(build(obs), formula)
+    kept <- obs[!obs$age %in% fit$data$age[1:4], ]
+    got <- refit(fit, fit$data[-(1:4), ])
+    expect_same_stan_data(got, quiet_fit(build(kept), formula))
+    # The rows left out can be predicted from the refit.
+    held_out <- newdata_prep(got, fit$data[1:4, ])
+    withr::local_options(epidisttree.stan_log_lik = FALSE)
+    expect_true(is.finite(held_out$family$log_lik(1L, held_out)))
+  }
+})
+
+test_that("update() with last contact dates matches a fresh fit", {
+  contact_sim <- function(n, seed) {
+    delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+    last <- as.Date("2025-03-01")
+    obs <- withr::with_seed(seed, simulate_epidisttree(
+      n, delays,
+      mean = c(3, 5), sd = c(2, 3), start = as.Date("2025-01-01"),
+      end = last, obs_date = last
+    ))$observed
+    events <- obs[c("onset", "report", "hosp")]
+    obs$contact <- do.call(pmax, c(events, na.rm = TRUE)) + 1:3
+    obs$contact <- pmin(obs$contact, last)
+    obs$age <- seq_len(nrow(obs)) / 10
+    return(suppressMessages(as_epidist_tree_model(
+      obs, delays,
+      obs_date = last, last_contact = "contact", max_delay = 30,
+      primary = "uniform", date_min = as.Date("2024-12-01")
+    )))
+  }
+  data <- contact_sim(40, 3)
+  formula <- brms::bf(mu ~ age)
+  fit <- quiet_fit(data, formula)
+  expect_true(any(fit$data$edt_tcens < fit$data$edt_tobs))
+  new <- contact_sim(50, 4)
+  expect_same_stan_data(refit(fit, new), quiet_fit(new, formula))
+  # The same number of rows as the fit, and fewer.
+  rows <- quiet_fit(new, formula)$data[seq_len(nrow(fit$data)), ]
+  same_size <- suppressMessages(new[new$age %in% rows$age, ])
+  expect_same_stan_data(refit(fit, rows), quiet_fit(same_size, formula))
+  fewer <- suppressMessages(data[!data$age %in% fit$data$age[1:4], ])
+  expect_same_stan_data(
+    refit(fit, fit$data[-(1:4), ]), quiet_fit(fewer, formula)
+  )
+})
+
 test_that("update() with rows of a fit keeps the number in each row", {
   fit <- quiet_fit(sim(80, 3))
   expect_gt(max(fit$data$n), 1)
@@ -227,4 +298,14 @@ test_that("a refit does not change the reach of the first fit's kernel", {
   # Refitted again, each keeps the reach of its own prior.
   expect_identical(reach(refit(fit, sim(50, 4))), reach(fit))
   expect_identical(reach(refit(wide, sim(50, 4))), reach(wide))
+})
+
+test_that("update() keeps the names of the parameters the model fixes", {
+  data <- sim(40, 3)
+  formula <- brms::bf(mu ~ 1)
+  fit <- quiet_fit(data, formula)
+  fixed <- attr(fit$formula, "edt_defaults")
+  expect_gt(length(fixed), 0)
+  again <- refit(fit, sim(50, 4))
+  expect_identical(attr(again$formula, "edt_defaults"), fixed)
 })
