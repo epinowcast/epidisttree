@@ -57,6 +57,38 @@ test_that("a last contact before the observation time matches brute force", {
   }
 })
 
+test_that("a last contact limits a wrong record of every event but the entry", {
+  toy <- toy_structure()
+  D <- 5L
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D)
+  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
+  entry <- match("report", toy$st$events)
+  for (case in c("all_observed", "onset_missing", "implausible")) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)]
+    # The days a wrong date falls on, which a last contact shortens to the
+    # days up to it for every event but the entry.
+    for (ewin in c(1L, 12L)) {
+      for (tc in c(2L, 5L)) {
+        up <- .edt_upward(
+          dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
+          entry = entry, ewin = ewin, tcens = tc
+        )
+        for (s in 1:2) {
+          bf <- brute_loglik(
+            dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
+            s = s, entry = entry, ewin = ewin, tcens = tc
+          )
+          expect_equal(up$loglik[s], bf,
+            tolerance = 1e-8, label = paste(case, ewin, tc, s)
+          )
+        }
+      }
+    }
+  }
+})
+
 test_that("an unrecorded entry event is censored like any other", {
   toy <- toy_structure()
   D <- 5L
@@ -88,10 +120,13 @@ test_that("an earlier last contact leaves unrecorded events uninformative", {
   pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
   x <- toy_cases()$only_report
   dates <- x$dates[match(toy$st$events, ev)]
+  # The report is the entry event, so a last contact does not limit its
+  # wrong record.
+  entry <- match("report", toy$st$events)
   up <- function(tc) {
     return(.edt_upward(
       dates, 1L, 12L, 0L, 1L, pars, toy$st, D,
-      tcens = tc
+      entry = entry, tcens = tc
     )$loglik)
   }
   # With nothing but the report recorded, censoring after it can only make
@@ -100,7 +135,7 @@ test_that("an earlier last contact leaves unrecorded events uninformative", {
   expect_false(isTRUE(all.equal(up(1L), up(12L))))
 })
 
-test_that("the Stan likelihood censors unrecorded events as R does", {
+test_that("the Stan likelihood censors and limits wrong records as R does", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   D <- 6L
@@ -114,31 +149,40 @@ test_that("the Stan likelihood censors unrecorded events as R does", {
   )
   fns <- compile_edt_functions(data)
   ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D, n = 1)
-  for (win in c(1L, 4L)) {
-    for (case in names(toy_cases())) {
-      x <- toy_cases()[[case]]
-      dates <- x$dates[match(toy$st$events, ev)]
-      sd <- dates
-      sd[is.na(sd)] <- .edt_missing_date
-      for (tc in unique(c(0L, 2L, x$tobs - 1L, x$tobs))) {
-        if (tc < 0L || tc > x$tobs) next
-        up <- .edt_upward(
-          dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
-          tcens = tc
-        )
-        pmf <- lapply(pars$pmf, function(m) m[1, ])
-        ll_stan <- fns$epidisttree_ll(
-          sd, sd, 1L, x$tobs, 0L, win, win, pmf, lapply(pmf, cumsum),
-          rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
-          rep(pars$pmiss, 4), 0, 0L, numeric(1),
-          rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-          rows(toy$st$order), toy$st$depth, toy$st$depth * (D - 1L), D, 0L,
-          tc
-        )
-        expect_equal(ll_stan, up$loglik + up$lnorm,
-          tolerance = 1e-10, label = paste(win, case, tc)
-        )
+  report <- match("report", toy$st$events)
+  for (perror in c(0.05, 0.3)) {
+    for (entry in c(0L, report)) {
+      pars <- toy_pars(D, n = 1)
+      pars$perror <- perror
+      # A window of 14 days runs past the observation time, so late roots, the
+      # ones the off-grid tails of a row without a last contact cover, are on
+      # the grid.
+      for (win in c(1L, 4L, 14L)) {
+        for (case in names(toy_cases())) {
+          x <- toy_cases()[[case]]
+          dates <- x$dates[match(toy$st$events, ev)]
+          sd <- dates
+          sd[is.na(sd)] <- .edt_missing_date
+          for (tc in unique(c(0L, 2L, x$tobs - 1L, x$tobs))) {
+            if (tc < 0L || tc > x$tobs) next
+            up <- .edt_upward(
+              dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
+              entry = entry, tcens = tc
+            )
+            pmf <- lapply(pars$pmf, function(m) m[1, ])
+            ll_stan <- fns$epidisttree_ll(
+              sd, sd, 1L, x$tobs, 0L, win, win, pmf, lapply(pmf, cumsum),
+              rep(pars$perror, 4), 1, matrix(0, 0, 0), numeric(0),
+              rep(pars$pmiss, 4), 0, 0L, numeric(1),
+              rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+              rows(toy$st$order), toy$st$depth, toy$st$depth * (D - 1L), D,
+              entry, tc
+            )
+            expect_equal(ll_stan, up$loglik + up$lnorm,
+              tolerance = 1e-10, label = paste(perror, entry, win, case, tc)
+            )
+          }
+        }
       }
     }
   }
@@ -152,7 +196,7 @@ censor_data <- function(...) {
     onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
     report = as.Date(c("2025-01-04", NA, "2025-01-06")),
     hosp = as.Date(c(NA, NA, "2025-01-08")),
-    last_contact = as.Date(c("2025-01-05", NA, "2025-01-04"))
+    last_contact = as.Date(c("2025-01-05", NA, "2025-01-08"))
   )
   return(as_epidist_tree_model(
     ll, delays,
@@ -169,9 +213,9 @@ test_that("without a last contact date unrecorded events censor at obs_date", {
 test_that("a column of last contact dates gives each row's censoring time", {
   d <- suppressMessages(censor_data(last_contact = "last_contact"))
   # Days from each row's first recorded date, and `obs_date` for `NA`.
-  expect_identical(d$edt_tcens, c(4L, d$edt_tobs[2], 1L))
+  expect_identical(d$edt_tcens, c(4L, d$edt_tobs[2], 5L))
   expect_identical(d$edt_tobs, c(9L, 8L, 7L))
-  # A recorded date after the last contact date is kept.
+  # A recorded date on the last contact date is kept.
   expect_identical(d$edt_d3[3], 5L)
 })
 
@@ -218,6 +262,84 @@ test_that("a last contact date before the entry event's date is an error", {
     ),
     "entry"
   )
+})
+
+after_contact_data <- function() {
+  return(data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+    report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-05")),
+    hosp = as.Date(c("2025-01-07", "2025-01-08", NA)),
+    contact = as.Date(c("2025-01-06", "2025-01-06", "2025-01-06"))
+  ))
+}
+
+after_contact_model <- function(ll, ..., build = as_epidist_tree_model) {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  return(build(
+    ll, delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 8, primary = "uniform",
+    last_contact = "contact", ...
+  ))
+}
+
+test_that("a recorded date after the last contact date is an error", {
+  ll <- after_contact_data()
+  # The message names the event, the number of rows and an example.
+  expect_error(after_contact_model(ll), "hosp")
+  expect_error(after_contact_model(ll), "2 rows")
+  expect_error(after_contact_model(ll), "2025-01-07")
+  # One event in one row is singular.
+  ll$hosp[2] <- as.Date("2025-01-06")
+  expect_error(after_contact_model(ll), "1 row")
+  # Every event over the limit is named.
+  ll$report[3] <- as.Date("2025-01-09")
+  err <- expect_error(after_contact_model(ll))
+  expect_match(conditionMessage(err), "report")
+  expect_match(conditionMessage(err), "hosp")
+})
+
+test_that("a recorded date on the last contact date is kept", {
+  ll <- after_contact_data()
+  ll$hosp <- as.Date(c("2025-01-06", "2025-01-06", NA))
+  expect_no_error(suppressMessages(after_contact_model(ll)))
+  # A row with no last contact date is not checked.
+  ll <- after_contact_data()
+  ll$contact[1:2] <- NA
+  expect_no_error(suppressMessages(after_contact_model(ll)))
+})
+
+test_that("a range counts by its first day for the last contact check", {
+  ll <- after_contact_data()
+  ll$hosp <- as.Date(c("2025-01-05", "2025-01-06", NA))
+  ll$hosp_upr <- ll$hosp + c(3, 2, 0)
+  # A range that starts on or before the last contact date is kept.
+  expect_no_error(suppressMessages(
+    after_contact_model(ll, upper = c(hosp = "hosp_upr"))
+  ))
+  ll$hosp[2] <- as.Date("2025-01-07")
+  ll$hosp_upr[2] <- as.Date("2025-01-09")
+  expect_error(
+    after_contact_model(ll, upper = c(hosp = "hosp_upr")), "1 row"
+  )
+})
+
+test_that("the latent model has the same last contact check", {
+  expect_error(
+    after_contact_model(
+      after_contact_data(),
+      build = as_epidist_tree_latent_model
+    ),
+    "hosp"
+  )
+})
+
+test_that("an entry event is checked against the last contact date only once", {
+  ll <- after_contact_data()
+  ll$contact <- as.Date("2025-01-02")
+  ll$hosp <- as.Date(NA)
+  ll$onset[] <- as.Date("2025-01-01")
+  # The entry event after the last contact date keeps its own error.
+  expect_error(after_contact_model(ll, entry = "report"), "entry")
 })
 
 test_that("a last contact without an observation date makes rows censored", {
@@ -280,7 +402,7 @@ test_that("the Stan lpmf censors rows at their last contact dates", {
 test_that("a fixed pmiss does not keep the pattern of a censored row", {
   toy <- toy_structure()
   ll <- toy_linelist()
-  ll$contact <- as.Date(c("2025-01-04", NA, "2025-01-03"))
+  ll$contact <- as.Date(c("2025-01-07", NA, "2025-01-04"))
   data <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = Inf, max_delay = 5L, primary = "uniform",
@@ -340,7 +462,7 @@ test_that("the lpmf matches log_lik with last contact dates and entry events", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   ll <- toy_linelist()
-  ll$contact <- as.Date(c("2025-01-08", "2025-01-05", "2025-01-04"))
+  ll$contact <- as.Date(c("2025-01-08", "2025-01-06", "2025-01-04"))
   # An unrecorded root, an unrecorded entry event and entry events that
   # are the root or an ancestor of unrecorded events.
   for (entry in list(NULL, "hosp", "report")) {
@@ -400,7 +522,7 @@ test_that("the lpmf with open rows censors them as the R mixture does", {
   ll <- censor_open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
   ll$contact <- as.Date(
-    c("2025-01-12", "2025-01-08", "2025-01-05", "2025-01-09")
+    c("2025-01-12", "2025-01-20", "2025-01-06", "2025-01-09")
   )
   data <- suppressMessages(as_epidist_tree_model(
     ll, with_families(censor_open_delays()),
@@ -441,7 +563,7 @@ test_that("the lpmf matches log_lik with last contact dates and growth", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   ll <- toy_linelist()
-  ll$contact <- as.Date(c("2025-01-08", "2025-01-05", "2025-01-04"))
+  ll$contact <- as.Date(c("2025-01-08", "2025-01-06", "2025-01-04"))
   data <- suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"),

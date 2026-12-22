@@ -273,6 +273,30 @@ latent_integrator <- function(data) {
   spec <- .edt_dpar_spec(data)
   fixed <- spec$dpars %in% names(.edt_fixed(data))
   code <- "
+real latent_test_finite(array[] int b, vector grid, int ev,
+                         array[] int day, array[] int last,
+                         array[] int rec, array[] int parent,
+                         array[] int pdelay, array[] int order, int i,
+                         edt_dpars_decl, array[] int Dk, vector lnorm,
+                         int win, int ewin, real growth, vector wq,
+                         vector pe, vector pm, int tend, int tcl) {
+  int E = size(parent);
+  matrix[1, 0] kcs = rep_matrix(0, 1, 0);
+  int n_fin = 0;
+  for (g in 1:rows(grid)) {
+    vector[E] u = rep_vector(0.5, E);
+    u[ev] = grid[g];
+    vector[E] w = rep_vector(0.5, E);
+    real lp = epidisttree_latent_branch(
+      b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 1.0,
+      rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
+    );
+    n_fin += !is_inf(lp);
+  }
+  return n_fin * 1.0 / rows(grid);
+}
+
 real latent_test_integral(array[] int b, array[] int act, vector nodes,
                            vector gw, array[] int day, array[] int last,
                            array[] int rec, array[] int parent,
@@ -280,8 +304,8 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
                            array[] int order, int i, edt_dpars_decl,
                            array[] int Dk, vector lnorm, int win, int ewin,
                            real growth, vector wq, vector pe, vector pm,
-                           int tend, int tcl, real pu, vector kth,
-                           matrix kwt, int kw) {
+                           int tend, int tcl, int entry, real pu,
+                           vector kth, matrix kwt, int kw) {
   int E = size(parent);
   int na = size(act);
   matrix[kw + 1, cols(kwt)] kcs = rep_matrix(0, kw + 1, cols(kwt));
@@ -309,8 +333,8 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     }
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, pu, kth, kwt, kcs,
-      kw
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
+      kwt, kcs, kw
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
@@ -323,7 +347,7 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
                         array[] int pdelay, array[] int order, int i,
                         edt_dpars_decl, array[] int Dk, vector lnorm, int win,
                         int ewin, real growth, vector wq, vector pe,
-                        vector pm, int tend, int tcl,
+                        vector pm, int tend, int tcl, int entry_index,
                         array[] int happened) {
   int E = size(parent);
   array[E] int act = rep_array(0, E);
@@ -362,7 +386,7 @@ real latent_test_total(vector nodes, vector gw, array[] int parent,
       total += latent_test_integral(
         b, act[1:na], nodes, gw, day, day, rec, parent, pdelay, order, i,
         edt_dpars_pack, Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl,
-        1.0, rep_vector(0, 0), rep_matrix(0, 0, 0), 0
+        entry_index, 1.0, rep_vector(0, 0), rep_matrix(0, 0, 0), 0
       );
     }
   }
@@ -393,6 +417,34 @@ latent_happened <- function(st, entry) {
 # integrated out: the branches of the events are added, and each one's times
 # are integrated on `q` nodes. A branch that is not possible without an
 # observation date is skipped.
+# The share of positions of one event's time, the others fixed in the middle
+# of their ranges, that the density allows, for a branch `b` of the row.
+latent_finite_share <- function(data, st, dp, dates, win, D, tend, b, ev,
+                                n = 200L) {
+  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  rec <- !is.na(dates)
+  E <- length(dates)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = rep(D, nrow(attr(data, "delays"))))
+  ))
+  return(do.call(fns$latent_test_finite, c(
+    list(
+      b = as.integer(b), grid = (seq_len(n) - 0.5) / n, ev = as.integer(ev),
+      day = as.integer(ifelse(rec, dates, 0L)),
+      last = as.integer(ifelse(rec, dates, 0L)), rec = as.integer(rec),
+      parent = as.integer(st$parent[1, ]),
+      pdelay = as.integer(st$pdelay[1, ]),
+      order = as.integer(st$order[1, ]), i = 1L
+    ),
+    dp,
+    list(
+      Dk = rep(D, nrow(attr(data, "delays"))), lnorm = lnorm, win = win,
+      ewin = win, growth = 0, wq = numeric(0), pe = rep(dp$perror, E),
+      pm = rep(dp$pmiss, E), tend = tend, tcl = tend
+    )
+  )))
+}
+
 # No error kernel, as the integrator takes it.
 latent_no_error <- function() {
   return(list(pu = 1, kth = numeric(0), kwt = matrix(0, 0, 0)))
@@ -460,6 +512,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
         Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = ewin,
         growth = growth, wq = wq, pe = rep(dp$perror, E),
         pm = rep(dp$pmiss, E), tend = tend, tcl = as.integer(tcl),
+        entry = as.integer(entry),
         pu = err$pu, kth = as.array(err$kth), kwt = err$kwt,
         kw = as.integer(nrow(err$kwt))
       )
@@ -488,7 +541,8 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
     list(
       Dk = rep(D, 3), lnorm = lnorm, win = win, ewin = tend, growth = 0,
       wq = numeric(0), pe = rep(dp$perror, E), pm = rep(dp$pmiss, E),
-      tend = tend, tcl = tend, happened = latent_happened(st, entry)
+      tend = tend, tcl = tend, entry_index = as.integer(entry),
+      happened = latent_happened(st, entry)
     )
   )))
 }

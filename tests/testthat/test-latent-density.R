@@ -290,6 +290,60 @@ test_that("one delay's latent density with entry is the marginal", {
   expect_equal(got(c(NA, 2L, NA, NA), entry = "report"), 0, tolerance = 1e-4)
 })
 
+test_that("a wrong record is of an event by the last contact day", {
+  # A wrong record of an event other than the entry event comes from an event
+  # on or before the last contact day. The entry event's record may be after
+  # it, and keeps its limit. The records are shifted by 3 days, as is the
+  # last contact day of a record.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
+  got <- function(dates, tcens, ...) {
+    out <- latent_vs_marginal(
+      delay, dates, dp,
+      win = 16L, q = 20L, tcens = tcens, ...
+    )
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(c(0L, 2L, NA, NA), 5L), 0, tolerance = 1e-4)
+  expect_equal(got(c(0L, 2L, NA, NA), 7L), 0, tolerance = 1e-4)
+  expect_equal(
+    got(c(0L, 9L, NA, NA), 5L, entry = "report"), 0,
+    tolerance = 1e-4
+  )
+  expect_equal(
+    got(c(0L, 9L, NA, NA), 7L, entry = "report"), 0,
+    tolerance = 1e-4
+  )
+})
+
+test_that("a wrong record falls on the days up to the last contact day", {
+  # The days a wrong date can fall on end at the last contact day for every
+  # event but the entry event, so with a record on or before it the density
+  # of a wrong date is higher.
+  delay <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("lognormal")
+  )
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
+  got <- function(dates, tcens, ...) {
+    out <- latent_vs_marginal(
+      delay, dates, dp,
+      win = 16L, q = 20L, tcens = tcens, ...
+    )
+    return(out$latent - out$marginal)
+  }
+  expect_equal(got(c(0L, 4L, NA, NA), 9L), 0, tolerance = 1e-4)
+  expect_equal(got(c(0L, 6L, NA, NA), 9L), 0, tolerance = 1e-4)
+  expect_equal(
+    got(c(0L, 4L, NA, NA), 9L, entry = "report"), 0,
+    tolerance = 1e-4
+  )
+  expect_equal(got(c(NA, 4L, NA, NA), 9L), 0, tolerance = 1e-4)
+})
+
 test_that("the latent time densities with an entry event are a distribution", { # nolint: line_length_linter.
   star <- latent_delays("star")
   dp <- list(
@@ -357,6 +411,65 @@ test_that("one delay's latent density with gengamma is the marginal", {
     )) {
       got <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L)
       expect_equal(got$latent, got$marginal, tolerance = 1e-4)
+    }
+  }
+})
+
+test_that("an unrecorded event is placed before its recorded descendants", {
+  # A time after a recorded descendant has no density, so placing the event
+  # over the days of its descendant leaves positions that the density does
+  # not allow.
+  chain <- latent_delays("chain")
+  dp <- list(
+    mu = 0.3, sigma = 0.5, murh = 1, shaperh = 2, perror = 0.1, pmiss = 0.2
+  )
+  data <- suppressWarnings(
+    latent_data(chain, as.Date("2025-01-15"), 10L)
+  )
+  st <- .edt_delay_structure(chain)
+  # Onset on day 0, the report unrecorded and the hospital admission on day 1.
+  dates <- c(0L, NA, 1L)
+  share <- latent_finite_share(
+    data, st, stan_dpars(data, dp), dates,
+    win = 12L, D = 10L, tend = 13L,
+    b = c(0L, 0L, 0L), ev = 2L
+  )
+  expect_identical(share, 1)
+})
+
+test_that("an unrecorded root is placed through the root's distribution", {
+  # The root's own density is absorbed by placing it with the quantile of the
+  # root distribution over the times it is allowed, so its density is not a
+  # step function of its position. The log density is the log of the
+  # probability of those times.
+  delays <- latent_delays("star")
+  dp <- list(
+    mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2
+  )
+  data <- suppressWarnings(latent_data(delays, as.Date("2025-01-15"), 10L))
+  fns <- compile_edt_functions(data)
+  win <- 6L
+  curves <- list(
+    uniform = list(growth = 0, wq = numeric(0)),
+    growth = list(growth = 0.3, wq = numeric(0)),
+    curve = list(growth = 0, wq = c(0.05, 0.1, 0.4, 0.2, 0.15, 0.1))
+  )
+  for (name in names(curves)) {
+    cv <- curves[[name]]
+    cdf <- function(t) {
+      return(fns$epidisttree_latent_root_below(t, win, cv$growth, cv$wq))
+    }
+    tlo <- 0.7
+    thi <- 4.3
+    mass <- cdf(thi) - cdf(tlo)
+    for (pos in c(0.05, 0.3, 0.5, 0.9)) {
+      at <- fns$epidisttree_latent_root_place(
+        pos, tlo, thi, win, cv$growth, cv$wq
+      )
+      expect_gte(at[1], tlo)
+      expect_lte(at[1], thi)
+      expect_equal(cdf(at[1]), cdf(tlo) + pos * mass, label = name)
+      expect_equal(exp(at[2]), mass, label = name)
     }
   }
 })

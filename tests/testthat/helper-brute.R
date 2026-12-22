@@ -9,7 +9,8 @@
 # `pars$pmiss = NULL` it is the old retrospective likelihood instead:
 # unrecorded dates are missing at random and nothing is censored. Unrecorded
 # events after `tcens`, on or before `tobs`, are right censored whether or not
-# they happened. It defaults to `tobs`.
+# they happened, and a wrong record of an event other than the entry event
+# comes from an event on or before `tcens`. It defaults to `tobs`.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
                          entry = 0L, ewin = win, tcens = tobs,
                          upper = dates) {
@@ -31,15 +32,29 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
         kept <- if (real_time) 1 - pm[e] else 1
         # the error indicator summed out
         # A wrong record of a range is a wrong record of its mean day.
+        # A wrong record of an event that is not the entry event comes from
+        # an event that happened by the last contact date, and its date is
+        # one of the days up to it.
+        seen <- if (e == entry || (entry == 0L && e == st$order[g, 1])) {
+          tlim
+        } else {
+          min(tcens, tlim)
+        }
+        ew <- if (tcens >= tlim || seen == tlim) {
+          ewin
+        } else {
+          max(1L, min(ewin, tcens - tref + 1L))
+        }
         wrong <- rowMeans(matrix(
           vapply(
             dates[e]:upper[e], brute_wrong, numeric(length(te)),
-            u = te, tref = tref, win = ewin, pars = pars, s = s
+            u = te, tref = tref, win = ew, pars = pars, s = s
           ),
           nrow = length(te)
         ))
         (te <= tlim) * kept * (
-          (1 - pe[e]) * (te >= dates[e] & te <= upper[e]) + pe[e] * wrong
+          (1 - pe[e]) * (te >= dates[e] & te <= upper[e]) +
+            pe[e] * wrong * (te <= seen)
         )
       } else if (real_time) {
         # The recording of an unrecorded event after the last contact date is
