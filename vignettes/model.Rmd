@@ -61,8 +61,8 @@ Figure \@ref(fig:schematic) shows the pieces of the model.
 - The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays. The delays form a tree, in which every event after the first follows exactly one earlier event, its *parent*.
 - Each event has a true date. A child's true date is its parent's true date plus a delay drawn from that delay's distribution.
 - The line list holds the recorded dates. A recorded date is either correct or wrong. A wrong date can fall on any day in a fixed range.
-- An event with no recorded date is either missing or has not happened yet.
-- Nothing comes before a person's first event, the *root* event, to date it from. So the model needs a starting assumption about when first events happen, by default a smooth curve of how many happen each day. It matters most for people whose first date is missing.
+- An event with no recorded date is missing, has not happened yet, or happened after the person's last contact.
+- The first event in a person's pathway, which every other event follows from, is the *root* event. Nothing comes before it to date it from. So the model needs a starting assumption about when first events happen, by default a smooth curve of how many happen each day. It matters most for people whose first date is missing.
 
 People may follow different pathways, such as dying or recovering, and the pathway may not be known.
 A line list may also hold only people who have had one event, its *entry event*, such as hospital admission.
@@ -84,9 +84,9 @@ How often people take each pathway can be of interest in itself, such as the sha
 
 Within a pathway the events form a tree.
 
-- There is one root event $r$, usually onset.
+- There is one root event $r$, usually onset, which every other event follows from.
 - Every other event $e$ has one parent $\pi(e)$ and is reached from it by a delay $k(e)$.
-- $\mathcal{C}(e)$ is the set of children of $e$.
+- $\mathcal{C}(e)$ is the set of events that follow directly from $e$, its *children*.
 
 Each event has a true date $t_e$, counted in whole days.
 The line list holds a recorded date $y_e$ for some events and nothing for the rest.
@@ -222,7 +222,7 @@ A range that starts after $T$ is an error.
 An event with no recorded date is either missing or has not happened yet.
 This section says how the observation time helps to tell the two apart (Figure \@ref(fig:obs-time)).
 
-```{r obs-time, echo = FALSE, fig.cap = "The observation time. For an early case every event has happened by $T$, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet.", out.width = "90%"}
+```{r obs-time, echo = FALSE, fig.cap = "The observation time and the last contact. For an early case every event has happened by $T$, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet. For a person last contacted at $C$, before $T$, an unrecorded death may be missing or may fall on any day after $C$.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-observation-time.svg"))
 ```
 
@@ -246,14 +246,36 @@ $$
 $$
 The second term corrects for right censoring of the delay into that event.
 The person is in the line list, but the event has not happened by $T$.
-It applies to every delay in the tree, not only the first.
+It applies to every delay in the pathway, not only the first.
 
-With $T = \infty$ there is no right censoring or truncation, and an unrecorded event can only be missing (see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for fits with and without the correction).
+With $T = \infty$ there is no right censoring or truncation, and an unrecorded event can only be missing (see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html)).
 The $\mu$ terms then do not depend on the true dates, so when pathways are known $\mu$ cannot move the delays, $\epsilon$ or the imputed dates.
+
+## People lost to follow-up {#contact}
+
+Some people are last seen before the line list is extracted.
+Their *last contact date* $C$ is the last day their events could be recorded (see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#contact)).
+Events can still happen after $C$, but they are not recorded.
+So an unrecorded event after $C$ says nothing about the delays (Figure \@ref(fig:obs-time)).
+
+$C$ takes the place of $T$ in the evidence for every event, except in the record of the event that puts the person in the line list (Section \@ref(entry)).
+For a recorded event,
+$$
+\ell_e(t) = \mathbb{1}(t \le C)\, (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \frac{\epsilon}{N_C}\right], (\#eq:contact-obs)
+$$
+where $N_C$ is the number of days from `date_min` to $C$, as a wrong date cannot fall after $C$ either.
+A kernel is rescaled over the same days.
+For an unrecorded event,
+$$
+\ell_e(t) = \mu\, \mathbb{1}(t \le C) + \mathbb{1}(t > C). (\#eq:contact-miss)
+$$
+With no last contact date $C = T$, and these are Equations \@ref(eq:ev-obs) and \@ref(eq:ev-miss).
+In the package, the `last_contact` argument of [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html) names the column that holds $C$.
 
 # When first events happen (the root event) {#root}
 
-The *root event* is the first event of a person's pathway, usually onset.
+The *root event* is the first event in a person's pathway, which every other event follows from.
+It is usually onset.
 Every other event is dated by a delay from the event before it, but nothing comes before the root, so its date needs a prior.
 The prior matters most when the root date is missing, as the date is then worked out back from a later one.
 A flat prior puts these dates too early while cases grow and too late while they fall.
@@ -320,6 +342,11 @@ $$
 \Pr(t_{\text{entry}} \le T) = \sum_{u = 0}^{W - 1} q(T - u)\, F_{\text{path}}(u), (\#eq:entry)
 $$
 where $F_{\text{path}}$ is the cdf of the sum of the delays on the path from the root to the entry event.
+An unrecorded entry event must have happened by $T$, so its evidence is zero after $T$.
+
+The entry event, or the root event if none is named, is the exception to the last contact date (Section \@ref(contact)).
+Its record is what puts the person in the line list, so a wrong record of it is limited by $T$ and not by $C$.
+The probability of being in the line list also uses $T$ for every event, so $C$ does not change it.
 
 # People whose pathway is not known {#pathways}
 
@@ -339,7 +366,7 @@ An individual whose pathway is known contributes $\pi_{g_i} L_{i,g_i}$.
 
 With a "died" and a "recovered" pathway, $\pi_{\text{died}}$ is the case fatality ratio (CFR).
 A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
-This corrects the CFR in real time, as `cfrnow` does (see the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
+This corrects the CFR in real time (see the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
 
 A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
@@ -372,38 +399,32 @@ This term is the same for every individual in a pathway with the same parameters
 With unknown pathways (Section \@ref(pathways)) the normalising term is averaged over every pathway, $\sum_g \pi_g P_g$, as any pathway could have led to the individual being in the line list.
 With $T = \infty$ it is one less the probability that every event is missing.
 
-`epidisttree` follows the marginal model of `epidist` and uses the daily pmfs of `primarycensored` (see [epidisttree and the epinowcast ecosystem](https://epidisttree.epinowcast.org/articles/ecosystem.html)).
-The `epidist` marginal model keeps only completed delays, so it needs a right truncation adjustment only.
-`epidisttree` keeps people whose pathways have not finished, so it needs both right censoring and right truncation.
-
 # How the likelihood is computed {#computation}
 
 The likelihood is a sum over every combination of true dates, which is too many to add one by one.
 This section says how `epidisttree` gets the same sum faster, and you do not need it to use the package.
-It computes Equation \@ref(eq:lik) exactly, one event at a time, from the bottom of the tree up (Figure \@ref(fig:messages)).
-For each event it computes the probability of the dates recorded at or below that event, given the day of the event before it.
+It computes Equation \@ref(eq:lik) one event at a time, starting from the events that nothing follows and working back to the root (Figure \@ref(fig:messages)).
+How much work an event takes depends on what follows it in the person's pathway.
 
-- A *leaf* has no children, like report and death in Figure \@ref(fig:messages).
-  Its probability is its delay times the evidence for its date, which has a closed form (Section \@ref(leaves)).
-- An *inner event* has a parent and children, like hospital admission.
-  Its probability sums over its own day, weighting its delay by what its children recorded (Section \@ref(convolution)).
-- The *root* has no parent, like onset.
-  It combines its children's probabilities with the root prior (Equation \@ref(eq:root)).
+- If no other event follows from it, nothing recorded later depends on its true date.
+  The sum over that date is then a simple formula (Section \@ref(leaves)).
+- If other events follow from it, their records also depend on its true date.
+  The sum then has to go through the days one by one (Section \@ref(convolution)).
+- The root event is last.
+  Its sum also uses the prior on when first events happen (Equation \@ref(eq:root)).
 
-Each is computed over a grid of days near the recorded dates (Section \@ref(grid)).
-Work that does not change between individuals is done once (Section \@ref(sharing)).
+Only days near the recorded dates are summed one by one (Section \@ref(grid)), and work that is the same for several people is done once (Section \@ref(sharing)).
 
-## Summing up the tree {#messages}
+## Adding up over the true dates {#messages}
 
-The sum over true dates splits into one small sum for each event, passed up the tree (Figure \@ref(fig:messages)).
+The sum over every combination of dates splits into one small sum for each event (Figure \@ref(fig:messages)).
 
-```{r messages, echo = FALSE, fig.cap = "Summing up the tree for the pathway in the overview. Each event passes up the probability of the dates recorded at or below it, given its parent's day. Leaves have closed forms. The root combines its children's probabilities with the root prior.", out.width = "90%"}
+```{r messages, echo = FALSE, fig.cap = "Adding up over the true dates for the pathway in the overview. Each arrow passes back the probability of the dates recorded for an event and for every event that follows from it, given the day of the event before it. Nothing follows from the report or the death, so each has a formula. The root multiplies what it receives by its own evidence and prior, and sums over its days.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-messages.svg"))
 ```
 
-Let $m_e(s)$ be the probability of the dates recorded at or below event $e$, given that its parent falls on day $s$.
-This is the sum-product, or message passing, algorithm, and $m_e$ is called a message.
-It is computed from the leaves up:
+Let $m_e(s)$ be the probability of what was recorded for event $e$ and for every event that follows from it, given that the event before $e$ fell on day $s$.
+It sums over the delay $d$ into $e$:
 $$
 m_{e}(s) = \sum_{d = 0}^{D_{k(e)} - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). (\#eq:msg)
 $$
@@ -411,65 +432,61 @@ The likelihood is then a sum over the root's date:
 $$
 L_i = \sum_{s} q(s)\, \ell_r(s) \prod_{c \in \mathcal{C}(r)} m_{c}(s). (\#eq:root)
 $$
+This is the sum-product algorithm.
 
-## The days summed over (the grid) {#grid}
+## Which days are summed over {#grid}
 
-The sums run over days, but only days near a person's recorded dates need a sum of their own.
-This section says which days those are and what happens outside them (Figure \@ref(fig:grid)).
+Most days in the root window are far from a person's recorded dates.
+The root can only have fallen on one of them if every recorded date after the root's is wrong, which is unlikely.
+So only the days near the recorded dates are summed one by one, and the rest are added in one step (Figure \@ref(fig:grid)).
 
-```{r grid, echo = FALSE, fig.cap = "The grid. A: for one person, the sums run day by day over the shaded band, which covers the recorded dates and stops at $T$. A root before or after the band makes every date below it wrong, so its probability is constant before the band and a closed form of the days to $T$ after it. B: an event with nothing recorded at or below it can fall past the grid end, and that probability is one minus the delay's cdf.", out.width = "90%"}
+```{r grid, echo = FALSE, fig.cap = "Which days are summed over. A: for one person, the days in the shaded band are summed one by one. The band covers the recorded dates and stops at $T$. A root before or after the band makes every date after it wrong. Its probability is then the same for every day before the band, and depends only on the days to $T$ after it. B: an event can fall after the band when nothing is recorded for it or for any event that follows from it. That probability is one minus the delay's cdf.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-grid.svg"))
 ```
 
-The root can fall on any day of the root window.
-Near the recorded dates the messages are computed on a daily grid.
-The grid runs from $\min_e y_e - h - d$ to $\max_e y_e + h + d$ over the recorded dates below the root.
-Here $h$ is the latest an event can fall after the root, the longest sum of $D_k - 1$ along a path of the pathway, and $d$ is the depth of its tree.
-It stops at $T$.
-The root's own record is added to the root's message day by day.
+The days summed one by one run from $\min_e y_e - h - d$ to $\max_e y_e + h + d$, over the recorded dates of the events after the root, and stop at $T$.
+Here $h$ is the latest an event can fall after the root, the longest sum of $D_k - 1$ along a path of the pathway, and $d$ is the largest number of delays on such a path.
 
-A root before the grid or after the latest of these dates makes every date below it wrong.
-Before the grid every event has happened, so the root's message is a constant.
-After the latest of these dates it depends only on the days to $T$, and is computed as for the probability of no recorded date.
-A recorded root date off the grid adds the one day on which it is right.
+- Before these days, every event has happened and every date after the root's is wrong.
+  The probability is the same for each root day, so it is multiplied by the prior on all of them together.
+- After these days, the probability depends only on how many days are left to $T$.
+- If the root's own recorded date is outside these days, the one day on which it is right is added.
+- An event can fall after these days if nothing is recorded for it or for any event that follows from it.
+  This adds one minus the delay's cdf.
 
-An event with nothing recorded at or below it can fall after the end of the grid.
-It and everything below it are then unrecorded with probability one.
-That mass is added to the message in closed form, as one minus the delay's cdf.
+A row with a date known to a range of days (Section \@ref(intervals)) or a last contact before $T$ (Section \@ref(contact)) sums over every day of its root window instead.
 
-A row with a date known to a range of days (Section \@ref(intervals)) is computed on its own, with a sum over every root of its window.
+## Events with nothing after them {#leaves}
 
-## Events with nothing after them (leaves) {#leaves}
+In Figure \@ref(fig:messages) no other event follows from the report or from the death.
+This depends on the pathway, as hospital admission would be such an event if death did not follow it.
+The true date of one of these events affects only its own delay and its own record.
+So we can add up over that date with a formula, and do not need to go through it day by day.
 
-A leaf, like report or death in Figure \@ref(fig:messages), has no events after it, so its message needs no sum.
-The product over children in Equation \@ref(eq:msg) is then empty, and the sum over $d$ has a closed form.
-Let $F_k$ be the cdf of $p_k$.
-For a recorded leaf,
+Let $F_k$ be the cdf of the daily delay $p_k$, and $s$ the day of the event before it.
+If the event has a recorded date $y_e$,
 $$
 m_e(s) = (1 - \mu) \left[(1 - \epsilon)\, p_{k}(y_e - s) + \frac{\epsilon}{N} F_{k}(T - s)\right].
 $$
-For an unrecorded leaf,
+The first term is a right record, so the delay is the gap between the two dates.
+The second is a wrong one, so the event only has to have happened by $T$.
+If the event is unrecorded,
 $$
 m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
 $$
-With $T = \infty$, $F_k(T - s)$ is one.
-These messages are constant except within $D_k$ days of $y_e$ or of $T$, so only those days are computed.
+The first term is an event that happened by $T$ and was missed, and the rest is one that had not happened yet.
+With a last contact date, $C$ and $N_C$ take the place of $T$ and $N$ (Section \@ref(contact)).
 
-A row whose latest recorded date is at least $h$ days before $T$ is treated as not censored, as `epidist` treats a row as not truncated.
-Because each delay is capped at $D_k - 1$ days, this gives the same value at lower cost.
-Its roots up to $h$ days before $T$ see no censoring, so their messages are those for $T = \infty$ times the $\mu$ terms.
-For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
-It is computed once per draw for each such pattern.
+## Events in the middle of a pathway {#convolution}
 
-## Events in the middle of the tree (inner events) {#convolution}
-
-An inner event, like hospital admission in Figure \@ref(fig:messages), has events before and after it.
-Its own date has to be summed over, so its message is computed with the full convolution in Equation \@ref(eq:msg).
-Call $b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)$ the *evidence* for the event falling on day $t$, from its own date and from the dates recorded below it.
-For each parent day $s$, the message is one dot product of the delay pmf with the evidence on days $s$ to $s + D - 1$.
-The evidence is first scaled by its maximum to avoid underflow.
-
-This follows the dot-product convolution in [`EpiNow2`](https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan) [@epinow2], run back from a child's date to its parent's.
+Death follows from hospital admission in Figure \@ref(fig:messages), so the record of the death also depends on the day of admission.
+The formula above no longer works, and the sum has to go through each day the admission could have been.
+Let
+$$
+b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)
+$$
+be the probability of what was recorded for the event and for every event that follows from it, if the event fell on day $t$.
+Equation \@ref(eq:msg) then multiplies $b_e(t)$ by the probability of a delay of $t - s$ days and adds up over $t$ from $s$ to $s + D_{k(e)} - 1$.
 
 ## Events shared by several delays {#quadrature}
 
@@ -486,38 +503,34 @@ What this does depends on whether the event is recorded.
 knitr::include_graphics(file.path("figures", "model-nodes.svg"))
 ```
 
-With `quad_nodes` set to $Q$, the messages through such an unrecorded event integrate over the time $u \in [0, 1)$ at $Q$ Gauss-Legendre nodes $u_j$ with weights $g_j$ (Figure \@ref(fig:nodes)B).
+With `quad_nodes` set to $Q$, the sums through such an unrecorded event integrate over the time $u \in [0, 1)$ at $Q$ Gauss-Legendre nodes $u_j$ with weights $g_j$ (Figure \@ref(fig:nodes)B).
 The delay between two nodes is the difference of its cdf over a narrow cell around them, and the nodes of a root are tilted by the growth of its primary.
 All other rows keep the daily likelihood.
 The latent model, `as_epidist_tree_latent_model()`, samples one time for each event, so its delays share it in every row.
 
-## Sharing work between people {#sharing}
+## Reusing work between people {#sharing}
 
 Many people have the same pattern of dates, so most of the work is done once for all of them.
 Dates are stored relative to each individual's earliest recorded date.
 
-1. Rows are aggregated.
-   Individuals with the same pathway, dates, covariates and observation time share a row with a weight $n$.
+1. Individuals with the same pathway, dates, covariates and observation time share a row with a weight $n$.
    The likelihood of a row is $n \log L_i$.
-2. Delay pmfs are built once per stratum.
-   A *stratum* is a set of rows with the same covariates, and so the same distributional parameters.
-   Each delay's pmf in Equation \@ref(eq:pmf) is computed once per stratum rather than once per row.
-   The entry probability in Equation \@ref(eq:entry) is computed once per stratum and pathway.
-3. Messages are built once per pattern.
-   A *pattern* is a set of rows in a stratum with the same pathway and relative dates, and the same observation time where it is near enough to censor them.
-   Below the root, every message depends only on these, not on where the row falls in calendar time.
-   So the messages are computed once per pattern, and each row only sums the root's date over its own root window, Equation \@ref(eq:root).
-4. The messages of the root's children are shared between patterns.
-   Each depends only on the dates recorded at and below that child, relative to each other and, when they are near it, to the observation time.
-   So patterns that differ only in another date, such as the report date, share it.
+2. Rows with the same covariates have the same distributional parameters.
+   Each delay's pmf in Equation \@ref(eq:pmf) is computed once for all of them, and the entry probability in Equation \@ref(eq:entry) once for each pathway.
+3. Among these, rows with the same pathway and relative dates share every $m_e$, as it does not depend on where the row falls in calendar time.
+   Rows near enough to $T$ to be censored must also have the same observation time.
+   Each row then only sums over the root's date, Equation \@ref(eq:root).
+4. Rows that differ only in the dates of one branch, such as the report date, share $m_e$ for the other branches.
    With a kernel error, records near the ends of the root window share less.
+5. A row whose latest recorded date is at least $h$ days before $T$, with no last contact before $T$, is treated as not censored.
+   No delay is longer than $D_k - 1$ days, so this gives the same value at a lower cost.
 
 # Priors {#priors}
 
 Every parameter has a default prior, which `epidist::epidist_prior()` shows and the `prior` argument of `epidist::epidist()` changes.
 Each delay takes its default priors from `epidist` for its family.
 The intercept of the error probability has a $\text{Normal}(-3, 1)$ prior on the logit scale.
-The intercepts of the kernel scales have $\text{Normal}(\log 3, 0.5)$ priors on the log scale, and those of the mixing weights $\text{Logistic}(0, 1)$ priors, as in `brms`.
+The intercepts of the kernel scales have $\text{Normal}(\log 3, 0.5)$ priors on the log scale, and those of the mixing weights $\text{Logistic}(0, 1)$ priors.
 The intercept of the missingness probability has a $\text{Normal}(-2, 1.5)$ prior on the logit scale.
 The intercept of each per-event offset that a formula names has a $\text{Normal}(0, 1)$ prior, which shrinks the event towards the shared probability.
 The growth rate has a $\text{Normal}(0, 0.25)$ prior.
@@ -536,16 +549,16 @@ The table shows the priors on the intercepts of the error and missingness probab
 The fit gives posterior draws of the parameters but not of the true dates.
 They are recovered for each draw by forward filtering, backward sampling.
 
-1. Run the upward pass of Equation \@ref(eq:msg) and keep each event's belief $b_e(t) = \ell_e(t) \prod_{c} m_c(t)$.
+1. Compute Equation \@ref(eq:msg) for every event and keep $b_e(t)$ (Section \@ref(convolution)).
 2. Draw the root date from $q(s)\, b_r(s)$.
-3. Moving down the tree, draw each event's date given its parent's: $\Pr(t_e = t_{\pi(e)} + d) \propto p_{k(e)}(d)\, b_e(t_{\pi(e)} + d)$.
+3. Moving from the root to the events that follow, draw each event's date given its parent's: $\Pr(t_e = t_{\pi(e)} + d) \propto p_{k(e)}(d)\, b_e(t_{\pi(e)} + d)$.
 4. A recorded date is an error if it differs from the drawn true date.
    If they match it is still an error with probability $(\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}$.
    Under a mixture $\epsilon$ is replaced by $\epsilon$ times the uniform family's weight, as a kernel never records the true date.
 
 Each draw is an imputed line list.
 Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
-Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix` [@chronofix] (see [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)).
+Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95 [@chronofix].
 In the package, [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html) returns the draws and [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.html) flags the errors.
 
 # Assumptions and limitations {#limitations}
@@ -562,6 +575,8 @@ This section lists what the model assumes and where that can fail.
 - Missingness does not depend on how long ago the event happened.
   In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
   The model reads such a date as missing at random, not as a date still to be recorded.
+- A last contact date must depend only on recorded information.
+  One that depends on when an unrecorded event happened biases the delays.
 - One error family applies to every event of an individual.
   Each event can have its own error probability through its offset (Section \@ref(missing)).
   Errors such as swapped day and month fall neither near the true date nor uniformly.
@@ -591,6 +606,6 @@ Each choice of prior has its own limits.
   Rows with both a root date and later dates limit this.
 - Fits with the estimated curve are slower than with a flat prior.
 
-The curve is there to impute root dates and correct the delays, and models of case counts such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and [`epinowcast`](https://package.epinowcast.org) are the better tool for incidence itself.
+The curve is there to impute root dates and correct the delays, not to estimate incidence.
 
 # References {-}
