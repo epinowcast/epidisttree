@@ -693,3 +693,39 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
   )
   return(do.call(fns$tree_lpmf, call_args))
 }
+
+# The likelihood of each row of `data` with its times integrated out of the
+# latent lpmf, on `q` nodes for each time. A row has two times, those of the
+# root and of the one other event of a pathway, so every event but the first
+# takes the same node. Each branch of the lpmf reads a time from `u` or from
+# `wt`, so both hold the same value.
+latent_lpmf_integrated <- function(fns, data, pars, q = 24L, ...) {
+  quad <- latent_gauss(q)
+  n_e <- length(attr(data, "structure")$events)
+  one <- data
+  one$n <- 1
+  nodes <- expand.grid(root = seq_len(q), child = seq_len(q))
+  wq <- quad$w[nodes$root] * quad$w[nodes$child]
+  return(vapply(seq_len(nrow(data)), function(i) {
+    dens <- vapply(seq_len(nrow(nodes)), function(j) {
+      x <- quad$x[c(nodes$root[j], rep(nodes$child[j], n_e - 1L))]
+      at <- matrix(x, 1, n_e)
+      return(latent_lpmf(fns, one, pars, u = at, w = at, at = i, ...))
+    }, numeric(1))
+    return(log(sum(wq * exp(dens))))
+  }, numeric(1)))
+}
+
+# `data` with the distributional parameters `dpars` free rather than fixed.
+free_dpars <- function(data, dpars) {
+  fixed <- .edt_fixed(data)
+  attr(data, "edt_fixed") <- fixed[setdiff(names(fixed), dpars)]
+  return(data)
+}
+
+# The R log likelihood of one individual of each row.
+marginal_row_ll <- function(data, dpars) {
+  data$n <- 1
+  prep <- mock_prep(data, dpars)
+  return(vapply(seq_len(nrow(data)), .edt_log_lik, numeric(1), prep = prep))
+}
