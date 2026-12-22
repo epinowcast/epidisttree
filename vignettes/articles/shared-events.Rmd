@@ -199,8 +199,8 @@ fits |>
 
 Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, so an interval left of the dashed line is too small.
 
-- The delay from onset to report does not pass through admission, and both models recover it at every spread.
-- The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread up to 0.8. For a true 0.3 the daily model gives 0.28 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.
+- The delay from onset to report does not pass through admission, and both models are within about 5% of it at every spread.
+- The delays into and out of admission come out too small in the daily model, by about 0.03 days against five nodes at every spread up to 0.8. For a true 0.3 the daily model gives 0.28 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.
 - The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it is 0.74 against 0.77.
 - At a true 2, close to the spread of real delays, the daily admission to death is 1.96 against 2.01 with five nodes, so the gap is within 2%.
 

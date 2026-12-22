@@ -216,8 +216,8 @@ est <- function(s, m, d) {
 
 Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, so an interval left of the dashed line is too small.
 
-- The delay from onset to report does not pass through admission, and both models recover it at every spread.
-- The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread up to 0.8. For a true 0.3 the daily model gives `r est(0.3, "daily", "onset to hosp")` for onset to admission and `r est(0.3, "daily", "hosp to death")` for admission to death, against `r est(0.3, "5 nodes", "onset to hosp")` and `r est(0.3, "5 nodes", "hosp to death")` with five nodes.
+- The delay from onset to report does not pass through admission, and both models are within about 5% of it at every spread.
+- The delays into and out of admission come out too small in the daily model, by about 0.03 days against five nodes at every spread up to 0.8. For a true 0.3 the daily model gives `r est(0.3, "daily", "onset to hosp")` for onset to admission and `r est(0.3, "daily", "hosp to death")` for admission to death, against `r est(0.3, "5 nodes", "onset to hosp")` and `r est(0.3, "5 nodes", "hosp to death")` with five nodes.
 - The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is `r est(0.2, "daily", "hosp to death")` against `r est(0.2, "5 nodes", "hosp to death")` with five nodes, and at 0.8 it is `r est(0.8, "daily", "hosp to death")` against `r est(0.8, "5 nodes", "hosp to death")`.
 - At a true 2, close to the spread of real delays, the daily admission to death is `r est(2, "daily", "hosp to death")` against `r est(2, "5 nodes", "hosp to death")` with five nodes, so the gap is within 2%.
 
