@@ -506,10 +506,12 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
-  for (e in 1:E) {
-    if (parent[e] >= 0) {
+  // An event that is not on the pathway is not in the order. It has parent 0,
+  // as the root does.
+  for (idx in 1:E) {
+    if (order[idx] > 0) {
       na += 1;
-      act[na] = e;
+      act[na] = order[idx];
     }
   }
   // The entry event and the events before it have happened by `tend`.
