@@ -584,5 +584,8 @@ At a cut, a person outside hospital with no outcome could have survived or died 
 So the CFR of community cases cannot be estimated from these data at a cut, and the adjusted fit's estimate of it should not be used.
 The retrospective estimate is not the truth either, as it rests on the model for people whose place of care or outcome was never recorded.
 The crosses leave those people out, and they may differ from the people with both recorded.
+If you know by the cut who has died and who has survived, you can give the model this without a date, by limiting each person to the pathways that match.
+For example, a death with an unknown place of care gets `pathway = list(c("community-dead", "hospitalised-dead"))`.
+Give it both the deaths and the survivals, as the deaths alone can make the CFR too high.
 
 In September, missing outcome reports of hospitalised cases became more common shortly before the cut, and as those cases still look pending the adjusted fit gives too low a probability of a missing report.
