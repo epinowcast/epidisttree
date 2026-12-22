@@ -479,7 +479,7 @@ article and the others points each way.
   to hospitalisation, against 5.7 (90% interval 5.3 to 6.1) before and a
   true 5.
 - `epidist` is much faster, and it has more families, covariates and
-  fitting backends to hand. It gets about 74 to 396 times as many
+  fitting backends to hand. It gets about 72 to 396 times as many
   effective samples per second as `epidisttree` in these fits.
 - Fit `epidist` jointly to share effects between delays.
 

@@ -139,7 +139,7 @@ place_of_care <- function(pathway) {
   places <- unique(sub("-.*", "", pathway))
   return(if (length(places) == 1) places else NA_character_)
 }
-# Final status and hospital admission are used only where the line lis
+# Final status and hospital admission are used only where the line list
 # would hold them: in the final data, and at a cut once the outcome is
 # reported.
 ebola <- read.csv(url) |>

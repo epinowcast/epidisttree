@@ -697,14 +697,14 @@ length of the delays. Both axes are on a log scale.
 Figure [7.1](#fig:cost) shows that a flat prior is the cheapest root
 prior.
 
-- The default curve takes 2.6 times as long as a flat prior.
+- The default curve takes 2.7 times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the
   default curve has the lowest effective sample size per second of the
   three.
 - Long delays add days to sum over, so the default curve takes longer
   with long delays.
-- On the peaked line list the curve took 40 seconds with the default
-  `k = 4` and 88 with `k = 15`, so raise `k` when following changes in
+- On the peaked line list the curve took 47 seconds with the default
+  `k = 4` and 102 with `k = 15`, so raise `k` when following changes in
   the growth rate matters more than speed.
 - Every fit had an R-hat of at most 1.009.
 - The number of divergent transitions over all fits was 4, 4 of them in
