@@ -57,6 +57,8 @@ jobs:
       # Matching files without and with chronofix fits.
       plain: ${{ steps.list.outputs.plain }}
       chronofix: ${{ steps.list.outputs.chronofix }}
+      # Matches the names of these files alone, for the fit workflows.
+      names: ${{ steps.list.outputs.names }}
     steps:
       - uses: actions/checkout@v7
 
@@ -85,6 +87,8 @@ jobs:
             echo "::error::No .Rmd.orig file matches '$PATTERN'"
             exit 1
           fi
+          echo "names=$(jq -r '"^(" + (map(.name) | join("|")) + ")$"' \
+            <<< "$files")" >> "$GITHUB_OUTPUT"
           # Files that declare chronofix or epidisttree fits wait for them;
           # the rest knit at once.
           marked=$(
@@ -105,7 +109,7 @@ jobs:
     if: needs.list.outputs.chronofix != '[]'
     uses: ./.github/workflows/fit-chronofix.yaml
     with:
-      files: ${{ inputs.files }}
+      files: ${{ needs.list.outputs.names }}
     permissions:
       contents: write
 
@@ -114,7 +118,7 @@ jobs:
     if: needs.list.outputs.chronofix != '[]'
     uses: ./.github/workflows/fit-epidisttree.yaml
     with:
-      files: ${{ inputs.files }}
+      files: ${{ needs.list.outputs.names }}
     permissions:
       contents: write
 

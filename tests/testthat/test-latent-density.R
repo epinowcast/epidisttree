@@ -44,8 +44,10 @@ test_that("the latent time density integrated over its times is the marginal", {
     expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
   }
   # With a record that ends, the density does not change with the nodes the
-  # times are integrated on. The marginal model is within its own gap of it,
-  # which is larger for a recorded event between others.
+  # times are integrated on. The marginal model averages each delay over the
+  # day on its own, so the delays of a recorded event do not share its time
+  # within the day. For `death_censored` that alone is a gap of 0.076.
+  most <- c(death_censored = 0.08, only_report = 0.03)
   for (case in c("death_censored", "only_report")) {
     x <- toy_cases()[[case]]
     win <- x$tobs + 4L
@@ -55,7 +57,7 @@ test_that("the latent time density integrated over its times is the marginal", {
       win = win, q = 20L
     )$latent
     expect_equal(got$latent, finer, tolerance = 1e-3, label = case)
-    expect_equal(got$latent, got$marginal, tolerance = 2e-2, label = case)
+    expect_lt(abs(got$latent - got$marginal), most[[case]], label = case)
   }
 })
 
@@ -116,10 +118,15 @@ test_that("the latent time density with a root curve is the marginal", {
   marginal <- make(as_epidist_tree_model)
   latent <- make(as_epidist_tree_latent_model)
   mfns <- compile_edt_functions(marginal)
-  weights <- exp(0.15 * seq_len(win) - 1)
-  lq <- matrix(log(weights / sum(weights)), ncol = 1)
+  # An irregular curve, so weights a day out change the likelihood.
+  withr::local_seed(11)
+  lq <- matrix(toy_lroot(win, n = 1), ncol = 1)
   pars <- stan_dpars(latent, dp)
-  for (case in c("all_observed", "hosp_missing", "onset_missing")) {
+  # With every event recorded, the delays that share onset or hosp do not
+  # share its time within the day in the marginal model, which alone is a gap
+  # of 0.012. The nodes of the latent integral add up to 0.003 in any case.
+  most <- c(all_observed = 0.02, hosp_missing = 0.005, onset_missing = 0.005)
+  for (case in names(most)) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)] + shift
     sd <- dates
@@ -149,7 +156,8 @@ test_that("the latent time density with a root curve is the marginal", {
       latent, toy$st, pars, win, D, tobs, tend,
       wq = exp(lq[, 1])
     )
-    expect_equal(got, want, tolerance = 2e-2, label = case)
+    # Weights a day out change the log likelihood by 0.2 or more.
+    expect_lt(abs(got - want), most[[case]], label = case)
   }
 })
 

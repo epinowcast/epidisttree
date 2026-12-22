@@ -2,7 +2,7 @@
 % Please edit documentation in R/predict.R
 \name{.edt_epred_row}
 \alias{.edt_epred_row}
-\title{Expected number of recorded dates of one row}
+\title{Expected number of recorded dates of one row under its pathway}
 \usage{
 .edt_epred_row(rw)
 }

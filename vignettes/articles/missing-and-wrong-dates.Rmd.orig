@@ -26,8 +26,7 @@ knitr::opts_chunk$set(
 
 This article is for people choosing how `epidisttree` models dates that are missing or wrong.
 By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event, and we assume that a wrong date is equally likely to fall on any day of the window.
-Each can be made richer: an *offset* gives an event its own probability, a formula lets a probability vary with a covariate, and an *error family* puts wrong dates near the true date.
-The [model article](model.html#missing) defines these.
+Each can be made richer: an *offset* gives an event its own probability, a formula lets a probability vary with a covariate, and an *error family* puts wrong dates near the true date (see the [model article](model.html#missing)).
 Here we look at what each default assumes, when you might want another setting, and how the options compare on simulated line lists built to need them.
 
 ## What are we going to do in this article
@@ -45,8 +44,7 @@ Here we look at what each default assumes, when you might want another setting, 
 
 ## What might I need to know before starting
 
-Read the [getting started article](epidisttree.html) and the [error](model.html#errors) and [missingness](model.html#missing) sections of the model article.
-For missingness in a real line list, see the [Ebola article](ebola.html), and for line lists cut before every event has happened, the [real-time article](real-time.html).
+Read the [getting started article](epidisttree.html) and the [error](model.html#errors) and [missingness](model.html#missing) sections of the model article (see the [Ebola article](ebola.html) for missingness in a real line list).
 
 ## Packages used in this article
 
@@ -432,9 +430,8 @@ Both are above 10 because the true delays drawn for this line list average `r sp
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
 
 Missingness matters when the line list is cut before every event has happened.
-An unrecorded event near the extraction date is then either missing or not yet happened, and `pmiss` sets the balance between the two.
+An unrecorded event near the extraction date is then either missing or not yet happened, and `pmiss` sets the balance between the two (see the [real-time article](real-time.html)).
 The rest of this section uses line lists extracted on the last onset day.
-The [real-time article](real-time.html) covers right censoring and truncation in more depth.
 
 <details><summary>Click to expand for code to plot the missingness estimates</summary>
 

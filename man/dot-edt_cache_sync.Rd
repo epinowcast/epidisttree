@@ -15,7 +15,8 @@
 \code{cache}, invisibly.
 }
 \description{
-The parameters of \code{prep} are compared by value, which is quick for the
-same object.
+The parameters and data of \code{prep} are compared by value, which is quick for
+the same object. Without covariates the parameters of two sets of rows can
+be the same.
 }
 \keyword{internal}

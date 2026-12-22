@@ -14,8 +14,7 @@ pkgdown:
 
 # Introduction
 
-This article is for users who fit line lists during an outbreak, before every event has happened.
-For a first fit, see the [getting started article](epidisttree.html) instead.
+This article is for users who fit line lists during an outbreak, before every event has happened (for a first fit, see the [getting started article](epidisttree.html)).
 
 A line list extracted during an outbreak holds only the events that have happened by then.
 Recent cases have had less time for long delays, so their later events are more often absent.
@@ -26,10 +25,9 @@ Follow-up data add a third problem.
 A person may have been last contacted before the extraction date, so their later events are absent although they happened.
 The *last contact date* is the last day a person's events could be recorded.
 `last_contact` names a column that holds it.
-The [Ebola real-time article](ebola-real-time.html) repeats the comparison on the West African Ebola line list.
 
 The line list on an extraction date holds the people reported by then, with the dates after it removed.
-On each date we compare three fits to the same people.
+On each date we compare three fits to the same people (for the same comparison on a real line list, see the [Ebola real-time article](ebola-real-time.html)).
 
 - **Real-time, adjusted**: that line list, with the correction and each person's last contact date.
 - **Real-time, unadjusted**: that line list without it, so every unrecorded date is treated as missing.
@@ -695,4 +693,4 @@ A person with no hospital date may be on the community pathway and never have on
 - We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.
 - The simulated delays are lognormal and the fits assume so. Real delays may follow another family.
 - The projection adds no people who are not yet in the line list.
-- The delays do not change over time. The [Ebola covariates article](ebola-covariates.html) fits delays that do.
+- The delays do not change over time (for delays that do, see the [Ebola covariates article](ebola-covariates.html)).

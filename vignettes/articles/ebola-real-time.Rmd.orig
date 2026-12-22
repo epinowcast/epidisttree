@@ -24,8 +24,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-This article is for users who want to see the right censoring and truncation adjustment on a real line list.
-For the method and a simulated outbreak where the truth is known, see the [real-time article](real-time.html).
+This article is for users who want to see the right censoring and truncation adjustment on a real line list (see the [real-time article](real-time.html) for the method and a simulated outbreak where the truth is known).
 
 Each cut holds the cases whose case report is recorded by the date, with the dates after it removed.
 We compare the same three fits as the real-time article.
@@ -444,6 +443,5 @@ The fits cannot separate the two, so the probabilities of the community pathways
 # Limits
 
 - We use one sample of 1500 Ebola cases and three cuts.
-- The delays do not change over time.
-  The [Ebola covariates article](ebola-covariates.html) fits delays that do.
+- The delays do not change over time (for delays that do, see the [Ebola covariates article](ebola-covariates.html)).
 - The retrospective fit is itself a model fit, so it shares the model's assumptions about delays and errors.
