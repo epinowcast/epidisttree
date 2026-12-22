@@ -306,7 +306,7 @@ only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
-the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
+the likelihood, and \code{loo()} and \code{pp_check()} leave them out.
 
 To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
 \code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with

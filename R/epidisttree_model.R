@@ -163,7 +163,7 @@
 #' for example from `epinowcast` or `EpiNow2`, can be given instead with
 #' `root_curve`. A curve adds one row per day of the window for each of its
 #' values, with no individuals, to the data `brms` sees. They add nothing to
-#' the likelihood but are counted by `loo()` and shown by `pp_check()`.
+#' the likelihood, and `loo()` and `pp_check()` leave them out.
 #'
 #' To compare fits, [loo::loo()] works for every model. [brms::kfold()] and
 #' [brms::reloo()] refit the model without some rows. They work with
