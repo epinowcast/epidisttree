@@ -33,8 +33,14 @@ delay's pmf only when it changes.
 
   The covariates that split rows into strata.
 
+- blocks:
+
+  The block of each row, from
+  [`.edt_unit_blocks()`](https://epidisttree.epinowcast.org/reference/dot-edt_unit_blocks.md),
+  or `NULL` when the rows are not in blocks.
+
 ## Value
 
-`agg` sorted, with `edt_stratum` and the attributes `edt_srow`, the
-first row of each stratum, and `edt_spmf`, the pmf of each delay in each
-stratum.
+A list with the sorted `rows`, which have `edt_stratum`, the first row
+of each stratum `srow`, the pmf of each delay in each stratum `spmf` and
+the `block` of each sorted row.

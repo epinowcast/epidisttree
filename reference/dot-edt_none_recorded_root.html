@@ -5,9 +5,17 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Probability of entry with no date recorded, given the root's day — .edt_none_recorded_root"><meta name="description" content="The h of the root in .edt_none_recorded(), for the root falling 0
-to L - 1 days before the observation time."><meta property="og:description" content="The h of the root in .edt_none_recorded(), for the root falling 0
-to L - 1 days before the observation time."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Probability of entry with no date recorded, given the root's day — .edt_none_recorded_root"><meta name="description" content="The h of the root in .edt_none_recorded(). With a last contact before
+the observation time, an event it limits is recorded only if it happened
+by the last contact, delta days before the observation time, so it is
+unrecorded for sure until the root is delta days before the observation
+time. The days are any integers, so an infinite observation time is a
+large day."><meta property="og:description" content="The h of the root in .edt_none_recorded(). With a last contact before
+the observation time, an event it limits is recorded only if it happened
+by the last contact, delta days before the observation time, so it is
+unrecorded for sure until the root is delta days before the observation
+time. The days are any integers, so an infinite observation time is a
+large day."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -78,13 +86,17 @@ to L - 1 days before the observation time."><meta property="og:image" content="h
     </div>
 
     <div class="ref-description section level2">
-    <p>The <code>h</code> of the root in <code><a href="dot-edt_none_recorded.html">.edt_none_recorded()</a></code>, for the root falling <code>0</code>
-to <code>L - 1</code> days before the observation time.</p>
+    <p>The <code>h</code> of the root in <code><a href="dot-edt_none_recorded.html">.edt_none_recorded()</a></code>. With a last contact before
+the observation time, an event it limits is recorded only if it happened
+by the last contact, <code>delta</code> days before the observation time, so it is
+unrecorded for sure until the root is <code>delta</code> days before the observation
+time. The days are any integers, so an infinite observation time is a
+large day.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_none_recorded_root</span><span class="op">(</span><span class="va">pars</span>, <span class="va">g</span>, <span class="va">entry</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">L</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_none_recorded_root</span><span class="op">(</span><span class="va">pars</span>, <span class="va">g</span>, <span class="va">entry</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">ys</span>, delta <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -124,14 +136,19 @@ that at least one date is recorded (see <code><a href="dot-edt_cond_lnorm.html">
 <dd><p>Maximum delay of each delay, from <code><a href="dot-edt_limits.html">.edt_limits()</a></code>.</p></dd>
 
 
-<dt id="arg-l">L<a class="anchor" aria-label="anchor" href="#arg-l"></a></dt>
-<dd><p>Number of days to compute. From the pathway's reach plus one
-day on, <code>h</code> no longer changes.</p></dd>
+<dt id="arg-ys">ys<a class="anchor" aria-label="anchor" href="#arg-ys"></a></dt>
+<dd><p>Days before the observation time the root falls, sorted, at
+least <code>0</code>.</p></dd>
+
+
+<dt id="arg-delta">delta<a class="anchor" aria-label="anchor" href="#arg-delta"></a></dt>
+<dd><p>Days from the last contact to the observation time, <code>0</code>
+without an earlier last contact.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A draw by day matrix.</p>
+    <p>A draw by day matrix, one column for each of <code>ys</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

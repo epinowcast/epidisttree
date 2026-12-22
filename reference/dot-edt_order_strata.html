@@ -121,12 +121,17 @@ delay's pmf only when it changes.</p>
 <dt id="arg-covs">covs<a class="anchor" aria-label="anchor" href="#arg-covs"></a></dt>
 <dd><p>The covariates that split rows into strata.</p></dd>
 
+
+<dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
+<dd><p>The block of each row, from <code><a href="dot-edt_unit_blocks.html">.edt_unit_blocks()</a></code>, or <code>NULL</code>
+when the rows are not in blocks.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>agg</code> sorted, with <code>edt_stratum</code> and the attributes <code>edt_srow</code>, the
-first row of each stratum, and <code>edt_spmf</code>, the pmf of each delay in each
-stratum.</p>
+    <p>A list with the sorted <code>rows</code>, which have <code>edt_stratum</code>, the first
+row of each stratum <code>srow</code>, the pmf of each delay in each stratum <code>spmf</code>
+and the <code>block</code> of each sorted row.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -1,13 +1,17 @@
 # Probability of entry with no date recorded, given the root's day
 
 The `h` of the root in
-[`.edt_none_recorded()`](https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded.md),
-for the root falling `0` to `L - 1` days before the observation time.
+[`.edt_none_recorded()`](https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded.md).
+With a last contact before the observation time, an event it limits is
+recorded only if it happened by the last contact, `delta` days before
+the observation time, so it is unrecorded for sure until the root is
+`delta` days before the observation time. The days are any integers, so
+an infinite observation time is a large day.
 
 ## Usage
 
 ``` r
-.edt_none_recorded_root(pars, g, entry, st, D, L)
+.edt_none_recorded_root(pars, g, entry, st, D, ys, delta = 0L)
 ```
 
 ## Arguments
@@ -48,11 +52,15 @@ for the root falling `0` to `L - 1` days before the observation time.
   Maximum delay of each delay, from
   [`.edt_limits()`](https://epidisttree.epinowcast.org/reference/dot-edt_limits.md).
 
-- L:
+- ys:
 
-  Number of days to compute. From the pathway's reach plus one day on,
-  `h` no longer changes.
+  Days before the observation time the root falls, sorted, at least `0`.
+
+- delta:
+
+  Days from the last contact to the observation time, `0` without an
+  earlier last contact.
 
 ## Value
 
-A draw by day matrix.
+A draw by day matrix, one column for each of `ys`.

@@ -24,4 +24,4 @@ individual is in one of `nb` blocks, a power of two.
 
 ## Value
 
-The block of each row, with the number of blocks as the attribute `nb`.
+A list with the `block` of each row and the number of blocks `nb`.

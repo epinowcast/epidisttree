@@ -93,7 +93,7 @@ stratum, which are also by block, stay contiguous. The padding rows have
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_block_layout</span><span class="op">(</span><span class="va">agg</span>, <span class="va">n_real</span>, <span class="va">block</span>, <span class="va">nb</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_block_layout</span><span class="op">(</span><span class="va">agg</span>, <span class="va">block</span>, <span class="va">nb</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -104,12 +104,8 @@ stratum, which are also by block, stay contiguous. The padding rows have
 <dd><p>The rows of the individuals, then the window rows.</p></dd>
 
 
-<dt id="arg-n-real">n_real<a class="anchor" aria-label="anchor" href="#arg-n-real"></a></dt>
-<dd><p>Number of rows of individuals.</p></dd>
-
-
 <dt id="arg-block">block<a class="anchor" aria-label="anchor" href="#arg-block"></a></dt>
-<dd><p>The block of each of those rows.</p></dd>
+<dd><p>The block of each row of individuals.</p></dd>
 
 
 <dt id="arg-nb">nb<a class="anchor" aria-label="anchor" href="#arg-nb"></a></dt>
@@ -118,8 +114,7 @@ stratum, which are also by block, stay contiguous. The padding rows have
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>agg</code> in block order, with the attribute <code>edt_blocks</code>, the number
-of blocks and their size.</p>
+    <p>A list with the <code>rows</code> in block order and the <code>size</code> of each block.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

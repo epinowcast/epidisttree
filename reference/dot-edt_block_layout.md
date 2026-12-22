@@ -9,7 +9,7 @@ stratum, which are also by block, stay contiguous. The padding rows have
 ## Usage
 
 ``` r
-.edt_block_layout(agg, n_real, block, nb)
+.edt_block_layout(agg, block, nb)
 ```
 
 ## Arguments
@@ -18,13 +18,9 @@ stratum, which are also by block, stay contiguous. The padding rows have
 
   The rows of the individuals, then the window rows.
 
-- n_real:
-
-  Number of rows of individuals.
-
 - block:
 
-  The block of each of those rows.
+  The block of each row of individuals.
 
 - nb:
 
@@ -32,5 +28,4 @@ stratum, which are also by block, stay contiguous. The padding rows have
 
 ## Value
 
-`agg` in block order, with the attribute `edt_blocks`, the number of
-blocks and their size.
+A list with the `rows` in block order and the `size` of each block.
