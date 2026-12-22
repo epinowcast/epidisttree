@@ -96,8 +96,8 @@ test_that("messages looked up from a row's runs match those day by day", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tlim <- if (rt) x$tobs else .edt_inf_time
-    ix <- stan_index(.edt_row_index(
-      matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
+    ix <- stan_index(row_index(
+      matrix(dates, 1), 1L, tlim, st, D, length(pmf),
       far = as.integer(!rt)
     ))
     cf <- fns$epidisttree_cf_kinds(
@@ -165,8 +165,8 @@ test_that("root messages on a run of days match those day by day", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tlim <- if (rt) x$tobs else .edt_inf_time
-    ix <- stan_index(.edt_row_index(
-      matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
+    ix <- stan_index(row_index(
+      matrix(dates, 1), 1L, tlim, st, D, length(pmf),
       far = as.integer(!rt)
     ))
     cf <- fns$epidisttree_cf_kinds(
@@ -256,7 +256,7 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tobs <- if (rt) x$tobs else .edt_inf_time
-    ix <- .edt_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
+    ix <- row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
     obs <- fns$epidisttree_recorded(dates, st$active[1, ])
     grid <- fns$epidisttree_grid(
       dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L, 0L
@@ -303,7 +303,7 @@ test_that("closed-form indices hold across pathways and numbers of children", {
     tobs <- if (rt) max(dates, na.rm = TRUE) + sample(0:3, 1) else Inf
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
-    ix <- .edt_row_index(
+    ix <- row_index(
       matrix(sd, 1), g, min(tobs, .edt_inf_time), st, D, 4L
     )
     lab <- paste("case", i, "pathway", g)

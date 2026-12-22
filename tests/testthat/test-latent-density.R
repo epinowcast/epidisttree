@@ -132,7 +132,7 @@ test_that("the latent time density with a root curve is the marginal", {
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
     two <- rbind(sd, sd)
-    ix <- .edt_row_index(
+    ix <- row_index(
       two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
       split = FALSE, nodes = 5L
     )

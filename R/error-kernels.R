@@ -312,7 +312,7 @@
 .edt_unreachable <- function(data, reach) {
   st <- attr(data, "structure")
   dates <- .edt_model_dates(data)
-  recorded <- dates != .edt_missing_date
+  recorded <- .edt_is_recorded(dates)
   paths <- data[["edt_paths"]]
   if (is.null(paths)) {
     paths <- bitwShiftL(1L, data$edt_pathway - 1L)

@@ -195,7 +195,7 @@ test_that("the generated lpmf integrates a scoped event over its time", {
         mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
         shapehd = 1.5, perror = pars$perror, pmiss = pars$pmiss
       )
-      ix <- .edt_row_index(
+      ix <- row_index(
         two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L,
         split = FALSE,
         nodes = Q

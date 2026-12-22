@@ -2,17 +2,50 @@
 % Please edit documentation in R/closed-form.R
 \name{.edt_data_index}
 \alias{.edt_data_index}
-\title{Closed-form indices of each row of a prepared data set}
+\title{Closed-form indices of each row}
 \usage{
-.edt_data_index(data)
+.edt_data_index(data, rows = .edt_index_rows(data))
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model}.}
+
+\item{rows}{Output of \code{\link[=.edt_index_rows]{.edt_index_rows()}}.}
 }
 \value{
-Output of \code{\link[=.edt_row_index]{.edt_row_index()}}.
+A list of integer arrays, each with one row per row of data:
+\itemize{
+\item \code{cfcol}, by event: the column of the event's evidence coefficients in
+Stan, \code{kind * E + e} for event \code{e} of \code{E} with a record of kind \code{0}
+(unrecorded), \code{1} (recorded by the observation time) or \code{2} (recorded
+after it), so above \code{E} means recorded;
+\item \code{root}: the earliest and the latest recorded date;
+\item \code{basis} and \code{offset}, by child of the root (up to two) and term (five):
+the basis function (\code{-1} for no term, \code{0} for a constant) and offset
+of each term of the child's message to the root. Basis functions are
+numbered as in \code{\link[=.edt_tables]{.edt_tables()}};
+\item \code{far}: as \code{far};
+\item \code{late}: the pathway and recorded pattern of each row with a finite
+observation time, and \code{0} for every other row. A root after a row's
+latest recorded date, or after its reach (see \code{\link[=.edt_row_far]{.edt_row_far()}}) before
+its observation time if far, makes every record wrong. So the likelihood
+of those roots depends only on the pathway, the pattern and how far
+the observation time is from the cut. The Stan likelihood builds it
+once per stratum, pathway and pattern and looks each row's value up.
+A row without an observation time sums every root, as none is cut.
+\item \code{mpat}: the output of \code{\link[=.edt_row_patterns]{.edt_row_patterns()}}.
+\item \code{kmsg}: the output of \code{\link[=.edt_row_kid_tables]{.edt_row_kid_tables()}}.
+}
 }
 \description{
-Closed-form indices of each row of a prepared data set
+Everything the closed-form likelihood needs from a row that does not
+depend on parameters, built once in R rather than in every gradient. As
+in epidist's marginal model, Stan then only looks these up.
+}
+\details{
+A row near its observation time sums its roots up to its latest recorded
+date and looks the later roots up. The lookup assumes each row's root
+window ends at its observation time, as \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} builds
+it. Rows far from their observation time are indexed as if it were
+infinite.
 }
 \keyword{internal}

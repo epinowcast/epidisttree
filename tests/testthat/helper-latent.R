@@ -238,7 +238,7 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
   }
   tobs <- win - 1L
   t_arg <- if (inf) .edt_inf_time else tobs
-  ix <- .edt_row_index(
+  ix <- row_index(
     two, c(1L, 1L), rep(t_arg, 2), st, D, 3L,
     split = FALSE, nodes = Q, kw = if (all(error == "uniform")) 0L else reach,
     ewin = rep(tobs + 1L, 2)

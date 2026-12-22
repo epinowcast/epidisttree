@@ -63,7 +63,7 @@
 #' the part of the tree outside its subtree and each child's subtree. This
 #' is `epidisttree_scoped()` in Stan.
 #'
-#' @inheritParams .edt_row_index
+#' @inheritParams .edt_pathway_dates
 #' @param nodes Number of nodes. With `1` no row is scoped.
 #' @return An integer vector, `1` for a scoped row and `0` otherwise.
 #' @keywords internal
@@ -72,8 +72,7 @@
   if (nodes < 2L || nrow(dates) == 0L) {
     return(out)
   }
-  obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .edt_missing_date
+  obs <- !is.na(.edt_pathway_dates(dates, g, st))
   key <- paste(g, apply(obs, 1, paste, collapse = ""))
   first <- !duplicated(key)
   flag <- vapply(which(first), function(i) {

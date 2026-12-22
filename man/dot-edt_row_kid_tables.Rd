@@ -4,13 +4,11 @@
 \alias{.edt_row_kid_tables}
 \title{Tables of the messages of the children of the root that rows share}
 \usage{
-.edt_row_kid_tables(ctx)
+.edt_row_kid_tables(rows)
 }
 \arguments{
-\item{ctx}{The list \code{\link[=.edt_row_index]{.edt_row_index()}} builds for its helpers (see
-\code{\link[=.edt_row_patterns]{.edt_row_patterns()}}). Rows of different strata never share a table.
-\code{nodes} is the number of nodes of the time within the day, and a table
-of a scoped root has one column for each.}
+\item{rows}{Output of \code{\link[=.edt_index_rows]{.edt_index_rows()}}. Rows of different strata never
+share a table. A table of a scoped root has one column for each node.}
 }
 \value{
 An integer matrix with one row per row of data and three columns

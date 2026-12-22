@@ -574,6 +574,14 @@
   return(match(entry, st$events))
 }
 
+#' Which dates of a matrix are recorded
+#' @param dates Integer dates, `.edt_missing_date` or `NA` where unrecorded.
+#' @return `TRUE` where a date is recorded, in the shape of `dates`.
+#' @keywords internal
+.edt_is_recorded <- function(dates) {
+  return(!is.na(dates) & dates != .edt_missing_date)
+}
+
 #' The recorded dates of a model as a matrix
 #'
 #' The `edt_d` columns of an `epidist_tree_model`, relative to each
