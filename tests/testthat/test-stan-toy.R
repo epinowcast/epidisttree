@@ -181,7 +181,8 @@ test_that("root messages on a run of days match those day by day", {
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     n <- sample.int(2 * D, 1)
     vec <- do.call(
-      fns$epidisttree_root_msg_vec, c(list(a, n), args, no_ks)
+      fns$epidisttree_root_msg_cached,
+      c(list(a, n), args, list(list()), no_ks, list(rep(1L, 4)))
     )
     by_day <- vapply(a + seq_len(n) - 1L, function(s) {
       return(do.call(

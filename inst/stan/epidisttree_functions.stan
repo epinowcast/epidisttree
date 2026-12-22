@@ -2691,10 +2691,19 @@ vector epidisttree_kid_free(int e, int x, int g, array[,] int pair,
 }
 
 /**
-  * epidisttree_root_msg_vec() with the unpinned terms looked up
+  * Product of the closed-form messages to the root on a run of days
   *
-  * @param a,n,g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
-  *   As in epidisttree_root_msg_vec().
+  * epidisttree_root_msg() on each of `n` days from `a`, as vectors. Unlike
+  * it, a message is not floored at 0, so the caller floors the sum. A CDF
+  * that is 0 or 1 on every day of the run, as every CDF is outside real
+  * time, and a pmf that is 0 on every day, are folded into constants, so
+  * the run costs a vector only for the terms that vary on it. The terms
+  * that pin no recorded date can be looked up in `kfree`.
+  *
+  * @param a First root date.
+  * @param n Number of days.
+  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  *   As in epidisttree_root_msg().
   * @param kfree epidisttree_kid_free() of each child of the root, or empty
   *   to compute the terms here.
   * @param ks,ks2,kw As in epidisttree_root_msg().
@@ -2845,37 +2854,6 @@ vector epidisttree_root_msg_cached(int a, int n, int g, array[,] int kids,
     return rep_vector(scale, n);
   }
   return has_scale ? scale * out : out;
-}
-
-/**
-  * Product of the closed-form messages to the root on a run of days
-  *
-  * epidisttree_root_msg() on each of `n` days from `a`, as vectors. Unlike
-  * it, a message is not floored at 0, so the caller floors the sum. A CDF
-  * that is 0 or 1 on every day of the run, as every CDF is outside real
-  * time, and a pmf that is 0 on every day, are folded into constants, so
-  * the run costs a vector only for the terms that vary on it.
-  *
-  * @param a First root date.
-  * @param n Number of days.
-  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
-  *   As in epidisttree_root_msg().
-  * @return The product of the messages on each day.
-  * @ingroup epidisttree
-  */
-vector epidisttree_root_msg_vec(int a, int n, int g, array[,] int kids,
-                               array[,] int below, array[,] int pair,
-                               array[,] int pdelay, array[] int dates,
-                               array[,] int cfcol, int ri, matrix cf,
-                               array[] vector pmf, array[] vector cdf,
-                               array[] vector conv, array[] vector cconv,
-                               int D, int tlim, array[] vector ks,
-                               array[] vector ks2, int kw) {
-  array[0] vector[1] none;
-  return epidisttree_root_msg_cached(
-    a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
-    cconv, D, tlim, none, ks, ks2, kw, rep_array(1, size(dates))
-  );
 }
 
 /**
@@ -3490,7 +3468,8 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   * the observation time (epidisttree_cf_kinds()), so the sum over every
   * date below the root takes a few lookups in delay pmfs and CDFs and in
   * those of pairs of delays in sequence, built once per stratum. A pinned
-  * root takes one more lookup per child. For a free root with at most two
+  * root takes one more lookup per child, or one of the row's messages where
+  * the root's date is summed day by day. For a free root with at most two
   * children, each pair of message terms sums over the root's date to one
   * entry of a table built once per stratum (epidisttree_free_table()). With
   * more children the root's date is summed day by day where the messages
@@ -3538,7 +3517,8 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   * @param tail Likelihood of the roots after `tcut`, added to the sum.
   * @param kfree As in epidisttree_root_msg_cached().
   * @param kwt,kth As in epidisttree_grid_ll(). A kernel's evidence, smoothed by
-  *   the pmfs each message is built from, is tabulated once per row.
+  *   the pmfs each message is built from, is tabulated only for a row that
+  *   builds its own messages.
   * @param k0,sk,sk2 The stratum's kernel (epidisttree_kernel_k0()), and each
   *   delay's pmf and each pair's pmf smoothed by it (epidisttree_smooth()),
   *   used for records whose kernel is not cut (epidisttree_kernel_uncut()).
@@ -3592,36 +3572,9 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   if (kw > 0) {
     wk = kwt[1:kw];
   }
-  array[E] vector[kw > 0 ? D + 2 * kw : 0] ks;
-  array[E] vector[kw > 0 ? 2 * D - 1 + 2 * kw : 0] ks2;
   // A kernel the window and observation time do not cut is the stratum's
   // kernel, and the stratum's smoothed pmfs, times the record's probability.
   int tabled = num_elements(k0) == 2 * kw + 1;
-  if (kw > 0) {
-    array[2 * E] vector[2 * D - 1 + 2 * kw] kt = epidisttree_closed_kernel(
-      g, n_kids, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-      conv, D, tref, tend, tobs, kw, wk, kth, tabled ? k0 : rep_vector(0, 0),
-      sk, sk2
-    );
-    for (e in 1:E) {
-      ks[e] = kt[e][1:(D + 2 * kw)];
-      ks2[e] = kt[E + e];
-    }
-  }
-  real lik = 0;
-  if (cfcol[ri, r] > E && dates[r] <= tc && dates[r] >= wstart) {
-    // A root curve's weights are cached in `wq`.
-    real w = root_prior == 2
-               ? wq[dates[r] - tref + 1]
-               : exp(epidisttree_root_lw(
-                   dates[r], 1, tref, win, rho, root_prior, lnorm, lq
-                 )[1]);
-    lik = cf[1, cfcol[ri, r]] * w
-          * epidisttree_root_msg(
-            dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-            cdf, conv, cconv, D, tobs, ks, ks2, kw, rep_array(1, E)
-          );
-  }
   // The messages depend only on the row's pattern, so they may be shared.
   // A kernel moves the days on which they vary by up to its reach.
   int by_day = epidisttree_closed_window(
@@ -3637,13 +3590,52 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
     iv = epidisttree_msg_runs(span[1], span[2], tobs, reach[g], near, tcut);
   }
   int shared = num_elements(msgs) > 0;
-  vector[by_day && !shared ? epidisttree_msgs_size(iv, root_prior) : 0] own;
-  if (by_day && !shared) {
+  int build = by_day && !shared;
+  vector[build ? epidisttree_msgs_size(iv, root_prior) : 0] own;
+  // A row with a kernel is always summed day by day, so only its messages
+  // need the pmfs smoothed by the kernel.
+  array[E] vector[build && kw > 0 ? D + 2 * kw : 0] ks;
+  array[E] vector[build && kw > 0 ? 2 * D - 1 + 2 * kw : 0] ks2;
+  if (build && kw > 0) {
+    array[2 * E] vector[2 * D - 1 + 2 * kw] kt = epidisttree_closed_kernel(
+      g, n_kids, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
+      conv, D, tref, tend, tobs, kw, wk, kth, tabled ? k0 : rep_vector(0, 0),
+      sk, sk2
+    );
+    for (e in 1:E) {
+      ks[e] = kt[e][1:(D + 2 * kw)];
+      ks2[e] = kt[E + e];
+    }
+  }
+  if (build) {
     own = epidisttree_closed_msgs(
       iv, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
       conv, cconv, D, tobs, kfree, rho, root_prior, ks, ks2, kw,
       rep_vector(0, 0), rep_array(0, E, 3)
     );
+  }
+  real lik = 0;
+  if (cfcol[ri, r] > E && dates[r] <= tc && dates[r] >= wstart) {
+    // A root curve's weights are cached in `wq`.
+    real w = root_prior == 2
+               ? wq[dates[r] - tref + 1]
+               : exp(epidisttree_root_lw(
+                   dates[r], 1, tref, win, rho, root_prior, lnorm, lq
+                 )[1]);
+    // The message on the root's day is among the row's messages.
+    real msg = by_day
+                 ? epidisttree_msg_at(
+                   dates[r], iv, shared ? msgs : own, shared ? moff : 0, rho,
+                   root_prior
+                 )
+                 : epidisttree_root_msg(
+                   dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri,
+                   cf, pmf, cdf, conv, cconv, D, tobs, ks, ks2, kw,
+                   rep_array(1, E)
+                 );
+    // The runs do not floor the product at 0, so it is floored here, with a
+    // ternary rather than fmax(), which would hide a NaN.
+    lik = cf[1, cfcol[ri, r]] * w * (msg < 0 ? 0 : msg);
   }
   // A root recorded with a kernel error truly falls near its record.
   if (kw > 0 && cfcol[ri, r] > E) {
@@ -3659,18 +3651,10 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
     if (b >= a) {
       int n = b - a + 1;
       vector[n] msg;
-      if (by_day) {
-        // The messages on these days are among the row's messages.
-        for (i in 1:n) {
-          msg[i] = epidisttree_msg_at(
-            a + i - 1, iv, shared ? msgs : own, shared ? moff : 0, rho,
-            root_prior
-          );
-        }
-      } else {
-        msg = epidisttree_root_msg_vec(
-          a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-          conv, cconv, D, tobs, ks, ks2, kw
+      for (i in 1:n) {
+        msg[i] = epidisttree_msg_at(
+          a + i - 1, iv, shared ? msgs : own, shared ? moff : 0, rho,
+          root_prior
         );
       }
       vector[n] w = root_prior == 2
@@ -3678,10 +3662,8 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
                       : exp(epidisttree_root_lw(
                           a, n, tref, win, rho, root_prior, lnorm, lq
                         ));
-      // Neither the runs nor epidisttree_root_msg_vec() floor the product at
-      // 0 as epidisttree_root_msg() does, so it is floored here, with a
-      // ternary rather than fmax(), which would hide a NaN. Days with no
-      // kernel weight add nothing, whatever their message.
+      // Floored as for the recorded day. Days with no kernel weight add
+      // nothing, whatever their message.
       for (i in 1:n) {
         real k = kap[a - dates[r] + kw + i];
         if (k > 0) {
