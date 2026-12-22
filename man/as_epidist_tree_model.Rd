@@ -64,7 +64,10 @@ or a vector named by the delay names of \code{delays} with one for each.
 \code{NULL} (the default) sets each from its recorded delays, allowing for
 delays the observation date cuts short (see Details). Give it to set
 each maximum yourself. It also sets when a row is treated as not
-censored (see Details).}
+censored (see Details). A message counts the recorded delays of
+\code{max_delay} days or more. The model takes at least one of the two dates
+of each to be wrong. Raise \code{max_delay} if a delay can truly be that
+long, and leave it if such a delay must be a wrong date.}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
 to the 95th percentile of its recorded delays, where the argument of
@@ -307,7 +310,14 @@ only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
-the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
+the likelihood, and \code{loo()} and \code{pp_check()} leave them out.
+
+To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
+\code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with
+\code{primary = "uniform"} or \code{"expgrowth"}, or a curve given as \code{root_curve}.
+They stop with an error for a fit with an estimated root curve, the
+default, or with a covariate that follows the pathway in a formula other
+than those of the pathway probabilities.
 
 \code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
 the \code{lroot} formula, as \code{brms} has no interface for a distributional
@@ -368,6 +378,7 @@ Other epidisttree_model:
 \code{\link[=epidist_transform_data_model.epidist_tree_model]{epidist_transform_data_model.epidist_tree_model()}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
-\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}}
+\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
+\code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }
 \concept{epidisttree_model}

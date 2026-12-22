@@ -163,7 +163,14 @@
 #' for example from `epinowcast` or `EpiNow2`, can be given instead with
 #' `root_curve`. A curve adds one row per day of the window for each of its
 #' values, with no individuals, to the data `brms` sees. They add nothing to
-#' the likelihood but are counted by `loo()` and shown by `pp_check()`.
+#' the likelihood, and `loo()` and `pp_check()` leave them out.
+#'
+#' To compare fits, [loo::loo()] works for every model. [brms::kfold()] and
+#' [brms::reloo()] refit the model without some rows. They work with
+#' `primary = "uniform"` or `"expgrowth"`, or a curve given as `root_curve`.
+#' They stop with an error for a fit with an estimated root curve, the
+#' default, or with a covariate that follows the pathway in a formula other
+#' than those of the pathway probabilities.
 #'
 #' `epidisttree` computes the curve in Stan from the code `brms` writes for
 #' the `lroot` formula, as `brms` has no interface for a distributional
@@ -252,7 +259,10 @@
 #'   `NULL` (the default) sets each from its recorded delays, allowing for
 #'   delays the observation date cuts short (see Details). Give it to set
 #'   each maximum yourself. It also sets when a row is treated as not
-#'   censored (see Details).
+#'   censored (see Details). A message counts the recorded delays of
+#'   `max_delay` days or more. The model takes at least one of the two dates
+#'   of each to be wrong. Raise `max_delay` if a delay can truly be that
+#'   long, and leave it if such a delay must be a wrong date.
 #' @param obs_time_threshold Ratio of the default `max_delay` of each delay
 #'   to the 95th percentile of its recorded delays, where the argument of
 #'   the same name in [epidist::as_epidist_marginal_model()] scales the
@@ -360,6 +370,75 @@ as_epidist_tree_model.default <- function(data, ...) {
     )
     cli_inform(stats::setNames(msg, rep("i", 3)))
   }
+  return(invisible(NULL))
+}
+
+#' Count the recorded delays over their maximum
+#'
+#' A delay counts when both its dates are recorded and it is part of every
+#' pathway the row may have, as another pathway could otherwise explain the
+#' dates. The delay between two ranges of days is the shortest it can be.
+#' @param data The model columns, with the attributes of an
+#'   `epidist_tree_model`.
+#' @param limit The shortest delay in days that is over, one for each delay.
+#' @return A data frame with one row per delay: its `name`, the number `n`
+#'   over, the number `recorded` and the `longest`, `NA` with none over.
+#' @keywords internal
+.edt_over_max <- function(data, limit) {
+  st <- attr(data, "structure")
+  first <- .edt_model_dates(data)
+  first[first == .edt_missing_date] <- NA
+  last <- .edt_model_dates(data, "edt_u")
+  last[last == .edt_missing_date] <- NA
+  each <- lapply(seq_along(limit), function(k) {
+    # The end of the delay in each pathway, 0 for one without it.
+    ends <- apply(st$pdelay == k, 1, function(x) match(TRUE, x, nomatch = 0L))
+    without <- sum(2L^(which(ends == 0L) - 1L))
+    rows <- which(bitwAnd(data$edt_paths, as.integer(without)) == 0L)
+    g <- data$edt_pathway[rows]
+    to <- ends[g]
+    from <- st$parent[cbind(g, to)]
+    gap <- first[cbind(rows, to)] - last[cbind(rows, from)]
+    gap <- gap[!is.na(gap)]
+    over <- gap[gap >= limit[k]]
+    return(data.frame(
+      n = length(over), recorded = length(gap),
+      longest = if (length(over) > 0) max(over) else NA_real_
+    ))
+  })
+  return(cbind(name = names(limit), do.call(rbind, each)))
+}
+
+#' Say how many recorded delays are over their maximum
+#' @inheritParams .edt_over_max
+#' @param allowed Days a recorded delay can reach past `max_delay - 1` and
+#'   still be possible. It is 1 for the latent model, which cuts the time
+#'   between two events at `max_delay`, so their days can be `max_delay`
+#'   apart.
+#' @return `NULL`, called for its message.
+#' @keywords internal
+.edt_inform_over_max <- function(data, allowed = 0L) {
+  max_delay <- attr(data, "max_delay")
+  over <- .edt_over_max(data, max_delay + allowed)
+  over$max_delay <- unname(max_delay)
+  over <- over[over$n > 0, , drop = FALSE]
+  if (nrow(over) == 0) {
+    return(invisible(NULL))
+  }
+  items <- sprintf(
+    "{.val %s}: %d of %d recorded, longest %d day%s, {.arg max_delay} %d.",
+    over$name, over$n, over$recorded, as.integer(over$longest),
+    ifelse(over$longest == 1, "", "s"), over$max_delay
+  )
+  reach <- if (allowed > 0L) "longer than" else "at or over"
+  cli_inform(c(
+    "Some recorded delays are {reach} their {.arg max_delay}, so the model
+    takes at least one of the two dates of each to be wrong.",
+    stats::setNames(items, rep("*", length(items))),
+    i = "Raise {.arg max_delay} for a delay that can truly be this long.
+    Judge that from what is known about the delay, as the longest recorded
+    value may itself come from a wrong date."
+  ), class = "epidisttree_over_max_delay")
   return(invisible(NULL))
 }
 
@@ -497,6 +576,7 @@ as_epidist_tree_model.data.frame <- function(
     out, delays, st, win, max_delay, entry, primary, quad_nodes, paths,
     root_curve
   )
+  .edt_inform_over_max(out)
   out <- new_epidist_tree_model(
     .edt_set_attrs(tibble::as_tibble(out), .edt_extra_attrs(out))
   )
@@ -2141,7 +2221,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' formula or is fixed at a value other than its default.
 #' @param formula The model formula.
 #' @param fixed A list as returned by [.edt_fixed_dpars()].
-#' @return The formula, with each parameter it does not free in `pfix`.
+#' @return The formula, with each parameter it does not free in `pfix`. Its
+#'   `edt_defaults` attribute names the parameters fixed here, which
+#'   [summary.epidist_fit()] does not print.
 #' @keywords internal
 .edt_fix_dpars <- function(formula, fixed) {
   frees <- function(dpar) {
@@ -2152,13 +2234,16 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
         (!is.null(value) && !isTRUE(value == default))
     )
   }
+  added <- character(0)
   for (dpar in names(fixed)) {
     given <- !is.null(formula$pforms[[dpar]]) ||
       !is.null(formula$pfix[[dpar]])
     if (!given && !any(vapply(fixed[[dpar]]$freed_by, frees, logical(1)))) {
       formula$pfix[[dpar]] <- fixed[[dpar]]$value
+      added <- c(added, dpar)
     }
   }
+  attr(formula, "edt_defaults") <- added
   return(formula)
 }
 
@@ -4001,7 +4086,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' line list for each pathway, `epidisttree_cond_lnorm()`, which does not
 #' depend on a row's dates or observation time. Every row's recorded dates
 #' are passed to `epidisttree_closed_ll()` where its pathway allows, and to
-#' the grid likelihood `epidisttree_ll()` otherwise, less that log
+#' the grid likelihood `epidisttree_grid_ll()` otherwise, less that log
 #' probability, and weighted by how many individuals share them. What the
 #' closed form needs from each row's dates is built once in R
 #' ([.edt_row_index()]), so each row only looks it up.

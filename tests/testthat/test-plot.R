@@ -160,6 +160,25 @@ test_that("plot_epidisttree_dates() marks errors and imputed dates", {
   expect_identical(nrow(built$data[[4]]), 6L)
 })
 
+test_that("plot_epidisttree_dates() draws likely errors larger", {
+  p <- plot_epidisttree_dates(
+    mock_dates(),
+    ids = 1:3, obs_date = as.Date("2025-01-11")
+  )
+  points <- ggplot2::ggplot_build(p)$data[[4]]
+  wrong <- points$shape == .edt_status_shapes()[["Likely error"]]
+  expect_identical(sum(wrong), 1L)
+  # A filled diamond is drawn smaller than a circle of the same size.
+  expect_gt(points$size[wrong], max(points$size[!wrong]))
+  # It is drawn first, so it does not hide another date on the same day.
+  expect_true(wrong[1])
+  # One key gives both the shape and the size.
+  expect_identical(
+    p$scales$get_scales("size")$name, p$scales$get_scales("shape")$name
+  )
+  expect_named(.edt_status_sizes(), names(.edt_status_shapes()))
+})
+
 test_that("plot_epidisttree_dates() shows likely errors by default", {
   p <- plot_epidisttree_dates(mock_dates())
   expect_identical(unique(as.character(p$data$id)), "2")
@@ -171,65 +190,39 @@ test_that("plot_epidisttree_dates() shows likely errors by default", {
   expect_length(unique(p_cap$data$id), 2L)
 })
 
-test_that(".edt_summarise_draws() summarises draws of the true dates", {
-  d <- as.Date("2025-01-01")
-  draws <- mock_dates(n = 10)
-  # Draws of the wrong report of individual 2 differ in date and error.
-  at <- draws$id == 2 & draws$event == "report"
-  draws$date[at] <- d + 1:10
-  draws$error[at] <- rep(c(TRUE, FALSE), c(9, 1))
-  # The imputed onset of individual 3 is after the observation time in
-  # four draws.
-  at <- draws$id == 3 & draws$event == "onset"
-  draws$date[at] <- d + c(1, 2, 3, 4, 5, 6, 20, 20, 20, 20)
-  out <- .edt_summarise_draws(draws, obs_date = d + 10)
-  expect_s3_class(out, "tbl_df")
-  expect_identical(nrow(out), 6L)
-  wrong <- out[out$id == 2 & out$event == "report", ]
-  expect_equal(wrong$p_error, 0.9)
-  expect_identical(wrong$status, "Likely error")
-  expect_identical(wrong$estimate, d + 5)
-  expect_identical(wrong$lower, d + 1)
-  expect_identical(wrong$upper, d + 10)
-  imputed <- out[out$id == 3 & out$event == "onset", ]
-  expect_true(is.na(imputed$p_error))
-  expect_equal(imputed$p_happened, 0.6)
-  expect_identical(imputed$status, "Imputed missing")
-  expect_lte(as.numeric(imputed$upper), as.numeric(d + 10))
-  expect_identical(out$status[out$id == 1], c("Correct", "Correct"))
-  # With no observation time every event has happened.
-  all_in <- .edt_summarise_draws(draws)
-  expect_true(all(all_in$p_happened == 1))
-})
-
-test_that(".edt_summarise_draws() takes the thresholds as an argument", {
-  draws <- mock_dates()
-  draws$error[draws$id == 2 & draws$event == "report"] <- rep(
-    c(TRUE, FALSE), c(3, 7)
+test_that(".edt_status() labels each date", {
+  dates <- data.frame(
+    recorded = as.Date("2025-01-01") + c(0, 0, 0, 0, NA, NA),
+    p_error = c(0.01, 0.3, 0.6, 0.99, NA, NA),
+    p_happened = c(1, 1, 1, 1, 0.6, 0.4)
   )
-  strict <- .edt_summarise_draws(draws, thresholds = c(0.1, 0.2, 0.9))
-  loose <- .edt_summarise_draws(draws, thresholds = c(0.1, 0.5, 0.9))
-  expect_identical(strict$status[4], "Likely error")
-  expect_identical(loose$status[4], "Possible error")
+  expect_identical(.edt_status(dates, c(0.05, 0.5, 0.95)), c(
+    "Correct", "Possible error", "Likely error", "Highly likely error",
+    "Imputed missing", "Not yet happened"
+  ))
+  expect_identical(.edt_status(dates, c(0.1, 0.2, 0.9))[2], "Likely error")
 })
 
 test_that("plot_epidisttree_dates() needs draws", {
   expect_error(
-    plot_epidisttree_dates(data.frame(id = 1, estimate = 1)), "must include"
+    plot_epidisttree_dates(data.frame(id = 1, median = 1)), "must include"
   )
 })
 
-test_that(".edt_plot_status() collapses statuses", {
-  expect_identical(
-    .edt_plot_status(c(
-      "Correct", "Possible error", "Likely error", "Highly likely error",
-      "Imputed missing", "Not yet happened"
-    )),
-    c(
-      "Recorded", "Recorded", "Likely error", "Likely error", "Imputed",
-      "Not yet happened"
-    )
-  )
+test_that("`threshold` sets which dates are drawn as likely errors", {
+  draws <- mock_dates()
+  # Person 2's report is wrong in 3 of 10 draws.
+  at <- draws$id == 2 & draws$event == "report"
+  draws$error[at] <- rep(c(TRUE, FALSE), c(3, 7))
+  kind <- function(...) {
+    p <- plot_epidisttree_dates(draws, ids = 1:3, ...)
+    d <- p$data[p$data$id == "2" & p$data$event == "report", ]
+    return(as.character(d$kind))
+  }
+  expect_identical(kind(), "Recorded")
+  expect_identical(kind(threshold = 0.3), "Likely error")
+  expect_identical(kind(threshold = 0.31), "Recorded")
+  expect_error(kind(threshold = c(0.05, 0.5, 0.95)), "threshold")
 })
 
 test_that("subsetting delay draws keeps their class", {

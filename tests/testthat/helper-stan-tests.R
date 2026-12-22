@@ -360,7 +360,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     r <- st$order[g, 1]
     closed <- fns$epidisttree_late_tail_closed(
       kfree, cf[2, ix[[1]][[1]][r]], st$depth[g] * (D - 1L), win, rho, prior,
-      lq, D
+      lq
     )
     expect_equal(closed, tails, tolerance = 1e-12)
     late_tail <- tails[tobs - tcut]
@@ -459,11 +459,8 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   kids <- .edt_kids(st)
   pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
   err <- stan_errors(fns, pars, s)
-  # The days a wrong date of an event other than the entry falls on end at
-  # the last contact.
-  cwin <- if (tcens >= tobs) ewin else max(1L, min(ewin, tcens - tref + 1L))
   cf <- fns$epidisttree_cf_cens(
-    pe, err$pu, pm, ewin, entry, st$order[g, 1], cwin
+    pe, err$pu, pm, ewin, entry, st$order[g, 1], tref, tobs, tcens
   )
   lnorm <- if (growth) fns$epidisttree_root_lnorm(rho, win) else log(win)
   on_curve <- !is.null(pars$lroot)
