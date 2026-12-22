@@ -784,9 +784,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             // a day up to the last contact, so the row has its own
             // coefficients.
             matrix[4, 3 * E] cfr = epidisttree_cf_cens(
-              pe, pu, pm, ewin[i], entry, order[gc, 1],
-              tcens[i] >= tobs[i] ? ewin[i]
-                                  : max(1, min(ewin[i], tcens[i] - tref[i] + 1))
+              pe, pu, pm, ewin[i], entry, order[gc, 1], tref[i], tobs[i],
+              tcens[i]
             );
             for (j in 1:E) {
               int e = kids[gc, j];
