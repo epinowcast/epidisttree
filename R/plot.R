@@ -17,8 +17,10 @@
 #'   [epidisttree_delay_parameter_draws()].
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
-#'   `sd`, such as the values used to simulate the data. They are drawn as
-#'   dashed lines in the panels of the delays they give. `epidist`'s plot
+#'   `sd`, such as the `true_delays` of [simulate_epidisttree()]. They are
+#'   drawn as dashed lines in the panels of the delays they give. When several
+#'   delays run between the same events, a `delay_pathways` column says which
+#'   one each row is for. `epidist`'s plot
 #'   takes a named vector of parameters for its one delay, while this takes
 #'   one row per delay.
 #' @param by Optional columns of the draws to colour by. Defaults to `.row`
@@ -87,7 +89,10 @@ autoplot.epidisttree_delay_draws <- function(object,
       type = type, by = by, ...
     )
     p$data$.facet <- factor(lab, levels = levels(facet))
-    truth <- .edt_panel_truth(true_values, d$delay[1], d$family[1], type, p)
+    truth <- .edt_panel_truth(
+      .edt_pathway_truth(true_values, d, draws), d$delay[1], d$family[1],
+      type, p
+    )
     return(list(plot = p, truth = truth))
   })
   p <- panels[[1]]$plot
@@ -136,10 +141,12 @@ autoplot.epidisttree_delay_draws <- function(object,
 #' missingness probability is left out.
 #'
 #' @param draws Output of [epidisttree_prob_draws()].
-#' @param true_values Optional named numeric vector of true values, such as
-#'   `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
-#'   example, `"pmiss:onset"`. Error-family parameters take their column
-#'   names, such as `errorscale`. They are drawn as hollow points.
+#' @param true_values Optional true values, drawn as hollow points. Either a
+#'   data frame with a row per `event` and the columns of `draws`, such as the
+#'   `true_probs` of [simulate_epidisttree()], or a named numeric vector, such
+#'   as `c(perror = 0.05, pmiss = 0.2)`. In a vector, name a value for one
+#'   event as, for example, `"pmiss:onset"`. Error-family parameters take
+#'   their column names, such as `errorscale`.
 #' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
@@ -172,7 +179,11 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
   }
   assert_data_frame(draws)
   assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
-  assert_numeric(true_values, names = "unique", null.ok = TRUE)
+  if (is.data.frame(true_values)) {
+    assert_names(names(true_values), must.include = "event")
+  } else {
+    assert_numeric(true_values, names = "unique", null.ok = TRUE)
+  }
   cols <- intersect(c("perror", "pmiss"), names(draws))
   err_cols <- c(
     intersect(c("errorscale", "errorsd"), names(draws)),
@@ -203,6 +214,11 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
       ggplot2::labs(colour = "Row")
   }
   if (!is.null(true_values)) {
+    if (is.data.frame(true_values)) {
+      true_values <- .edt_prob_truth(
+        true_values, c(cols, err_cols), levels(long$.variable)
+      )
+    }
     # A shared true value is drawn on every event of that probability.
     lab <- .edt_prob_label(names(true_values))
     tr <- do.call(rbind, Map(function(l, v) {
@@ -369,15 +385,13 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' given.
 #'
 #' @param draws Output of [epidisttree_date_draws()]. The plot summarises
-#'   the draws as the posterior probability that each recorded date is wrong
-#'   and the posterior median and 95% interval of each true date.
+#'   them with [epidisttree_summarise_dates()].
 #' @param ids Individuals to show. Defaults to those with a likely error.
 #' @param n Maximum number of individuals to show.
 #' @param obs_date Optional observation time, drawn as a dashed line. An
 #'   unrecorded event with a true date after it has not happened yet.
-#' @param thresholds Posterior error probabilities above which a recorded
-#'   date is a possible, likely and highly likely error, as in `chronofix`.
-#'   The plot marks likely and highly likely errors.
+#' @param threshold The probability of error at or above which a recorded
+#'   date is drawn as a likely error.
 #' @return A `ggplot` object.
 #' @family plot
 #' @examples
@@ -403,19 +417,12 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' @export
 plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
                                    obs_date = NULL,
-                                   thresholds = c(0.05, 0.5, 0.95)) {
+                                   threshold = 0.5) {
   .edt_check_ggplot2()
-  assert_data_frame(draws)
-  assert_names(
-    names(draws),
-    must.include = c(
-      ".row", ".draw", "id", "pathway", "event", "recorded", "date", "error"
-    )
-  )
-  assert_numeric(thresholds, lower = 0, upper = 1, len = 3, sorted = TRUE)
+  assert_number(threshold, lower = 0, upper = 1)
   assert_count(n, positive = TRUE)
-  dates <- .edt_summarise_draws(draws, obs_date, thresholds)
-  dates$kind <- .edt_plot_status(dates$status)
+  dates <- epidisttree_summarise_dates(draws, obs_date)
+  dates$kind <- .edt_plot_status(dates, threshold)
   if (is.null(ids)) {
     ids <- unique(dates$id[dates$kind == "Likely error"])
     if (length(ids) == 0) {
@@ -426,22 +433,22 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   ids <- utils::head(unique(ids), n)
   d <- dates[dates$id %in% ids, , drop = FALSE]
   d$event <- factor(d$event, levels = unique(dates$event))
-  d$shown <- d$estimate
+  d$shown <- d$median
   d$shown[d$kind == "Recorded"] <- d$recorded[d$kind == "Recorded"]
   late <- d$kind == "Not yet happened"
   d$shown[late] <- if (is.null(obs_date)) NA else as.Date(obs_date)
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
   d$kind <- factor(d$kind, levels = names(.edt_status_shapes()))
-  est <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
-  wrong <- est[!is.na(est$recorded), , drop = FALSE]
+  medians <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
+  wrong <- medians[!is.na(medians$recorded), , drop = FALSE]
   p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$id, colour = .data$event)) +
     ggplot2::geom_linerange(
-      data = est, ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
+      data = medians, ggplot2::aes(xmin = .data$q2.5, xmax = .data$q97.5),
       linewidth = 0.3, na.rm = TRUE
     ) +
     ggplot2::geom_segment(
-      data = wrong, ggplot2::aes(x = .data$recorded, xend = .data$estimate),
+      data = wrong, ggplot2::aes(x = .data$recorded, xend = .data$median),
       colour = "grey50", linewidth = 0.3,
       arrow = ggplot2::arrow(length = ggplot2::unit(0.12, "cm"))
     ) +
@@ -468,16 +475,17 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   return(p)
 }
 
-#' Collapse date statuses for plotting
-#' @param status Statuses from [.edt_summarise_draws()].
+#' How each date is drawn
+#' @param dates Output of [epidisttree_summarise_dates()].
+#' @inheritParams plot_epidisttree_dates
 #' @return A character vector: `"Recorded"`, `"Likely error"`, `"Imputed"`
 #'   or `"Not yet happened"`.
 #' @keywords internal
-.edt_plot_status <- function(status) {
-  out <- rep("Recorded", length(status))
-  out[status %in% c("Likely error", "Highly likely error")] <- "Likely error"
-  out[status == "Imputed missing"] <- "Imputed"
-  out[status == "Not yet happened"] <- "Not yet happened"
+.edt_plot_status <- function(dates, threshold) {
+  out <- rep("Recorded", nrow(dates))
+  out[!is.na(dates$recorded) & dates$p_error >= threshold] <- "Likely error"
+  out[dates$status == "Imputed missing"] <- "Imputed"
+  out[dates$status == "Not yet happened"] <- "Not yet happened"
   return(out)
 }
 
@@ -551,6 +559,32 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
     .facet = facet, delay = x,
     density = do.call(delay_dist$d, c(list(x), true_args))
   ))
+}
+
+#' True values for the pathways of one panel's delay
+#'
+#' Delays between the same events share a label, so their true values are
+#' told apart by `delay_pathways`. A label that is one delay in both the draws
+#' and the true values needs no match on the pathways, which can then differ
+#' between the simulation and the fit.
+#' @param true_values `NULL` or a data frame, as in [.edt_delay_truth()].
+#' @param d Draws of the panel's delay.
+#' @param draws Draws of every delay.
+#' @return The rows of `true_values` that the panel can use.
+#' @keywords internal
+.edt_pathway_truth <- function(true_values, d, draws) {
+  if (!all(vapply(list(true_values, draws), function(x) {
+    return("delay_pathways" %in% names(x))
+  }, logical(1)))) {
+    return(true_values)
+  }
+  same <- true_values$delay == d$delay[1]
+  paths <- unique(draws$delay_pathways[draws$delay == d$delay[1]])
+  if (sum(same) <= 1L && length(paths) == 1L) {
+    return(true_values)
+  }
+  keep <- same & true_values$delay_pathways == d$delay_pathways[1]
+  return(true_values[keep, , drop = FALSE])
 }
 
 #' True values of one delay
@@ -634,6 +668,28 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   )
   long$.panel <- .edt_prob_panel(as.character(long$.variable))
   return(long)
+}
+
+#' True probabilities as a named vector for plotting
+#'
+#' A probability plotted once for every event takes each distinct true value,
+#' and one plotted for each event takes that event's.
+#' @param true_values A data frame with `event` and the true values.
+#' @param cols The plotted columns of the draws.
+#' @param plotted Labels of the plotted parameters.
+#' @return A named numeric vector.
+#' @keywords internal
+.edt_prob_truth <- function(true_values, cols, plotted) {
+  cols <- intersect(cols, names(true_values))
+  values <- lapply(cols, function(col) {
+    x <- true_values[[col]]
+    if (.edt_prob_label(col) %in% plotted) {
+      x <- unique(x)
+      return(stats::setNames(x, rep(col, length(x))))
+    }
+    return(stats::setNames(x, paste0(col, ":", true_values$event)))
+  })
+  return(unlist(values))
 }
 
 #' The panel of each plotted parameter

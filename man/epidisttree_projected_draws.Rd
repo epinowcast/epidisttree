@@ -106,6 +106,7 @@ Other postprocess:
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}},
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}
