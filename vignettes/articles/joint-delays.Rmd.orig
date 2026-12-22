@@ -539,8 +539,8 @@ This section sets out where the evidence in this article and the others points e
 ## Independent fits are often enough
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)).
-- When a few dates are wrong, cleaning the pairs for `epidist` gets close for short delays.
-  In this article cleaned `epidist` gives `r est(errors, "epidist, cleaned", "hosp to death")` days for hospitalisation to death, against a true 10.
+- When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
+  Cleaned `epidist` gives `r est(errors, "epidist, cleaned", "onset to hosp")` days for onset to hospitalisation, against `r est(errors, "epidist, per delay", "onset to hosp")` before and a true 5.
 - `epidist` is much faster, and it has more families, covariates and fitting backends to hand.
   It gets about `r round(min(speed_ratio))` to `r round(max(speed_ratio))` times as many effective samples per second as `epidisttree` in these fits.
 - Fit `epidist` jointly to share effects between delays.
