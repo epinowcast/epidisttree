@@ -280,18 +280,6 @@ p_linelist
 ```
 
 ```{r linelist-numbers, include = FALSE}
-day_text <- function(x) {
-  out <- paste(as.integer(format(x, "%d")), format(x, "%B"))
-  return(out)
-}
-range_text <- function(x) {
-  out <- if (min(x) == max(x)) {
-    paste("on", day_text(min(x)))
-  } else {
-    paste("between", day_text(min(x)), "and", day_text(max(x)))
-  }
-  return(out)
-}
 event_text <- c(
   onset = "onset", report = "report", hosp = "hospitalisation",
   death = "death"
@@ -304,8 +292,9 @@ moved_event <- event_text[[as.character(first(pull(moved, event)))]]
 filled_event <- event_text[[as.character(first(pull(filled, event)))]]
 ```
 
-The `r moved_event` recorded on `r day_text(first(pull(moved, recorded)))` does not fit the other dates, so the draws place it `r range_text(pull(moved, date))` (Figure \@ref(fig:linelist)).
-They place the missing `r filled_event` `r range_text(pull(filled, date))`.
+The recorded `r moved_event` does not fit this person's other dates, so the draws move it (Figure \@ref(fig:linelist)).
+They also fill in the missing `r filled_event`.
+The spread of the points shows how sure the model is of each date.
 
 We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
 
@@ -360,30 +349,79 @@ Errors that land close to the true date are hard to detect, as they fit the dela
 
 We plot the corrected dates of the people with a likely error.
 
-```{r dates-plot, fig.cap = "Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.", fig.width = 8, fig.height = 4}
-plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
+```{r dates-plot, fig.cap = "Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to the posterior median of the true date. Likely wrong and imputed dates are shown by their posterior median, with thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.", fig.width = 8, fig.height = 8}
+plot_epidisttree_dates(draws, n = 20, obs_date = as.Date("2025-03-01")) +
+  theme(legend.box = "vertical")
 ```
 
-Of the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 30, each wrong date moved to its estimate.
+Of the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 20, each wrong date moved to its posterior median.
 `plot_epidisttree_dates()` summarises the draws itself.
 A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
 ## Imputed line lists {#imputed}
 
-Each draw is one imputed line list.
-To analyse them, we drop the events that have not happened by the observation date and put each draw's dates in columns.
+Many analyses, such as an epidemic curve by onset date, need a line list with every date filled in.
+Each draw gives one, with wrong dates corrected and missing dates filled in.
+The differences between draws carry the uncertainty in the dates.
+
+Here is part of the line list from the first draw, starting from the person in Figure \@ref(fig:linelist).
+We mark the dates that differ from the recorded ones, and leave out events after 1 March.
 
 ```{r imputed}
-imputed <- draws |>
-  filter(date <= as.Date("2025-03-01")) |>
-  select(.draw, id, pathway, event, date) |>
-  pivot_wider(names_from = event, values_from = date)
-head(imputed)
+draws |>
+  filter(
+    .draw == first(.draw), id >= one_id, date <= as.Date("2025-03-01")
+  ) |>
+  mutate(date = case_when(
+    is.na(recorded) ~ paste(date, "(filled in)"),
+    date != recorded ~ paste(date, "(corrected)"),
+    .default = as.character(date)
+  )) |>
+  pivot_wider(
+    id_cols = c(id, pathway), names_from = event, values_from = date,
+    values_fill = ""
+  ) |>
+  select(id, pathway, all_of(events)) |>
+  head(8) |>
+  knitr::kable()
 ```
+
+We use the line lists to count onsets by week.
+We count them in each draw, and compare the counts with those from the recorded onsets alone.
+
+```{r onsets}
+week_ending <- function(date) {
+  obs_date <- as.Date("2025-03-01")
+  return(obs_date - 7 * (as.numeric(obs_date - date) %/% 7))
+}
+onsets <- draws |>
+  filter(event == "onset") |>
+  count(.draw, week = week_ending(date))
+recorded_onsets <- sim$observed |>
+  filter(!is.na(onset)) |>
+  count(week = week_ending(onset))
+```
+
+```{r onsets-plot, fig.cap = "Onsets in each week, by the last day of the week. Points and lines show the median and 90% interval over the line lists. Crosses count the recorded onsets alone. The first week has four days.", fig.width = 8, fig.height = 4}
+ggplot(onsets, aes(x = week, y = n)) +
+  stat_pointinterval(aes(colour = "Line lists"), .width = 0.9) +
+  geom_point(
+    aes(colour = "Recorded onsets"),
+    data = recorded_onsets, shape = 4, size = 3, stroke = 1.2
+  ) +
+  expand_limits(y = 0) +
+  labs(x = "Week ending", y = "Onsets", colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
+```
+
+The recorded onsets fall short in every week, as some are missing, and the line lists put them back (Figure \@ref(fig:onsets-plot)).
+Both count only people in the line list.
+People with a recent onset may have no recorded date yet, so the last week is still too low as a count of everyone.
 
 ::: {.alert .alert-warning}
 There is no single corrected line list.
-Run your analysis on each imputed line list and pool the results, for example with Rubin's rules as in `mice::pool()`.
+Run your analysis on the line list from each draw and pool the results, as we did for the weekly onsets.
 :::
 
 # Check the model {#check}
@@ -479,40 +517,14 @@ p_missing_check <- ggplot(check_missing, aes(x = share, y = event)) +
 p_delays_check
 ```
 
-```{r check-numbers, include = FALSE}
-hd_check <- check_delays |>
-  filter(delay == "hosp to death") |>
-  group_by(data, .draw) |>
-  summarise(median = median(days), .groups = "drop")
-hd_rec <- hd_check |>
-  filter(data == "Recorded") |>
-  pull(median) |>
-  round(1)
-hd_rep <- hd_check |>
-  filter(data == "Replicated") |>
-  pull(median) |>
-  quantile(c(0.05, 0.95)) |>
-  round(1)
-hd_inside <- hd_rec >= hd_rep[1] && hd_rec <= hd_rep[2]
-death_check <- filter(check_missing, event == "death")
-death_rec <- death_check |>
-  filter(data == "Recorded") |>
-  pull(share)
-death_rep <- death_check |>
-  filter(data == "Replicated") |>
-  pull(share) |>
-  quantile(c(0.05, 0.95))
-death_inside <- death_rec >= death_rep[1] && death_rec <= death_rep[2]
-```
-
-The median recorded delay from hospitalisation to death is `r hd_rec` days, and the replicates give `r hd_rep[1]` to `r hd_rep[2]` days (90% interval), so the recorded median lies `r if (hd_inside) "inside" else "outside"` the replicates (Figure \@ref(fig:delays-check)).
+The replicated delays follow the recorded ones, so the model describes the delays well (Figure \@ref(fig:delays-check)).
 
 ```{r missing-check, fig.cap = "Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates.", fig.width = 6, fig.height = 3}
 p_missing_check
 ```
 
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
-Deaths are recorded for `r sprintf("%.0f%%", 100 * death_rec)` of people in the hospital pathway, and the replicates give `r sprintf("%.0f%% to %.0f%%", 100 * death_rep[1], 100 * death_rep[2])` (90% interval), so the recorded share lies `r if (death_inside) "inside" else "outside"` the replicates.
+The replicates cover the recorded share of every event, so the model also describes which dates are missing.
 
 # Learning more {#learning-more}
 
