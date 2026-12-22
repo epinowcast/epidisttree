@@ -2215,11 +2215,7 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
     paste0("y | vreal(n) + vint(", vint, ") ~ .")
   )
   formula <- stats::update(formula, lhs)
-  user_pmiss <- !is.null(formula$pfix$pmiss)
   formula <- .edt_fix_dpars(formula, .edt_fixed_dpars(data))
-  # A pmiss fixed here is not in the likelihood, so draws leave it out. One
-  # the user fixes is shown, though both are in `pfix`.
-  formula$edt_pmiss_unused <- !user_pmiss && !is.null(formula$pfix$pmiss)
   if (.edt_smooth_curve(data)) {
     if (is.null(formula$pforms$lroot)) {
       formula <- formula + brms::lf(.edt_default_lroot())

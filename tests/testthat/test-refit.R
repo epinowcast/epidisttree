@@ -171,3 +171,13 @@ test_that("update() starts as many chains as the fit has", {
     }
   }
 })
+
+test_that("update() keeps the names of the parameters the model fixes", {
+  data <- sim(40, 3)
+  formula <- brms::bf(mu ~ 1)
+  fit <- quiet_fit(data, formula)
+  fixed <- attr(fit$formula, "edt_defaults")
+  expect_gt(length(fixed), 0)
+  again <- refit(fit, sim(50, 4))
+  expect_identical(attr(again$formula, "edt_defaults"), fixed)
+})

@@ -620,12 +620,14 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
                                    vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
-  estimated <- !isTRUE(object$formula$edt_pmiss_unused)
+  # A `pmiss` the model fixes itself is not in the likelihood. One the user
+  # fixes is shown.
+  shown <- !"pmiss" %in% attr(object$formula, "edt_defaults")
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   return(tibble::as_tibble(.edt_prob_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
     strata = .edt_strata_cols(object, newdata),
-    dpars = c("perror", if (estimated) "pmiss")
+    dpars = c("perror", if (shown) "pmiss")
   )))
 }
 
