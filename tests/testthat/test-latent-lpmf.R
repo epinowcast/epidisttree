@@ -7,7 +7,7 @@ test_that("rows on different root curves keep their own likelihood", {
   d0 <- as.Date("2025-01-10")
   linelist <- data.frame(
     onset = d0 + c(0, 0, 2, 2), report = d0 + c(3, 3, 4, 4),
-    site = c("a", "b", "b", "a")
+    site = c("a", "b", "b", "a"), stringsAsFactors = FALSE
   )
   data <- suppressMessages(as_epidist_tree_latent_model(
     linelist, epidisttree_delays("onset", "report"),
