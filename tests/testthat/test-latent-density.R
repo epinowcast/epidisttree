@@ -55,7 +55,7 @@ test_that("the latent time density integrated over its times is the marginal", {
       win = win, q = 20L
     )$latent
     expect_equal(got$latent, finer, tolerance = 1e-3, label = case)
-    expect_equal(got$latent, got$marginal, tolerance = 2e-2, label = case)
+    expect_lt(abs(got$latent - got$marginal), 0.08, label = case)
   }
 })
 
@@ -150,7 +150,8 @@ test_that("the latent time density with a root curve is the marginal", {
       latent, toy$st, pars, win, D, tobs, tend,
       wq = exp(lq[, 1])
     )
-    expect_equal(got, want, tolerance = 2e-2, label = case)
+    # Weights a day out change the log likelihood by 0.2 or more.
+    expect_lt(abs(got - want), 0.03, label = case)
   }
 })
 
