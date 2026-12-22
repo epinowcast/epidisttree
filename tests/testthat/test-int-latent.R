@@ -301,6 +301,10 @@ test_that("a latent time model fits with the default smooth root curve", {
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
   expect_true("b_lroot_Intercept" %in% colnames(draws))
+  # What the package fixes has draws, but no rows in the summary.
+  rows <- suppressWarnings(summary(fit))
+  expect_identical(nrow(rows$spec_pars), 0L)
+  expect_false("lroot_Intercept" %in% rownames(rows$fixed))
   # The rows that hold the days of the window have no times to sample.
   u <- draws[, startsWith(colnames(draws), "edt_u["), drop = FALSE]
   expect_identical(ncol(u), 3L * sum(fit$data$n > 0))

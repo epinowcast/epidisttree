@@ -100,6 +100,9 @@ test_that("summary() leaves out the rows of what the package fixes", {
   summarise <- function(fit, fixed) {
     return(suppressWarnings(summary(with_draws(fit, estimated, fixed))))
   }
+  latent <- summary_fit(as_model = as_epidist_tree_latent_model)
+  latent <- summarise(latent, zero)
+  expect_identical(nrow(latent$spec_pars), 0L)
   out <- summarise(summary_fit(), zero)
   expect_identical(nrow(out$spec_pars), 0L)
   expect_identical(
