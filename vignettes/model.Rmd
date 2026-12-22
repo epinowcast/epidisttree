@@ -410,7 +410,8 @@ An individual whose pathway is known contributes $\pi_{g_i} L_{i,g_i}$.
 
 With a "died" and a "recovered" pathway, $\pi_{\text{died}}$ is the case fatality ratio (CFR).
 A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
-This corrects the CFR in real time (see the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
+This corrects the CFR in real time when deaths and recoveries both have dates (see the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
+If recoveries are never recorded and deaths can go unreported, a case with no outcome could be either, and the CFR then depends on the prior for missing deaths.
 
 A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
