@@ -1918,8 +1918,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' its coefficient times its largest centred value in `data`, as `brms`
 #' centres the predictors of the intercept. A coefficient with a flat prior,
 #' or a term that is not a fixed effect, cannot be bounded this way, so it
-#' is left out with a warning. A scale the formula fixes, such as
-#' `errorscale = 10`, is that value.
+#' is left out with a warning, as is a non-linear formula. A scale the
+#' formula fixes, such as `errorscale = 10`, is that value.
 #' @param dpar `errorscale` or `errorsd`.
 #' @inheritParams .edt_error_reach
 #' @return The bound on the log scale.
@@ -1944,6 +1944,15 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   }
   rhs <- if (!is.null(formula)) formula$pforms[[dpar]]
   if (is.null(rhs)) {
+    return(bound)
+  }
+  if (isTRUE(attr(rhs, "nl"))) {
+    cli::cli_warn(c(
+      "The non-linear formula of {.code {dpar}} does not bound how far the
+      error kernel extends.",
+      i = "It can lengthen the kernel past the bound of a scale without
+      predictors."
+    ))
     return(bound)
   }
   parts <- .edt_formula_parts(rhs)
