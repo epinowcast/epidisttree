@@ -591,3 +591,4 @@ At a cut a case's pathway is known only once its outcome is reported, or it is h
 The fits average over the pathways still possible for each case, and the retrospective fit uses each case's final pathway where the final data hold it.
 Gaps between the real-time and retrospective fits show what the cut hides about each probability (Figure \@ref(fig:ebola-other)).
 At a cut, a person outside hospital with no outcome could have survived or died unreported, and the data cannot tell these apart.
+For people whose place of care is not known, the data inform only the average of the two missingness probabilities and not each one.
