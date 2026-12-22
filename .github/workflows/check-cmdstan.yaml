@@ -159,6 +159,19 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
 
+      # The tests expose Stan functions, which needs SUNDIALS built with this
+      # flag. Only SUNDIALS is built again, as nothing else depends on it.
+      - name: Build SUNDIALS with -fPIC
+        run: |
+          cd "$(Rscript -e 'cat(cmdstanr::cmdstan_path())')"
+          if ! grep -qs -- "-fPIC" make/local; then
+            echo "CPPFLAGS_SUNDIALS += -fPIC" >> make/local
+            find stan/lib/stan_math/lib/sundials_* \
+              \( -name "*.o" -o -name "*.a" \) -delete
+            make -j2 build
+          fi
+        shell: bash
+
       - name: Check model syntax
         if: matrix.group == 'rest'
         run: |
