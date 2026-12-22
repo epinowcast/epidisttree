@@ -70,6 +70,42 @@ test_that("update() with rows of a fit matches a fresh fit to those rows", {
   }
 })
 
+test_that("rows can be left out with a growth rate or a fixed root curve", {
+  days <- seq(as.Date("2024-12-01"), as.Date("2025-03-01"), by = "day")
+  fixed <- data.frame(date = days, incidence = seq_along(days))
+  settings <- list(
+    list(primary = "expgrowth"), list(primary = "curve", root_curve = fixed)
+  )
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  obs <- withr::with_seed(3, simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3), start = as.Date("2025-01-01"),
+    end = as.Date("2025-03-01"), obs_date = as.Date("2025-03-01")
+  ))$observed
+  obs$age <- seq_len(nrow(obs)) / 10
+  for (setting in settings) {
+    build <- function(rows) {
+      return(suppressMessages(do.call(as_epidist_tree_model, c(
+        list(
+          rows, delays,
+          obs_date = as.Date("2025-03-01"), max_delay = 30,
+          date_min = as.Date("2024-12-01")
+        ),
+        setting
+      ))))
+    }
+    formula <- brms::bf(mu ~ age)
+    fit <- quiet_fit(build(obs), formula)
+    kept <- obs[!obs$age %in% fit$data$age[1:4], ]
+    got <- refit(fit, fit$data[-(1:4), ])
+    expect_same_stan_data(got, quiet_fit(build(kept), formula))
+    # The rows left out can be predicted from the refit.
+    held_out <- newdata_prep(got, fit$data[1:4, ])
+    withr::local_options(epidisttree.stan_log_lik = FALSE)
+    expect_true(is.finite(held_out$family$log_lik(1L, held_out)))
+  }
+})
+
 test_that("update() with last contact dates matches a fresh fit", {
   contact_sim <- function(n, seed) {
     delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
