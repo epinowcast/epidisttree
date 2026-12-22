@@ -17,9 +17,9 @@ row_log_lik <- function(prep) {
 }
 
 expect_same_log_lik <- function(fit, rows, log_lik = row_log_lik) {
-  fitted <- log_lik(newdata_prep(fit))
+  in_fit <- log_lik(newdata_prep(fit))
   got <- log_lik(newdata_prep(fit, fit$data[rows, ]))
-  expect_equal(got, fitted[rows], tolerance = 1e-10)
+  expect_equal(got, in_fit[rows], tolerance = 1e-10)
   return(invisible(NULL))
 }
 

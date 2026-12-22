@@ -74,7 +74,7 @@ test_that("update() with rows of a fit keeps the number in each row", {
   fit <- quiet_fit(sim(80, 3))
   expect_gt(max(fit$data$n), 1)
   got <- refit(fit, fit$data[-1, ])
-  expect_equal(sum(got$data$n), sum(fit$data$n[-1]))
+  expect_identical(sum(got$data$n), sum(fit$data$n[-1]))
 })
 
 test_that("update() keeps the reach of a kernel set by the fit's prior", {
@@ -82,7 +82,10 @@ test_that("update() keeps the reach of a kernel set by the fit's prior", {
     return(suppressWarnings(suppressMessages(epidist::epidist(
       data,
       formula = brms::bf(mu ~ 1),
-      family = epidisttree_family(brms::lognormal(), error = c("uniform", "laplace")),
+      family = epidisttree_family(
+        brms::lognormal(),
+        error = c("uniform", "laplace")
+      ),
       empty = TRUE, ...
     ))))
   }
@@ -138,18 +141,16 @@ test_that("update() starts as many chains as the fit has", {
   for (data in list(s, latent)) {
     fit <- quiet_fit(data)
     start <- function(newdata = NULL) {
-      rows <- if (is.null(newdata)) fit$data else newdata
+      rows <- newdata %||% fit$data
       class(rows) <- unique(c(class(data), class(rows)))
-      args <- list(backend = "cmdstanr")
-      args$newdata <- newdata
       return(epidist::epidist_fit_args(
-        rows, args,
+        rows, list(backend = "cmdstanr", newdata = newdata),
         family = fit$family, formula = fit$formula
       ))
     }
     # The number of chains is not known, so it is a function of the chain.
     for (args in list(start(), start(fit$data[-1, ]))) {
-      expect_true(is.function(args$init))
+      expect_type(args$init, "closure")
       expect_false(identical(args$init(1), args$init(2)))
       expect_identical(args$init(5), args$init(1))
       n_rows <- NROW(args$newdata %||% fit$data)
