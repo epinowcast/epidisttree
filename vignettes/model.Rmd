@@ -39,11 +39,13 @@ We set out the model `epidisttree` fits, one piece at a time.
 4. Who is in the line list, and people whose pathway is not known.
 5. The likelihood, and how it is computed.
 6. How the true dates are recovered after the fit.
+7. How the fit projects what is still to be reported (a nowcast).
 
 ## What you will learn
 
 - What the likelihood assumes about each recorded date.
 - How one observation time handles right censoring and right truncation.
+- How the model nowcasts the line list, person by person.
 - What each part of the model assumes and cannot do, in a box at the end of its section.
 
 ## What might I need to know
@@ -71,6 +73,7 @@ The model asks which delay distributions and error and missingness probabilities
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
 `as_epidist_tree_latent_model()` instead samples a time for every event, and sums out only whether each date is wrong and whether each unrecorded event was missed or has not happened yet.
+After the fit, the true dates can be drawn for each person, and so can the dates still to be reported for them (Section \@ref(nowcast)).
 The model is fitted through `epidist` [@epidist] and `brms` [@brms].
 
 # Notation {#notation}
@@ -611,5 +614,43 @@ Each step takes account of everything recorded for the event and for those that 
    With several error families, $\epsilon$ here is $\epsilon$ times the uniform family's weight, as a kernel never gives the true date.
 
 Each draw is an imputed line list (see [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html)).
+
+# Nowcasting the line list {#nowcast}
+
+Some events of the people in a line list are still to be reported when it is extracted.
+This section says how the model projects which of them will be reported by a later date $T'$, and with what dates (Figure \@ref(fig:nowcast)).
+
+```{r nowcast, echo = FALSE, fig.cap = "Nowcasting one person with an onset and a report recorded by $T$ and no death. Each draw gives the death a true date. In draw 1 it falls between $T$ and $T'$ and is reported. In draw 2 it falls after $T'$, so it is not reported by then. In draw 3 it fell before $T$ and its date is missing, so it stays unrecorded.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-nowcast.svg"))
+```
+
+For each draw of the parameters, a recorded date is kept as it is.
+Each unrecorded event is given a true date $t_e$, drawn as in Section \@ref(postprocess).
+An event that had happened while the person was followed up was missed, and a later one can still be reported.
+The date $\tilde{y}_e$ projected for it is
+$$
+\tilde{y}_e =
+\begin{cases}
+t_e & \text{with probability } (1 - \mu)(1 - \epsilon) \text{ if } C < t_e \le T', \\
+\text{a wrong date} & \text{with probability } (1 - \mu)\, \epsilon \text{ if } C < t_e \le T', \\
+\text{none} & \text{otherwise.}
+\end{cases}
+$$
+Here $C$ is the last contact date, which is $T$ for a person without one (Section \@ref(contact)).
+A wrong date is drawn from the error family over the days from `date_min` to $T'$.
+An event on or before $C$ stays unrecorded, because the model reads it as missing.
+
+Each draw gives one projected line list.
+Counting its dates by event and day gives a nowcast of the counts.
+With unknown pathways each draw also gives each person a pathway, so it gives how many of the current cases will die.
+A nowcast of counts, as in `epinowcast`, also estimates the people still to be reported, but does not say which person each event belongs to (see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#project)).
+In the package, [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.html) returns the projected line lists.
+
+::: {.alert .alert-warning}
+**Limits**
+
+People who are not yet in the line list are not added.
+A person past their last contact date is taken to be followed up again until $T'$, so their events after it can be reported.
+:::
 
 # References {-}
