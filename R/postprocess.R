@@ -936,10 +936,10 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
   .edt_assert_date_draws(draws)
   assert_numeric(probs, lower = 0, upper = 1, any.missing = FALSE)
   draws <- as.data.frame(draws)
-  date <- as.numeric(draws$date)
+  day <- as.numeric(draws$date)
   # A missing date is an event that does not happen in that draw.
-  happened <- !is.na(date) & date <= .edt_summary_obs(draws, obs_date)
-  used <- !is.na(date) & (happened | !is.na(draws$recorded))
+  happened <- !is.na(day) & day <= .edt_summary_obs(draws, obs_date)
+  used <- !is.na(day) & (happened | !is.na(draws$recorded))
   n_draw <- length(unique(draws$.draw))
   key <- paste(draws$.row, draws$event)
   key <- factor(key, levels = unique(key))
@@ -949,7 +949,7 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
   }
   dates <- function(fun) {
     return(as.Date(over(function(i) {
-      x <- date[i[used[i]]]
+      x <- day[i[used[i]]]
       return(if (length(x) > 0) fun(x) else NA_real_)
     })))
   }
