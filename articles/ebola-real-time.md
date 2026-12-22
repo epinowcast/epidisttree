@@ -349,8 +349,10 @@ community deaths.
 
 The real-time unadjusted fit is furthest from the retrospective fit for
 onset to outcome report in September (Figure
-[2.2](#fig:ebola-estimates)). There the real-time adjusted fit is closer
-to the retrospective fit. Each `max_delay` takes its default.
+[2.2](#fig:ebola-estimates)). There the real-time adjusted fit is no
+nearer the retrospective fit. At the November cut the adjusted fit is
+close to the retrospective fit for both delays to the outcome report,
+and the unadjusted fit is not. Each `max_delay` takes its default.
 
 ### 2.4 Other estimates
 
@@ -429,11 +431,14 @@ it is hospitalised if its admission is recorded. The fits average over
 the pathways still possible for each case, and the retrospective fit
 uses each case’s final pathway where the final data hold it. Gaps
 between the real-time and retrospective fits show what the cut hides
-about each probability (Figure [2.3](#fig:ebola-other)). A community
-survivor has no outcome report and no admission date. At a cut it looks
-like a hospitalised case whose admission or outcome report has not come
-in yet. The fits cannot separate the two, so the probabilities of the
-community pathways are not recovered in real time.
+about each probability (Figure [2.3](#fig:ebola-other)). In August and
+September the real-time fits put the probability of being hospitalised
+far above the retrospective fit and the probability that an outcome
+report is missing far below it, with or without the adjustment. A
+community survivor has no outcome report and no admission date. At a cut
+it looks like a hospitalised case whose admission or outcome report has
+not come in yet. The fits cannot separate the two, so the probabilities
+of the community pathways are not recovered in real time.
 
 ## 3 Limits
 

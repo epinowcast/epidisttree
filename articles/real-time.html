@@ -448,7 +448,7 @@ By day 70 the adjusted fit is at the truth.
 The gap narrows by day 100, when few dates fall after the cut.</p>
 <p>For onset to report, the delay to the entry event, all three fits are within about 0.3 days of the true mean of 4 at every cut.
 Onset to hospitalisation shows the pattern of hospitalisation to death at a smaller size.
-The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.7 on day 100.
+The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.8 on day 100.
 The real-time adjusted fit is within about 0.5 days of it.</p>
 </div>
 <div class="section level3" number="2.4">
@@ -504,8 +504,9 @@ Click to expand for code to plot the other estimates
 Figure 2.3: Posterior median and 66% and 95% credible intervals of the hospital pathway, missingness and error probabilities in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true values.
 </p>
 </div>
-<p>The real-time fits see a person’s pathway only once a hospital admission or death is recorded, so they estimate the hospital pathway probability from fewer known pathways than the retrospective fit (Figure <a href="#fig:sim-other">2.3</a>).
-The missingness and error probabilities are those of every date, and the real-time unadjusted fit treats each unrecorded date as missing.</p>
+<p>The real-time unadjusted fit puts the hospital pathway probability below the truth and the missingness probability above it at every cut (Figure <a href="#fig:sim-other">2.3</a>).
+It treats each unrecorded date as missing, and a person’s pathway is known only once a hospital admission or death is recorded.
+The adjusted fit stays close to the truth and to the retrospective fit.</p>
 </div>
 </div>
 <div class="section level2" number="3">
@@ -591,7 +592,9 @@ Figure 3.1: Posterior median and 66% and 95% credible intervals of the mean of e
 </div>
 <p>Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.24 to 0.27) against a true value of 0.2 (Figure <a href="#fig:contact-estimates">3.1</a>).
 With them it is 0.21 (95% interval 0.20 to 0.23).
-The delays move with it, as the dates after a contact no longer count against recording a date.</p>
+The delays move with it, as the dates after a contact no longer count against recording a date.
+Without the last contact dates the hospitalisation to death delay is far too long and the onset to hospitalisation delay too short.
+With them both are close to the truth (Figure <a href="#fig:contact-estimates">3.1</a>).</p>
 </div>
 </div>
 <div class="section level2" number="4">

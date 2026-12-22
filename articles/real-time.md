@@ -415,7 +415,7 @@ For onset to report, the delay to the entry event, all three fits are
 within about 0.3 days of the true mean of 4 at every cut. Onset to
 hospitalisation shows the pattern of hospitalisation to death at a
 smaller size. The real-time unadjusted fit is below the true mean of 5
-at every cut, by about 1 day on day 40 and 0.7 on day 100. The real-time
+at every cut, by about 1 day on day 40 and 0.8 on day 100. The real-time
 adjusted fit is within about 0.5 days of it.
 
 ### 2.4 Other estimates
@@ -480,12 +480,12 @@ hospital pathway, missingness and error probabilities in the simulated
 outbreak, for the retrospective, real-time unadjusted and real-time
 adjusted fits at each cut. The dashed lines are the true values.
 
-The real-time fits see a person’s pathway only once a hospital admission
-or death is recorded, so they estimate the hospital pathway probability
-from fewer known pathways than the retrospective fit (Figure
-[2.3](#fig:sim-other)). The missingness and error probabilities are
-those of every date, and the real-time unadjusted fit treats each
-unrecorded date as missing.
+The real-time unadjusted fit puts the hospital pathway probability below
+the truth and the missingness probability above it at every cut (Figure
+[2.3](#fig:sim-other)). It treats each unrecorded date as missing, and a
+person’s pathway is known only once a hospital admission or death is
+recorded. The adjusted fit stays close to the truth and to the
+retrospective fit.
 
 ## 3 Leaving out the last contact date
 
@@ -583,7 +583,10 @@ read as missing, so the missingness probability is 0.25 (95% interval
 0.24 to 0.27) against a true value of 0.2 (Figure
 [3.1](#fig:contact-estimates)). With them it is 0.21 (95% interval 0.20
 to 0.23). The delays move with it, as the dates after a contact no
-longer count against recording a date.
+longer count against recording a date. Without the last contact dates
+the hospitalisation to death delay is far too long and the onset to
+hospitalisation delay too short. With them both are close to the truth
+(Figure [3.1](#fig:contact-estimates)).
 
 ## 4 Projecting the line list
 
