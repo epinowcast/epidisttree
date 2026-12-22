@@ -766,6 +766,29 @@ test_that("without censoring the root window ends near the last first date", {
   )
 })
 
+test_that("without censoring a late case can have the right dates", {
+  # An ordinary case 40 days after 125 others, with a report 2 days on.
+  onset <- as.Date("2025-01-01") + c(rep(0:24, 5), 64)
+  data <- suppressMessages(as_epidist_tree_model(
+    data.frame(onset = onset, report = onset + 2),
+    with_families(epidisttree_delays("onset", "report")),
+    obs_date = Inf, max_delay = 10, primary = "uniform"
+  ))
+  late <- nrow(data)
+  loglik <- function(error, perror) {
+    attr(data, "error") <- error
+    dpars <- list(mu = 1, sigma = 0.5, perror = perror)
+    if (error == "laplace") dpars$errorscale <- 2
+    return(.edt_log_lik(late, mock_prep(data, dpars)))
+  }
+  expect_true(is.finite(loglik("laplace", 0.05)))
+  # A case that needs a wrong date is less likely in proportion to `perror`.
+  expect_equal(
+    loglik("uniform", 1e-6), loglik("uniform", 1e-4),
+    tolerance = 1e-3
+  )
+})
+
 test_that("as_epidist_tree_model() dispatches on data, as epidist does", {
   # covr wraps function bodies to count calls, so the generic no longer
   # reads as a bare UseMethod() call under coverage
