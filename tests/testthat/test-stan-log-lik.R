@@ -79,6 +79,16 @@ test_that("the Stan row log-likelihood matches with a root curve", {
   )
 })
 
+test_that("the Stan row log-likelihood matches with a root curve and rows per pathway", { # nolint: line_length_linter.
+  skip_if_no_cmdstan()
+  fit <- open_fit(TRUE, "curve")$fit
+  expect_true(any(fit$data$edt_unit == -1))
+  expect_equal(
+    log_lik_with(fit, TRUE), log_lik_with(fit, FALSE),
+    tolerance = log_lik_tolerance
+  )
+})
+
 test_that("the R likelihood is used when the Stan one is turned off", {
   skip_if_no_cmdstan()
   fit <- open_fit(FALSE)$fit
