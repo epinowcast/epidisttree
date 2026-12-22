@@ -54,7 +54,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 1. Simulate line lists that grow, decline, stay flat or peak.
 2. Fit each with three root priors and a few variants.
 3. Compare imputed onsets and delays with the truth.
-4. Compare the fitted root curves with the true onsets and the cost of each fit.
+4. Compare the fitted root curves with the true onsets, and how long each fit took.
 
 ## What you will learn
 
@@ -385,7 +385,7 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
   set_names(peaked)
 ```
 
-These two fits show what a more flexible curve gains at a peak and what it costs.
+These two fits show what a more flexible curve gains at a peak and how much longer it takes to fit.
 The default root curve is `lroot ~ s(root_day, k = 4)`.
 The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, `lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential growth.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
@@ -689,7 +689,7 @@ conv |>
   theme_epidist()
 ```
 
-Figure \@ref(fig:cost) shows that a flat prior is the cheapest root prior.
+Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
 
 - The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.

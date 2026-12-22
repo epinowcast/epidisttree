@@ -209,7 +209,7 @@ With 30 line lists each point has a standard error of about 0.05, so a single po
 
 # Speed
 
-This section compares the minimum effective sample size per second of the delay means, delay standard deviations and `perror`, which is the cost of the least well sampled parameter.
+This section compares the minimum effective sample size per second of the delay means, delay standard deviations and `perror`, the speed of the least well sampled parameter.
 
 ```{r speed-prep}
 speed <- fits |>
@@ -248,7 +248,7 @@ p_speed
 Figure \@ref(fig:speed-plot) shows that *epidisttree, defaults* gives more effective samples per second than *chronofix* at every size.
 The median is `r f(spd$ratio_100, 0)` times that of *chronofix* at 100 people, `r f(spd$ratio_300, 0)` times at 300 and `r f(spd$ratio_1000, 0)` times at 1000.
 The ratio is largest at 300 people, where the time of an *epidisttree, defaults* fit grows least between sizes.
-The cost that matters is the time to a target effective sample size.
+What matters is the time to a target effective sample size.
 At 1000 people *epidisttree, defaults* reaches 1000 effective samples of its least well sampled parameter in about `r f(spd$min_1000_edt, 0)` minutes, and *chronofix* in about `r f(spd$min_1000_cf, 0)` minutes.
 
 ```{r divergence-prep}
