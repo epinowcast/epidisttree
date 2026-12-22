@@ -30,6 +30,7 @@
 ^\.git$
 ^codemeta\.json$
 ^worktrees$
+^\.worktrees$
 ^Taskfile\.yml$
 ^inst/stan/docs$
 ^AGENTS\.md$
