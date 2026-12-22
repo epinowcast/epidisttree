@@ -3483,8 +3483,15 @@ vector epidisttree_kernel_range(int first, int last, real c, int kw,
   int whole = num_elements(k0) == 2 * kw + 1
               && epidisttree_kernel_uncut(first, kw, tref, tend, tobs)
               && epidisttree_kernel_uncut(last, kw, tref, tend, tobs);
-  vector[n + 2 * kw] out = rep_vector(0, n + 2 * kw);
-  for (j in 1:n) {
+  // The first day's kernel starts the sum, so a single date adds nothing to it.
+  vector[n + 2 * kw] out;
+  out[1:(2 * kw + 1)] = whole
+    ? c / n * k0
+    : epidisttree_kernel_ev(first, c / n, kwt, kth, tref, tend, tobs);
+  if (n > 1) {
+    out[(2 * kw + 2):(n + 2 * kw)] = rep_vector(0, n - 1);
+  }
+  for (j in 2:n) {
     out[j:(j + 2 * kw)] += whole
       ? c / n * k0
       : epidisttree_kernel_ev(first + j - 1, c / n, kwt, kth, tref, tend, tobs);
