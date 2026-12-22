@@ -334,7 +334,6 @@ sim_max_delay <- function(day, fit) {
 Every delay is lognormal with an intercept for each parameter.
 `ppathhospital` is the log-odds of the hospital pathway against the community pathway.
 Naming it puts the pathway probability in the retrospective fit, where every pathway is known.
-Each `max_delay` takes its default, which in real time allows for cases still waiting for an event.
 On day 40 the defaults are `r sim_max_delay(40, "real-time, adjusted")` in the real-time fits.
 In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 
