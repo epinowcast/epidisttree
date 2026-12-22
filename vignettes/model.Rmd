@@ -44,7 +44,7 @@ We set out the model `epidisttree` fits, one piece at a time.
 
 - What the likelihood assumes about each recorded date.
 - How one observation time handles right censoring and right truncation.
-- What the model cannot do.
+- What each part of the model assumes and cannot do, in a box at the end of its section.
 
 ## What might I need to know
 
@@ -122,6 +122,12 @@ Alternatively it follows exponential growth at rate $\rho$.
 Each delay has its own maximum $D_k$, and its pmf is truncated and normalised over $0, \dots, D_k - 1$.
 By default $D_k$ is `obs_time_threshold` (2 unless set) times the 95th percentile of the delay between recorded dates, plus one (see [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html)).
 
+::: {.alert .alert-warning}
+**Limits**
+
+A recorded delay longer than its maximum can only be read as a wrong date.
+:::
+
 ## Delays in a chain {#several-delays}
 
 A pathway with several delays chains them along the tree.
@@ -183,6 +189,13 @@ knitr::include_graphics(file.path("figures", "model-errors.svg"))
 Figure \@ref(fig:errors) shows the uniform family: the true date takes weight $1 - \epsilon$ plus $\epsilon / N$, and every other day $\epsilon / N$.
 A longer range makes each wrong date less likely, so an outlying date is more often explained by a longer delay than by an error.
 In the package, [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) chooses the error family (see the [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html)).
+
+::: {.alert .alert-warning}
+**Limits**
+
+One error family covers all of a person's events.
+A swapped day and month fits none of the families.
+:::
 
 ## Dates known to a range of days {#intervals}
 
@@ -252,6 +265,13 @@ It applies to every delay in the pathway, not only the first.
 With $T = \infty$ there is no right censoring or truncation, and an unrecorded event can only be missing (see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html)).
 The $\mu$ terms then do not depend on the true dates, so when pathways are known $\mu$ cannot move the delays, $\epsilon$ or the true dates drawn after the fit.
 
+::: {.alert .alert-warning}
+**Assumptions**
+
+Missingness does not depend on how long ago the event happened.
+A date that will be filled in later is therefore read as missing.
+:::
+
 ## People lost to follow-up {#contact}
 
 Some people are last seen before the line list is extracted.
@@ -272,6 +292,13 @@ $$
 $$
 With no last contact date $C = T$, and these are Equations \@ref(eq:ev-obs) and \@ref(eq:ev-miss).
 In the package, the `last_contact` argument of [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html) names the column that holds $C$.
+
+::: {.alert .alert-warning}
+**Assumptions**
+
+The last contact date depends only on recorded information.
+The delays are biased if it depends on when an unrecorded event happened.
+:::
 
 # When first events happen (the root event) {#root}
 
@@ -324,8 +351,15 @@ Only the shape of $\eta$ enters, so its level is fixed.
 Rows with a recorded root date inform the curve at that date.
 A row with a missing root date has a range of possible root days, weighted by the curve and by the delays to its recorded dates (Figure \@ref(fig:root-curve)B).
 It informs the curve only through that spread (Figure \@ref(fig:root-curve)C).
-Section \@ref(limitations) says what the curve cannot do.
 In the package, [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html) sets the root prior and the curve (see the [growth-rate article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
+
+::: {#root-limitations .alert .alert-warning}
+**Limits**
+
+A fixed curve is treated as known.
+The estimated curve flattens sharp peaks, and is uncertain near the observation time and when many first dates are missing.
+It is not a model of transmission, so use [`EpiNow2`](https://epiforecasts.io/EpiNow2/) or [`epinowcast`](https://package.epinowcast.org) for incidence.
+:::
 
 # Who is in the line list (the entry event) {#entry}
 
@@ -347,7 +381,13 @@ An unrecorded entry event must have happened by $T$, so its evidence is zero aft
 
 The entry event, or the root event if none is named, is the exception to the last contact date (Section \@ref(contact)).
 Its record is what puts the person in the line list, so a wrong record of it is limited by $T$ and not by $C$.
-The probability of being in the line list also uses $T$ for every event, so $C$ does not change it.
+A last contact date is known only for people in the line list, so it does not change the probability of being in it.
+
+::: {.alert .alert-warning}
+**Assumptions**
+
+The line list is defined by the first recorded date or by one entry event, not by several.
+:::
 
 # People whose pathway is not known {#pathways}
 
@@ -373,9 +413,12 @@ A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
 So the individual's parameters under pathway $g$ come from pathway $g$'s value of the covariate.
 
-A case with no outcome recorded long after onset may be a death or a recovery with its date missing.
-So $\pi$ and an offset for each outcome cannot all be estimated from the data.
+::: {.alert .alert-warning}
+**Limits**
+
+The pathway probabilities and the missingness of every outcome cannot all be estimated, as a case with no outcome long after onset may be a death or a recovery with its date missing.
 At most one outcome can have its own missingness, and the other shares $\mu$ with the events every pathway has.
+:::
 
 # The likelihood {#likelihood}
 
@@ -505,12 +548,8 @@ Set `quad_nodes = 5` when delays have a standard deviation of about a day or les
 The fit then takes longer.
 
 The bias arises because each daily pmf averages over the time within the day on its own.
-What this does depends on whether the shared event is recorded.
-
-- If it is unrecorded and dates on at least two sides of it are recorded, the daily pmfs add variance to the total delay.
-  The estimated standard deviations are then too low (Figure \@ref(fig:nodes)A).
-- If it is recorded, each delay's pmf is right on its own, but their product is not quite the joint probability of the dates.
-  The likelihood of the row is slightly off, and `quad_nodes` does not change that.
+If the shared event is unrecorded and dates on at least two sides of it are recorded, this adds variance to the total delay.
+The estimated standard deviations are then too low (Figure \@ref(fig:nodes)A).
 
 ```{r nodes, echo = FALSE, fig.cap = "An unrecorded event with a record on each side. A: summing each delay's daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about $1/12$ day$^2$ of variance to the total delay. B: the event has one time $u$ within its day, and the sum runs over $Q$ nodes $u_j$ with weights $g_j$, shared by both delays.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-nodes.svg"))
@@ -522,6 +561,13 @@ The probability of a delay between two nodes is the difference of its cdf over a
 With an exponential growth prior, the weights of the root's nodes also follow the growth within the day.
 All other rows keep the daily likelihood.
 The latent model, `as_epidist_tree_latent_model()`, samples one time for each event, so its delays share it in every row.
+
+::: {.alert .alert-warning}
+**Limits**
+
+If the shared event is recorded, each delay's pmf is right on its own, but their product is not quite the joint probability of the dates.
+`quad_nodes` does not change this.
+:::
 
 # Priors {#priors}
 
@@ -565,18 +611,5 @@ Each step takes account of everything recorded for the event and for those that 
    With several error families, $\epsilon$ here is $\epsilon$ times the uniform family's weight, as a kernel never gives the true date.
 
 Each draw is an imputed line list (see [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html)).
-
-# Assumptions and limitations {#limitations}
-
-- The pathway probabilities and the missingness of each outcome cannot all be estimated (Section \@ref(pathways)).
-- A recorded delay longer than its maximum can only be read as a wrong date.
-- The line list is defined by its first event or by one entry event.
-- Missingness does not depend on how long ago the event happened, so a date that will be filled in later is read as missing.
-- One error family applies to all of a person's events, and a swapped day and month fits none of them.
-- The last contact date must depend only on recorded information, or the delays are biased.
-- []{#root-limitations}A fixed root curve is treated as known.
-- The estimated root curve is smooth, so sharp peaks are flattened.
-- The root curve is uncertain near the observation time and when many first dates are missing.
-- The root curve is not a model of transmission, so use [`EpiNow2`](https://epiforecasts.io/EpiNow2/) or [`epinowcast`](https://package.epinowcast.org) for incidence.
 
 # References {-}
