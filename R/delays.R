@@ -155,60 +155,6 @@ epidisttree_family <- function(family = brms::lognormal(), ...,
   return(family)
 }
 
-#' The error families
-#' @return The names of the error families, in the order Stan numbers them.
-#' @keywords internal
-.edt_error_kinds <- function() {
-  return(c("uniform", names(.edt_error_kernels())))
-}
-
-#' The error kernels
-#'
-#' The one list of what sets each kernel apart.
-#' @return A list named by kernel. Each has its `size`, the name of its scale
-#'   parameter, its `reach`, the shift in units of that scale where its weight
-#'   falls to 1% of its peak, and `log_weight`, a function of the scales `s`
-#'   and shifts `k` that gives a scale by shift matrix.
-#' @keywords internal
-.edt_error_kernels <- function() {
-  return(list(
-    laplace = list(
-      size = "errorscale", reach = log(100),
-      log_weight = function(s, k) -outer(1 / s, k)
-    ),
-    normal = list(
-      size = "errorsd", reach = sqrt(2 * log(100)),
-      log_weight = function(s, k) -outer(1 / (2 * s^2), k^2)
-    )
-  ))
-}
-
-#' Scale parameters of the error kernels
-#' @param error Error families, as in [epidisttree_family()].
-#' @return The name of the scale parameter of each kernel in `error`, named
-#'   by kernel.
-#' @keywords internal
-.edt_kernel_sizes <- function(error = .edt_error_kinds()) {
-  kernels <- .edt_error_kernels()
-  return(vapply(
-    kernels[intersect(names(kernels), error)], `[[`, character(1), "size"
-  ))
-}
-
-#' Check an error family
-#' @param error The `error` argument of [epidisttree_family()].
-#' @return `error`, invisibly. It errors when `error` is not one or more
-#'   distinct error families.
-#' @keywords internal
-.edt_check_error <- function(error) {
-  assert_character(error, min.len = 1, any.missing = FALSE)
-  assert_subset(error, .edt_error_kinds(), .var.name = "error")
-  if (anyDuplicated(error)) {
-    cli_abort("Each family in {.arg error} can appear once.")
-  }
-  return(invisible(error))
-}
-
 #' Convert a `chronofix` delay map to `epidisttree` delays
 #'
 #' In a `chronofix` delay map the groups in one row share a delay, and groups

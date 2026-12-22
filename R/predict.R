@@ -132,11 +132,10 @@ NULL
   if (length(ppath) == 0 || all(fixed)) {
     return(NULL)
   }
-  eta <- cbind(0, vapply(ppath, function(dp) {
+  eta <- vapply(ppath, function(dp) {
     return(.edt_get_dpar(prep, dp, i))
-  }, numeric(prep$ndraws)))
-  m <- apply(eta, 1, max)
-  return(eta - (m + log(rowSums(exp(eta - m)))))
+  }, numeric(prep$ndraws))
+  return(.edt_row_log_softmax(cbind(0, matrix(eta, nrow = prep$ndraws))))
 }
 
 #' @rdname epidisttree-predict
@@ -304,18 +303,14 @@ NULL
       cdf = TRUE
     )
   }
-  if (rw$tcens < rw$tobs) {
-    # Events the last contact limits are recorded only if they happened by it.
-    ys <- sort(unique(pmax(x, 0L)))
-    h <- .edt_none_recorded_days(
-      pars, g, rw$entry, st, limits, ys, rw$tobs - rw$tcens
-    )
-    none <- h[, match(pmax(x, 0L), ys), drop = FALSE]
-  } else {
-    h <- .edt_none_recorded_root(pars, g, rw$entry, st, limits, L)
-    # Before the root nothing has happened, and past the reach `h` is flat.
-    none <- h[, pmin(pmax(x, 0L), L - 1L) + 1L, drop = FALSE]
-  }
+  # Events the last contact limits are recorded only if they happened by it.
+  # Before the root nothing has happened, and once every event has happened by
+  # the last contact `h` is flat.
+  delta <- max(rw$tobs - rw$tcens, 0L)
+  y <- pmin(pmax(x, 0L), L - 1L + delta)
+  ys <- sort(unique(y))
+  h <- .edt_none_recorded_root(pars, g, rw$entry, st, limits, ys, delta)
+  none <- h[, match(y, ys), drop = FALSE]
   none[, x < 0L] <- 0
   return(rowSums(w * kept) / rowSums(w * (entered - none)))
 }
@@ -343,14 +338,6 @@ NULL
 #' @keywords internal
 .edt_joint_happened <- function(pars, g, e, entry, st, L, delta = 0L) {
   n_s <- NROW(pars$perror)
-  chain <- function(v) {
-    out <- v
-    while (st$parent[g, v] > 0L) {
-      v <- st$parent[g, v]
-      out <- c(out, v)
-    }
-    return(out)
-  }
   # Cdf from `0` of the delays into the events `from`, with no delays one.
   path_cdf <- function(events) {
     path <- matrix(1, n_s, 1L)
@@ -364,10 +351,10 @@ NULL
     return(.edt_lookup(path_cdf(events), seq_len(L) - 1L, cdf = TRUE))
   }
   if (entry == 0L) {
-    return(cdf_to(setdiff(chain(e), st$order[g, 1])))
+    return(cdf_to(setdiff(.edt_path_up(st, g, e), st$order[g, 1])))
   }
-  up_e <- chain(e)
-  up_n <- chain(entry)
+  up_e <- .edt_path_up(st, g, e)
+  up_n <- .edt_path_up(st, g, entry)
   a <- up_e[up_e %in% up_n][1]
   below_e <- up_e[seq_len(match(a, up_e) - 1L)]
   below_n <- up_n[seq_len(match(a, up_n) - 1L)]
@@ -817,9 +804,9 @@ NULL
       nrow = prep$ndraws
     )
   }
-  lr <- cache$lroot_all[, days, drop = FALSE]
-  mx <- apply(lr, 1, max)
-  cache$lroot[[key]] <- lr - (mx + log(rowSums(exp(lr - mx))))
+  cache$lroot[[key]] <- .edt_row_log_softmax(
+    cache$lroot_all[, days, drop = FALSE]
+  )
   return(cache$lroot[[key]])
 }
 
