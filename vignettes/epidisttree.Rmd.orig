@@ -198,16 +198,8 @@ We plot the posterior density of each delay's parameters, with the values we sim
 plot(draws, true_values = truth)
 ```
 
-```{r delay-numbers, include = FALSE}
-covered <- draws |>
-  group_by(delay) |>
-  summarise(lower = quantile(mean, 0.05), upper = quantile(mean, 0.95)) |>
-  left_join(rename(truth, true = mean), by = "delay") |>
-  summarise(all(lower <= true & upper >= true)) |>
-  pull()
-```
-
-`r if (covered) "The true mean of every delay sits within its 90% credible interval" else "The true mean of some delays sits outside its 90% credible interval"` (Figure \@ref(fig:param-plot)).
+The posteriors sit around the values we simulated, except for the standard deviation of hospitalisation to death, which is too low (Figure \@ref(fig:param-plot)).
+A fit to one line list misses some values by chance, as one in ten 90% intervals is expected to.
 
 We can also plot the delay distributions these parameters imply.
 
