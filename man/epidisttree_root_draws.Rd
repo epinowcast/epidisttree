@@ -4,11 +4,19 @@
 \alias{epidisttree_root_draws}
 \title{Posterior draws of the root curve}
 \usage{
-epidisttree_root_draws(object, ndraws = NULL, ...)
+epidisttree_root_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_tree_model}.}
+
+\item{newdata}{Rows to evaluate the delays at. Defaults to one row per
+stratum of the variables in the model's formulas, from
+\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
+left out, as the curve is shared by every row. When a parameter uses a
+covariate derived from the pathway, the strata are those of the rows
+with individuals, so they hold only combinations of covariates that
+occur.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
 them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in

@@ -11,7 +11,7 @@ root_fit <- function(lroot) {
 
 # The curve's predictor on the scale of `lroot`.
 root_height <- function(day, grp = "a", age = 40) {
-  return(sin(day / 4) + ifelse(grp == "b", day / 10, 0) + age * day / 1000)
+  return(sin(day / 4) + (grp == "b") * day / 10 + age * day / 1000)
 }
 
 local_known_draws <- function(ndraws = 3L, .env = parent.frame()) {
@@ -43,7 +43,7 @@ expect_curve <- function(draws, fit, ...) {
   want <- exp(root_height(days, ...))
   want <- want / sum(want)
   for (each in split(draws, draws$.draw)) {
-    expect_identical(each$date, .edt_info(fit)$date_min + days)
+    expect_equal(each$date, .edt_info(fit)$date_min + days)
     expect_equal(each$prior, want, tolerance = 1e-10)
   }
   return(invisible(NULL))
