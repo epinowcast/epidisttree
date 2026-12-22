@@ -3460,6 +3460,39 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
 }
 
 /**
+  * Kernel evidence on the true dates near a date known to a range of days
+  *
+  * The evidence epidisttree_add_kernel_range() adds, as probabilities. When
+  * nothing cuts the kernel at either end of the range, nothing cuts it on a
+  * day between them, and every day has the stratum's kernel.
+  *
+  * @param first,last First and last day of the range.
+  * @param c Probability the date is recorded and wrong.
+  * @param kw Largest shift of a local error, at least 1.
+  * @param k0 The stratum's kernel (epidisttree_kernel_k0()), or an empty
+  *   vector to build each day's here.
+  * @param kwt,kth,tref,tend,tobs As in epidisttree_kernel_ev().
+  * @return Entry `j` is the evidence for the true date `first - kw + j - 1`,
+  *   up to `kw` days after the range.
+  * @ingroup epidisttree
+  */
+vector epidisttree_kernel_range(int first, int last, real c, int kw,
+                               vector k0, matrix kwt, vector kth, int tref,
+                               int tend, int tobs) {
+  int n = last - first + 1;
+  int whole = num_elements(k0) == 2 * kw + 1
+              && epidisttree_kernel_uncut(first, kw, tref, tend, tobs)
+              && epidisttree_kernel_uncut(last, kw, tref, tend, tobs);
+  vector[n + 2 * kw] out = rep_vector(0, n + 2 * kw);
+  for (j in 1:n) {
+    out[j:(j + 2 * kw)] += whole
+      ? c / n * k0
+      : epidisttree_kernel_ev(first + j - 1, c / n, kwt, kth, tref, tend, tobs);
+  }
+  return out;
+}
+
+/**
   * Log-likelihood of one individual's recorded dates, in closed form
   *
   * The same likelihood as epidisttree_grid_ll() for trees of depth one or
@@ -3481,8 +3514,15 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   * recorded, the root's days and the terms of each message) is in row
   * indices built once in R.
   *
+  * The root's date may be known only to a range of days. The messages do not
+  * depend on the root's own record, so the row still uses its pattern's, and
+  * the range only sets the root's days that are summed as right. Those days
+  * are summed day by day, as the tables hold a single root date.
+  *
   * @param dates Recorded dates relative to the earliest,
-  *   epidisttree_missing_date() if missing.
+  *   epidisttree_missing_date() if missing. The first day of a range.
+  * @param root_last Last day of the root's recorded date, `dates[r]` for a
+  *   root `r` recorded to the day.
   * @param g Pathway index.
   * @param tobs Observation time relative to the same anchor,
   *   epidisttree_inf_time() for none.
@@ -3531,7 +3571,8 @@ array[] vector epidisttree_closed_kernel(int g, int n_kids,
   *   entry. An impossible row gives -inf.
   * @ingroup epidisttree
   */
-real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
+real epidisttree_closed_ll(array[] int dates, int root_last, int g,
+                          int tobs, int tcut,
                           int tref, int win, int ewin, array[,] int cfcol,
                           array[,] int root,
                           array[,,] int basis, array[,,] int term_offset,
@@ -3579,7 +3620,7 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   // A kernel moves the days on which they vary by up to its reach.
   int by_day = epidisttree_closed_window(
     tref, win, tcut, min_obs, root[ri, 2], reach[g], depth[g], n_kids,
-    root_prior, kw
+    root_prior, kw, root_last > dates[r]
   );
   array[2, 2] int iv = {{1, 0}, {1, 0}};
   if (by_day) {
@@ -3615,8 +3656,16 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
     );
   }
   real lik = 0;
-  if (cfcol[ri, r] > E && dates[r] <= tc && dates[r] >= wstart) {
-    if (by_day) {
+  // The root's recorded days that it can fall on.
+  int right_lo = max(dates[r], wstart);
+  int right_hi = min(root_last, tc);
+  if (cfcol[ri, r] > E && right_lo <= right_hi) {
+    if (root_last > dates[r]) {
+      lik = epidisttree_free_shared(
+        right_lo, right_hi, iv, shared ? msgs : own, shared ? moff : 0, tref,
+        win, rho, root_prior, lnorm, wq, cw
+      );
+    } else if (by_day) {
       // The message on the root's day is among the row's messages.
       lik = epidisttree_weighted_msg(
         dates[r], iv, shared ? msgs : own, shared ? moff : 0, tref, win, rho,
@@ -3636,15 +3685,13 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   }
   // A root recorded with a kernel error truly falls near its record.
   if (kw > 0 && cfcol[ri, r] > E) {
-    vector[2 * kw + 1] kap
-      = tabled && epidisttree_kernel_uncut(dates[r], kw, tref, tend, tobs)
-          ? cf[4, cfcol[ri, r]] * k0
-          : epidisttree_kernel_ev(
-              dates[r], cf[4, cfcol[ri, r]], wk, kth, tref, tend, tobs
-            );
+    vector[root_last - dates[r] + 1 + 2 * kw] kap = epidisttree_kernel_range(
+      dates[r], root_last, cf[4, cfcol[ri, r]], kw, k0, wk, kth, tref, tend,
+      tobs
+    );
     // The root's days within the kernel and the window, as one run.
     int a = max(dates[r] - kw, wstart);
-    int b = min(dates[r] + kw, tc);
+    int b = min(root_last + kw, tc);
     // Days with no kernel weight add nothing, whatever their message.
     for (t in a:b) {
       real k = kap[t - dates[r] + kw + 1];
