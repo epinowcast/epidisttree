@@ -437,6 +437,43 @@ test_that("an unrecorded event is placed before its recorded descendants", {
   expect_identical(share, 1)
 })
 
+test_that("an unrecorded root is placed through the root's distribution", {
+  # The root's own density is absorbed by placing it with the quantile of the
+  # root distribution over the times it is allowed, so its density is not a
+  # step function of its position. The log density is the log of the
+  # probability of those times.
+  delays <- latent_delays("star")
+  dp <- list(
+    mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2
+  )
+  data <- suppressWarnings(latent_data(delays, as.Date("2025-01-15"), 10L))
+  fns <- compile_edt_functions(data)
+  win <- 6L
+  curves <- list(
+    uniform = list(growth = 0, wq = numeric(0)),
+    growth = list(growth = 0.3, wq = numeric(0)),
+    curve = list(growth = 0, wq = c(0.05, 0.1, 0.4, 0.2, 0.15, 0.1))
+  )
+  for (name in names(curves)) {
+    cv <- curves[[name]]
+    cdf <- function(t) {
+      return(fns$epidisttree_latent_root_below(t, win, cv$growth, cv$wq))
+    }
+    tlo <- 0.7
+    thi <- 4.3
+    mass <- cdf(thi) - cdf(tlo)
+    for (pos in c(0.05, 0.3, 0.5, 0.9)) {
+      at <- fns$epidisttree_latent_root_place(
+        pos, tlo, thi, win, cv$growth, cv$wq
+      )
+      expect_gte(at[1], tlo)
+      expect_lte(at[1], thi)
+      expect_equal(cdf(at[1]), cdf(tlo) + pos * mass, label = name)
+      expect_equal(exp(at[2]), mass, label = name)
+    }
+  }
+})
+
 test_that("the latent quantile inverts the delay's distribution function", {
   value <- c(
     mu = 1.2, sigma = 0.6, shape = 2.5, muoh = 1.8, sigmaoh = 0.5,
