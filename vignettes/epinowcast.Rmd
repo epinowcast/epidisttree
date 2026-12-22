@@ -1,0 +1,80 @@
+---
+title: "epidisttree, epinowcast and EpiNow2"
+description: "How epidisttree differs from epinowcast and EpiNow2, what each can nowcast, and how to pass a curve or delays between them"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    number_sections: true
+pkgdown:
+  as_is: true
+link-citations: true
+vignette: >
+  %\VignetteIndexEntry{epidisttree, epinowcast and EpiNow2}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+bibliography: references.bib
+---
+
+# Introduction
+
+This page is for users of `epinowcast` or `EpiNow2` who also have a line list (for a first fit, see the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
+
+`epinowcast` [@epinowcast] and `epidisttree` deal with many of the same surveillance biases, such as reporting delays, right truncation and missing dates.
+Their aims differ.
+`epinowcast` follows an epidemic over time from counts, and does much more than nowcast.
+It estimates incidence, reporting delays, growth and reproduction numbers in one model, and forecasts.
+`EpiNow2` [@epinow2] estimates infections, reproduction numbers and growth rates from case counts, and forecasts.
+`epidisttree` estimates the delays and true dates of the people in a line list.
+
+# The packages side by side {#side-by-side}
+
+| | `epinowcast` | `EpiNow2` | `epidisttree` |
+|---|---|---|---|
+| Data | Counts by date of event and date of report. | Counts by date. | Each person's dates. |
+| Main results | Nowcasts, incidence, reproduction numbers, reporting delays and forecasts. | Infections, reproduction numbers, growth rates and forecasts. | Delays, true dates and pathway probabilities. |
+| Delays | The delay from event to report. It can differ by group, over time and by day of the week, and need not follow a named distribution. | Given with uncertainty. The delay to report can be estimated from past snapshots of the counts. | Several delays linked by shared events, with covariates. |
+| Missing dates | Cases with a date of report and no date of event. | Not modelled. | Any date of a person. |
+| Wrong dates | Taken as correct. | Taken as correct. | Each recorded date has a probability of being wrong. |
+| Incidence | Modelled, with a renewal process as an option. | Modelled, with a renewal process by default. | A smooth curve for the dates of first events, used as a prior. |
+
+Table: (\#tab:compare) `epinowcast`, `EpiNow2` and `epidisttree`.
+
+# The differences that matter
+
+## What each can nowcast {#nowcast}
+
+`epinowcast` nowcasts counts.
+It estimates how many events have happened, including those of people nobody has reported yet.
+Use it to ask how many cases there were this week.
+`EpiNow2` also corrects recent counts for cases still to be reported.
+
+`epidisttree` nowcasts the line list.
+`epidisttree_projected_draws()` gives the dates still to be reported for each person already in it, such as a death or a discharge.
+It does not add people who are not in the line list yet (see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#project)).
+
+## Delays that change over time {#time}
+
+`epinowcast` is the better choice for a reporting delay that changes over time or by day of the week.
+It models both directly, by date of event and by date of report.
+In `epidisttree` a delay can change with a covariate, such as the two-month period of a person's first date (see the [Ebola article on delays over time](https://epidisttree.epinowcast.org/articles/ebola-covariates.html)).
+It has no effect of the day of report.
+
+# Using them together {#together}
+
+## An incidence curve for epidisttree {#incidence}
+
+A curve from `epinowcast` or `EpiNow2` can be the prior for the dates of first events.
+Give a data frame with columns `date` and `incidence` as the `root_curve` argument of `as_epidist_tree_model()`.
+
+- It must be the incidence of the first event, such as cases by date of onset.
+- It must be positive on every day the first event could fall on.
+- Only its shape is used, and it is treated as known.
+
+## Delays for EpiNow2 {#delays}
+
+`epidisttree_delay_parameter_draws()` gives posterior draws of each delay's parameters.
+Their means and standard deviations can be the priors of a delay in `EpiNow2`.
+There is no function for this step.
+Set the maximum of the delay in `EpiNow2` to the `max_delay` of the fit.
+
+# References {-}

@@ -39,8 +39,7 @@ knitr::opts_chunk$set(
 # Introduction
 
 This article fits `epidisttree` and [chronofix](https://epic-ic.github.io/chronofix/) to the West African Ebola line list analysed in [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
-It is for users who want to compare the two packages on real data.
-For a first fit, see the [getting started article](epidisttree.html) instead.
+It is for users who want to compare the two packages on real data (for a first fit, see the [getting started article](epidisttree.html)).
 
 ## What are we going to do in this article
 
@@ -164,8 +163,7 @@ The [speed section](#speed) fits larger line lists, up to all `r nrow(ebola)` ca
 
 chronofix-analysis drops cases with an unknown outcome or hospitalisation.
 Dropping them can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways.
-The `epidisttree` defaults can keep these cases as cases with several possible pathways.
-The [cfrnow article](cfrnow.html) shows this, and the [pathways section of the model vignette](model.html#pathways) explains the model.
+The `epidisttree` defaults can keep these cases as cases with several possible pathways (see the [cfrnow article](cfrnow.html) and the [pathways section of the model vignette](model.html#pathways)).
 
 # Model
 
@@ -217,7 +215,7 @@ The three fits are:
 
 Both `epidisttree` fits share these settings.
 
-- No right censoring (`obs_date = Inf`), as in `chronofix`. The [Ebola real-time article](ebola-real-time.html) fits cuts of this line list in real time.
+- No right censoring (`obs_date = Inf`), as in `chronofix` (for real-time fits to cuts of this line list, see the [Ebola real-time article](ebola-real-time.html)).
 - Known pathways, so there is no missingness term. A recorded or missing date does not depend on the true dates when nothing is censored, so the probability that a date is missing leaves the model.
 - The default maximum delay for each delay: `r limits_text` days.
 - The pathway formulas above, which share delays across pathways.
@@ -354,9 +352,7 @@ fits <- list(
 )
 ```
 
-# Delay estimates
-
-This section compares the delay estimates of the three fits, then the probability that a recorded date is wrong.
+# Delays and error probability by package
 
 ```{r draws, eval = FALSE, include = FALSE}
 # Pathways each delay applies to.
@@ -469,8 +465,6 @@ The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:ons
 `chronofix` also estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
-
-This section compares which recorded dates each fit flags as wrong, then the onsets each fit imputes for cases with no onset date.
 
 <details><summary>Click to expand for code to plot the flagged dates</summary>
 
@@ -585,13 +579,11 @@ p_onset
 ```
 
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
-The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike.
-The [growth-rate article](growth-rates.html) shows on simulated data how a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls.
-For the limits of the root curve, see the [model vignette](model.html#root-limitations).
+The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
+On simulated data a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls (see the [growth-rate article](growth-rates.html)).
 
-# Speed {#speed}
+# Speed as the line list grows {#speed}
 
-This section compares how fast each fit samples, and how that changes with the size of the line list.
 We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(known(ebola))` cases whose pathway is known, so the comparison is like for like.
 We also fit both `epidisttree` fits to all `r nrow(ebola)` cases, open rows included (Figure \@ref(fig:scaling-plot)).
 We do not fit `chronofix` to the full line list, as it needs a known pathway and would take hours.
@@ -693,6 +685,21 @@ ratio <- function(m) {
     filter(!is.na(chronofix))
   return(pull(out, all_of(m)) / pull(out, chronofix))
 }
+at <- function(m, n, what = "ess_per_s") {
+  out <- speed |>
+    filter(.data$model == m, .data$n == .env$n) |>
+    pull(.data[[what]])
+  return(out)
+}
+# How many times longer a fit took with the most known-pathway cases than
+# with the fewest.
+growth <- function(m) {
+  n <- speed |>
+    filter(model == m, n %in% sizes) |>
+    pull(n)
+  times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
+  return(round(times, 1))
+}
 # Fail the knit if a epidisttree fit is not faster than chronofix at some
 # size.
 stopifnot(
@@ -703,13 +710,45 @@ stopifnot(
 )
 ```
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
+```{r speed-table, echo = FALSE}
+speed_models <- c(
+  "epidisttree, defaults", "epidisttree, chronofix settings", "chronofix"
+)
+speed_table <- tibble(
+  Fit = speed_models,
+  `ESS per second relative to chronofix` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("1")
+    return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
+  }),
+  `Run time growth, smallest to largest known-pathway line list` = map_chr(
+    speed_models, \(m) sprintf("%sx", growth(m))
+  ),
+  `Full line list, seconds` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("Not fitted")
+    return(sprintf("%.0f", at(m, nrow(ebola), "seconds")))
+  }),
+  `Full line list, ESS per second` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("Not fitted")
+    return(sprintf("%.2f", at(m, nrow(ebola))))
+  })
+)
+knitr::kable(
+  speed_table,
+  caption = paste(
+    "Speed of each fit.",
+    "The ESS per second ratio is the range over the", length(sizes),
+    "known-pathway sizes.",
+    "The run time growth is from", min(sizes), "to", max(sizes), "cases."
+  )
+)
+```
+
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) how they scale.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 `epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
-With its defaults it gives `r sprintf("%.0f", min(ratio("epidisttree, defaults")))` to `r sprintf("%.0f", max(ratio("epidisttree, defaults")))` times the ESS per second of `chronofix`.
-Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
+It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
-# Going further
+# Related articles
 
 - The [Ebola covariates article](ebola-covariates.html) for onset to hospitalisation over time and by country on this line list.
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.

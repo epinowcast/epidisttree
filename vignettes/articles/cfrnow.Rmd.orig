@@ -26,8 +26,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-This article is for users who want a case fatality ratio and the delays to death and recovery from a line list, and who are choosing between `cfrnow` and `epidisttree`.
-For a first `epidisttree` fit, see the [getting started article](epidisttree.html) instead.
+This article is for users who want a case fatality ratio and the delays to death and recovery from a line list, and who are choosing between `cfrnow` and `epidisttree` (for a first `epidisttree` fit, see the [getting started article](epidisttree.html)).
 
 The *case fatality ratio* (CFR) is the share of cases who die.
 `cfrnow` estimates it with a mixture cure model.
@@ -58,8 +57,7 @@ We fit a line list with no missing or wrong dates and one with missing and wrong
 
 ## What might I need to know before starting
 
-Read the [getting started article](epidisttree.html) and the [real-time article](real-time.html).
-The `cfrnow` [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html) explains its model.
+Read the [getting started article](epidisttree.html) and the [real-time article](real-time.html) (see the `cfrnow` [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html) for its model).
 
 ## Packages used in this article
 
@@ -76,8 +74,6 @@ library(tidybayes)
 ```
 
 # Simulation {#simulation}
-
-This section simulates the outbreak behind every scenario.
 
 Onsets grow by 5% a day for 60 days.
 Each case dies with probability 0.3.
@@ -186,7 +182,6 @@ The line lists of days 40 and 60 hold `r n_cases[1]` and `r n_cases[2]` cases wh
 
 # Fits {#fits}
 
-This section fits `cfrnow` and `epidisttree` to each line list.
 Both time deaths and recoveries, so they fit the same two outcomes.
 
 ```{r fit-cfrnow, eval = FALSE}
@@ -276,9 +271,7 @@ fits <- scenarios |>
 
 Every fit is on the line list of its day, so the real-time fits see only what was known then.
 
-# Estimates {#estimates}
-
-This section compares the CFR and the mean delays with the truth, one scenario at a time.
+# How each fit compares with the truth {#estimates}
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
 

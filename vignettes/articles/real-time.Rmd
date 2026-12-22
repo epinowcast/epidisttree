@@ -14,8 +14,7 @@ pkgdown:
 
 # Introduction
 
-This article is for users who fit line lists during an outbreak, before every event has happened.
-For a first fit, see the [getting started article](epidisttree.html) instead.
+This article is for users who fit line lists during an outbreak, before every event has happened (for a first fit, see the [getting started article](epidisttree.html)).
 
 A line list extracted during an outbreak holds only the events that have happened by then.
 Recent cases have had less time for long delays, so their later events are more often absent.
@@ -26,10 +25,9 @@ Follow-up data add a third problem.
 A person may have been last contacted before the extraction date, so their later events are absent although they happened.
 The *last contact date* is the last day a person's events could be recorded.
 `last_contact` names a column that holds it.
-The [Ebola real-time article](ebola-real-time.html) repeats the comparison on the West African Ebola line list.
 
 The line list on an extraction date holds the people reported by then, with the dates after it removed.
-On each date we compare three fits to the same people.
+On each date we compare three fits to the same people (for the same comparison on a real line list, see the [Ebola real-time article](ebola-real-time.html)).
 
 - **Real-time, adjusted**: that line list, with the correction and each person's last contact date.
 - **Real-time, unadjusted**: that line list without it, so every unrecorded date is treated as missing.
@@ -63,7 +61,6 @@ On each date we compare three fits to the same people.
 - CmdStan for the `cmdstanr` backend, installed as the [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
-
 
 ``` r
 library(epidisttree)
@@ -124,8 +121,6 @@ max_delay_text <- function(max_delay, delays) {
 </details>
 
 # A simulated outbreak {#simulated}
-
-This section simulates an outbreak with known delays, cuts it on three days and compares the three fits with each other and with the truth.
 
 ## Simulation {#simulation}
 
@@ -314,7 +309,6 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
 Every delay is lognormal with an intercept for each parameter.
 `ppathhospital` is the log-odds of the hospital pathway against the community pathway.
 Naming it puts the pathway probability in the retrospective fit, where every pathway is known.
-Each `max_delay` takes its default, which in real time allows for cases still waiting for an event.
 On day 40 the defaults are 21 days for onset to report, 15 days for onset to hosp and 74 days for hosp to death in the real-time fits.
 In the retrospective fit they are 13 days for onset to report, 25 days for onset to hosp and 34 days for hosp to death.
 
@@ -371,7 +365,7 @@ Onset to hospitalisation shows the pattern of hospitalisation to death at a smal
 The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.8 on day 100.
 The real-time adjusted fit is within about 0.5 days of it.
 
-## Other estimates {#sim-other}
+## Pathway, missing date and wrong date probabilities {#sim-other}
 
 The fits also estimate the probability of the hospital pathway, and that a date is missing or wrong.
 The true values are 0.5, 0.2 and 0.05.
@@ -433,8 +427,7 @@ The adjusted fit stays close to the truth and to the retrospective fit.
 
 # Leaving out the last contact date {#contact}
 
-This section fits the day 70 cut a second time without `last_contact`.
-It shows what the adjusted fit gains from the last contact dates.
+Here we fit the day 70 cut again without `last_contact`.
 
 ## Fit {#contact-fits}
 
@@ -523,9 +516,8 @@ With them both are close to the truth (Figure \@ref(fig:contact-estimates)).
 
 # Projecting the line list {#project}
 
-This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
-It is a nowcast of the line list at the level of individuals.
-`epinowcast` nowcasts counts from a reporting triangle, as the [ecosystem article](../articles/ecosystem.html#incidence) describes.
+The adjusted fit can also project each cut to the line list once everything is reported, which is a nowcast for individuals.
+`epinowcast` nowcasts counts from a reporting triangle (see [epidisttree, epinowcast and EpiNow2](epinowcast.html#nowcast)).
 `epidisttree_projected_draws()` instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
 An event that is not recorded may have happened and be missing, or not have happened yet, or have happened after the last contact.
 The projection samples which, given the dates the person does have.
@@ -695,4 +687,4 @@ A person with no hospital date may be on the community pathway and never have on
 - We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.
 - The simulated delays are lognormal and the fits assume so. Real delays may follow another family.
 - The projection adds no people who are not yet in the line list.
-- The delays do not change over time. The [Ebola covariates article](ebola-covariates.html) fits delays that do.
+- The delays do not change over time (for delays that do, see the [Ebola covariates article](ebola-covariates.html)).
