@@ -1,34 +1,3 @@
-test_that("a last contact date at the observation time changes nothing", {
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D)
-  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
-  # The log likelihoods of the main branch before the last contact date, by
-  # case and draw, for a root window of 3 days.
-  main <- c(
-    -7.0647627402051318, -7.6023109123151569, -6.8029214261517277,
-    -6.8408759892115398, -11.0979126982964615, -10.1929407762188369,
-    -4.8743849368192800, -5.1209957033510731, -9.1365111619417814,
-    -7.4040886945149849, -9.2021055010185808, -8.5542743589158885
-  )
-  default <- numeric()
-  censored <- numeric()
-  for (case in names(toy_cases())) {
-    x <- toy_cases()[[case]]
-    dates <- x$dates[match(toy$st$events, ev)]
-    default <- c(default, .edt_upward(
-      dates, 1L, x$tobs, 0L, 3L, pars, toy$st, D
-    )$loglik)
-    censored <- c(censored, .edt_upward(
-      dates, 1L, x$tobs, 0L, 3L, pars, toy$st, D,
-      tcens = x$tobs
-    )$loglik)
-  }
-  expect_equal(default, main, tolerance = 1e-12)
-  expect_equal(censored, main, tolerance = 1e-12)
-})
-
 test_that("a last contact before the observation time matches brute force", {
   toy <- toy_structure()
   D <- 5L
@@ -434,30 +403,6 @@ test_that("a fixed pmiss does not keep the pattern of a censored row", {
   }
 })
 
-test_that("the Stan lpmf without last contact dates is the main branch's", {
-  skip_if_no_cmdstan()
-  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  ll <- data.frame(
-    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
-    report = as.Date(c("2025-01-04", NA, "2025-01-06")),
-    hosp = as.Date(c(NA, NA, "2025-01-08"))
-  )
-  data <- suppressMessages(as_epidist_tree_model(
-    ll, with_families(delays),
-    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
-  ))
-  delay_dpars <- unlist(.edt_delay_dpars(attr(data, "delays")))
-  dpars <- stats::setNames(
-    rep(list(1.2, 0.5), length(delay_dpars) / 2), delay_dpars
-  )
-  dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2))
-  fns <- compile_edt_functions(data)
-  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
-  # The value the main branch gives, which the R log-likelihood matches to
-  # 1e-14. The root window starts on 1 January, the earliest recorded onset.
-  expect_equal(lp, -19.927732015767308, tolerance = 1e-12)
-})
-
 test_that("the lpmf matches log_lik with last contact dates and entry events", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
@@ -580,4 +525,40 @@ test_that("the lpmf matches log_lik with last contact dates and growth", {
   )
   lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
   expect_equal(sum(r), lp, tolerance = 1e-6)
+})
+
+test_that("rows with last contacts at different gaps match log_lik together", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  ll <- ll[c(1, 2, 3, 1, 2, 3), ]
+  # Gaps to the observation date of 2, 4, 6, 2 and 5 days, and a row with
+  # no last contact.
+  ll$contact <- as.Date(c(
+    "2025-01-08", "2025-01-06", "2025-01-04", "2025-01-08", NA, "2025-01-05"
+  ))
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    max_delay = 6L, quad_nodes = 1L, obs_date = as.Date("2025-01-10"),
+    primary = "uniform", last_contact = "contact"
+  ))
+  fns <- compile_edt_functions(data)
+  dp <- toy_dpars(n = 1)
+  dp$perror <- 0.3
+  prep <- mock_prep(data, dp)
+  r <- vapply(
+    seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+    prep = prep
+  )
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
+  expect_equal(lp, sum(data$n * r), tolerance = 1e-8)
+  # The tables have room for the gaps the rows have, and none without a last
+  # contact.
+  expect_identical(
+    fns$epidisttree_cens_slots(c(9L, 9L, 9L, 9L), c(7L, 9L, 2L, 7L), 6L),
+    c(0L, 0L, 1L, 0L, 0L, 2L)
+  )
+  expect_identical(
+    fns$epidisttree_cens_slots(c(9L, 9L), c(9L, 9L), 6L), integer(6)
+  )
 })

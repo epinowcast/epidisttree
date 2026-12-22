@@ -415,11 +415,15 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // The message tables of rows with a last contact (see
   // epidisttree_cens_tab()), by pathway, child and recorded pattern, or by
   // pair of delays, recorded leaf and the days from the last contact to the
-  // observation time, and the step each was built at.
-  array[G, E, 4] matrix[2 * D, 2] ctab0;
-  array[G, E, 4] int cbuilt0 = rep_array(0, G, E, 4);
-  array[P, 8, D - 1] matrix[2 * D, 2] ctabd;
-  array[P, 8, D - 1] int cbuiltd = rep_array(0, P, 8, D - 1);
+  // observation time, and the step each was built at. Every evaluation
+  // allocates them, so they hold only the numbers of days the rows have.
+  array[D] int cslot = epidisttree_cens_slots(tobs, tcens, D);
+  int nslot = max(cslot);
+  int G0 = nslot > 0 ? G : 0;
+  array[G0, E, 4] matrix[2 * D, 2] ctab0;
+  array[G0, E, 4] int cbuilt0 = rep_array(0, G0, E, 4);
+  array[P, 8, nslot] matrix[2 * D, 2] ctabd;
+  array[P, 8, nslot] int cbuiltd = rep_array(0, P, 8, nslot);
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
@@ -445,21 +449,30 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   vector[0] nok0;
   real rho;
   real lwin;
+  // Only a component with a late key uses the tables below, so a slice
+  // without one leaves them empty.
+  int NL = 0;
+  for (u in cmp[start, 1]:(cmp[last, 1] + cmp[last, 2] - 1)) {
+    if (crow[u, 5] > 0) {
+      NL = NF;
+      break;
+    }
+  }
   // The likelihood of roots after every recorded date, by pathway and
   // recorded pattern and by the number of days before the observation
   // time, and the step it was built at.
-  array[NF] vector[max(reach)] ftail;
-  array[NF] int fstep = rep_array(0, NF);
+  array[NL] vector[max(reach)] ftail;
+  array[NL] int fstep = rep_array(0, NL);
   // The terms of each child's message that pin no recorded date, by
   // pathway and recorded pattern, which near rows look up and the
   // likelihood of roots after every recorded date is built from.
-  array[NF, E] vector[2 * D - 2] kfree;
-  array[NF] int kfstep = rep_array(0, NF);
+  array[NL, E] vector[2 * D - 2] kfree;
+  array[NL] int kfstep = rep_array(0, NL);
   array[0] vector[2 * D - 2] none;
   // The root message of grid rows whose every record is wrong, by pathway
   // and recorded pattern, and the step it was built at.
-  array[NF] vector[max(reach) + 1] gtail;
-  array[NF] int gstep = rep_array(0, NF);
+  array[NL] vector[max(reach) + 1] gtail;
+  array[NL] int gstep = rep_array(0, NL);
   vector[0] nomsgs;
   // The root curve of the stratum being summed, its weights and their
   // running sums for the closed form, set again only when the curve
@@ -780,6 +793,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             // form when no recorded date is after it. A row with a range
             // takes the grid.
             int dcap = min(tobs[i] - tcens[i], D - 1);
+            int slot = cslot[dcap + 1];
             // A wrong date of an event other than the entry event falls on
             // a day up to the last contact, so the row has its own
             // coefficients.
@@ -795,7 +809,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               int x = below[gc, e];
               int pj = pair[gc, e];
               array[4] int ck = epidisttree_cens_key(
-                gc, j, e, x, pj, cfcol, ci, E, dcap, entry
+                gc, j, e, x, pj, cfcol, ci, E, slot, entry
               );
               if (ck[1] && cbuiltd[ck[2], ck[3], ck[4]] != step) {
                 ctabd[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
@@ -814,7 +828,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             profile("edt_cens") {
               lp = epidisttree_cens_ll(
                 di, gc, tobs[i], tcens[i], tref[i], win[i], cfcol, ci, cfr,
-                pmf, cdf, conv, ctab0, ctabd, dcap, rho, root_prior, lwin,
+                pmf, cdf, conv, ctab0, ctabd, slot, rho, root_prior, lwin,
                 lq, wq, order, kids, below, pair, pdelay, entry, D
               );
             }

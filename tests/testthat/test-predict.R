@@ -97,6 +97,41 @@ test_that("posterior_epred matches the mean of many replicates", {
   }
 })
 
+test_that("posterior_epred of an open row averages over its pathways", {
+  # A discharge takes longer than a death, so is less often recorded.
+  slow_discharge <- function(dpar, rows) {
+    if (dpar == "mudischarge") {
+      return(3.2)
+    }
+    return(default_dpar_values(dpar, rows))
+  }
+  # With and without a covariate that follows the pathway.
+  for (formula in list(brms::bf(mu ~ 1), brms::bf(mu ~ outcome))) {
+    fit <- suppressWarnings(suppressMessages(epidist::epidist(
+      open_sim(60, 3),
+      formula = formula, family = brms::lognormal(), empty = TRUE
+    )))
+    several <- bitwAnd(fit$data$edt_paths, fit$data$edt_paths - 1L) > 0
+    open <- which(several & fit$data$n > 0)
+    # With time for a death to be recorded but often not a discharge.
+    tobs <- fit$data$edt_tobs[open]
+    open <- utils::head(open[tobs > 8 & tobs < 30], 3)
+    prep <- newdata_prep(fit, dpar_values = slow_discharge)
+    epred <- prep$family$posterior_epred(prep)
+    n <- 20000L
+    copies <- newdata_prep(fit, ndraws = n, dpar_values = slow_discharge)
+    withr::local_seed(2)
+    for (i in open) {
+      reps <- prep$family$posterior_predict(i, copies)
+      expect_equal(
+        epred[1, i], mean(reps),
+        tolerance = 4 * stats::sd(reps) / sqrt(n) / mean(reps),
+        info = as.character(i)
+      )
+    }
+  }
+})
+
 test_that("posterior_epred with an entry event matches many replicates", {
   toy <- toy_structure()
   # Entry events at, above and beside the events they are paired with.

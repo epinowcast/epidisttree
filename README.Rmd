@@ -41,9 +41,10 @@ cat(gsub("<doi:([^>]+)>", "[doi:\\1](https://doi.org/\\1)", description))
 - Line lists miss dates, and dropping incomplete records throws away what the other dates say.
 - Some recorded dates are wrong, and fitting a wrong date as a delay lengthens and widens it.
 - During an outbreak recent cases have not had time for long delays, so estimates that ignore this are too short.
+- You can nowcast the line list itself, person by person.
+  You get which events are still to be reported for each person and when, given the dates they already have.
 - A person's delays share events, so a missing date in the middle of a chain is still informed by the dates either side.
 - You get the delays, the probability that each date is wrong and a corrected date for every event, all with uncertainty.
-- You can project the line list to a later date, to see which events will be reported, and when, for each person already in it.
 
 ## Quickstart
 
@@ -54,7 +55,7 @@ To learn more about `epidisttree` we recommend reading the vignettes in this ord
 * For how the model differs from `chronofix`, [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
 * For a worked example on real data, [the Ebola line list compared with `chronofix`](https://epidisttree.epinowcast.org/articles/ebola.html).
 * For estimates part way through an outbreak, [real-time delays adjusted for right censoring and truncation](https://epidisttree.epinowcast.org/articles/real-time.html).
-* For what will still be reported, [projecting the line list to a later date](https://epidisttree.epinowcast.org/articles/real-time.html#project).
+* For what will still be reported, [nowcasting the line list](https://epidisttree.epinowcast.org/articles/real-time.html#project).
 
 ## Installation
 
@@ -106,7 +107,9 @@ The [epinowcast community forum](https://community.epinowcast.org/) has areas fo
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from line lists without date errors, and `epidisttree` is an `epidist` model.
 - [`primarycensored`](https://primarycensored.epinowcast.org/) provides the censored delay distributions `epidisttree` uses.
 - [`cfrnow`](https://epiforecasts.io/cfrnow/) estimates the case fatality ratio in real time with `epidist`.
-- [`epinowcast`](https://package.epinowcast.org/) and [`EpiNow2`](https://epiforecasts.io/EpiNow2/) nowcast incidence and estimate reproduction numbers from counts.
+- [`epinowcast`](https://package.epinowcast.org/) handles many of the same surveillance biases, such as reporting delays, right truncation and missing dates, but from counts by date of event and date of report.
+  It models incidence and reporting together, and gives nowcasts, forecasts, delays and reproduction numbers.
+- [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates reproduction numbers and forecasts from case counts, given the delays.
 - [EpiAware](https://epiaware.org/) builds composable models in Julia.
 
 ## Contributing
