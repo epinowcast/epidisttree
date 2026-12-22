@@ -423,12 +423,12 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 
 
 
-# When joint modelling matters {#when}
+# Choosing between separate and joint fits {#when}
 
 Independent fits are often fine, and the simplest choice is to fit each delay with `epidist`.
 This section sets out where the evidence in this article and the others points each way.
 
-## Independent fits are often enough
+## When separate fits are enough
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
@@ -437,7 +437,7 @@ This section sets out where the evidence in this article and the others points e
   It gets about 72 to 396 times as many effective samples per second as `epidisttree` in these fits.
 - Fit `epidist` jointly to share effects between delays.
 
-## Joint modelling matters when
+## Reasons to model delays jointly
 
 - *A shared date is missing or wrong.*
   A missing hospitalisation date loses both the onset to hospitalisation and the hospitalisation to death pair.
@@ -450,10 +450,11 @@ This section sets out where the evidence in this article and the others points e
 - *Outcomes are open, as for the case fatality ratio.*
   A case with no outcome yet is neither a death nor a recovery (see the [cfrnow article](cfrnow.html)).
 
-## The cost
+`epidisttree` takes longer to fit than `epidist`, because it sums over every possible set of true dates.
+Use it when one of these reasons applies.
 
-`epidisttree` costs more time because it sums over every possible set of true dates.
-It earns this when one of the cases above applies.
+## Other packages and guidance
+
 Neither package estimates incidence (see the [epinowcast ecosystem article](ecosystem.html)).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.

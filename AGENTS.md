@@ -54,6 +54,11 @@ Every exported function appears in the reference index.
    Do not use these words: comprehensive, cornerstone, current approaches, facilitate, foster, framework, harness, landscape, leverage, multifaceted, novel, nuanced, overarching, pivotal, practitioner, robust, streamline, synergy, utilise, utilize.
    `framework` and `harness` are fine when they name a specific thing.
    No sentence is longer than 40 words.
+   Do not write of unspecified costs, such as "any cost it brings".
+   Say what is slower or biased and by how much, or leave it out.
+   Do not say where or how a fit was run: no commits of this package, clusters, jobs or workflows.
+   Pinning the commit of another package is fine where users need it to install the same version.
+   Do not announce what a page or section will say, and do not count the points it makes.
    Run `/humanizer` over new prose.
 7. A page opens with what it is for and who it is for, and points readers who need something else to the right page.
 8. A tutorial or how-to lists what it assumes (packages, CmdStan, data) before its first step.

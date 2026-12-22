@@ -35,8 +35,7 @@ This article checks that both recover the truth when `chronofix`'s assumptions h
 We simulate line lists of 100, 300 and 1000 people, 30 of each size, and fit both packages to each list.
 We also fit the latent model of `epidisttree` to the lists of 100 and 300 people.
 It samples a time for every event, where the default model sums over the dates.
-The study is too large for the article build.
-It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` folder of the package, and this article reads its summaries from the `chronofix-study-202612` release.
+The fits take too long to run in this article, so it reads their saved results (for the code, see the [study folder](https://github.com/epinowcast/epidisttree/tree/main/inst/dev/chronofix-comparison)).
 
 ## What are we going to do in this article
 
@@ -110,8 +109,8 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 
 We fit three models.
 
-- *epidisttree, defaults*: `epidisttree` at commit `623e0f1b` of the rerun branch (main at `90c09806`) with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
-- *epidisttree, latent*: `as_epidist_tree_latent_model()` at commit `0d731a79` with the same priors, family, chains and iterations. Its package defaults for sampling are a diagonal metric and the default `adapt_delta` of 0.8, as it has a parameter for the time of every event.
+- *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
+- *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations. Its package defaults for sampling are a diagonal metric and the default `adapt_delta` of 0.8, as it has a parameter for the time of every event.
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
@@ -221,7 +220,7 @@ With 30 line lists each point has a standard error of about 0.05, so a single po
 
 # Speed
 
-This section compares the minimum effective sample size per second of the delay means, delay standard deviations and `perror`, which is the cost of the least well sampled parameter.
+This section compares the minimum effective sample size per second of the delay means, delay standard deviations and `perror`, the speed of the least well sampled parameter.
 
 ```{r speed-prep}
 speed <- fits |>
@@ -260,7 +259,7 @@ p_speed
 Figure \@ref(fig:speed-plot) shows that *epidisttree, defaults* gives more effective samples per second than *chronofix* at every size.
 The median is `r f(spd$ratio_100, 0)` times that of *chronofix* at 100 people, `r f(spd$ratio_300, 0)` times at 300 and `r f(spd$ratio_1000, 0)` times at 1000.
 The ratio is largest at 300 people, where the time of an *epidisttree, defaults* fit grows least between sizes.
-The cost that matters is the time to a target effective sample size.
+What matters is the time to a target effective sample size.
 At 1000 people *epidisttree, defaults* reaches 1000 effective samples of its least well sampled parameter in about `r f(spd$min_1000_edt, 0)` minutes, and *chronofix* in about `r f(spd$min_1000_cf, 0)` minutes.
 
 *epidisttree, latent* gives fewer effective samples per second than *epidisttree, defaults*.
@@ -312,34 +311,6 @@ It also gave 1 divergence with `adapt_delta` 0.95 and none with the diagonal met
 The failure was therefore one stuck run, and we cannot say that the dense metric caused it.
 At 100 people the diagonal metric was not slower than the dense one on this line list (459 s against 419 s), so the speed gain of the dense metric shows at larger sizes.
 Its minimum effective sample size per second is the lowest point in Figure \@ref(fig:speed-plot).
-
-# Reproducing the results
-
-The study is in `inst/dev/chronofix-comparison` of the repository, and its README describes it.
-The results here came from the Slurm jobs below on the LSHTM HPC.
-The `metadata.json` asset of the release gives the commits, package versions and job numbers.
-
-```sh
-# From the clone of epidisttree, on the login node of a Slurm cluster.
-export CC_LIB=$HOME/R/chronofix-study CC_REPO=$HOME/chronofix-repo
-module load R/4.4.0
-Rscript inst/dev/chronofix-comparison/slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
-inst/dev/chronofix-comparison/slurm/submit.sh install
-export CC_TOOLS=epidisttree,chronofix
-inst/dev/chronofix-comparison/slurm/submit.sh n100 --cpus-per-task=8 --mem=16G
-inst/dev/chronofix-comparison/slurm/submit.sh n300
-inst/dev/chronofix-comparison/slurm/submit.sh n1000
-export CC_TOOLS=latent
-inst/dev/chronofix-comparison/slurm/submit.sh n100 --cpus-per-task=8 --mem=16G --time=08:00:00
-inst/dev/chronofix-comparison/slurm/submit.sh n300 --cpus-per-task=16 --mem=48G --time=18:00:00
-# When the jobs end
-CC_OUT=$HOME/chronofix-comparison/results \
-  Rscript inst/dev/chronofix-comparison/summarise.R
-```
-
-The jobs run 60 fits each, or 30 for the latent model, with one fit per core.
-The results are the summaries that `summarise.R` writes, which were uploaded to the `chronofix-study-202612` release.
-The article reads the `fits.csv` it writes, which the release holds as `fits-all.csv`.
 
 ```{r numbers}
 # Numbers for the text.

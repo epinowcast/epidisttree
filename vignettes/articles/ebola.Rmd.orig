@@ -706,7 +706,7 @@ Here we measure speed as the smallest bulk effective sample size (ESS) of the de
 With its defaults it gives `r sprintf("%.0f", min(ratio("epidisttree, defaults")))` to `r sprintf("%.0f", max(ratio("epidisttree, defaults")))` times the ESS per second of `chronofix`.
 Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
-# Going further
+# Related articles
 
 - The [Ebola covariates article](ebola-covariates.html) for onset to hospitalisation over time and by country on this line list.
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
