@@ -75,6 +75,7 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #' parameters for it as [epidisttree_delay_parameter_draws()] does, and adds
 #' the mean and standard deviation of each (untruncated) delay distribution,
 #' and any quantiles asked for, with [epidist::add_summaries()].
+#' There is one row per draw, stratum and delay.
 #'
 #' @inheritParams epidisttree_delay_parameter_draws
 #' @param newdata Rows to evaluate the delays at. Defaults to one row per
@@ -545,9 +546,9 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' }
 #' @export
 epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                      ...) {
+                                      vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
-  if (is.null(newdata)) newdata <- .edt_default_newdata(object)
+  if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   rows <- seq_len(nrow(newdata))
   pathways <- attr(fit_data, "structure")$pathways
@@ -595,8 +596,9 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   a mixture it has the weight of each error family, such as
 #'   `errorthetauniform` and `errorthetalaplace`, which sum to one. These
 #'   are shared by every event.
-#'   When no row is censored and the model fixes `pmiss`, the column holds
-#'   the fixed value, which the likelihood does not use.
+#'   When no row is censored `pmiss` is not estimated, unless the formula
+#'   names it or one of its offsets, and there is no `pmiss` column. A
+#'   `pmiss` fixed in the formula is shown at its value.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -616,28 +618,34 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' }
 #' @export
 epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                   ...) {
+                                   vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
-  if (is.null(newdata)) newdata <- .edt_default_newdata(object)
+  if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  # A `pmiss` the model fixes itself is not in the likelihood. One the user
+  # fixes is shown.
+  shown <- !"pmiss" %in% attr(object$formula, "edt_defaults")
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   return(tibble::as_tibble(.edt_prob_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
-    strata = .edt_strata_cols(object, newdata)
+    strata = .edt_strata_cols(object, newdata),
+    dpars = c("perror", if (shown) "pmiss")
   )))
 }
 
 #' Long draws of the error and missingness probabilities from a `brmsprep`
 #' @inheritParams .edt_delay_draws
+#' @param dpars The probabilities to return, `perror`, `pmiss` or both.
 #' @return A data frame as returned by [epidisttree_prob_draws()].
 #' @keywords internal
-.edt_prob_draws <- function(prep, data, index, rows, strata = NULL) {
+.edt_prob_draws <- function(prep, data, index, rows, strata = NULL,
+                            dpars = c("perror", "pmiss")) {
   out <- .edt_long_rows(index, rows, strata)
   # The error family's parameters are shared by every event, so they are
   # added before the rows are split by event.
   err <- .edt_error_draws(prep, data, rows)
   events <- attr(data, "structure")$events
   offsets <- .edt_dpar_spec(data)$offsets
-  probs <- lapply(c(perror = "perror", pmiss = "pmiss"), function(dp) {
+  probs <- lapply(stats::setNames(nm = dpars), function(dp) {
     p <- lapply(rows, function(i) {
       x <- .edt_event_prob(prep, dp, offsets[[dp]], i)
       return(matrix(x, nrow = prep$ndraws))
@@ -703,8 +711,10 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   the default, uses the data the model was fitted to. These are
 #'   aggregated to unique patterns of recorded dates, so each row is
 #'   expanded to one individual per count, numbered in order.
-#' @return A `tibble` with one row per individual, event in their group
-#'   and draw. Columns are `.row` (the individual's row), `.chain`,
+#' @return A `tibble` with one row per individual, event in their pathway
+#'   and draw. Columns are the strata columns (the variables in the model's
+#'   formulas, less any derived from the pathway, which follow the sampled
+#'   `pathway`), `.row` (the individual's row), `.chain`,
 #'   `.iteration`, `.draw`, `id` (the `id` column given to
 #'   [as_epidist_tree_model()], or the row), `pathway`, `event`,
 #'   the `recorded` date, the sampled true `date`
@@ -735,7 +745,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   pp <- .edt_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {
     return(.edt_row_draws(s, pp$index))
-  })))
+  }, strata = .edt_individual_strata(object, rows))))
 }
 
 #' Sample the true dates of every row and apply a function to each
@@ -755,9 +765,10 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   A row with more than one possible pathway samples a pathway for
 #'   each draw from its posterior, and its events are those of every
 #'   possible pathway.
+#' @param strata `NULL` or the strata columns of `data`, put first.
 #' @return The row-bound output of `fun`.
 #' @keywords internal
-.edt_date_rows <- function(prep, data, fun) {
+.edt_date_rows <- function(prep, data, fun, strata = NULL) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
   date_mat <- .edt_model_dates(data)
@@ -820,6 +831,10 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       error = smp$error[, ev, drop = FALSE],
       pars = pars[set], pick = pick, ev = ev, n_events = length(st$events)
     ))
+    if (!is.null(strata)) {
+      at <- rep(i, nrow(out[[j]]))
+      out[[j]] <- cbind(strata[at, , drop = FALSE], out[[j]])
+    }
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
@@ -1124,12 +1139,23 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' `primary = "curve"` in [as_epidist_tree_model()]. It is the share
 #' of root events, usually onsets, on each day of the root window, among
 #' individuals who would be in the line list without truncation. The draws
-#' are in the long format of `tidybayes`.
+#' are in the long format of `tidybayes`, with one row per draw, row of
+#' `newdata` and day of the root window. A curve that uses covariates, such
+#' as `lroot ~ s(root_day, by = site)`, is given for each of their values.
 #'
 #' @inheritParams epidisttree_prob_draws
-#' @return A `tibble` with columns `.chain`, `.iteration`, `.draw`,
-#'   `date` and `prior`, the probability of the root falling on that date.
-#'   Each draw's `prior` sums to one over the root window.
+#' @param newdata Rows to evaluate the curve at. Defaults to one row per
+#'   stratum of the variables in the `lroot` formula, from
+#'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
+#'   day of the root window is returned.
+#' @param vars Variables to stratify by, passed to
+#'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
+#'   Defaults to the variables in the `lroot` formula.
+#' @return A `tibble` with the strata columns of `newdata` (the variables in
+#'   the `lroot` formula and any others in `vars`), then `.row` (the row of
+#'   `newdata`), `.chain`, `.iteration` and `.draw`, then `date` and `prior`,
+#'   the probability of the root falling on that date. Each draw's `prior`
+#'   sums to one over the root window for each row of `newdata`.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -1148,7 +1174,8 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' head(epidisttree_root_draws(fit, ndraws = 20))
 #' }
 #' @export
-epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
+epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
+                                   vars = NULL, ...) {
   info <- .edt_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
     cli_abort(
@@ -1156,16 +1183,31 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
        Fit it with {.code primary = \"curve\"}."
     )
   }
-  pp <- .edt_prepare(object, object$data[1, , drop = FALSE], ndraws, ...)
-  lq <- .edt_row_pars(pp$prep, 1L)$lroot
-  W <- ncol(lq)
-  n_s <- nrow(lq)
-  return(tibble::as_tibble(data.frame(
-    pp$index[rep(seq_len(n_s), W), , drop = FALSE],
-    date = rep(attr(info, "date_min") + seq_len(W) - 1L, each = n_s),
-    prior = as.vector(exp(lq)),
-    row.names = NULL
-  )))
+  curve_vars <- .edt_curve_vars(object$formula, object$data)
+  if (is.null(newdata)) {
+    newdata <- .edt_default_newdata(object, vars %||% curve_vars)
+  } else {
+    newdata <- .edt_drop_window_rows(newdata)
+    vars <- NULL
+  }
+  pp <- .edt_prepare(object, newdata, ndraws, ...)
+  strata_vars <- intersect(union(curve_vars, vars), names(newdata))
+  strata <- as.data.frame(newdata)[strata_vars]
+  out <- lapply(seq_len(nrow(newdata)), function(i) {
+    lq <- .edt_row_pars(pp$prep, i)$lroot
+    long <- .edt_long_rows(pp$index, i, strata)
+    n_days <- ncol(lq)
+    draws <- long[rep(seq_len(nrow(lq)), n_days), , drop = FALSE]
+    draws$date <- rep(
+      attr(info, "date_min") + seq_len(n_days) - 1L,
+      each = nrow(lq)
+    )
+    draws$prior <- as.vector(exp(lq))
+    return(draws)
+  })
+  out <- do.call(rbind, out)
+  rownames(out) <- NULL
+  return(tibble::as_tibble(out))
 }
 
 #' The rows of individuals to sample true dates for

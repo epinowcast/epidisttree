@@ -83,16 +83,13 @@ test_that("without censoring pmiss only scales the likelihood", {
   expect_false(isTRUE(all.equal(ll(0.8, 0.2), ll(1.4, 0.2))))
 })
 
-test_that("draws report a pmiss the model fixes at its fixed value", {
+test_that("replicates keep the recorded events when the model fixes pmiss", {
   data <- uncensored_data()
   dp <- toy_dpars(n = 200)
   dp$perror <- rep(1e-6, 200)
   dp$pmiss <- NULL
   prep <- mock_prep(data, dp)
-  draws <- .edt_prob_draws(prep, data, toy_index(200), rows = 1:2)
   n_events <- length(attr(data, "structure")$events)
-  expect_identical(draws$pmiss, rep(0.5, 400 * n_events))
-  expect_true("perror" %in% names(draws))
   # Each replicate keeps the recorded events of its row.
   withr::local_seed(5)
   st <- attr(data, "structure")
