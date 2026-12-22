@@ -84,7 +84,8 @@ this order:
 - For estimates part way through an outbreak, [real-time delays adjusted
   for right censoring and
   truncation](https://epidisttree.epinowcast.org/articles/real-time.html).
-- For what will still be reported, [nowcasting the line list](https://epidisttree.epinowcast.org/articles/real-time.html#project).
+- For what will still be reported, [nowcasting the line
+  list](https://epidisttree.epinowcast.org/articles/real-time.html#project).
 
 ## Installation
 

@@ -371,7 +371,7 @@ There the real-time adjusted fit is no nearer the retrospective fit.
 At the November cut the adjusted fit is close to the retrospective fit for both delays to the outcome report, and the unadjusted fit is not.
 Each `max_delay` takes its default.
 
-## Other estimates {#ebola-other}
+## Pathway, wrong date and missing date probabilities {#ebola-other}
 
 The fits also estimate the probability of each pathway, that a date is wrong and that an outcome report is missing.
 We show the probabilities of being hospitalised and of dying, the [case fatality ratio](cfrnow.html), the error probability and the missingness of outcome reports for hospitalised cases.

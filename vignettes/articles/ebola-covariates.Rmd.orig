@@ -275,7 +275,7 @@ In the period with the most cases, from `r busiest_start`, it is `r at("Guinea",
 The first and last periods hold few cases.
 The same `brms` formulas work in `epidisttree` as in `epidist`.
 
-# Going further
+# Related articles
 
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
 - The [Ebola article](ebola.html) for the same line list fitted with `epidisttree` and `chronofix`.
