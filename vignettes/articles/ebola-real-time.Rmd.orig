@@ -448,6 +448,15 @@ p_ebola <- ggplot(ebola_draws, aes(x = fit, y = mean, colour = fit)) +
 p_ebola
 ```
 
+For hospitalisation to outcome report, the median of the real-time adjusted fit is nearer the retrospective fit than that of the unadjusted fit at every cut (Figure \@ref(fig:ebola-estimates)).
+The unadjusted fit makes this delay shorter than the retrospective fit does, and the gap closes as more outcomes are reported.
+For onset to hospitalisation the adjusted fit is nearer in September and November, but not in August.
+The intervals of all three fits overlap for every delay and cut, so this line list alone does not show that the adjustment works.
+The [simulated outbreak](real-time.html#sim-estimates) tests that against known delays.
+
+For onset to outcome report of community deaths, the adjusted fit is further from the retrospective fit than the unadjusted fit is in September.
+This delay cannot be estimated from the September cut, as few community deaths have both dates by then and the longest delays are recorded later.
+
 People enter a cut only once their case report is in, so the retrospective fit also misses people with long reporting delays and cannot show which fit is right for onset to case report.
 
 ## Pathway, wrong date and missing date probabilities {#ebola-other}
@@ -540,12 +549,12 @@ p_ebola_other
 
 At a cut a case's pathway is known only once its outcome is reported, or it is hospitalised if its admission is recorded.
 The fits average over the pathways still possible for each case, and the retrospective fit uses each case's final pathway where the final data hold it.
-Gaps between the real-time and retrospective fits show what the cut hides about each probability (Figure \@ref(fig:ebola-other)).
+Gaps between the adjusted and retrospective fits show what the cut hides about each probability (Figure \@ref(fig:ebola-other)).
+The adjusted fit puts the probabilities of being hospitalised and of a wrong date below the retrospective fit at every cut.
 At a cut, a person outside hospital with no outcome could have survived or died unreported, and the data cannot tell these apart.
 So the CFR of community cases cannot be estimated from these data at a cut, and the adjusted fit's estimate of it should not be used.
 The retrospective estimate is not the truth either, as it rests on the model for people whose place of care or outcome was never recorded.
 The crosses leave those people out, and they may differ from the people with both recorded.
-The mean onset to outcome report delay of community deaths cannot be estimated from the September cut either, as few of them have both dates by then and the longest delays are recorded later (Figure \@ref(fig:ebola-estimates)).
 For people whose place of care is not known, the data inform only the average of the two missingness probabilities and not each one.
 
 In September, missing outcome reports of hospitalised cases became more common shortly before the cut, and as those cases still look pending the adjusted fit gives too low a probability of a missing report.
