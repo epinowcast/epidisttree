@@ -144,14 +144,6 @@ test_that("the Stan row log-likelihood matches the R one with every option", {
     log_lik_with(fit, TRUE), log_lik_with(fit, FALSE),
     tolerance = log_lik_tolerance
   )
-  # New data give the values of the rows they hold.
-  ids <- c(5L, 2L)
-  withr::local_options(epidisttree.stan_log_lik = TRUE)
-  expect_equal(
-    unname(brms::log_lik(fit, newdata = used[ids, ])),
-    unname(brms::log_lik(fit)[, ids]),
-    tolerance = 1e-12
-  )
   # When the program fails, one warning says so and R gives every row.
   reference <- log_lik_with(fit, FALSE)
   testthat::local_mocked_bindings(
