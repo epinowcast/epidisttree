@@ -3616,26 +3616,23 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
   }
   real lik = 0;
   if (cfcol[ri, r] > E && dates[r] <= tc && dates[r] >= wstart) {
-    // A root curve's weights are cached in `wq`.
-    real w = root_prior == 2
-               ? wq[dates[r] - tref + 1]
-               : exp(epidisttree_root_lw(
-                   dates[r], 1, tref, win, rho, root_prior, lnorm, lq
-                 )[1]);
-    // The message on the root's day is among the row's messages.
-    real msg = by_day
-                 ? epidisttree_msg_at(
-                   dates[r], iv, shared ? msgs : own, shared ? moff : 0, rho,
-                   root_prior
-                 )
-                 : epidisttree_root_msg(
-                   dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri,
-                   cf, pmf, cdf, conv, cconv, D, tobs, ks, ks2, kw,
-                   rep_array(1, E)
-                 );
-    // The runs do not floor the product at 0, so it is floored here, with a
-    // ternary rather than fmax(), which would hide a NaN.
-    lik = cf[1, cfcol[ri, r]] * w * (msg < 0 ? 0 : msg);
+    if (by_day) {
+      // The message on the root's day is among the row's messages.
+      lik = epidisttree_weighted_msg(
+        dates[r], iv, shared ? msgs : own, shared ? moff : 0, tref, win, rho,
+        root_prior, lnorm, lq, wq
+      );
+    } else {
+      // A root curve is always summed day by day.
+      lik = exp(epidisttree_root_lw(
+              dates[r], 1, tref, win, rho, root_prior, lnorm, lq
+            )[1])
+            * epidisttree_root_msg(
+              dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf,
+              pmf, cdf, conv, cconv, D, tobs, ks, ks2, kw, rep_array(1, E)
+            );
+    }
+    lik *= cf[1, cfcol[ri, r]];
   }
   // A root recorded with a kernel error truly falls near its record.
   if (kw > 0 && cfcol[ri, r] > E) {
@@ -3648,27 +3645,14 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
     // The root's days within the kernel and the window, as one run.
     int a = max(dates[r] - kw, wstart);
     int b = min(dates[r] + kw, tc);
-    if (b >= a) {
-      int n = b - a + 1;
-      vector[n] msg;
-      for (i in 1:n) {
-        msg[i] = epidisttree_msg_at(
-          a + i - 1, iv, shared ? msgs : own, shared ? moff : 0, rho,
-          root_prior
+    // Days with no kernel weight add nothing, whatever their message.
+    for (t in a:b) {
+      real k = kap[t - dates[r] + kw + 1];
+      if (k > 0) {
+        lik += k * epidisttree_weighted_msg(
+          t, iv, shared ? msgs : own, shared ? moff : 0, tref, win, rho,
+          root_prior, lnorm, lq, wq
         );
-      }
-      vector[n] w = root_prior == 2
-                      ? wq[(a - tref + 1):(b - tref + 1)]
-                      : exp(epidisttree_root_lw(
-                          a, n, tref, win, rho, root_prior, lnorm, lq
-                        ));
-      // Floored as for the recorded day. Days with no kernel weight add
-      // nothing, whatever their message.
-      for (i in 1:n) {
-        real k = kap[a - dates[r] + kw + i];
-        if (k > 0) {
-          lik += k * w[i] * (msg[i] < 0 ? 0 : msg[i]);
-        }
       }
     }
   }

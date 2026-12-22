@@ -131,11 +131,16 @@ test_that("messages looked up from a row's runs match those day by day", {
       # Padded on both sides, as the lpmf's store holds other patterns.
       off <- 3L
       padded <- c(rep(NA_real_, off), msgs, NA_real_)
+      n <- hi - lo + 1L
+      lnorm <- fns$epidisttree_root_lnorm(rho, n)
+      wq <- seq_len(n) / sum(seq_len(n))
       looked <- vapply(
-        lo:hi, fns$epidisttree_msg_at, numeric(1),
-        iv = iv, msgs = padded, off = off, rho = rho, root_prior = prior
+        lo:hi, fns$epidisttree_weighted_msg, numeric(1),
+        iv = iv, msgs = padded, off = off, tref = lo, win = n, rho = rho,
+        root_prior = prior, lnorm = lnorm, lq = log(wq), wq = wq
       )
-      expect_equal(pmax(looked, 0), by_day,
+      w <- if (prior == 2L) wq else exp(rho * (seq_len(n) - n) - lnorm)
+      expect_equal(looked / w, by_day,
         tolerance = 1e-12, label = paste(i, prior)
       )
     }
