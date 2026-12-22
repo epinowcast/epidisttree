@@ -480,17 +480,66 @@ array[] int epidisttree_grid_records(array[] int obs, int r, int kw) {
 }
 
 /**
-  * Which events have children and which have a recorded date below them
+  * The daily grid that rows with different root windows share
+  *
+  * epidisttree_grid() with no root window to cut it and roots up to the
+  * observation time.
+  *
+  * @param dates Recorded dates.
+  * @param obs Output of epidisttree_recorded().
+  * @param r The root event.
+  * @param span,tobs,kw As in epidisttree_grid().
+  * @return As epidisttree_grid().
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_shared_grid(array[] int dates, array[] int obs, int r,
+                                   int span, int tobs, int kw) {
+  return epidisttree_grid(
+    dates, epidisttree_grid_records(obs, r, kw), span, tobs,
+    -epidisttree_inf_time(), tobs, kw
+  );
+}
+
+/**
+  * The daily grid a row's messages are built on
+  *
+  * epidisttree_full_grid() for a row that needs every root of its window
+  * (epidisttree_full_row()), and epidisttree_shared_grid() otherwise.
+  *
+  * @param dates,uppers First and last day of each recorded date.
+  * @param obs Output of epidisttree_recorded().
+  * @param r The root event.
+  * @param span,tobs,kw As in epidisttree_grid().
+  * @param tref,win First day and number of days of the row's window.
+  * @param tcens Censoring time.
+  * @return As epidisttree_grid().
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_msgs_grid(array[] int dates, array[] int uppers,
+                                 array[] int obs, int r, int span, int tobs,
+                                 int tref, int win, int tcens, int kw) {
+  if (epidisttree_full_row(tcens, tobs, dates, uppers, obs)) {
+    return epidisttree_full_grid(span, tobs, tref, tref + win - 1);
+  }
+  return epidisttree_shared_grid(dates, obs, r, span, tobs, kw);
+}
+
+/**
+  * Which events have children and which are known to have happened
+  *
+  * An event has happened by the observation time if it or an event below it
+  * is recorded, or if it is the entry event or above it.
   *
   * @param obs Output of epidisttree_recorded().
   * @param parent Parent event of each event, 0 for the root.
   * @param order Events in topological order, root first, padded with 0.
-  * @return Two rows: whether each event has a child, and whether it or any
-  *   event below it is recorded.
+  * @param entry Entry event, 0 for the root.
+  * @return Two rows: whether each event has a child, and whether it is known
+  *   to have happened.
   * @ingroup epidisttree
   */
 array[,] int epidisttree_subtrees(array[] int obs, array[] int parent,
-                                 array[] int order) {
+                                 array[] int order, int entry) {
   int E = size(obs);
   array[2, E] int out;
   out[1] = rep_array(0, E);
@@ -501,6 +550,11 @@ array[,] int epidisttree_subtrees(array[] int obs, array[] int parent,
       out[1, parent[e]] = 1;
       out[2, parent[e]] = out[2, parent[e]] || out[2, e];
     }
+  }
+  int a = entry;
+  while (a > 0) {
+    out[2, a] = 1;
+    a = parent[a];
   }
   return out;
 }
@@ -789,6 +843,19 @@ vector epidisttree_evidence(int n, int lo, int date, int last, int obs,
 }
 
 /**
+  * Whether an event puts the individual in the line list
+  *
+  * @param e,r,entry The event, the root and the entry event (0 for the
+  *   root).
+  * @return 1 for the entry event, or the root when there is none, 0
+  *   otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_is_entry(int e, int r, int entry) {
+  return e == (entry > 0 ? entry : r);
+}
+
+/**
   * The latest day a wrong record of an event can come from
   *
   * No event after the last contact is recorded, so a wrong record comes from
@@ -803,7 +870,7 @@ vector epidisttree_evidence(int n, int lo, int date, int last, int obs,
   * @ingroup epidisttree
   */
 int epidisttree_wrong_limit(int e, int r, int entry, int tobs, int tcens) {
-  return e == entry || (entry == 0 && e == r) ? tobs : tcens;
+  return epidisttree_is_entry(e, r, entry) ? tobs : tcens;
 }
 
 /**
@@ -853,10 +920,82 @@ vector epidisttree_limit_ev(vector ev, int lo, int date, int last, int tw,
   */
 int epidisttree_event_win(int e, int r, int entry, int ewin, int tref,
                          int tobs, int tcens) {
-  if (tcens >= tobs || e == entry || (entry == 0 && e == r)) {
+  if (tcens >= tobs || epidisttree_is_entry(e, r, entry)) {
     return ewin;
   }
   return max(1, min(ewin, tcens - tref + 1));
+}
+
+/**
+  * epidisttree_event_win() for every event
+  *
+  * @param E Number of events.
+  * @param r,entry,ewin,tref,tobs,tcens As in epidisttree_event_win().
+  * @return The days a wrong date of each event can fall on.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_event_wins(int E, int r, int entry, int ewin,
+                                  int tref, int tobs, int tcens) {
+  array[E] int ew;
+  for (e in 1:E) {
+    ew[e] = epidisttree_event_win(e, r, entry, ewin, tref, tobs, tcens);
+  }
+  return ew;
+}
+
+/**
+  * Log probability that a recorded date is a given uniform wrong date
+  *
+  * @param perror Probability a recorded date is wrong, for each event.
+  * @param pu Mixing weight of the uniform error family.
+  * @param ew Days a wrong date of each event can fall on.
+  * @return The log probability for each event.
+  * @ingroup epidisttree
+  */
+vector epidisttree_log_err(vector perror, real pu, array[] int ew) {
+  return log(perror) + log(pu) - log(to_vector(ew));
+}
+
+/**
+  * Log probability of a recorded date given that it is the true one
+  *
+  * The date is right, or is a uniform wrong date that falls on the true one.
+  *
+  * @param perror Probability a recorded date is wrong, for each event.
+  * @param log_err Output of epidisttree_log_err().
+  * @return The log probability for each event.
+  * @ingroup epidisttree
+  */
+vector epidisttree_log_ok(vector perror, vector log_err) {
+  int E = num_elements(perror);
+  vector[E] out;
+  for (e in 1:E) {
+    out[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+  }
+  return out;
+}
+
+/**
+  * Evidence of each event when every recorded date is wrong
+  *
+  * @param obs Output of epidisttree_recorded().
+  * @param active Whether each event is in the pathway.
+  * @param pmiss Probability a happened event is unrecorded, for each event.
+  * @param log_err Output of epidisttree_log_err().
+  * @return The probability of each event's record, or of having none, and 1
+  *   for an event outside the pathway.
+  * @ingroup epidisttree
+  */
+vector epidisttree_all_wrong(array[] int obs, array[] int active,
+                            vector pmiss, vector log_err) {
+  int E = size(obs);
+  vector[E] b = rep_vector(1, E);
+  for (e in 1:E) {
+    if (active[e]) {
+      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
+    }
+  }
+  return b;
 }
 
 /**
@@ -1454,43 +1593,31 @@ vector epidisttree_grid_msgs(array[] int dates, array[] int uppers, int g,
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   int kw = epidisttree_error_kw(perror, pu, kwt, win);
-  int tend = tref + win - 1;
   int r = order[g, 1];
   // No root window cuts the grid, and roots run to the observation time.
   // A row censored before its observation time sums every root, as the
   // roots off the grid see the censoring time.
-  array[3] int bounds = epidisttree_full_row(tcens, tobs, dates, uppers, obs)
-    ? epidisttree_full_grid(reach[g] + depth[g], tobs, tref, tend)
-    : epidisttree_grid(
-    dates, epidisttree_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
-    -epidisttree_inf_time(), tobs, kw
+  array[3] int bounds = epidisttree_msgs_grid(
+    dates, uppers, obs, r, reach[g] + depth[g], tobs, tref, win, tcens, kw
   );
   if (bounds[2] < bounds[1]) {
     return rep_vector(0, 0);
   }
   int lo = bounds[1];
   int n = bounds[3] - lo + 1;
-  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
-  // The entry event and the events above it must have happened by tobs, so
-  // they get no mass beyond the grid.
-  if (entry > 0) {
-    int a = entry;
-    while (a > 0) {
-      sub[2, a] = 1;
-      a = parent[g, a];
-    }
-  }
+  // An event that has happened by tobs gets no mass beyond the grid.
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
   // A uniform wrong date falls anywhere in the root window.
   // The days of its window, and the last of them, for each event.
-  vector[E] log_err;
-  vector[E] log_ok;
+  array[E] int ew = epidisttree_event_wins(
+    E, r, entry, win, tref, tobs, tcens
+  );
   array[E] int tend_e;
   for (e in 1:E) {
-    int ew = epidisttree_event_win(e, r, entry, win, tref, tobs, tcens);
-    tend_e[e] = tref + ew - 1;
-    log_err[e] = log(perror[e]) + log(pu) - log(ew);
-    log_ok[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+    tend_e[e] = tref + ew[e] - 1;
   }
+  vector[E] log_err = epidisttree_log_err(perror, pu, ew);
+  vector[E] log_ok = epidisttree_log_ok(perror, log_err);
   vector[E] log_kept = log1m(pmiss);
   vector[E] log_miss = log(pmiss);
   array[E] vector[n] incoming;
@@ -1698,15 +1825,15 @@ array[] vector epidisttree_quad_pass(array[] int dates, array[] int uppers,
   int Q = cols(kern[1, 1]);
   int r = order[g, 1];
   // The days of its window, and the last of them, for each event.
-  vector[E] log_err;
-  vector[E] log_ok;
+  array[E] int ew = epidisttree_event_wins(
+    E, r, entry, win, tref, tobs, tcens
+  );
   array[E] int tend_e;
   for (e in 1:E) {
-    int ew = epidisttree_event_win(e, r, entry, win, tref, tobs, tcens);
-    tend_e[e] = tref + ew - 1;
-    log_err[e] = log(perror[e]) + log(pu) - log(ew);
-    log_ok[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+    tend_e[e] = tref + ew[e] - 1;
   }
+  vector[E] log_err = epidisttree_log_err(perror, pu, ew);
+  vector[E] log_ok = epidisttree_log_ok(perror, log_err);
   vector[E] log_kept = log1m(pmiss);
   vector[E] log_miss = log(pmiss);
   array[E] vector[n] incoming;
@@ -1844,25 +1971,15 @@ vector epidisttree_quad_msgs(array[] int dates, array[] int uppers, int g,
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
   int kw = epidisttree_error_kw(perror, pu, kwt, win);
   int r = order[g, 1];
-  array[3] int bounds = epidisttree_full_row(tcens, tobs, dates, uppers, obs)
-    ? epidisttree_full_grid(reach[g] + depth[g], tobs, tref, tref + win - 1)
-    : epidisttree_grid(
-    dates, epidisttree_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
-    -epidisttree_inf_time(), tobs, kw
+  array[3] int bounds = epidisttree_msgs_grid(
+    dates, uppers, obs, r, reach[g] + depth[g], tobs, tref, win, tcens, kw
   );
   if (bounds[2] < bounds[1]) {
     return rep_vector(0, 0);
   }
   int lo = bounds[1];
   int n = bounds[3] - lo + 1;
-  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g]);
-  if (entry > 0) {
-    int a = entry;
-    while (a > 0) {
-      sub[2, a] = 1;
-      a = parent[g, a];
-    }
-  }
+  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
   array[sc[r] ? num_elements(wroot) : 1] vector[n] top_msgs
     = epidisttree_quad_pass(
     dates, uppers, g, tobs, pmf, cdf, kern, perror, pu, kwt, kth, pmiss,
@@ -1985,14 +2102,13 @@ vector epidisttree_quad_tail(array[] int dates, int g, array[] vector pmf,
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
   array[E] int sc = epidisttree_scoped(obs, active[g], parent[g], order[g]);
-  vector[E] log_err = log(perror) + log(pu) - log(win);
-  vector[E] b = rep_vector(1, E);
+  vector[E] b = epidisttree_all_wrong(
+    obs, active[g], pmiss,
+    epidisttree_log_err(perror, pu, rep_array(win, E))
+  );
   vector[E] late = rep_vector(0, E);
   for (e in 1:E) {
-    if (active[g, e]) {
-      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
-      late[e] = !obs[e] && e != entry;
-    }
+    late[e] = active[g, e] && !obs[e] && e != entry;
   }
   b[order[g, 1]] = 1;
   return epidisttree_far_root_nodes(
@@ -2089,20 +2205,18 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
   real lnorm = epidisttree_root_lnorm(pgrowth, win);
   // Roots off the grid are too far from every record for a kernel error.
   // The days of its window for each event, as in epidisttree_grid_msgs().
-  vector[E] log_err;
-  for (e in 1:E) {
-    int ew = epidisttree_event_win(e, r, entry, ewin, tref, tobs, tcens);
-    log_err[e] = log(perror[e]) + log(pu) - log(ew);
-  }
+  array[E] int ew = epidisttree_event_wins(
+    E, r, entry, ewin, tref, tobs, tcens
+  );
+  vector[E] log_err = epidisttree_log_err(perror, pu, ew);
   real log_kept = log1m(pmiss[r]);
   real log_ok = log_sum_exp(log1m(perror[r]), log_err[r]);
   real grid_ll = negative_infinity();
   if (rhi >= lo) {
     int n = rhi - lo + 1;
     // The shared grid starts before any root window can.
-    int o = full ? 0 : lo - epidisttree_grid(
-      dates, gobs, reach[g] + depth[g], tobs, -epidisttree_inf_time(), tobs,
-      kw
+    int o = full ? 0 : lo - epidisttree_shared_grid(
+      dates, obs, r, reach[g] + depth[g], tobs, kw
     )[1];
     vector[n] m = num_elements(msgs) > 0
                     ? msgs[(moff + o + 1):(moff + o + n)]
@@ -2127,8 +2241,7 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
       ev_r = epidisttree_add_kernel_range(
         ev_r, lo, dates[r], uppers[r], kw, exp(log_kept) * perror[r], kwt,
         kth, tref,
-        tref + epidisttree_event_win(r, r, entry, ewin, tref, tobs, tcens) - 1,
-        tw_r
+        tref + ew[r] - 1, tw_r
       );
     }
     grid_ll = epidisttree_log_sum_exp(
@@ -2138,12 +2251,7 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
   }
   // Roots off the grid make every date below the root wrong. Before it
   // every event has happened, so each contributes a constant.
-  vector[E] b = rep_vector(1, E);
-  for (e in 1:E) {
-    if (active[g, e]) {
-      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
-    }
-  }
+  vector[E] b = epidisttree_all_wrong(obs, active[g], pmiss, log_err);
   real br = b[r];
   b[r] = 1;
   real c_kids = prod(b);
@@ -2209,24 +2317,24 @@ real epidisttree_grid_ll(array[] int dates, array[] int uppers, int g,
   * Coefficients of the evidence of a row with a last contact
   *
   * epidisttree_cf_kinds() with the days a wrong date can fall on set by
-  * epidisttree_event_win(): `cwin` days for an event other than the entry
-  * event, which is `win` days for the entry event or, without one, the root.
+  * epidisttree_event_win().
   *
   * @param perror,pu,pmiss As in epidisttree_cf_kinds().
   * @param win Days of the row's window.
   * @param entry,root The entry event and the root, 0 for none.
-  * @param cwin Days from the start of the window to the last contact, at
-  *   most `win`.
+  * @param tref,tobs,tcens First day of the window, observation time and
+  *   last contact time.
   * @return The coefficients, as in epidisttree_cf_kinds().
   * @ingroup epidisttree
   */
 matrix epidisttree_cf_cens(vector perror, real pu, vector pmiss, int win,
-                          int entry, int root, int cwin) {
+                          int entry, int root, int tref, int tobs,
+                          int tcens) {
   int E = num_elements(pmiss);
   matrix[4, 3 * E] cf = rep_matrix(0, 4, 3 * E);
   for (e in 1:E) {
     real kept = 1 - pmiss[e];
-    int ew = e == entry || (entry == 0 && e == root) ? win : cwin;
+    int ew = epidisttree_event_win(e, root, entry, win, tref, tobs, tcens);
     real err = perror[e] * pu / ew;
     cf[2, e] = pmiss[e];
     cf[3, e] = e != entry;
@@ -2266,7 +2374,8 @@ matrix epidisttree_cf_cens(vector perror, real pu, vector pmiss, int win,
   */
 matrix epidisttree_cf_kinds(vector perror, real pu, vector pmiss, int win,
                            int entry) {
-  return epidisttree_cf_cens(perror, pu, pmiss, win, entry, 0, win);
+  // With no last contact every event's window is `win`.
+  return epidisttree_cf_cens(perror, pu, pmiss, win, entry, 0, 0, 0, 0);
 }
 /**
   * Message from a leaf to its parent on one day, in closed form

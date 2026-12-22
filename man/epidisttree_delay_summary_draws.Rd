@@ -55,6 +55,7 @@ row per stratum with \code{\link[epidist:epidist_strata]{epidist::epidist_strata
 parameters for it as \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}} does, and adds
 the mean and standard deviation of each (untruncated) delay distribution,
 and any quantiles asked for, with \code{\link[epidist:add_summaries]{epidist::add_summaries()}}.
+There is one row per draw, stratum and delay.
 }
 \examples{
 \dontrun{
