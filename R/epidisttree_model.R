@@ -2532,16 +2532,17 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 .edt_used_pathway_covariates <- function(
   data, formula, pathways = attr(data, "structure")$pathways, ...
 ) {
-  ppath <- .edt_ppath_dpars(pathways)
-  if (all(ppath %in% names(formula$pfix))) {
-    return(character(0))
-  }
   bt <- brms::brmsterms(formula)
   parts <- c(bt$dpars, bt$nlpars)
   parts <- parts[!startsWith(names(parts), "ppath")]
   used <- unique(unlist(lapply(parts, function(x) {
     return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
   })))
+  # Every pathway probability is fixed when no parameter mixes.
+  if (length(used) == 0 ||
+    all(.edt_ppath_dpars(pathways) %in% names(formula$pfix))) {
+    return(character(0))
+  }
   return(.edt_pathway_covariates(data, used, pathways, ...))
 }
 
