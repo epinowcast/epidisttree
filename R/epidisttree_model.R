@@ -2022,8 +2022,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' A Laplace or normal kernel gives no probability to a wrong date beyond
 #' its reach (see [.edt_error_reach()]). Without a uniform component, an
 #' individual whose recorded dates need such a wrong date has a likelihood
-#' of zero for every parameter value, so sampling cannot start. This stops
-#' before fitting, naming how many individuals and the remedies.
+#' of zero for every parameter value, so sampling cannot start. A root that
+#' would fall outside the root window needs one too. This stops before
+#' fitting, naming how many individuals, their first recorded dates and the
+#' remedies.
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
 #' @param reach The kernel's reach in days, from the prior the fit uses.
@@ -2041,11 +2043,16 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
     return(invisible(NULL))
   }
   n_bad <- sum(data$n[bad])
+  from <- attr(data, "date_min")
+  firsts <- format(sort(unique(from - data$edt_tref[bad])))
+  ends <- format(range(from + data$edt_win[bad] - 1L))
   scale_dpar <- c(laplace = "errorscale", normal = "errorsd")[[kernels[1]]]
   return(cli::cli_abort(c(
     "{n_bad} individual{?s} cannot be explained by the error kernel alone:
     a recorded date would have to be wrong by more than the {reach} days
     that it extends.",
+    x = "First recorded: {.val {firsts}}. End of the root window:
+    {.val {unique(ends)}}.",
     i = "That distance is set from the prior on the kernel's scale. Widen it
     with a prior on {.code {scale_dpar}}, such as
     {.code prior(normal(log(10), 0.5), class = \"Intercept\",
@@ -2063,10 +2070,10 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' when some true dates give every delay in that range and put every
 #' recorded date within `reach` of its true date. On a tree this is checked
 #' leaf to root: each event's feasible true dates are an interval, narrowed
-#' by its recorded date and by its children. An individual can be explained
-#' when any of its possible pathways can. The limits of the root window and
-#' the observation time are not used, so a row this flags cannot be
-#' explained, while a row it passes may still fail on those limits.
+#' by its recorded date and by its children, and the root's by the row's root
+#' window. An individual can be explained when any of its possible pathways
+#' can. The observation time of the other events is not used, so a row this
+#' flags cannot be explained, while a row it passes may still fail on it.
 #' @inheritParams .edt_check_kernel_reach
 #' @return A logical vector over the rows of `data`, `TRUE` where no true
 #'   dates can explain the row.
@@ -2095,6 +2102,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
       lo[, p] <- pmax(lo[, p], lo[, e] - span)
       hi[, p] <- pmin(hi[, p], hi[, e])
     }
+    root <- st$order[g, 1]
+    lo[, root] <- pmax(lo[, root], data$edt_tref)
+    hi[, root] <- pmin(hi[, root], data$edt_tref + data$edt_win - 1L)
     fits <- rowSums(lo[, active, drop = FALSE] > hi[, active, drop = FALSE])
     ok <- ok | (possible & fits == 0L)
   }

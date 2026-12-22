@@ -106,3 +106,23 @@ test_that("rows without individuals and uniform mixtures are not checked", {
   attr(model_data, "error") <- c("uniform", "laplace")
   expect_null(.edt_check_kernel_reach(model_data, 27L))
 })
+
+test_that("a root window that ends before a row's root rules the row out", {
+  delays <- epidisttree_delays("onset", "report")
+  day <- as.Date("2025-01-01")
+  model_data <- suppressMessages(as_epidist_tree_model(
+    data.frame(onset = day + c(0:9, 60), report = day + c(0:9, 60) + 2),
+    delays,
+    max_delay = 10, primary = "uniform", obs_date = day + 70
+  ))
+  attr(model_data, "error") <- "laplace"
+  expect_false(any(.edt_unreachable(model_data, 5L)))
+  expect_null(.edt_check_kernel_reach(model_data, 5L))
+  # The window now ends 50 days before the last onset, so both of its dates
+  # would be wrong by more than the kernel reaches.
+  model_data$edt_win <- model_data$edt_win - 60L
+  expect_identical(which(.edt_unreachable(model_data, 5L)), 11L)
+  expect_error(.edt_check_kernel_reach(model_data, 5L), "1 individual")
+  expect_error(.edt_check_kernel_reach(model_data, 5L), "2025-03-02")
+  expect_false(any(.edt_unreachable(model_data, 50L)))
+})
