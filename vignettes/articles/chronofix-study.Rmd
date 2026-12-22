@@ -113,7 +113,7 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 We fit three models.
 
 - *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
-- *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations, and its package defaults for sampling, which are a diagonal metric with `adapt_delta` 0.8.
+- *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations, and its package defaults for sampling, which are a diagonal metric with `adapt_delta` 0.8 (see the [latent model page](latent-model.html)).
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
@@ -247,7 +247,7 @@ p_speed
 ```
 
 *epidisttree, defaults* is faster than *chronofix* at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
-*epidisttree, latent* is the slowest of the three at both sizes it was fitted to.
+*epidisttree, latent* is slower than *chronofix* at both sizes it was fitted to, because each fit takes longer although it gives more effective samples.
 
 ```{r speed-table, echo = FALSE}
 speed_medians |>
@@ -299,7 +299,7 @@ p_divergences
 
 Most `epidisttree` fits have no divergent transitions, and most of the others have a few of the 4000 (Figure \@ref(fig:divergence-plot)).
 One *epidisttree, defaults* fit to 100 people did not converge.
-Refitting the same line list with three seeds gave at most 3 divergences and an R-hat of at most 1.003.
+Refitting that line list with two other seeds gave at most 3 divergences and an R-hat of at most 1.003.
 `chronofix` is not a Hamiltonian sampler, so it has none.
 
 # Reproducing the results {#reproduce}

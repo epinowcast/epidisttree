@@ -9,8 +9,8 @@
 \arguments{
 \item{delays}{A \code{epidisttree_delays} object with families.}
 
-\item{mean, sd}{\code{NULL} or numeric vectors with one value per delay.
-A delay named in \code{dpars} may have \code{NA}.}
+\item{mean, sd}{\code{NULL} or numeric vectors, named by delay or with one value
+per delay in order. A delay named in \code{dpars} is left out or \code{NA}.}
 
 \item{dpars}{\code{NULL}, or a list named by delay of named lists of family
 parameters.}
@@ -22,6 +22,7 @@ delay.
 }
 \description{
 Each delay takes its parameters from \code{dpars} when it is named there.
-Otherwise it takes its mean and standard deviation.
+Otherwise it takes its mean and standard deviation. Giving a delay both
+ways is an error.
 }
 \keyword{internal}

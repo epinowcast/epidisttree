@@ -65,7 +65,7 @@ library(tidybayes)
 library(patchwork)
 ```
 
-# Data
+# The West African Ebola line list {#data}
 
 The line list is the supplementary data of Garske et al. (2017), compiled by the WHO Ebola Response Team.
 We download it from chronofix-analysis and select cases as chronofix-analysis does.
@@ -156,7 +156,7 @@ chronofix-analysis drops cases with an unknown outcome or hospitalisation.
 Dropping them can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways.
 The `epidisttree` defaults can keep these cases as cases with several possible pathways (see the [cfrnow article](cfrnow.html) and the [pathways section of the model vignette](model.html#pathways)).
 
-# Model
+# Delays, formulas and settings of each fit {#model}
 
 chronofix-analysis gives each pathway its own copy of every delay.
 `epidisttree` defines each delay once and puts pathway differences in the formula.
@@ -490,7 +490,6 @@ p_onset
 
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
 The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
-On simulated data a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls (see the [growth-rate article](growth-rates.html)).
 
 # Speed as the line list grows {#speed}
 
