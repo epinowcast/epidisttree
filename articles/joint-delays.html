@@ -508,8 +508,21 @@ It also discards pairs: Table <a href="#tab:cleaning">4.1</a> shows how many.
 </table>
 </div>
 <div class="section level2" number="5">
+<h2 id="speed">
+<span class="header-section-number">5</span> How long each fit took<a class="anchor" aria-label="anchor" href="#speed"></a>
+</h2>
+<div class="figure">
+<span style="display:block;" id="fig:speed-plot"></span>
+<img src="figures/joint-delays-speed-plot-1.png" alt="Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale."><p class="caption">
+Figure 5.1: Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale.
+</p>
+</div>
+<p><code>epidist</code> per delay gets about 65 to 359 times as many effective samples per second as <code>epidisttree</code> (Figure <a href="#fig:speed-plot">5.1</a>).
+Each fit is a single run, so small differences may be chance.</p>
+</div>
+<div class="section level2" number="6">
 <h2 id="formulas">
-<span class="header-section-number">5</span> Shared and per-delay parameters<a class="anchor" aria-label="anchor" href="#formulas"></a>
+<span class="header-section-number">6</span> Shared and per-delay parameters<a class="anchor" aria-label="anchor" href="#formulas"></a>
 </h2>
 <p>Both packages fit several delays in one model.
 In the joint <code>epidist</code> fit, one formula covers every delay.
@@ -526,26 +539,25 @@ For example, to let only hospitalisation to death depend on age:</p>
 </details><p>In <code>epidisttree</code>, <code>mu</code> and <code>sigma</code> belong to the first delay, and the parameters of the other delays are suffixed with the delay name.
 Onset to hospitalisation keeps one intercept, and the mean log of hospitalisation to death varies with age.</p>
 </div>
-<div class="section level2" number="6">
+<div class="section level2" number="7">
 <h2 id="when">
-<span class="header-section-number">6</span> Choosing between separate and joint fits<a class="anchor" aria-label="anchor" href="#when"></a>
+<span class="header-section-number">7</span> Choosing between separate and joint fits<a class="anchor" aria-label="anchor" href="#when"></a>
 </h2>
 <p>Independent fits are often fine, and the simplest choice is to fit each delay with <code>epidist</code>.</p>
-<div class="section level3" number="6.1">
+<div class="section level3" number="7.1">
 <h3 id="when-separate-fits-are-enough">
-<span class="header-section-number">6.1</span> When separate fits are enough<a class="anchor" aria-label="anchor" href="#when-separate-fits-are-enough"></a>
+<span class="header-section-number">7.1</span> When separate fits are enough<a class="anchor" aria-label="anchor" href="#when-separate-fits-are-enough"></a>
 </h3>
 <ul>
 <li>When no dates are missing or wrong, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>When a few dates are wrong, cleaning the pairs for <code>epidist</code> reduces the bias but does not remove it (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>
-<code>epidist</code> is much faster, and it has more families, covariates and fitting backends to hand.
-It gets about 72 to 396 times as many effective samples per second as <code>epidisttree</code> in these fits.</li>
+<code>epidist</code> is much faster (Figure <a href="#fig:speed-plot">5.1</a>), and it has more families, covariates and fitting backends to hand.</li>
 </ul>
 </div>
-<div class="section level3" number="6.2">
+<div class="section level3" number="7.2">
 <h3 id="reasons-to-model-delays-jointly">
-<span class="header-section-number">6.2</span> Reasons to model delays jointly<a class="anchor" aria-label="anchor" href="#reasons-to-model-delays-jointly"></a>
+<span class="header-section-number">7.2</span> Reasons to model delays jointly<a class="anchor" aria-label="anchor" href="#reasons-to-model-delays-jointly"></a>
 </h3>
 <ul>
 <li>
@@ -564,9 +576,9 @@ Every delay after the first is cut short by the extraction date in a different w
 A case with no outcome yet is neither a death nor a recovery (see the <a href="cfrnow.html">cfrnow article</a>).</li>
 </ul>
 </div>
-<div class="section level3" number="6.3">
+<div class="section level3" number="7.3">
 <h3 id="other-packages-and-guidance">
-<span class="header-section-number">6.3</span> Other packages and guidance<a class="anchor" aria-label="anchor" href="#other-packages-and-guidance"></a>
+<span class="header-section-number">7.3</span> Other packages and guidance<a class="anchor" aria-label="anchor" href="#other-packages-and-guidance"></a>
 </h3>
 <p>Neither package estimates incidence (see <a href="epinowcast.html">epidisttree, epinowcast and EpiNow2</a>).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.

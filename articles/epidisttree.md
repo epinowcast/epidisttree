@@ -220,31 +220,31 @@ summary(fit)
 #>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     0.52      0.48     0.02     1.85 1.01      250
+#> sds(lroot_sroot_day_1)     0.42      0.44     0.01     1.46 1.01      285
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      269
+#> sds(lroot_sroot_day_1)      351
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.94      0.02     0.89     0.98 1.00     1028
-#> sigma_Intercept             -0.48      0.03    -0.53    -0.42 1.00      961
-#> muonsethosp_Intercept        1.27      0.02     1.23     1.31 1.01      670
-#> sigmaonsethosp_Intercept    -0.72      0.04    -0.79    -0.65 1.00      836
-#> muhospdeath_Intercept        1.96      0.02     1.92     2.00 1.01      623
-#> sigmahospdeath_Intercept    -0.79      0.04    -0.87    -0.71 1.00      621
-#> perror_Intercept            -2.89      0.09    -3.07    -2.74 1.00      771
-#> pmiss_Intercept             -1.42      0.04    -1.49    -1.34 1.00      662
-#> lroot_sroot_day_1            4.31      0.80     2.06     5.77 1.02      275
+#> Intercept                    0.94      0.02     0.90     0.98 1.00     1313
+#> sigma_Intercept             -0.48      0.03    -0.54    -0.42 1.00      942
+#> muonsethosp_Intercept        1.27      0.02     1.23     1.31 1.01     1448
+#> sigmaonsethosp_Intercept    -0.72      0.04    -0.79    -0.65 1.00      753
+#> muhospdeath_Intercept        1.96      0.02     1.92     2.00 1.00      881
+#> sigmahospdeath_Intercept    -0.80      0.04    -0.87    -0.73 1.00     1038
+#> perror_Intercept            -2.90      0.08    -3.05    -2.75 1.00      863
+#> pmiss_Intercept             -1.41      0.04    -1.49    -1.34 1.00     1001
+#> lroot_sroot_day_1            4.35      0.61     2.95     5.56 1.00      612
 #>                          Tail_ESS
-#> Intercept                     620
-#> sigma_Intercept               775
-#> muonsethosp_Intercept         514
-#> sigmaonsethosp_Intercept      619
-#> muhospdeath_Intercept         703
-#> sigmahospdeath_Intercept      501
-#> perror_Intercept              610
-#> pmiss_Intercept               503
-#> lroot_sroot_day_1             111
+#> Intercept                     825
+#> sigma_Intercept               816
+#> muonsethosp_Intercept         760
+#> sigmaonsethosp_Intercept      704
+#> muhospdeath_Intercept         794
+#> sigmahospdeath_Intercept      613
+#> perror_Intercept              667
+#> pmiss_Intercept               668
+#> lroot_sroot_day_1             382
 #>
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -271,12 +271,12 @@ head(draws)
 #> # A tibble: 6 × 13
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
-#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.925
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.941
-#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.930
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.952
-#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.918
-#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.956
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.957
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.908
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.971
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.949
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.911
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.945
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
@@ -437,10 +437,10 @@ dates |>
 #> # A tibble: 4 × 7
 #>   event  recorded   p_error p_happened median     q2.5       q97.5
 #>   <chr>  <date>       <dbl>      <dbl> <date>     <date>     <date>
-#> 1 onset  2025-02-22    0.01       1    2025-02-22 2025-02-22 2025-02-22
-#> 2 hosp   2025-02-27    0          1    2025-02-27 2025-02-27 2025-02-27
-#> 3 report 2025-01-15    1          1    2025-02-24 2025-02-23 2025-02-28
-#> 4 death  NA           NA          0.01 2025-03-01 2025-03-01 2025-03-01
+#> 1 onset  2025-02-22    0.01          1 2025-02-22 2025-02-22 2025-02-22
+#> 2 hosp   2025-02-27    0             1 2025-02-27 2025-02-27 2025-02-27
+#> 3 report 2025-01-15    1             1 2025-02-24 2025-02-23 2025-02-28
+#> 4 death  NA           NA             0 NA         NA         NA
 ```
 
 ### 6.2 Everyone
@@ -468,7 +468,7 @@ check <- dates |>
   )
 ```
 
-Of the 226 simulated errors, 133 have an error probability of at least
+Of the 226 simulated errors, 134 have an error probability of at least
 0.5. So do 31 of the 4139 correct dates. Errors that land close to the
 true date are hard to detect, as they fit the delays almost as well.
 
@@ -495,7 +495,7 @@ date. Likely wrong and imputed dates are shown by their posterior
 median, with thin 95% intervals. Open triangles mark events that have
 probably not happened by the observation time, the dashed line.
 
-Of the 157 people with at least one likely error, Figure
+Of the 159 people with at least one likely error, Figure
 [6.2](#fig:dates-plot) shows the first 20, each wrong date moved to its
 posterior median.
 [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md)
@@ -543,8 +543,8 @@ draws |>
 | 38 | hospital | 2025-03-01 |  |  |  |
 | 39 | hospital | 2025-02-11 | 2025-02-20 | 2025-02-15 (filled in) | 2025-02-19 |
 | 40 | hospital | 2025-02-11 | 2025-02-12 | 2025-02-15 | 2025-02-20 (filled in) |
-| 41 | community | 2025-01-30 (filled in) | 2025-02-02 |  |  |
-| 42 | hospital | 2025-02-16 | 2025-02-20 | 2025-02-24 (filled in) |  |
+| 41 | community | 2025-02-01 (filled in) | 2025-02-02 |  |  |
+| 42 | hospital | 2025-02-16 | 2025-02-20 | 2025-02-23 (filled in) |  |
 | 43 | hospital | 2025-02-13 | 2025-02-14 | 2025-02-14 | 2025-02-19 |
 
 We use the line lists to count onsets by week. We count them in each

@@ -642,8 +642,8 @@ so chronofix has no point there. Both axes are on the log scale.
 
 | Fit | ESS per second relative to chronofix | Run time growth, smallest to largest known-pathway line list | Full line list, seconds | Full line list, ESS per second |
 |:---|:---|:---|:---|:---|
-| epidisttree, defaults | 8 to 26 | 11.6x | 1934 | 0.54 |
-| epidisttree, chronofix settings | 25 to 51 | 7.1x | 1345 | 0.76 |
+| epidisttree, defaults | 7 to 23 | 8.6x | 2304 | 0.45 |
+| epidisttree, chronofix settings | 18 to 41 | 6.6x | 1786 | 0.57 |
 | chronofix | 1 | 16x | Not fitted | Not fitted |
 
 Table 6.1: Speed of each fit. The ESS per second ratio is the range over

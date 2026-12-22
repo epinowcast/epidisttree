@@ -660,11 +660,11 @@ length of the delays. Both axes are on a log scale.
 Figure [7.1](#fig:cost) shows that a flat prior is the fastest root
 prior.
 
-- The default curve takes 2.7 times as long as a flat prior.
+- The default curve takes 2.5 times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the
   default curve has the lowest effective sample size per second of the
   three.
 - Long delays add days to sum over, so the default curve takes longer
   with long delays.
-- On the peaked line list the curve took 47 seconds with the default
-  `k = 4` and 102 with `k = 15`.
+- On the peaked line list the curve took 50 seconds with the default
+  `k = 4` and 103 with `k = 15`.

@@ -402,7 +402,24 @@ near the truth.
 Table 4.1: Pairs of dates of each delay that the cleaned `epidist` fit
 drops. The limit is the 99th percentile of the recorded delays. {.table}
 
-## 5 Shared and per-delay parameters
+## 5 How long each fit took
+
+![Seconds of sampling, and the smallest bulk effective sample size of
+the delay parameters per second of sampling, by scenario and fit. The
+seconds are those of the slowest chain, added up over the fits where
+each delay is fitted on its own. Both axes are on a log
+scale.](figures/joint-delays-speed-plot-1.png)
+
+Figure 5.1: Seconds of sampling, and the smallest bulk effective sample
+size of the delay parameters per second of sampling, by scenario and
+fit. The seconds are those of the slowest chain, added up over the fits
+where each delay is fitted on its own. Both axes are on a log scale.
+
+`epidist` per delay gets about 65 to 359 times as many effective samples
+per second as `epidisttree` (Figure [5.1](#fig:speed-plot)). Each fit is
+a single run, so small differences may be chance.
+
+## 6 Shared and per-delay parameters
 
 Both packages fit several delays in one model. In the joint `epidist`
 fit, one formula covers every delay. For example, with an `age` column
@@ -436,23 +453,22 @@ parameters of the other delays are suffixed with the delay name. Onset
 to hospitalisation keeps one intercept, and the mean log of
 hospitalisation to death varies with age.
 
-## 6 Choosing between separate and joint fits
+## 7 Choosing between separate and joint fits
 
 Independent fits are often fine, and the simplest choice is to fit each
 delay with `epidist`.
 
-### 6.1 When separate fits are enough
+### 7.1 When separate fits are enough
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist`
   jointly and `epidisttree` give the same delays (Figure
   [4.1](#fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces
   the bias but does not remove it (Figure [4.1](#fig:estimates-plot)).
-- `epidist` is much faster, and it has more families, covariates and
-  fitting backends to hand. It gets about 72 to 396 times as many
-  effective samples per second as `epidisttree` in these fits.
+- `epidist` is much faster (Figure [5.1](#fig:speed-plot)), and it has
+  more families, covariates and fitting backends to hand.
 
-### 6.2 Reasons to model delays jointly
+### 7.2 Reasons to model delays jointly
 
 - *A shared date is missing or wrong.* A missing hospitalisation date
   loses both the onset to hospitalisation and the hospitalisation to
@@ -474,7 +490,7 @@ delay with `epidist`.
   outcome yet is neither a death nor a recovery (see the [cfrnow
   article](https://epidisttree.epinowcast.org/articles/cfrnow.md)).
 
-### 6.3 Other packages and guidance
+### 7.3 Other packages and guidance
 
 Neither package estimates incidence (see [epidisttree, epinowcast and
 EpiNow2](https://epidisttree.epinowcast.org/articles/epinowcast.md)).
