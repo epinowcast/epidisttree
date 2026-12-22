@@ -106,13 +106,13 @@
 #' rows whose pathway is known, and may enter any term of any parameter. Each
 #' individual then has a row for each pathway in the fit.
 #'
-#' Such a fit runs without within-chain threading.
-#' An individual's likelihood sums over its rows, and `reduce_sum` could
-#' split them across slices.
-#' So `threads` is dropped with a message, and the chains still run in
-#' parallel.
-#' A fit with per-pathway delays or per-event offsets, and no covariate
-#' derived from the pathway, keeps threading.
+#' An individual's likelihood sums over its rows, so a slice of `reduce_sum`
+#' must hold all of them.
+#' The rows are laid out in equal blocks of whole individuals, and `threads`
+#' sets the grainsize to the block size (a larger one is rounded up to whole
+#' blocks) with the static partitioner, so every slice is whole blocks.
+#' Threading helps line lists of several thousand patterns and slows small
+#' ones.
 #'
 #' With open pathways, the missingness of an event that only some pathways
 #' have is confounded with the pathway probabilities. A row with neither
@@ -2708,6 +2708,17 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   return(agg)
 }
 
+#' Rows in a block of rows per pathway
+#' @param data An `epidist_tree_model` after
+#'   [epidist::epidist_transform_data_model()].
+#' @return The number of rows in each block, or `0` when the rows are not in
+#'   blocks.
+#' @keywords internal
+.edt_block_size <- function(data) {
+  blocks <- attr(data, "edt_blocks")
+  return(if (is.null(blocks)) 0L else as.integer(blocks[["size"]]))
+}
+
 #' Threading that cuts the rows into whole blocks
 #'
 #' @param threads The `threads` argument, a number or a [brms::threading()]
@@ -2722,7 +2733,15 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     return(NULL)
   }
   n <- if (inherits(threads, "brmsthreads")) threads$threads else threads
-  return(brms::threading(n, grainsize = blocks[["size"]], static = TRUE))
+  size <- as.integer(blocks[["size"]])
+  # A grainsize the user gives is rounded up to whole blocks.
+  grain <- if (inherits(threads, "brmsthreads") &&
+    !is.null(threads$grainsize)) {
+    size * ceiling(threads$grainsize / size)
+  } else {
+    size
+  }
+  return(brms::threading(n, grainsize = as.integer(grain), static = TRUE))
 }
 
 #' Blocks of whole individuals
@@ -2877,9 +2896,10 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
-#' likelihood of an individual then needs all of its rows, which threading
-#' can split, so `threads` is dropped with a message and the chains still run
-#' in parallel.
+#' likelihood of an individual then needs all of its rows, so the rows are
+#' in blocks of whole individuals and `threads` cuts whole blocks (see
+#' [.edt_block_layout()]). The data of a fit do not keep the blocks, so
+#' `update()` with `threads` drops them with a message.
 #'
 #' The sampler adapts a dense metric, `metric = "dense_e"`, rather than the
 #' diagonal one of `brms`. The parameters of the model are strongly
@@ -2914,8 +2934,8 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' @returns `args`, with `init` set to a list with the initial values of
 #'   each chain when the user gave none, with the sampler's metric, and
 #'   `adapt_delta` when the metric is the default dense one, set when the
-#'   user gave none, and without `threads` when the model has rows per
-#'   pathway.
+#'   user gave none, and with `threads` set to cut whole blocks of rows when
+#'   the model has rows per pathway.
 #' @family epidisttree_model
 #' @method epidist_fit_args epidist_tree_model
 #' @importFrom epidist epidist_fit_args
@@ -3275,7 +3295,8 @@ epidist_stancode.epidist_tree_model <- function(
     edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K"),
     # Data rather than a literal, so the Stan code does not depend on it.
     edt_entry_reach = list(
-      c(scalars$edt_entry, scalars$edt_error_reach), "2"
+      c(scalars$edt_entry, scalars$edt_error_reach, .edt_block_size(data)),
+      "3"
     ),
     edt_strata = list(
       .edt_pack_strata(strata), "edt_S, 3 + edt_G + edt_K"

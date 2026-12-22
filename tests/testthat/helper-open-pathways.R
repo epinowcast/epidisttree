@@ -204,8 +204,12 @@ expect_loglik_matches <- function(formulas) {
   expect_true(attr(sim, "edt_open"))
   for (term in names(formulas)) {
     res <- loglik_and_lpmf(sim, formulas[[term]])
-    # Each individual has a row for each pathway.
-    expect_identical(nrow(res$tdata), 2L * sum(res$tdata$n > 0), label = term)
+    # Each individual has a row for each pathway, and the rest are rows that
+    # hold nothing.
+    expect_identical(
+      sum(res$tdata$edt_unit > 0), 2L * sum(res$tdata$n > 0),
+      label = term
+    )
     expect_equal(res$ll, res$lp, tolerance = 1e-8, label = term)
   }
   return(invisible(NULL))
