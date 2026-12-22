@@ -716,6 +716,13 @@ latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   }, numeric(1)))
 }
 
+# `data` with the distributional parameters `dpars` free rather than fixed.
+free_dpars <- function(data, dpars) {
+  fixed <- .edt_fixed(data)
+  attr(data, "edt_fixed") <- fixed[setdiff(names(fixed), dpars)]
+  return(data)
+}
+
 # The R log likelihood of one individual of each row.
 marginal_row_ll <- function(data, dpars) {
   data$n <- 1
