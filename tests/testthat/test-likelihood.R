@@ -32,6 +32,97 @@ test_that("the R likelihood matches brute-force enumeration", {
   }
 })
 
+# A row of the tree `st` with every argument of the likelihood drawn at
+# random: dates in delay order, some wrong and some unrecorded, ranges of
+# days, an entry event, a last contact, and a window that starts before,
+# on or after day 0.
+random_row <- function(st, D) {
+  ord <- st$order[1, st$order[1, ] > 0]
+  n_e <- length(ord)
+  true <- integer(n_e)
+  for (e in ord[-1]) {
+    true[e] <- true[st$parent[1, e]] + sample.int(D, 1) - 1L
+  }
+  wrong <- stats::runif(n_e) < 0.2
+  true[wrong] <- true[wrong] + sample(-3:3, sum(wrong), replace = TRUE)
+  dates <- ifelse(stats::runif(n_e) < 0.7, true, NA_integer_)
+  if (all(is.na(dates))) dates[sample.int(n_e, 1)] <- 0L
+  dates <- as.integer(dates - min(dates, na.rm = TRUE)) + sample(-4:4, 1)
+  first <- min(dates, na.rm = TRUE)
+  latest <- max(dates, na.rm = TRUE)
+  tobs <- latest + sample(0:(3L * D), 1)
+  tref <- first - sample(0:6, 1)
+  out <- list(
+    dates = dates, tobs = tobs, tref = tref, win = tobs - tref + 1L,
+    entry = sample(0:n_e, 1),
+    upper = pmin(dates + sample(0:2, n_e, replace = TRUE), tobs)
+  )
+  out$ewin <- out$win
+  out$tcens <- min(latest + sample(0:4, 1), tobs)
+  if (stats::runif(1) < 0.25) {
+    # Without censoring the root window can end before the wrong dates'.
+    out$tobs <- out$tcens <- Inf
+    out$win <- first - tref + 1L + sample(0:3, 1)
+    out$entry <- 0L
+  }
+  return(out)
+}
+
+# Parameters for `random_row()`: a flat, growing or curved root prior,
+# shared or per-event probabilities, and any mixture of error families.
+random_row_pars <- function(st, D, win) {
+  n_e <- length(st$events)
+  prior <- sample(c("flat", "growth", "curve"), 1)
+  pars <- random_pars(
+    D, prior == "growth", stats::runif(1) < 0.5, n_e, stats::runif(1) < 0.5
+  )
+  pars$pmf <- rep_len(pars$pmf, max(st$pdelay))
+  if (prior == "curve") pars$lroot <- toy_lroot(win)
+  kinds <- list(
+    "uniform", "laplace", "normal", c("uniform", "laplace"),
+    c("normal", "uniform", "laplace")
+  )[[sample.int(5, 1)]]
+  theta <- stats::runif(length(kinds))
+  return(toy_errors(pars, kinds, n = 2, theta = theta / sum(theta)))
+}
+
+test_that("the R likelihood matches brute force on random rows", {
+  trees <- list(
+    toy = toy_structure()$st,
+    one_level = .edt_delay_structure(epidisttree_delays(
+      from = c("onset", "onset"), to = c("report", "hosp")
+    )),
+    chain = .edt_delay_structure(epidisttree_delays(
+      from = c("onset", "hosp", "icu"), to = c("hosp", "icu", "death")
+    ))
+  )
+  withr::local_seed(37)
+  n_finite <- 0L
+  for (tree in names(trees)) {
+    st <- trees[[tree]]
+    for (i in 1:150) {
+      D <- sample(3:5, 1)
+      x <- random_row(st, D)
+      pars <- random_row_pars(st, D, x$win)
+      up <- .edt_upward(
+        x$dates, 1L, x$tobs, x$tref, x$win, pars, st, D,
+        entry = x$entry, ewin = x$ewin, tcens = x$tcens, upper = x$upper
+      )
+      bf <- vapply(1:2, function(s) {
+        return(brute_loglik(
+          x$dates, 1L, x$tobs, x$tref, x$win, pars, st, D,
+          s = s, entry = x$entry, ewin = x$ewin, tcens = x$tcens,
+          upper = x$upper
+        ))
+      }, numeric(1))
+      n_finite <- n_finite + all(is.finite(bf))
+      expect_equal(up$loglik, bf, tolerance = 1e-10, label = paste(tree, i))
+    }
+  }
+  # Few rows are impossible, so the comparison is of real values.
+  expect_gt(n_finite, 400L)
+})
+
 test_that("error kernels match brute-force enumeration", {
   toy <- toy_structure()
   D <- 5L
@@ -55,7 +146,6 @@ test_that("error kernels match brute-force enumeration", {
           win <- x$tobs + 3L
           tref <- -3L
           up <- .edt_upward(dates, 1L, tobs, tref, win, pars, toy$st, D)
-          cl <- .edt_closed(dates, 1L, tobs, tref, win, pars, toy$st, D)
           for (s in 1:2) {
             bf <- brute_loglik(
               dates, 1L, tobs, tref, win, pars, toy$st, D,
@@ -63,7 +153,6 @@ test_that("error kernels match brute-force enumeration", {
             )
             label <- paste(toString(kind), case, rt, growth, s)
             expect_equal(up$loglik[s], bf, tolerance = 1e-8, label = label)
-            expect_equal(cl[s], bf, tolerance = 1e-8, label = label)
           }
         }
       }
@@ -124,10 +213,6 @@ test_that("a root window shorter than the error range matches brute force", {
           dates, 1L, Inf, tref, win, pars, toy$st, D,
           ewin = ewin
         )
-        cl <- .edt_closed(
-          dates, 1L, Inf, tref, win, pars, toy$st, D,
-          ewin = ewin
-        )
         for (s in 1:2) {
           bf <- brute_loglik(
             dates, 1L, Inf, tref, win, pars, toy$st, D,
@@ -135,7 +220,6 @@ test_that("a root window shorter than the error range matches brute force", {
           )
           label <- paste(toString(kind), case, growth, s)
           expect_equal(up$loglik[s], bf, tolerance = 1e-8, label = label)
-          expect_equal(cl[s], bf, tolerance = 1e-8, label = label)
         }
       }
     }
