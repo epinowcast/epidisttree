@@ -21,8 +21,6 @@ This page is for users who know `epidist` and are choosing between its models an
 
 `epidist` [@epidist] estimates delays from pairs of dates.
 `epidisttree` is an `epidist` model for several linked delays, where dates can be wrong or missing.
-Use `epidist` for one delay whose dates you trust.
-Use `epidisttree` when delays share events, when dates are wrong or missing, or when some events have not happened yet.
 
 # The models side by side {#side-by-side}
 
@@ -39,7 +37,7 @@ Use `epidisttree` when delays share events, when dates are wrong or missing, or 
 
 Table: (\#tab:compare) The `epidist` models and `epidisttree`.
 
-# The differences that matter
+# Where the models differ
 
 ## Events that have not happened yet {#censoring}
 
@@ -72,5 +70,11 @@ It takes longer to fit, as it sums over every possible set of true dates (see th
 
 A delay can be lognormal, gamma, Weibull, exponential or generalised gamma, the families that both `epidist` and `primarycensored` support.
 If you use `epidisttree`, please also cite `epidist` and `primarycensored`.
+
+# When to use each {#choose}
+
+Use `epidist` for one delay whose dates you trust.
+
+Use `epidisttree` when delays share events, when dates are wrong or missing, or when some events have not happened yet.
 
 # References {-}
