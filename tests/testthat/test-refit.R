@@ -243,6 +243,63 @@ test_that("update() starts as many chains as the fit has", {
   }
 })
 
+# The program `log_lik()` runs in Stan, without compiling it.
+log_lik_code <- function(fit) {
+  skip_if_not_installed("cmdstanr")
+  said <- new.env()
+  local_mocked_bindings(
+    .edt_log_lik_model = function(code) {
+      said$code <- code
+      return(NULL)
+    }
+  )
+  withr::local_options(epidisttree.stan_log_lik = TRUE)
+  .edt_stan_log_lik(newdata_prep(fit))
+  return(said$code)
+}
+
+test_that("log_lik() of a fit keeps its own code when its family is reused", {
+  data <- sim(40, 3)
+  # The offset of one event changes the code of the likelihood.
+  other <- brms::bf(mu ~ 1, perrorhosp ~ 1)
+  fit <- quiet_fit(data)
+  code <- log_lik_code(fit)
+  expect_false(identical(code, log_lik_code(quiet_fit(data, other))))
+  other <- epidist::epidist_formula(data, fit$family, other)
+  epidist::epidist_stancode(
+    epidist::epidist_transform_data_model(data, fit$family, other),
+    family = fit$family, formula = other
+  )
+  expect_identical(log_lik_code(fit), code)
+})
+
+test_that("a refit does not change the reach of the first fit's kernel", {
+  kernel_fit <- function(sd) {
+    return(suppressWarnings(suppressMessages(epidist::epidist(
+      sim(40, 3),
+      formula = brms::bf(mu ~ 1),
+      family = epidisttree_family(
+        "lognormal",
+        error = c("uniform", "laplace")
+      ),
+      prior = kernel_prior(sd), empty = TRUE
+    ))))
+  }
+  kernel_prior <- function(sd) {
+    return(brms::set_prior(
+      sprintf("normal(0, %s)", sd),
+      class = "Intercept", dpar = "errorscale"
+    ))
+  }
+  reach <- function(fit) brms::standata(fit)$edt_error_reach
+  fit <- kernel_fit(0.1)
+  wide <- refit(fit, sim(50, 4), prior = kernel_prior(0.8))
+  expect_gt(reach(wide), reach(fit))
+  # Refitted again, each keeps the reach of its own prior.
+  expect_identical(reach(refit(fit, sim(50, 4))), reach(fit))
+  expect_identical(reach(refit(wide, sim(50, 4))), reach(wide))
+})
+
 test_that("update() keeps the names of the parameters the model fixes", {
   data <- sim(40, 3)
   formula <- brms::bf(mu ~ 1)
