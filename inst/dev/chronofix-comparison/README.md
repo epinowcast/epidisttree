@@ -31,13 +31,15 @@ The standard deviation and `perror` are secondary.
 The settings of each tool are:
 
 - `epidisttree`: its defaults (`mu ~ 1` for a gamma family, the default priors, a curve for the onset dates, the default `max_delay`, `obs_date = Inf`) with the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
+- `latent`: `as_epidist_tree_latent_model()`, which samples a time for every event, with the same priors, chains and iterations.
+  Its default metric is diagonal.
 - `chronofix`: the settings of the Ebola article and chronofix-analysis, which are looser priors on the delays than the package defaults.
   It runs 2 chains of 6000 steps, with 2000 of burn-in and a thinning factor of 8.
   The package default is one chain of 1000 steps with no burn-in, which is too short to compare.
 
 Every fit uses one core, with its chains one after another.
 The time of a fit is the time spent sampling.
-For `epidisttree` it is the sum of the warm-up and sampling time of its chains.
+For `epidisttree` and `latent` it is the sum of the warm-up and sampling time of its chains.
 It leaves out the one Stan compile per run.
 For `chronofix` it is the time of `chronofix_mcmc()`.
 
@@ -115,3 +117,7 @@ Logs are `CC_LOGS/<job>_<id>.out`.
 `--test-only` after the job name checks a job without submitting it.
 If a job hits its time limit, submit it again.
 It resumes from the fits already saved.
+
+`CC_TOOLS` picks the models to fit, such as `CC_TOOLS=latent`.
+The latent fits take hours each at 300 people, so give them more cores and time.
+The study has no latent fits at 1000 people.

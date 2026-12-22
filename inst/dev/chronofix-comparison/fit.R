@@ -154,7 +154,8 @@ check_package_defaults <- function(sim, latent) {
   )
   cat(
     if (latent) "latent" else "epidisttree", "defaults: metric",
-    args$metric, "adapt_delta", if (is.null(args$adapt_delta)) "default" else args$adapt_delta, "init",
+    args$metric, "adapt_delta",
+    if (is.null(args$adapt_delta)) "default" else args$adapt_delta, "init",
     paste(names(args$init[[1]]), collapse = ","), "\n"
   )
 }

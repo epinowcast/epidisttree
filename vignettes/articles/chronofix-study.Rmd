@@ -34,21 +34,24 @@ The [Ebola article](ebola.html) fits both to one real line list, and the [`epidi
 This article checks that both recover the truth when `chronofix`'s assumptions hold, and how long each takes to do it.
 
 We simulate line lists of 100, 300 and 1000 people, 30 of each size, and fit both packages to each list.
+We also fit the latent model of `epidisttree` to the lists of 100 and 300 people.
+It samples a time for every event, where the default model sums over the dates.
 The study is too large for the article build.
 It runs as Slurm jobs on a cluster from the `inst/dev/chronofix-comparison` folder of the package, and this article reads its summaries from the `chronofix-study-202612` release.
 
 ## What are we going to do in this article
 
 1. Simulate 30 line lists at each of three sizes, with gamma delays and wrong and missing dates.
-2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list.
+2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the lists of 100 and 300 people.
 3. Compare the bias and the 90% interval coverage of the delay means.
 4. Compare how many effective samples each fit gives per second.
 
 ## What will you learn from this article
 
-- Both packages recover the delay means, with a bias of at most `r f(bias$max_all)` days.
-- The 90% intervals of both packages cover the truth about 90% of the time.
-- `epidisttree` gives more effective samples per second at every size, by `r f(spd$ratio_100, 0)` to `r f(spd$ratio_300, 0)` times.
+- All three models recover the delay means, with a bias of at most `r f(bias$max_all)` days.
+- The 90% intervals of all three models cover the truth about 90% of the time.
+- `epidisttree` with its defaults gives more effective samples per second than `chronofix` at every size, by `r f(spd$ratio_100, 0)` to `r f(spd$ratio_300, 0)` times.
+- The latent model gives almost the same estimates as the default model, and the fewest effective samples per second of the three.
 - `epidisttree` fits end with a few divergent transitions in a minority of line lists, and one small line list has many.
 
 ## Packages used in this article
@@ -93,24 +96,29 @@ read_asset <- function(name) {
   }
   return(as_tibble(read.csv(path)))
 }
-fits <- read_asset("fits.csv") |>
+models <- c(
+  epidisttree = "epidisttree, defaults",
+  latent = "epidisttree, latent",
+  chronofix = "chronofix"
+)
+fits <- bind_rows(read_asset("fits.csv"), read_asset("fits-latent.csv")) |>
   mutate(
-    tool = factor(
-      if_else(tool == "chronofix", "chronofix", "epidisttree, defaults"),
-      c("epidisttree, defaults", "chronofix")
-    ),
+    tool = factor(models[tool], models),
     covered = lower <= truth & truth <= upper
   )
 delay_means <- paste0("mean_", c("report", "hosp", "death"))
 ```
 
-We fit two models.
+We fit three models.
 
 - *epidisttree, defaults*: `epidisttree` at commit `623e0f1b` of the rerun branch (main at `90c09806`) with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
+- *epidisttree, latent*: `as_epidist_tree_latent_model()` at commit `0d731a79` with the same priors, family, chains and iterations. Its package defaults for sampling are a diagonal metric and the default `adapt_delta` of 0.8, as it has a parameter for the time of every event.
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
-Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
+Every fit runs on one core with its chains one after another, and the time of a fit is the time spent sampling.
+The *epidisttree, latent* fits ran a day after the others, on other nodes of the same cluster and with twice as many fits at once.
+We did not fit *epidisttree, latent* to the lists of 1000 people.
 We do not compare `pmiss`, as `chronofix` has no parameter for it.
 
 # Bias
@@ -133,7 +141,10 @@ errors <- fits |>
 p_bias <- errors |>
   ggplot(aes(x = factor(size), y = error, colour = tool)) +
   geom_hline(yintercept = 0, linetype = "dashed") +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.size = 0.8) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8, preserve = "single"),
+    outlier.size = 0.8
+  ) +
   facet_wrap(vars(parameter), scales = "free_y") +
   labs(
     x = "People in the line list", y = "Posterior median minus truth (days)",
@@ -157,16 +168,18 @@ bias_table <- fits |>
   rename(Model = tool, People = size)
 ```
 
-```{r bias-plot, fig.height = 4, fig.cap = "Error of the posterior median of each delay mean, over 30 line lists of each size. The boxes mark the quartiles and the dashed line marks no error. Each panel has its own axis."}
+```{r bias-plot, fig.height = 4, fig.cap = "Error of the posterior median of each delay mean, over 30 line lists of each size. The boxes mark the quartiles and the dashed line marks no error. The latent model was not fitted at 1000 people. Each panel has its own axis."}
 p_bias
 ```
 
-Figure \@ref(fig:bias-plot) shows that the errors of both models are centred on zero and narrow as the line list grows.
+Figure \@ref(fig:bias-plot) shows that the errors of all three models are centred on zero and narrow as the line list grows.
 The standard deviation of the error falls from `r f(bias$sd_100)` days at 100 people to `r f(bias$sd_1000)` days at 1000, averaged over the delays and models.
 At 1000 people the mean error is at most `r f(bias$max_1000_edt)` days for *epidisttree, defaults* and `r f(bias$max_1000_cf)` days for *chronofix*.
+The boxes of *epidisttree, latent* and *epidisttree, defaults* almost coincide, as the two are the same model apart from how they treat the time within the day.
+Their posterior medians of a delay mean differ by at most `r f(lat$max_gap)` days on any line list.
 
 The mean absolute bias is `r f(bias$tab_100)` days at 100 people and `r f(bias$tab_1000)` days at 1000, averaged over the models.
-Coverage of the delay means is below 0.9 at 100 people for both models, by `r f(0.9 - min(bias_table[[4]][bias_table$People == 100]), 3)` at most.
+Coverage of the delay means is below 0.9 at 100 people for all three models, by `r f(0.9 - min(bias_table[[4]][bias_table$People == 100]), 3)` at most.
 This is within two Monte Carlo standard errors, which are about 0.03 for 90 intervals.
 
 # Coverage
@@ -198,12 +211,13 @@ p_coverage <- coverage |>
   theme_epidist()
 ```
 
-```{r coverage-plot, fig.height = 5, fig.cap = "Coverage of the central 90% interval of each parameter, over 30 line lists of each size. The bars mark 1.96 Monte Carlo standard errors and the dashed line marks 90%."}
+```{r coverage-plot, fig.height = 5, fig.cap = "Coverage of the central 90% interval of each parameter, over 30 line lists of each size. The bars mark 1.96 Monte Carlo standard errors and the dashed line marks 90%. The latent model was not fitted at 1000 people."}
 p_coverage
 ```
 
 Figure \@ref(fig:coverage-plot) shows coverage across all seven parameters, the delay means and standard deviations and `perror`.
 Averaged over the parameters, coverage is `r f(cov$edt_min, 3)` to `r f(cov$edt_max, 3)` for *epidisttree, defaults* and `r f(cov$cf_min, 3)` to `r f(cov$cf_max, 3)` for *chronofix*, across the three sizes.
+For *epidisttree, latent* it is `r f(lat$cov_100, 3)` at 100 people and `r f(lat$cov_300, 3)` at 300.
 Each average is within `r f(cov$max_dev, 3)` of 0.9.
 With 30 line lists each point has a standard error of about 0.05, so a single point between 0.8 and 1 is consistent with 0.9.
 
@@ -247,7 +261,7 @@ p_speed <- speed |>
   theme_epidist()
 ```
 
-```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core, by size of line list. Each point is one line list and the bars mark the medians. The axis is on a log scale."}
+```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core, by size of line list. Each point is one line list and the bars mark the medians. The latent model was not fitted at 1000 people. The axis is on a log scale."}
 p_speed
 ```
 
@@ -257,6 +271,17 @@ The ratio is largest at 300 people, where the time of an *epidisttree, defaults*
 Table \@ref(tab:speed-table) gives the medians behind the figure.
 The cost that matters is the time to a target effective sample size.
 At 1000 people *epidisttree, defaults* reaches 1000 effective samples of its least well sampled parameter in about `r f(spd$min_1000_edt, 0)` minutes, and *chronofix* in about `r f(spd$min_1000_cf, 0)` minutes.
+
+*epidisttree, latent* gives the fewest effective samples per second.
+Its median is `r f(lat$eps_100)` at 100 people and `r f(lat$eps_300)` at 300, against `r f(lat$cf_100)` and `r f(lat$cf_300)` for *chronofix*.
+It is below *chronofix* in `r lat$below_cf_100` of `r lat$n_100` line lists at 100 people and `r lat$below_cf_300` of `r lat$n_300` at 300, and below *epidisttree, defaults* in `r lat$below_edt_100` and `r lat$below_edt_300`.
+It samples the time of every event as well as the delay parameters.
+Its effective sample size at 100 people is `r f(lat$ess_ratio_100, 1)` times that of *chronofix*, but a fit takes `r f(lat$time_ratio_100, 1)` times as long.
+The nodes and their load differed between these fits and the others, and pairing the line lists does not remove that.
+The gap to *epidisttree, defaults* is too large for this to explain, but part of the gap to *chronofix* could come from it.
+
+*epidisttree, latent* has a divergence in `r lat$div_100` of `r lat$n_100` line lists at 100 people and `r lat$div_300` of `r lat$n_300` at 300, with at most `r lat$div_max` of 4000 in one.
+Its largest R-hat is `r f(lat$rhat, 3)` and its lowest minimum effective sample size is `r f(lat$ess_min, 0)`, so no fit got stuck.
 
 ```{r divergence-prep}
 divergences <- fits |>
@@ -322,16 +347,21 @@ export CC_LIB=$HOME/R/chronofix-study CC_REPO=$HOME/chronofix-repo
 module load R/4.4.0
 Rscript inst/dev/chronofix-comparison/slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
 inst/dev/chronofix-comparison/slurm/submit.sh install
+export CC_TOOLS=epidisttree,chronofix
 inst/dev/chronofix-comparison/slurm/submit.sh n100
 inst/dev/chronofix-comparison/slurm/submit.sh n300
 inst/dev/chronofix-comparison/slurm/submit.sh n1000
+export CC_TOOLS=latent
+inst/dev/chronofix-comparison/slurm/submit.sh n100 --cpus-per-task=8 --mem=16G --time=08:00:00
+inst/dev/chronofix-comparison/slurm/submit.sh n300 --cpus-per-task=16 --mem=48G --time=18:00:00
 # When the jobs end
 CC_OUT=$HOME/chronofix-comparison/results \
   Rscript inst/dev/chronofix-comparison/summarise.R
 ```
 
-The jobs fit 60 line lists each, with one fit per core.
+The jobs run 60 fits each, or 30 for the latent model, with one fit per core.
 The results are the summaries that `summarise.R` writes, which were uploaded to the `chronofix-study-202612` release.
+The fits of the latent model are in their own file, `fits-latent.csv`.
 
 ```{r numbers}
 # Numbers for the text.
@@ -369,5 +399,56 @@ spd <- list(
   ratio_100 = ratio(100), ratio_300 = ratio(300), ratio_1000 = ratio(1000),
   min_1000_edt = 1000 / speed_of(edt, 1000)[[5]] / 60,
   min_1000_cf = 1000 / speed_of("chronofix", 1000)[[5]] / 60
+)
+# The latent model against the others on the same line lists.
+latent <- "epidisttree, latent"
+paired <- filter(speed, tool == latent) |>
+  inner_join(
+    filter(speed, tool == edt),
+    by = c("size", "rep"), suffix = c("", "_edt")
+  ) |>
+  inner_join(
+    filter(speed, tool == "chronofix"),
+    by = c("size", "rep"), suffix = c("", "_cf")
+  ) |>
+  group_by(size) |>
+  summarise(
+    n = n(),
+    below_edt = sum(ess_per_second < ess_per_second_edt),
+    below_cf = sum(ess_per_second < ess_per_second_cf),
+    eps = median(ess_per_second), eps_cf = median(ess_per_second_cf),
+    ess_ratio = median(min_ess / min_ess_cf),
+    time_ratio = median(seconds / seconds_cf)
+  )
+gaps <- filter(errors, tool == latent) |>
+  inner_join(
+    filter(errors, tool == edt),
+    by = c("size", "rep", "parameter"), suffix = c("", "_edt")
+  )
+latent_fits <- filter(fits, tool == latent) |>
+  group_by(size, rep) |>
+  summarise(
+    divergences = first(divergences), min_ess = min(ess),
+    max_rhat = max(rhat), .groups = "drop"
+  )
+at <- \(x, n) x[paired$size == n]
+diverged <- \(n) sum(filter(latent_fits, size == n)$divergences > 0)
+latent_cov <- filter(mean_coverage, tool == latent)
+lat <- list(
+  max_gap = max(abs(gaps$median - gaps$median_edt)),
+  cov_100 = filter(latent_cov, size == 100)$coverage,
+  cov_300 = filter(latent_cov, size == 300)$coverage,
+  n_100 = at(paired$n, 100), n_300 = at(paired$n, 300),
+  eps_100 = at(paired$eps, 100), eps_300 = at(paired$eps, 300),
+  cf_100 = at(paired$eps_cf, 100), cf_300 = at(paired$eps_cf, 300),
+  below_cf_100 = at(paired$below_cf, 100),
+  below_cf_300 = at(paired$below_cf, 300),
+  below_edt_100 = at(paired$below_edt, 100),
+  below_edt_300 = at(paired$below_edt, 300),
+  ess_ratio_100 = at(paired$ess_ratio, 100),
+  time_ratio_100 = at(paired$time_ratio, 100),
+  div_100 = diverged(100), div_300 = diverged(300),
+  div_max = max(latent_fits$divergences),
+  rhat = max(latent_fits$max_rhat), ess_min = min(latent_fits$min_ess)
 )
 ```
