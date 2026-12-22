@@ -895,6 +895,15 @@ test_that("only the fixed effects of a kernel's scale bound the reach", {
     expect_identical(bound(brms::bf(mu ~ 1, errorscale ~ x:mo(h))), none),
     "Only the fixed effects"
   )
+  # The parameters of a non-linear formula are not coefficients of the scale.
+  expect_warning(
+    expect_identical(
+      bound(brms::bf(mu ~ 1) + brms::nlf(errorscale ~ a * x) +
+        brms::lf(a ~ 1)),
+      none
+    ),
+    "non-linear"
+  )
 })
 
 test_that("a fixed or constant kernel scale gives its own reach", {
