@@ -160,6 +160,25 @@ test_that("plot_epidisttree_dates() marks errors and imputed dates", {
   expect_identical(nrow(built$data[[4]]), 6L)
 })
 
+test_that("plot_epidisttree_dates() draws likely errors larger", {
+  p <- plot_epidisttree_dates(
+    mock_dates(),
+    ids = 1:3, obs_date = as.Date("2025-01-11")
+  )
+  points <- ggplot2::ggplot_build(p)$data[[4]]
+  wrong <- points$shape == .edt_status_shapes()[["Likely error"]]
+  expect_identical(sum(wrong), 1L)
+  # A filled diamond is drawn smaller than a circle of the same size.
+  expect_gt(points$size[wrong], max(points$size[!wrong]))
+  # It is drawn first, so it does not hide another date on the same day.
+  expect_true(wrong[1])
+  # One key gives both the shape and the size.
+  expect_identical(
+    p$scales$get_scales("size")$name, p$scales$get_scales("shape")$name
+  )
+  expect_named(.edt_status_sizes(), names(.edt_status_shapes()))
+})
+
 test_that("plot_epidisttree_dates() shows likely errors by default", {
   p <- plot_epidisttree_dates(mock_dates())
   expect_identical(unique(as.character(p$data$id)), "2")
