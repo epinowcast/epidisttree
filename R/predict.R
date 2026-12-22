@@ -397,16 +397,12 @@ NULL
 #' by the observation time with probability `1 - pmiss`, or as in
 #' [epidisttree_predicted_draws()] when `pmiss` is fixed without censoring.
 #' A recorded date is wrong with probability `perror`, in which case it
-#' is uniform over the `ewin` days ending at `err_end`. Draws with no
-#' recorded date, or whose entry event is after the observation time, are
-#' redrawn, up to `max_tries` times, so that every replicate is in the line
-#' list.
+#' comes from the error family over the `ewin` days from `tref`, or the days
+#' of them up to the last contact date. Draws with no recorded date, or whose
+#' entry event is after the observation time, are redrawn, up to 100 times, so
+#' that every replicate is in the line list. Draws still outside it are kept.
 #'
 #' @inheritParams .edt_upward
-#' @param max_tries Maximum number of times a draw is redrawn so that it is
-#'   in the line list. Draws still outside it are kept.
-#' @param err_end Last day, relative to the anchor, an erroneous date can
-#'   take. Defaults to the last of the `ewin` days from `tref`.
 #' @param copies Number of individuals with these recorded dates. Each is
 #'   replicated independently for every draw.
 #' @return A matrix of replicated recorded dates relative to the anchor,
@@ -415,8 +411,7 @@ NULL
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
 .edt_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
-                           err_end = tref + ewin - 1L, entry = 0L,
-                           max_tries = 100L, copies = 1L, ewin = win,
+                           entry = 0L, copies = 1L, ewin = win,
                            tcens = tobs, upper = dates) {
   up <- .edt_upward(
     dates, g, tobs, tref, win, pars, st, D, entry, ewin, tcens, upper
@@ -471,7 +466,7 @@ NULL
     return(late | rowSums(x$recorded) == 0)
   }
   x <- draw_recorded(draws)
-  for (attempt in seq_len(max_tries)) {
+  for (attempt in seq_len(100L)) {
     redo <- which(out_of_list(x))
     if (length(redo) == 0) break
     y <- draw_recorded(draws[redo])
@@ -491,18 +486,17 @@ NULL
       return(.edt_wrong_window(ewin, tref, tobs, tcens, limited[e]))
     }, numeric(1))
     ew <- ew_e[cells[, 2]]
-    first <- err_end - ewin + 1L
     wrong <- if (all(ew == ewin)) {
-      err_end - sample.int(ewin, n_err, replace = TRUE) + 1L
+      tref + ewin - sample.int(ewin, n_err, replace = TRUE)
     } else {
-      first + ceiling(stats::runif(n_err) * ew) - 1L
+      tref + ceiling(stats::runif(n_err) * ew) - 1L
     }
     # Draws of each window length apart, as a kernel stays within its window.
     idx <- which(error)
     for (w in unique(ew)) {
       at <- which(ew == w)
       out[idx[at]] <- .edt_draw_wrong(
-        wrong[at], out[idx[at]], first, first + w - 1L,
+        wrong[at], out[idx[at]], tref, tref + w - 1L,
         .edt_error_parts(pars),
         .edt_error_theta(pars, NROW(pars$perror))[s[at], , drop = FALSE],
         rep_len(pars$errorscale, NROW(pars$perror))[s[at]],

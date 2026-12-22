@@ -669,7 +669,7 @@
 #' @inheritParams .edt_upward
 #' @param up Output of [.edt_upward()].
 #' @return A list of draw by event matrices: `true` (relative true dates,
-#'   `NA` for events outside the group) and `error` (logical, `NA` where no
+#'   `NA` for events outside the pathway) and `error` (logical, `NA` where no
 #'   date was recorded).
 #' @keywords internal
 .edt_sample <- function(dates, g, pars, st, up) {
