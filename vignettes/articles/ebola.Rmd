@@ -594,9 +594,17 @@ p_speed
 
 
 
+Table: (\#tab:speed-table)Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.
+
+|Fit                             |ESS per second relative to chronofix |Run time growth, smallest to largest known-pathway line list |Full line list, seconds |Full line list, ESS per second |
+|:-------------------------------|:------------------------------------|:------------------------------------------------------------|:-----------------------|:------------------------------|
+|epidisttree, defaults           |8 to 26                              |11.6x                                                        |1934                    |0.54                           |
+|epidisttree, chronofix settings |25 to 51                             |7.1x                                                         |1345                    |0.76                           |
+|chronofix                       |1                                    |16x                                                          |Not fitted              |Not fitted                     |
 
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
+
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) how they scale.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 `epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
 It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
