@@ -607,7 +607,7 @@ Figure \@ref(fig:err-delays-plot) shows the delays.
   The mixture and the Laplace kernel alone come closer.
 - For hospitalisation to death the three give similar standard deviations, near the true 5.
 
-# Cost
+# How long each fit took
 
 This section compares the time each fit took.
 
@@ -643,7 +643,7 @@ The Laplace kernel alone took longest, `r times("laplace")` times as long, as it
 It also ran on four cores where the other fits used two, so it needed still more computing time than that.
 Each fit is a single run, so only large differences say something.
 
-# Summary
+# Which options to use
 
 - The shared default is enough for the delays when every event has happened by the extraction date, as `pmiss` then does not affect them.
 - It is also enough when events are missing at similar rates.
