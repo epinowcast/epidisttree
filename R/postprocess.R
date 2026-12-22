@@ -826,30 +826,44 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(which(bitwAnd(m, 2L^(seq_len(n_g) - 1L)) > 0L))
 }
 
-#' Pathway of each draw of a row
+#' Posterior probability of each pathway of a row
 #'
-#' Samples each draw's pathway from its posterior given the row's dates,
-#' with weights proportional to the pathway's probability times its
-#' unnormalised likelihood.
+#' Proportional to the pathway's probability times the row's unnormalised
+#' likelihood under it.
 #' @param set The row's possible pathways.
 #' @param ups The output of [.edt_upward()] for each pathway in `set`.
 #' @param lpp A draw by pathway matrix of log pathway probabilities, or
 #'   `NULL` with one pathway.
-#' @return The position in `set` of each draw's pathway.
+#' @return A matrix with a row for each draw and a column for each pathway in
+#'   `set`.
 #' @keywords internal
-.edt_pick_pathway <- function(set, ups, lpp) {
+.edt_pathway_weights <- function(set, ups, lpp) {
   n_s <- length(ups[[1]]$loglik)
   if (length(set) == 1L) {
-    return(rep(1L, n_s))
+    return(matrix(1, n_s, 1))
   }
   lw <- vapply(seq_along(set), function(j) {
     return(lpp[, set[j]] + ups[[j]]$loglik + ups[[j]]$lnorm)
   }, numeric(n_s))
   lw <- matrix(lw, nrow = n_s)
-  return(vapply(seq_len(n_s), function(s) {
-    w <- exp(lw[s, ] - max(lw[s, ]))
-    return(sample.int(length(w), 1, prob = w))
-  }, integer(1)))
+  w <- exp(lw - apply(lw, 1, max))
+  return(w / rowSums(w))
+}
+
+#' Pathway of each draw of a row
+#'
+#' Samples each draw's pathway from its posterior given the row's dates.
+#' @inheritParams .edt_pathway_weights
+#' @return The position in `set` of each draw's pathway.
+#' @keywords internal
+.edt_pick_pathway <- function(set, ups, lpp) {
+  w <- .edt_pathway_weights(set, ups, lpp)
+  if (length(set) == 1L) {
+    return(rep(1L, nrow(w)))
+  }
+  return(apply(w, 1, function(p) {
+    return(sample.int(length(p), 1, prob = p))
+  }))
 }
 
 #' Long draws of one row's true dates

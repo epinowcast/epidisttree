@@ -148,18 +148,12 @@ NULL
   }
   rw <- .edt_prep_row(i, prep, cache)
   info <- rw$info
-  lpp <- .edt_row_lpp(prep, i)
-  pars <- rep(list(rw$pars), length(info$structure$pathways))
-  set <- rw$g
-  if (!is.null(lpp)) {
-    comps <- .edt_unit_comps(prep, i, cache)
-    set <- comps$pathway[comps$possible]
-    pars <- .edt_pathway_pars(prep, comps, rw, cache)
-  }
+  paths <- .edt_row_pathways(prep, i, rw, cache)
+  set <- paths$set
   # Each draw replicates the pathway it takes from its posterior.
   counts <- vapply(set, function(k) {
     rep_dates <- .edt_replicate(
-      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]],
+      rw$dates, k, rw$tobs, rw$tref, rw$win, paths$pars[[k]],
       info$structure, info$max_delay,
       entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     )
@@ -169,22 +163,53 @@ NULL
   if (length(set) == 1L) {
     return(counts[, 1])
   }
-  ups <- lapply(set, function(k) {
+  ups <- .edt_pathway_ups(rw, paths)
+  pick <- .edt_pick_pathway(set, ups, paths$lpp)
+  return(counts[cbind(seq_len(prep$ndraws), pick)])
+}
+
+#' The possible pathways of an individual and its parameters under each
+#' @inheritParams epidisttree-predict
+#' @param rw Output of [.edt_prep_row()] for the individual's row.
+#' @param cache An environment from [.edt_cache_of()], or `NULL`.
+#' @return A list with the possible pathways `set`, the parameters under each
+#'   pathway of the model `pars`, and `lpp`, from [.edt_row_lpp()].
+#' @keywords internal
+.edt_row_pathways <- function(prep, i, rw, cache = .edt_cache_of(prep)) {
+  lpp <- .edt_row_lpp(prep, i)
+  if (is.null(lpp)) {
+    pars <- rep(list(rw$pars), length(rw$info$structure$pathways))
+    return(list(set = rw$g, pars = pars, lpp = NULL))
+  }
+  comps <- .edt_unit_comps(prep, i, cache)
+  return(list(
+    set = comps$pathway[comps$possible],
+    pars = .edt_pathway_pars(prep, comps, rw, cache), lpp = lpp
+  ))
+}
+
+#' The upward pass of an individual under each possible pathway
+#' @param rw Output of [.edt_prep_row()].
+#' @param paths Output of [.edt_row_pathways()].
+#' @return A list of the output of [.edt_upward()] for each pathway in
+#'   `paths$set`.
+#' @keywords internal
+.edt_pathway_ups <- function(rw, paths) {
+  return(lapply(paths$set, function(k) {
     return(.edt_upward(
-      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]], info$structure,
-      info$max_delay,
+      rw$dates, k, rw$tobs, rw$tref, rw$win, paths$pars[[k]],
+      rw$info$structure, rw$info$max_delay,
       entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     ))
-  })
-  pick <- .edt_pick_pathway(set, ups, lpp)
-  return(counts[cbind(seq_len(prep$ndraws), pick)])
+  }))
 }
 
 #' Expected number of recorded dates for `brms`
 #'
 #' The `posterior_epred` of the custom family: the expectation of the count
-#' `posterior_predict` replicates, exact for every row (see
-#' [.edt_epred_row()]).
+#' `posterior_predict` replicates, exact for every row. It is that of each
+#' possible pathway (see [.edt_epred_row()]), averaged over the posterior of
+#' the pathway given the row's dates.
 #' @param prep A `brmsprep` object.
 #' @return A matrix with one row per draw and one column per row of `prep`.
 #' @keywords internal
@@ -195,12 +220,24 @@ NULL
     if (prep$data$vreal1[i] == 0) {
       return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
     }
-    return(.edt_epred_row(.edt_prep_row(i, prep, cache)))
+    rw <- .edt_prep_row(i, prep, cache)
+    paths <- .edt_row_pathways(prep, i, rw, cache)
+    each <- vapply(paths$set, function(k) {
+      rw$g <- k
+      rw$pars <- paths$pars[[k]]
+      return(.edt_epred_row(rw))
+    }, numeric(prep$ndraws))
+    each <- matrix(each, nrow = prep$ndraws)
+    if (length(paths$set) == 1L) {
+      return(each[, 1])
+    }
+    ups <- .edt_pathway_ups(rw, paths)
+    return(rowSums(each * .edt_pathway_weights(paths$set, ups, paths$lpp)))
   }, numeric(prep$ndraws))
   return(matrix(out, nrow = prep$ndraws))
 }
 
-#' Expected number of recorded dates of one row
+#' Expected number of recorded dates of one row under its pathway
 #'
 #' `sum_e (1 - pmiss_e) J_e(x) / I(x)`, each part averaged over the root's
 #' posterior, where the root falls `x` days before the observation time.
