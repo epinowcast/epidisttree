@@ -4,7 +4,7 @@
 \alias{.edt_order_strata}
 \title{Sort aggregated rows into strata}
 \usage{
-.edt_order_strata(agg, data, formula, covs)
+.edt_order_strata(agg, data, formula, covs, blocks = NULL)
 }
 \arguments{
 \item{agg}{Aggregated rows from \code{\link[=.edt_aggregate]{.edt_aggregate()}}.}

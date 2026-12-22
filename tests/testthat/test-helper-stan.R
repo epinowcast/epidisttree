@@ -15,7 +15,7 @@ test_that("the Stan test helpers read the model data without warnings", {
       args$entry_reach,
       c(
         .edt_entry_index(attr(data, "entry"), attr(data, "structure")),
-        .edt_error_reach_of(data)
+        .edt_error_reach_of(data), .edt_block_size(data)
       )
     )
   }

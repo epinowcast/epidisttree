@@ -277,7 +277,8 @@ edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
       D = max(attr(data, "max_delay")),
       Dk = as.array(unname(attr(data, "max_delay"))), NF = nf(st),
       entry_reach = c(
-        .edt_entry_index(attr(data, "entry"), st), .edt_error_reach_of(data)
+        .edt_entry_index(attr(data, "entry"), st), .edt_error_reach_of(data),
+        .edt_block_size(data)
       ),
       pairs = rows(pp$pairs), pair = rows(pp$index), closed = pp$closed,
       lags = rows(tabs$lags), tails = rows(tabs$tails),
