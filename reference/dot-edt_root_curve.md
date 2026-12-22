@@ -1,7 +1,7 @@
 # The log root curve of a row of a `brmsprep`
 
 The curve is the `lroot` distributional parameter on the rows that hold
-the days of the row's root curve, which have a weight of zero (see
+the days of the row's root curve, which have an `edt_unit` of zero (see
 [`.edt_window_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_window_rows.md)).
 It is normalised over the window for each draw.
 

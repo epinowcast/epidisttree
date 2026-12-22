@@ -64,7 +64,6 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_curve_groups.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_curve_priors.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_curve_vars.html</loc></url>
-<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_curve_vint.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_data_index.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_data_pathway_covariates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_matrix.html</loc></url>
@@ -291,6 +290,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_value_from_name.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_version_stanvar.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_vint_cols.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_vint_name.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_waiting_q95.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_warn_unknown_missingness.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_warn_wrong_mode.html</loc></url>
