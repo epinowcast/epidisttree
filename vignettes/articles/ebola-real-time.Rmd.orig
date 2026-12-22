@@ -94,7 +94,7 @@ recorded_pairs <- function(cases, from, to) {
 }
 # How many people have both dates of a delay recorded, in order.
 count_pairs <- function(cases, from, to) {
-  return(nrow(filter(cases, .data[[to]] >= .data[[from]])))
+  return(sum(cases[[to]] >= cases[[from]], na.rm = TRUE))
 }
 # The data of the three fits of one cut: the cut line list for both
 # real-time fits, and the final data of the same people.
@@ -334,10 +334,10 @@ unadjusted_prior <- c(
 fit_unadjusted <- function(cases) {
   out <- ebola_shown |>
     mutate(fit_obj = pmap(list(from, to, pathway), \(from, to, path) {
-      pairs <- cases |>
+      recorded <- cases |>
         filter(map_lgl(pathway, identical, path)) |>
         recorded_pairs(from, to)
-      return(fit_ebola(pairs, formula = mu ~ 1, prior = unadjusted_prior))
+      return(fit_ebola(recorded, formula = mu ~ 1, prior = unadjusted_prior))
     }))
   return(out)
 }
@@ -358,6 +358,34 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
     )
     return(fit_ebola(model_data))
   }))
+```
+
+```{r ebola-sampling, include = FALSE}
+# Sampling diagnostics of each fit, written to the log of the knit.
+log_sampling <- function(fit, label) {
+  # The unadjusted fit is a table with one `epidist` fit per delay.
+  if (is.data.frame(fit)) {
+    walk2(fit$fit_obj, paste(label, fit$delay), log_sampling)
+    return(invisible(NULL))
+  }
+  summ <- posterior::summarise_draws(
+    posterior::as_draws_array(fit), "rhat", "ess_bulk", "ess_tail"
+  )
+  divergences <- nuts_params(fit, pars = "divergent__")
+  cat(
+    sprintf(
+      paste(
+        "[sampling] %s: rhat %.3f, ess_bulk %.0f, ess_tail %.0f,",
+        "divergences %d\n"
+      ),
+      label, max(summ$rhat, na.rm = TRUE), min(summ$ess_bulk, na.rm = TRUE),
+      min(summ$ess_tail, na.rm = TRUE), as.integer(sum(divergences$Value))
+    ),
+    file = stderr()
+  )
+  return(invisible(NULL))
+}
+walk2(ebola_fits$fit_obj, paste(ebola_fits$cut, ebola_fits$fit), log_sampling)
 ```
 
 ## Estimates {#ebola-estimates}
@@ -456,6 +484,7 @@ The [simulated outbreak](real-time.html#sim-estimates) tests that against known 
 
 For onset to outcome report of community deaths, the adjusted fit is further from the retrospective fit than the unadjusted fit is in September.
 This delay cannot be estimated from the September cut, as few community deaths have both dates by then and the longest delays are recorded later.
+In August and November the adjusted fit is nearer, although August rests on very few community deaths.
 
 People enter a cut only once their case report is in, so the retrospective fit also misses people with long reporting delays and cannot show which fit is right for onset to case report.
 

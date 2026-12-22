@@ -104,7 +104,7 @@ recorded_pairs <- function(cases, from, to) {
 }
 # How many people have both dates of a delay recorded, in order.
 count_pairs <- function(cases, from, to) {
-  return(nrow(filter(cases, .data[[to]] >= .data[[from]])))
+  return(sum(cases[[to]] >= cases[[from]], na.rm = TRUE))
 }
 # The data of the three fits of one cut: the cut line list for both
 # real-time fits, and the final data of the same people.
@@ -370,6 +370,36 @@ Naming it puts the pathway probability in the retrospective fit, where every pat
 On day 40 the defaults are `r sim_max_delay(40, "real-time, adjusted")` in the adjusted fit.
 In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 
+```{r sim-sampling, include = FALSE}
+# Sampling diagnostics of each fit, written to the log of the knit.
+log_sampling <- function(fit, label) {
+  # The unadjusted fit is a table with one `epidist` fit per delay.
+  if (is.data.frame(fit)) {
+    walk2(fit$fit_obj, paste(label, fit$delay), log_sampling)
+    return(invisible(NULL))
+  }
+  summ <- posterior::summarise_draws(
+    posterior::as_draws_array(fit), "rhat", "ess_bulk", "ess_tail"
+  )
+  divergences <- nuts_params(fit, pars = "divergent__")
+  cat(
+    sprintf(
+      paste(
+        "[sampling] %s: rhat %.3f, ess_bulk %.0f, ess_tail %.0f,",
+        "divergences %d\n"
+      ),
+      label, max(summ$rhat, na.rm = TRUE), min(summ$ess_bulk, na.rm = TRUE),
+      min(summ$ess_tail, na.rm = TRUE), as.integer(sum(divergences$Value))
+    ),
+    file = stderr()
+  )
+  return(invisible(NULL))
+}
+walk2(
+  sim_fits$fit_obj, paste("day", sim_fits$day, sim_fits$fit), log_sampling
+)
+```
+
 ## Estimates {#sim-estimates}
 
 `epidisttree_delay_summary_draws()` gives draws of the mean of each delay.
@@ -548,6 +578,10 @@ contact_fits <- tibble(
       pluck(1)
   )
 )
+```
+
+```{r contact-sampling, include = FALSE}
+log_sampling(contact_omitted, "day 70 last contact omitted")
 ```
 
 ## Estimates {#contact-estimates}
