@@ -91,7 +91,7 @@ jobs:
           - group: latent-reference
             filter: '^latent-(reference|random)$'
           - group: root-curve
-            filter: '^root-curve$'
+            filter: '^(root-curve|newdata|per-event)$'
           - group: last-contact
             filter: '^last-contact$'
           - group: int-threading-fit
@@ -123,7 +123,7 @@ jobs:
           - group: latent-kernels
             filter: '^latent-(kernels|lpmf)$'
           - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-5|int-latent|latent-reference|latent-random|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-threading-pathway|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|latent-density|latent-zero-delay|latent-kernels|latent-lpmf)$)'
+            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-5|int-latent|latent-reference|latent-random|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-threading-pathway|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|latent-density|latent-zero-delay|latent-kernels|latent-lpmf|newdata|per-event)$)'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
