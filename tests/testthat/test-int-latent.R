@@ -366,6 +366,20 @@ test_that("a latent time model fit has the log likelihood of the marginal model"
   )
   # So `loo` means the same as for the marginal model.
   expect_s3_class(suppressWarnings(loo::loo(latent)), "loo")
+  # The true dates are drawn from the same posterior too. The marginal
+  # model holds individuals with the same dates in one row, so both fits
+  # take the same rows.
+  rows <- make(as_epidist_tree_model, 5L)
+  dates_of <- function(fit) {
+    withr::local_seed(4)
+    return(epidisttree_date_draws(fit, rows, ndraws = 10))
+  }
+  dates <- dates_of(latent)
+  expect_true(any(is.na(dates$recorded) & !is.na(dates$date)))
+  expect_equal(dates, dates_of(marginal), tolerance = 1e-10)
+  # Without new data there is one individual for each of the line list.
+  own <- epidisttree_date_draws(latent, ndraws = 1)
+  expect_identical(nrow(own), 3L * nrow(sim$observed))
 })
 
 test_that("a latent time model fit recovers the delays", {
