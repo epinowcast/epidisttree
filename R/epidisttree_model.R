@@ -2395,12 +2395,15 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' pathway's value (see [.edt_fill_pathway_covariates()]).
 #' @param data An `epidist_tree_model`.
 #' @param vars Covariate names to check.
+#' @param pathways The pathway names.
+#' @param known Whether each row's covariates are those of its `edt_pathway`.
 #' @return The derived covariates, with attribute `values`, a list with
 #'   each derived covariate's value for each pathway, named by pathway.
 #' @keywords internal
-.edt_pathway_covariates <- function(data, vars) {
-  pathways <- attr(data, "structure")$pathways
-  known <- bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+.edt_pathway_covariates <- function(
+  data, vars, pathways = attr(data, "structure")$pathways,
+  known = bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+) {
   values <- list()
   for (v in intersect(vars, names(data))) {
     if (identical(v, attr(data, "edt_pathway_col"))) {
@@ -2517,22 +2520,33 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #'
 #' Only parameters other than the pathway probabilities count, as the
 #' pathway probabilities are those of a row before its pathway is known.
-#' @param data An `epidist_tree_model`.
-#' @param formula The model formula.
+#' Without a pathway probability to estimate, each individual has one row
+#' and its covariates are those of that row, so none is derived.
+#' @inheritParams .edt_pathway_covariates
+#' @param formula The model formula, with the parameters the model fixes.
+#' @param ... `pathways` and `known`, passed to [.edt_pathway_covariates()].
 #' @return As [.edt_pathway_covariates()], or an empty vector when no
 #'   parameter mixes over pathways.
 #' @keywords internal
-.edt_used_pathway_covariates <- function(data, formula) {
-  if (!.edt_mixing(data)) {
-    return(character(0))
-  }
+.edt_used_pathway_covariates <- function(
+  data, formula, pathways = attr(data, "structure")$pathways, ...
+) {
   bt <- brms::brmsterms(formula)
   parts <- c(bt$dpars, bt$nlpars)
   parts <- parts[!startsWith(names(parts), "ppath")]
   used <- unique(unlist(lapply(parts, function(x) {
     return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
   })))
-  return(.edt_pathway_covariates(data, used))
+  if (length(used) == 0) {
+    return(character(0))
+  }
+  # Every pathway but the first has a probability parameter. They are
+  # counted, as `pathways` may be numbers.
+  n_fixed <- sum(startsWith(as.character(names(formula$pfix)), "ppath"))
+  if (n_fixed >= length(pathways) - 1L) {
+    return(character(0))
+  }
+  return(.edt_pathway_covariates(data, used, pathways, ...))
 }
 
 #' Warn about missingness that depends on a covariate open rows do not know
@@ -2601,16 +2615,27 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
   for (v in derived) {
     set <- several | is.na(data[[v]])
-    fill <- unname(values[[v]][data$edt_pathway[set]])
-    if (is.factor(data[[v]])) {
-      data[[v]][set] <- factor(fill, levels = levels(data[[v]]))
-    } else if (is.numeric(data[[v]])) {
-      data[[v]][set] <- as.numeric(fill)
-    } else {
-      data[[v]][set] <- fill
-    }
+    fill <- values[[v]][data$edt_pathway[set]]
+    data[[v]][set] <- .edt_as_column(fill, data[[v]])
   }
   return(data)
+}
+
+#' Values of a covariate in the type of its column
+#' @param values A vector of values.
+#' @param column The column they go in.
+#' @return `values` without names, as a factor with the levels of `column` or
+#'   as numbers if `column` is one.
+#' @keywords internal
+.edt_as_column <- function(values, column) {
+  values <- unname(values)
+  if (is.factor(column)) {
+    return(factor(values, levels = levels(column)))
+  }
+  if (is.numeric(column)) {
+    return(as.numeric(values))
+  }
+  return(values)
 }
 
 #' Give each individual a row for each pathway
@@ -2638,14 +2663,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     x$n[other] <- 0
     x$edt_pathway <- k
     for (v in derived) {
-      value <- rep(unname(values[[v]][k]), nrow(x))
-      x[[v]] <- if (is.factor(x[[v]])) {
-        factor(value, levels = levels(x[[v]]))
-      } else if (is.numeric(x[[v]])) {
-        as.numeric(value)
-      } else {
-        value
-      }
+      x[[v]] <- .edt_as_column(rep(values[[v]][k], nrow(x)), x[[v]])
     }
     return(x)
   })
