@@ -545,6 +545,7 @@ At a cut, a person outside hospital with no outcome could have survived or died 
 So the CFR of community cases cannot be estimated from these data at a cut, and the adjusted fit's estimate of it should not be used.
 The retrospective estimate is not the truth either, as it rests on the model for people whose place of care or outcome was never recorded.
 The crosses leave those people out, and they may differ from the people with both recorded.
+The mean onset to outcome report delay of community deaths cannot be estimated from the September cut either, as few of them have both dates by then and the longest delays are recorded later (Figure \@ref(fig:ebola-estimates)).
 For people whose place of care is not known, the data inform only the average of the two missingness probabilities and not each one.
 
 In September, missing outcome reports of hospitalised cases became more common shortly before the cut, and as those cases still look pending the adjusted fit gives too low a probability of a missing report.
