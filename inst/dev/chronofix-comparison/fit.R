@@ -66,14 +66,17 @@ truth <- c(
   perror = design$perror
 )
 
+# The model data of a line list, for epidisttree's default or latent model.
+prepare_data <- function(observed, obs_date, latent) {
+  prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
+  return(prepare(observed, delays, obs_date = obs_date, id = "id"))
+}
+
 # epidisttree with its defaults, or its latent model with the same
 # sampler settings. brms names the Stan file after a hash of its
 # code, so fits whose code is the same share one compiled model.
-fit_epidisttree <- function(sim, seed, obs_date, latent = FALSE,
-                            chains = design$edt_chains,
+fit_epidisttree <- function(model_data, seed, chains = design$edt_chains,
                             iter = design$edt_iter) {
-  prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
-  model_data <- prepare(sim, delays, obs_date = obs_date, id = "id")
   return(epidist(
     model_data,
     formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
@@ -82,7 +85,7 @@ fit_epidisttree <- function(sim, seed, obs_date, latent = FALSE,
   ))
 }
 
-summarise_epidisttree <- function(fit, sim) {
+summarise_epidisttree <- function(fit, model_data, sim) {
   # The delays are named by their end event, as in `delay_names`.
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(to %in% delay_names)
@@ -98,8 +101,15 @@ summarise_epidisttree <- function(fit, sim) {
   out <- summarise_draws_by(draws[names(truth)], truth, design$edt_chains)
   attr(out, "seconds") <- sum(rowSums(rstan::get_elapsed_time(fit$fit)))
   attr(out, "divergences") <- sum(subset(np, Parameter == "divergent__")$Value)
-  onsets <- epidisttree_date_draws(fit, ndraws = design$onset_draws) |>
-    filter(event == "onset", id %in% sim$observed$id[is.na(sim$observed$onset)])
+  # The fit holds the distinct patterns of dates, and the model data has a row
+  # and the `id` of each person.
+  missing <- sim$observed$id[is.na(sim$observed$onset)]
+  onsets <- epidisttree_date_draws(
+    fit, model_data,
+    ndraws = design$onset_draws
+  ) |>
+    filter(event == "onset", id %in% missing)
+  stopifnot(all(is.na(onsets$recorded)))
   id <- unique(onsets$id)
   draws <- matrix(NA_real_, length(id), max(table(onsets$id)))
   for (i in seq_along(id)) {
@@ -159,9 +169,7 @@ fit_chronofix <- function(sim, seed) {
 # (metric, adapt_delta where it sets one, and the starting values) are the
 # ones measured. This checks that `epidist_fit_args()` sets the metric and
 # the starting values.
-check_package_defaults <- function(sim, latent, obs_date) {
-  prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
-  model_data <- prepare(sim, delays, obs_date = obs_date, id = "id")
+check_package_defaults <- function(model_data, latent) {
   family <- epidist_family(model_data, family = stats::Gamma(link = "log"))
   formula <- epidist_formula(model_data, family, bf(mu ~ 1))
   transformed <- epidist_transform_data_model(model_data, family, formula)
@@ -189,9 +197,10 @@ compile_models <- function() {
     obs_date <- setting_obs_date(run$setting)
     for (tool in setdiff(tools, "chronofix")) {
       latent <- tool == "latent"
-      check_package_defaults(sim, latent, obs_date)
+      model_data <- prepare_data(sim, obs_date, latent)
+      check_package_defaults(model_data, latent)
       started <- Sys.time()
-      fit_epidisttree(sim, 1, obs_date, latent, chains = 1, iter = 100)
+      fit_epidisttree(model_data, seed = 1, chains = 1, iter = 100)
       cat(
         "compiled the", tool, run$setting, "model in",
         format(Sys.time() - started), "\n"
@@ -207,11 +216,12 @@ run_fit <- function(tool, run, sim, name) {
     if (tool == "chronofix") {
       fit_chronofix(sim, run$seed)
     } else {
-      fit_epidisttree(
-        sim$observed, run$seed, setting_obs_date(run$setting),
+      model_data <- prepare_data(
+        sim$observed, setting_obs_date(run$setting),
         latent = tool == "latent"
-      ) |>
-        summarise_epidisttree(sim)
+      )
+      fit_epidisttree(model_data, run$seed) |>
+        summarise_epidisttree(model_data, sim)
     },
     error = \(e) e
   )

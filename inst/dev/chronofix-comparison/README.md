@@ -120,7 +120,7 @@ Do not run it while an earlier array still runs, as it installs the package agai
 
 Options go to the array, such as `slurm/submit.sh --time=12:00:00`, and `--test-only` checks the jobs without submitting them.
 The time limit is otherwise set by the largest size picked.
-`--nodelist` keeps every task on one type of node, which matters when times are compared between line lists.
+`--exclude` keeps every task on one type of node, which matters when times are compared between line lists.
 
 `submit.sh` also reads these variables.
 

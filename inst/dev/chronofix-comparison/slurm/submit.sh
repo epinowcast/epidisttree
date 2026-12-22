@@ -4,7 +4,7 @@
 #
 #   slurm/submit.sh [SBATCH OPTIONS]
 #
-# The options go to the array, such as `--time`, `--mem` or `--nodelist`.
+# The options go to the array, such as `--time`, `--mem` or `--exclude`.
 # `--test-only` checks all three jobs without submitting them. sbatch also
 # reads `SBATCH_PARTITION`, which sets the partition of all three.
 #
