@@ -122,3 +122,46 @@ test_that("scaling holds with unknown pathways and a flat root", {
     )
   )
 })
+
+test_that("results of a fit do not depend on the scaled positions", {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- withr::with_seed(8, simulate_epidisttree(
+    20, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-20"),
+    obs_date = as.Date("2025-01-25"), pmiss = 0.2, perror = 0.05
+  ))
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-01-25"), max_delay = 10
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  # The same fit with other values of the scaled positions.
+  other <- fit
+  samples <- other$fit@sim$samples[[1]]
+  scaled <- grepl("^edt_[uw]_raw\\[", names(samples))
+  expect_identical(sum(scaled), 2L * 3L * sum(fit$data$n > 0))
+  samples[scaled] <- lapply(samples[scaled], function(x) 5 - 2 * x)
+  other$fit@sim$samples[[1]] <- samples
+  expect_false(identical(
+    posterior::as_draws_matrix(other$fit), posterior::as_draws_matrix(fit$fit)
+  ))
+
+  log_lik <- brms::log_lik(fit)
+  expect_true(all(is.finite(log_lik)))
+  expect_identical(brms::log_lik(other), log_lik)
+  date_draws <- function(x) {
+    return(withr::with_seed(1, epidisttree_date_draws(x, data, ndraws = 10)))
+  }
+  dates <- date_draws(fit)
+  expect_gt(nrow(dates), 0)
+  expect_identical(date_draws(other), dates)
+  printed <- suppressWarnings(utils::capture.output(print(summary(fit))))
+  expect_true(any(grepl("perror_Intercept", printed, fixed = TRUE)))
+  expect_false(any(grepl("edt_[uw]_raw", printed)))
+})
