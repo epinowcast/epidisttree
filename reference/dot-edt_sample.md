@@ -47,5 +47,5 @@ Forward filtering, backward sampling from the beliefs of
 ## Value
 
 A list of draw by event matrices: `true` (relative true dates, `NA` for
-events outside the group) and `error` (logical, `NA` where no date was
+events outside the pathway) and `error` (logical, `NA` where no date was
 recorded).

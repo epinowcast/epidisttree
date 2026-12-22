@@ -5,10 +5,11 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability `1 - pmiss`, or as in
 [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
 when `pmiss` is fixed without censoring. A recorded date is wrong with
-probability `perror`, in which case it is uniform over the `ewin` days
-ending at `err_end`. Draws with no recorded date, or whose entry event
-is after the observation time, are redrawn, up to `max_tries` times, so
-that every replicate is in the line list.
+probability `perror`, in which case it comes from the error family over
+the `ewin` days from `tref`, or the days of them up to the last contact
+date. Draws with no recorded date, or whose entry event is after the
+observation time, are redrawn, up to 100 times, so that every replicate
+is in the line list. Draws still outside it are kept.
 
 ## Usage
 
@@ -22,9 +23,7 @@ that every replicate is in the line list.
   pars,
   st,
   D,
-  err_end = tref + ewin - 1L,
   entry = 0L,
-  max_tries = 100L,
   copies = 1L,
   ewin = win,
   tcens = tobs,
@@ -73,11 +72,6 @@ that every replicate is in the line list.
   Maximum delay, one for every delay or one per delay. Each pmf in
   `pars` covers the largest.
 
-- err_end:
-
-  Last day, relative to the anchor, an erroneous date can take. Defaults
-  to the last of the `ewin` days from `tref`.
-
 - entry:
 
   Index of the event that puts an individual in the line list, or `0`
@@ -85,11 +79,6 @@ that every replicate is in the line list.
   The likelihood is divided by the probability that it has and that at
   least one date is recorded (see
   [`.edt_cond_lnorm()`](https://epidisttree.epinowcast.org/reference/dot-edt_cond_lnorm.md)).
-
-- max_tries:
-
-  Maximum number of times a draw is redrawn so that it is in the line
-  list. Draws still outside it are kept.
 
 - copies:
 

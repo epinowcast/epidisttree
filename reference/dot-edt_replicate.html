@@ -10,18 +10,18 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss, or as in
 epidisttree_predicted_draws() when pmiss is fixed without censoring.
 A recorded date is wrong with probability perror, in which case it
-is uniform over the ewin days ending at err_end. Draws with no
-recorded date, or whose entry event is after the observation time, are
-redrawn, up to max_tries times, so that every replicate is in the line
-list."><meta property="og:description" content="Draws the true root date from its posterior, simulates the later true
+comes from the error family over the ewin days from tref, or the days
+of them up to the last contact date. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to 100 times, so
+that every replicate is in the line list. Draws still outside it are kept."><meta property="og:description" content="Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss, or as in
 epidisttree_predicted_draws() when pmiss is fixed without censoring.
 A recorded date is wrong with probability perror, in which case it
-is uniform over the ewin days ending at err_end. Draws with no
-recorded date, or whose entry event is after the observation time, are
-redrawn, up to max_tries times, so that every replicate is in the line
-list."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+comes from the error family over the ewin days from tref, or the days
+of them up to the last contact date. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to 100 times, so
+that every replicate is in the line list. Draws still outside it are kept."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -97,10 +97,10 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability <code>1 - pmiss</code>, or as in
 <code><a href="epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code> when <code>pmiss</code> is fixed without censoring.
 A recorded date is wrong with probability <code>perror</code>, in which case it
-is uniform over the <code>ewin</code> days ending at <code>err_end</code>. Draws with no
-recorded date, or whose entry event is after the observation time, are
-redrawn, up to <code>max_tries</code> times, so that every replicate is in the line
-list.</p>
+comes from the error family over the <code>ewin</code> days from <code>tref</code>, or the days
+of them up to the last contact date. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to 100 times, so
+that every replicate is in the line list. Draws still outside it are kept.</p>
     </div>
 
     <div class="section level2">
@@ -114,9 +114,7 @@ list.</p>
 <span>  <span class="va">pars</span>,</span>
 <span>  <span class="va">st</span>,</span>
 <span>  <span class="va">D</span>,</span>
-<span>  err_end <span class="op">=</span> <span class="va">tref</span> <span class="op">+</span> <span class="va">ewin</span> <span class="op">-</span> <span class="fl">1L</span>,</span>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  max_tries <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  copies <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  ewin <span class="op">=</span> <span class="va">win</span>,</span>
 <span>  tcens <span class="op">=</span> <span class="va">tobs</span>,</span>
@@ -166,21 +164,11 @@ to use them.</p></dd>
 <code>pars</code> covers the largest.</p></dd>
 
 
-<dt id="arg-err-end">err_end<a class="anchor" aria-label="anchor" href="#arg-err-end"></a></dt>
-<dd><p>Last day, relative to the anchor, an erroneous date can
-take. Defaults to the last of the <code>ewin</code> days from <code>tref</code>.</p></dd>
-
-
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
 <dd><p>Index of the event that puts an individual in the line list,
 or <code>0</code> for the root. An unrecorded entry event must have happened by
 <code>tobs</code>. The likelihood is divided by the probability that it has and
 that at least one date is recorded (see <code><a href="dot-edt_cond_lnorm.html">.edt_cond_lnorm()</a></code>).</p></dd>
-
-
-<dt id="arg-max-tries">max_tries<a class="anchor" aria-label="anchor" href="#arg-max-tries"></a></dt>
-<dd><p>Maximum number of times a draw is redrawn so that it is
-in the line list. Draws still outside it are kept.</p></dd>
 
 
 <dt id="arg-copies">copies<a class="anchor" aria-label="anchor" href="#arg-copies"></a></dt>

@@ -65,11 +65,14 @@ probability `1 - pmiss`. When no row is censored and the model fixes
 `pmiss` (see
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)),
 each replicate instead records the events the individual has recorded. A
-recorded date is wrong with probability `perror`, in which case it is
-uniform over the root window, from `date_min` to the observation time.
-As the likelihood is conditioned on at least one recorded date, so are
-the replicates. The model is fitted to unique patterns of recorded
-dates, so each row is expanded to one individual per count in `n`.
+recorded date is wrong with probability `perror`, in which case it comes
+from the error family (see
+[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md)),
+by default uniform from `date_min` to the observation time or the last
+contact date. As the likelihood is conditioned on at least one recorded
+date, so are the replicates. The model is fitted to unique patterns of
+recorded dates, so each row is expanded to one individual per count in
+`n`.
 
 ## See also
 
