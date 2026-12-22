@@ -121,16 +121,15 @@ test_that("update() and kfold() of an open fit refit to other rows", {
 test_that("reloo() of an open fit refits without a row and predicts it", {
   of <- open_fit(FALSE)
   first <- suppressWarnings(loo::loo(of$fit))
-  k <- first$diagnostics$pareto_k
-  worst <- which.max(k)
-  # Only the row with the largest value is above the threshold.
-  threshold <- mean(sort(k, decreasing = TRUE)[1:2])
+  # Refit for one row only. The fit has too few draws for its own values.
+  first$diagnostics$pareto_k[] <- 0
+  first$diagnostics$pareto_k[2] <- 1
   again <- suppressWarnings(suppressMessages(brms::reloo(
     of$fit,
-    loo = first, k_threshold = threshold
+    loo = first
   )))
-  elpd <- again$pointwise[, "elpd_loo"]
-  expect_true(all(is.finite(elpd)))
-  expect_false(elpd[worst] == first$pointwise[worst, "elpd_loo"])
-  expect_identical(elpd[-worst], first$pointwise[-worst, "elpd_loo"])
+  before <- first$pointwise[, "elpd_loo"]
+  after <- again$pointwise[, "elpd_loo"]
+  expect_true(all(is.finite(after)))
+  expect_identical(which(after != before), 2L)
 })
