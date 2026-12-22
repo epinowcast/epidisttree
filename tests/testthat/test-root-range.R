@@ -15,16 +15,16 @@ root_range_linelist <- function(shifts = c(0, 0, 3, 9, 25)) {
 
 root_range_model <- function(ll, obs = Inf, primary = "uniform",
                              error = NULL, D = 6L) {
-  data <- suppressMessages(as_epidist_tree_model(
+  model <- suppressMessages(as_epidist_tree_model(
     ll, toy_structure()$delays,
     obs_date = obs, max_delay = D, primary = primary, quad_nodes = 1L
   ))
-  data <- free_pmiss(data)
+  model <- free_pmiss(model)
   if (!is.null(error)) {
-    attr(data, "error") <- error
-    attr(data, "error_reach") <- .edt_error_reach(error)
+    attr(model, "error") <- error
+    attr(model, "error_reach") <- .edt_error_reach(error)
   }
-  return(data)
+  return(model)
 }
 
 root_range_dpars <- function(data) {
