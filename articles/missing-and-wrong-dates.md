@@ -167,7 +167,7 @@ truth_probs <- bind_rows(
 )
 ```
 
-The line lists hold 574 to 587 people, as people with no recorded date,
+The line lists hold 563 to 594 people, as people with no recorded date,
 or with an onset after the extraction date, are left out. Each is one
 simulated dataset, so the intervals below are posterior intervals for
 that dataset, not spread across repeated simulations.
@@ -184,7 +184,8 @@ Code
 ``` r
 
 fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
-                           error = "uniform", obs = end, prior = NULL) {
+                           error = "uniform", obs = end, prior = NULL,
+                           threads = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
@@ -193,7 +194,7 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
     model_data,
     formula = formula, family = epidisttree_family(error = error),
     prior = prior, backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
-    refresh = 0, silent = 2
+    threads = threads, refresh = 0, silent = 2
   )
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
@@ -229,11 +230,68 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
 }
 ```
 
+Each fit is one job of the fit-epidisttree workflow, which stores its
+draws for the knit to read. The declaration lists the line list and
+model of every fit.
+
 Code
 
 ``` r
 
-fit_default <- map(sims, fit_epidisttree)
+by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
+model_specs <- list(
+  default = list(),
+  `pmiss by event` = list(formula = by_event),
+  `pmiss by site` = list(formula = bf(mu ~ 1, pmiss ~ site)),
+  `perror by event` = list(formula = bf(mu ~ 1, perroronset ~ 1)),
+  laplace = list(
+    error = "laplace",
+    prior = prior(
+      normal(log(10), 0.5),
+      class = "Intercept", dpar = "errorscale"
+    ),
+    # Each chain takes two threads, so the fit uses the four cores of a runner.
+    threads = threading(2)
+  ),
+  `uniform + laplace` = list(error = c("uniform", "laplace"))
+)
+# One fit of a model to a line list, as its draws.
+fit_declared <- function(line_list, model) {
+  retro_list <- line_list %in% c("retro default", "retro by event")
+  sim <- if (retro_list) retro else pluck(sims, line_list)
+  args <- c(list(sim), pluck(model_specs, model))
+  if (retro_list) args$obs <- Inf
+  return(do.call(fit_epidisttree, args))
+}
+edt_fits <- list(
+  fn = fit_declared,
+  dir = file.path("epidisttree-fits", "missing-and-wrong-dates"),
+  args = c(
+    map(names(sims), \(l) list(line_list = l, model = "default")),
+    list(
+      list(line_list = "per-event missing", model = "pmiss by event"),
+      list(line_list = "two sites", model = "pmiss by site"),
+      list(line_list = "per-event errors", model = "perror by event"),
+      list(line_list = "near and far errors", model = "laplace"),
+      list(line_list = "near and far errors", model = "uniform + laplace"),
+      list(line_list = "retro default", model = "default"),
+      list(line_list = "retro by event", model = "pmiss by event")
+    )
+  )
+)
+```
+
+Code
+
+``` r
+
+fit_stored <- stored_edt_fits(
+  edt_fits$fn, edt_fits$dir, "missing-and-wrong-dates.Rmd.orig"
+)
+fit_default <- map(
+  set_names(names(sims)),
+  \(l) fit_stored(line_list = l, model = "default")
+)
 ```
 
 The default model, with one shared `pmiss` and `perror` and uniform
@@ -244,25 +302,16 @@ Code
 
 ``` r
 
-by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
-fit_pmiss_event <- fit_epidisttree(pluck(sims, "per-event missing"), by_event)
-fit_pmiss_site <- fit_epidisttree(
-  pluck(sims, "two sites"), bf(mu ~ 1, pmiss ~ site)
+fit_pmiss_event <- fit_stored(
+  line_list = "per-event missing", model = "pmiss by event"
 )
-fit_perror_event <- fit_epidisttree(
-  pluck(sims, "per-event errors"), bf(mu ~ 1, perroronset ~ 1)
+fit_pmiss_site <- fit_stored(line_list = "two sites", model = "pmiss by site")
+fit_perror_event <- fit_stored(
+  line_list = "per-event errors", model = "perror by event"
 )
-fit_laplace <- fit_epidisttree(
-  pluck(sims, "near and far errors"),
-  error = "laplace",
-  prior = prior(
-    normal(log(10), 0.5),
-    class = "Intercept", dpar = "errorscale"
-  )
-)
-fit_mixture <- fit_epidisttree(
-  pluck(sims, "near and far errors"),
-  error = c("uniform", "laplace")
+fit_laplace <- fit_stored(line_list = "near and far errors", model = "laplace")
+fit_mixture <- fit_stored(
+  line_list = "near and far errors", model = "uniform + laplace"
 )
 ```
 
@@ -277,8 +326,12 @@ Code
 
 ``` r
 
-fit_retro_default <- fit_epidisttree(retro, obs = Inf)
-fit_retro_event <- fit_epidisttree(retro, by_event, obs = Inf)
+fit_retro_default <- fit_stored(
+  line_list = "retro default", model = "default"
+)
+fit_retro_event <- fit_stored(
+  line_list = "retro by event", model = "pmiss by event"
+)
 ```
 
 Each richer model is fitted to the line list it is built for. The line
@@ -287,8 +340,8 @@ and with the per-event offsets. Both fits use `obs_date = Inf`, which
 turns off right censoring and right truncation. Onset takes the shared
 `pmiss` in the per-event fit, and the other events each have an offset.
 
-The default `max_delay` in the shared line list is 17 days for onset to
-report, 45 for onset to hospitalisation and 45 for hospitalisation to
+The default `max_delay` in the shared line list is 19 days for onset to
+report, 61 for onset to hospitalisation and 38 for hospitalisation to
 death.
 
 Click to expand for code to combine the fits
@@ -376,10 +429,12 @@ terms do not depend on the true dates, so `pmiss` cannot move the
 delays, `perror` or the imputed dates. So `epidisttree` fixes `pmiss`
 when no row is censored, unless the formula names it or one of its
 offsets. In the per-event missing line list extracted after every event,
-the default estimates a mean delay from hospitalisation to death of 10.1
-(9.7 to 10.6) days and the per-event fit 10.1 (9.7 to 10.6), against a
-truth of 10. So in a retrospective line list the shared default is
-enough for the delays, and offsets only add per-event missing rates.
+the default estimates a mean delay from hospitalisation to death of 10.7
+(10.2 to 11.2) days and the per-event fit 10.6 (10.2 to 11.2), against a
+truth of 10. Both are above 10 because the true delays drawn for this
+line list average 10.5 days. So in a retrospective line list the shared
+default is enough for the delays, and offsets only add per-event missing
+rates.
 
 Missingness matters when the line list is cut before every event has
 happened. An unrecorded event near the extraction date is then either
@@ -438,9 +493,9 @@ Figure [4.1](#fig:pmiss-plot) shows the probability that each event is
 missing.
 
 - In the shared line list the default recovers the true missing
-  probability of 0.2, estimating 0.21 (0.19 to 0.22).
+  probability of 0.2, estimating 0.19 (0.17 to 0.2).
 - Where events are missing at different rates, the default puts every
-  event at one rate, 0.22 (0.21 to 0.24), between the true rates.
+  event at one rate, 0.21 (0.19 to 0.23), between the true rates.
 - The per-event fit recovers each event’s rate.
 - With two sites the default gives one rate between the two, and
   `pmiss ~ site` recovers the rate of each site.
@@ -489,7 +544,7 @@ missingness line lists. The dashed lines are the true values.
 Figure [4.2](#fig:miss-delays-plot) shows the delays.
 
 - In the shared line list the default recovers the mean delay from
-  hospitalisation to death, at 10.5 (9.9 to 11.3) days against a true
+  hospitalisation to death, at 10.3 (9.7 to 10.9) days against a true
   10.
 - Where events are missing at different rates, the default shifts the
   delays slightly. The shift is small against the width of either
@@ -596,19 +651,19 @@ Figure [5.1](#fig:perror-plot) shows the probability that each event’s
 date is wrong.
 
 - Where onset is wrong more often, the default puts every event at one
-  probability, 0.08 (0.07 to 0.09), between the true 0.2 for onset and
+  probability, 0.06 (0.05 to 0.07), between the true 0.2 for onset and
   0.02 for the other events.
 - `perroronset ~ 1` recovers the probability of each event.
 - In the line list with dates near and far from the truth, the uniform
-  default misses most of the errors, estimating 0.04 (0.03 to 0.05)
+  default misses most of the errors, estimating 0.05 (0.04 to 0.06)
   against a truth of 0.15.
 - The mixture and the Laplace kernel alone estimate more of them, and
   the mixture comes closest.
 
-The mixture puts 0.76 (0.65 to 0.84) of wrong dates near the true date,
-against a truth of 0.7, with a kernel scale of 2.83 (1.98 to 4.28) days
-against 2. The Laplace kernel alone has a scale of 26.38 (20.41 to
-35.83) days, as it must also explain the dates that are far off.
+The mixture puts 0.74 (0.61 to 0.83) of wrong dates near the true date,
+against a truth of 0.7, with a kernel scale of 2.08 (1.23 to 3.68) days
+against 2. The Laplace kernel alone has a scale of 23.61 (18.27 to
+31.89) days, as it must also explain the dates that are far off.
 
 Code
 
@@ -631,7 +686,7 @@ Figure [5.2](#fig:err-delays-plot) shows the delays.
 - Where onset is wrong more often, the default and the per-event fit
   both recover the mean delay from onset to report.
 - With dates near the truth, the uniform default overstates the standard
-  deviation from onset to report, at 2.4 (2.1 to 2.8) days against a
+  deviation from onset to report, at 2.6 (2.3 to 3) days against a
   true 2. The mixture and the Laplace kernel alone come closer.
 - For hospitalisation to death the three give similar standard
   deviations, near the true 5.
@@ -662,10 +717,11 @@ fit. Each point is a single run.
 
 Richer models take longer, and error kernels most of all (Figure
 [6.1](#fig:cost-plot)). On the same line list the mixture of a uniform
-and a Laplace kernel took 13.7 times as long as the default. The Laplace
-kernel alone took longest, about 50 times as long, as its wide scale
-makes it sum over many days. Each fit is a single run, so only large
-differences say something.
+and a Laplace kernel took 12.6 times as long as the default. The Laplace
+kernel alone took longest, 16.7 times as long, as its wide scale makes
+it sum over many days. It also ran on four cores where the other fits
+used two, so it needed still more computing time than that. Each fit is
+a single run, so only large differences say something.
 
 ## 7 Summary
 
