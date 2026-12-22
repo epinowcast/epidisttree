@@ -2085,6 +2085,32 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   return(attr(data, "error_reach") %||% .edt_error_reach(.edt_error(data)))
 }
 
+#' Set the reach of the error kernels from the prior of the fit
+#'
+#' [epidist::epidist()] passes the prior the fit will use, so the reach,
+#' which sizes Stan arrays, follows it. The family's store keeps it for a
+#' refit.
+#' @param data An `epidist_tree_model` after
+#'   [epidist::epidist_transform_data()].
+#' @param family The model's family.
+#' @param formula The model formula.
+#' @param prior A `brmsprior`, or `NULL` to keep the reach `data` has.
+#' @return `data` with the attribute `error_reach`. It errors when some
+#'   individuals cannot be explained within it.
+#' @keywords internal
+.edt_set_reach <- function(data, family, formula, prior = NULL) {
+  if (!is.null(prior)) {
+    attr(data, "error_reach") <- .edt_error_reach(
+      .edt_error(data), prior, data, formula
+    )
+  }
+  .edt_check_kernel_reach(data, .edt_error_reach_of(data))
+  if (is.environment(family$edt_store)) {
+    family$edt_store$error_reach <- .edt_error_reach_of(data)
+  }
+  return(data)
+}
+
 #' Indices that are missing as zero
 #' @param x An integer vector with `NA` for none.
 #' @return `x` with `NA` replaced by `0`.
@@ -2359,20 +2385,11 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
                                                             family,
                                                             formula,
                                                             ...) {
-  # The delay families were resolved with the family, and the prior and
-  # Stan code read them from the data.
-  data <- .edt_set_attrs(data, .edt_info(data, family))
-  # The Stan code takes a fixed parameter as one value.
-  attr(data, "edt_fixed") <- as.list(formula$pfix)
+  parts <- .edt_model_covariates(data, family, formula)
+  data <- parts$data
+  covs <- parts$covs
+  derived <- parts$derived
   vint <- .edt_vint_cols(attr(data, "structure"))
-  vars <- setdiff(
-    all.vars(brms::brmsterms(formula)$allvars),
-    c("y", "n", vint)
-  )
-  covs <- intersect(vars, names(data))
-  data <- .edt_fill_pathway_covariates(data, covs)
-  .edt_check_covariates(data, covs)
-  derived <- .edt_used_pathway_covariates(data, formula)
   .edt_warn_unknown_missingness(data, formula, derived)
   # Rows with different possible pathways stay apart.
   by_cols <- unique(c(
@@ -2563,6 +2580,34 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
     }
   }
   return(each)
+}
+
+#' Model data with the settings of a fit, and its covariates
+#'
+#' The delay families are resolved with the family, and the prior and Stan
+#' code read them from the data, so they are copied to it. The Stan code takes
+#' a fixed parameter as one value, so the data also hold those.
+#' @param data An `epidist_tree_model`.
+#' @param family The model's family.
+#' @param formula The model formula.
+#' @return A list with the `data`, the covariates `covs` the formula uses,
+#'   checked and filled in where the pathway gives them, and those `derived`
+#'   from the pathway, from [.edt_used_pathway_covariates()].
+#' @keywords internal
+.edt_model_covariates <- function(data, family, formula) {
+  data <- .edt_set_attrs(data, .edt_info(data, family))
+  attr(data, "edt_fixed") <- as.list(formula$pfix)
+  vars <- setdiff(
+    all.vars(brms::brmsterms(formula)$allvars),
+    c("y", "n", .edt_vint_cols(attr(data, "structure")))
+  )
+  covs <- intersect(vars, names(data))
+  data <- .edt_fill_pathway_covariates(data, covs)
+  .edt_check_covariates(data, covs)
+  return(list(
+    data = data, covs = covs,
+    derived = .edt_used_pathway_covariates(data, formula)
+  ))
 }
 
 #' Covariates derived from the pathway that the parameters use
@@ -3412,18 +3457,7 @@ epidist_stancode.epidist_tree_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
-  # `epidist()` passes the prior the fit will use, so the kernel's reach,
-  # which sizes Stan arrays, follows it.
-  prior <- list(...)$prior
-  if (!is.null(prior)) {
-    attr(data, "error_reach") <- .edt_error_reach(
-      .edt_error(data), prior, data, formula
-    )
-  }
-  .edt_check_kernel_reach(data, .edt_error_reach_of(data))
-  if (is.environment(family$edt_store)) {
-    family$edt_store$error_reach <- .edt_error_reach_of(data)
-  }
+  data <- .edt_set_reach(data, family, formula, list(...)$prior)
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   rows <- .edt_row_arrays(data, seq_pairs)
@@ -3476,7 +3510,33 @@ epidist_stancode.epidist_tree_model <- function(
     edt_cmp = list(rows$edt_cmp, "N, 4"),
     edt_uppers = list(rows$edt_uppers, "N, edt_E")
   )
-  sv <- Reduce(`+`, c(
+  sv <- .edt_data_stanvars(data, scalars, arrays) +
+    .edt_primary_params_stanvar() +
+    # With threading brms passes `start` and `end` to the likelihood. Without
+    # it, the likelihood takes every row.
+    brms::stanvar(
+      block = "model", position = "start",
+      scode = "int start = 1;\n  int end = N;"
+    )
+  if (identical(attr(data, "primary"), "curve")) {
+    sv <- sv + .edt_stan_lq(data, formula, family)
+  }
+  return(sv)
+}
+
+#' The Stan functions and integer data of a model
+#' @param data An `epidist_tree_model` after
+#'   [epidist::epidist_transform_data_model()].
+#' @param scalars A named list of integers.
+#' @param arrays A named list. Each element is a list of an integer array and
+#'   its Stan dimensions, in terms of `N`, the number of rows, and the names
+#'   of `scalars`.
+#' @return A `stanvars` object with the functions, then `scalars` and
+#'   `arrays` in their order.
+#' @keywords internal
+.edt_data_stanvars <- function(data, scalars, arrays) {
+  sizes <- c(scalars, list(N = nrow(data)))
+  return(Reduce(`+`, c(
     list(
       .edt_version_stanvar(),
       brms::stanvar(block = "functions", scode = .edt_pcd_stan_functions()),
@@ -3489,27 +3549,19 @@ epidist_stancode.epidist_tree_model <- function(
       ))
     }),
     unname(Map(function(name, a) {
-      return(.edt_int_array_stanvar(
-        a[[1]], name, a[[2]], c(scalars, list(N = nrow(data)))
-      ))
-    }, names(arrays), arrays)),
-    list(
-      brms::stanvar(
-        block = "tdata", scode = "array[0] real primary_params;",
-        pll_args = "data array[] real primary_params"
-      ),
-      # With threading brms passes `start` and `end` to the likelihood.
-      # Without it, the likelihood takes every row.
-      brms::stanvar(
-        block = "model", position = "start",
-        scode = "int start = 1;\n  int end = N;"
-      )
-    )
+      return(.edt_int_array_stanvar(a[[1]], name, a[[2]], sizes))
+    }, names(arrays), arrays))
+  )))
+}
+
+#' The empty parameters of the primary event distribution
+#' @return A `stanvars` object.
+#' @keywords internal
+.edt_primary_params_stanvar <- function() {
+  return(brms::stanvar(
+    block = "tdata", scode = "array[0] real primary_params;",
+    pll_args = "data array[] real primary_params"
   ))
-  if (identical(attr(data, "primary"), "curve")) {
-    sv <- sv + .edt_stan_lq(data, formula, family)
-  }
-  return(sv)
 }
 
 #' The Stan arrays that depend on the rows of the data
