@@ -424,6 +424,12 @@ How the model works.
   The delay tree, the observation model and the likelihood behind
   epidisttree
 
+- [epidisttree and epidist: when to model delays
+  jointly](https://epidisttree.epinowcast.org/articles/joint-delays.md):
+
+  epidist and epidisttree give the same delays when no dates are missing
+  or wrong, and differ once dates in a chain are missing or wrong
+
 ### Comparison with other packages
 
 How epidisttree compares with epidist, chronofix and cfrnow on the same
@@ -440,12 +446,6 @@ line lists.
 
   How epidisttree relates to the epidist models and what it uses from
   primarycensored, epidist, brms, epinowcast and EpiNow2
-
-- [epidisttree and epidist: when to model delays
-  jointly](https://epidisttree.epinowcast.org/articles/joint-delays.md):
-
-  epidist and epidisttree give the same delays when no dates are missing
-  or wrong, and differ once dates in a chain are missing or wrong
 
 - [epidisttree and chronofix on 30 simulated line lists per
   size](https://epidisttree.epinowcast.org/articles/chronofix-study.md):
