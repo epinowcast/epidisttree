@@ -65,8 +65,8 @@
       "A fit with a covariate that follows the pathway cannot be refitted to
       rows of {.code fit$data}.",
       i = "Each individual has a row for each pathway. Give
-      {.arg newdata} from {.fn as_epidist_tree_model} instead.",
-      i = "{.fn brms::kfold} and {.fn brms::reloo} leave out rows, so they
+      {.arg newdata} from {.fn as_epidist_tree_model} instead.
+      {.fn brms::kfold} and {.fn brms::reloo} leave out rows, so they
       cannot be used with this fit."
     ))
   }
@@ -77,8 +77,8 @@
       cli_abort(c(
         "{.arg newdata} leaves out rows for the days of the root window.",
         i = "Keep the rows of {.code fit$data} with an {.field edt_unit} of
-        0, or give {.arg newdata} from {.fn as_epidist_tree_model}.",
-        i = "{.fn brms::kfold} leaves out these rows, so it cannot be used
+        0, or give {.arg newdata} from {.fn as_epidist_tree_model}.
+        {.fn brms::kfold} leaves out these rows, so it cannot be used
         with a smooth root curve."
       ))
     }
@@ -94,16 +94,16 @@
 #' @return `NULL`, invisibly, or an error naming the settings.
 #' @keywords internal
 .edt_check_settings <- function(data, family) {
-  fitted <- .edt_family_info(family)
+  info <- .edt_family_info(family)
   # The families, priors and last observation date may differ.
   settings <- setdiff(
     .edt_attrs(), c("delays", "obs_date", "edt_fixed", "error", "error_reach")
   )
   same <- vapply(settings, function(s) {
-    return(isTRUE(all.equal(attr(data, s), fitted[[s]])))
+    return(isTRUE(all.equal(attr(data, s), info[[s]])))
   }, logical(1))
   if (!all(same)) {
-    first <- format(fitted$date_min)
+    first <- format(info$date_min)
     cli_abort(c(
       "{.arg newdata} differs from the fit in {.field {settings[!same]}}.",
       if (!same[["date_min"]]) {

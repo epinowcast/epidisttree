@@ -49,9 +49,9 @@
   if (!is.null(cache$components)) {
     return(cache$components)
   }
-  data <- .edt_prep_data(prep)
-  .edt_check_pathway_rows(prep, data)
-  out <- .edt_components(data)
+  rows <- .edt_prep_data(prep)
+  .edt_check_pathway_rows(prep, rows)
+  out <- .edt_components(rows)
   if (!is.null(cache)) cache$components <- out
   return(out)
 }
@@ -132,16 +132,16 @@
 #'   under the name `brms` gives it.
 #' @keywords internal
 .edt_prep_arrays <- function(prep) {
-  data <- .edt_prep_data(prep)
+  rows <- .edt_prep_data(prep)
   spec <- .edt_family_info(prep)$spec
   has <- .edt_prep_components(prep)$cmp[, 2] > 0
   if ("lroot" %in% spec$dpars) {
-    for (curve in unique(data$edt_curve[has])) .edt_window_days(prep, curve)
+    for (curve in unique(rows$edt_curve[has])) .edt_window_days(prep, curve)
     # The curves are numbered in the order they are passed to Stan.
-    data$edt_curve <- match(data$edt_curve, .edt_prep_curves(prep))
+    rows$edt_curve <- match(rows$edt_curve, .edt_prep_curves(prep))
   }
   free <- setdiff(
-    spec$dpars, c(names(attr(data, "edt_fixed")), "lroot")
+    spec$dpars, c(names(attr(rows, "edt_fixed")), "lroot")
   )
   hashes <- lapply(stats::setNames(nm = free), function(dpar) {
     x <- .edt_dpar_rows(prep, dpar)
@@ -150,27 +150,27 @@
   key <- do.call(paste, c(
     unname(hashes),
     list(
-      data$edt_win, data$edt_ewin, .edt_is_inf(data$edt_tobs), data$edt_curve
+      rows$edt_win, rows$edt_ewin, .edt_is_inf(rows$edt_tobs), rows$edt_curve
     )
   ))
   starts <- has & (c(TRUE, key[-1] != key[-length(key)]) |
     !c(FALSE, has[-length(has)]))
   # Rows without an individual take the stratum of the row before them.
-  data$edt_stratum <- pmax(cumsum(starts), 1L)
+  rows$edt_stratum <- pmax(cumsum(starts), 1L)
   first <- which(starts)
-  attr(data, "edt_srow") <- first
-  attr(data, "edt_spmf") <- vapply(spec$delay, function(dpars) {
+  attr(rows, "edt_srow") <- first
+  attr(rows, "edt_spmf") <- vapply(spec$delay, function(dpars) {
     pmf_key <- do.call(paste, c(
-      list(rep("", nrow(data))),
+      list(rep("", nrow(rows))),
       unname(hashes[intersect(c(dpars, "pgrowth"), free)])
     ))[first]
     return(match(pmf_key, unique(pmf_key)))
   }, integer(length(first)))
-  attr(data, "edt_spmf") <- matrix(
-    attr(data, "edt_spmf"),
+  attr(rows, "edt_spmf") <- matrix(
+    attr(rows, "edt_spmf"),
     nrow = length(first)
   )
-  out <- .edt_row_arrays(data, .edt_pairs(attr(data, "structure")))
-  out[[.edt_vint_name(prep, "edt_stratum")]] <- data$edt_stratum
+  out <- .edt_row_arrays(rows, .edt_pairs(attr(rows, "structure")))
+  out[[.edt_vint_name(prep, "edt_stratum")]] <- rows$edt_stratum
   return(out)
 }

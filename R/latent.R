@@ -156,8 +156,8 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   w <- matrix(0.5, nrow(u), ncol(u))
   means <- args$init
   args$init <- .edt_chain_init(chains, function(chain, n) {
-    start <- if (is.function(means)) means(chain) else means[[chain]]
-    return(c(start, list(edt_u = u, edt_w = w)))
+    first <- if (is.function(means)) means(chain) else means[[chain]]
+    return(c(first, list(edt_u = u, edt_w = w)))
   })
   return(args)
 }
