@@ -137,8 +137,8 @@ autoplot.epidisttree_delay_draws <- function(object,
 #' missing, with [ggdist::stat_pointinterval()]. With an error kernel or
 #' mixture it also shows the weight of each error family, as a
 #' probability, and the kernel's scale in days in a panel of its own.
-#' When the model fixes `pmiss`, as it does when no row is censored, the
-#' missingness probability is left out.
+#' The missingness probability is left out when it is not estimated, as when
+#' no row is censored.
 #'
 #' @param draws Output of [epidisttree_prob_draws()].
 #' @param true_values Optional true values, drawn as hollow points. Either a

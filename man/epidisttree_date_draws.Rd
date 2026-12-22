@@ -26,8 +26,10 @@ smaller number for a large line list. With a subset, \code{.chain} and
 \code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
 \value{
-A \code{tibble} with one row per individual, event in their group
-and draw. Columns are \code{.row} (the individual's row), \code{.chain},
+A \code{tibble} with one row per individual, event in their pathway
+and draw. Columns are the strata columns (the variables in the model's
+formulas, less any derived from the pathway, which follow the sampled
+\code{pathway}), \code{.row} (the individual's row), \code{.chain},
 \code{.iteration}, \code{.draw}, \code{id} (the \code{id} column given to
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, or the row), \code{pathway}, \code{event},
 the \code{recorded} date, the sampled true \code{date}
