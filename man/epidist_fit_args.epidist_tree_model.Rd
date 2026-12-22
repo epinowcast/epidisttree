@@ -37,10 +37,21 @@ events can stay where every recorded date is wrong, or every event is
 missing, as \code{brms} starts each parameter uniformly between \code{-2} and \code{2}
 on the unconstrained scale. So the intercepts of \code{perror} and \code{pmiss}
 and of their per-event offsets start within \code{0.5} of their prior means,
-each chain at a different value. Every other parameter starts as \code{brms}
-sets it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
+each chain at a different value.
 }
 \details{
+The density of a gamma or Weibull delay has no upper limit near a delay
+of zero when its shape is below 1, and a chain that starts there can stay
+there. So every shape starts between 1.6 and 4.5, each chain at a
+different value, whatever the link. This is \code{exp(1)} times or divided by
+\code{exp(0.5)}. A generalised gamma delay starts as the gamma delay with the
+same shape. The covariates, smooths and random effects of a shape start at
+zero, so that every row starts at this value. Only the start changes, so
+a shape can still be estimated below 1.
+
+Every other parameter starts as \code{brms} sets it. An \code{init} given to
+\code{\link[epidist:epidist]{epidist::epidist()}} is kept and replaces all of these values.
+
 When a parameter uses a covariate derived from the pathway, each
 individual has a row for each pathway (see \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}). The
 likelihood of an individual then needs all of its rows, so the rows are

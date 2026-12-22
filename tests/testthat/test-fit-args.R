@@ -98,7 +98,7 @@ test_that("a shape with no intercept starts at the same value in each group", {
   inits <- shape_inits(brms::bf(mu ~ 1, shape ~ 0 + grp))
   expect_equal(inits[[1]]$b_shape, array(0.5, 3))
   expect_equal(inits[[3]]$b_shape, array(1.5, 3))
-  expect_null(inits[[1]]$Intercept_shape)
+  expect_false("Intercept_shape" %in% names(inits[[1]]))
   inits <- shape_inits(brms::bf(mu ~ 1, shape ~ 0 + grp + x))
   expect_equal(inits[[1]]$b_shape, array(c(0.5, 0.5, 0.5, 0), 4))
 })
@@ -106,23 +106,23 @@ test_that("a shape with no intercept starts at the same value in each group", {
 test_that("the other terms of a shape start at zero", {
   # One coefficient is still a vector in Stan.
   init <- shape_inits(brms::bf(mu ~ x, shape ~ x))[[1]]
-  expect_equal(init$b_shape, array(0, 1))
+  expect_identical(init$b_shape, array(0, 1))
   expect_equal(init$Intercept_shape, 0.5)
-  expect_null(init$b)
+  expect_false("b" %in% names(init))
 
   init <- shape_inits(brms::bf(mu ~ 1, shape ~ s(x, k = 4)))[[1]]
-  expect_equal(init$bs_shape, array(0, 1))
-  expect_equal(init$zs_shape_1_1, array(0, 2))
-  expect_null(init$sds_shape_1)
+  expect_identical(init$bs_shape, array(0, 1))
+  expect_identical(init$zs_shape_1_1, array(0, 2))
+  expect_false("sds_shape_1" %in% names(init))
 
   init <- shape_inits(brms::bf(mu ~ (1 | level), shape ~ (1 | grp)))[[1]]
   zero <- grep("^z_", names(init), value = TRUE)
   expect_length(zero, 1)
-  expect_equal(init[[zero]], array(0, c(1, 3)))
+  expect_identical(init[[zero]], array(0, c(1, 3)))
 
   # Correlated effects of the mean and shape share one matrix.
   init <- shape_inits(brms::bf(mu ~ (1 | p | grp), shape ~ (1 | p | grp)))[[1]]
-  expect_equal(init$z_1, array(0, c(2, 3)))
+  expect_identical(init$z_1, array(0, c(2, 3)))
 })
 
 test_that("a fixed shape has no starting value", {
@@ -158,7 +158,7 @@ test_that("a generalised gamma starts as a gamma with a shape above 1", {
     ))
   }
   # The generalised gamma with `Q = sigma` is the gamma with shape `Q^-2`.
-  expect_equal(native("sigma"), native("Q"))
+  expect_identical(native("sigma"), native("Q"))
   expect_equal(native("Q")^-2, exp(0.5))
 })
 

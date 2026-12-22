@@ -2900,8 +2900,19 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' missing, as `brms` starts each parameter uniformly between `-2` and `2`
 #' on the unconstrained scale. So the intercepts of `perror` and `pmiss`
 #' and of their per-event offsets start within `0.5` of their prior means,
-#' each chain at a different value. Every other parameter starts as `brms`
-#' sets it. An `init` given to [epidist::epidist()] is kept.
+#' each chain at a different value.
+#'
+#' The density of a gamma or Weibull delay has no upper limit near a delay
+#' of zero when its shape is below 1, and a chain that starts there can stay
+#' there. So every shape starts between 1.6 and 4.5, each chain at a
+#' different value, whatever the link. This is `exp(1)` times or divided by
+#' `exp(0.5)`. A generalised gamma delay starts as the gamma delay with the
+#' same shape. The covariates, smooths and random effects of a shape start at
+#' zero, so that every row starts at this value. Only the start changes, so
+#' a shape can still be estimated below 1.
+#'
+#' Every other parameter starts as `brms` sets it. An `init` given to
+#' [epidist::epidist()] is kept and replaces all of these values.
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
@@ -2980,13 +2991,14 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(args)
   }
   means <- .edt_init_means(data, family, formula)
-  if (length(means) == 0) {
+  shapes <- .edt_init_shapes(data, family, formula)
+  if (length(means) == 0 && length(shapes(0)) == 0) {
     return(args)
   }
   # Spread evenly over the half-unit around each mean.
   args$init <- .edt_chain_init(chains, function(chain, n) {
     x <- if (n > 1) (chain - 1) / (n - 1) - 0.5 else 0
-    return(as.list(means + x))
+    return(c(as.list(means + x), shapes(x)))
   })
   return(args)
 }
@@ -3161,6 +3173,27 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(out[nzchar(out)])
 }
 
+#' Pattern of a pair of brackets that holds sizes in a Stan declaration
+#'
+#' Sizes can have an index of their own, as in `simplex[Jmo[1]]`.
+#' @keywords internal
+.edt_declared_brackets <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
+
+#' Sizes in the brackets of a declared Stan parameter
+#' @inheritParams .edt_declared_size
+#' @return A list with the sizes in each pair of brackets, empty for a
+#'   scalar.
+#' @keywords internal
+.edt_declared_dims <- function(declaration, sdata) {
+  found <- regmatches(
+    declaration, gregexpr(.edt_declared_brackets, declaration, perl = TRUE)
+  )
+  return(lapply(found[[1]], function(size) {
+    values <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
+    return(as.numeric(eval(str2lang(values), sdata, baseenv())))
+  }))
+}
+
 #' Number of unconstrained values in a declared Stan parameter
 #'
 #' A simplex has one fewer than its length, as it sums to one, and a
@@ -3170,18 +3203,13 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' @return A number, or an error for a type that is not known.
 #' @keywords internal
 .edt_declared_size <- function(declaration, sdata) {
-  # Sizes can have an index of their own, as in `simplex[Jmo[1]]`.
-  sizes <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
-  found <- regmatches(declaration, gregexpr(sizes, declaration, perl = TRUE))
-  dims <- lapply(found[[1]], function(size) {
-    values <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
-    return(as.numeric(eval(str2lang(values), sdata, baseenv())))
-  })
+  dims <- .edt_declared_dims(declaration, sdata)
   copies <- 1
   if (startsWith(declaration, "array")) {
     copies <- prod(dims[[1]])
     dims <- dims[-1]
-    declaration <- sub(paste0("^array", sizes, " *"), "", declaration,
+    declaration <- sub(paste0("^array", .edt_declared_brackets, " *"), "",
+      declaration,
       perl = TRUE
     )
   }
@@ -3233,6 +3261,125 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   ]
   free <- unique(free)
   return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
+}
+
+#' Parameters that keep a delay's density bounded near zero, and their start
+#'
+#' A gamma or Weibull density is unbounded near zero when its shape is below
+#' 1. A generalised gamma with `Q` equal to `sigma` is the gamma with shape
+#' `Q^-2`, so it starts at the same shape. The other families have a bounded
+#' density.
+#' @param family A delay's family.
+#' @param log_shape Log of the shape to start at.
+#' @return A named list of values before any link, empty for a family with
+#'   a bounded density.
+#' @keywords internal
+.edt_shape_start <- function(family, log_shape) {
+  return(switch(.edt_family_name(family),
+    gamma = ,
+    weibull = list(shape = exp(log_shape)),
+    gengamma = list(sigma = exp(-log_shape / 2), Q = exp(-log_shape / 2)),
+    list()
+  ))
+}
+
+#' Apply a link of a distributional parameter
+#' @param x A positive number.
+#' @param link The name of the link, one that `brms` has for a parameter
+#'   above zero.
+#' @return `x` on the scale of the linear predictor.
+#' @keywords internal
+.edt_link <- function(x, link) {
+  return(switch(link,
+    softplus = log(expm1(x)),
+    squareplus = (x^2 - 1) / x,
+    stats::make.link(link)$linkfun(x)
+  ))
+}
+
+#' Starting values of the parameters that keep a delay's density bounded
+#'
+#' For each parameter of [.edt_shape_start()], its intercept starts at the
+#' value on the scale of its link, and its other terms start at zero. With no
+#' intercept, its coefficients start where they give the value closest to
+#' the start on every row, by least squares. The standard deviations of
+#' smooths and random effects keep the starts of `brms`.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return A function of the distance of a chain's log shape from 1, which
+#'   returns a named list of starting values as in the Stan code. A
+#'   parameter that the formula fixes has none.
+#' @keywords internal
+.edt_init_shapes <- function(data, family, formula) {
+  info <- .edt_family_info(family)
+  families <- info$delays$family
+  start <- function(x) {
+    return(unlist(lapply(seq_along(families), function(k) {
+      values <- .edt_shape_start(families[[k]], 1 + x)
+      dpars <- info$spec$delay[[k]][match(names(values), families[[k]]$dpars)]
+      links <- info$spec$links[match(dpars, info$spec$dpars)]
+      return(stats::setNames(Map(.edt_link, values, links), dpars))
+    }), recursive = FALSE))
+  }
+  dpars <- names(start(0))
+  if (length(dpars) == 0) {
+    return(function(x) list())
+  }
+  data <- as.data.frame(data)
+  # `brms` gives any warning again when it builds the model.
+  code <- suppressWarnings(
+    brms::make_stancode(formula, data = data, family = family)
+  )
+  sdata <- suppressWarnings(
+    brms::make_standata(formula, data = data, family = family)
+  )
+  declared <- .edt_parameter_declarations(code)
+  names(declared) <- sub(".*[] ]", "", declared)
+  dims <- lapply(declared, function(d) {
+    return(unlist(.edt_declared_dims(d, sdata)))
+  })
+  parts <- lapply(stats::setNames(dpars, dpars), function(dp) {
+    return(.edt_init_terms(dp, dims, sdata, code))
+  })
+  return(function(x) {
+    values <- start(x)
+    out <- lapply(dpars, function(dp) {
+      return(lapply(parts[[dp]], `*`, values[[dp]]))
+    })
+    out <- unlist(out, recursive = FALSE)
+    return(out[!duplicated(names(out))])
+  })
+}
+
+#' Starting values of the terms of a parameter whose linear predictor is one
+#'
+#' @param dp Name of the distributional parameter.
+#' @param dims Sizes of each parameter in the Stan code, by name.
+#' @param sdata The Stan data.
+#' @param code The Stan code.
+#' @return A named list of the values that give a linear predictor of one.
+#' @keywords internal
+.edt_init_terms <- function(dp, dims, sdata, code) {
+  intercept <- paste0("Intercept_", dp)
+  coefs <- paste0("b_", dp)
+  # The groups of random effects are numbered, and the effects of a group are
+  # named after the parameters they are in.
+  effects <- regmatches(
+    code, gregexpr(sprintf("\\br_[0-9]+_%s_[0-9]+\\b", dp), code)
+  )[[1]]
+  groups <- unique(sub("^r_([0-9]+)_.*", "\\1", effects))
+  zero <- names(dims)[
+    grepl(sprintf("^(b|bs|bsp|bcs|zs|zgp)_%s(_[0-9]+)*$", dp), names(dims)) |
+      names(dims) %in% paste0("z_", groups)
+  ]
+  out <- lapply(dims[zero], function(d) array(0, d))
+  if (intercept %in% names(dims)) {
+    out[[intercept]] <- 1
+  } else if (coefs %in% names(dims)) {
+    x <- sdata[[paste0("X_", dp)]]
+    fit <- stats::lm.fit(x, rep(1, nrow(x)))$coefficients
+    out[[coefs]] <- array(ifelse(is.na(fit), 0, fit), dims[[coefs]])
+  }
+  return(out)
 }
 
 #' Whether model data have a row for each pathway of an individual
