@@ -5,8 +5,9 @@ its reach (see
 [`.edt_error_reach()`](https://epidisttree.epinowcast.org/reference/dot-edt_error_reach.md)).
 Without a uniform component, an individual whose recorded dates need
 such a wrong date has a likelihood of zero for every parameter value, so
-sampling cannot start. This stops before fitting, naming how many
-individuals and the remedies.
+sampling cannot start. A root that would fall outside the root window
+needs one too. This stops before fitting, naming how many individuals,
+their first recorded dates and the remedies.
 
 ## Usage
 

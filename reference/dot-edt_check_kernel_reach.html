@@ -8,12 +8,16 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Stop when a kernel-only error family cannot explain some individuals — .edt_check_kernel_reach"><meta name="description" content="A Laplace or normal kernel gives no probability to a wrong date beyond
 its reach (see .edt_error_reach()). Without a uniform component, an
 individual whose recorded dates need such a wrong date has a likelihood
-of zero for every parameter value, so sampling cannot start. This stops
-before fitting, naming how many individuals and the remedies."><meta property="og:description" content="A Laplace or normal kernel gives no probability to a wrong date beyond
+of zero for every parameter value, so sampling cannot start. A root that
+would fall outside the root window needs one too. This stops before
+fitting, naming how many individuals, their first recorded dates and the
+remedies."><meta property="og:description" content="A Laplace or normal kernel gives no probability to a wrong date beyond
 its reach (see .edt_error_reach()). Without a uniform component, an
 individual whose recorded dates need such a wrong date has a likelihood
-of zero for every parameter value, so sampling cannot start. This stops
-before fitting, naming how many individuals and the remedies."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+of zero for every parameter value, so sampling cannot start. A root that
+would fall outside the root window needs one too. This stops before
+fitting, naming how many individuals, their first recorded dates and the
+remedies."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -87,8 +91,10 @@ before fitting, naming how many individuals and the remedies."><meta property="o
     <p>A Laplace or normal kernel gives no probability to a wrong date beyond
 its reach (see <code><a href="dot-edt_error_reach.html">.edt_error_reach()</a></code>). Without a uniform component, an
 individual whose recorded dates need such a wrong date has a likelihood
-of zero for every parameter value, so sampling cannot start. This stops
-before fitting, naming how many individuals and the remedies.</p>
+of zero for every parameter value, so sampling cannot start. A root that
+would fall outside the root window needs one too. This stops before
+fitting, naming how many individuals, their first recorded dates and the
+remedies.</p>
     </div>
 
     <div class="section level2">

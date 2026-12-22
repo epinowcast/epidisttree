@@ -8,18 +8,20 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Observation times and root window of a line list — .edt_root_window"><meta name="description" content="The window runs from date_min to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-censoring it ends at the 99th percentile of the rows' first recorded
-dates, as a root falls on or before its row's first recorded date unless
-that date is wrong. The percentile keeps a row whose every date is wrong
-and late from moving it. Any margin past it holds no roots, and a
-growing root prior puts its most mass there."><meta property="og:description" content="The window runs from date_min to the latest finite observation time,
+censoring it ends at the latest first recorded date that another date of
+its row supports (see .edt_supported_first()), or at the latest first
+recorded date when no row has one. A root falls on or before its row's
+first recorded date unless that date is wrong. Later days hold few roots,
+and a growing root prior puts its most mass there, so a late date that is
+its row's only one does not move the end."><meta property="og:description" content="The window runs from date_min to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-censoring it ends at the 99th percentile of the rows' first recorded
-dates, as a root falls on or before its row's first recorded date unless
-that date is wrong. The percentile keeps a row whose every date is wrong
-and late from moving it. Any margin past it holds no roots, and a
-growing root prior puts its most mass there."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+censoring it ends at the latest first recorded date that another date of
+its row supports (see .edt_supported_first()), or at the latest first
+recorded date when no row has one. A root falls on or before its row's
+first recorded date unless that date is wrong. Later days hold few roots,
+and a growing root prior puts its most mass there, so a late date that is
+its row's only one does not move the end."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -93,11 +95,12 @@ growing root prior puts its most mass there."><meta property="og:image" content=
     <p>The window runs from <code>date_min</code> to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-censoring it ends at the 99th percentile of the rows' first recorded
-dates, as a root falls on or before its row's first recorded date unless
-that date is wrong. The percentile keeps a row whose every date is wrong
-and late from moving it. Any margin past it holds no roots, and a
-growing root prior puts its most mass there.</p>
+censoring it ends at the latest first recorded date that another date of
+its row supports (see <code><a href="dot-edt_supported_first.html">.edt_supported_first()</a></code>), or at the latest first
+recorded date when no row has one. A root falls on or before its row's
+first recorded date unless that date is wrong. Later days hold few roots,
+and a growing root prior puts its most mass there, so a late date that is
+its row's only one does not move the end.</p>
     </div>
 
     <div class="section level2">
@@ -108,6 +111,9 @@ growing root prior puts its most mass there.</p>
 <span>  <span class="va">obs_date</span>,</span>
 <span>  <span class="va">date_min</span>,</span>
 <span>  <span class="va">start</span>,</span>
+<span>  <span class="va">paths</span>,</span>
+<span>  <span class="va">st</span>,</span>
+<span>  <span class="va">max_delay</span>,</span>
 <span>  upper_mat <span class="op">=</span> <span class="va">date_mat</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -132,6 +138,10 @@ growing root prior puts its most mass there.</p>
 <dd><p>The first day of the window when <code>date_min</code> is <code>NULL</code>,
 from <code><a href="dot-edt_root_first.html">.edt_root_first()</a></code>. It is the earliest day any row's root can
 fall on, or the earliest recorded date if that is earlier.</p></dd>
+
+
+<dt id="arg-paths-st-max-delay">paths, st, max_delay<a class="anchor" aria-label="anchor" href="#arg-paths-st-max-delay"></a></dt>
+<dd><p>As in <code><a href="dot-edt_supported_first.html">.edt_supported_first()</a></code>.</p></dd>
 
 
 <dt id="arg-upper-mat">upper_mat<a class="anchor" aria-label="anchor" href="#arg-upper-mat"></a></dt>

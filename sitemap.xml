@@ -75,6 +75,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_data_pathway_covariates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_matrix.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_rows.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_dates_fit.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_declared_size.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_adapt_delta.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_lroot.html</loc></url>
@@ -311,6 +312,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_subtrees.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_summary_obs.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_supported_families.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_supported_first.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_tables.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_true_delays.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_true_probs.html</loc></url>

@@ -381,10 +381,13 @@ number of events unrecorded, so it is estimated whenever they are in the
 model.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
 finite observation time, or to the latest recorded date if that is later.
-For a row with <code>obs_date = Inf</code> the root window instead ends at the 99th
-percentile of the first recorded dates of such rows, as a root falls on
-or before its row's first recorded date unless that date is wrong. Its
-wrong dates can still fall up to the latest recorded date.</p>
+For a row with <code>obs_date = Inf</code> the root window instead ends at the latest
+first recorded date of such rows that another date of the same row
+supports, or at the latest first recorded date when no row has one. A
+date supports another when both can be right with every delay below its
+<code>max_delay</code>. Wrong dates can still fall up to the latest recorded date.
+A row whose only recorded date is after the end of the root window can
+have its date read as wrong when it is right.</p>
 <p>By default (<code>primary = "curve"</code>) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 <code>lroot</code>, a smooth in <code>root_day</code>, the day of the window counted from zero.

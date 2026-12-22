@@ -8,20 +8,16 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Rows no true dates can explain with every error within a reach — .edt_unreachable"><meta name="description" content="Every delay's pmf is positive from 0 to its maximum delay less one, so
 a row has positive likelihood under a kernel-only error family exactly
 when some true dates give every delay in that range and put every
-recorded date within reach of its true date. On a tree this is checked
-leaf to root: each event's feasible true dates are an interval, narrowed
-by its recorded date and by its children. An individual can be explained
-when any of its possible pathways can. The limits of the root window and
-the observation time are not used, so a row this flags cannot be
-explained, while a row it passes may still fail on those limits."><meta property="og:description" content="Every delay's pmf is positive from 0 to its maximum delay less one, so
+recorded date within reach of its true date, with the root in the row's
+root window (see .edt_dates_fit()). The observation time of the other
+events is not used, so a row this flags cannot be explained, while a row
+it passes may still fail on it."><meta property="og:description" content="Every delay's pmf is positive from 0 to its maximum delay less one, so
 a row has positive likelihood under a kernel-only error family exactly
 when some true dates give every delay in that range and put every
-recorded date within reach of its true date. On a tree this is checked
-leaf to root: each event's feasible true dates are an interval, narrowed
-by its recorded date and by its children. An individual can be explained
-when any of its possible pathways can. The limits of the root window and
-the observation time are not used, so a row this flags cannot be
-explained, while a row it passes may still fail on those limits."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+recorded date within reach of its true date, with the root in the row's
+root window (see .edt_dates_fit()). The observation time of the other
+events is not used, so a row this flags cannot be explained, while a row
+it passes may still fail on it."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -95,12 +91,10 @@ explained, while a row it passes may still fail on those limits."><meta property
     <p>Every delay's pmf is positive from <code>0</code> to its maximum delay less one, so
 a row has positive likelihood under a kernel-only error family exactly
 when some true dates give every delay in that range and put every
-recorded date within <code>reach</code> of its true date. On a tree this is checked
-leaf to root: each event's feasible true dates are an interval, narrowed
-by its recorded date and by its children. An individual can be explained
-when any of its possible pathways can. The limits of the root window and
-the observation time are not used, so a row this flags cannot be
-explained, while a row it passes may still fail on those limits.</p>
+recorded date within <code>reach</code> of its true date, with the root in the row's
+root window (see <code><a href="dot-edt_dates_fit.html">.edt_dates_fit()</a></code>). The observation time of the other
+events is not used, so a row this flags cannot be explained, while a row
+it passes may still fail on it.</p>
     </div>
 
     <div class="section level2">

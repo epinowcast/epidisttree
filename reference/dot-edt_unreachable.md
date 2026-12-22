@@ -3,12 +3,11 @@
 Every delay's pmf is positive from `0` to its maximum delay less one, so
 a row has positive likelihood under a kernel-only error family exactly
 when some true dates give every delay in that range and put every
-recorded date within `reach` of its true date. On a tree this is checked
-leaf to root: each event's feasible true dates are an interval, narrowed
-by its recorded date and by its children. An individual can be explained
-when any of its possible pathways can. The limits of the root window and
-the observation time are not used, so a row this flags cannot be
-explained, while a row it passes may still fail on those limits.
+recorded date within `reach` of its true date, with the root in the
+row's root window (see
+[`.edt_dates_fit()`](https://epidisttree.epinowcast.org/reference/dot-edt_dates_fit.md)).
+The observation time of the other events is not used, so a row this
+flags cannot be explained, while a row it passes may still fail on it.
 
 ## Usage
 

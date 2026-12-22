@@ -3,11 +3,13 @@
 The window runs from `date_min` to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-censoring it ends at the 99th percentile of the rows' first recorded
-dates, as a root falls on or before its row's first recorded date unless
-that date is wrong. The percentile keeps a row whose every date is wrong
-and late from moving it. Any margin past it holds no roots, and a
-growing root prior puts its most mass there.
+censoring it ends at the latest first recorded date that another date of
+its row supports (see
+[`.edt_supported_first()`](https://epidisttree.epinowcast.org/reference/dot-edt_supported_first.md)),
+or at the latest first recorded date when no row has one. A root falls
+on or before its row's first recorded date unless that date is wrong.
+Later days hold few roots, and a growing root prior puts its most mass
+there, so a late date that is its row's only one does not move the end.
 
 ## Usage
 
@@ -18,6 +20,9 @@ growing root prior puts its most mass there.
   obs_date,
   date_min,
   start,
+  paths,
+  st,
+  max_delay,
   upper_mat = date_mat
 )
 ```
@@ -44,6 +49,11 @@ growing root prior puts its most mass there.
   [`.edt_root_first()`](https://epidisttree.epinowcast.org/reference/dot-edt_root_first.md).
   It is the earliest day any row's root can fall on, or the earliest
   recorded date if that is earlier.
+
+- paths, st, max_delay:
+
+  As in
+  [`.edt_supported_first()`](https://epidisttree.epinowcast.org/reference/dot-edt_supported_first.md).
 
 - upper_mat:
 
