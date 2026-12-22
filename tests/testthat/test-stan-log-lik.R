@@ -102,21 +102,21 @@ test_that("the R likelihood is used when the Stan one is turned off", {
 full_fit <- function() {
   withr::local_seed(3)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  end <- as.Date("2025-01-25")
+  last <- as.Date("2025-01-25")
   sim <- simulate_epidisttree(
     60, delays,
     mean = c(3, 5), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = end, obs_date = end
+    start = as.Date("2025-01-01"), end = last, obs_date = last
   )
   rows <- as.data.frame(sim$observed)[c("onset", "report", "hosp")]
   # The line list holds those with a report.
   rows <- rows[!is.na(rows$report), ]
   latest <- do.call(pmax, c(unname(as.list(rows)), na.rm = TRUE))
-  rows$contact <- pmin(latest + rep_len(c(0, 2, 30), nrow(rows)), end)
+  rows$contact <- pmin(latest + rep_len(c(0, 2, 30), nrow(rows)), last)
   rows$hosp_end <- pmin(rows$hosp + rep_len(0:2, nrow(rows)), rows$contact)
   model_data <- suppressMessages(as_epidist_tree_model(
     rows, delays,
-    obs_date = end, max_delay = 20, primary = "uniform", entry = "report",
+    obs_date = last, max_delay = 20, primary = "uniform", entry = "report",
     last_contact = "contact", upper = c(hosp = "hosp_end")
   ))
   fit <- suppressMessages(suppressWarnings(epidist::epidist(
@@ -157,6 +157,6 @@ test_that("the Stan row log-likelihood matches the R one with every option", {
   testthat::local_mocked_bindings(
     .edt_log_lik_model = function(...) stop("no program", call. = FALSE)
   )
-  expect_warning(fallback <- brms::log_lik(fit), "no program")
-  expect_identical(fallback, reference)
+  expect_warning(brms::log_lik(fit), "no program")
+  expect_identical(suppressWarnings(brms::log_lik(fit)), reference)
 })
