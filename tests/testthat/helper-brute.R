@@ -6,11 +6,11 @@
 # happened by `tobs`, so an unrecorded entry event must have happened. The
 # likelihood is divided by the probability of being in the line list: the
 # entry event by `tobs` and at least one date recorded. With
-# `pars$pmiss = NULL` it is the old retrospective likelihood instead:
-# unrecorded dates are missing at random and nothing is censored. Unrecorded
-# events after `tcens`, on or before `tobs`, are right censored whether or not
-# they happened, and a wrong record of an event other than the entry event
-# comes from an event on or before `tcens`. It defaults to `tobs`.
+# `pars$pmiss = NULL` unrecorded dates are missing at random and nothing is
+# censored. Unrecorded events after `tcens`, on or before `tobs`, are right
+# censored whether or not they happened, and a wrong record of an event other
+# than the entry event comes from an event on or before `tcens`. It defaults
+# to `tobs`.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
                          entry = 0L, ewin = win, tcens = tobs,
                          upper = dates) {
