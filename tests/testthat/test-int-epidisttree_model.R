@@ -112,6 +112,12 @@ test_that("a fit with a root curve gives dates and the curve", {
   ))
   ll <- brms::log_lik(fit)
   expect_true(all(is.finite(ll)))
+  # The parameters the package fixes have draws, but no rows in the summary.
+  expect_true("perroronset" %in% brms::variables(fit))
+  rows <- suppressWarnings(summary(fit))
+  expect_identical(nrow(rows$spec_pars), 0L)
+  expect_false("lroot_Intercept" %in% rownames(rows$fixed))
+  expect_true("perror_Intercept" %in% rownames(rows$fixed))
   curve <- epidisttree_root_draws(fit, ndraws = 10)
   expect_identical(nrow(curve), 10L * attr(data, "edt_W"))
   expect_equal(
