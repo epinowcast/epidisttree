@@ -198,7 +198,9 @@ To read more:
   `cmdstanr` backend, which needs CmdStan and gives other algorithms
   such as `algorithm = "pathfinder"`;
 - [`brms::threading()`](https://paulbuerkner.com/brms/reference/threading.html)
-  to run each chain on several cores.
+  to run each chain on several cores. It helps for large line lists,
+  about 1.3 times faster at 7000 cases in our runs, and slows small
+  ones, about 0.6 times as fast at 500 cases.
 
 We then check that the chains agree.
 
