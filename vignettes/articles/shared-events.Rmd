@@ -238,11 +238,9 @@ p_cost
 
 
 Five nodes take 2.1 to 4.6 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
-Five nodes add work for every row with an unrecorded shared event.
 Each fit is a single run, so small differences may be chance.
 
 # When to use five nodes
 
 - The default `quad_nodes = 1` is enough when delays have a standard deviation of a couple of days or more, or when shared events are rarely unrecorded between two records. The bias is then a small share of the spread.
 - Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded. Here the daily model understated the spread by 13% at 0.2 days, 7% at 0.8 days and 2% at 2 days.
-- Five nodes take longer, so fit the default first and set five nodes to check whether the standard deviations of delays through a shared event move.
