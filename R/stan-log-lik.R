@@ -26,10 +26,12 @@
   if (!isTRUE(getOption("epidisttree.stan_log_lik", TRUE))) {
     return(NULL)
   }
-  lpmf <- prep$family$edt_store$lpmf
-  if (is.null(lpmf) || !rlang::is_installed("cmdstanr")) {
+  if (!rlang::is_installed("cmdstanr")) {
     return(NULL)
   }
+  # The settings of the fit and the parameters its formula fixes give its
+  # likelihood.
+  lpmf <- .edt_stan_lpmf(.edt_prep_data(prep), profile = FALSE)
   prog <- .edt_log_lik_program(prep, lpmf)
   mod <- .edt_log_lik_model(prog$code)
   if (is.null(mod)) {

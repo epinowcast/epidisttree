@@ -1644,9 +1644,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   fam$epidisttree <- c(.edt_info(data), list(spec = spec))
   # Shared by the rows of a `brms` call, see .edt_cache_of().
   fam$edt_cache <- new.env(parent = emptyenv())
-  # Holds the Stan code of the likelihood once the model is built, for the
-  # row log-likelihood in Stan, see .edt_stan_log_lik(), and the reach of an
-  # error kernel, for a refit, see .edt_refit().
+  # Holds the reach of an error kernel once the model is built, for a refit,
+  # see .edt_refit().
   fam$edt_store <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("epidisttree_family", class(fam))
@@ -3515,16 +3514,12 @@ epidist_stancode.epidist_tree_model <- function(
     edt_cmp = list(rows$edt_cmp, "N, 4"),
     edt_uppers = list(rows$edt_uppers, "N, edt_E")
   )
-  lpmf <- .edt_stan_lpmf(data)
-  if (is.environment(family$edt_store)) {
-    family$edt_store$lpmf <- lpmf
-  }
   sv <- Reduce(`+`, c(
     list(
       .edt_version_stanvar(),
       brms::stanvar(block = "functions", scode = .edt_pcd_stan_functions()),
       brms::stanvar(block = "functions", scode = .edt_stan_functions()),
-      brms::stanvar(block = "functions", scode = lpmf)
+      brms::stanvar(block = "functions", scode = .edt_stan_lpmf(data))
     ),
     lapply(names(scalars), function(name) {
       return(brms::stanvar(
