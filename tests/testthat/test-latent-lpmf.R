@@ -5,7 +5,8 @@
 one_delay_pars <- list(mu = 1, sigma = 0.5, perror = 0.1, pmiss = 0.2)
 
 # Four individuals with one delay. The second has no report date and the third
-# no onset date.
+# no onset date. `max_delay` is past any likely delay in these tests, as the
+# latent model limits the delay and the marginal model the difference in days.
 one_delay_data <- function(f, primary = "uniform") {
   d0 <- as.Date("2025-01-10")
   return(suppressMessages(f(
@@ -15,7 +16,7 @@ one_delay_data <- function(f, primary = "uniform") {
     with_families(
       epidisttree_delays("onset", "report"), epidisttree_family("lognormal")
     ),
-    obs_date = d0 + 5, date_min = d0 - 4, max_delay = 8, primary = primary
+    obs_date = d0 + 5, date_min = d0 - 4, max_delay = 30, primary = primary
   )))
 }
 
@@ -39,7 +40,7 @@ two_pathway_data <- function(f) {
       ),
       epidisttree_family("lognormal")
     ),
-    pathway = "pathway", obs_date = d0 + 6, date_min = d0 - 2, max_delay = 8,
+    pathway = "pathway", obs_date = d0 + 6, date_min = d0 - 2, max_delay = 30,
     primary = "uniform"
   )))
 }
@@ -110,7 +111,7 @@ test_that("rows with no root curve keep their own likelihood", {
   expect_equal(alone, data$n * single, tolerance = 1e-12)
 })
 
-# With one delay in each pathway no two delays share an event, so the model
+# With one delay in each pathway, no two delays share an event, so the model
 # with the times summed out is exact.
 test_that("the latent lpmf integrated over its times is the marginal", {
   skip_if_no_cmdstan()
@@ -138,5 +139,30 @@ test_that("the latent lpmf of an open row is the marginal mixture", {
   fns <- compile_edt_functions(latent)
   got <- latent_lpmf_integrated(fns, latent, stan_dpars(latent, dp))
   want <- marginal_row_ll(two_pathway_data(as_epidist_tree_model), dp)
+  expect_equal(got, want, tolerance = 1e-3)
+})
+
+test_that("the latent lpmf with an entry event, last contact and range is the marginal", { # nolint: line_length_linter.
+  skip_if_no_cmdstan()
+  d0 <- as.Date("2025-01-10")
+  make <- function(f) {
+    return(suppressMessages(f(
+      data.frame(
+        onset = d0 + c(0, NA, 0), onset_upr = d0 + c(2, NA, 1),
+        report = d0 + c(4, 3, 3), contact = d0 + c(5, 4, 3)
+      ),
+      with_families(
+        epidisttree_delays("onset", "report"), epidisttree_family("lognormal")
+      ),
+      obs_date = d0 + 7, date_min = d0 - 2, max_delay = 30,
+      primary = "uniform", entry = "report", last_contact = "contact"
+    )))
+  }
+  latent <- make(as_epidist_tree_latent_model)
+  expect_true(all(latent$edt_tcens < latent$edt_tobs))
+  expect_true(any(latent$edt_u1 > latent$edt_d1))
+  fns <- compile_edt_functions(latent)
+  got <- latent_lpmf_integrated(fns, latent, stan_dpars(latent, one_delay_pars))
+  want <- marginal_row_ll(make(as_epidist_tree_model), one_delay_pars)
   expect_equal(got, want, tolerance = 1e-3)
 })

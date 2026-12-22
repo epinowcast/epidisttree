@@ -699,7 +699,7 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
 # root and of the one other event of a pathway, so every event but the first
 # takes the same node. Each branch of the lpmf reads a time from `u` or from
 # `wt`, so both hold the same value.
-latent_lpmf_integrated <- function(fns, data, pars, q = 24L, ...) {
+latent_lpmf_integrated <- function(fns, data, pars, q = 12L, ...) {
   quad <- latent_gauss(q)
   n_e <- length(attr(data, "structure")$events)
   one <- data
