@@ -1,11 +1,19 @@
 <map id="epidisttree_m_pin" name="epidisttree_m_pin">
-<area shape="rect" id="Node000001" title=" " alt="" coords="473,31,597,56"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="882,31,1005,56"/>
 <area shape="rect" id="Node000002" href="$group__epidisttree.html#ga82c69fabf3f1085ada9c45a6f8fb7f34" title=" " alt="" coords="286,31,425,56"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="458,46,426,46,426,41,458,41"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="867,32,834,27,733,17,654,12,575,12,474,21,408,33,407,27,473,16,574,7,654,6,733,12,834,22,867,27"/>
+<area shape="rect" id="Node000006" href="$group__epidisttree.html#ga96012f9c0ba18909c91db2a9df442e25" title=" " alt="" coords="487,31,630,56"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="867,46,630,46,630,41,867,41"/>
+<area shape="rect" id="Node000007" href="$group__epidisttree.html#ga2bd14df089f28bdce320ba9e9fe00df6" title=" " alt="" coords="692,80,834,121"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="887,64,830,82,829,77,885,59"/>
 <area shape="rect" id="Node000003" href="$group__epidisttree.html#gaa74141f79df5eb12b0e62a567c5409e2" title=" " alt="" coords="132,31,238,56"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="270,46,238,46,238,41,270,41"/>
 <area shape="rect" id="Node000004" href="$group__epidisttree.html#ga2adc50f1bd6f6478baa3bb09ea7c9afd" title=" " alt="" coords="7,5,82,31"/>
 <area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="116,34,82,28,83,22,117,28"/>
 <area shape="rect" id="Node000005" href="$group__epidisttree.html#gaa144edc3e1efc246995cff69f83d45a1" title=" " alt="" coords="5,55,84,80"/>
 <area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="117,58,84,63,84,58,116,53"/>
+<area shape="poly" id="edge6_Node000006_Node000002" title=" " alt="" coords="472,46,426,46,426,41,472,41"/>
+<area shape="rect" id="Node000008" href="$group__epidisttree.html#gaa7bbf1d2e65e5fc0ef0892366c955373" title=" " alt="" coords="473,84,644,110"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="676,102,644,101,644,96,676,96"/>
+<area shape="poly" id="edge9_Node000008_Node000002" title=" " alt="" coords="491,82,407,60,408,54,493,77"/>
 </map>
