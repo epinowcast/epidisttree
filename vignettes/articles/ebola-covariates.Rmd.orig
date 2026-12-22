@@ -163,14 +163,16 @@ prior <- c(
   prior(normal(1, 1), class = "b", dpar = "shapehosp"),
   prior(normal(2, 1), class = "b", dpar = "muoutcome"),
   prior(normal(1, 1), class = "b", dpar = "shapeoutcome"),
-  prior(normal(0, 0.5), class = "sd", dpar = "muhosp", group = "country")
+  prior(normal(0, 0.25), class = "sd", dpar = "muhosp", group = "country"),
+  prior(normal(0, 1), class = "sds", dpar = "muhosp")
 )
 ```
 
 </details>
 
-The country effects share a standard deviation, which has a normal(0, 0.5) prior truncated at zero.
-Three countries give little information on this standard deviation, so its prior matters.
+The standard deviations of the country effects and of the smooth have normal(0, 0.25) and normal(0, 1) priors, truncated at zero.
+For a mean delay of 5 days, the first puts 90% of countries between about 3.4 and 7.4 days, and the second mostly keeps the bends of the smooth within a range such as 3 to 8 days.
+Three countries give little information on the country standard deviation, so its prior matters.
 
 # Fitting the delays with a smooth and country effects {#fitting-the-model}
 
