@@ -95,9 +95,31 @@ compile_edt_functions <- function(data, extra = "") {
   return(stan_cache[[key]])
 }
 
+# Stops if exposing Stan functions would rebuild CmdStan. On Linux cmdstanr
+# adds a flag to CmdStan's make/local and rebuilds it if the flag is not there,
+# without asking. Other jobs may be using the same CmdStan, and fail while it
+# is rebuilt.
+stop_if_cmdstan_rebuilds <- function(
+  make_local = cmdstanr::cmdstan_make_local(),
+  linux = Sys.info()[["sysname"]] == "Linux"
+) {
+  if (linux && !any(grepl("-fPIC", make_local, fixed = TRUE))) {
+    stop(
+      "The CmdStan in ", cmdstanr::cmdstan_path(), " is not built with -fPIC, ",
+      "so cmdstanr would rebuild it to expose Stan functions. Use a CmdStan ",
+      "that nothing else is using, run `cmdstanr::cmdstan_make_local(",
+      "cpp_options = list(\"CPPFLAGS_SUNDIALS += -fPIC\"))` and then ",
+      "`cmdstanr::rebuild_cmdstan()`.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
 # Expose the functions of the Stan file `path` in `stan_session()` under
 # `key`, unless they already are. Returns their names.
 expose_in_session <- function(path, key) {
+  stop_if_cmdstan_rebuilds()
   session <- stan_session()
   if (is.null(stan_cache$pid)) stan_cache$pid <- list()
   stan_cache$pid[[key]] <- session$get_pid()
