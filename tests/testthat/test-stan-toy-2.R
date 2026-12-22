@@ -158,6 +158,37 @@ test_that("a recorded root reads the messages its pattern shares", {
   }
 })
 
+test_that("a recorded root far along a long run does not overflow", {
+  # A record a year from the others makes a run so long that its growth
+  # weights span more than a double can hold. The windows start near the
+  # first record, so the root is summed day by day.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  cases <- list(c(0L, 365L, 1L, 3L), c(365L, 366L, 0L, 368L))
+  for (kernel in c(FALSE, TRUE)) {
+    for (rho in c(-2, 2)) {
+      for (x in cases) {
+        pars <- toy_pars(D, growth = TRUE, n = 1)
+        pars$pgrowth <- rho
+        if (kernel) {
+          pars$error_kinds <- c("uniform", "laplace")
+          pars$errortheta <- matrix(c(0.4, 0.6), 1)
+          pars$errorscale <- 2
+          pars$error_reach <- 4L
+        }
+        dates <- toy_dates(st, x)
+        up <- .edt_upward(dates, 1L, Inf, -5L, 380L, pars, st, D)
+        expected <- up$loglik + up$lnorm
+        label <- paste(kernel, rho, x[1])
+        expect_true(is.finite(expected), label = label)
+        ll <- stan_closed(fns, dates, 1L, Inf, -5L, 380L, pars, st, D)
+        expect_equal(ll, expected, tolerance = 1e-10, label = label)
+      }
+    }
+  }
+})
+
 test_that("the growth root prior does not overflow on long runs", {
   fns <- toy_fns()
   # log(sum(exp(-r k))) for k from 0 to win - 1, computed stably.
