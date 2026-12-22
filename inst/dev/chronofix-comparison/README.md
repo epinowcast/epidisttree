@@ -141,4 +141,3 @@ The time limit is otherwise set by the largest size picked.
 The December 2026 run took `epidist` 1.0.0.1000, `primarycensored` 1.6.0.1000, `brms` 2.24.1, `rstan` 2.39.1 and `StanHeaders` 2.39.2 from `CC_EXTRA_LIB` (`~/R/4.4`), not from the pinned repository.
 It used `chronofix` 0.1.0 at the commit in `prepare-chronofix.R` and `monty` 0.4.15.
 The branch `feat/chronofix-rerun-selfcontained` has a `prepare-chronofix.R` that pins `epidist` and `primarycensored` and builds every dependency into `CC_LIB`.
-
