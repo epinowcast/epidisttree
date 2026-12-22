@@ -61,9 +61,12 @@ simulate_epidisttree(
 
 - mean, sd:
 
-  Mean and standard deviation of each delay, for the families they fix:
-  lognormal, gamma, Weibull and exponential. A delay given in `dpars`
-  can have `NA`.
+  Mean and standard deviation of each delay before truncation, for the
+  families they fix: lognormal, gamma, Weibull and exponential. An
+  exponential delay uses `mean` alone. Named values are matched to the
+  delays by the `name` column of `delays`, and unnamed values follow the
+  order of `delays`. A delay given in `dpars` is left out of named
+  values and is `NA` in unnamed ones.
 
 - dpars:
 
@@ -74,8 +77,8 @@ simulate_epidisttree(
   [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html).
   The values are before any link, each one finite number. A parameter
   with an identity link can be any number and one with another link,
-  such as log, is above zero. A delay named here ignores `mean` and
-  `sd`, so this simulates any family `epidist` supports.
+  such as log, is above zero. A delay is given here or by `mean` and
+  `sd`, not both. This simulates any family `epidist` supports.
 
 - family:
 
@@ -149,9 +152,28 @@ simulate_epidisttree(
 
 ## Value
 
-A list of data frames `observed`, `true` and `error`, one row per
+A list of data frames. `observed`, `true` and `error` have one row per
 individual in the line list, with columns `id`, `pathway` and one per
-event.
+event. The other three hold the true values used, with the columns and
+labels of the matching draws, so they join to the draws:
+
+- `true_delays` has one row per delay, with `delay`, `delay_pathways`,
+  `mean` and `sd`, as in
+  [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md).
+  The mean and standard deviation are of the untruncated delay.
+
+- `true_probs` has one row per event, with `event`, `perror`, `pmiss`
+  and the parameters of an error kernel or mixture, as in
+  [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md).
+
+- `true_pathways` has one row per pathway, with `pathway` and `prob`, as
+  in
+  [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md).
+
+[plot()](https://epidisttree.epinowcast.org/reference/plot.epidisttree_delay_draws.md)
+takes `true_delays` as its `true_values`, and
+[`plot_epidisttree_probs()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_probs.md)
+takes `true_probs`.
 
 ## Examples
 
@@ -159,7 +181,8 @@ event.
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   50, delays,
-  mean = c(3, 5), sd = c(2, 3),
+  mean = c(onsetreport = 3, onsethosp = 5),
+  sd = c(onsetreport = 2, onsethosp = 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   obs_date = as.Date("2025-02-20")
 )
@@ -171,11 +194,20 @@ head(sim$observed)
 #> 4  4     all 2025-01-10 2025-01-17 2025-01-16
 #> 5  5     all       <NA>       <NA> 2025-02-19
 #> 6  6     all 2025-01-10 2025-01-12 2025-01-11
+sim$true_delays
+#>             delay delay_pathways mean sd
+#> 1 onset to report            all    3  2
+#> 2   onset to hosp            all    5  3
+sim$true_probs
+#>    event perror pmiss
+#> 1  onset   0.05   0.2
+#> 2 report   0.05   0.2
+#> 3   hosp   0.05   0.2
 
 # A delay given by its parameters, here a generalised gamma
 sim <- simulate_epidisttree(
   50, delays,
-  mean = c(3, NA), sd = c(2, NA),
+  mean = c(onsetreport = 3), sd = c(onsetreport = 2),
   dpars = list(onsethosp = list(mu = 1.5, sigma = 0.5, Q = 1.2)),
   family = epidisttree_family(onsethosp = epidist::gengamma()),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")

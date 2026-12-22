@@ -6,8 +6,10 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Check the parameters and moments of each simulated delay — .edt_check_delay_moments"><meta name="description" content="Each delay takes its parameters from dpars when it is named there.
-Otherwise it takes its mean and standard deviation."><meta property="og:description" content="Each delay takes its parameters from dpars when it is named there.
-Otherwise it takes its mean and standard deviation."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+Otherwise it takes its mean and standard deviation. Giving a delay both
+ways is an error."><meta property="og:description" content="Each delay takes its parameters from dpars when it is named there.
+Otherwise it takes its mean and standard deviation. Giving a delay both
+ways is an error."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -32,25 +34,28 @@ Otherwise it takes its mean and standard deviation."><meta property="og:image" c
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -76,7 +81,8 @@ Otherwise it takes its mean and standard deviation."><meta property="og:image" c
 
     <div class="ref-description section level2">
     <p>Each delay takes its parameters from <code>dpars</code> when it is named there.
-Otherwise it takes its mean and standard deviation.</p>
+Otherwise it takes its mean and standard deviation. Giving a delay both
+ways is an error.</p>
     </div>
 
     <div class="section level2">
@@ -93,8 +99,8 @@ Otherwise it takes its mean and standard deviation.</p>
 
 
 <dt id="arg-mean-sd">mean, sd<a class="anchor" aria-label="anchor" href="#arg-mean-sd"></a></dt>
-<dd><p><code>NULL</code> or numeric vectors with one value per delay.
-A delay named in <code>dpars</code> may have <code>NA</code>.</p></dd>
+<dd><p><code>NULL</code> or numeric vectors, named by delay or with one value
+per delay in order. A delay named in <code>dpars</code> is left out or <code>NA</code>.</p></dd>
 
 
 <dt id="arg-dpars">dpars<a class="anchor" aria-label="anchor" href="#arg-dpars"></a></dt>

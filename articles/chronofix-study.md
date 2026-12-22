@@ -1,6 +1,6 @@
 # epidisttree and chronofix on 30 simulated line lists per size
 
-## Introduction
+## 1 Introduction
 
 This article is for users who want to know how `epidisttree` and
 [chronofix](https://epic-ic.github.io/chronofix/) compare over many
@@ -12,12 +12,11 @@ how the two differ. This article checks that both recover the truth when
 `chronofix`’s assumptions hold, and how long each takes to do it.
 
 We simulate line lists of 100, 300 and 1000 people, 30 of each size, and
-fit both packages to each list. The study is too large for the article
-build. It runs as Slurm jobs on a cluster from the
-`inst/dev/chronofix-comparison` folder of the package, and this article
-reads its summaries from the `chronofix-study-202612` release.
+fit both packages to each list. The fits take too long to run in this
+article, so it reads their saved results (see [Reproducing the
+results](#reproduce)).
 
-### What are we going to do in this article
+### 1.1 What are we going to do in this article
 
 1.  Simulate 30 line lists at each of three sizes, with gamma delays and
     wrong and missing dates.
@@ -26,22 +25,20 @@ reads its summaries from the `chronofix-study-202612` release.
 3.  Compare the bias and the 90% interval coverage of the delay means.
 4.  Compare how many effective samples each fit gives per second.
 
-### What will you learn from this article
+### 1.2 What will you learn from this article
 
-- Both packages recover the delay means, with a bias of at most 0.13
-  days.
-- The 90% intervals of both packages cover the truth about 90% of the
-  time.
-- `epidisttree` gives more effective samples per second at every size,
-  by 17 to 54 times.
-- `epidisttree` fits end with a few divergent transitions in a minority
-  of line lists, and one small line list has many.
+- Both packages recover the delays, and their 90% intervals cover the
+  truth about 90% of the time.
+- `epidisttree` gives more effective samples per second at every size.
+- A minority of `epidisttree` fits end with a few divergent transitions.
 
-### Packages used in this article
+### 1.3 Packages used in this article
 
 This article only plots results, so it needs `epidist` for its plot
 theme, `dplyr`, `ggplot2` and an internet connection to read the
 results.
+
+Code
 
 ``` r
 
@@ -50,9 +47,7 @@ library(dplyr)
 library(ggplot2)
 ```
 
-## Simulated line lists and fits
-
-This section describes the simulation and the settings of each package.
+## 2 Simulated line lists and fits
 
 Every line list has four events and three gamma delays. Onset to report
 has mean 4 days and standard deviation 2, onset to hospitalisation 6 and
@@ -66,7 +61,11 @@ from the model. The comparison is like for like, and it says nothing
 about missingness that is not random. Both packages fit the same list in
 each replicate.
 
-The results are one row per fit and parameter. This code reads them.
+The results are one row per fit and parameter.
+
+Click to expand for code to read the results
+
+Code
 
 ``` r
 
@@ -97,9 +96,8 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 
 We fit two models.
 
-- *epidisttree, defaults*: `epidisttree` at commit `623e0f1b` of the
-  rerun branch (main at `90c09806`) with its default priors and a gamma
-  family, and the package defaults for sampling, which are a dense
+- *epidisttree, defaults*: `epidisttree` with its default priors and a
+  gamma family, and the package defaults for sampling, which are a dense
   metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings
   of the [Ebola
@@ -112,11 +110,11 @@ run on one core with their chains one after another, and the time of a
 fit is the time spent sampling. We do not compare `pmiss`, as
 `chronofix` has no parameter for it.
 
-## Bias
+## 3 Bias in the delay means
 
-This section asks whether the posterior median of each delay mean is
-close to the truth, and how the error changes with the size of the line
-list.
+Click to expand for code to plot the errors
+
+Code
 
 ``` r
 
@@ -145,20 +143,7 @@ p_bias <- errors |>
   theme_epidist()
 ```
 
-``` r
-
-bias_table <- fits |>
-  filter(parameter %in% delay_means) |>
-  group_by(tool, size) |>
-  summarise(
-    `Mean absolute bias (days)` = mean(abs(
-      tapply(median - truth, parameter, mean)
-    )),
-    `Coverage of the 90% interval` = mean(covered),
-    .groups = "drop"
-  ) |>
-  rename(Model = tool, People = size)
-```
+Code
 
 ``` r
 
@@ -170,26 +155,18 @@ of each size. The boxes mark the quartiles and the dashed line marks no
 error. Each panel has its own
 axis.](chronofix-study_files/figure-html/bias-plot-1.png)
 
-Error of the posterior median of each delay mean, over 30 line lists of
-each size. The boxes mark the quartiles and the dashed line marks no
-error. Each panel has its own axis.
+Figure 3.1: Error of the posterior median of each delay mean, over 30
+line lists of each size. The boxes mark the quartiles and the dashed
+line marks no error. Each panel has its own axis.
 
-Figure @ref(fig:bias-plot) shows that the errors of both models are
-centred on zero and narrow as the line list grows. The standard
-deviation of the error falls from 0.43 days at 100 people to 0.14 days
-at 1000, averaged over the delays and models. At 1000 people the mean
-error is at most 0.04 days for *epidisttree, defaults* and 0.03 days for
-*chronofix*.
+The errors of both packages are centred on zero and narrow as the line
+list grows (Figure [3.1](#fig:bias-plot)).
 
-The mean absolute bias is 0.10 days at 100 people and 0.02 days at 1000,
-averaged over the models. Coverage of the delay means is below 0.9 at
-100 people for both models, by 0.033 at most. This is within two Monte
-Carlo standard errors, which are about 0.03 for 90 intervals.
+## 4 How often the intervals hold the truth
 
-## Coverage
+Click to expand for code to plot the coverage
 
-This section asks whether the 90% interval of each parameter holds the
-truth in about 90% of the line lists.
+Code
 
 ``` r
 
@@ -217,6 +194,8 @@ p_coverage <- coverage |>
   theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_coverage
@@ -227,23 +206,22 @@ lists of each size. The bars mark 1.96 Monte Carlo standard errors and
 the dashed line marks
 90%.](chronofix-study_files/figure-html/coverage-plot-1.png)
 
-Coverage of the central 90% interval of each parameter, over 30 line
-lists of each size. The bars mark 1.96 Monte Carlo standard errors and
-the dashed line marks 90%.
+Figure 4.1: Coverage of the central 90% interval of each parameter, over
+30 line lists of each size. The bars mark 1.96 Monte Carlo standard
+errors and the dashed line marks 90%.
 
-Figure @ref(fig:coverage-plot) shows coverage across all seven
-parameters, the delay means and standard deviations and `perror`.
-Averaged over the parameters, coverage is 0.895 to 0.900 for
-*epidisttree, defaults* and 0.895 to 0.905 for *chronofix*, across the
-three sizes. Each average is within 0.005 of 0.9. With 30 line lists
-each point has a standard error of about 0.05, so a single point between
-0.8 and 1 is consistent with 0.9.
+Both packages cover the truth about as often as they should, at every
+size (Figure [4.1](#fig:coverage-plot)). With 30 line lists a single
+point can fall between 0.8 and 1 by chance.
 
-## Speed
+## 5 Speed as the line list grows
 
-This section compares the minimum effective sample size per second of
-the delay means, delay standard deviations and `perror`, which is the
-cost of the least well sampled parameter.
+We measure speed as the effective sample size per second of the least
+well sampled parameter.
+
+Click to expand for code to plot the speed
+
+Code
 
 ``` r
 
@@ -255,7 +233,10 @@ speed <- fits |>
   mutate(ess_per_second = min_ess / seconds)
 speed_medians <- speed |>
   group_by(tool, size) |>
-  summarise(ess_per_second = median(ess_per_second), .groups = "drop")
+  summarise(
+    seconds = median(seconds), min_ess = median(min_ess),
+    ess_per_second = median(ess_per_second), .groups = "drop"
+  )
 p_speed <- speed |>
   ggplot(aes(x = factor(size), y = ess_per_second, colour = tool)) +
   geom_point(
@@ -276,6 +257,8 @@ p_speed <- speed |>
   theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_speed
@@ -286,24 +269,34 @@ by size of line list. Each point is one line list and the bars mark the
 medians. The axis is on a log
 scale.](chronofix-study_files/figure-html/speed-plot-1.png)
 
-Minimum bulk effective sample size per second of each fit on one core,
-by size of line list. Each point is one line list and the bars mark the
-medians. The axis is on a log scale.
+Figure 5.1: Minimum bulk effective sample size per second of each fit on
+one core, by size of line list. Each point is one line list and the bars
+mark the medians. The axis is on a log scale.
 
-Figure @ref(fig:speed-plot) shows that *epidisttree, defaults* gives
-more effective samples per second than *chronofix* at every size. The
-median is 17 times that of *chronofix* at 100 people, 54 times at 300
-and 28 times at 1000. The ratio is largest at 300 people, where the time
-of an *epidisttree, defaults* fit grows least between sizes. The cost
-that matters is the time to a target effective sample size. At 1000
-people *epidisttree, defaults* reaches 1000 effective samples of its
-least well sampled parameter in about 7 minutes, and *chronofix* in
-about 191 minutes.
+*epidisttree, defaults* is faster at every size, by 17 to 54 times at
+the median (Figure [5.1](#fig:speed-plot), Table
+[5.1](#tab:speed-table)).
+
+| People | Model | Time (s) | Minimum effective sample size | Effective samples per second |
+|---:|:---|---:|---:|---:|
+| 100 | epidisttree, defaults | 145 | 3994 | 28.47 |
+| 100 | chronofix | 499 | 866 | 1.72 |
+| 300 | epidisttree, defaults | 214 | 4580 | 21.67 |
+| 300 | chronofix | 2050 | 841 | 0.40 |
+| 1000 | epidisttree, defaults | 1802 | 4546 | 2.46 |
+| 1000 | chronofix | 9530 | 817 | 0.09 |
+
+Table 5.1: Time and sampling of each fit on one core, as medians over 30
+line lists of each size. {.table}
+
+Click to expand for code to count the divergent transitions
+
+Code
 
 ``` r
 
 divergences <- fits |>
-  filter(tool == edt) |>
+  filter(tool == "epidisttree, defaults") |>
   group_by(size, rep) |>
   summarise(
     divergences = first(divergences), min_ess = min(ess),
@@ -326,34 +319,23 @@ divergence_table <- divergences |>
 |    300 |                            6 |                    10 |         1.003 |
 |   1000 |                            1 |                     2 |         1.005 |
 
-Divergent transitions of the *epidisttree, defaults* fits out of 4000
-per fit, over 30 line lists of each size. {.table}
+Table 5.2: Divergent transitions of the *epidisttree, defaults* fits out
+of 4000 per fit, over 30 line lists of each size. {.table}
 
-Table @ref(tab:divergence-table) counts the divergent transitions.
-`chronofix` is not a Hamiltonian sampler, so it has none. At 100 people
-14 of 30 fits have a divergence. Most *epidisttree, defaults* fits with
-a divergence have between 1 and 10 of 4000. One line list of 100 people
-has 186, a minimum effective sample size of 22 and an R-hat of 1.12, so
-that fit did not converge. Refitting the same line list on another
-machine, with the same seed and with two other seeds, gave 0 to 3
-divergences and an R-hat of at most 1.003. It also gave 1 divergence
-with `adapt_delta` 0.95 and none with the diagonal metric and
-`adapt_delta` 0.8. The failure was therefore one stuck run, and we
-cannot say that the dense metric caused it. At 100 people the diagonal
-metric was not slower than the dense one on this line list (459 s
-against 419 s), so the speed gain of the dense metric shows at larger
-sizes. Its minimum effective sample size per second is the lowest point
-in Figure @ref(fig:speed-plot).
+A minority of *epidisttree, defaults* fits have divergent transitions,
+mostly a few of the 4000 (Table [5.2](#tab:divergence-table)). One fit
+to 100 people did not converge. Refitting that line list with two other
+seeds gave at most 3 divergences and an R-hat of at most 1.003.
+`chronofix` is not a Hamiltonian sampler, so it has none.
 
-## Reproducing the results
+## 6 Reproducing the results
 
-The study is in `inst/dev/chronofix-comparison` of the repository, and
-its README describes it. The results here came from one run of the Slurm
-jobs below on the LSHTM HPC. The `metadata.json` asset of the release
-gives the commits, package versions and job numbers.
+The code is in `inst/dev/chronofix-comparison` of the repository, and
+its README describes it. These commands run the study on a Slurm cluster
+and summarise the fits.
 
 ``` sh
-# From the clone of epidisttree, on the login node of a Slurm cluster.
+# From the clone of epidisttree
 export CC_LIB=$HOME/R/chronofix-study CC_REPO=$HOME/chronofix-repo
 module load R/4.4.0
 Rscript inst/dev/chronofix-comparison/slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
@@ -364,48 +346,4 @@ inst/dev/chronofix-comparison/slurm/submit.sh n1000
 # When the jobs end
 CC_OUT=$HOME/chronofix-comparison/results \
   Rscript inst/dev/chronofix-comparison/summarise.R
-```
-
-The jobs fit 60 line lists each, with one fit per core. The results are
-the summaries that `summarise.R` writes, which were uploaded to the
-`chronofix-study-202612` release.
-
-``` r
-
-# Numbers for the text.
-f <- function(x, digits = 2) format(round(x, digits), nsmall = digits)
-mean_error <- errors |>
-  group_by(tool, size, parameter) |>
-  summarise(bias = mean(error), sd = sd(error), .groups = "drop")
-edt <- "epidisttree, defaults"
-at_1000 <- filter(mean_error, size == 1000)
-bias <- list(
-  max_all = max(abs(mean_error$bias)),
-  max_1000_edt = max(abs(filter(at_1000, tool == edt)$bias)),
-  max_1000_cf = max(abs(filter(at_1000, tool == "chronofix")$bias)),
-  sd_100 = mean(filter(mean_error, size == 100)$sd),
-  sd_1000 = mean(filter(mean_error, size == 1000)$sd),
-  tab_100 = mean(filter(bias_table, People == 100)[[3]]),
-  tab_1000 = mean(filter(bias_table, People == 1000)[[3]])
-)
-mean_coverage <- coverage |>
-  group_by(tool, size) |>
-  summarise(coverage = mean(coverage), .groups = "drop")
-cov_of <- \(x) filter(mean_coverage, tool == x)$coverage
-cov <- list(
-  edt_min = min(cov_of("epidisttree, defaults")),
-  edt_max = max(cov_of("epidisttree, defaults")),
-  cf_min = min(cov_of("chronofix")),
-  cf_max = max(cov_of("chronofix")),
-  max_dev = max(abs(mean_coverage$coverage - 0.9))
-)
-speed_of <- \(x, n) {
-  return(filter(speed_medians, tool == x, size == n)$ess_per_second)
-}
-ratio <- \(n) speed_of(edt, n) / speed_of("chronofix", n)
-spd <- list(
-  ratio_100 = ratio(100), ratio_300 = ratio(300), ratio_1000 = ratio(1000),
-  min_1000_edt = 1000 / speed_of(edt, 1000) / 60,
-  min_1000_cf = 1000 / speed_of("chronofix", 1000) / 60
-)
 ```

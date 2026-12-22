@@ -1,7 +1,8 @@
 # Check the parameters and moments of each simulated delay
 
 Each delay takes its parameters from `dpars` when it is named there.
-Otherwise it takes its mean and standard deviation.
+Otherwise it takes its mean and standard deviation. Giving a delay both
+ways is an error.
 
 ## Usage
 
@@ -17,8 +18,8 @@ Otherwise it takes its mean and standard deviation.
 
 - mean, sd:
 
-  `NULL` or numeric vectors with one value per delay. A delay named in
-  `dpars` may have `NA`.
+  `NULL` or numeric vectors, named by delay or with one value per delay
+  in order. A delay named in `dpars` is left out or `NA`.
 
 - dpars:
 

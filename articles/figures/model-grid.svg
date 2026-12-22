@@ -5,12 +5,12 @@
     </marker>
   </defs>
   <rect width="880" height="350" fill="white"/>
-  <text x="20" y="28" font-weight="bold">A. The grid for one person</text>
+  <text x="20" y="28" font-weight="bold">A. The days summed over for one person</text>
   <!-- grid band -->
   <rect x="250" y="50" width="310" height="140" fill="#e8eef7"/>
   <line x1="250" y1="50" x2="250" y2="195" stroke="#335c99" stroke-width="1.5"/>
   <line x1="560" y1="50" x2="560" y2="195" stroke="#335c99" stroke-width="1.5"/>
-  <text x="405" y="68" font-size="12" text-anchor="middle" fill="#335c99">grid: sums run day by day</text>
+  <text x="405" y="68" font-size="12" text-anchor="middle" fill="#335c99">summed one day at a time</text>
   <!-- T -->
   <line x1="760" y1="45" x2="760" y2="195" stroke="#b03030" stroke-dasharray="5,4" stroke-width="1.5"/>
   <text x="760" y="226" font-size="12" text-anchor="middle" fill="#b03030">T</text>
@@ -24,28 +24,28 @@
   <!-- recorded dates -->
   <g stroke="#ddd"><line x1="250" y1="130" x2="560" y2="130"/></g>
   <g fill="#335c99"><circle cx="330" cy="130" r="6"/><circle cx="390" cy="130" r="6"/><circle cx="470" cy="130" r="6"/></g>
-  <text x="400" y="154" font-size="11" text-anchor="middle" fill="#444">recorded dates below the root</text>
+  <text x="400" y="154" font-size="11" text-anchor="middle" fill="#444">recorded dates of events after the root</text>
   <!-- regions -->
   <g font-size="12" text-anchor="middle" fill="#444">
     <text x="145" y="110">root here: every date</text>
-    <text x="145" y="126">below would be wrong,</text>
-    <text x="145" y="142" fill="#7a4b00">so the probability is constant</text>
+    <text x="145" y="126">after it is wrong,</text>
+    <text x="145" y="142" fill="#7a4b00">one probability for every day</text>
     <text x="660" y="110">root here: every date</text>
-    <text x="660" y="126">below would be wrong,</text>
-    <text x="660" y="142" fill="#7a4b00">closed form from the</text>
-    <text x="660" y="158" fill="#7a4b00">days to T</text>
+    <text x="660" y="126">after it is wrong,</text>
+    <text x="660" y="142" fill="#7a4b00">so only the days</text>
+    <text x="660" y="158" fill="#7a4b00">to T matter</text>
   </g>
   <line x1="20" y1="236" x2="860" y2="236" stroke="#ddd"/>
   <!-- event with nothing recorded below -->
-  <text x="20" y="258" font-weight="bold">B. An event with nothing recorded at or below it</text>
+  <text x="20" y="258" font-weight="bold">B. An event with nothing recorded for it or for any event after it</text>
   <line x1="250" y1="320" x2="860" y2="320" stroke="#333" stroke-width="1.2" marker-end="url(#arr)"/>
   <line x1="560" y1="268" x2="560" y2="325" stroke="#335c99" stroke-width="1.5" stroke-dasharray="3,3"/>
-  <text x="566" y="280" font-size="11" fill="#335c99">grid end</text>
+  <text x="566" y="280" font-size="11" fill="#335c99">last day summed</text>
   <path d="M560,320 L560,303 C600,310 640,316 690,319 L700,320 Z" fill="#f2d9a8"/>
   <path d="M400,320 C430,320 450,275 480,274 C520,274 540,296 560,303 C600,310 640,316 700,320" fill="none" stroke="#d08000" stroke-width="2.5"/>
   <circle cx="400" cy="320" r="5" fill="#335c99"/>
-  <text x="400" y="338" font-size="11" text-anchor="middle" fill="#444">parent on day s</text>
-  <text x="630" y="296" font-size="11" fill="#7a4b00">probability past the grid end:</text>
+  <text x="400" y="338" font-size="11" text-anchor="middle" fill="#444">event before it, on day s</text>
+  <text x="630" y="296" font-size="11" fill="#7a4b00">probability after the last day:</text>
   <text x="630" y="310" font-size="11" fill="#7a4b00">one minus the delay's cdf</text>
-  <text x="440" y="268" font-size="11" fill="#444" text-anchor="middle">delay pmf</text>
+  <text x="428" y="292" font-size="11" fill="#444" text-anchor="end">delay pmf</text>
 </svg>

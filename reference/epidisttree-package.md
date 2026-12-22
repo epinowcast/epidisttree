@@ -26,7 +26,8 @@ first event follows a smooth latent incidence curve, which reduces bias
 in imputed dates when incidence is changing. Our method also allows for
 real-time delay estimation, adjusting for right censoring of events that
 have not yet happened and for right truncation of the line list on its
-entry event.
+entry event. It can also nowcast the line list, giving the events still
+to be reported for each person already in it.
 
 ## See also
 

@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -171,9 +174,8 @@ The fits use the <code>cmdstanr</code> backend, so they need CmdStan, as the <a 
 </div>
 <div class="section level2" number="2">
 <h2 id="simulation">
-<span class="header-section-number">2</span> Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a>
+<span class="header-section-number">2</span> A simulated chain of two delays<a class="anchor" aria-label="anchor" href="#simulation"></a>
 </h2>
-<p>This section simulates the line list behind all three scenarios.</p>
 <details><summary>
 Click to expand for code to simulate the line list
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -212,9 +214,8 @@ Of their 1740 dates, 1258 are recorded and 54 of those are wrong.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="fits">
-<span class="header-section-number">3</span> Data and fits<a class="anchor" aria-label="anchor" href="#fits"></a>
+<span class="header-section-number">3</span> Preparing and fitting each scenario<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section prepares each scenario for each fit and runs the fits.</p>
 <p><code>epidist</code> takes the pairs of dates of a delay.
 <code>epidisttree</code> takes the line list as it is.</p>
 <details><summary>
@@ -346,9 +347,8 @@ For <code>epidisttree</code> with missing and wrong dates these are 21 days for 
 </div>
 <div class="section level2" number="4">
 <h2 id="estimates">
-<span class="header-section-number">4</span> Estimates<a class="anchor" aria-label="anchor" href="#estimates"></a>
+<span class="header-section-number">4</span> How each fit compares with the truth<a class="anchor" aria-label="anchor" href="#estimates"></a>
 </h2>
-<p>This section compares the estimates of every fit with the truth, one scenario at a time.</p>
 <details><summary>
 Click to expand for code to collect and plot the estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -441,14 +441,10 @@ Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and 
 </div>
 <p>With no missing or wrong dates, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> agree in every scenario (Figure <a href="#fig:estimates-plot">4.1</a>).
 The cleaned <code>epidist</code> fit sits below them, as cleaning drops the longest true delays too.
-In the chain its mean onset to hospitalisation is 4.9 (90% interval 4.7 to 5.1) days against a true 5.
 With missing and wrong dates, <code>epidist</code> uses only the pairs with both dates recorded, and fits a wrong date as a delay.
-This lengthens onset to hospitalisation and widens its spread, so its mean is 5.7 (90% interval 5.3 to 6.1) days against a true 5, whether fitted per delay or jointly.
-For hospitalisation to death the <code>epidist</code> means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
-Cleaning reduces this bias but does not remove it.
-The cleaned <code>epidist</code> mean onset to hospitalisation is 5.3 (90% interval 4.9 to 5.6) days, against 5.7 (90% interval 5.3 to 6.1) before and a true 5.
-Its standard deviation is 3.7 (90% interval 3.2 to 4.3) after cleaning, against 4.6 (90% interval 4.1 to 5.3) before and a true 3.
-Wrong dates inside the trimmed range still fit as delays.
+This lengthens onset to hospitalisation and widens its spread, whether fitted per delay or jointly.
+For hospitalisation to death the <code>epidist</code> means are near the truth, with wide intervals, and the standard deviation is a little high.
+Cleaning reduces this bias but does not remove it, as wrong dates inside the trimmed range still fit as delays.
 It also discards pairs: Table <a href="#tab:cleaning">4.1</a> shows how many.
 <code>epidisttree</code> uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.</p>
 <table class="table">
@@ -518,7 +514,6 @@ It also discards pairs: Table <a href="#tab:cleaning">4.1</a> shows how many.
 <h2 id="formulas">
 <span class="header-section-number">5</span> Shared and per-delay parameters<a class="anchor" aria-label="anchor" href="#formulas"></a>
 </h2>
-<p>This section shows how each package lets the parameters of several delays share or differ.</p>
 <p>Both packages fit several delays in one model.
 In the joint <code>epidist</code> fit, one formula covers every delay.
 For example, with an <code>age</code> column in the stacked pairs:</p>
@@ -536,27 +531,24 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 </div>
 <div class="section level2" number="6">
 <h2 id="when">
-<span class="header-section-number">6</span> When joint modelling matters<a class="anchor" aria-label="anchor" href="#when"></a>
+<span class="header-section-number">6</span> Choosing between separate and joint fits<a class="anchor" aria-label="anchor" href="#when"></a>
 </h2>
-<p>Independent fits are often fine, and the simplest choice is to fit each delay with <code>epidist</code>.
-This section sets out where the evidence in this article and the others points each way.</p>
+<p>Independent fits are often fine, and the simplest choice is to fit each delay with <code>epidist</code>.</p>
 <div class="section level3" number="6.1">
-<h3 id="independent-fits-are-often-enough">
-<span class="header-section-number">6.1</span> Independent fits are often enough<a class="anchor" aria-label="anchor" href="#independent-fits-are-often-enough"></a>
+<h3 id="when-separate-fits-are-enough">
+<span class="header-section-number">6.1</span> When separate fits are enough<a class="anchor" aria-label="anchor" href="#when-separate-fits-are-enough"></a>
 </h3>
 <ul>
 <li>When no dates are missing or wrong, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
-<li>When a few dates are wrong, cleaning the pairs for <code>epidist</code> reduces the bias but does not remove it (Figure <a href="#fig:estimates-plot">4.1</a>).
-Cleaned <code>epidist</code> gives 5.3 (90% interval 4.9 to 5.6) days for onset to hospitalisation, against 5.7 (90% interval 5.3 to 6.1) before and a true 5.</li>
+<li>When a few dates are wrong, cleaning the pairs for <code>epidist</code> reduces the bias but does not remove it (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>
 <code>epidist</code> is much faster, and it has more families, covariates and fitting backends to hand.
 It gets about 72 to 396 times as many effective samples per second as <code>epidisttree</code> in these fits.</li>
-<li>Fit <code>epidist</code> jointly to share effects between delays.</li>
 </ul>
 </div>
 <div class="section level3" number="6.2">
-<h3 id="joint-modelling-matters-when">
-<span class="header-section-number">6.2</span> Joint modelling matters when<a class="anchor" aria-label="anchor" href="#joint-modelling-matters-when"></a>
+<h3 id="reasons-to-model-delays-jointly">
+<span class="header-section-number">6.2</span> Reasons to model delays jointly<a class="anchor" aria-label="anchor" href="#reasons-to-model-delays-jointly"></a>
 </h3>
 <ul>
 <li>
@@ -576,28 +568,13 @@ A case with no outcome yet is neither a death nor a recovery (see the <a href="c
 </ul>
 </div>
 <div class="section level3" number="6.3">
-<h3 id="the-cost">
-<span class="header-section-number">6.3</span> The cost<a class="anchor" aria-label="anchor" href="#the-cost"></a>
+<h3 id="other-packages-and-guidance">
+<span class="header-section-number">6.3</span> Other packages and guidance<a class="anchor" aria-label="anchor" href="#other-packages-and-guidance"></a>
 </h3>
-<p><code>epidisttree</code> costs more time because it sums over every possible set of true dates.
-It earns this when one of the cases above applies.
-Neither package estimates incidence (see the <a href="ecosystem.html">epinowcast ecosystem article</a>).
+<p>Neither package estimates incidence (see <a href="epinowcast.html">epidisttree, epinowcast and EpiNow2</a>).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.
 <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> review delay estimation and <span class="citation"><span class="nocase">Charniga et al.</span> (<a href="#ref-charniga2024best">2024</a>)</span> give a checklist for applied work.</p>
 </div>
-</div>
-<div class="section level2" number="7">
-<h2 id="limits">
-<span class="header-section-number">7</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
-</h2>
-<ul>
-<li>Each scenario uses one simulated line list and one seed (for repeated simulations, see the <a href="chronofix-study.html">chronofix study</a>).</li>
-<li>There is no right censoring or truncation (for both, see the <a href="real-time.html">real-time article</a>).</li>
-<li>Incidence is flat, so the prior on onset dates plays no part (for growth and decline, see the <a href="growth-rates.html">growth-rates article</a>).</li>
-<li>For <code>epidist</code> we drop pairs with a negative delay rather than model them.</li>
-<li>The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when no dates are missing or wrong.</li>
-<li>Every delay is lognormal, in the simulation and in the fits.</li>
-</ul>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

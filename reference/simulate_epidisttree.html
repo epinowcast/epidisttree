@@ -60,25 +60,28 @@ whose entry event is on or before obs_date are in the line list."><meta property
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -160,9 +163,12 @@ whose entry event is on or before <code>obs_date</code> are in the line list.</p
 
 
 <dt id="arg-mean-sd">mean, sd<a class="anchor" aria-label="anchor" href="#arg-mean-sd"></a></dt>
-<dd><p>Mean and standard deviation of each delay, for the
-families they fix: lognormal, gamma, Weibull and exponential. A delay
-given in <code>dpars</code> can have <code>NA</code>.</p></dd>
+<dd><p>Mean and standard deviation of each delay before
+truncation, for the families they fix: lognormal, gamma, Weibull and
+exponential. An exponential delay uses <code>mean</code> alone. Named values are
+matched to the delays by the <code>name</code> column of <code>delays</code>, and unnamed
+values follow the order of <code>delays</code>. A delay given in <code>dpars</code> is left
+out of named values and is <code>NA</code> in unnamed ones.</p></dd>
 
 
 <dt id="arg-dpars">dpars<a class="anchor" aria-label="anchor" href="#arg-dpars"></a></dt>
@@ -172,8 +178,8 @@ family's distributional parameters in <code>epidist</code>, such as <code>mu</co
 and <code>Q</code> for <code><a href="https://epidist.epinowcast.org/reference/gengamma.html" class="external-link">epidist::gengamma()</a></code>. The values are before any link,
 each one finite number. A parameter with an identity link can be any
 number and one with another link, such as log, is above zero. A delay
-named here ignores <code>mean</code> and <code>sd</code>, so this simulates any family
-<code>epidist</code> supports.</p></dd>
+is given here or by <code>mean</code> and <code>sd</code>, not both. This simulates any
+family <code>epidist</code> supports.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
@@ -246,9 +252,19 @@ untruncated, for every delay or for some.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of data frames <code>observed</code>, <code>true</code> and <code>error</code>, one row per
-individual in the line list, with columns <code>id</code>, <code>pathway</code> and one per
-event.</p>
+    <p>A list of data frames. <code>observed</code>, <code>true</code> and <code>error</code> have one row
+per individual in the line list, with columns <code>id</code>, <code>pathway</code> and one per
+event. The other three hold the true values used, with the columns and
+labels of the matching draws, so they join to the draws:</p><ul><li><p><code>true_delays</code> has one row per delay, with <code>delay</code>, <code>delay_pathways</code>,
+<code>mean</code> and <code>sd</code>, as in <code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code>. The mean
+and standard deviation are of the untruncated delay.</p></li>
+<li><p><code>true_probs</code> has one row per event, with <code>event</code>, <code>perror</code>, <code>pmiss</code> and
+the parameters of an error kernel or mixture, as in
+<code><a href="epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code>.</p></li>
+<li><p><code>true_pathways</code> has one row per pathway, with <code>pathway</code> and <code>prob</code>, as
+in <code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code>.</p></li>
+</ul><p><a href="plot.epidisttree_delay_draws.html">plot()</a> takes <code>true_delays</code> as its
+<code>true_values</code>, and <code><a href="plot_epidisttree_probs.html">plot_epidisttree_probs()</a></code> takes <code>true_probs</code>.</p>
     </div>
 
     <div class="section level2">
@@ -256,7 +272,8 @@ event.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">simulate_epidisttree</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="fl">50</span>, <span class="va">delays</span>,</span></span>
-<span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">3</span>, onsethosp <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">2</span>, onsethosp <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-02-20"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
@@ -268,11 +285,20 @@ event.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4  4     all 2025-01-10 2025-01-17 2025-01-16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5  5     all       &lt;NA&gt;       &lt;NA&gt; 2025-02-19</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6  6     all 2025-01-10 2025-01-12 2025-01-11</span>
+<span class="r-in"><span><span class="va">sim</span><span class="op">$</span><span class="va">true_delays</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             delay delay_pathways mean sd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 onset to report            all    3  2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   onset to hosp            all    5  3</span>
+<span class="r-in"><span><span class="va">sim</span><span class="op">$</span><span class="va">true_probs</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    event perror pmiss</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  onset   0.05   0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 report   0.05   0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   hosp   0.05   0.2</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A delay given by its parameters, here a generalised gamma</span></span></span>
 <span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">simulate_epidisttree</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="fl">50</span>, <span class="va">delays</span>,</span></span>
-<span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="cn">NA</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="cn">NA</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  dpars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>onsethosp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mu <span class="op">=</span> <span class="fl">1.5</span>, sigma <span class="op">=</span> <span class="fl">0.5</span>, Q <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="epidisttree_family.html">epidisttree_family</a></span><span class="op">(</span>onsethosp <span class="op">=</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/gengamma.html" class="external-link">gengamma</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span></span>

@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -234,7 +237,6 @@ Click to expand for code to set up the three fits of a cut and summarise them
 <h2 id="simulated">
 <span class="header-section-number">2</span> A simulated outbreak<a class="anchor" aria-label="anchor" href="#simulated"></a>
 </h2>
-<p>This section simulates an outbreak with known delays, cuts it on three days and compares the three fits with each other and with the truth.</p>
 <div class="section level3" number="2.1">
 <h3 id="simulation">
 <span class="header-section-number">2.1</span> Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a>
@@ -396,7 +398,6 @@ Each cut holds the people reported by then, and the fits set the report as the e
 Every delay is lognormal with an intercept for each parameter.
 <code>ppathhospital</code> is the log-odds of the hospital pathway against the community pathway.
 Naming it puts the pathway probability in the retrospective fit, where every pathway is known.
-Each <code>max_delay</code> takes its default, which in real time allows for cases still waiting for an event.
 On day 40 the defaults are 21 days for onset to report, 15 days for onset to hosp and 74 days for hosp to death in the real-time fits.
 In the retrospective fit they are 13 days for onset to report, 25 days for onset to hosp and 34 days for hosp to death.</p>
 </div>
@@ -451,7 +452,7 @@ The real-time adjusted fit is within about 0.5 days of it.</p>
 </div>
 <div class="section level3" number="2.4">
 <h3 id="sim-other">
-<span class="header-section-number">2.4</span> Other estimates<a class="anchor" aria-label="anchor" href="#sim-other"></a>
+<span class="header-section-number">2.4</span> Pathway, missing date and wrong date probabilities<a class="anchor" aria-label="anchor" href="#sim-other"></a>
 </h3>
 <p>The fits also estimate the probability of the hospital pathway, and that a date is missing or wrong.
 The true values are 0.5, 0.2 and 0.05.</p>
@@ -511,8 +512,7 @@ The adjusted fit stays close to the truth and to the retrospective fit.</p>
 <h2 id="contact">
 <span class="header-section-number">3</span> Leaving out the last contact date<a class="anchor" aria-label="anchor" href="#contact"></a>
 </h2>
-<p>This section fits the day 70 cut a second time without <code>last_contact</code>.
-It shows what the adjusted fit gains from the last contact dates.</p>
+<p>Here we fit the day 70 cut again without <code>last_contact</code>.</p>
 <div class="section level3" number="3.1">
 <h3 id="contact-fits">
 <span class="header-section-number">3.1</span> Fit<a class="anchor" aria-label="anchor" href="#contact-fits"></a>
@@ -599,9 +599,8 @@ With them both are close to the truth (Figure <a href="#fig:contact-estimates">3
 <h2 id="project">
 <span class="header-section-number">4</span> Projecting the line list<a class="anchor" aria-label="anchor" href="#project"></a>
 </h2>
-<p>This section uses the adjusted fit at each cut to project the line list to the fully reported line list.
-It is a nowcast of the line list at the level of individuals.
-<code>epinowcast</code> nowcasts counts from a reporting triangle, as the <a href="../articles/ecosystem.html#incidence">ecosystem article</a> describes.
+<p>The adjusted fit can also project each cut to the line list once everything is reported, which is a nowcast for individuals.
+<code>epinowcast</code> nowcasts counts from a reporting triangle (see <a href="epinowcast.html#nowcast">epidisttree, epinowcast and EpiNow2</a>).
 <code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> instead takes each person in the line list and projects their unrecorded events from the fitted delays, missingness and errors.
 An event that is not recorded may have happened and be missing, or not have happened yet, or have happened after the last contact.
 The projection samples which, given the dates the person does have.

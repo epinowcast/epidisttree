@@ -352,9 +352,9 @@ onset to outcome report in September (Figure
 [2.2](#fig:ebola-estimates)). There the real-time adjusted fit is no
 nearer the retrospective fit. At the November cut the adjusted fit is
 close to the retrospective fit for both delays to the outcome report,
-and the unadjusted fit is not. Each `max_delay` takes its default.
+and the unadjusted fit is not.
 
-### 2.4 Other estimates
+### 2.4 Pathway, wrong date and missing date probabilities
 
 The fits also estimate the probability of each pathway, that a date is
 wrong and that an outcome report is missing. We show the probabilities
@@ -439,12 +439,3 @@ community survivor has no outcome report and no admission date. At a cut
 it looks like a hospitalised case whose admission or outcome report has
 not come in yet. The fits cannot separate the two, so the probabilities
 of the community pathways are not recovered in real time.
-
-## 3 Limits
-
-- We use one sample of 1500 Ebola cases and three cuts.
-- The delays do not change over time (for delays that do, see the [Ebola
-  covariates
-  article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)).
-- The retrospective fit is itself a model fit, so it shares the model’s
-  assumptions about delays and errors.

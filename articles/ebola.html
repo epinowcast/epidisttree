@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -164,7 +167,7 @@ It is for users who want to compare the two packages on real data (for a first f
 </div>
 <div class="section level2" number="2">
 <h2 id="data">
-<span class="header-section-number">2</span> Data<a class="anchor" aria-label="anchor" href="#data"></a>
+<span class="header-section-number">2</span> The West African Ebola line list<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
 <p>The line list is the supplementary data of Garske et al. (2017), compiled by the WHO Ebola Response Team.
 We download it from chronofix-analysis and select cases as chronofix-analysis does.
@@ -250,7 +253,7 @@ The <code>epidisttree</code> defaults can keep these cases as cases with several
 </div>
 <div class="section level2" number="3">
 <h2 id="model">
-<span class="header-section-number">3</span> Model<a class="anchor" aria-label="anchor" href="#model"></a>
+<span class="header-section-number">3</span> Delays, formulas and settings of each fit<a class="anchor" aria-label="anchor" href="#model"></a>
 </h2>
 <p>chronofix-analysis gives each pathway its own copy of every delay.
 <code>epidisttree</code> defines each delay once and puts pathway differences in the formula.</p>
@@ -416,10 +419,9 @@ Click to expand for code to fit epidisttree
 </details>
 </div>
 <div class="section level2" number="4">
-<h2 id="delay-estimates">
-<span class="header-section-number">4</span> Delay estimates<a class="anchor" aria-label="anchor" href="#delay-estimates"></a>
+<h2 id="delays-and-error-probability-by-package">
+<span class="header-section-number">4</span> Delays and error probability by package<a class="anchor" aria-label="anchor" href="#delays-and-error-probability-by-package"></a>
 </h2>
-<p>This section compares the delay estimates of the three fits, then the probability that a recorded date is wrong.</p>
 <details><summary>
 Click to expand for code to plot the delays
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -455,7 +457,6 @@ The fits differ mainly in where they impute missing onsets (Figure <a href="#fig
 <h2 id="flagged-errors-and-imputed-onsets">
 <span class="header-section-number">5</span> Flagged errors and imputed onsets<a class="anchor" aria-label="anchor" href="#flagged-errors-and-imputed-onsets"></a>
 </h2>
-<p>This section compares which recorded dates each fit flags as wrong, then the onsets each fit imputes for cases with no onset date.</p>
 <details><summary>
 Click to expand for code to plot the flagged dates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -547,15 +548,13 @@ Figure 5.2: Top: days from the imputed onset to the first recorded date for each
 </p>
 </div>
 <p>The fits impute onsets differently over the epidemic (Figure <a href="#fig:onset-plot">5.2</a>).
-The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the <a href="model.html#root-limitations">model vignette</a>).
-On simulated data a flat prior, as in <code>chronofix</code>, biases imputed onsets while incidence grows or falls (see the <a href="growth-rates.html">growth-rate article</a>).</p>
+The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the <a href="model.html#root-limitations">model vignette</a>).</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="speed">
-<span class="header-section-number">6</span> Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
+<span class="header-section-number">6</span> Speed as the line list grows<a class="anchor" aria-label="anchor" href="#speed"></a>
 </h2>
-<p>This section compares how fast each fit samples, and how that changes with the size of the line list.
-We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known, so the comparison is like for like.
+<p>We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known, so the comparison is like for like.
 We also fit both <code>epidisttree</code> fits to all 13202 cases, open rows included (Figure <a href="#fig:scaling-plot">6.1</a>).
 We do not fit <code>chronofix</code> to the full line list, as it needs a known pathway and would take hours.</p>
 <details><summary>
@@ -644,12 +643,11 @@ Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of
 <p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 <code>epidisttree</code> is faster than <code>chronofix</code> at every size, and its run time grows more slowly with the number of cases.
-With its defaults it gives 1 to 21 times the ESS per second of <code>chronofix</code>.
-Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.</p>
+It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.</p>
 </div>
 <div class="section level2" number="7">
-<h2 id="going-further">
-<span class="header-section-number">7</span> Going further<a class="anchor" aria-label="anchor" href="#going-further"></a>
+<h2 id="related-articles">
+<span class="header-section-number">7</span> Related articles<a class="anchor" aria-label="anchor" href="#related-articles"></a>
 </h2>
 <ul>
 <li>The <a href="ebola-covariates.html">Ebola covariates article</a> for onset to hospitalisation over time and by country on this line list.</li>

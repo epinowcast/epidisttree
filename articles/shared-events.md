@@ -14,7 +14,8 @@ standard deviations are too small when the delays are short. Setting
 `quad_nodes = 5` integrates over the shared time (see the [model
 article](https://epidisttree.epinowcast.org/articles/model.html#quadrature)).
 Here we simulate line lists with delays of different spread, fit the
-default and five nodes to each, and compare the estimates and the cost.
+default and five nodes to each, and compare the estimates and how long
+each fit took.
 
 ### 1.1 What are we going to do in this article
 
@@ -22,13 +23,13 @@ default and five nodes to each, and compare the estimates and the cost.
     with many missing admissions.
 2.  Fit each with the default and with five nodes.
 3.  Compare the estimated standard deviations with the truth.
-4.  Compare the cost of each fit.
+4.  Compare how long each fit took.
 
 ### 1.2 What you will learn
 
 - When an unrecorded shared event biases the delays.
 - How to set the number of nodes.
-- What five nodes cost.
+- How much longer five nodes take.
 
 ### 1.3 What might I need to know before starting
 
@@ -60,17 +61,17 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-## 2 Simulated line lists
+## 2 Line lists that differ in the spread of their delays
 
-This section simulates five line lists. Each follows people from onset
-to report, from onset to hospital admission, and from admission to
-death. Admission is the shared event, as it sits between onset and
-death. The lists differ only in the standard deviation of every delay,
-which is 0.2, 0.3, 0.5, 0.8 or 2 days. The largest is closer to real
-delays, which often have a standard deviation of 2 to 4 days. The delay
-means are 1.5, 2 and 3 days. Admission is missing for 60% of people and
-each other date for 5%. Every recorded date is right, and each list
-holds 2000 people with onsets spread evenly over 90 days.
+Each follows people from onset to report, from onset to hospital
+admission, and from admission to death. Admission is the shared event,
+as it sits between onset and death. The lists differ only in the
+standard deviation of every delay, which is 0.2, 0.3, 0.5, 0.8 or 2
+days. The largest is closer to real delays, which often have a standard
+deviation of 2 to 4 days. The delay means are 1.5, 2 and 3 days.
+Admission is missing for 60% of people and each other date for 5%. Every
+recorded date is right, and each list holds 2000 people with onsets
+spread evenly over 90 days.
 
 Click to expand for code to simulate the line lists
 
@@ -108,13 +109,12 @@ Of the 1067 to 1091 people in each list with no recorded admission, all
 have a date before it and a date after it. These are the people for whom
 the shared time within the day matters.
 
-## 3 Fits
+## 3 Fitting one node and five nodes
 
-This section fits the daily model and the model with five nodes to every
-line list. The `daily` model is the default, with `quad_nodes = 1`, and
-`5 nodes` sets `quad_nodes = 5`. The two share every other setting. Each
-fit runs two chains with a lognormal delay, a uniform prior on onset
-dates, and its own probability that an admission is missing.
+The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes`
+sets `quad_nodes = 5`. The two share every other setting. Each fit runs
+two chains with a lognormal delay, a uniform prior on onset dates, and
+its own probability that an admission is missing.
 
 Click to expand for code to fit and summarise a model
 
@@ -170,15 +170,15 @@ stopifnot(
 
 The ten fits run two at a time.
 
-## 4 Delays
+## 4 Bias in the standard deviations
 
-This section compares the estimated standard deviations with the truth.
+Click to expand for code to plot the standard deviations
 
 Code
 
 ``` r
 
-fits |>
+p_delays <- fits |>
   mutate(draws = map(res, "draws")) |>
   select(true_sd, model, draws) |>
   unnest(draws) |>
@@ -197,6 +197,13 @@ fits |>
   theme(legend.position = "none")
 ```
 
+Code
+
+``` r
+
+p_delays
+```
+
 ![Posterior median and 66% and 95% credible intervals of the standard
 deviation of each delay as a share of its true value, by true standard
 deviation and model. The dashed lines mark the true value, at 1. Each
@@ -211,22 +218,16 @@ Figure [4.1](#fig:delays-plot) shows each estimate as a share of its
 true value, so an interval left of the dashed line is too small.
 
 - The delay from onset to report does not pass through admission, and
-  both models are within about 5% of it at every spread.
-- The delays into and out of admission come out too small in the daily
-  model, by about 0.03 days against five nodes at every spread up to
-  0.8. For a true 0.3 the daily model gives 0.28 for onset to admission
-  and 0.26 for admission to death, against 0.31 and 0.29 with five
-  nodes.
-- The gap is a larger share of a shorter delay. At a true 0.2 the daily
-  admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it
-  is 0.74 against 0.77.
-- At a true 2, close to the spread of real delays, the daily admission
-  to death is 1.96 against 2.01 with five nodes, so the gap is within
-  2%.
+  both models are close to the truth at every spread.
+- The delays into and out of admission have smaller standard deviations
+  in the daily model than with five nodes. The daily model is too low
+  for admission to death.
+- The gap is a larger share of a small standard deviation, and at the
+  largest, close to that of real delays, the two models nearly agree.
 
-## 5 Cost
+## 5 How long each fit took
 
-This section compares the time each fit took.
+Click to expand for code to plot the sampling times
 
 Code
 
@@ -234,12 +235,20 @@ Code
 
 cost <- fits |>
   mutate(per_gradient = map_dbl(res, "per_gradient"))
-ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
+p_cost <- cost |>
+  ggplot(aes(x = per_gradient, y = factor(true_sd), colour = model)) +
   geom_point(size = 3) +
   scale_x_log10() +
   labs(x = "Seconds per gradient (log scale)", y = "True sd", colour = NULL) +
   scale_colour_epidist() +
   theme_epidist()
+```
+
+Code
+
+``` r
+
+p_cost
 ```
 
 ![Seconds of sampling per gradient evaluation, over both chains, by true
@@ -249,9 +258,8 @@ Figure 5.1: Seconds of sampling per gradient evaluation, over both
 chains, by true standard deviation and model.
 
 Five nodes take 2.1 to 4.6 times as long per gradient as the daily model
-here (Figure [5.1](#fig:cost-plot)). Five nodes add work for every row
-with an unrecorded shared event. Each fit is a single run on a shared
-machine, so only large differences say something.
+here (Figure [5.1](#fig:cost-plot)). Each fit is a single run, so small
+differences may be chance.
 
 ## 6 When to use five nodes
 
@@ -263,6 +271,3 @@ machine, so only large differences say something.
   day or less and a large share of a shared event, such as admission, is
   unrecorded. Here the daily model understated the spread by 13% at 0.2
   days, 7% at 0.8 days and 2% at 2 days.
-- Five nodes cost more, so fit the default first and set five nodes to
-  check whether the standard deviations of delays through a shared event
-  move.

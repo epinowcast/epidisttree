@@ -141,9 +141,6 @@ max_delay_text <- function(max_delay, delays) {
 
 ## 2 A simulated outbreak
 
-This section simulates an outbreak with known delays, cuts it on three
-days and compares the three fits with each other and with the truth.
-
 ### 2.1 Simulation
 
 People in the community pathway have an onset and a report. People in
@@ -347,12 +344,10 @@ last contact dates, which only the adjusted fit uses. Every delay is
 lognormal with an intercept for each parameter. `ppathhospital` is the
 log-odds of the hospital pathway against the community pathway. Naming
 it puts the pathway probability in the retrospective fit, where every
-pathway is known. Each `max_delay` takes its default, which in real time
-allows for cases still waiting for an event. On day 40 the defaults are
-21 days for onset to report, 15 days for onset to hosp and 74 days for
-hosp to death in the real-time fits. In the retrospective fit they are
-13 days for onset to report, 25 days for onset to hosp and 34 days for
-hosp to death.
+pathway is known. On day 40 the defaults are 21 days for onset to
+report, 15 days for onset to hosp and 74 days for hosp to death in the
+real-time fits. In the retrospective fit they are 13 days for onset to
+report, 25 days for onset to hosp and 34 days for hosp to death.
 
 ### 2.3 Estimates
 
@@ -417,7 +412,7 @@ smaller size. The real-time unadjusted fit is below the true mean of 5
 at every cut, by about 1 day on day 40 and 0.8 on day 100. The real-time
 adjusted fit is within about 0.5 days of it.
 
-### 2.4 Other estimates
+### 2.4 Pathway, missing date and wrong date probabilities
 
 The fits also estimate the probability of the hospital pathway, and that
 a date is missing or wrong. The true values are 0.5, 0.2 and 0.05.
@@ -488,8 +483,7 @@ retrospective fit.
 
 ## 3 Leaving out the last contact date
 
-This section fits the day 70 cut a second time without `last_contact`.
-It shows what the adjusted fit gains from the last contact dates.
+Here we fit the day 70 cut again without `last_contact`.
 
 ### 3.1 Fit
 
@@ -589,12 +583,11 @@ hospitalisation delay too short. With them both are close to the truth
 
 ## 4 Projecting the line list
 
-This section uses the adjusted fit at each cut to project the line list
-to the fully reported line list. It is a nowcast of the line list at the
-level of individuals. `epinowcast` nowcasts counts from a reporting
-triangle, as the [ecosystem
-article](https://epidisttree.epinowcast.org/articles/ecosystem.html#incidence)
-describes.
+The adjusted fit can also project each cut to the line list once
+everything is reported, which is a nowcast for individuals. `epinowcast`
+nowcasts counts from a reporting triangle (see [epidisttree, epinowcast
+and
+EpiNow2](https://epidisttree.epinowcast.org/articles/epinowcast.html#nowcast)).
 [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
 instead takes each person in the line list and projects their unrecorded
 events from the fitted delays, missingness and errors. An event that is

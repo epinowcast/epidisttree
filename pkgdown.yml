@@ -2,6 +2,7 @@ pandoc: 3.8.3
 pkgdown: 2.2.1.9000
 pkgdown_sha: f69b62a7e74b58b42170284b6f3f56c674e7a3f8
 articles:
+  cfrnow-methods: cfrnow-methods.html
   articles/cfrnow: cfrnow.html
   articles/chronofix-study: chronofix-study.html
   chronofix: chronofix.html
@@ -9,16 +10,18 @@ articles:
   articles/ebola-pooling: ebola-pooling.html
   articles/ebola-real-time: ebola-real-time.html
   articles/ebola: ebola.html
-  ecosystem: ecosystem.html
+  epidist: epidist.html
   epidisttree: epidisttree.html
+  epinowcast: epinowcast.html
   articles/growth-rates: growth-rates.html
   articles/interval-dates: interval-dates.html
   articles/joint-delays: joint-delays.html
+  latent-model: latent-model.html
   articles/missing-and-wrong-dates: missing-and-wrong-dates.html
   model: model.html
   articles/real-time: real-time.html
   articles/shared-events: shared-events.html
-last_built: 2026-12-22T16:16Z
+last_built: 2026-12-22T16:52Z
 urls:
   reference: https://epidisttree.epinowcast.org/reference
   article: https://epidisttree.epinowcast.org/articles

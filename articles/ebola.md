@@ -55,7 +55,7 @@ library(tidybayes)
 library(patchwork)
 ```
 
-## 2 Data
+## 2 The West African Ebola line list
 
 The line list is the supplementary data of Garske et al. (2017),
 compiled by the WHO Ebola Response Team. We download it from
@@ -155,7 +155,7 @@ article](https://epidisttree.epinowcast.org/articles/cfrnow.md) and the
 [pathways section of the model
 vignette](https://epidisttree.epinowcast.org/articles/model.html#pathways)).
 
-## 3 Model
+## 3 Delays, formulas and settings of each fit
 
 chronofix-analysis gives each pathway its own copy of every delay.
 `epidisttree` defines each delay once and puts pathway differences in
@@ -347,10 +347,7 @@ fits <- list(
 )
 ```
 
-## 4 Delay estimates
-
-This section compares the delay estimates of the three fits, then the
-probability that a recorded date is wrong.
+## 4 Delays and error probability by package
 
 Click to expand for code to plot the delays
 
@@ -401,9 +398,6 @@ wrong, with a median of 0.014 (90% interval 0.0087 to 0.02) against
 0.021 (90% interval 0.016 to 0.029) for `epidisttree` with its defaults.
 
 ## 5 Flagged errors and imputed onsets
-
-This section compares which recorded dates each fit flags as wrong, then
-the onsets each fit imputes for cases with no onset date.
 
 Click to expand for code to plot the flagged dates
 
@@ -532,19 +526,14 @@ cases in the lower panel, so it moves onsets most where incidence
 changes fast, while the flat prior of the other two fits treats every
 day alike (for the limits of the curve, see the [model
 vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations)).
-On simulated data a flat prior, as in `chronofix`, biases imputed onsets
-while incidence grows or falls (see the [growth-rate
-article](https://epidisttree.epinowcast.org/articles/growth-rates.md)).
 
-## 6 Speed
+## 6 Speed as the line list grows
 
-This section compares how fast each fit samples, and how that changes
-with the size of the line list. We fit all three to 250, 500, 1000,
-2000, and 5000 of the 7439 cases whose pathway is known, so the
-comparison is like for like. We also fit both `epidisttree` fits to all
-13202 cases, open rows included (Figure [6.1](#fig:scaling-plot)). We do
-not fit `chronofix` to the full line list, as it needs a known pathway
-and would take hours.
+We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases
+whose pathway is known, so the comparison is like for like. We also fit
+both `epidisttree` fits to all 13202 cases, open rows included (Figure
+[6.1](#fig:scaling-plot)). We do not fit `chronofix` to the full line
+list, as it needs a known pathway and would take hours.
 
 Click to expand for code to fit each size
 
@@ -656,12 +645,10 @@ each size. Here we measure speed as the smallest bulk effective sample
 size (ESS) of the delay parameters, divided by the wall time of sampling
 with two chains in parallel, warm-up included. `epidisttree` is faster
 than `chronofix` at every size, and its run time grows more slowly with
-the number of cases. With its defaults it gives 1 to 21 times the ESS
-per second of `chronofix`. Its ESS per second falls as the line list
-grows, and is lowest on the full line list, where each case with an
-unknown pathway is fitted once for each possible pathway.
+the number of cases. It is slowest on the full line list, where each
+case with an unknown pathway is fitted once for each possible pathway.
 
-## 7 Going further
+## 7 Related articles
 
 - The [Ebola covariates
   article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)

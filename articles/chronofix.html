@@ -21,8 +21,8 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="epidisttree and chronofix">
-<meta name="description" content="How epidisttree compares with chronofix: what the two share, where they differ, and what each choice costs">
-<meta property="og:description" content="How epidisttree compares with chronofix: what the two share, where they differ, and what each choice costs">
+<meta name="description" content="How the two epidisttree models differ from chronofix, how to match its settings, and when to use each">
+<meta property="og:description" content="How the two epidisttree models differ from chronofix, how to match its settings, and when to use each">
 <meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -113,50 +116,29 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This page is for users who know <code>chronofix</code> and want to see how <code>epidisttree</code> differs from it (for a first <code>epidisttree</code> fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a>).</p>
-<div class="section level3" number="1.1">
-<h3 id="what-are-we-going-to-do">
-<span class="header-section-number">1.1</span> What are we going to do<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do"></a>
-</h3>
-<p><code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, by Ed Knock and Rebecca Nash, treats the true dates and error indicators of a line list as latent variables and samples them with the delay parameters.
-It extends the latent variable models of <span class="citation">Ward et al. (<a href="#ref-ward2022transmission">2022</a>)</span> and <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> from a single delay to a set of delays linked through shared events.
-It also allows for wrong and missing dates.
-The idea of modelling line list dates this way, as true dates on a tree of delays with wrong and missing records, comes from <code>chronofix</code>.
-We set out what the two packages share and where they differ.
-For each difference we say what it costs, if anything, and where <code>chronofix</code> does better.</p>
-</div>
-<div class="section level3" number="1.2">
-<h3 id="what-you-will-learn">
-<span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
-</h3>
-<ul>
-<li>What the two packages share.</li>
-<li>Where they differ.</li>
-<li>How to set up a <code>chronofix</code>-like model in <code>epidisttree</code>.</li>
-</ul>
-</div>
-<div class="section level3" number="1.3">
-<h3 id="what-might-i-need-to-know">
-<span class="header-section-number">1.3</span> What might I need to know<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know"></a>
-</h3>
-<p>The page assumes you have read <a href="https://epidisttree.epinowcast.org/articles/model.html">the epidisttree model</a> and know <code>chronofix</code> (see its <a href="https://epic-ic.github.io/chronofix/" class="external-link">documentation</a>).</p>
-</div>
+<p>This page is for users who know <code>chronofix</code> and are deciding whether to use <code>epidisttree</code> (for a first fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a>).</p>
+<p><code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, by Ed Knock and Rebecca Nash, estimates the delays between the events in a line list, finds the recorded dates that are likely to be wrong and fills in missing ones.
+It treats each recorded date as a mixture of right and wrong, and <code>epidisttree</code> does the same.
+<code>epidisttree</code> fits this kind of line list with two models.
+The <em>marginal model</em>, <code><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, sums over the true dates.
+The <em>latent model</em>, <code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code>, samples them, as <code>chronofix</code> does.</p>
+<p>With the settings of <code>chronofix</code>, the marginal model gives nearly the same delays on an Ebola line list (Section <a href="#chronofix-settings">3</a>).</p>
 </div>
 <div class="section level2" number="2">
 <h2 id="side-by-side">
-<span class="header-section-number">2</span> Two models side by side<a class="anchor" aria-label="anchor" href="#side-by-side"></a>
+<span class="header-section-number">2</span> The models side by side<a class="anchor" aria-label="anchor" href="#side-by-side"></a>
 </h2>
 <div class="figure">
 <span style="display:block;" id="fig:side-by-side"></span>
-<img src="figures/chronofix-epidisttree.svg" alt="One person's onset and hospital admission in each model. A: chronofix samples a continuous true time and an error indicator for each date. B: epidisttree sums over every whole day each event could fall on, and draws dates after the fit." width="100%"><p class="caption">
-Figure 2.1: One person’s onset and hospital admission in each model. A: chronofix samples a continuous true time and an error indicator for each date. B: epidisttree sums over every whole day each event could fall on, and draws dates after the fit.
+<img src="figures/chronofix-epidisttree.svg" alt="Three panels, each with a row of days for onset and one for hospital admission, and the recorded day of each marked. Panel A has one dot in each row, inside the recorded day where z is 0 and outside it where z is 1. Panel B has two dots in each row, a filled one inside the recorded day and an open one outside it. Panel C has a bar on every day, tallest on the recorded day." width="100%"><p class="caption">
+Figure 2.1: One person’s onset and hospital admission in each model. A: chronofix samples one time for each event and whether its recorded date is wrong. B: the latent model samples a time for each case, right and wrong, and sums over the two. C: the marginal model sums over whole days, and dates are drawn after the fit.
 </p>
 </div>
-<p>Figure <a href="#fig:side-by-side">2.1</a> shows one person in each model.
-Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.</p>
+<p>All three models link a person’s true dates by delays, and use each recorded date to check the others (Figure <a href="#fig:side-by-side">2.1</a>).
+The <code>chronofix</code> sampler updates the true times, the error indicators and the delay parameters in turn.</p>
 <table class="table">
 <caption>
-<span id="tab:compare">Table 2.1: </span> The two models, feature by feature.</caption>
+<span id="tab:compare">Table 2.1: </span> <code>chronofix</code> and <code>epidisttree</code>. Only the first row differs between the two <code>epidisttree</code> models.</caption>
 <colgroup>
 <col width="33%">
 <col width="33%">
@@ -169,195 +151,178 @@ Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Inference</td>
-<td>Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters.</td>
-<td>True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through <code>brms</code>. True dates are recovered afterwards.</td>
+<td>True dates</td>
+<td>Continuous times, sampled.</td>
+<td>Latent model: continuous times, sampled. Marginal model: whole days, summed over.</td>
 </tr>
 <tr class="even">
-<td>Time</td>
-<td>True times are continuous. Delays use continuous densities.</td>
-<td>True dates are whole days. Delays use double censored daily pmfs from <code>primarycensored</code>, truncated at a maximum delay.</td>
+<td>Whether a date is wrong</td>
+<td>Sampled.</td>
+<td>Summed over.</td>
 </tr>
 <tr class="odd">
+<td>Sampler</td>
+<td>Metropolis-Hastings.</td>
+<td>Hamiltonian Monte Carlo, in Stan.</td>
+</tr>
+<tr class="even">
 <td>Wrong dates</td>
-<td>Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range.</td>
-<td>Set by an error family. The default is uniform over every day from <code>date_min</code> to the observation time. Kernels near the true date and mixtures are also available. By default the range runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range.</td>
-</tr>
-<tr class="even">
-<td>Right censoring and truncation</td>
-<td>Every event in the group is assumed to have happened, and the line list is assumed complete.</td>
-<td>An unrecorded event is either missing or has not happened yet, which corrects right censoring in every delay. With <code>entry</code>, each person is divided by the probability that their entry event happened by the observation date, which corrects right truncation. <code>obs_date = Inf</code> assumes every event has happened.</td>
+<td>Uniform over one range, except the true day.</td>
+<td>Uniform over one range, including the true day.</td>
 </tr>
 <tr class="odd">
-<td>Missingness</td>
-<td>Not modelled. Missing dates are imputed.</td>
-<td>The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is censored.</td>
+<td>Default range</td>
+<td>30 days either side of the recorded dates.</td>
+<td>From the earliest day a first event could fall on to the observation time.</td>
 </tr>
 <tr class="even">
-<td>Entry</td>
+<td>Missingness probability</td>
+<td>Not used.</td>
+<td>Only when events may be still to come, a pathway is unknown or a formula asks for it.</td>
+</tr>
+<tr class="odd">
+<td>Events still to come</td>
+<td>None: every event has happened.</td>
+<td>Allowed, by right censoring.</td>
+</tr>
+<tr class="even">
+<td>Entry to the line list</td>
 <td>Not modelled.</td>
-<td>A line list can be defined by an event after the root, such as hospital admission.</td>
+<td>By any recorded date, or by one event such as admission.</td>
 </tr>
 <tr class="odd">
-<td>Groups</td>
-<td>Each group has its own copy of each delay.</td>
-<td>A delay is shared across the pathways it applies to. Pathway differences go in its formula. <code><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays()</a></code> converts a <code>chronofix</code> delay map to a format <code>epidisttree</code> can use.</td>
+<td>Pathways</td>
+<td>Known.</td>
+<td>Known or unknown, with estimated probabilities.</td>
 </tr>
 <tr class="even">
-<td>Pathways</td>
-<td>Each person’s group must be known. Cases with no outcome yet are left out or assigned a group. Group proportions are not estimated.</td>
-<td>A person whose pathway is not known sums over the pathways that agree with what is recorded. Pathway probabilities, such as the case fatality ratio (CFR), are estimated with the delays and corrected in real time.</td>
+<td>Delays across groups</td>
+<td>Independent or pooled.</td>
+<td>Independent, pooled or partially pooled.</td>
 </tr>
 <tr class="odd">
 <td>Covariates</td>
-<td>None.</td>
-<td>Every delay parameter and the error, missingness and growth parameters take a <code>brms</code> formula, including random effects.</td>
+<td>Through the groups.</td>
+<td>In a formula for any parameter.</td>
 </tr>
 <tr class="even">
-<td>Root event</td>
-<td>Flat over the date range.</td>
-<td>A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event.</td>
+<td>Date of the first event</td>
+<td>Flat.</td>
+<td>A smooth curve, flat or exponential growth.</td>
 </tr>
 <tr class="odd">
-<td>Families</td>
+<td>Delay families</td>
 <td>Gamma and lognormal.</td>
 <td>Also Weibull, exponential and generalised gamma.</td>
 </tr>
 <tr class="even">
-<td>Priors</td>
-<td>Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays.</td>
-<td>
-<code>epidist</code> defaults for each family. Normal priors on the logit scale for the error and missingness probabilities.</td>
+<td>Longest delay</td>
+<td>No limit.</td>
+<td>A maximum for each delay.</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level2" number="3">
-<h2 id="chronofix">
-<span class="header-section-number">3</span> How chronofix works<a class="anchor" aria-label="anchor" href="#chronofix"></a>
+<h2 id="chronofix-settings">
+<span class="header-section-number">3</span> Matching chronofix in epidisttree<a class="anchor" aria-label="anchor" href="#chronofix-settings"></a>
 </h2>
-<p>As in the latent variable models of <span class="citation">Ward et al. (<a href="#ref-ward2022transmission">2022</a>)</span> and <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span>, <code>chronofix</code> fits the model by data augmentation (Figure <a href="#fig:side-by-side">2.1</a>A).
-Those models sample the true primary and secondary times of one delay as parameters.
-<code>chronofix</code> does the same for every event in a chain of delays, and adds an indicator of whether each recorded date is wrong.
-So each recorded date gets a latent true time and a latent error indicator, and each missing date gets a latent true time.
-A Metropolis-Hastings sampler updates these latent values and the delay parameters in turn.</p>
-<p>Given the latent true times, each delay’s likelihood is the density of the gap between parent and child.
-Each group of people, such as those who died and those who recovered, has its own set of events and its own copy of each delay.</p>
-<p><code>chronofix</code> has these strengths.</p>
+<p>This code gives <code>epidisttree</code> the assumptions of <code>chronofix</code>, for a line list whose <code>group</code> column holds each person’s group.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
+<span>  <span class="va">linelist</span>, <span class="fu"><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays</a></span><span class="op">(</span><span class="va">delay_map</span><span class="op">)</span>,</span>
+<span>  pathway <span class="op">=</span> <span class="st">"group"</span>,</span>
+<span>  obs_date <span class="op">=</span> <span class="cn">Inf</span>,</span>
+<span>  primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
+<span>  date_min <span class="op">=</span> <span class="va">earliest_date</span> <span class="op">-</span> <span class="fl">30</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
+<span>  <span class="va">model_data</span>,</span>
+<span>  formula <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">group</span>, <span class="va">shape</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">group</span><span class="op">)</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <ul>
-<li>It models the true dates, wrong dates and missing dates of a person jointly, so each date is checked against all the others.</li>
-<li>True times are continuous, so two delays in a chain share the exact time of the event between them.</li>
-<li>It gives each recorded date a probability of being wrong, and a corrected line list, in a form field teams can use.</li>
+<li>
+<code><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays()</a></code> converts a <code>chronofix</code> delay map. It drops the distributions, so give the families again when fitting.</li>
+<li>
+<code>obs_date = Inf</code> says that every event has happened.</li>
+<li>
+<code>primary = "uniform"</code> makes every date of the first event equally likely.</li>
+<li>
+<code>date_min</code> starts the range of wrong dates 30 days before the earliest recorded date. The range ends at the latest recorded date, not 30 days after it.</li>
+<li>
+<code>0 + group</code> gives each group its own delay. Use <code>1</code> for a delay whose groups share a row of the delay map. Later delays have their own parameters, such as <code>muonsethosp</code>.</li>
+<li>The default priors differ, so set them with <code>prior</code> if you need them to match.</li>
 </ul>
+<p>For the latent model, use <code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code> with the same settings.</p>
+<p>We fitted both to 500 cases from the West African Ebola line list, with a range that starts 15 days before the earliest date.
+The marginal model with these settings and <code>chronofix</code> give nearly the same delays.
+The exception is the mean of one delay that rests on 27 cases.
+They agree on which dates are likely to be wrong for at least 99% of recorded dates (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a>).</p>
 </div>
 <div class="section level2" number="4">
-<h2 id="keeps">
-<span class="header-section-number">4</span> What the two packages share<a class="anchor" aria-label="anchor" href="#keeps"></a>
+<h2 id="where-the-models-differ">
+<span class="header-section-number">4</span> Where the models differ<a class="anchor" aria-label="anchor" href="#where-the-models-differ"></a>
 </h2>
-<p>Both packages link true dates by a tree of delays, can place a wrong date uniformly over a range, and give the same outputs.
-The outputs are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and imputed line lists.
-We can use <code><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays()</a></code> to convert a <code>chronofix</code> delay map to a format that <code>epidisttree</code> can use.</p>
+<div class="section level3" number="4.1">
+<h3 id="root">
+<span class="header-section-number">4.1</span> Imputed onsets<a class="anchor" aria-label="anchor" href="#root"></a>
+</h3>
+<p><code>chronofix</code> has no term for when first events happen, so a missing onset is equally likely on any day before the delays are taken into account.
+This puts imputed onsets too early while cases grow and too late while they fall.
+By default <code>epidisttree</code> estimates a smooth curve of first events with the delays, which follows growth and decline.
+In simulations the marginal model took 2.7 times as long to fit with the curve as with a flat prior.
+The choice moves the delays little, except when cases fall and delays are long (see the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rates article</a>).</p>
+</div>
+<div class="section level3" number="4.2">
+<h3 id="censoring">
+<span class="header-section-number">4.2</span> Line lists from an ongoing outbreak<a class="anchor" aria-label="anchor" href="#censoring"></a>
+</h3>
+<p>During an outbreak some events have not happened yet, and people with long delays are the ones still waiting.
+<code>chronofix</code> reads those events as missing dates, which makes the delays too short.
+<code>epidisttree</code> takes the date the line list was extracted, and allows each unrecorded event to be missing or still to come (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a>).
+The default is the latest recorded date, so a default fit makes this correction.</p>
+</div>
+<div class="section level3" number="4.3">
+<h3 id="pathways">
+<span class="header-section-number">4.3</span> Unknown outcomes<a class="anchor" aria-label="anchor" href="#pathways"></a>
+</h3>
+<p><code>chronofix</code> needs to know each person’s group, so a case with no outcome is left out or given a group.
+<code>epidisttree</code> keeps the case and weighs each pathway it could be on.
+With pathways for death and recovery, this estimates the case fatality ratio (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).
+In the latent model, delays cannot yet differ by pathway when some pathways are unknown.</p>
+</div>
+<div class="section level3" number="4.4">
+<h3 id="covariates">
+<span class="header-section-number">4.4</span> Groups and covariates<a class="anchor" aria-label="anchor" href="#covariates"></a>
+</h3>
+<p>In <code>chronofix</code> a delay is either shared by several groups or separate in each.
+<code>epidisttree</code> can also partially pool it, with a formula such as <code>mu ~ (1 | district)</code>, so that small groups borrow from the rest.
+Formulas also take continuous covariates and smooths (see the articles on <a href="https://epidisttree.epinowcast.org/articles/ebola-pooling.html">partial pooling by district</a> and <a href="https://epidisttree.epinowcast.org/articles/ebola-covariates.html">delays over time and by country</a>).</p>
+</div>
+<div class="section level3" number="4.5">
+<h3 id="days">
+<span class="header-section-number">4.5</span> Times within the day<a class="anchor" aria-label="anchor" href="#days"></a>
+</h3>
+<p>In <code>chronofix</code> and the latent model, two delays that share an event share its exact time.
+In the marginal model they share only its day by default.
+This makes the standard deviations of short delays too low when the shared event is often unrecorded, and <code>quad_nodes = 5</code> corrects it (see the <a href="https://epidisttree.epinowcast.org/articles/shared-events.html">shared events article</a>).</p>
+</div>
+<div class="section level3" number="4.6">
+<h3 id="speed">
+<span class="header-section-number">4.6</span> Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
+</h3>
+<p>The marginal model gives more effective samples per second than <code>chronofix</code> at every size of line list we tried, on real and simulated data (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html#speed">Ebola article</a> and the <a href="https://epidisttree.epinowcast.org/articles/chronofix-study.html">simulation study</a>).</p>
+</div>
 </div>
 <div class="section level2" number="5">
-<h2 id="differs">
-<span class="header-section-number">5</span> Where epidisttree differs<a class="anchor" aria-label="anchor" href="#differs"></a>
+<h2 id="choose">
+<span class="header-section-number">5</span> When to use each<a class="anchor" aria-label="anchor" href="#choose"></a>
 </h2>
-<p><code>epidisttree</code> differs from <code>chronofix</code> in seven ways.
-Table <a href="#tab:compare">2.1</a> lists them, and the sections below set out each one and any cost it brings.</p>
-<ul>
-<li>It sums the latent dates out rather than sampling them (Section <a href="#inference">5.1</a>).</li>
-<li>It works in whole days rather than continuous time (Section <a href="#days">5.2</a>).</li>
-<li>It gives every row an observation time, which corrects right censoring (Section <a href="#censoring">5.3</a>).</li>
-<li>It has a prior on the date of the root event, by default a curve estimated with the delays (Section <a href="#root">5.4</a>).</li>
-<li>Wrong dates follow an error family, which can place them near the true date. By default the uniform family uses a different range, which can be set (Section <a href="#errors">5.5</a>).</li>
-<li>Delays are shared across groups and take <code>brms</code> formulas (Section <a href="#covariates">5.6</a>).</li>
-<li>A person’s pathway need not be known, and the probability of each pathway, such as the CFR, is estimated (Section <a href="#pathways">5.7</a>).</li>
-</ul>
-<div class="section level3" number="5.1">
-<h3 id="inference">
-<span class="header-section-number">5.1</span> Summing out the latent dates<a class="anchor" aria-label="anchor" href="#inference"></a>
-</h3>
-<p><code>chronofix</code> samples every latent date and indicator with a Metropolis-Hastings sampler (Table <a href="#tab:compare">2.1</a>, Inference row).
-<code>epidisttree</code> sums them out of the likelihood (Figure <a href="#fig:side-by-side">2.1</a>B) and samples only the parameters, with Hamiltonian Monte Carlo in Stan through <code>brms</code>.
-People with the same pattern of dates share one likelihood term, so the cost does not grow with every date in the line list.
-<code>chronofix</code> is easier to extend, as each new piece is one more conditional update.
-<code>epidisttree</code> gave more effective samples per second at every size we tried (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a>).</p>
-</div>
-<div class="section level3" number="5.2">
-<h3 id="days">
-<span class="header-section-number">5.2</span> Whole days<a class="anchor" aria-label="anchor" href="#days"></a>
-</h3>
-<p><code>chronofix</code> uses continuous true times (Table <a href="#tab:compare">2.1</a>, Time row).
-<code>epidisttree</code> uses whole days, with the double censored daily pmfs of <code>primarycensored</code>.
-This matches how dates are recorded.
-An event between two delays is dated to the day, so the two delays do not share its time within the day, as they do in <code>chronofix</code>.
-Each pmf is truncated at <code>max_delay</code>, which <code>chronofix</code> does not do (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#several-delays">model article</a> and the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> for the effects).</p>
-</div>
-<div class="section level3" number="5.3">
-<h3 id="censoring">
-<span class="header-section-number">5.3</span> Right censoring<a class="anchor" aria-label="anchor" href="#censoring"></a>
-</h3>
-<p><code>chronofix</code> assumes every event in a group has happened (Table <a href="#tab:compare">2.1</a>, Right censoring and truncation row).
-During an outbreak, people with long delays have often not reached their later events yet, so every delay looks too short.
-<code>epidisttree</code> gives every row an observation time, which corrects right censoring in every delay (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a>).
-The cost is a missingness model for rows near the observation time, and <code>obs_date = Inf</code> gives the <code>chronofix</code> assumption.</p>
-</div>
-<div class="section level3" number="5.4">
-<h3 id="root">
-<span class="header-section-number">5.4</span> The root prior<a class="anchor" aria-label="anchor" href="#root"></a>
-</h3>
-<p><code>chronofix</code> has no term for the date of the root event, so a missing onset is equally likely on any day of the date range (Table <a href="#tab:compare">2.1</a>, Root event row).
-During growth this pushes imputed onsets too early, and in decline too late.
-<code>epidisttree</code> puts a smooth curve over calendar time on the root date by default, estimated with the delays, and flat and exponential growth priors are options.
-The curve removes most of the bias in imputed onsets, but takes about 3 times as long to fit as a flat prior and is uncertain near the observation time.
-The prior moves the delays little, except where incidence falls and delays are long (see the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rates article</a>).</p>
-</div>
-<div class="section level3" number="5.5">
-<h3 id="errors">
-<span class="header-section-number">5.5</span> The error model<a class="anchor" aria-label="anchor" href="#errors"></a>
-</h3>
-<p><code>chronofix</code> places a wrong date uniformly over a range, other than the true day (Table <a href="#tab:compare">2.1</a>, Wrong dates row).
-By default the range runs from 30 days before the earliest recorded date to 30 days after the latest.
-In <code>epidisttree</code> an error family sets where a wrong date falls.
-The default <code>"uniform"</code> family runs from <code>date_min</code> to the observation time, and <code>"laplace"</code> and <code>"normal"</code> put it near the true date (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#errors">model article</a>).
-Setting <code>date_min</code> 30 days before the earliest record matches the <code>chronofix</code> start.</p>
-</div>
-<div class="section level3" number="5.6">
-<h3 id="covariates">
-<span class="header-section-number">5.6</span> Groups and covariates<a class="anchor" aria-label="anchor" href="#covariates"></a>
-</h3>
-<p>In <code>chronofix</code> each group has its own copy of each delay, with no covariates (Table <a href="#tab:compare">2.1</a>, Groups and Covariates rows).
-Differences by place, time or age need separate groups, and groups share no information.</p>
-<p>In <code>epidisttree</code> a delay is shared across the pathways it applies to.
-Every delay parameter and the error, missingness and growth parameters take a <code>brms</code> formula, including random effects.</p>
-<p>Shared delays and formulas let groups borrow strength and let delays vary with covariates (see the <a href="https://epidisttree.epinowcast.org/articles/ebola-covariates.html">Ebola covariates article</a>).
-The <code>chronofix</code> set-up, with a separate copy of each delay per group, is one setting of these formulas (Section <a href="#chronofix-settings">6</a>).</p>
-</div>
-<div class="section level3" number="5.7">
-<h3 id="pathways">
-<span class="header-section-number">5.7</span> Unknown pathways and the CFR<a class="anchor" aria-label="anchor" href="#pathways"></a>
-</h3>
-<p>In <code>chronofix</code> each person’s group must be known (Table <a href="#tab:compare">2.1</a>, Pathways row).
-Cases with no outcome yet are left out or given a group they may not end in, and the share in each group is not estimated.
-In <code>epidisttree</code> a person with an unknown pathway sums over the pathways that agree with what is recorded, weighted by each pathway’s probability.
-With died and recovered pathways, the probability of dying is the CFR, corrected in real time, and cases with no outcome still inform the delays they have (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).
-Missing outcomes and the pathway probabilities can trade off (see the <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a>).</p>
-</div>
-</div>
-<div class="section level2" number="6">
-<h2 id="chronofix-settings">
-<span class="header-section-number">6</span> epidisttree, chronofix settings<a class="anchor" aria-label="anchor" href="#chronofix-settings"></a>
-</h2>
-<p>“epidisttree, chronofix settings” is <code>epidisttree</code> fitted with the assumptions of <code>chronofix</code> (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> for a fit).</p>
-<ul>
-<li>
-<code>obs_date = Inf</code>, so every event is assumed to have happened.</li>
-<li>
-<code>primary = "uniform"</code>, for a flat root prior.</li>
-<li>
-<code>0 + pathway</code> in the formula of each delay parameter, for one copy of each delay per pathway.</li>
-<li>A gamma or lognormal family, the two <code>chronofix</code> supports.</li>
-</ul>
+<p>Use <code>chronofix</code> when every event has happened, every group is known and you want a corrected line list as a colour-coded spreadsheet, which <code>epidisttree</code> does not write.</p>
+<p>Use <code>epidisttree</code> when the outbreak is ongoing, some outcomes are unknown, incidence changes while many onsets are missing, or delays depend on covariates.
+Start with the marginal model.
+When delays have a standard deviation of about a day or less and the events they share are often unrecorded, use the latent model or <code>quad_nodes = 5</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -365,12 +330,6 @@ Missing outcomes and the pathway probabilities can trade off (see the <a href="h
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-chronofix" class="csl-entry">
 Knock, Ed, and Rebecca Nash. 2026. <em>Chronofix: Probabilistic Line List Date Correction and Delay Estimation</em>. <a href="https://github.com/epic-ic/chronofix" class="external-link">https://github.com/epic-ic/chronofix</a>.
-</div>
-<div id="ref-park2024estimating" class="csl-entry">
-<span class="nocase">Park, Sang Woo et al.</span> 2024. <span>“Estimating Epidemiological Delay Distributions for Infectious Diseases.”</span> <em>medRxiv</em>, ahead of print. <a href="https://doi.org/10.1101/2024.01.12.24301247" class="external-link">https://doi.org/10.1101/2024.01.12.24301247</a>.
-</div>
-<div id="ref-ward2022transmission" class="csl-entry">
-Ward, Thomas, Rachel Christie, Robert S Paton, Fergus Cumming, and Christopher E Overton. 2022. <span>“Transmission Dynamics of Monkeypox in the United Kingdom: Contact Tracing Study.”</span> <em>BMJ</em> 379. <a href="https://doi.org/10.1136/bmj-2022-073153" class="external-link">https://doi.org/10.1136/bmj-2022-073153</a>.
 </div>
 </div>
 </div>

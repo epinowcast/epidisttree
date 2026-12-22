@@ -7,7 +7,7 @@
 
   Simulate a line list, fit the model and correct the dates
 
-### Background
+### Methods
 
 How the model works.
 
@@ -17,46 +17,44 @@ How the model works.
   The delay tree, the observation model and the likelihood behind
   epidisttree
 
-- [When to model delays
-  jointly](https://epidisttree.epinowcast.org/articles/joint-delays.md):
+- [The latent
+  model](https://epidisttree.epinowcast.org/articles/latent-model.md):
 
-  Fitting each delay on its own is often fine. Modelling a chain of
-  delays jointly matters once a shared date is missing or wrong, when
-  delays are truncated and for the case fatality ratio with open cases
+  How the latent model samples a time for every event, and where it
+  differs from the marginal model
 
-### Comparison with other packages
+### Methods compared to other packages
 
-How epidisttree compares with epidist, chronofix and cfrnow on the same
-line lists.
+How the methods differ from those of epidist, chronofix, cfrnow,
+epinowcast and EpiNow2.
+
+- [epidisttree and
+  epidist](https://epidisttree.epinowcast.org/articles/epidist.md):
+
+  How the epidisttree model differs from the epidist models, and which
+  to use for one delay or several
 
 - [epidisttree and
   chronofix](https://epidisttree.epinowcast.org/articles/chronofix.md):
 
-  How epidisttree compares with chronofix: what the two share, where
-  they differ, and what each choice costs
+  How the two epidisttree models differ from chronofix, how to match its
+  settings, and when to use each
 
-- [epidisttree and the epinowcast
-  ecosystem](https://epidisttree.epinowcast.org/articles/ecosystem.md):
+- [epidisttree and
+  cfrnow](https://epidisttree.epinowcast.org/articles/cfrnow-methods.md):
 
-  How epidisttree relates to the epidist models and what it uses from
-  primarycensored, epidist, brms, epinowcast and EpiNow2
+  How epidisttree and cfrnow estimate the case fatality ratio with open
+  cases, the data each needs, and when to use each
 
-- [epidisttree and chronofix on 30 simulated line lists per
-  size](https://epidisttree.epinowcast.org/articles/chronofix-study.md):
+- [epidisttree, epinowcast and
+  EpiNow2](https://epidisttree.epinowcast.org/articles/epinowcast.md):
 
-  Bias, interval coverage and speed of epidisttree and chronofix over
-  repeated simulations of 100, 300 and 1000 people
+  How epidisttree differs from epinowcast and EpiNow2, what each can
+  nowcast, and how to pass a curve or delays between them
 
-- [epidisttree and cfrnow: the case fatality ratio and its
-  delays](https://epidisttree.epinowcast.org/articles/cfrnow.md):
+### Case studies with real data
 
-  cfrnow and epidisttree on a simulated outbreak with deaths and
-  recoveries, as outcomes become known, with and without missing and
-  wrong dates
-
-### Case studies
-
-Worked fits to line lists with real data.
+Worked fits to the West African Ebola line list.
 
 - [Ebola: comparing epidisttree with
   chronofix](https://epidisttree.epinowcast.org/articles/ebola.md):
@@ -88,11 +86,20 @@ Worked fits to line lists with real data.
 
 Simulated line lists that show when a modelling choice matters.
 
-- [Epidemic phase and the root-date
-  prior](https://epidisttree.epinowcast.org/articles/growth-rates.md):
+- [When to model delays
+  jointly](https://epidisttree.epinowcast.org/articles/joint-delays.md):
 
-  How the prior on the date of the first event biases imputed dates and
-  delays when incidence grows or declines
+  Fitting each delay on its own is often fine. Modelling a chain of
+  delays jointly matters once a shared date is missing or wrong, when
+  delays are truncated and for the case fatality ratio with open cases
+
+- [Real-time delays: adjusting for right censoring, truncation and last
+  contact](https://epidisttree.epinowcast.org/articles/real-time.md):
+
+  How fits to the line list available on a date recover the delays of a
+  retrospective fit to the same people, with and without the right
+  censoring, truncation and last contact adjustments, in a simulated
+  outbreak
 
 - [Missing and wrong
   dates](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.md):
@@ -104,7 +111,7 @@ Simulated line lists that show when a modelling choice matters.
   days](https://epidisttree.epinowcast.org/articles/interval-dates.md):
 
   How to model events recorded only to a week or another range of days,
-  and what collapsing the range to one day costs
+  and how collapsing the range to one day biases the delays
 
 - [Events shared by several
   delays](https://epidisttree.epinowcast.org/articles/shared-events.md):
@@ -112,10 +119,21 @@ Simulated line lists that show when a modelling choice matters.
   When an unrecorded event between two records biases the delay spread,
   and when to set quad_nodes to 5
 
-- [Real-time delays: adjusting for right censoring, truncation and last
-  contact](https://epidisttree.epinowcast.org/articles/real-time.md):
+- [Epidemic phase and the root-date
+  prior](https://epidisttree.epinowcast.org/articles/growth-rates.md):
 
-  How fits to the line list available on a date recover the delays of a
-  retrospective fit to the same people, with and without the right
-  censoring, truncation and last contact adjustments, in a simulated
-  outbreak
+  How the prior on the date of the first event biases imputed dates and
+  delays when incidence grows or declines
+
+- [epidisttree and chronofix on 30 simulated line lists per
+  size](https://epidisttree.epinowcast.org/articles/chronofix-study.md):
+
+  Bias, interval coverage and speed of epidisttree and chronofix over
+  repeated simulations of 100, 300 and 1000 people
+
+- [epidisttree and cfrnow: the case fatality ratio and its
+  delays](https://epidisttree.epinowcast.org/articles/cfrnow.md):
+
+  cfrnow and epidisttree on a simulated outbreak with deaths and
+  recoveries, as outcomes become known, with and without missing and
+  wrong dates

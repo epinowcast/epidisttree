@@ -54,11 +54,8 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-These packages simulate, fit and plot the line list below.
-
 ## 2 A line list with weekly onsets
 
-This section simulates a line list and hides part of each onset date.
 The line list holds about 800 people with onsets over 90 days, growing
 by 2% a day. The delays run from onset to report and from onset to
 hospitalisation. The line list is extracted on the last onset day.
@@ -154,10 +151,7 @@ onset date (crosses).
 The bar of each person covers seven days and the cross can fall on any
 of them. The recorded range is all the line list says about the onset.
 
-## 3 Fits
-
-This section defines a function to fit and summarise a model, then fits
-the three versions of the line list.
+## 3 Fitting ranges, middle days and exact onsets
 
 Click to expand for code to fit and summarise a model
 
@@ -234,7 +228,7 @@ p_delays <- delay_est |>
   theme(legend.position = "none")
 ```
 
-## 4 Results
+## 4 Estimated delays with and without the ranges
 
 Code
 
@@ -254,11 +248,11 @@ onsets. Dashed lines are the true values.
 
 Figure [4.1](#fig:delays-plot) compares the delays with the truth.
 
-- The fits with ranges and with exact onsets recover the true means of 4
-  and 7 days and standard deviations of 2 and 3 days.
-- The fit with onsets at midweek gives standard deviations well above 2
-  and 3.
-- It also moves both means up by about half a day.
+- The fits with ranges and with exact onsets recover the true means and
+  standard deviations.
+- The fit with onsets at midweek gives standard deviations well above
+  the truth.
+- It also moves both means up.
 
 Collapsing a week to its middle day adds the spread of the true onset
 within the week to every delay that starts at that onset. The delays
@@ -272,9 +266,7 @@ interval than the fit with exact onsets, as it holds less information.
 - A range holds the true date if the record is right. The probability
   that a record is wrong is the same for a range as for a single date.
 - The model puts no prior on where the true date falls in the range,
-  other than the delays and the root prior. When cases are growing,
-  later days of a week are more likely than earlier ones, and the root
-  prior says so.
+  other than the delays and the root prior.
 - The last day of a range after the observation date is set to the
   observation date.
 - A row with a range does not share its calculations with other rows, so

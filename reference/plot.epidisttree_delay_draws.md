@@ -47,8 +47,11 @@ autoplot(
 - true_values:
 
   Optional data frame with columns `delay`, `mean` and `sd`, such as the
-  values used to simulate the data. They are drawn as dashed lines in
-  the panels of the delays they give. `epidist`'s plot takes a named
+  `true_delays` of
+  [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md).
+  They are drawn as dashed lines in the panels of the delays they give.
+  When several delays run between the same events, a `delay_pathways`
+  column says which one each row is for. `epidist`'s plot takes a named
   vector of parameters for its one delay, while this takes one row per
   delay.
 

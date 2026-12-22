@@ -69,9 +69,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-## 2 Simulation
-
-This section simulates the line list behind all three scenarios.
+## 2 A simulated chain of two delays
 
 Click to expand for code to simulate the line list
 
@@ -117,9 +115,7 @@ article](https://epidisttree.epinowcast.org/articles/real-time.md)).
 The line list holds 580 people. Of their 1740 dates, 1258 are recorded
 and 54 of those are wrong.
 
-## 3 Data and fits
-
-This section prepares each scenario for each fit and runs the fits.
+## 3 Preparing and fitting each scenario
 
 `epidist` takes the pairs of dates of a delay. `epidisttree` takes the
 line list as it is.
@@ -275,10 +271,7 @@ Every fit uses its default `max_delay`. For `epidisttree` with missing
 and wrong dates these are 21 days for onset to hosp and 35 days for hosp
 to death.
 
-## 4 Estimates
-
-This section compares the estimates of every fit with the truth, one
-scenario at a time.
+## 4 How each fit compares with the truth
 
 Click to expand for code to collect and plot the estimates
 
@@ -389,23 +382,17 @@ dashed lines are the true values.
 With no missing or wrong dates, `epidist` per delay, `epidist` jointly
 and `epidisttree` agree in every scenario (Figure
 [4.1](#fig:estimates-plot)). The cleaned `epidist` fit sits below them,
-as cleaning drops the longest true delays too. In the chain its mean
-onset to hospitalisation is 4.9 (90% interval 4.7 to 5.1) days against a
-true 5. With missing and wrong dates, `epidist` uses only the pairs with
-both dates recorded, and fits a wrong date as a delay. This lengthens
-onset to hospitalisation and widens its spread, so its mean is 5.7 (90%
-interval 5.3 to 6.1) days against a true 5, whether fitted per delay or
-jointly. For hospitalisation to death the `epidist` means are near the
-true 10 days, with wide intervals, and the standard deviation is a
-little high. Cleaning reduces this bias but does not remove it. The
-cleaned `epidist` mean onset to hospitalisation is 5.3 (90% interval 4.9
-to 5.6) days, against 5.7 (90% interval 5.3 to 6.1) before and a true 5.
-Its standard deviation is 3.7 (90% interval 3.2 to 4.3) after cleaning,
-against 4.6 (90% interval 4.1 to 5.3) before and a true 3. Wrong dates
-inside the trimmed range still fit as delays. It also discards pairs:
-Table [4.1](#tab:cleaning) shows how many. `epidisttree` uses every
-recorded date and gives each a probability of being wrong, so its
-estimates stay near the truth.
+as cleaning drops the longest true delays too. With missing and wrong
+dates, `epidist` uses only the pairs with both dates recorded, and fits
+a wrong date as a delay. This lengthens onset to hospitalisation and
+widens its spread, whether fitted per delay or jointly. For
+hospitalisation to death the `epidist` means are near the truth, with
+wide intervals, and the standard deviation is a little high. Cleaning
+reduces this bias but does not remove it, as wrong dates inside the
+trimmed range still fit as delays. It also discards pairs: Table
+[4.1](#tab:cleaning) shows how many. `epidisttree` uses every recorded
+date and gives each a probability of being wrong, so its estimates stay
+near the truth.
 
 | Scenario | Delay | Pairs | Negative | Above the limit | Limit (days) |
 |:---|:---|---:|---:|---:|---:|
@@ -419,9 +406,6 @@ Table 4.1: Pairs of dates of each delay that the cleaned `epidist` fit
 drops. The limit is the 99th percentile of the recorded delays. {.table}
 
 ## 5 Shared and per-delay parameters
-
-This section shows how each package lets the parameters of several
-delays share or differ.
 
 Both packages fit several delays in one model. In the joint `epidist`
 fit, one formula covers every delay. For example, with an `age` column
@@ -455,28 +439,23 @@ parameters of the other delays are suffixed with the delay name. Onset
 to hospitalisation keeps one intercept, and the mean log of
 hospitalisation to death varies with age.
 
-## 6 When joint modelling matters
+## 6 Choosing between separate and joint fits
 
 Independent fits are often fine, and the simplest choice is to fit each
-delay with `epidist`. This section sets out where the evidence in this
-article and the others points each way.
+delay with `epidist`.
 
-### 6.1 Independent fits are often enough
+### 6.1 When separate fits are enough
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist`
   jointly and `epidisttree` give the same delays (Figure
   [4.1](#fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces
   the bias but does not remove it (Figure [4.1](#fig:estimates-plot)).
-  Cleaned `epidist` gives 5.3 (90% interval 4.9 to 5.6) days for onset
-  to hospitalisation, against 5.7 (90% interval 5.3 to 6.1) before and a
-  true 5.
 - `epidist` is much faster, and it has more families, covariates and
   fitting backends to hand. It gets about 72 to 396 times as many
   effective samples per second as `epidisttree` in these fits.
-- Fit `epidist` jointly to share effects between delays.
 
-### 6.2 Joint modelling matters when
+### 6.2 Reasons to model delays jointly
 
 - *A shared date is missing or wrong.* A missing hospitalisation date
   loses both the onset to hospitalisation and the hospitalisation to
@@ -498,36 +477,16 @@ article and the others points each way.
   outcome yet is neither a death nor a recovery (see the [cfrnow
   article](https://epidisttree.epinowcast.org/articles/cfrnow.md)).
 
-### 6.3 The cost
+### 6.3 Other packages and guidance
 
-`epidisttree` costs more time because it sums over every possible set of
-true dates. It earns this when one of the cases above applies. Neither
-package estimates incidence (see the [epinowcast ecosystem
-article](https://epidisttree.epinowcast.org/articles/ecosystem.md)).
+Neither package estimates incidence (see [epidisttree, epinowcast and
+EpiNow2](https://epidisttree.epinowcast.org/articles/epinowcast.md)).
 When delays and case counts have to be estimated together, for example
 to nowcast cases that are not yet reported, see `epinowcast` ([Abbott et
 al. 2024](#ref-epinowcast)) and `EpiNow2` ([Abbott et al.
 2026](#ref-epinow2)). Park et al. ([2024](#ref-park2024estimating))
 review delay estimation and Charniga et al.
 ([2024](#ref-charniga2024best)) give a checklist for applied work.
-
-## 7 Limits
-
-- Each scenario uses one simulated line list and one seed (for repeated
-  simulations, see the [chronofix
-  study](https://epidisttree.epinowcast.org/articles/chronofix-study.md)).
-- There is no right censoring or truncation (for both, see the
-  [real-time
-  article](https://epidisttree.epinowcast.org/articles/real-time.md)).
-- Incidence is flat, so the prior on onset dates plays no part (for
-  growth and decline, see the [growth-rates
-  article](https://epidisttree.epinowcast.org/articles/growth-rates.md)).
-- For `epidist` we drop pairs with a negative delay rather than model
-  them.
-- The cleaning limit is the 99th percentile of the recorded delays, so
-  it drops about 1% of the true delays when no dates are missing or
-  wrong.
-- Every delay is lognormal, in the simulation and in the fits.
 
 ## References
 

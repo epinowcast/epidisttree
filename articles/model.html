@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -122,9 +125,11 @@
 <ol style="list-style-type: decimal">
 <li>The delays between events, arranged as a tree.</li>
 <li>How true dates become recorded dates: errors, missing dates and the observation time.</li>
-<li>The prior on the date of each person’s first event.</li>
+<li>When each person’s first event happens.</li>
+<li>Who is in the line list, and people whose pathway is not known.</li>
 <li>The likelihood, and how it is computed.</li>
 <li>How the true dates are recovered after the fit.</li>
+<li>How the fit projects what is still to be reported (a nowcast).</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -134,7 +139,8 @@
 <ul>
 <li>What the likelihood assumes about each recorded date.</li>
 <li>How one observation time handles right censoring and right truncation.</li>
-<li>What the model cannot do.</li>
+<li>How the model nowcasts the line list, person by person.</li>
+<li>What each part of the model assumes and cannot do, in a box at the end of its section.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">
@@ -156,15 +162,19 @@ Figure 2.1: The model for one person. A: events are linked by delays on a tree w
 </div>
 <p>Figure <a href="#fig:schematic">2.1</a> shows the pieces of the model.</p>
 <ul>
-<li>The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays. The delays form a tree. One <em>root</em> event starts it, and every other event follows exactly one earlier event, its <em>parent</em>.</li>
+<li>The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays. The delays form a tree, in which every event after the first follows exactly one earlier event, its <em>parent</em>.</li>
 <li>Each event has a true date. A child’s true date is its parent’s true date plus a delay drawn from that delay’s distribution.</li>
 <li>The line list holds the recorded dates. A recorded date is either correct or wrong. A wrong date can fall on any day in a fixed range.</li>
-<li>An event with no recorded date is either missing or has not happened yet.</li>
+<li>An event with no recorded date is missing, has not happened yet, or happened after the person’s last contact.</li>
+<li>The first event in a person’s pathway, which every other event follows from, is the <em>root</em> event. Nothing comes before it to date it from. So the model needs a starting assumption about when first events happen, by default a smooth curve of how many happen each day. It matters most for people whose first date is missing.</li>
 </ul>
+<p>People may follow different pathways, such as dying or recovering, and the pathway may not be known.
+A line list may also hold only people who have had one event, its <em>entry event</em>, such as hospital admission.</p>
 <p>The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
 <code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code> instead samples a time for every event, and sums out only whether each date is wrong and whether each unrecorded event was missed or has not happened yet.
+After the fit, the true dates can be drawn for each person, and so can the dates still to be reported for them (Section <a href="#nowcast">13</a>).
 The model is fitted through <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
 </div>
 <div class="section level2" number="3">
@@ -174,13 +184,13 @@ The model is fitted through <code>epidist</code> <span class="citation">(<a href
 <p>Each individual <span class="math inline">\(i\)</span> follows a <em>pathway</em> <span class="math inline">\(g_i\)</span>, the set of events <span class="math inline">\(\mathcal{E}_g\)</span> that can happen to them.
 For example, a “hospital” pathway might hold onset, report, hospital admission and death.
 A “community” pathway might hold only onset and report.
-How often people take each pathway can be of interest in itself, such as the share who die (Section <a href="#pathways">5.6</a>).</p>
+How often people take each pathway can be of interest in itself, such as the share who die (Section <a href="#pathways">8</a>).</p>
 <p>Within a pathway the events form a tree.</p>
 <ul>
-<li>There is one root event <span class="math inline">\(r\)</span>, usually onset.</li>
+<li>There is one root event <span class="math inline">\(r\)</span>, usually onset, which every other event follows from.</li>
 <li>Every other event <span class="math inline">\(e\)</span> has one parent <span class="math inline">\(\pi(e)\)</span> and is reached from it by a delay <span class="math inline">\(k(e)\)</span>.</li>
 <li>
-<span class="math inline">\(\mathcal{C}(e)\)</span> is the set of children of <span class="math inline">\(e\)</span>.</li>
+<span class="math inline">\(\mathcal{C}(e)\)</span> is the set of events that follow directly from <span class="math inline">\(e\)</span>, its <em>children</em>.</li>
 </ul>
 <p>Each event has a true date <span class="math inline">\(t_e\)</span>, counted in whole days.
 The line list holds a recorded date <span class="math inline">\(y_e\)</span> for some events and nothing for the rest.
@@ -193,8 +203,9 @@ Its parameters can differ between pathways by depending on a covariate.</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="delays">
-<span class="header-section-number">4</span> The delays<a class="anchor" aria-label="anchor" href="#delays"></a>
+<span class="header-section-number">4</span> The delays between events<a class="anchor" aria-label="anchor" href="#delays"></a>
 </h2>
+<p>The delays are what most users want to estimate.</p>
 <p>Each delay <span class="math inline">\(k\)</span> has a continuous distribution with density <span class="math inline">\(f_k\)</span>.
 Its family can be any that both <code>epidist</code> and <code>primarycensored</code> <span class="citation">(<a href="#ref-primarycensored">Abbott, Brand, et al. 2026</a>)</span> support.
 These are the lognormal, gamma, Weibull, exponential and generalised gamma.
@@ -205,19 +216,18 @@ Let <span class="math inline">\(p_k(d)\)</span> be the probability that the chil
 p_k(d) = \Pr\left(\lfloor t^*_e \rfloor - \lfloor t^*_{\pi(e)} \rfloor = d\right), \quad d = 0, \dots, D_k - 1, \tag{4.1}
 \]</span>
 where <span class="math inline">\(t^*\)</span> are the continuous event times.</p>
-<p>This is the double censored probability mass function of <code>primarycensored</code>, with a primary and a secondary window of one day each.
+<p>This is the probability mass function (pmf) of a delay whose two dates are each known only to the day, as computed by <code>primarycensored</code>.
 The parent’s time within its day is uniform by default.
 Alternatively it follows exponential growth at rate <span class="math inline">\(\rho\)</span>.
 Each delay has its own maximum <span class="math inline">\(D_k\)</span>, and its pmf is truncated and normalised over <span class="math inline">\(0, \dots, D_k - 1\)</span>.
-By default <span class="math inline">\(D_k\)</span> is <code>obs_time_threshold</code> times the 95th percentile of the delay’s recorded values, plus one.
-The threshold is 2 unless it is set.
-<code>epidist</code>’s marginal model treats observation times beyond <code>obs_time_threshold</code> times the longest delay as untruncated.
-The percentile stands in for the longest value, so that a few wrong dates do not set it.
-A wrong date makes a delay negative about as often as it makes it long, so the percentile is taken without as many of the longest delays as there are negative ones.
-Short delays then stay cheap to compute when another delay is long.</p>
+By default <span class="math inline">\(D_k\)</span> is <code>obs_time_threshold</code> (2 unless set) times the 95th percentile of the delay between recorded dates, plus one (see <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a>).</p>
+<div class="alert alert-warning">
+<p><strong>Limits</strong></p>
+<p>A recorded delay longer than its maximum can only be read as a wrong date.</p>
+</div>
 <div class="section level3" number="4.1">
 <h3 id="several-delays">
-<span class="header-section-number">4.1</span> Several delays<a class="anchor" aria-label="anchor" href="#several-delays"></a>
+<span class="header-section-number">4.1</span> Delays in a chain<a class="anchor" aria-label="anchor" href="#several-delays"></a>
 </h3>
 <p>A pathway with several delays chains them along the tree.
 In Figure <a href="#fig:schematic">2.1</a>A the onset to death time is the onset to hospital admission delay followed by the hospital admission to death delay.
@@ -227,27 +237,21 @@ It sums over the true date of every event in between.
 A missing or wrong hospital admission date is therefore handled by trying every day it could have been.</p>
 <p>Branches are independent given their parent’s date.
 The report date and the hospital admission date both depend on the onset date, but not on each other.</p>
-<div class="alert alert-warning">
-<p>An event in the middle of a chain has one time within its day.
-That time ends the delay into the event and starts the delay out of it.
-Each delay’s pmf integrates over the time within the day on its own, so the two delays do not share it.
-This slightly widens the total delay through that event, whether or not its date is recorded.
-The effect is small when delays are several days long, and grows as delays approach a day.</p>
-</div>
+<p>By default the delays into and out of an event do not share its time within the day (Section <a href="#quadrature">10.5</a>).</p>
 <p>In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_family.html"><code>epidisttree_family()</code></a> sets each delay’s family, and <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> sets the distribution of the parent’s time within its day and each maximum delay.</p>
 </div>
 </div>
 <div class="section level2" number="5">
 <h2 id="observation">
-<span class="header-section-number">5</span> The observation model<a class="anchor" aria-label="anchor" href="#observation"></a>
+<span class="header-section-number">5</span> How dates are recorded (the observation model)<a class="anchor" aria-label="anchor" href="#observation"></a>
 </h2>
-<p>Each row of the line list has an observation time <span class="math inline">\(T\)</span>.
-Every piece of the observation model below is set relative to it.</p>
+<p>The line list may hold the right date of an event, a wrong date, a range of days or nothing.
+Each row has an observation time <span class="math inline">\(T\)</span>, and every piece below is set relative to it.</p>
 <div class="section level3" number="5.1">
 <h3 id="errors">
-<span class="header-section-number">5.1</span> Errors<a class="anchor" aria-label="anchor" href="#errors"></a>
+<span class="header-section-number">5.1</span> Wrong dates<a class="anchor" aria-label="anchor" href="#errors"></a>
 </h3>
-<p>This section sets out the general error model, then its uniform setting, the default.</p>
+<p>Some recorded dates are wrong.</p>
 <p>A recorded date is correct with probability <span class="math inline">\(1 - \epsilon\)</span>.
 Otherwise it is wrong, and an <em>error family</em> sets where it falls.
 Given a true date <span class="math inline">\(t\)</span> and that the event is recorded, the probability of the recorded date <span class="math inline">\(y\)</span> is
@@ -261,7 +265,7 @@ There are three error families.</p>
 <code>"uniform"</code>: <span class="math inline">\(f(y \mid t) = 1 / N\)</span> over the <span class="math inline">\(N\)</span> days from <code>date_min</code> to the observation time <span class="math inline">\(T\)</span>, so <span class="math inline">\(N\)</span> is set row by row.
 It applies whatever the true date is, so a wrong date can fall on it.</li>
 <li>
-<code>"laplace"</code>: a <em>kernel</em> centred on the true date.
+<code>"laplace"</code>: a <em>kernel</em>, a curve that is highest next to the true date and falls away on each side.
 A wrong date falls <span class="math inline">\(k\)</span> days from <span class="math inline">\(t\)</span>, for <span class="math inline">\(1 \le |k| \le M\)</span>, with probability proportional to <span class="math inline">\(\exp(-|k| / s)\)</span>.
 The scale <span class="math inline">\(s\)</span> is in days.</li>
 <li>
@@ -269,18 +273,12 @@ The scale <span class="math inline">\(s\)</span> is in days.</li>
 </ul>
 <p>A kernel allows a wrong date to fall at most <span class="math inline">\(M\)</span> days from its true date, and only between <code>date_min</code> and <span class="math inline">\(T\)</span>.
 Its weights are rescaled to sum to one over those days.
-We set <span class="math inline">\(M\)</span> where the kernel falls below 1% of its peak, with its scale at the 90th percentile of its prior.
-Under the default priors <span class="math inline">\(M\)</span> is 27 days for <code>"laplace"</code> and 18 days for <code>"normal"</code>.
-A wider prior on the scale gives a larger <span class="math inline">\(M\)</span>.
-A wrong date more than <span class="math inline">\(M\)</span> days from its true date has no probability under a kernel.
-If <span class="math inline">\(M\)</span> is longer than the days from <code>date_min</code> to <span class="math inline">\(T\)</span>, we use that length instead.</p>
+<span class="math inline">\(M\)</span> is where the kernel falls below 1% of its peak, with its scale at the 90th percentile of its prior.</p>
 <p>Several error families form a <em>mixture</em>.
 For example a uniform and a Laplace family read a wrong date as near its true date or as anywhere in the range.
-Each family after the first has a mixing weight, on the scale of a softmax with the first family as reference.</p>
+The weights of the families add up to one, and each family after the first has a parameter for its log-odds against the first.</p>
 <p>The default family is uniform (Figure <a href="#fig:errors">5.1</a>).
-<code>date_min</code> defaults to the earliest recorded date less the longest sum of maximum delays along a path, the furthest a root can fall before a recorded date.
-The uniform family is also the fastest.
-With a kernel each record spreads its evidence over <span class="math inline">\(2M\)</span> days, so each gradient is slower.</p>
+<code>date_min</code> defaults to the earliest recorded date less the longest sum of maximum delays along a path, the furthest a root can fall before a recorded date.</p>
 <div class="figure">
 <span style="display:block;" id="fig:errors"></span>
 <img src="figures/model-errors.svg" alt="The default uniform error family for one recorded date. With probability $1 - \epsilon$ the date is the true date. Otherwise it is uniform over the $N$ days from `date_min` to $T$." width="90%"><p class="caption">
@@ -290,53 +288,75 @@ Figure 5.1: The default uniform error family for one recorded date. With probabi
 <p>Figure <a href="#fig:errors">5.1</a> shows the uniform family: the true date takes weight <span class="math inline">\(1 - \epsilon\)</span> plus <span class="math inline">\(\epsilon / N\)</span>, and every other day <span class="math inline">\(\epsilon / N\)</span>.
 A longer range makes each wrong date less likely, so an outlying date is more often explained by a longer delay than by an error.
 In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_family.html"><code>epidisttree_family()</code></a> chooses the error family (see the <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a>).</p>
+<div class="alert alert-warning">
+<p><strong>Limits</strong></p>
+<p>One error family covers all of a person’s events.
+A swapped day and month fits none of the families.</p>
+</div>
 </div>
 <div class="section level3" number="5.2">
 <h3 id="intervals">
 <span class="header-section-number">5.2</span> Dates known to a range of days<a class="anchor" aria-label="anchor" href="#intervals"></a>
 </h3>
 <p>Some events are known only to a range of days, such as an onset recorded as a week.
-A range gives a first day <span class="math inline">\(a\)</span> and a last day <span class="math inline">\(b\)</span> in place of one date.
-We read it as an interval censored date.
-If the record is right, the true date <span class="math inline">\(t\)</span> is one of the days from <span class="math inline">\(a\)</span> to <span class="math inline">\(b\)</span>, and the record gives no more about where in the range it falls.
-The evidence about <span class="math inline">\(t\)</span> replaces the single-date evidence of Equation <a href="#eq:error">(5.1)</a> with
+The record then gives a first day <span class="math inline">\(a\)</span> and a last day <span class="math inline">\(b\)</span> in place of one date.
+What a record says about the true date is its <em>evidence</em>, the probability of the record for each day the true date could be.</p>
+<div class="figure">
+<span style="display:block;" id="fig:ranges"></span>
+<img src="figures/model-ranges.svg" alt="Two panels. Panel A has two bar charts of the evidence about the true date. For a single date one day stands high above a low band over every day. For a range the seven days from a to b form a flat block of the same height above the same low band. Panel B shows the days of the range weighted by the delay to a later report. Their shares rise from 5% on day a to 21% on day b, and the few days outside the range have small shares." width="90%"><p class="caption">
+Figure 5.2: A date known to a range of days. A: the evidence about the true date <span class="math inline">\(t\)</span> from a single date <span class="math inline">\(y\)</span> and from a range <span class="math inline">\(a\)</span> to <span class="math inline">\(b\)</span>, under the uniform error family. Every day of the range has the evidence that the one day <span class="math inline">\(y\)</span> has. Every other day has the evidence of a wrong record, <span class="math inline">\(\epsilon / N\)</span>. B: the range in A times the probability of the delay from <span class="math inline">\(t\)</span> to a recorded report, scaled to sum to one. The later days of the range become likelier. The dashed line is the evidence alone, scaled in the same way. The delay is gamma with mean 5 and standard deviation 3 days. Both panels use <span class="math inline">\(\epsilon = 0.65\)</span> and <span class="math inline">\(N = 20\)</span>, so that <span class="math inline">\(\epsilon / N\)</span> is large enough to see.
+</p>
+</div>
+<div class="section level4" number="5.2.1">
+<h4 id="what-a-range-means">
+<span class="header-section-number">5.2.1</span> What a range means<a class="anchor" aria-label="anchor" href="#what-a-range-means"></a>
+</h4>
+<p>If the record is right, the true date <span class="math inline">\(t\)</span> is one of the days from <span class="math inline">\(a\)</span> to <span class="math inline">\(b\)</span>.
+If it is wrong, <span class="math inline">\(t\)</span> can be any day, as for a single date.
+Under the uniform error family the evidence about <span class="math inline">\(t\)</span> from Equation <a href="#eq:error">(5.1)</a> becomes
 <span class="math display">\[
-(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N,
+(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N.
 \]</span>
-so each day of the range has the evidence of a recorded date and the rest have that of a wrong one.
-The delays and the root prior then weight the days of the range, so the prior spreads the evidence.
-A range of one day is a single date, and gives the same likelihood.</p>
-<p>The weight of each day is one, not one over the length of the range.
-This is interval censoring, in which the record is certain to hold the true date if it is right, whatever the length of the range.
-It is not a record that picks one of its days at random.
-We take the evidence as uniform over the range.
-Another weighting of the days would be a prior on where the true date falls in its range.</p>
-<p>A row with a range takes the grid with every root of its window summed, as a row censored before its observation time does, and shares nothing with other rows.
-A wrong record of a range has the evidence of a kernel error at the mean over the range’s days, which for a uniform family is the same <span class="math inline">\(\epsilon / N\)</span> on every day.
-A range of one day gives the kernel evidence of a single date.
-A last day after the observation time is set to it, and a range that starts after it is an error.</p>
+Under a kernel the second term is <span class="math inline">\(\epsilon\)</span> times the mean of <span class="math inline">\(f\)</span> over the days of the range.
+A range of one day is a single date.</p>
+</div>
+<div class="section level4" number="5.2.2">
+<h4 id="where-the-date-falls-in-its-range">
+<span class="header-section-number">5.2.2</span> Where the date falls in its range<a class="anchor" aria-label="anchor" href="#where-the-date-falls-in-its-range"></a>
+</h4>
+<p>The record does not favour any day of its range.
+This is <em>interval censoring</em>: each day has the full evidence of a right record, not a share of it (Figure <a href="#fig:ranges">5.2</a>A).
+The delays and the root prior then make some days likelier than others.
+In Figure <a href="#fig:ranges">5.2</a>B the delay to a recorded report favours the later days of the range.</p>
+</div>
+<div class="section level4" number="5.2.3">
+<h4 id="in-the-package">
+<span class="header-section-number">5.2.3</span> In the package<a class="anchor" aria-label="anchor" href="#in-the-package"></a>
+</h4>
+<p><a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> reads the first day from the event’s own column and the last day from the column that <code>upper</code> names for it, or from <code>&lt;event&gt;_upr</code> by default (see the <a href="https://epidisttree.epinowcast.org/articles/interval-dates.html">interval dates article</a>).
+A last day after the observation time <span class="math inline">\(T\)</span> is set to <span class="math inline">\(T\)</span>.
+A range that starts after <span class="math inline">\(T\)</span> is an error.</p>
+</div>
 </div>
 <div class="section level3" number="5.3">
 <h3 id="missing">
 <span class="header-section-number">5.3</span> Missing dates and the observation time<a class="anchor" aria-label="anchor" href="#missing"></a>
 </h3>
+<p>An event with no recorded date is either missing or has not happened yet.
+The observation time helps to tell the two apart (Figure <a href="#fig:obs-time">5.3</a>).</p>
 <div class="figure">
 <span style="display:block;" id="fig:obs-time"></span>
-<img src="figures/model-observation-time.svg" alt="The observation time. For an early case every event has happened by $T$, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet." width="90%"><p class="caption">
-Figure 5.2: The observation time. For an early case every event has happened by <span class="math inline">\(T\)</span>, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet.
+<img src="figures/model-observation-time.svg" alt="The observation time and the last contact. For an early case every event has happened by $T$, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet. For a person last contacted at $C$, before $T$, an unrecorded death may be missing or may fall on any day after $C$." width="90%"><p class="caption">
+Figure 5.3: The observation time and the last contact. For an early case every event has happened by <span class="math inline">\(T\)</span>, so an unrecorded date is missing. For a recent case an unrecorded death may be missing or may not have happened yet. For a person last contacted at <span class="math inline">\(C\)</span>, before <span class="math inline">\(T\)</span>, an unrecorded death may be missing or may fall on any day after <span class="math inline">\(C\)</span>.
 </p>
 </div>
-<p>An unrecorded event is either missing or has not happened yet.
-An event that has happened by <span class="math inline">\(T\)</span> is unrecorded with probability <span class="math inline">\(\mu\)</span>.
+<p>An event that has happened by <span class="math inline">\(T\)</span> is unrecorded with probability <span class="math inline">\(\mu\)</span>.
 An event after <span class="math inline">\(T\)</span> cannot be recorded.
 Recorded dates, correct or not, are on or before <span class="math inline">\(T\)</span>.</p>
 <p>By default every event shares one <span class="math inline">\(\mu\)</span> and one <span class="math inline">\(\epsilon\)</span>.
-Each event <span class="math inline">\(e\)</span> can move them by an <em>offset</em>, a shift on the logit scale, so that <span class="math inline">\(\mu_e = \text{logit}^{-1}(\text{logit}(\mu) + \delta_e)\)</span>.
+Events can be missing or wrong at different rates, so each event <span class="math inline">\(e\)</span> can move them by an <em>offset</em>, a shift on the logit scale, such as <span class="math inline">\(\mu_e = \text{logit}^{-1}(\text{logit}(\mu) + \delta_e)\)</span> (see the <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a>).
 An offset is zero unless it is estimated.
 Covariates on <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\epsilon\)</span> apply to every event, and covariates on an offset to its event alone.</p>
-<p>Events are often missing at different rates.
-One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
-On a simulated line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event’s missing rate (see the <a href="https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a>).</p>
 <p>Each event <span class="math inline">\(e\)</span> has an <em>evidence</em> function <span class="math inline">\(\ell_e(t)\)</span>, the probability of what was recorded for it given its true date <span class="math inline">\(t\)</span>.
 For a recorded event,
 <span class="math display" id="eq:ev-obs">\[
@@ -348,34 +368,59 @@ For an unrecorded event,
 \]</span>
 The second term corrects for right censoring of the delay into that event.
 The person is in the line list, but the event has not happened by <span class="math inline">\(T\)</span>.
-It applies to every delay in the tree, not only the first.
-For a row whose dates are all long before <span class="math inline">\(T\)</span>, as for the early case in Figure <a href="#fig:obs-time">5.2</a>, no event can fall after <span class="math inline">\(T\)</span>, so the second term drops out.
-Let <span class="math inline">\(h\)</span> be the latest an event can fall after the root, the longest sum of <span class="math inline">\(D_k - 1\)</span> along a path of the pathway.
-This holds for any row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span>, unless all its dates are wrong.
-So these rows are fitted as if <span class="math inline">\(T = \infty\)</span>.</p>
-<p>A pathway with one event cannot inform <span class="math inline">\(\mu\)</span>, as its one date is always recorded.
-There the prior on <span class="math inline">\(\mu\)</span> alone sets it.</p>
-<p>With <span class="math inline">\(T = \infty\)</span> there is no right censoring or truncation (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a> for fits with and without the correction).
-Every event has happened, so an unrecorded event is missing.
-Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = \mu\)</span> otherwise.
-The <span class="math inline">\(\mu\)</span> terms do not depend on the true dates, so <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the imputed dates.
-When every row has <span class="math inline">\(T = \infty\)</span>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless it or one of its offsets is estimated.
-With unknown pathways (Section <a href="#pathways">5.6</a>) <span class="math inline">\(\mu\)</span> stays in the model, as each pathway leaves its own number of events unrecorded, so when pathways differ in length <span class="math inline">\(\mu\)</span> moves the pathway probabilities.
-<span class="math inline">\(N\)</span> then ends at the latest recorded date, or at the latest finite observation time of other rows.
-The root window ends earlier, at the 99th percentile of the rows’ first recorded dates, as a root falls on or before its row’s first recorded date unless that date is wrong.
-Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.</p>
+It applies to every delay in the pathway, not only the first.</p>
+<p>With <span class="math inline">\(T = \infty\)</span> there is no right censoring or truncation, and an unrecorded event can only be missing (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a>).
+The <span class="math inline">\(\mu\)</span> terms then do not depend on the true dates, so when pathways are known <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the true dates drawn after the fit.</p>
+<div class="alert alert-warning">
+<p><strong>Assumptions</strong></p>
+<p>Missingness does not depend on how long ago the event happened.
+A date that will be filled in later is therefore read as missing.</p>
+</div>
 </div>
 <div class="section level3" number="5.4">
-<h3 id="root">
-<span class="header-section-number">5.4</span> The root event<a class="anchor" aria-label="anchor" href="#root"></a>
+<h3 id="contact">
+<span class="header-section-number">5.4</span> People lost to follow-up<a class="anchor" aria-label="anchor" href="#contact"></a>
 </h3>
+<p>Some people are last seen before the line list is extracted.
+Their <em>last contact date</em> <span class="math inline">\(C\)</span> is the last day their events could be recorded (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html#contact">real-time article</a>).
+Events can still happen after <span class="math inline">\(C\)</span>, but they are not recorded.
+So an unrecorded event after <span class="math inline">\(C\)</span> says nothing about the delays (Figure <a href="#fig:obs-time">5.3</a>).</p>
+<p><span class="math inline">\(C\)</span> takes the place of <span class="math inline">\(T\)</span> in the evidence for every event, except in the record of the event that puts the person in the line list (Section <a href="#entry">7</a>).
+For a recorded event,
+<span class="math display" id="eq:contact-obs">\[
+\ell_e(t) = \mathbb{1}(t \le C)\, (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \frac{\epsilon}{N_C}\right], \tag{5.4}
+\]</span>
+where <span class="math inline">\(N_C\)</span> is the number of days from <code>date_min</code> to <span class="math inline">\(C\)</span>, as a wrong date cannot fall after <span class="math inline">\(C\)</span> either.
+A kernel is rescaled over the same days.
+For an unrecorded event,
+<span class="math display" id="eq:contact-miss">\[
+\ell_e(t) = \mu\, \mathbb{1}(t \le C) + \mathbb{1}(t &gt; C). \tag{5.5}
+\]</span>
+With no last contact date <span class="math inline">\(C = T\)</span>, and these are Equations <a href="#eq:ev-obs">(5.2)</a> and <a href="#eq:ev-miss">(5.3)</a>.
+In the package, the <code>last_contact</code> argument of <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> names the column that holds <span class="math inline">\(C\)</span>.</p>
+<div class="alert alert-warning">
+<p><strong>Assumptions</strong></p>
+<p>The last contact date depends only on recorded information.
+The delays are biased if it depends on when an unrecorded event happened.</p>
+</div>
+</div>
+</div>
+<div class="section level2" number="6">
+<h2 id="root">
+<span class="header-section-number">6</span> When first events happen (the root event)<a class="anchor" aria-label="anchor" href="#root"></a>
+</h2>
+<p>The <em>root event</em> is the first event in a person’s pathway, which every other event follows from.
+It is usually onset.
+Every other event is dated by a delay from the event before it, but nothing comes before the root, so its date needs a prior.
+The prior matters most when the root date is missing, as the date is then worked out back from a later one.
+A flat prior puts these dates too early while cases grow and too late while they fall.</p>
 <div class="figure">
 <span style="display:block;" id="fig:root-curve"></span>
 <img src="figures/model-root-curve.svg" alt="The root curve. A: the default curve over the root window, from `date_min` to $T$, against the flat prior, which puts $1/W$ on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by $q(s)$, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days." width="90%"><p class="caption">
-Figure 5.3: The root curve. A: the default curve over the root window, from <code>date_min</code> to <span class="math inline">\(T\)</span>, against the flat prior, which puts <span class="math inline">\(1/W\)</span> on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by <span class="math inline">\(q(s)\)</span>, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days.
+Figure 6.1: The root curve. A: the default curve over the root window, from <code>date_min</code> to <span class="math inline">\(T\)</span>, against the flat prior, which puts <span class="math inline">\(1/W\)</span> on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by <span class="math inline">\(q(s)\)</span>, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days.
 </p>
 </div>
-<p>The root event’s date has a prior <span class="math inline">\(q(t_r)\)</span> (Figure <a href="#fig:root-curve">5.3</a>).
+<p>The prior on the root date is <span class="math inline">\(q(t_r)\)</span> (Figure <a href="#fig:root-curve">6.1</a>).
 It takes one of three forms.</p>
 <ul>
 <li>
@@ -391,36 +436,42 @@ With exponential growth,
 <span class="math display">\[
 q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
 \]</span></p>
-<p>The prior matters because a missing root date is imputed back from a later recorded date.
+<p>The bias of a flat prior comes from the direction of the delay.
 Looking back from a later event gives the backward delay, which differs from the forward delay of the model when incidence changes: it is shorter while cases grow and longer while they fall <span class="citation">(<a href="#ref-britton2019estimation">Britton and Scalia Tomba 2019</a>; <a href="#ref-park2021forward"><span class="nocase">Park et al.</span> 2021</a>, <a href="#ref-park2024estimating">2024</a>)</span>.
 A flat prior treats the two as the same, which biases the imputed root dates and the delays.</p>
 <p>Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
-The default curve can (Figure <a href="#fig:root-curve">5.3</a>A).
+The default curve can (Figure <a href="#fig:root-curve">6.1</a>A).
 It is shared by everyone,
 <span class="math display">\[
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
 where the sum runs over the root window.
 The log curve <span class="math inline">\(\eta\)</span> is a smooth of the day counted from <code>date_min</code>.
-By default it has <span class="math inline">\(k = 4\)</span> basis functions, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
-A window of one to three days is too short for a curve, so the prior is then flat.</p>
-<p>This default lets the growth rate change over the window, but slowly, and keeps the fit fast.
-More basis functions or a looser prior follow sharper changes, but fit more slowly and give a noisier curve.</p>
+By default it has <span class="math inline">\(k = 4\)</span> basis functions, which limits how often it can bend, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+A window of one to three days is too short for a curve, so the prior is then flat.
+The default lets the growth rate change over the window, but slowly.</p>
 <p>The curve needs no case counts.
-Root events of the people who would be in the line list form a point process with intensity proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
+The expected number of root events on day <span class="math inline">\(t\)</span>, among people who would be in the line list, is proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
-This is the likelihood in Section <a href="#likelihood">6</a>, with the normalisation in Equation <a href="#eq:entry">(5.4)</a> taken over the curve.
+This is the likelihood in Section <a href="#likelihood">9</a>, with the normalisation in Equation <a href="#eq:entry">(7.1)</a> taken over the curve.
 Only the shape of <span class="math inline">\(\eta\)</span> enters, so its level is fixed.
 Rows with a recorded root date inform the curve at that date.
-A row with a missing root date has a range of possible root days, weighted by the curve and by the delays to its recorded dates (Figure <a href="#fig:root-curve">5.3</a>B).
-It informs the curve only through that spread (Figure <a href="#fig:root-curve">5.3</a>C).
-Section <a href="#limitations">10</a> sets out what the curve can and cannot do.
+A row with a missing root date has a range of possible root days, weighted by the curve and by the delays to its recorded dates (Figure <a href="#fig:root-curve">6.1</a>B).
+It informs the curve only through that spread (Figure <a href="#fig:root-curve">6.1</a>C).
 In the package, <a href="https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html"><code>as_epidist_tree_model()</code></a> sets the root prior and the curve (see the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rate article</a>).</p>
+<div id="root-limitations" class="alert alert-warning">
+<p><strong>Limits</strong></p>
+<p>A fixed curve is treated as known.
+The estimated curve flattens sharp peaks, and is uncertain near the observation time and when many first dates are missing.
+It is not a model of transmission, so use <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> or <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> for incidence.</p>
 </div>
-<div class="section level3" number="5.5">
-<h3 id="entry">
-<span class="header-section-number">5.5</span> Entry to the line list<a class="anchor" aria-label="anchor" href="#entry"></a>
-</h3>
+</div>
+<div class="section level2" number="7">
+<h2 id="entry">
+<span class="header-section-number">7</span> Who is in the line list (the entry event)<a class="anchor" aria-label="anchor" href="#entry"></a>
+</h2>
+<p>A line list leaves people out, and the likelihood has to allow for them.
+Who is left out depends on how the line list was built.</p>
 <p>By default an individual enters the line list at their first recorded date.
 This suits a line list that adds events as they are reported.
 Many line lists are defined by one event instead.
@@ -428,335 +479,404 @@ For example, a hospital line list holds people once they have been admitted.
 Such a line list is truncated on its entry event as well.</p>
 <p>With such an entry event, each individual’s likelihood is divided by the probability that their entry event happened by <span class="math inline">\(T\)</span>, which corrects this right truncation:
 <span class="math display" id="eq:entry">\[
-\Pr(t_{\text{entry}} \le T) = \sum_{u = 0}^{W - 1} q(T - u)\, F_{\text{path}}(u), \tag{5.4}
+\Pr(t_{\text{entry}} \le T) = \sum_{u = 0}^{W - 1} q(T - u)\, F_{\text{path}}(u), \tag{7.1}
 \]</span>
-where <span class="math inline">\(F_{\text{path}}\)</span> is the cdf of the sum of the delays on the path from the root to the entry event.</p>
-</div>
-<div class="section level3" number="5.6">
-<h3 id="pathways">
-<span class="header-section-number">5.6</span> Unknown pathways<a class="anchor" aria-label="anchor" href="#pathways"></a>
-</h3>
-<div class="figure">
-<span style="display:block;" id="fig:pathways"></span>
-<img src="figures/model-pathways.svg" alt="Unknown pathways. A: cases branch after onset into died, with probability $\pi_{\text{died}}$ (the case fatality ratio), and recovered. At $T$ a case known to have died contributes $\pi_{\text{died}}$, one known to have recovered contributes $1 - \pi_{\text{died}}$, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by $T$ could have died or recovered. Each pathway has a probability and a likelihood, and the person's likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. The parameters of each row follow from its covariates, and the likelihood mixes the rows with the pathway probabilities." width="90%"><p class="caption">
-Figure 5.4: Unknown pathways. A: cases branch after onset into died, with probability <span class="math inline">\(\pi_{\text{died}}\)</span> (the case fatality ratio), and recovered. At <span class="math inline">\(T\)</span> a case known to have died contributes <span class="math inline">\(\pi_{\text{died}}\)</span>, one known to have recovered contributes <span class="math inline">\(1 - \pi_{\text{died}}\)</span>, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by <span class="math inline">\(T\)</span> could have died or recovered. Each pathway has a probability and a likelihood, and the person’s likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. The parameters of each row follow from its covariates, and the likelihood mixes the rows with the pathway probabilities.
-</p>
-</div>
-<p>An individual’s pathway may not be known.
-A case with no outcome recorded by <span class="math inline">\(T\)</span> may yet die or recover.
-Such an individual has a set <span class="math inline">\(\mathcal{G}_i\)</span> of <em>possible pathways</em>, those that agree with what is recorded.
-Pathway <span class="math inline">\(g\)</span> has probability <span class="math inline">\(\pi_g\)</span>, a softmax with the first pathway as reference.
-Each later pathway has a log-odds against the first, which can depend on covariates.
-The likelihood of the individual sums over its possible pathways, <span class="math inline">\(\sum_{g \in \mathcal{G}_i} \pi_g L_{i,g}\)</span>, where <span class="math inline">\(L_{i,g}\)</span> is Equation <a href="#eq:lik">(6.1)</a> under pathway <span class="math inline">\(g\)</span>.
-An individual whose pathway is known contributes <span class="math inline">\(\pi_{g_i} L_{i,g_i}\)</span> (Figure <a href="#fig:pathways">5.4</a>).</p>
-<p>So the model estimates which pathway people take as well as their delays (Figure <a href="#fig:pathways">5.4</a>).
-With a “died” and a “recovered” pathway, <span class="math inline">\(\pi_{\text{died}}\)</span> is the case fatality ratio (CFR).
-A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
-This corrects the CFR in real time, as <code>cfrnow</code> does (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).</p>
-<p>A covariate can be derived from the pathway, such as the outcome.
-For an individual with several possible pathways it takes a different value under each.
-So the individual’s parameters under pathway <span class="math inline">\(g\)</span> come from pathway <span class="math inline">\(g\)</span>’s value of the covariate.</p>
-<p>With open pathways, the missingness of an event that only some pathways have is confounded with the pathway probabilities.
-A case with no outcome recorded long after onset may be a death with its date missing or a recovery with its date missing.
-More deaths with missing dates fit as well as more recoveries with missing dates.
-So <span class="math inline">\(\pi\)</span> and an offset for each outcome cannot all be estimated from the data.
-At most one outcome can have its own missingness, and the other shares <span class="math inline">\(\mu\)</span> with the events every pathway has, as those events inform <span class="math inline">\(\mu\)</span>.
-Where both outcomes may be missing at their own rates, the data alone cannot separate them from <span class="math inline">\(\pi\)</span>.</p>
-</div>
-</div>
-<div class="section level2" number="6">
-<h2 id="likelihood">
-<span class="header-section-number">6</span> The likelihood<a class="anchor" aria-label="anchor" href="#likelihood"></a>
-</h2>
-<p>We build the likelihood of one individual in three steps.</p>
-<p>First, multiply the root prior, each delay and each event’s evidence, and add over every set of true dates:
-<span class="math display" id="eq:lik">\[
-L_i = \sum_{\{t_e\}} q(t_r)\, \ell_r(t_r) \prod_{e \ne r} p_{k(e)}\!\left(t_e - t_{\pi(e)}\right) \ell_e(t_e). \tag{6.1}
-\]</span>
-The error indicators are already summed out in Equations <a href="#eq:ev-obs">(5.2)</a> and <a href="#eq:ev-miss">(5.3)</a>.</p>
-<p>Second, condition on being in the line list.
-With an entry event, divide <span class="math inline">\(L_i\)</span> by Equation <a href="#eq:entry">(5.4)</a>.</p>
-<p>Third, condition on at least one recorded date.
-An individual with no recorded date is not in the line list.
-So <span class="math inline">\(L_i\)</span> is divided instead by the probability that the entry event happened by <span class="math inline">\(T\)</span> and at least one date is recorded.
-That is Equation <a href="#eq:entry">(5.4)</a> less the same sum with every date unrecorded.
-There an unrecorded event contributes <span class="math inline">\(\mu\)</span> if it happened by <span class="math inline">\(T\)</span> and <span class="math inline">\(1\)</span> otherwise.
-This term is the same for every individual in a pathway with the same parameters and root window.
-With unknown pathways (Section <a href="#pathways">5.6</a>) the normalising term is averaged over every pathway, <span class="math inline">\(\sum_g \pi_g P_g\)</span>, as any pathway could have led to the individual being in the line list.
-With <span class="math inline">\(T = \infty\)</span> it is one less the probability that every event is missing.</p>
-<p><code>epidisttree</code> follows the marginal model of <code>epidist</code> and uses the daily pmfs of <code>primarycensored</code> (see <a href="https://epidisttree.epinowcast.org/articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a>).
-The <code>epidist</code> marginal model keeps only completed delays, so it needs a right truncation adjustment only.
-<code>epidisttree</code> keeps people whose pathways have not finished, so it needs both right censoring and right truncation.</p>
-</div>
-<div class="section level2" number="7">
-<h2 id="computation">
-<span class="header-section-number">7</span> Computation<a class="anchor" aria-label="anchor" href="#computation"></a>
-</h2>
-<p>Equation <a href="#eq:lik">(6.1)</a> is a sum over every combination of true dates.
-<code>epidisttree</code> computes it exactly, one event at a time, from the bottom of the tree up (Figure <a href="#fig:messages">7.1</a>).
-For each event it computes the probability of the dates recorded at or below that event, given the day of the event before it.</p>
-<ul>
-<li>A <em>leaf</em> has no children, like report and death in Figure <a href="#fig:messages">7.1</a>.
-Its probability is its delay times the evidence for its date, which has a closed form (Section <a href="#leaves">7.3</a>).</li>
-<li>An <em>inner event</em> has a parent and children, like hospital admission.
-Its probability sums over its own day, weighting its delay by what its children recorded (Section <a href="#convolution">7.4</a>).</li>
-<li>The <em>root</em> has no parent, like onset.
-It combines its children’s probabilities with the root prior (Equation <a href="#eq:root">(7.2)</a>).</li>
-</ul>
-<p>Each is computed over a grid of days near the recorded dates (Section <a href="#grid">7.2</a>).
-Work that does not change between individuals is done once (Section <a href="#sharing">7.6</a>).</p>
-<div class="section level3" number="7.1">
-<h3 id="messages">
-<span class="header-section-number">7.1</span> Summing up the tree<a class="anchor" aria-label="anchor" href="#messages"></a>
-</h3>
-<div class="figure">
-<span style="display:block;" id="fig:messages"></span>
-<img src="figures/model-messages.svg" alt="Summing up the tree for the pathway in the overview. Each event passes up the probability of the dates recorded at or below it, given its parent's day. Leaves have closed forms. The root combines its children's probabilities with the root prior." width="90%"><p class="caption">
-Figure 7.1: Summing up the tree for the pathway in the overview. Each event passes up the probability of the dates recorded at or below it, given its parent’s day. Leaves have closed forms. The root combines its children’s probabilities with the root prior.
-</p>
-</div>
-<p>The sum over true dates factorises along the tree.
-Let <span class="math inline">\(m_e(s)\)</span> be the probability of the dates recorded at or below event <span class="math inline">\(e\)</span>, given that its parent falls on day <span class="math inline">\(s\)</span>.
-This is the sum-product, or message passing, algorithm, and <span class="math inline">\(m_e\)</span> is called a message.
-It is computed from the leaves up (Figure <a href="#fig:messages">7.1</a>):
-<span class="math display" id="eq:msg">\[
-m_{e}(s) = \sum_{d = 0}^{D_{k(e)} - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). \tag{7.1}
-\]</span>
-The likelihood is then a sum over the root’s date:
-<span class="math display" id="eq:root">\[
-L_i = \sum_{s} q(s)\, \ell_r(s) \prod_{c \in \mathcal{C}(r)} m_{c}(s). \tag{7.2}
-\]</span>
-This is the sum-product algorithm on a tree.</p>
-</div>
-<div class="section level3" number="7.2">
-<h3 id="grid">
-<span class="header-section-number">7.2</span> The grid<a class="anchor" aria-label="anchor" href="#grid"></a>
-</h3>
-<div class="figure">
-<span style="display:block;" id="fig:grid"></span>
-<img src="figures/model-grid.svg" alt="The grid. A: for one person, the sums run day by day over the shaded band, which covers the recorded dates and stops at $T$. A root before or after the band makes every date below it wrong, so its probability is constant before the band and a closed form of the days to $T$ after it. B: an event with nothing recorded at or below it can fall past the grid end, and that probability is one minus the delay's cdf." width="90%"><p class="caption">
-Figure 7.2: The grid. A: for one person, the sums run day by day over the shaded band, which covers the recorded dates and stops at <span class="math inline">\(T\)</span>. A root before or after the band makes every date below it wrong, so its probability is constant before the band and a closed form of the days to <span class="math inline">\(T\)</span> after it. B: an event with nothing recorded at or below it can fall past the grid end, and that probability is one minus the delay’s cdf.
-</p>
-</div>
-<p>The messages in Figure <a href="#fig:messages">7.1</a> are functions of the parent’s day.
-The root can fall on any day of the root window.
-Near the recorded dates the sums run over a daily grid (Figure <a href="#fig:grid">7.2</a>).
-The grid runs from <span class="math inline">\(\min_e y_e - h - d\)</span> to <span class="math inline">\(\max_e y_e + h + d\)</span> over the recorded dates below the root.
-Here <span class="math inline">\(h\)</span> is the latest an event can fall after the root (Section <a href="#missing">5.3</a>) and <span class="math inline">\(d\)</span> is the depth of its tree.
-It stops at <span class="math inline">\(T\)</span>.
-The root’s own record is added to the root’s message day by day.</p>
-<p>A root before the grid or after the latest of these dates makes every date below it wrong.
-Before the grid every event has happened, so the root’s message is a constant.
-After the latest of these dates it depends only on the days to <span class="math inline">\(T\)</span>, and is computed as for the probability of no recorded date.
-A recorded root date off the grid adds the one day on which it is right.</p>
-<p>An event with nothing recorded at or below it can fall after the end of the grid.
-It and everything below it are then unrecorded with probability one.
-That mass is added to the message in closed form, as one minus the delay’s cdf.</p>
-</div>
-<div class="section level3" number="7.3">
-<h3 id="leaves">
-<span class="header-section-number">7.3</span> Leaves in closed form<a class="anchor" aria-label="anchor" href="#leaves"></a>
-</h3>
-<p>A leaf, like report or death in Figure <a href="#fig:messages">7.1</a>, has no children.
-The product over children in Equation <a href="#eq:msg">(7.1)</a> is then empty, and the sum over <span class="math inline">\(d\)</span> has a closed form.
-Let <span class="math inline">\(F_k\)</span> be the cdf of <span class="math inline">\(p_k\)</span>.
-For a recorded leaf,
-<span class="math display">\[
-m_e(s) = (1 - \mu) \left[(1 - \epsilon)\, p_{k}(y_e - s) + \frac{\epsilon}{N} F_{k}(T - s)\right].
-\]</span>
-For an unrecorded leaf,
-<span class="math display">\[
-m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
-\]</span>
-With <span class="math inline">\(T = \infty\)</span>, <span class="math inline">\(F_k(T - s)\)</span> is one.
-These messages are constant except within <span class="math inline">\(D_k\)</span> days of <span class="math inline">\(y_e\)</span> or of <span class="math inline">\(T\)</span>, so only those days are computed.</p>
-<p>A row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> is treated as not censored, as <code>epidist</code> treats a row as not truncated.
-Because each delay is capped at <span class="math inline">\(D_k - 1\)</span> days, this gives the same value at lower cost.
-Its roots up to <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> see no censoring, so their messages are those for <span class="math inline">\(T = \infty\)</span> times the <span class="math inline">\(\mu\)</span> terms.
-For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
-It is computed once per draw for each such pattern.</p>
-</div>
-<div class="section level3" number="7.4">
-<h3 id="convolution">
-<span class="header-section-number">7.4</span> Inner events<a class="anchor" aria-label="anchor" href="#convolution"></a>
-</h3>
-<p>An inner event, like hospital admission in Figure <a href="#fig:messages">7.1</a>, has children.
-Its message has no closed form, so it is computed with the full convolution in Equation <a href="#eq:msg">(7.1)</a>.
-Call <span class="math inline">\(b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)\)</span> the <em>evidence</em> for the event falling on day <span class="math inline">\(t\)</span>, from its own date and from the dates recorded below it.
-For each parent day <span class="math inline">\(s\)</span>, the message is one dot product of the delay pmf with the evidence on days <span class="math inline">\(s\)</span> to <span class="math inline">\(s + D - 1\)</span>.
-The evidence is first scaled by its maximum to avoid underflow.</p>
-<p>This follows the dot-product convolution in <a href="https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan" class="external-link"><code>EpiNow2</code></a> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.
-<code>EpiNow2</code> convolves forward in time with a reversed pmf.
-Here the message runs back from a child’s date to its parent’s, so the forward pmf is used and no reversal is needed.</p>
-</div>
-<div class="section level3" number="7.5">
-<h3 id="quadrature">
-<span class="header-section-number">7.5</span> Events shared by several delays<a class="anchor" aria-label="anchor" href="#quadrature"></a>
-</h3>
-<div class="figure">
-<span style="display:block;" id="fig:nodes"></span>
-<img src="figures/model-nodes.svg" alt="An unrecorded event with a record on each side. A: summing each delay's daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about $1/12$ day$^2$ of variance to the total delay. B: the event has one time $u$ within its day, and the sum runs over $Q$ nodes $u_j$ with weights $g_j$, shared by both delays." width="90%"><p class="caption">
-Figure 7.3: An unrecorded event with a record on each side. A: summing each delay’s daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about <span class="math inline">\(1/12\)</span> day<span class="math inline">\(^2\)</span> of variance to the total delay. B: the event has one time <span class="math inline">\(u\)</span> within its day, and the sum runs over <span class="math inline">\(Q\)</span> nodes <span class="math inline">\(u_j\)</span> with weights <span class="math inline">\(g_j\)</span>, shared by both delays.
-</p>
-</div>
-<p>An event with a parent and children has one time within its day, shared by the delay into it and the delays out of it.
-When the event is unrecorded and dates on at least two sides of it are recorded, summing daily pmfs treats the time within its day as independent for each delay, which biases the delay sds down (Figure <a href="#fig:nodes">7.3</a>A).
-For these events the messages through it integrate over the time <span class="math inline">\(u \in [0, 1)\)</span> at <span class="math inline">\(Q\)</span> Gauss-Legendre nodes <span class="math inline">\(u_j\)</span> with weights <span class="math inline">\(g_j\)</span> (Figure <a href="#fig:nodes">7.3</a>B).
-The delay between two nodes is the difference of its cdf over a narrow cell around them, and the nodes of a root are tilted by the growth of its primary.
-All other rows keep the daily likelihood, which is exact for them.</p>
-</div>
-<div class="section level3" number="7.6">
-<h3 id="sharing">
-<span class="header-section-number">7.6</span> Sharing work across individuals<a class="anchor" aria-label="anchor" href="#sharing"></a>
-</h3>
-<p>Dates are stored relative to each individual’s earliest recorded date.</p>
-<ol style="list-style-type: decimal">
-<li>Rows are aggregated.
-Individuals with the same pathway, dates, covariates and observation time share a row with a weight <span class="math inline">\(n\)</span>.
-The likelihood of a row is <span class="math inline">\(n \log L_i\)</span>.</li>
-<li>Delay pmfs are built once per stratum.
-A <em>stratum</em> is a set of rows with the same covariates, and so the same distributional parameters.
-Each delay’s pmf in Equation <a href="#eq:pmf">(4.1)</a> is computed once per stratum rather than once per row.
-The entry probability in Equation <a href="#eq:entry">(5.4)</a> is computed once per stratum and pathway.</li>
-<li>Messages are built once per pattern.
-A <em>pattern</em> is a set of rows in a stratum with the same pathway and relative dates, and the same observation time where it is near enough to censor them.
-Below the root, every message depends only on these, not on where the row falls in calendar time.
-So the messages are computed once per pattern, and each row only sums the root’s date over its own root window, Equation <a href="#eq:root">(7.2)</a>.
-Under a root curve that is one dot product with the curve.
-Under a flat or growing prior it is one lookup of running sums.</li>
-<li>The message of a child of the root is built once per stratum.
-A child of the root and the leaf below it, such as hospital admission and death, send a message that depends only on their delays and on how many days apart their records are.
-It does not depend on the other dates of the row.
-So patterns that differ only in another date, such as the report date, read one table of that message instead of computing it again.
-For a row near its observation time the message also depends on the days from the child’s first record to that time, so patterns share it when those match.
-With a kernel error the message also depends on how far each record is from the ends of the root window and from the observation time, up to twice the kernel’s reach.
-Beyond that the cut does not change the kernel, so rows away from the window’s ends share tables and patterns.
-The same holds for pathways the closed form does not cover.
-A child of the root and everything below it, at any depth, send one message that depends only on their dates relative to each other and to the observation time.
-A pattern’s messages on the grid are the sum of its children’s tables.
-An unrecorded event shared by several delays has one value of the message per quadrature node.
-Its table then has a column for each node, and rows share it in the same way.</li>
-</ol>
+where <span class="math inline">\(F_{\text{path}}\)</span> is the cumulative distribution function (cdf) of the sum of the delays on the path from the root to the entry event.
+An unrecorded entry event must have happened by <span class="math inline">\(T\)</span>, so its evidence is zero after <span class="math inline">\(T\)</span>.</p>
+<p>The entry event, or the root event if none is named, is the exception to the last contact date (Section <a href="#contact">5.4</a>).
+Its record is what puts the person in the line list, so a wrong record of it is limited by <span class="math inline">\(T\)</span> and not by <span class="math inline">\(C\)</span>.
+A last contact date is known only for people in the line list, so it does not change the probability of being in it.</p>
+<div class="alert alert-warning">
+<p><strong>Assumptions</strong></p>
+<p>The line list is defined by the first recorded date or by one entry event, not by several.</p>
 </div>
 </div>
 <div class="section level2" number="8">
-<h2 id="priors">
-<span class="header-section-number">8</span> Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
+<h2 id="pathways">
+<span class="header-section-number">8</span> People whose pathway is not known<a class="anchor" aria-label="anchor" href="#pathways"></a>
 </h2>
-<p>Each delay takes its default priors from <code>epidist</code> for its family.
-The intercept of the error probability has a <span class="math inline">\(\text{Normal}(-3, 1)\)</span> prior on the logit scale.
-The intercepts of the kernel scales have <span class="math inline">\(\text{Normal}(\log 3, 0.5)\)</span> priors on the log scale, and those of the mixing weights <span class="math inline">\(\text{Logistic}(0, 1)\)</span> priors, as in <code>brms</code>.
-The intercept of the missingness probability has a <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span> prior on the logit scale.
-The intercept of each per-event offset that a formula names has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior, which shrinks the event towards the shared probability.
-The growth rate has a <span class="math inline">\(\text{Normal}(0, 0.25)\)</span> prior.
-The standard deviation of the root curve’s smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
-The curve’s intercept is fixed at zero, as only its shape enters the likelihood.</p>
-<p>The table shows the priors on the intercepts of the error and missingness probabilities on the probability scale.</p>
-<table class="table">
+<p>An individual’s pathway may not be known.
+A case with no outcome recorded by <span class="math inline">\(T\)</span> may yet die or recover.
+The model keeps such people and estimates how often each pathway is taken (Figure <a href="#fig:pathways">8.1</a>).</p>
+<div class="figure">
+<span style="display:block;" id="fig:pathways"></span>
+<img src="figures/model-pathways.svg" alt="Unknown pathways. A: cases branch after onset into died, with probability $\pi_{\text{died}}$ (the case fatality ratio), and recovered. At $T$ a case known to have died contributes $\pi_{\text{died}}$, one known to have recovered contributes $1 - \pi_{\text{died}}$, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by $T$ could have died or recovered. Each pathway has a probability and a likelihood, and the person's likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. The parameters of each row follow from its covariates, and the likelihood mixes the rows with the pathway probabilities." width="90%"><p class="caption">
+Figure 8.1: Unknown pathways. A: cases branch after onset into died, with probability <span class="math inline">\(\pi_{\text{died}}\)</span> (the case fatality ratio), and recovered. At <span class="math inline">\(T\)</span> a case known to have died contributes <span class="math inline">\(\pi_{\text{died}}\)</span>, one known to have recovered contributes <span class="math inline">\(1 - \pi_{\text{died}}\)</span>, and one with no outcome yet contributes both, weighted by the time since onset. B: a person with onset and hospitalisation recorded and no outcome by <span class="math inline">\(T\)</span> could have died or recovered. Each pathway has a probability and a likelihood, and the person’s likelihood sums the two products. C: the person becomes one row per possible pathway, each with its own value of the outcome covariate. The parameters of each row follow from its covariates, and the likelihood mixes the rows with the pathway probabilities.
+</p>
+</div>
+<p>Such an individual has a set <span class="math inline">\(\mathcal{G}_i\)</span> of <em>possible pathways</em>, those that agree with what is recorded.
+Pathway <span class="math inline">\(g\)</span> has probability <span class="math inline">\(\pi_g\)</span>, and these add up to one.
+Each pathway after the first has a log-odds against the first, which can depend on covariates.
+The likelihood of the individual sums over its possible pathways, <span class="math inline">\(\sum_{g \in \mathcal{G}_i} \pi_g L_{i,g}\)</span>, where <span class="math inline">\(L_{i,g}\)</span> is Equation <a href="#eq:lik">(9.1)</a> under pathway <span class="math inline">\(g\)</span>.
+An individual whose pathway is known contributes <span class="math inline">\(\pi_{g_i} L_{i,g_i}\)</span>.</p>
+<p>With a “died” and a “recovered” pathway, <span class="math inline">\(\pi_{\text{died}}\)</span> is the case fatality ratio (CFR).
+A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
+This corrects the CFR in real time (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).</p>
+<p>A covariate can be derived from the pathway, such as the outcome.
+For an individual with several possible pathways it takes a different value under each.
+So the individual’s parameters under pathway <span class="math inline">\(g\)</span> come from pathway <span class="math inline">\(g\)</span>’s value of the covariate.</p>
+<div class="alert alert-warning">
+<p><strong>Limits</strong></p>
+<p>The pathway probabilities and the missingness of every outcome cannot all be estimated, as a case with no outcome long after onset may be a death or a recovery with its date missing.
+At most one outcome can have its own missingness, and the other shares <span class="math inline">\(\mu\)</span> with the events every pathway has.</p>
+</div>
+</div>
+<div class="section level2" number="9">
+<h2 id="likelihood">
+<span class="header-section-number">9</span> The likelihood<a class="anchor" aria-label="anchor" href="#likelihood"></a>
+</h2>
+<p>The likelihood is the probability of what was recorded for a person, given the parameters.
+We build it for one individual in three steps.</p>
+<p>First, multiply the root prior, each delay and each event’s evidence, and add over every set of true dates:
+<span class="math display" id="eq:lik">\[
+L_i = \sum_{\{t_e\}} q(t_r)\, \ell_r(t_r) \prod_{e \ne r} p_{k(e)}\!\left(t_e - t_{\pi(e)}\right) \ell_e(t_e). \tag{9.1}
+\]</span>
+The error indicators are already summed out in Equations <a href="#eq:ev-obs">(5.2)</a> and <a href="#eq:ev-miss">(5.3)</a>.</p>
+<p>Second, condition on being in the line list.
+With an entry event, divide <span class="math inline">\(L_i\)</span> by Equation <a href="#eq:entry">(7.1)</a>.</p>
+<p>Third, condition on at least one recorded date.
+An individual with no recorded date is not in the line list.
+So <span class="math inline">\(L_i\)</span> is divided instead by the probability that the entry event happened by <span class="math inline">\(T\)</span> and at least one date is recorded.
+That is Equation <a href="#eq:entry">(7.1)</a> less the same sum with every date unrecorded.
+There an unrecorded event contributes <span class="math inline">\(\mu\)</span> if it happened by <span class="math inline">\(T\)</span> and <span class="math inline">\(1\)</span> otherwise.
+This term is the same for every individual in a pathway with the same parameters and root window.
+With unknown pathways (Section <a href="#pathways">8</a>) the normalising term is averaged over every pathway, <span class="math inline">\(\sum_g \pi_g P_g\)</span>, as any pathway could have led to the individual being in the line list.
+With <span class="math inline">\(T = \infty\)</span> it is one less the probability that every event is missing.</p>
+</div>
+<div class="section level2" number="10">
+<h2 id="computation">
+<span class="header-section-number">10</span> How the likelihood is computed<a class="anchor" aria-label="anchor" href="#computation"></a>
+</h2>
+<p>The likelihood is a sum over every combination of true dates, which is too many to add one by one.
+<code>epidisttree</code> gets the same sum faster, and you can use the package without reading how.
+It computes Equation <a href="#eq:lik">(9.1)</a> one event at a time, starting from the events that nothing follows and working back to the root (Figure <a href="#fig:messages">10.1</a>).
+How much work an event takes depends on what follows it in the person’s pathway.</p>
+<ul>
+<li>If no other event follows from it, nothing recorded later depends on its true date.
+The sum over that date is then a simple formula (Section <a href="#leaves">10.3</a>).</li>
+<li>If other events follow from it, their records also depend on its true date.
+The sum then has to go through the days one by one (Section <a href="#convolution">10.4</a>).</li>
+<li>The root event is last.
+Its sum also uses the prior on when first events happen (Equation <a href="#eq:root">(10.2)</a>).</li>
+</ul>
+<p>Only days near the recorded dates are summed one by one (Section <a href="#grid">10.2</a>), and work that is the same for several people is done once (Section <a href="#messages">10.1</a>).</p>
+<div class="section level3" number="10.1">
+<h3 id="messages">
+<span class="header-section-number">10.1</span> Adding up over the true dates<a class="anchor" aria-label="anchor" href="#messages"></a>
+</h3>
+<p>The sum over every combination of dates splits into one small sum for each event (Figure <a href="#fig:messages">10.1</a>).</p>
+<div class="figure">
+<span style="display:block;" id="fig:messages"></span>
+<img src="figures/model-messages.svg" alt="Adding up over the true dates for the pathway in the overview. Each arrow passes back the probability of the dates recorded for an event and for every event that follows from it, given the day of the event before it. Nothing follows from the report or the death, so each has a formula. The root multiplies what it receives by its own evidence and prior, and sums over its days." width="90%"><p class="caption">
+Figure 10.1: Adding up over the true dates for the pathway in the overview. Each arrow passes back the probability of the dates recorded for an event and for every event that follows from it, given the day of the event before it. Nothing follows from the report or the death, so each has a formula. The root multiplies what it receives by its own evidence and prior, and sums over its days.
+</p>
+</div>
+<p>Let <span class="math inline">\(m_e(s)\)</span> be the probability of what was recorded for event <span class="math inline">\(e\)</span> and for every event that follows from it, given that the event before <span class="math inline">\(e\)</span> fell on day <span class="math inline">\(s\)</span>.
+It sums over the delay <span class="math inline">\(d\)</span> into <span class="math inline">\(e\)</span>:
+<span class="math display" id="eq:msg">\[
+m_{e}(s) = \sum_{d = 0}^{D_{k(e)} - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). \tag{10.1}
+\]</span>
+The likelihood is then a sum over the root’s date:
+<span class="math display" id="eq:root">\[
+L_i = \sum_{s} q(s)\, \ell_r(s) \prod_{c \in \mathcal{C}(r)} m_{c}(s). \tag{10.2}
+\]</span>
+This is known as the sum-product algorithm.</p>
+<p><span id="sharing"></span>Each <span class="math inline">\(m_e(s)\)</span> depends only on the gaps between a person’s dates, not on when in the outbreak they fall.
+So people with the same gaps, pathway and covariates share it, and only the sum over the root’s date is done for each person.
+People whose dates are near their observation time share it only with others the same number of days from theirs.
+Two more things are done once.
+People with the same dates, pathway, covariates and observation time are combined into one row, whose log-likelihood is multiplied by their number.
+The probabilities of each delay (Equation <a href="#eq:pmf">(4.1)</a>) are computed once for each set of covariates.</p>
+</div>
+<div class="section level3" number="10.2">
+<h3 id="grid">
+<span class="header-section-number">10.2</span> Which days are summed over<a class="anchor" aria-label="anchor" href="#grid"></a>
+</h3>
+<p>Most days in the root window are far from a person’s recorded dates.
+The root can only have fallen on one of them if every recorded date after the root’s is wrong, which is unlikely.
+So only the days near the recorded dates are summed one by one, and the rest are added in one step (Figure <a href="#fig:grid">10.2</a>).</p>
+<div class="figure">
+<span style="display:block;" id="fig:grid"></span>
+<img src="figures/model-grid.svg" alt="Which days are summed over. A: for one person, the days in the shaded band are summed one by one. The band covers the recorded dates and stops at $T$. A root before or after the band makes every date after it wrong. Its probability is then the same for every day before the band, and depends only on the days to $T$ after it. B: an event can fall after the band when nothing is recorded for it or for any event that follows from it. That probability is one minus the delay's cdf." width="90%"><p class="caption">
+Figure 10.2: Which days are summed over. A: for one person, the days in the shaded band are summed one by one. The band covers the recorded dates and stops at <span class="math inline">\(T\)</span>. A root before or after the band makes every date after it wrong. Its probability is then the same for every day before the band, and depends only on the days to <span class="math inline">\(T\)</span> after it. B: an event can fall after the band when nothing is recorded for it or for any event that follows from it. That probability is one minus the delay’s cdf.
+</p>
+</div>
+<p>The days summed one by one run from <span class="math inline">\(\min_e y_e - h - d\)</span> to <span class="math inline">\(\max_e y_e + h + d\)</span>, over the recorded dates of the events after the root, and stop at <span class="math inline">\(T\)</span>.
+Here <span class="math inline">\(h\)</span> is the latest an event can fall after the root, the longest sum of <span class="math inline">\(D_k - 1\)</span> along a path of the pathway, and <span class="math inline">\(d\)</span> is the largest number of delays on such a path.</p>
+<ul>
+<li>Before these days, every event has happened and every date after the root’s is wrong.
+The probability is the same for each root day, so it is multiplied by the prior on all of them together.</li>
+<li>After these days, the probability depends only on how many days are left to <span class="math inline">\(T\)</span>.</li>
+<li>If the root’s own recorded date is outside these days, the one day on which it is right is added.</li>
+<li>An event can fall after these days if nothing is recorded for it or for any event that follows from it.
+This adds one minus the delay’s cdf.</li>
+</ul>
+<p>A row with a date known to a range of days (Section <a href="#intervals">5.2</a>) or a last contact before <span class="math inline">\(T\)</span> (Section <a href="#contact">5.4</a>) sums over every day of its root window instead.</p>
+</div>
+<div class="section level3" number="10.3">
+<h3 id="leaves">
+<span class="header-section-number">10.3</span> Events with nothing after them<a class="anchor" aria-label="anchor" href="#leaves"></a>
+</h3>
+<p>In Figure <a href="#fig:messages">10.1</a> no other event follows from the report or from the death.
+This depends on the pathway, as hospital admission would be such an event if death did not follow it.
+The true date of one of these events affects only its own delay and its own record.
+So we can add up over that date with a formula, and do not need to go through it day by day.</p>
+<p>Let <span class="math inline">\(F_k\)</span> be the cdf of the daily delay <span class="math inline">\(p_k\)</span>, and <span class="math inline">\(s\)</span> the day of the event before it.
+If the event has a recorded date <span class="math inline">\(y_e\)</span>,
+<span class="math display">\[
+m_e(s) = (1 - \mu) \left[(1 - \epsilon)\, p_{k}(y_e - s) + \frac{\epsilon}{N} F_{k}(T - s)\right].
+\]</span>
+The first term is a right record, so the delay is the gap between the two dates.
+The second is a wrong one, so the event only has to have happened by <span class="math inline">\(T\)</span>.
+If the event is unrecorded,
+<span class="math display">\[
+m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
+\]</span>
+The first term is an event that happened by <span class="math inline">\(T\)</span> and was missed, and the rest is one that had not happened yet.
+With a last contact date, <span class="math inline">\(C\)</span> and <span class="math inline">\(N_C\)</span> take the place of <span class="math inline">\(T\)</span> and <span class="math inline">\(N\)</span> (Section <a href="#contact">5.4</a>).</p>
+</div>
+<div class="section level3" number="10.4">
+<h3 id="convolution">
+<span class="header-section-number">10.4</span> Events in the middle of a pathway<a class="anchor" aria-label="anchor" href="#convolution"></a>
+</h3>
+<p>Death follows from hospital admission in Figure <a href="#fig:messages">10.1</a>, so the record of the death also depends on the day of admission.
+The formula above no longer works, and the sum has to go through each day the admission could have been.
+Let
+<span class="math display">\[
+b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)
+\]</span>
+be the probability of what was recorded for the event and for every event that follows from it, if the event fell on day <span class="math inline">\(t\)</span>.
+Equation <a href="#eq:msg">(10.1)</a> then multiplies <span class="math inline">\(b_e(t)\)</span> by the probability of a delay of <span class="math inline">\(t - s\)</span> days and adds up over <span class="math inline">\(t\)</span> from <span class="math inline">\(s\)</span> to <span class="math inline">\(s + D_{k(e)} - 1\)</span>.</p>
+</div>
+<div class="section level3" number="10.5">
+<h3 id="quadrature">
+<span class="header-section-number">10.5</span> Events shared by several delays<a class="anchor" aria-label="anchor" href="#quadrature"></a>
+</h3>
+<p>An event that ends one delay and starts another, or starts several, has one time within its day, which those delays share.
+By default (<code>quad_nodes = 1</code>) the model does not use this, because the bias it causes is small for most delays.
+When the shared event was often unrecorded, the estimated standard deviation of a delay was about 2% too low for a true value of 2 days, 7% at 0.8 days and 13% at 0.2 days (see the <a href="https://epidisttree.epinowcast.org/articles/shared-events.html">shared events article</a>).
+Set <code>quad_nodes = 5</code> when delays have a standard deviation of about a day or less and a shared event is often unrecorded.
+The fit then takes longer.</p>
+<p>The bias arises because each daily pmf averages over the time within the day on its own.
+If the shared event is unrecorded and dates on at least two sides of it are recorded, this adds variance to the total delay.
+The estimated standard deviations are then too low (Figure <a href="#fig:nodes">10.3</a>A).</p>
+<div class="figure">
+<span style="display:block;" id="fig:nodes"></span>
+<img src="figures/model-nodes.svg" alt="An unrecorded event with a record on each side. A: summing each delay's daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about $1/12$ day$^2$ of variance to the total delay. B: the event has one time $u$ within its day, and the sum runs over $Q$ nodes $u_j$ with weights $g_j$, shared by both delays." width="90%"><p class="caption">
+Figure 10.3: An unrecorded event with a record on each side. A: summing each delay’s daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about <span class="math inline">\(1/12\)</span> day<span class="math inline">\(^2\)</span> of variance to the total delay. B: the event has one time <span class="math inline">\(u\)</span> within its day, and the sum runs over <span class="math inline">\(Q\)</span> nodes <span class="math inline">\(u_j\)</span> with weights <span class="math inline">\(g_j\)</span>, shared by both delays.
+</p>
+</div>
+<p>With <code>quad_nodes</code> set to <span class="math inline">\(Q\)</span>, the sum for such an unrecorded event also runs over <span class="math inline">\(Q\)</span> times within its day, <span class="math inline">\(u_j \in [0, 1)\)</span> with weights <span class="math inline">\(g_j\)</span>, which all its delays share (Figure <a href="#fig:nodes">10.3</a>B).
+These are the nodes of Gauss-Legendre quadrature, a rule for integrating with few points.
+The probability of a delay between two nodes is the difference of its cdf over a narrow cell around them.
+With an exponential growth prior, the weights of the root’s nodes also follow the growth within the day.
+All other rows keep the daily likelihood.
+The latent model, <code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code>, samples one time for each event, so its delays share it in every row.</p>
+<div class="alert alert-warning">
+<p><strong>Limits</strong></p>
+<p>If the shared event is recorded, each delay’s pmf is right on its own, but their product is not quite the joint probability of the dates.
+<code>quad_nodes</code> does not change this.</p>
+</div>
+</div>
+</div>
+<div class="section level2" number="11">
+<h2 id="priors">
+<span class="header-section-number">11</span> Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
+</h2>
+<p>Every parameter has a default prior (see <a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link"><code>epidist_prior()</code></a> to list them, and change them with the <code>prior</code> argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist()</a></code>).
+Table <a href="#tab:priors">11.1</a> gives them for the intercept of each parameter, on the scale the formula works on and on the natural scale.</p>
+<table style="width:100%;" class="table">
+<caption>
+<span id="tab:priors">Table 11.1: </span> The default priors. The first delay uses the parameter names as shown, and each later delay adds its own name to them.</caption>
 <colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
 </colgroup>
 <thead><tr class="header">
-<th>Prior on the logit scale</th>
-<th>Median</th>
-<th>95% interval</th>
-<th>Probability above 0.5</th>
+<th>For</th>
+<th>Parameter</th>
+<th>Scale</th>
+<th>Default prior</th>
+<th>Natural scale</th>
+<th>Median (95% interval)</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Error probability, <span class="math inline">\(\text{Normal}(-3, 1)\)</span>
-</td>
-<td>0.047</td>
-<td>0.007 to 0.261</td>
-<td>0.001</td>
+<td>Lognormal and generalised gamma delays</td>
+<td><code>mu</code></td>
+<td>identity</td>
+<td><span class="math inline">\(\text{Normal}(1, 1)\)</span></td>
+<td>
+<span class="math inline">\(\exp(\mu)\)</span> in days, the median of a lognormal delay</td>
+<td>2.7 (0.38 to 19)</td>
 </tr>
 <tr class="even">
-<td>Missingness probability, <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span>
+<td></td>
+<td><code>sigma</code></td>
+<td>log</td>
+<td><span class="math inline">\(\text{Normal}(-0.7, 0.4)\)</span></td>
+<td>sd of the log delay for a lognormal</td>
+<td>0.50 (0.23 to 1.1)</td>
+</tr>
+<tr class="odd">
+<td>Generalised gamma delays</td>
+<td><code>Q</code></td>
+<td>identity</td>
+<td><span class="math inline">\(\text{Normal}(0, 0.5)\)</span></td>
+<td>shape</td>
+<td>0 (-0.98 to 0.98)</td>
+</tr>
+<tr class="even">
+<td>Gamma, Weibull and exponential delays</td>
+<td><code>mu</code></td>
+<td>log</td>
+<td><span class="math inline">\(\text{Normal}(1.5, 1)\)</span></td>
+<td>mean delay in days</td>
+<td>4.5 (0.63 to 32)</td>
+</tr>
+<tr class="odd">
+<td>Gamma and Weibull delays</td>
+<td><code>shape</code></td>
+<td>log</td>
+<td><span class="math inline">\(\text{Normal}(0, 1)\)</span></td>
+<td>shape</td>
+<td>1 (0.14 to 7.1)</td>
+</tr>
+<tr class="even">
+<td>Error probability</td>
+<td><code>perror</code></td>
+<td>logit</td>
+<td><span class="math inline">\(\text{Normal}(-3, 1)\)</span></td>
+<td>probability</td>
+<td>0.047 (0.007 to 0.26)</td>
+</tr>
+<tr class="odd">
+<td>Missingness probability</td>
+<td><code>pmiss</code></td>
+<td>logit</td>
+<td><span class="math inline">\(\text{Normal}(-2, 1.5)\)</span></td>
+<td>probability</td>
+<td>0.12 (0.007 to 0.72)</td>
+</tr>
+<tr class="even">
+<td>Offset for one event</td>
+<td>
+<code>perror&lt;event&gt;</code>, <code>pmiss&lt;event&gt;</code>
 </td>
-<td>0.119</td>
-<td>0.007 to 0.719</td>
-<td>0.091</td>
+<td>logit</td>
+<td><span class="math inline">\(\text{Normal}(0, 1)\)</span></td>
+<td>multiplies the odds</td>
+<td>1 (0.14 to 7.1)</td>
+</tr>
+<tr class="odd">
+<td>Error kernel scale</td>
+<td>
+<code>errorscale</code>, <code>errorsd</code>
+</td>
+<td>log</td>
+<td><span class="math inline">\(\text{Normal}(\log 3, 0.5)\)</span></td>
+<td>days</td>
+<td>3 (1.1 to 8.0)</td>
+</tr>
+<tr class="even">
+<td>Error mixture weight</td>
+<td><code>errortheta&lt;family&gt;</code></td>
+<td>log-odds</td>
+<td><span class="math inline">\(\text{Logistic}(0, 1)\)</span></td>
+<td>weight, with two families</td>
+<td>0.5 (0.025 to 0.975)</td>
+</tr>
+<tr class="odd">
+<td>Pathway probability</td>
+<td><code>ppath&lt;pathway&gt;</code></td>
+<td>log-odds</td>
+<td><span class="math inline">\(\text{Logistic}(0, 1)\)</span></td>
+<td>probability, with two pathways</td>
+<td>0.5 (0.025 to 0.975)</td>
+</tr>
+<tr class="even">
+<td>Growth rate</td>
+<td><code>pgrowth</code></td>
+<td>identity</td>
+<td><span class="math inline">\(\text{Normal}(0, 0.25)\)</span></td>
+<td>per day</td>
+<td>0 (-0.49 to 0.49)</td>
+</tr>
+<tr class="odd">
+<td>Standard deviation of the root curve’s smooth</td>
+<td>
+<code>sds</code> of <code>lroot</code>
+</td>
+<td>identity</td>
+<td>
+<span class="math inline">\(\text{Normal}(0, 1)\)</span>, above zero</td>
+<td>log curve</td>
+<td>0.67 (0.031 to 2.2)</td>
 </tr>
 </tbody>
 </table>
+<p>An offset is zero unless a formula names it.
+The curve’s intercept is fixed at zero, as only its shape matters.</p>
 </div>
-<div class="section level2" number="9">
+<div class="section level2" number="12">
 <h2 id="postprocess">
-<span class="header-section-number">9</span> Reconstructing the true dates<a class="anchor" aria-label="anchor" href="#postprocess"></a>
+<span class="header-section-number">12</span> Reconstructing the true dates<a class="anchor" aria-label="anchor" href="#postprocess"></a>
 </h2>
-<p>The fit gives posterior draws of the parameters but not of the true dates.
-They are recovered for each draw by forward filtering, backward sampling.</p>
+<p>The fit gives draws of the parameters but not of the true dates.
+For each of these we then draw a set of true dates for each person that fits those parameters and what was recorded.
+We draw the first event’s date, then each later event’s date given the one before it.
+Each step takes account of everything recorded for the event and for those that follow it, so the dates of a person agree with each other.</p>
 <ol style="list-style-type: decimal">
-<li>Run the upward pass of Equation <a href="#eq:msg">(7.1)</a> and keep each event’s belief <span class="math inline">\(b_e(t) = \ell_e(t) \prod_{c} m_c(t)\)</span>.</li>
-<li>Draw the root date from <span class="math inline">\(q(s)\, b_r(s)\)</span>.</li>
-<li>Moving down the tree, draw each event’s date given its parent’s: <span class="math inline">\(\Pr(t_e = t_{\pi(e)} + d) \propto p_{k(e)}(d)\, b_e(t_{\pi(e)} + d)\)</span>.</li>
-<li>A recorded date is an error if it differs from the drawn true date.
-If they match it is still an error with probability <span class="math inline">\((\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}\)</span>.
-Under a mixture <span class="math inline">\(\epsilon\)</span> is replaced by <span class="math inline">\(\epsilon\)</span> times the uniform family’s weight, as a kernel never records the true date.</li>
+<li>Work out how well each day fits what was recorded, which is <span class="math inline">\(b_e(t)\)</span> for every event (Section <a href="#convolution">10.4</a>).</li>
+<li>Draw the first event’s date, with probability proportional to <span class="math inline">\(q(s)\, b_r(s)\)</span>.</li>
+<li>Draw the date of each event that follows, given the date of the event before it: <span class="math inline">\(\Pr(t_e = t_{\pi(e)} + d) \propto p_{k(e)}(d)\, b_e(t_{\pi(e)} + d)\)</span>.</li>
+<li>Compare each recorded date with the true date drawn for it.
+If they differ, the record is wrong.
+If they match, it is still wrong with probability <span class="math inline">\((\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}\)</span>, as a uniform wrong date can fall on the true date.
+With several error families, <span class="math inline">\(\epsilon\)</span> here is <span class="math inline">\(\epsilon\)</span> times the uniform family’s weight, as a kernel never gives the true date.</li>
 </ol>
-<p>Each draw is an imputed line list.
-Summaries such as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened are taken over the draws afterwards.
-Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span> (see <a href="https://epidisttree.epinowcast.org/articles/chronofix.html">epidisttree and chronofix</a>).
-In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html"><code>epidisttree_date_draws()</code></a> returns the draws and <a href="https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.html"><code>plot_epidisttree_dates()</code></a> flags the errors.</p>
+<p>Each draw is an imputed line list (see <a href="https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.html"><code>epidisttree_date_draws()</code></a>).</p>
 </div>
-<div class="section level2" number="10">
-<h2 id="limitations">
-<span class="header-section-number">10</span> Assumptions and limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
+<div class="section level2" number="13">
+<h2 id="nowcast">
+<span class="header-section-number">13</span> Nowcasting the line list<a class="anchor" aria-label="anchor" href="#nowcast"></a>
 </h2>
-<ul>
-<li>A pathway that is not known is one of a set of possible pathways that agree with what is recorded (Section <a href="#pathways">5.6</a>).
-The pathway probabilities and the missingness of events that only some pathways have cannot all be estimated from the data.</li>
-<li>True dates are whole days.
-An event in the middle of a chain has one time within its day.
-When it is unrecorded but dates on at least two sides of it are recorded, the messages through it integrate over that time at <span class="math inline">\(Q\)</span> Gauss-Legendre nodes, with <code>quad_nodes</code> setting <span class="math inline">\(Q\)</span>.
-Elsewhere the delays into and out of it integrate over that time on their own, which is exact for each delay.</li>
-<li>Each delay is truncated at its maximum <span class="math inline">\(D_k\)</span>.
-A recorded delay longer than <span class="math inline">\(D_k - 1\)</span> days can only be explained as a wrong date.</li>
-<li>The line list is defined by its root event, or by one entry event.
-The entry probability uses the root prior, so it is only as good as that prior and the earliest possible root date.</li>
-<li>Missingness does not depend on how long ago the event happened.
-In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
-The model reads such a date as missing at random, not as a date still to be recorded.</li>
-<li>One error family applies to every event of an individual.
-Each event can have its own error probability through its offset (Section <a href="#missing">5.3</a>).
-Errors such as swapped day and month fall neither near the true date nor uniformly.</li>
-<li>A date known to a range of days has no prior on where it falls in the range, other than the delays and the root prior (Section <a href="#intervals">5.2</a>).</li>
-<li>Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
-The probability of that uses the root prior over the root window, as entry conditioning does.</li>
-</ul>
-<div class="section level3" number="10.1">
-<h3 id="root-limitations">
-<span class="header-section-number">10.1</span> The root prior<a class="anchor" aria-label="anchor" href="#root-limitations"></a>
-</h3>
-<p>A root prior that does not match the incidence of root events biases the imputed root dates and the delays (Section <a href="#root">5.4</a>).
-Each choice of prior has its own limits.</p>
-<ul>
-<li>A flat prior assumes constant incidence, and an exponential growth prior a constant growth rate.
-Neither can follow an outbreak that rises and then falls.</li>
-<li>A fixed curve is treated as known, with no uncertainty.</li>
-<li>The estimated curve is a smooth of the log daily number of line-listed root events.
-It has no renewal process, no reproduction number and no link to infections.</li>
-<li>How fast its growth rate can change is set by the number of basis functions and the prior on the standard deviation of the smooth.
-With few basis functions it smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.</li>
-<li>The basis functions spread over the whole root window.
-The same number of basis functions therefore gives a smoother curve over a longer window.</li>
-<li>Near <span class="math inline">\(T\)</span> the curve is a nowcast from the line list alone.
-Recent root events are mostly not yet in the line list, so the last week or two of the curve is uncertain and leans on the smooth’s trend.
-The start of the window, before the earliest recorded date, is also informed by little data.</li>
-<li>When many root dates are missing, few rows pin the curve down.
-The curve then rests on the later recorded dates and the delays, so the two can trade off.
-For example, a curve that peaks later with shorter delays can fit the later dates almost as well.
-Rows with both a root date and later dates limit this.</li>
-<li>Fits with the estimated curve are slower than with a flat prior.</li>
-</ul>
-<p>The curve’s job is to impute root dates and correct the delays (see the <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rate article</a> for each root prior on simulated line lists).
-For incidence itself, renewal models such as <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> and nowcasting models such as <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> use case counts and a model of transmission, and are the better tool.
-<code>EpiNow2</code> fits a time series of case counts, often by report date, and takes the delays as fixed or as priors.
-Missing onset dates then do not enter it.
-<code>epidisttree</code> estimates the curve and the delays together from the line list, so missing root dates weaken both.</p>
+<p>Some events of the people in a line list are still to be reported when it is extracted.
+The model projects which of them will be reported by a later date <span class="math inline">\(T'\)</span>, and with what dates (Figure <a href="#fig:nowcast">13.1</a>).</p>
+<div class="figure">
+<span style="display:block;" id="fig:nowcast"></span>
+<img src="figures/model-nowcast.svg" alt="Nowcasting one person with an onset and a report recorded by $T$ and no death. Each draw gives the death a true date. In draw 1 it falls between $T$ and $T'$ and is reported. In draw 2 it falls after $T'$, so it is not reported by then. In draw 3 it fell before $T$ and its date is missing, so it stays unrecorded." width="90%"><p class="caption">
+Figure 13.1: Nowcasting one person with an onset and a report recorded by <span class="math inline">\(T\)</span> and no death. Each draw gives the death a true date. In draw 1 it falls between <span class="math inline">\(T\)</span> and <span class="math inline">\(T'\)</span> and is reported. In draw 2 it falls after <span class="math inline">\(T'\)</span>, so it is not reported by then. In draw 3 it fell before <span class="math inline">\(T\)</span> and its date is missing, so it stays unrecorded.
+</p>
+</div>
+<p>For each draw of the parameters, a recorded date is kept as it is.
+Each unrecorded event is given a true date <span class="math inline">\(t_e\)</span>, drawn as in Section <a href="#postprocess">12</a>.
+An event that had happened while the person was followed up was missed, and a later one can still be reported.
+The date <span class="math inline">\(\tilde{y}_e\)</span> projected for it is
+<span class="math display">\[
+\tilde{y}_e =
+\begin{cases}
+t_e &amp; \text{with probability } (1 - \mu)(1 - \epsilon) \text{ if } C &lt; t_e \le T', \\
+\text{a wrong date} &amp; \text{with probability } (1 - \mu)\, \epsilon \text{ if } C &lt; t_e \le T', \\
+\text{none} &amp; \text{otherwise.}
+\end{cases}
+\]</span>
+Here <span class="math inline">\(C\)</span> is the last contact date, which is <span class="math inline">\(T\)</span> for a person without one (Section <a href="#contact">5.4</a>).
+A wrong date is drawn from the error family over the days from <code>date_min</code> to <span class="math inline">\(T'\)</span>.
+An event on or before <span class="math inline">\(C\)</span> stays unrecorded, because the model reads it as missing.</p>
+<p>Each draw gives one projected line list.
+Counting its dates by event and day gives a nowcast of the counts.
+With unknown pathways each draw also gives each person a pathway, so it gives how many of the current cases will die.
+A nowcast of counts, as in <code>epinowcast</code>, also estimates the people still to be reported, but does not say which person each event belongs to (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html#project">real-time article</a>).
+In the package, <a href="https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.html"><code>epidisttree_projected_draws()</code></a> returns the projected line lists.</p>
+<div class="alert alert-warning">
+<p><strong>Limits</strong></p>
+<p>People who are not yet in the line list are not added.
+A person past their last contact date is taken to be followed up again until <span class="math inline">\(T'\)</span>, so their events after it can be reported.</p>
 </div>
 </div>
 <div class="section level2">
@@ -780,9 +900,6 @@ Bürkner, Paul-Christian. 2017. <span>“<span class="nocase">brms</span>: An <s
 </div>
 <div id="ref-epidist" class="csl-entry">
 Howes, Adam, Sang Woo Park, and Sam Abbott. 2026. <em>Epidist: Estimate Epidemiological Delay Distributions with ’Brms’</em>. <a href="https://doi.org/10.5281/zenodo.14213017" class="external-link">https://doi.org/10.5281/zenodo.14213017</a>.
-</div>
-<div id="ref-chronofix" class="csl-entry">
-Knock, Ed, and Rebecca Nash. 2026. <em>Chronofix: Probabilistic Line List Date Correction and Delay Estimation</em>. <a href="https://github.com/epic-ic/chronofix" class="external-link">https://github.com/epic-ic/chronofix</a>.
 </div>
 <div id="ref-park2021forward" class="csl-entry">
 <span class="nocase">Park, Sang Woo et al.</span> 2021. <span>“Forward-Looking Serial Intervals Correctly Link Epidemic Growth to Reproduction Numbers.”</span> <em>Proceedings of the National Academy of Sciences</em> 118 (2): e2011548118. <a href="https://doi.org/10.1073/pnas.2011548118" class="external-link">https://doi.org/10.1073/pnas.2011548118</a>.

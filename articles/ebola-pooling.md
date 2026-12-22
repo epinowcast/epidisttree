@@ -4,12 +4,13 @@
 
 This article is for users who want delays that differ by place when some
 places have few cases. A district with only a handful of cases cannot
-pin down its own delays. The chronofix analysis found that groups with
-fewer than about 20 individuals gave less precise delay estimates, and
-that the coefficient of variation and the 95th quantile tended to be
-underestimated. Partial pooling lets each district borrow strength from
-the others, so that small districts are pulled towards the overall delay
-and large districts keep their own.
+pin down its own delays. Earlier work that estimated the delays of each
+group separately found less precise estimates for groups of fewer than
+about 20 people, and a tendency to underestimate the coefficient of
+variation and the 95th quantile ([Nash et al.
+2026](#ref-chronofixstudy)). Partial pooling lets each district borrow
+strength from the others, so that small districts are pulled towards the
+overall delay and large districts keep their own.
 
 We fit the real-time adjusted model of the [Ebola real-time
 article](https://epidisttree.epinowcast.org/articles/ebola-real-time.md)
@@ -222,12 +223,10 @@ marks 20 cases.](figures/ebola-pooling-district-counts-1.png)
 Figure 2.1: Cases of each district in the sample at each cut. The dashed
 line marks 20 cases.
 
-The sample has 44 districts. 17 of the districts with cases have fewer
-than 20 of them at the first cut, and 28 at the last (Figure
-[2.1](#fig:district-counts)). Most districts are small, and the small
-ones gain most from pooling.
+Most districts have few cases at every cut (Figure
+[2.1](#fig:district-counts)). These gain most from pooling.
 
-## 3 Fits
+## 3 Fitting the three pooling models
 
 We give the `mu` and `shape` of every delay of the model a district
 term, so a district can shift the mean or the spread of any delay. The
@@ -323,8 +322,8 @@ fit_pooled_draws <- function(cut, pooling) {
 }
 ```
 
-Each of the nine fits is too slow for a knit. The fit-epidisttree
-workflow fits each one and stores its draws, and the knit reads them.
+The nine fits take too long to run in this article, so it reads their
+saved draws.
 
 Code
 
@@ -434,13 +433,13 @@ brackets. A district with no cases at a cut has no estimate in that
 column.
 
 Under no pooling the interval of a district with a few cases is very
-wide (Figure [4.1](#fig:estimates)). Several districts have intervals
-past 40 days for both delays. Partial pooling pulls these districts
-towards the complete pooling estimate and shortens their intervals.
-Under partial pooling the districts with 1 or 2 cases sit close to the
-dashed complete pooling line. Districts with many cases keep estimates
-close to their no pooling values. The estimates settle at the later
-cuts, as the districts gain cases and the intervals narrow.
+wide (Figure [4.1](#fig:estimates)). Partial pooling pulls these
+districts towards the complete pooling estimate and shortens their
+intervals. Under partial pooling the districts with 1 or 2 cases sit
+close to the dashed complete pooling line. Districts with many cases at
+a cut keep estimates close to their no pooling values. The estimates
+settle at the later cuts, as the districts gain cases and the intervals
+narrow.
 
 ## 5 Which districts borrow strength
 
@@ -506,10 +505,10 @@ pooling as a share of that under no pooling, by the number of cases in
 the district.
 
 Partial pooling shortens the interval most for the districts with the
-fewest cases (Figure [5.1](#fig:shrinkage-width)). For districts with 1
-to 5 cases the partial pooling interval is mostly 0.1 to 0.5 of the no
-pooling interval, with a few near 1. For districts with more than 30
-cases it is close to 1, and a few are wider.
+fewest cases (Figure [5.1](#fig:shrinkage-width)). For most districts
+with a handful of cases it is less than half as wide as under no
+pooling. Districts with many cases gain less, and some of their
+intervals are wider under partial pooling.
 
 ![Distance of the posterior median of the mean delay from the complete
 pooling estimate, under no pooling and partial pooling, by the number of
@@ -520,17 +519,13 @@ complete pooling estimate, under no pooling and partial pooling, by the
 number of cases in the district.
 
 Partial pooling moves the median of a small district towards the
-complete pooling estimate (Figure [5.2](#fig:shrinkage-distance)). For
-districts with fewer than 10 cases, no pooling medians are up to about
-10 days from the complete pooling estimate, and most partial pooling
-medians are within 1 to 3 days of it. For districts with more than 30
-cases the two models give medians that are within about 2 days of the
-complete pooling estimate.
+complete pooling estimate (Figure [5.2](#fig:shrinkage-distance)). The
+gap between the two models is largest for districts with few cases. It
+is small for most districts with many cases, whose own data set the
+estimate.
 
-## 6 Limits
+## References
 
-- We use one sample of 1500 Ebola cases and three cuts.
-- The no pooling model gives each district an independent normal(0, 1)
-  prior, so it shrinks a little towards the pathway mean.
-- Districts are not independent in an outbreak, and the model does not
-  link neighbouring districts.
+Nash, Rebecca, Ed Knock, and Sangeeta Bhatia. 2026. *Chronofix
+Simulation Study and Ebola Analysis*.
+<https://github.com/epic-ic/chronofix-analysis>.

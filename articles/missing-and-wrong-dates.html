@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -125,7 +128,7 @@ Here we look at what each default assumes, when you might want another setting, 
 <li>Simulate five line lists with different patterns of missing and wrong dates.</li>
 <li>Fit each with the default model and with formulas for the patterns.</li>
 <li>Compare the estimated probabilities and delays with the truth.</li>
-<li>Compare the cost of each fit.</li>
+<li>Compare how long each fit took.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -159,15 +162,14 @@ Here we look at what each default assumes, when you might want another setting, 
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://purrr.tidyverse.org/" class="external-link">purrr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mjskay.github.io/tidybayes/" class="external-link">tidybayes</a></span><span class="op">)</span></span></code></pre></div>
-</details><p>These packages simulate, fit and plot every line list below.</p>
+</details>
 </div>
 </div>
 <div class="section level2" number="2">
 <h2 id="simulated-line-lists">
-<span class="header-section-number">2</span> Simulated line lists<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
+<span class="header-section-number">2</span> Line lists with different missing and wrong dates<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
 </h2>
-<p>This section sets up the delays and simulates the five line lists.
-Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
+<p>Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
 One more copy of the per-event missing line list is extracted 120 days later, once every event has happened.</p>
@@ -176,8 +178,7 @@ One more copy of the per-event missing line list is extracted 120 days later, on
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>These are the three delays of every line list.</p>
-<details><summary>
+</details><details><summary>
 Click to expand for code to simulate the line lists
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delay_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset to report"</span>, <span class="st">"onset to hosp"</span>, <span class="st">"hosp to death"</span><span class="op">)</span></span>
@@ -257,9 +258,8 @@ Each is one simulated dataset, so the intervals below are posterior intervals fo
 </div>
 <div class="section level2" number="3">
 <h2 id="fits">
-<span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
+<span class="header-section-number">3</span> Fitting the default and richer models<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section defines a function to fit and summarise a model, then fits every model.</p>
 <details><summary>
 Click to expand for code to fit and summarise a model
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -308,8 +308,8 @@ Click to expand for code to fit and summarise a model
 <span>    ess <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">conv</span>, <span class="va">ess_bulk</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details></details><p>Each fit is one job of the fit-epidisttree workflow, which stores its draws for the knit to read.
-The declaration lists the line list and model of every fit.</p>
+</details></details><p>The fits take too long to run in this article, so it reads their saved draws.
+This code lists the line list and model of every fit.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">by_event</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmissreport</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmisshosp</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmissdeath</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">model_specs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -352,7 +352,9 @@ The declaration lists the line list and model of every fit.</p>
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+</details><details><summary>
+Click to expand for code to read the default fits
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_stored</span> <span class="op">&lt;-</span> <span class="fu">stored_edt_fits</span><span class="op">(</span></span>
 <span>  <span class="va">edt_fits</span><span class="op">$</span><span class="va">fn</span>, <span class="va">edt_fits</span><span class="op">$</span><span class="va">dir</span>, <span class="st">"missing-and-wrong-dates.Rmd.orig"</span></span>
 <span><span class="op">)</span></span>
@@ -360,9 +362,11 @@ The declaration lists the line list and model of every fit.</p>
 <span>  <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sims</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  \<span class="op">(</span><span class="va">l</span><span class="op">)</span> <span class="fu">fit_stored</span><span class="op">(</span>line_list <span class="op">=</span> <span class="va">l</span>, model <span class="op">=</span> <span class="st">"default"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>The default model, with one shared <code>pmiss</code> and <code>perror</code> and uniform errors, is fitted to every line list.
+</details></details><p>The default model, with one shared <code>pmiss</code> and <code>perror</code> and uniform errors, is fitted to every line list.
 Each fit runs two chains in parallel and uses the default <code>max_delay</code> of each delay.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<details><summary>
+Click to expand for code to read the fits of the richer models
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_pmiss_event</span> <span class="op">&lt;-</span> <span class="fu">fit_stored</span><span class="op">(</span></span>
 <span>  line_list <span class="op">=</span> <span class="st">"per-event missing"</span>, model <span class="op">=</span> <span class="st">"pmiss by event"</span></span>
 <span><span class="op">)</span></span>
@@ -374,17 +378,19 @@ Each fit runs two chains in parallel and uses the default <code>max_delay</code>
 <span><span class="va">fit_mixture</span> <span class="op">&lt;-</span> <span class="fu">fit_stored</span><span class="op">(</span></span>
 <span>  line_list <span class="op">=</span> <span class="st">"near and far errors"</span>, model <span class="op">=</span> <span class="st">"uniform + laplace"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
+</details></details><p>A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
 With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
 The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<details><summary>
+Click to expand for code to read the fits once every event has happened
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_retro_default</span> <span class="op">&lt;-</span> <span class="fu">fit_stored</span><span class="op">(</span></span>
 <span>  line_list <span class="op">=</span> <span class="st">"retro default"</span>, model <span class="op">=</span> <span class="st">"default"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_retro_event</span> <span class="op">&lt;-</span> <span class="fu">fit_stored</span><span class="op">(</span></span>
 <span>  line_list <span class="op">=</span> <span class="st">"retro by event"</span>, model <span class="op">=</span> <span class="st">"pmiss by event"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>Each richer model is fitted to the line list it is built for.
+</details></details><p>Each richer model is fitted to the line list it is built for.
 The line list extracted after every event has happened is fitted with the default and with the per-event offsets.
 Both fits use <code>obs_date = Inf</code>, which turns off right censoring and right truncation.
 Onset takes the shared <code>pmiss</code> in the per-event fit, and the other events each have an offset.</p>
@@ -438,20 +444,6 @@ Click to expand for code to combine the fits
 <span><span class="va">mi</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">digits</span> <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">q</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.05</span>, <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span>, <span class="va">digits</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s (%s to %s)"</span>, <span class="va">q</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">q</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">q</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co"># One delay summary of one fit.</span></span>
-<span><span class="va">dl</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">l</span>, <span class="va">f</span>, <span class="va">d</span>, <span class="va">s</span> <span class="op">=</span> <span class="st">"mean"</span>, <span class="va">digits</span> <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">delay_est</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">line_list</span> <span class="op">==</span> <span class="va">l</span>, <span class="va">fit</span> <span class="op">==</span> <span class="va">f</span>, <span class="va">delay</span> <span class="op">==</span> <span class="va">d</span>, <span class="va">summary</span> <span class="op">==</span> <span class="va">s</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/mi.html" class="external-link">mi</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">digits</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co"># One probability of one fit, for one event and optionally one site.</span></span>
-<span><span class="va">pr</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">l</span>, <span class="va">f</span>, <span class="va">e</span>, <span class="va">p</span> <span class="op">=</span> <span class="st">"pmiss"</span>, <span class="va">s</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">prob_est</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">line_list</span> <span class="op">==</span> <span class="va">l</span>, <span class="va">fit</span> <span class="op">==</span> <span class="va">f</span>, <span class="va">event</span> <span class="op">==</span> <span class="va">e</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span> <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">site</span> <span class="op">==</span> <span class="va">s</span><span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/mi.html" class="external-link">mi</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details>
 </div>
@@ -507,8 +499,8 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the probabili
 </div>
 <p>Figure <a href="#fig:pmiss-plot">4.1</a> shows the probability that each event is missing.</p>
 <ul>
-<li>In the shared line list the default recovers the true missing probability of 0.2, estimating 0.19 (0.17 to 0.2).</li>
-<li>Where events are missing at different rates, the default puts every event at one rate, 0.21 (0.19 to 0.23), between the true rates.</li>
+<li>In the shared line list the default recovers the true probability.</li>
+<li>Where events are missing at different rates, the default puts every event at one rate between the true rates.</li>
 <li>The per-event fit recovers each event’s rate.</li>
 <li>With two sites the default gives one rate between the two, and <code>pmiss ~ site</code> recovers the rate of each site.</li>
 </ul>
@@ -542,7 +534,7 @@ Figure 4.2: Posterior median and 66% and 95% credible intervals of the mean and 
 </div>
 <p>Figure <a href="#fig:miss-delays-plot">4.2</a> shows the delays.</p>
 <ul>
-<li>In the shared line list the default recovers the mean delay from hospitalisation to death, at 10.3 (9.7 to 10.9) days against a true 10.</li>
+<li>In the shared line list the default recovers the mean delay from hospitalisation to death.</li>
 <li>Where events are missing at different rates, the default shifts the delays slightly.
 The shift is small against the width of either interval, in this one line list.</li>
 <li>The default and the per-event fit both recover the onset to hospitalisation delay.</li>
@@ -619,10 +611,10 @@ Figure 5.1: Posterior median and 66% and 95% credible intervals of the probabili
 </div>
 <p>Figure <a href="#fig:perror-plot">5.1</a> shows the probability that each event’s date is wrong.</p>
 <ul>
-<li>Where onset is wrong more often, the default puts every event at one probability, 0.06 (0.05 to 0.07), between the true 0.2 for onset and 0.02 for the other events.</li>
+<li>Where onset is wrong more often, the default puts every event at one probability, between that of onset and that of the other events.</li>
 <li>
 <code>perroronset ~ 1</code> recovers the probability of each event.</li>
-<li>In the line list with dates near and far from the truth, the uniform default misses most of the errors, estimating 0.05 (0.04 to 0.06) against a truth of 0.15.</li>
+<li>In the line list with dates near and far from the truth, the uniform default misses most of the errors.</li>
 <li>The mixture and the Laplace kernel alone estimate more of them, and the mixture comes closest.</li>
 </ul>
 <p>The mixture puts 0.74 (0.61 to 0.83) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.08 (1.23 to 3.68) days against 2.
@@ -638,18 +630,19 @@ Figure 5.2: Posterior median and 66% and 95% credible intervals of the mean and 
 <p>Figure <a href="#fig:err-delays-plot">5.2</a> shows the delays.</p>
 <ul>
 <li>Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report.</li>
-<li>With dates near the truth, the uniform default overstates the standard deviation from onset to report, at 2.6 (2.3 to 3) days against a true 2.
+<li>With dates near the truth, the uniform default overstates the standard deviation from onset to report.
 The mixture and the Laplace kernel alone come closer.</li>
-<li>For hospitalisation to death the three give similar standard deviations, near the true 5.</li>
+<li>For hospitalisation to death the three give similar standard deviations, near the truth.</li>
 </ul>
 </div>
 <div class="section level2" number="6">
-<h2 id="cost">
-<span class="header-section-number">6</span> Cost<a class="anchor" aria-label="anchor" href="#cost"></a>
+<h2 id="how-long-each-fit-took">
+<span class="header-section-number">6</span> How long each fit took<a class="anchor" aria-label="anchor" href="#how-long-each-fit-took"></a>
 </h2>
-<p>This section compares the time each fit took.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fits</span> <span class="op">|&gt;</span></span>
+<details><summary>
+Click to expand for code to plot the sampling times
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_cost</span> <span class="op">&lt;-</span> <span class="va">fits</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>seconds <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_dbl</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">"seconds"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">seconds</span>, y <span class="op">=</span> <span class="va">line_list</span>, colour <span class="op">=</span> <span class="va">fit</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
@@ -657,6 +650,8 @@ The mixture and the Laplace kernel alone come closer.</li>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Seconds (log scale)"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_cost</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:cost-plot"></span>
 <img src="figures/missing-and-wrong-dates-cost-plot-1.png" alt="Sampling time with two chains in parallel, by line list and fit. Each point is a single run."><p class="caption">
@@ -667,17 +662,15 @@ Figure 6.1: Sampling time with two chains in parallel, by line list and fit. Eac
 On the same line list the mixture of a uniform and a Laplace kernel took 12.6 times as long as the default.
 The Laplace kernel alone took longest, 16.7 times as long, as its wide scale makes it sum over many days.
 It also ran on four cores where the other fits used two, so it needed still more computing time than that.
-Each fit is a single run, so only large differences say something.</p>
+Each fit is a single run, so small differences may be chance.</p>
 </div>
 <div class="section level2" number="7">
-<h2 id="summary">
-<span class="header-section-number">7</span> Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+<h2 id="which-options-to-use">
+<span class="header-section-number">7</span> Which options to use<a class="anchor" aria-label="anchor" href="#which-options-to-use"></a>
 </h2>
 <ul>
 <li>The shared default is enough for the delays when every event has happened by the extraction date, as <code>pmiss</code> then does not affect them.</li>
-<li>It is also enough when events are missing at similar rates.</li>
 <li>When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as <code>pmisshosp ~ 1</code>, to estimate each event’s rate. In this line list it moved the delays little.</li>
-<li>When missingness differs by a known group, give <code>pmiss</code> a formula, such as <code>pmiss ~ site</code>.</li>
 <li>A shared <code>perror</code> is enough when wrong dates are uniform, even if one event is wrong more often.</li>
 <li>When wrong dates fall near the true date, use <code>epidisttree_family(error = c("uniform", "laplace"))</code>. A kernel alone has no room for dates that are far off.</li>
 </ul>

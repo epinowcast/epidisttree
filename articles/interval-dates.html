@@ -21,8 +21,8 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Dates known to a range of days">
-<meta name="description" content="How to model events recorded only to a week or another range of days, and what collapsing the range to one day costs">
-<meta property="og:description" content="How to model events recorded only to a week or another range of days, and what collapsing the range to one day costs">
+<meta name="description" content="How to model events recorded only to a week or another range of days, and how collapsing the range to one day biases the delays">
+<meta property="og:description" content="How to model events recorded only to a week or another range of days, and how collapsing the range to one day biases the delays">
 <meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -159,15 +162,14 @@ Here we show how to give the model the range, and what happens to the delays if 
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://purrr.tidyverse.org/" class="external-link">purrr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mjskay.github.io/tidybayes/" class="external-link">tidybayes</a></span><span class="op">)</span></span></code></pre></div>
-</details><p>These packages simulate, fit and plot the line list below.</p>
+</details>
 </div>
 </div>
 <div class="section level2" number="2">
 <h2 id="a-line-list-with-weekly-onsets">
 <span class="header-section-number">2</span> A line list with weekly onsets<a class="anchor" aria-label="anchor" href="#a-line-list-with-weekly-onsets"></a>
 </h2>
-<p>This section simulates a line list and hides part of each onset date.
-The line list holds about 800 people with onsets over 90 days, growing by 2% a day.
+<p>The line list holds about 800 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report and from onset to hospitalisation.
 The line list is extracted on the last onset day.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -241,9 +243,8 @@ The recorded range is all the line list says about the onset.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="fits">
-<span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
+<span class="header-section-number">3</span> Fitting ranges, middle days and exact onsets<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section defines a function to fit and summarise a model, then fits the three versions of the line list.</p>
 <details><summary>
 Click to expand for code to fit and summarise a model
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -302,8 +303,8 @@ Click to expand for code to combine the fits
 </details></details>
 </div>
 <div class="section level2" number="4">
-<h2 id="results">
-<span class="header-section-number">4</span> Results<a class="anchor" aria-label="anchor" href="#results"></a>
+<h2 id="estimated-delays-with-and-without-the-ranges">
+<span class="header-section-number">4</span> Estimated delays with and without the ranges<a class="anchor" aria-label="anchor" href="#estimated-delays-with-and-without-the-ranges"></a>
 </h2>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_delays</span></span></code></pre></div>
@@ -315,9 +316,9 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean and 
 </div>
 <p>Figure <a href="#fig:delays-plot">4.1</a> compares the delays with the truth.</p>
 <ul>
-<li>The fits with ranges and with exact onsets recover the true means of 4 and 7 days and standard deviations of 2 and 3 days.</li>
-<li>The fit with onsets at midweek gives standard deviations well above 2 and 3.</li>
-<li>It also moves both means up by about half a day.</li>
+<li>The fits with ranges and with exact onsets recover the true means and standard deviations.</li>
+<li>The fit with onsets at midweek gives standard deviations well above the truth.</li>
+<li>It also moves both means up.</li>
 </ul>
 <p>Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.
@@ -331,8 +332,7 @@ The fit with ranges has a slightly wider interval than the fit with exact onsets
 <ul>
 <li>A range holds the true date if the record is right.
 The probability that a record is wrong is the same for a range as for a single date.</li>
-<li>The model puts no prior on where the true date falls in the range, other than the delays and the root prior.
-When cases are growing, later days of a week are more likely than earlier ones, and the root prior says so.</li>
+<li>The model puts no prior on where the true date falls in the range, other than the delays and the root prior.</li>
 <li>The last day of a range after the observation date is set to the observation date.</li>
 <li>A row with a range does not share its calculations with other rows, so a line list with many ranges fits more slowly than one with single dates.</li>
 </ul>

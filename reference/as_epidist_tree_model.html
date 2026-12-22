@@ -32,25 +32,28 @@ event into an epidist_tree_model object for epidist::epidist()."><meta property=
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -209,7 +212,7 @@ with recorded dates on at least two sides of it. Its delays are then
 integrated over its time rather than over each delay's own. The
 default <code>1</code> keeps the daily delay pmfs for every event. Set <code>5</code> to
 remove the downward bias in the delay sds that independent daily
-delays give when such events are common. It costs time, as each
+delays give when such events are common. It is slower, as each
 gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
 data.</p></dd>
 
@@ -221,16 +224,17 @@ for follow-up data, where a person can leave contact before <code>obs_date</code
 Events can still happen after it, but they are not recorded. An
 unrecorded event after it may or may not have happened, so it says
 nothing about the delays. An unrecorded event on or before it is
-missing or has not happened, as for any row. Every recorded date except
-that of <code>entry</code> is on or before it, so a recorded date after it is an
-error. A date known to a range counts by its first day. A wrong record
-of an event other than <code>entry</code> is a record of an event that happened by
-the last contact date, and its date falls on a day up to it. The record
-of <code>entry</code> puts the person in the line list, so its wrong record only
-needs the event to have happened by <code>obs_date</code>, its date falls on any day
-of the window, and last contact dates are often built from it. <code>NA</code> in a
-row, and <code>NULL</code> (the default), censors the row at its <code>obs_date</code>. Entry
-into the line list is still truncated at <code>obs_date</code>. The last contact
+missing or has not happened, as for any row. Every recorded date must be
+on or before it, and one after it is an error. The exception is the root
+event when <code>entry</code> is not given, as it then puts the person in the line
+list. A date known to a range counts by its first day. A wrong record is
+of an event that happened by the last contact date, and its date falls on
+a day up to it. This does not hold for a wrong record of <code>entry</code>, or of
+the root event when <code>entry</code> is not given. That event only needs to have
+happened by <code>obs_date</code>, and its wrong date falls on any day of the
+window. <code>NA</code> in a row, and <code>NULL</code> (the default), censors the row at its
+<code>obs_date</code>. Entry into the line list is still truncated at <code>obs_date</code>,
+as only people in the line list have a last contact date. The last contact
 date must depend only on recorded information, such as a recorded date.
 It must not depend on when unrecorded events happened, or the delays are
 biased. It must be on or before the row's <code>obs_date</code>, and on or after

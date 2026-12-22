@@ -60,8 +60,8 @@ delays |>
 ```
 
 The onset to report delay applies to both pathways and has one set of
-parameters. If it differed between pathways we would say so in its
-formula, for example `mu ~ pathway`.
+parameters. If it differed between pathways we would give it a formula,
+for example `mu ~ pathway`.
 
 ## 2 Simulate a line list
 

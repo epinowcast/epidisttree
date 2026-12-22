@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -133,7 +136,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 <li>Simulate line lists that grow, decline, stay flat or peak.</li>
 <li>Fit each with three root priors and a few variants.</li>
 <li>Compare imputed onsets and delays with the truth.</li>
-<li>Compare the fitted root curves with the true onsets and the cost of each fit.</li>
+<li>Compare the fitted root curves with the true onsets, and how long each fit took.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -168,15 +171,14 @@ So how much the root prior matters depends on the growth rate and on the length 
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://purrr.tidyverse.org/" class="external-link">purrr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mjskay.github.io/tidybayes/" class="external-link">tidybayes</a></span><span class="op">)</span></span></code></pre></div>
-</details><p>These packages simulate, fit and plot every line list below.</p>
+</details>
 </div>
 </div>
 <div class="section level2" number="2">
 <h2 id="simulated-line-lists">
-<span class="header-section-number">2</span> Simulated line lists<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
+<span class="header-section-number">2</span> Line lists with growth, decline and a peak<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
 </h2>
-<p>This section sets up the delays and simulates the eight line lists.
-Each line list holds 400 people with onsets over a 90 day period, and their later events recorded by its last day.
+<p>Each line list holds 400 people with onsets over a 90 day period, and their later events recorded by its last day.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span></span>
@@ -304,10 +306,9 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 </div>
 <div class="section level2" number="3">
 <h2 id="fits">
-<span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
+<span class="header-section-number">3</span> Fitting each root prior<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section defines functions to fit and summarise each model, then fits them.
-We fit <code>epidisttree</code> with each root prior: the default curve (<code>"curve"</code>), flat (<code>"uniform"</code>) and exponential growth (<code>"expgrowth"</code>).</p>
+<p>We fit <code>epidisttree</code> with each root prior: the default curve (<code>"curve"</code>), flat (<code>"uniform"</code>) and exponential growth (<code>"expgrowth"</code>).</p>
 <details><summary>
 Click to expand for code to summarise each fit
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -425,8 +426,7 @@ We do this for the line list with a peak, where the growth rate turns from 5% to
 <span>  <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="va">peaked</span><span class="op">)</span></span>
 <span><span class="va">fit_curve_k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">fit_epidisttree</span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">peaked</span><span class="op">)</span>, <span class="st">"curve"</span>, <span class="va">wiggly</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="va">peaked</span><span class="op">)</span></span></code></pre></div>
-</details><p>These two fits show what a more flexible curve gains at a peak and what it costs.
-The default root curve is <code>lroot ~ s(root_day, k = 4)</code>.
+</details><p>The default root curve is <code>lroot ~ s(root_day, k = 4)</code>.
 The whole formula can be replaced, for example by <code>lroot ~ s(root_day, k = 3)</code> for a smoother curve, <code>lroot ~ gp(root_day, k = 10)</code> or <code>lroot ~ root_day</code> for exponential growth.
 <code>k</code> is the number of basis functions, so a larger <code>k</code> lets the curve bend more.</p>
 <details><summary>
@@ -455,11 +455,9 @@ Click to expand for code to combine the fits
 </details></details>
 </div>
 <div class="section level2" number="4">
-<h2 id="imputed-onsets">
-<span class="header-section-number">4</span> Imputed onsets<a class="anchor" aria-label="anchor" href="#imputed-onsets"></a>
+<h2 id="how-close-imputed-onsets-are-to-the-truth">
+<span class="header-section-number">4</span> How close imputed onsets are to the truth<a class="anchor" aria-label="anchor" href="#how-close-imputed-onsets-are-to-the-truth"></a>
 </h2>
-<p>This section compares the imputed onsets of people with no recorded onset with their true onsets.
-It first looks over everyone, by growth rate and delay length, and then by when people were first recorded.</p>
 <details><summary>
 Click to expand for code to plot the imputed onsets
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
@@ -500,19 +498,17 @@ Figure 4.1: Average error of the imputed onsets over everyone in each posterior 
 </div>
 <p>Figure <a href="#fig:onset-plot">4.1</a> shows the average error of the imputed onsets over everyone, with 90% intervals.</p>
 <ul>
-<li>A flat prior puts onsets too early in growth and too late in decline.
-With long delays and 5% growth it is -4.8 (-6.4 to -3.5) days out, and with a 5% decline 6 (4.6 to 7.4).</li>
-<li>The default curve and exponential growth are within about 1 day of the truth in both.</li>
-<li>With 3% growth and long delays all three fits are about 2 days out, the flat prior too early and the other two too late.</li>
+<li>A flat prior puts onsets too early in growth and too late in decline, most of all with long delays.</li>
+<li>The default curve and exponential growth are close to the truth at 5% growth and decline.</li>
+<li>With 3% growth and long delays all three fits are out, the flat prior too early and the other two too late.</li>
 </ul>
 <p>Exponential growth assumes one growth rate over the whole root window.</p>
 <ul>
 <li>In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.051 (-0.057 to -0.046) with long delays.</li>
 <li>In growth at 5% a day it is 0.049 (0.044 to 0.054) with long delays, against 0.05.</li>
-<li>Its imputed onsets over everyone are within 2.3 days of the truth in every line list (Figure <a href="#fig:onset-plot">4.1</a>).</li>
 </ul>
 <p>The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
-The next figure splits people by when their first date was recorded to show this.</p>
+We split people by when their first date was recorded to show this.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_onset_when</span></span></code></pre></div>
 </details><div class="figure">
@@ -524,19 +520,18 @@ Figure 4.2: Average error of the imputed onsets in each posterior draw, in days,
 <p>Figure <a href="#fig:onset-when-plot">4.2</a> shows the error for each group.</p>
 <ul>
 <li>The first two weeks of growth hold few people, so the intervals there are wide.</li>
-<li>In growth at 5% with long delays, people first recorded then have imputed onsets -28.5 (-45.4 to -11.6) days out with a flat prior, against -3.1 (-17.4 to 7.4) with the default curve.</li>
-<li>In a decline at 5%, people first recorded in the last two weeks have onsets 5 (-1 to 9.9) days late with a flat prior and long delays.
+<li>In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and close to the truth with the default curve.</li>
+<li>In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior and too early with the other two.
 Few people are in that window, so the interval is wide.</li>
-<li>When incidence is flat a flat prior is close in the first two weeks.</li>
+<li>When incidence is flat the three fits agree.</li>
 <li>Near the peak the default curve and exponential growth are both close to the truth.</li>
-<li>In a decline at 5% with short delays, people first recorded in the last two weeks have onsets about 10 days early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.</li>
+<li>In a decline at 5% with short delays, people first recorded in the last two weeks have onsets too early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.</li>
 </ul>
 </div>
 <div class="section level2" number="5">
-<h2 id="delays-and-wrong-dates">
-<span class="header-section-number">5</span> Delays and wrong dates<a class="anchor" aria-label="anchor" href="#delays-and-wrong-dates"></a>
+<h2 id="bias-in-the-delays-and-the-error-probability">
+<span class="header-section-number">5</span> Bias in the delays and the error probability<a class="anchor" aria-label="anchor" href="#bias-in-the-delays-and-the-error-probability"></a>
 </h2>
-<p>This section compares the mean delays and the error probability with the truth.</p>
 <details><summary>
 Click to expand for code to plot the estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
@@ -571,16 +566,13 @@ Figure 5.1: Posterior median and 66% and 95% credible intervals of each mean del
 </p>
 </div>
 <p>Figure <a href="#fig:estimates-plot">5.1</a> shows that the root prior moves the delays little, except in a decline with long delays.
-With long delays at 5% growth, the mean onset to report delay is 14 (90% interval 12 to 16) days with the default curve and 15 (90% interval 13 to 18) with a flat prior, against a truth of 15.
-In a decline at 5% with long delays it is 14 (90% interval 13 to 16) days with the default curve, 12 (90% interval 10 to 13) with a flat prior and 14 (90% interval 13 to 16) with exponential growth.
 A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
 With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.</p>
 </div>
 <div class="section level2" number="6">
-<h2 id="the-fitted-root-curve">
-<span class="header-section-number">6</span> The fitted root curve<a class="anchor" aria-label="anchor" href="#the-fitted-root-curve"></a>
+<h2 id="how-well-the-fitted-curve-follows-true-onsets">
+<span class="header-section-number">6</span> How well the fitted curve follows true onsets<a class="anchor" aria-label="anchor" href="#how-well-the-fitted-curve-follows-true-onsets"></a>
 </h2>
-<p>This section compares the fitted root curves with the share of true onsets on each day.</p>
 <details><summary>
 Click to expand for code to plot the root curves
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
@@ -619,31 +611,27 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 <p>Figure <a href="#fig:curve-plot">6.1</a> shows that the default curve follows the shape of the true onsets in each line list.</p>
 <ul>
 <li>The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the <a href="model.html#root-limitations">model vignette</a>).</li>
-<li>In the week around the peak it holds 14% (90% interval 13% to 15%) of onsets, against 21% of the true onsets.</li>
+<li>In the week around the peak it holds a smaller share of onsets than the true share.</li>
 <li>A larger <code>k</code> holds slightly more of them.</li>
-<li>Near the peak the imputed onsets were -0.1 (-1 to 1) days out with <code>k = 4</code> and -0.1 (-1 to 0.7) with <code>k = 15</code>, so the more flexible curve did not move them.</li>
+<li>The more flexible curve did not move the imputed onsets near the peak.</li>
 </ul>
 </div>
 <div class="section level2" number="7">
-<h2 id="computation">
-<span class="header-section-number">7</span> Computation<a class="anchor" aria-label="anchor" href="#computation"></a>
+<h2 id="fit-time-and-sampling-efficiency">
+<span class="header-section-number">7</span> Fit time and sampling efficiency<a class="anchor" aria-label="anchor" href="#fit-time-and-sampling-efficiency"></a>
 </h2>
-<p>This section compares the time each fit took and how well it sampled, in Figure <a href="#fig:cost">7.1</a>.</p>
 <div class="figure">
 <span style="display:block;" id="fig:cost"></span>
 <img src="figures/growth-rates-cost-1.png" alt="Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."><p class="caption">
 Figure 7.1: Sampling time with two chains in parallel and smallest bulk effective sample size per second of the <code>b_</code> coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale.
 </p>
 </div>
-<p>Figure <a href="#fig:cost">7.1</a> shows that a flat prior is the cheapest root prior.</p>
+<p>Figure <a href="#fig:cost">7.1</a> shows that a flat prior is the fastest root prior.</p>
 <ul>
 <li>The default curve takes 2.7 times as long as a flat prior.</li>
 <li>Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.</li>
 <li>Long delays add days to sum over, so the default curve takes longer with long delays.</li>
-<li>On the peaked line list the curve took 47 seconds with the default <code>k = 4</code> and 102 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.</li>
-<li>Every fit had an R-hat of at most 1.009.</li>
-<li>The number of divergent transitions over all fits was 4, 4 of them in the default curve.
-Check the divergences of a curve fit before using it.</li>
+<li>On the peaked line list the curve took 47 seconds with the default <code>k = 4</code> and 102 with <code>k = 15</code>.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -119,7 +122,7 @@ An event in the middle of a chain has one time within its day, shared by the del
 When that event is unrecorded and the person has records on both sides of it, the default <code>quad_nodes = 1</code> treats its time within the day as independent for each delay.
 That adds variance to the modelled delays, so the estimated standard deviations are too small when the delays are short.
 Setting <code>quad_nodes = 5</code> integrates over the shared time (see the <a href="model.html#quadrature">model article</a>).
-Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and the cost.</p>
+Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and how long each fit took.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
@@ -128,7 +131,7 @@ Here we simulate line lists with delays of different spread, fit the default and
 <li>Simulate line lists that differ only in the spread of the delays, with many missing admissions.</li>
 <li>Fit each with the default and with five nodes.</li>
 <li>Compare the estimated standard deviations with the truth.</li>
-<li>Compare the cost of each fit.</li>
+<li>Compare how long each fit took.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -138,7 +141,7 @@ Here we simulate line lists with delays of different spread, fit the default and
 <ul>
 <li>When an unrecorded shared event biases the delays.</li>
 <li>How to set the number of nodes.</li>
-<li>What five nodes cost.</li>
+<li>How much longer five nodes take.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">
@@ -167,10 +170,9 @@ Here we simulate line lists with delays of different spread, fit the default and
 </div>
 <div class="section level2" number="2">
 <h2 id="simulated-line-lists">
-<span class="header-section-number">2</span> Simulated line lists<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
+<span class="header-section-number">2</span> Line lists that differ in the spread of their delays<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
 </h2>
-<p>This section simulates five line lists.
-Each follows people from onset to report, from onset to hospital admission, and from admission to death.
+<p>Each follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
 The lists differ only in the standard deviation of every delay, which is 0.2, 0.3, 0.5, 0.8 or 2 days.
 The largest is closer to real delays, which often have a standard deviation of 2 to 4 days.
@@ -209,10 +211,9 @@ These are the people for whom the shared time within the day matters.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="fits">
-<span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
+<span class="header-section-number">3</span> Fitting one node and five nodes<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section fits the daily model and the model with five nodes to every line list.
-The <code>daily</code> model is the default, with <code>quad_nodes = 1</code>, and <code>5 nodes</code> sets <code>quad_nodes = 5</code>.
+<p>The <code>daily</code> model is the default, with <code>quad_nodes = 1</code>, and <code>5 nodes</code> sets <code>quad_nodes = 5</code>.
 The two share every other setting.
 Each fit runs two chains with a lognormal delay, a uniform prior on onset dates, and its own probability that an admission is missing.</p>
 <details><summary>
@@ -260,12 +261,13 @@ Click to expand for code to fit and summarise a model
 </details><p>The ten fits run two at a time.</p>
 </div>
 <div class="section level2" number="4">
-<h2 id="delays">
-<span class="header-section-number">4</span> Delays<a class="anchor" aria-label="anchor" href="#delays"></a>
+<h2 id="bias-in-the-standard-deviations">
+<span class="header-section-number">4</span> Bias in the standard deviations<a class="anchor" aria-label="anchor" href="#bias-in-the-standard-deviations"></a>
 </h2>
-<p>This section compares the estimated standard deviations with the truth.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fits</span> <span class="op">|&gt;</span></span>
+<details><summary>
+Click to expand for code to plot the standard deviations
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_delays</span> <span class="op">&lt;-</span> <span class="va">fits</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>draws <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">"draws"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">true_sd</span>, <span class="va">model</span>, <span class="va">draws</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/unnest.html" class="external-link">unnest</a></span><span class="op">(</span><span class="va">draws</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -282,6 +284,8 @@ Click to expand for code to fit and summarise a model
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Standard deviation as a share of its true value"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_delays</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:delays-plot"></span>
 <img src="figures/shared-events-delays-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale."><p class="caption">
@@ -290,26 +294,29 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the standard 
 </div>
 <p>Figure <a href="#fig:delays-plot">4.1</a> shows each estimate as a share of its true value, so an interval left of the dashed line is too small.</p>
 <ul>
-<li>The delay from onset to report does not pass through admission, and both models are within about 5% of it at every spread.</li>
-<li>The delays into and out of admission come out too small in the daily model, by about 0.03 days against five nodes at every spread up to 0.8. For a true 0.3 the daily model gives 0.28 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.</li>
-<li>The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is 0.17 against 0.20 with five nodes, and at 0.8 it is 0.74 against 0.77.</li>
-<li>At a true 2, close to the spread of real delays, the daily admission to death is 1.96 against 2.01 with five nodes, so the gap is within 2%.</li>
+<li>The delay from onset to report does not pass through admission, and both models are close to the truth at every spread.</li>
+<li>The delays into and out of admission have smaller standard deviations in the daily model than with five nodes. The daily model is too low for admission to death.</li>
+<li>The gap is a larger share of a small standard deviation, and at the largest, close to that of real delays, the two models nearly agree.</li>
 </ul>
 </div>
 <div class="section level2" number="5">
-<h2 id="cost">
-<span class="header-section-number">5</span> Cost<a class="anchor" aria-label="anchor" href="#cost"></a>
+<h2 id="how-long-each-fit-took">
+<span class="header-section-number">5</span> How long each fit took<a class="anchor" aria-label="anchor" href="#how-long-each-fit-took"></a>
 </h2>
-<p>This section compares the time each fit took.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<details><summary>
+Click to expand for code to plot the sampling times
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cost</span> <span class="op">&lt;-</span> <span class="va">fits</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>per_gradient <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_dbl</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">"per_gradient"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">cost</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">per_gradient</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">true_sd</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="va">p_cost</span> <span class="op">&lt;-</span> <span class="va">cost</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">per_gradient</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">true_sd</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Seconds per gradient (log scale)"</span>, y <span class="op">=</span> <span class="st">"True sd"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_cost</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:cost-plot"></span>
 <img src="figures/shared-events-cost-plot-1.png" alt="Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model."><p class="caption">
@@ -317,8 +324,7 @@ Figure 5.1: Seconds of sampling per gradient evaluation, over both chains, by tr
 </p>
 </div>
 <p>Five nodes take 2.1 to 4.6 times as long per gradient as the daily model here (Figure <a href="#fig:cost-plot">5.1</a>).
-Five nodes add work for every row with an unrecorded shared event.
-Each fit is a single run on a shared machine, so only large differences say something.</p>
+Each fit is a single run, so small differences may be chance.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="when-to-use-five-nodes">
@@ -327,7 +333,6 @@ Each fit is a single run on a shared machine, so only large differences say some
 <ul>
 <li>The default <code>quad_nodes = 1</code> is enough when delays have a standard deviation of a couple of days or more, or when shared events are rarely unrecorded between two records. The bias is then a small share of the spread.</li>
 <li>Set <code>quad_nodes = 5</code> when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded. Here the daily model understated the spread by 13% at 0.2 days, 7% at 0.8 days and 2% at 2 days.</li>
-<li>Five nodes cost more, so fit the default first and set five nodes to check whether the standard deviations of delays through a shared event move.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

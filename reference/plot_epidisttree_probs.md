@@ -23,10 +23,13 @@ plot_epidisttree_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 
 - true_values:
 
-  Optional named numeric vector of true values, such as
-  `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
-  example, `"pmiss:onset"`. Error-family parameters take their column
-  names, such as `errorscale`. They are drawn as hollow points.
+  Optional true values, drawn as hollow points. Either a data frame with
+  a row per `event` and the columns of `draws`, such as the `true_probs`
+  of
+  [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md),
+  or a named numeric vector, such as `c(perror = 0.05, pmiss = 0.2)`. In
+  a vector, name a value for one event as, for example, `"pmiss:onset"`.
+  Error-family parameters take their column names, such as `errorscale`.
 
 - .width:
 

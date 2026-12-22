@@ -54,25 +54,28 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
-    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Comparison with other packages ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix-study.html">epidisttree and chronofix over repeated simulations</a></li>
-    <li><a class="dropdown-item" href="../articles/cfrnow.html">epidisttree and cfrnow: the case fatality ratio</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/model.html">Marginal model</a></li>
+    <li><a class="dropdown-item" href="../articles/latent-model.html">Latent model</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Methods compared to ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/epidist.html">epidist</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow-methods.html">cfrnow</a></li>
+    <li><a class="dropdown-item" href="../articles/epinowcast.html">epinowcast and EpiNow2</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>──── Case studies with real data ────</h6></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: epidisttree and chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-real-time.html">Ebola: real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-pooling.html">Ebola: partial pooling by district</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays</a></li>
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -115,7 +118,7 @@
 </h2>
 <p>This article is for users who want delays that differ by place when some places have few cases.
 A district with only a handful of cases cannot pin down its own delays.
-The chronofix analysis found that groups with fewer than about 20 individuals gave less precise delay estimates, and that the coefficient of variation and the 95th quantile tended to be underestimated.
+Earlier work that estimated the delays of each group separately found less precise estimates for groups of fewer than about 20 people, and a tendency to underestimate the coefficient of variation and the 95th quantile <span class="citation">(<a href="#ref-chronofixstudy">Nash et al. 2026</a>)</span>.
 Partial pooling lets each district borrow strength from the others, so that small districts are pulled towards the overall delay and large districts keep their own.</p>
 <p>We fit the real-time adjusted model of the <a href="ebola-real-time.html">Ebola real-time article</a> at three cuts of the West African Ebola line list.
 At each cut we fit the same formula three ways.</p>
@@ -314,13 +317,12 @@ Click to expand for code to prepare the line list, delays, formula and priors
 Figure 2.1: Cases of each district in the sample at each cut. The dashed line marks 20 cases.
 </p>
 </div>
-<p>The sample has 44 districts.
-17 of the districts with cases have fewer than 20 of them at the first cut, and 28 at the last (Figure <a href="#fig:district-counts">2.1</a>).
-Most districts are small, and the small ones gain most from pooling.</p>
+<p>Most districts have few cases at every cut (Figure <a href="#fig:district-counts">2.1</a>).
+These gain most from pooling.</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="fits">
-<span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
+<span class="header-section-number">3</span> Fitting the three pooling models<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
 <p>We give the <code>mu</code> and <code>shape</code> of every delay of the model a district term, so a district can shift the mean or the spread of any delay.
 The three models differ only in how the district terms are tied together.</p>
@@ -398,8 +400,7 @@ Click to expand for code to build the three formulas and priors
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">pooled_means</span><span class="op">(</span><span class="fu">fit_pooled</span><span class="op">(</span><span class="va">model_data</span>, <span class="va">pooling</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details><p>Each of the nine fits is too slow for a knit.
-The fit-epidisttree workflow fits each one and stores its draws, and the knit reads them.</p>
+</details><p>The nine fits take too long to run in this article, so it reads their saved draws.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">edt_fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  fn <span class="op">=</span> <span class="va">fit_pooled_draws</span>,</span>
@@ -482,10 +483,9 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean dela
 </p>
 </div>
 <p>Under no pooling the interval of a district with a few cases is very wide (Figure <a href="#fig:estimates">4.1</a>).
-Several districts have intervals past 40 days for both delays.
 Partial pooling pulls these districts towards the complete pooling estimate and shortens their intervals.
 Under partial pooling the districts with 1 or 2 cases sit close to the dashed complete pooling line.
-Districts with many cases keep estimates close to their no pooling values.
+Districts with many cases at a cut keep estimates close to their no pooling values.
 The estimates settle at the later cuts, as the districts gain cases and the intervals narrow.</p>
 </div>
 <div class="section level2" number="5">
@@ -545,8 +545,8 @@ Figure 5.1: Width of the 95% interval of the mean delay under partial pooling as
 </p>
 </div>
 <p>Partial pooling shortens the interval most for the districts with the fewest cases (Figure <a href="#fig:shrinkage-width">5.1</a>).
-For districts with 1 to 5 cases the partial pooling interval is mostly 0.1 to 0.5 of the no pooling interval, with a few near 1.
-For districts with more than 30 cases it is close to 1, and a few are wider.</p>
+For most districts with a handful of cases it is less than half as wide as under no pooling.
+Districts with many cases gain less, and some of their intervals are wider under partial pooling.</p>
 <div class="figure">
 <span style="display:block;" id="fig:shrinkage-distance"></span>
 <img src="figures/ebola-pooling-shrinkage-distance-1.png" alt="Distance of the posterior median of the mean delay from the complete pooling estimate, under no pooling and partial pooling, by the number of cases in the district."><p class="caption">
@@ -554,18 +554,17 @@ Figure 5.2: Distance of the posterior median of the mean delay from the complete
 </p>
 </div>
 <p>Partial pooling moves the median of a small district towards the complete pooling estimate (Figure <a href="#fig:shrinkage-distance">5.2</a>).
-For districts with fewer than 10 cases, no pooling medians are up to about 10 days from the complete pooling estimate, and most partial pooling medians are within 1 to 3 days of it.
-For districts with more than 30 cases the two models give medians that are within about 2 days of the complete pooling estimate.</p>
+The gap between the two models is largest for districts with few cases.
+It is small for most districts with many cases, whose own data set the estimate.</p>
 </div>
-<div class="section level2" number="6">
-<h2 id="limits">
-<span class="header-section-number">6</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
+<div class="section level2">
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<ul>
-<li>We use one sample of 1500 Ebola cases and three cuts.</li>
-<li>The no pooling model gives each district an independent normal(0, 1) prior, so it shrinks a little towards the pathway mean.</li>
-<li>Districts are not independent in an outbreak, and the model does not link neighbouring districts.</li>
-</ul>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-chronofixstudy" class="csl-entry">
+Nash, Rebecca, Ed Knock, and Sangeeta Bhatia. 2026. <em>Chronofix Simulation Study and Ebola Analysis</em>. <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">https://github.com/epic-ic/chronofix-analysis</a>.
+</div>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

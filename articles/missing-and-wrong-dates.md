@@ -20,7 +20,7 @@ need them.
     wrong dates.
 2.  Fit each with the default model and with formulas for the patterns.
 3.  Compare the estimated probabilities and delays with the truth.
-4.  Compare the cost of each fit.
+4.  Compare how long each fit took.
 
 ### 1.2 What you will learn
 
@@ -61,13 +61,10 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-These packages simulate, fit and plot every line list below.
+## 2 Line lists with different missing and wrong dates
 
-## 2 Simulated line lists
-
-This section sets up the delays and simulates the five line lists. Each
-line list holds about 600 people with onsets over 90 days, growing by 2%
-a day. The delays run from onset to report, from onset to
+Each line list holds about 600 people with onsets over 90 days, growing
+by 2% a day. The delays run from onset to report, from onset to
 hospitalisation and from hospitalisation to death. Each line list is
 extracted on the last onset day, so recent cases have dates still to
 come. One more copy of the per-event missing line list is extracted 120
@@ -82,8 +79,6 @@ delays <- epidisttree_delays(
   name = c("report", "hosp", "death")
 )
 ```
-
-These are the three delays of every line list.
 
 Click to expand for code to simulate the line lists
 
@@ -170,10 +165,7 @@ or with an onset after the extraction date, are left out. Each is one
 simulated dataset, so the intervals below are posterior intervals for
 that dataset, not spread across repeated simulations.
 
-## 3 Fits
-
-This section defines a function to fit and summarise a model, then fits
-every model.
+## 3 Fitting the default and richer models
 
 Click to expand for code to fit and summarise a model
 
@@ -228,9 +220,8 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
 }
 ```
 
-Each fit is one job of the fit-epidisttree workflow, which stores its
-draws for the knit to read. The declaration lists the line list and
-model of every fit.
+The fits take too long to run in this article, so it reads their saved
+draws. This code lists the line list and model of every fit.
 
 Code
 
@@ -279,6 +270,8 @@ edt_fits <- list(
 )
 ```
 
+Click to expand for code to read the default fits
+
 Code
 
 ``` r
@@ -295,6 +288,8 @@ fit_default <- map(
 The default model, with one shared `pmiss` and `perror` and uniform
 errors, is fitted to every line list. Each fit runs two chains in
 parallel and uses the default `max_delay` of each delay.
+
+Click to expand for code to read the fits of the richer models
 
 Code
 
@@ -319,6 +314,8 @@ prior that distance is shorter than the far wrong dates in this line
 list, so the kernel alone could not explain them. The Laplace-only fit
 therefore uses a prior centred on a 10-day scale, which extends far
 enough to cover every date in the line list.
+
+Click to expand for code to read the fits once every event has happened
 
 Code
 
@@ -394,20 +391,6 @@ prob_est <- collect("probs") |>
 mi <- function(x, digits = 2) {
   q <- round(quantile(x, c(0.5, 0.05, 0.95)), digits)
   return(sprintf("%s (%s to %s)", q[1], q[2], q[3]))
-}
-# One delay summary of one fit.
-dl <- function(l, f, d, s = "mean", digits = 1) {
-  x <- delay_est |>
-    filter(line_list == l, fit == f, delay == d, summary == s) |>
-    pull(value)
-  return(mi(x, digits))
-}
-# One probability of one fit, for one event and optionally one site.
-pr <- function(l, f, e, p = "pmiss", s = NULL) {
-  x <- prob_est |>
-    filter(line_list == l, fit == f, event == e)
-  if (!is.null(s)) x <- filter(x, site == s)
-  return(mi(pull(x, all_of(p))))
 }
 ```
 
@@ -489,10 +472,9 @@ Crosses are the true values.
 Figure [4.1](#fig:pmiss-plot) shows the probability that each event is
 missing.
 
-- In the shared line list the default recovers the true missing
-  probability of 0.2, estimating 0.19 (0.17 to 0.2).
+- In the shared line list the default recovers the true probability.
 - Where events are missing at different rates, the default puts every
-  event at one rate, 0.21 (0.19 to 0.23), between the true rates.
+  event at one rate between the true rates.
 - The per-event fit recovers each event’s rate.
 - With two sites the default gives one rate between the two, and
   `pmiss ~ site` recovers the rate of each site.
@@ -541,8 +523,7 @@ missingness line lists. The dashed lines are the true values.
 Figure [4.2](#fig:miss-delays-plot) shows the delays.
 
 - In the shared line list the default recovers the mean delay from
-  hospitalisation to death, at 10.3 (9.7 to 10.9) days against a true
-  10.
+  hospitalisation to death.
 - Where events are missing at different rates, the default shifts the
   delays slightly. The shift is small against the width of either
   interval, in this one line list.
@@ -648,12 +629,10 @@ Figure [5.1](#fig:perror-plot) shows the probability that each event’s
 date is wrong.
 
 - Where onset is wrong more often, the default puts every event at one
-  probability, 0.06 (0.05 to 0.07), between the true 0.2 for onset and
-  0.02 for the other events.
+  probability, between that of onset and that of the other events.
 - `perroronset ~ 1` recovers the probability of each event.
 - In the line list with dates near and far from the truth, the uniform
-  default misses most of the errors, estimating 0.05 (0.04 to 0.06)
-  against a truth of 0.15.
+  default misses most of the errors.
 - The mixture and the Laplace kernel alone estimate more of them, and
   the mixture comes closest.
 
@@ -683,20 +662,20 @@ Figure [5.2](#fig:err-delays-plot) shows the delays.
 - Where onset is wrong more often, the default and the per-event fit
   both recover the mean delay from onset to report.
 - With dates near the truth, the uniform default overstates the standard
-  deviation from onset to report, at 2.6 (2.3 to 3) days against a
-  true 2. The mixture and the Laplace kernel alone come closer.
+  deviation from onset to report. The mixture and the Laplace kernel
+  alone come closer.
 - For hospitalisation to death the three give similar standard
-  deviations, near the true 5.
+  deviations, near the truth.
 
-## 6 Cost
+## 6 How long each fit took
 
-This section compares the time each fit took.
+Click to expand for code to plot the sampling times
 
 Code
 
 ``` r
 
-fits |>
+p_cost <- fits |>
   mutate(seconds = map_dbl(res, "seconds")) |>
   ggplot(aes(x = seconds, y = line_list, colour = fit)) +
   geom_point(size = 2) +
@@ -704,6 +683,13 @@ fits |>
   labs(x = "Seconds (log scale)", y = NULL, colour = NULL) +
   scale_colour_epidist() +
   theme_epidist()
+```
+
+Code
+
+``` r
+
+p_cost
 ```
 
 ![Sampling time with two chains in parallel, by line list and fit. Each
@@ -718,19 +704,16 @@ and a Laplace kernel took 12.6 times as long as the default. The Laplace
 kernel alone took longest, 16.7 times as long, as its wide scale makes
 it sum over many days. It also ran on four cores where the other fits
 used two, so it needed still more computing time than that. Each fit is
-a single run, so only large differences say something.
+a single run, so small differences may be chance.
 
-## 7 Summary
+## 7 Which options to use
 
 - The shared default is enough for the delays when every event has
   happened by the extraction date, as `pmiss` then does not affect them.
-- It is also enough when events are missing at similar rates.
 - When events are missing at different rates and the line list is
   recent, free an offset for each event that differs, such as
   `pmisshosp ~ 1`, to estimate each event’s rate. In this line list it
   moved the delays little.
-- When missingness differs by a known group, give `pmiss` a formula,
-  such as `pmiss ~ site`.
 - A shared `perror` is enough when wrong dates are uniform, even if one
   event is wrong more often.
 - When wrong dates fall near the true date, use

@@ -114,10 +114,9 @@ cases <- ebola |>
   )
 ```
 
-## 3 Model
+## 3 Delays, formulas and priors
 
-This section sets out the delays, the formulas and the priors. The
-delays are those of the [Ebola
+The delays are those of the [Ebola
 article](https://epidisttree.epinowcast.org/articles/ebola.html#model).
 
 Code
@@ -181,9 +180,7 @@ prior <- c(
 )
 ```
 
-## 4 Fit
-
-This section fits the model.
+## 4 Fitting the model
 
 Code
 
@@ -213,8 +210,7 @@ days.
 
 ## 5 Delays over time and by country
 
-This section plots the mean onset to hospitalisation by country and
-period. We ask for hospitalised survivors in each country and period.
+We ask for hospitalised survivors in each country and period.
 
 Click to expand for code to plot the delays over time
 
@@ -270,7 +266,7 @@ it is 5.1 (90% interval 4.4 to 6.1) days in Guinea, 5.4 (90% interval
 Leone. The first and last periods hold few cases. The same `brms`
 formulas work in `epidisttree` as in `epidist`.
 
-## 6 Going further
+## 6 Related articles
 
 - The `epidist` [Ebola
   vignette](https://epidist.epinowcast.org/articles/ebola.html) for more
