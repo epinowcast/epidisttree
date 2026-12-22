@@ -592,3 +592,5 @@ The fits average over the pathways still possible for each case, and the retrosp
 Gaps between the real-time and retrospective fits show what the cut hides about each probability (Figure \@ref(fig:ebola-other)).
 At a cut, a person outside hospital with no outcome could have survived or died unreported, and the data cannot tell these apart.
 For people whose place of care is not known, the data inform only the average of the two missingness probabilities and not each one.
+
+In September, missing outcome reports of hospitalised cases became more common shortly before the cut, and as those cases still look pending the adjusted fit gives too low a probability of a missing report.
