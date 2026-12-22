@@ -401,7 +401,7 @@ test_that("epidist reads the first delay's family from a fit's family", {
 test_that("the post-processing functions share epidist's signature", {
   fns <- list(
     epidisttree_prob_draws, epidisttree_predicted_draws,
-    epidisttree_date_draws
+    epidisttree_date_draws, epidisttree_root_draws
   )
   for (f in fns) {
     args <- formals(f)
@@ -410,7 +410,6 @@ test_that("the post-processing functions share epidist's signature", {
     expect_null(args$ndraws)
     expect_true("..." %in% names(args))
   }
-  expect_true("..." %in% names(formals(epidisttree_root_draws)))
 })
 
 test_that("add_epidisttree_delay_parameter_draws() takes newdata first", {

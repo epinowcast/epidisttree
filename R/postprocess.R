@@ -1124,12 +1124,23 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' `primary = "curve"` in [as_epidist_tree_model()]. It is the share
 #' of root events, usually onsets, on each day of the root window, among
 #' individuals who would be in the line list without truncation. The draws
-#' are in the long format of `tidybayes`.
+#' are in the long format of `tidybayes`, with one row per draw, row of
+#' `newdata` and day of the root window. A curve that uses covariates, such
+#' as `lroot ~ s(root_day, by = site)`, is given for each of their values.
 #'
 #' @inheritParams epidisttree_prob_draws
-#' @return A `tibble` with columns `.chain`, `.iteration`, `.draw`,
-#'   `date` and `prior`, the probability of the root falling on that date.
-#'   Each draw's `prior` sums to one over the root window.
+#' @param newdata Rows to evaluate the curve at. Defaults to one row per
+#'   stratum of the variables in the `lroot` formula, from
+#'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
+#'   day of the root window is returned.
+#' @param vars Variables to stratify by, passed to
+#'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
+#'   Defaults to the variables in the `lroot` formula.
+#' @return A `tibble` with the strata columns of `newdata` (the variables in
+#'   the `lroot` formula and any others in `vars`), then `.row` (the row of
+#'   `newdata`), `.chain`, `.iteration` and `.draw`, then `date` and `prior`,
+#'   the probability of the root falling on that date. Each draw's `prior`
+#'   sums to one over the root window for each row of `newdata`.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -1148,7 +1159,8 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' head(epidisttree_root_draws(fit, ndraws = 20))
 #' }
 #' @export
-epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
+epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
+                                   vars = NULL, ...) {
   info <- .edt_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
     cli_abort(
@@ -1156,16 +1168,31 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
        Fit it with {.code primary = \"curve\"}."
     )
   }
-  pp <- .edt_prepare(object, object$data[1, , drop = FALSE], ndraws, ...)
-  lq <- .edt_row_pars(pp$prep, 1L)$lroot
-  W <- ncol(lq)
-  n_s <- nrow(lq)
-  return(tibble::as_tibble(data.frame(
-    pp$index[rep(seq_len(n_s), W), , drop = FALSE],
-    date = rep(attr(info, "date_min") + seq_len(W) - 1L, each = n_s),
-    prior = as.vector(exp(lq)),
-    row.names = NULL
-  )))
+  curve_vars <- .edt_curve_vars(object$formula, object$data)
+  if (is.null(newdata)) {
+    newdata <- .edt_default_newdata(object, vars %||% curve_vars)
+  } else {
+    newdata <- .edt_drop_window_rows(newdata)
+    vars <- NULL
+  }
+  pp <- .edt_prepare(object, newdata, ndraws, ...)
+  strata_vars <- intersect(union(curve_vars, vars), names(newdata))
+  strata <- as.data.frame(newdata)[strata_vars]
+  out <- lapply(seq_len(nrow(newdata)), function(i) {
+    lq <- .edt_row_pars(pp$prep, i)$lroot
+    long <- .edt_long_rows(pp$index, i, strata)
+    n_days <- ncol(lq)
+    draws <- long[rep(seq_len(nrow(lq)), n_days), , drop = FALSE]
+    draws$date <- rep(
+      attr(info, "date_min") + seq_len(n_days) - 1L,
+      each = nrow(lq)
+    )
+    draws$prior <- as.vector(exp(lq))
+    return(draws)
+  })
+  out <- do.call(rbind, out)
+  rownames(out) <- NULL
+  return(tibble::as_tibble(out))
 }
 
 #' The rows of individuals to sample true dates for
