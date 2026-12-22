@@ -14,11 +14,14 @@
 \item{formula}{The model formula.}
 
 \item{covs}{The covariates that split rows into strata.}
+
+\item{blocks}{The block of each row, from \code{\link[=.edt_unit_blocks]{.edt_unit_blocks()}}, or \code{NULL}
+when the rows are not in blocks.}
 }
 \value{
-\code{agg} sorted, with \code{edt_stratum} and the attributes \code{edt_srow}, the
-first row of each stratum, and \code{edt_spmf}, the pmf of each delay in each
-stratum.
+A list with the sorted \code{rows}, which have \code{edt_stratum}, the first
+row of each stratum \code{srow}, the pmf of each delay in each stratum \code{spmf}
+and the \code{block} of each sorted row.
 }
 \description{
 Rows sharing covariates share every distributional parameter, so the

@@ -358,7 +358,7 @@
 #' @return `pars$error_kinds`, or `"uniform"` without it.
 #' @keywords internal
 .edt_error_parts <- function(pars) {
-  return(.edt_error_or_uniform(pars$error_kinds))
+  return(pars$error_kinds %||% "uniform")
 }
 
 #' Mixing weights of the error families
@@ -381,15 +381,12 @@
 #' @param kind `"laplace"` or `"normal"`.
 #' @param n_s Number of draws.
 #' @return A function of the shifts `k` giving a draw by shift matrix of log
-#'   weights: `-k / errorscale` or `-k^2 / (2 errorsd^2)`.
+#'   weights, from [.edt_error_kernels()].
 #' @keywords internal
 .edt_kernel_lw <- function(pars, kind, n_s) {
-  if (kind == "laplace") {
-    s <- rep_len(pars$errorscale, n_s)
-    return(function(k) -outer(1 / s, k))
-  }
-  s <- rep_len(pars$errorsd, n_s)
-  return(function(k) -outer(1 / (2 * s^2), k^2))
+  shape <- .edt_error_kernels()[[kind]]
+  s <- rep_len(pars[[shape$size]], n_s)
+  return(function(k) shape$log_weight(s, k))
 }
 
 #' An error kernel
@@ -497,7 +494,7 @@
 .edt_none_recorded <- function(pars, g, entry, st, D, win) {
   D <- .edt_limits(D, st)
   L <- min(win, .edt_reach(st, D)[g] + 1L)
-  hr <- .edt_none_recorded_root(pars, g, entry, st, D, L)
+  hr <- .edt_none_recorded_root(pars, g, entry, st, D, seq_len(L) - 1L)
   # The root falls `0` to `win - 1` days before the end of its window.
   w <- .edt_root_weight(win - seq_len(win), 0L, win, pars)
   # Beyond the last computed day the root's h is constant.
@@ -507,55 +504,22 @@
 
 #' Probability of entry with no date recorded, given the root's day
 #'
-#' The `h` of the root in [.edt_none_recorded()], for the root falling `0`
-#' to `L - 1` days before the observation time.
+#' The `h` of the root in [.edt_none_recorded()]. With a last contact before
+#' the observation time, an event it limits is recorded only if it happened
+#' by the last contact, `delta` days before the observation time, so it is
+#' unrecorded for sure until the root is `delta` days before the observation
+#' time. The days are any integers, so an infinite observation time is a
+#' large day.
+#'
 #' @inheritParams .edt_upward
 #' @param D Maximum delay of each delay, from [.edt_limits()].
-#' @param L Number of days to compute. From the pathway's reach plus one
-#'   day on, `h` no longer changes.
-#' @return A draw by day matrix.
-#' @keywords internal
-.edt_none_recorded_root <- function(pars, g, entry, st, D, L) {
-  n_s <- NROW(pars$perror)
-  pm <- .edt_event_matrix(pars$pmiss, n_s, ncol(st$active))
-  ord <- st$order[g, st$order[g, ] > 0]
-  h <- lapply(seq_len(ncol(st$active)), function(e) {
-    return(matrix(pm[, e], n_s, L))
-  })
-  after <- as.numeric(seq_len(ncol(st$active)) != entry)
-  for (e in rev(ord[-1])) {
-    k <- st$pdelay[g, e]
-    pmf <- pars$pmf[[k]]
-    msg <- matrix(0, n_s, L)
-    for (x in seq_len(L) - 1L) {
-      d <- 0:min(x, D[k] - 1L)
-      msg[, x + 1] <- rowSums(pmf[, d + 1, drop = FALSE] *
-        h[[e]][, x - d + 1, drop = FALSE]) +
-        after[e] * (1 - rowSums(pmf[, d + 1, drop = FALSE]))
-    }
-    p <- st$parent[g, e]
-    h[[p]] <- h[[p]] * msg
-    after[p] <- after[p] * after[e]
-  }
-  return(h[[ord[1]]])
-}
-
-#' Probability of entry with no date recorded, given days before observation
-#'
-#' [.edt_none_recorded_root()] for a row with a last contact before its
-#' observation time. An event the last contact limits is recorded only if it
-#' happened by the last contact, `delta` days before the observation time, so
-#' it is unrecorded for sure until the root is `delta` days before the
-#' observation time. The days are any integers, so an infinite observation
-#' time is a large day.
-#'
-#' @inheritParams .edt_none_recorded_root
 #' @param ys Days before the observation time the root falls, sorted, at
 #'   least `0`.
-#' @param delta Days from the last contact to the observation time.
+#' @param delta Days from the last contact to the observation time, `0`
+#'   without an earlier last contact.
 #' @return A draw by day matrix, one column for each of `ys`.
 #' @keywords internal
-.edt_none_recorded_days <- function(pars, g, entry, st, D, ys, delta) {
+.edt_none_recorded_root <- function(pars, g, entry, st, D, ys, delta = 0L) {
   n_s <- NROW(pars$perror)
   n_e <- ncol(st$active)
   pm <- .edt_event_matrix(pars$pmiss, n_s, n_e)
@@ -633,18 +597,28 @@
   return(log(rowSums(w_all * f)))
 }
 
+#' Events on the path from an event up to the root
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param g The pathway.
+#' @param e The event, or `0` for none.
+#' @return Event indices, from `e` to the root, or none when `e` is `0`.
+#' @keywords internal
+.edt_path_up <- function(st, g, e) {
+  path <- integer(0)
+  while (e > 0L) {
+    path <- c(path, e)
+    e <- st$parent[g, e]
+  }
+  return(path)
+}
+
 #' Delays on the path from the root to the entry event
 #' @inheritParams .edt_upward
 #' @return Delay indices, from the entry event up to the root.
 #' @keywords internal
 .edt_entry_path <- function(g, entry, st) {
-  ks <- integer(0)
-  e <- entry
-  while (e > 0L && st$parent[g, e] > 0L) {
-    ks <- c(ks, st$pdelay[g, e])
-    e <- st$parent[g, e]
-  }
-  return(ks)
+  # The root has no delay into it.
+  return(st$pdelay[g, utils::head(.edt_path_up(st, g, entry), -1)])
 }
 
 #' Error or missingness probabilities as a draw by event matrix
@@ -735,10 +709,6 @@
                             upper = dates) {
   n_g <- length(st$pathways)
   lpp <- matrix(lpp, ncol = n_g)
-  lse <- function(x) {
-    m <- apply(x, 1, max)
-    return(m + log(rowSums(exp(x - m))))
-  }
   lnum <- vapply(set, function(k) {
     up <- .edt_upward(
       dates, k, tobs, tref, win, pars[[k]], st, D,
@@ -751,5 +721,5 @@
   }, numeric(nrow(lpp)))
   lnum <- matrix(lnum, nrow = nrow(lpp))
   lden <- matrix(lden, nrow = nrow(lpp))
-  return(lse(lnum) - lse(lden))
+  return(.edt_row_log_sum_exp(lnum) - .edt_row_log_sum_exp(lden))
 }

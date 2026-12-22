@@ -25,7 +25,7 @@ to use them.}
 }
 \value{
 A function of the shifts \code{k} giving a draw by shift matrix of log
-weights: \code{-k / errorscale} or \verb{-k^2 / (2 errorsd^2)}.
+weights, from \code{\link[=.edt_error_kernels]{.edt_error_kernels()}}.
 }
 \description{
 Log weights of an error kernel
