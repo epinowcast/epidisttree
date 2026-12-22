@@ -20,11 +20,9 @@ dates can explain the row.
 Every delay's pmf is positive from \code{0} to its maximum delay less one, so
 a row has positive likelihood under a kernel-only error family exactly
 when some true dates give every delay in that range and put every
-recorded date within \code{reach} of its true date. On a tree this is checked
-leaf to root: each event's feasible true dates are an interval, narrowed
-by its recorded date and by its children, and the root's by the row's root
-window. An individual can be explained when any of its possible pathways
-can. The observation time of the other events is not used, so a row this
-flags cannot be explained, while a row it passes may still fail on it.
+recorded date within \code{reach} of its true date, with the root in the row's
+root window (see \code{\link[=.edt_dates_fit]{.edt_dates_fit()}}). The observation time of the other
+events is not used, so a row this flags cannot be explained, while a row
+it passes may still fail on it.
 }
 \keyword{internal}

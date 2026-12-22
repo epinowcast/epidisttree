@@ -126,3 +126,18 @@ test_that("a root window that ends before a row's root rules the row out", {
   expect_error(.edt_check_kernel_reach(model_data, 5L), "2025-03-02")
   expect_false(any(.edt_unreachable(model_data, 50L)))
 })
+
+test_that("a late row with one date is named with the window's end", {
+  delays <- epidisttree_delays("onset", "report")
+  day <- as.Date("2025-01-01")
+  model_data <- suppressMessages(as_epidist_tree_model(
+    data.frame(onset = day + c(0:9, 60), report = day + c(0:9 + 2, NA)),
+    delays,
+    max_delay = 10, primary = "uniform", obs_date = Inf
+  ))
+  attr(model_data, "error") <- "laplace"
+  expect_identical(which(.edt_unreachable(model_data, 5L)), 11L)
+  # Its onset, and the end of the root window.
+  expect_error(.edt_check_kernel_reach(model_data, 5L), "2025-03-02")
+  expect_error(.edt_check_kernel_reach(model_data, 5L), "2025-01-10")
+})
