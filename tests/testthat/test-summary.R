@@ -2,7 +2,7 @@
 # fits are empty, so nothing is compiled.
 
 summary_fit <- function(formula = mu ~ 1, primary = "uniform",
-                        as_model = as_epidist_tree_model) {
+                        as_model = as_epidist_tree_model, prior = NULL) {
   ll <- data.frame(
     onset = as.Date("2025-01-01") + c(0:7, NA),
     report = as.Date("2025-01-03") + c(0:7, 4),
@@ -14,8 +14,37 @@ summary_fit <- function(formula = mu ~ 1, primary = "uniform",
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   return(suppressWarnings(suppressMessages(epidist::epidist(
     as_model(ll, delays, primary = primary, max_delay = 6),
-    formula = formula, family = brms::lognormal(), empty = TRUE
+    formula = formula, family = brms::lognormal(), prior = prior,
+    empty = TRUE
   ))))
+}
+
+# Gives an empty fit draws of the parameters `brms` saves, with each fixed
+# one constant as in a sampled fit.
+with_draws <- function(fit, estimated, fixed) {
+  skip_if_not_installed("rstan")
+  draw <- function() {
+    return(withr::with_seed(1, c(
+      lapply(stats::setNames(nm = estimated), function(p) stats::rnorm(20)),
+      lapply(fixed, rep, 20)
+    )))
+  }
+  samples <- draw()
+  attr(samples, "args") <- list(control = list(adapt_delta = 0.8))
+  attr(samples, "sampler_params") <- list(divergent__ = rep(0, 20))
+  pars <- names(samples)
+  fit$fit <- methods::new(
+    methods::getClass("stanfit", where = asNamespace("rstan")),
+    model_name = "tree", mode = 0L,
+    sim = list(
+      samples = list(samples), chains = 1L, iter = 20L, warmup = 0L,
+      thin = 1L, n_save = 20L, warmup2 = 0L, permutation = list(1:20),
+      pars_oi = pars, fnames_oi = pars,
+      dims_oi = stats::setNames(rep(list(integer(0)), length(pars)), pars)
+    ),
+    stan_args = list(list(method = "sampling", algorithm = "NUTS"))
+  )
+  return(fit)
 }
 
 # The lines of the formula, from "Formula:" to "Data:", without indents.
@@ -63,6 +92,43 @@ test_that("summary() prints covariates, smooths and random effects", {
   ))
   expect_true(any(startsWith(lines, "lroot ~ s(root_day")))
   expect_false(any(grepl("^[a-z]+ = ", lines)))
+})
+
+test_that("summary() leaves out the rows of what the package fixes", {
+  zero <- stats::setNames(as.list(rep(0, 6)), offset_names)
+  estimated <- c("b_Intercept", "b_perror_Intercept", "b_pmiss_Intercept")
+  summarise <- function(fit, fixed) {
+    return(suppressWarnings(summary(with_draws(fit, estimated, fixed))))
+  }
+  out <- summarise(summary_fit(), zero)
+  expect_identical(nrow(out$spec_pars), 0L)
+  expect_identical(
+    rownames(out$fixed), c("Intercept", "perror_Intercept", "pmiss_Intercept")
+  )
+  printed <- utils::capture.output(print(out))
+  expect_false(any(grepl("Further Distributional", printed, fixed = TRUE)))
+  expect_false(any(grepl("perroronset", printed, fixed = TRUE)))
+
+  # Values the user fixes keep their rows.
+  user <- summary_fit(brms::bf(mu ~ 1, perrorhosp = 0, pmissonset = 0.5))
+  zero$pmissonset <- 0.5
+  out <- summarise(user, zero)
+  expect_setequal(rownames(out$spec_pars), c("perrorhosp", "pmissonset"))
+})
+
+test_that("summary() leaves out the root curve's level unless a prior sets it", {
+  rows <- function(prior = NULL) {
+    fit <- summary_fit(primary = "curve", prior = prior)
+    fit <- with_draws(fit, "b_Intercept", list(b_lroot_Intercept = 0))
+    return(rownames(suppressWarnings(summary(fit))$fixed))
+  }
+  expect_identical(rows(), "Intercept")
+  lroot_prior <- function(prior) {
+    return(brms::prior_string(prior, class = "Intercept", dpar = "lroot"))
+  }
+  both <- c("Intercept", "lroot_Intercept")
+  expect_setequal(rows(lroot_prior("normal(0, 1)")), both)
+  expect_setequal(rows(lroot_prior("constant(0)")), both)
 })
 
 test_that("summary() leaves the formula of the fit as brms has it", {

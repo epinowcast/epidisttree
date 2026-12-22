@@ -15,13 +15,17 @@
 A \code{brmssummary} object.
 }
 \description{
-The summary of \code{brms}, with a shorter formula when the fit is of an
-\code{epidisttree} model. The printed formula leaves out the parameters that
-are fixed because the model formula does not name them, and shows the
-variables the likelihood reads from the data as \code{vint(...)}. A value fixed
-in the model formula is printed. After \code{update()} with a new formula every
-fixed parameter is printed. The formula in the summary and in the fit
-is complete.
+The summary of \code{brms}, without what the package fixes when the fit is of an
+\code{epidisttree} model. A parameter that is fixed because the model formula
+does not name it has no line in the printed formula and no row in the
+tables. Nor does the intercept of the root curve, which is fixed at zero
+as the level of the curve has no effect. A value fixed in the model formula
+or by a prior is kept. After \code{update()} with a new formula every fixed
+parameter is shown.
+}
+\details{
+The printed formula shows the variables the likelihood reads from the data
+as \code{vint(...)}. The formula and the draws in the fit are complete.
 }
 \seealso{
 Other epidisttree_model:
