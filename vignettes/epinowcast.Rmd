@@ -26,15 +26,15 @@ It estimates incidence, reporting delays, growth and reproduction numbers in one
 `EpiNow2` [@epinow2] estimates infections, reproduction numbers and growth rates from case counts, and forecasts.
 `epidisttree` estimates the delays and true dates of the people in a line list.
 
-# The packages side by side {#side-by-side}
+# The models side by side {#side-by-side}
 
 | | `epinowcast` | `EpiNow2` | `epidisttree` |
 |---|---|---|---|
 | Data | Counts by date of event and date of report. | Counts by date. | Each person's dates. |
 | Main results | Nowcasts, incidence, reproduction numbers, reporting delays and forecasts. | Infections, reproduction numbers, growth rates and forecasts. | Delays, true dates and pathway probabilities. |
 | Delays | The delay from event to report. It can differ by group, over time and by day of the week, and need not follow a named distribution. | Given with uncertainty. The delay to report can be estimated from past snapshots of the counts. | Several delays linked by shared events, with covariates. |
-| Missing dates | Cases with a date of report and no date of event. | Not modelled. | Any date of a person. |
 | Wrong dates | Taken as correct. | Taken as correct. | Each recorded date has a probability of being wrong. |
+| Missing dates | Cases with a date of report and no date of event. | Not modelled. | Any date of a person. |
 | Incidence | Modelled, with a renewal process as an option. | Modelled, with a renewal process by default. | A smooth curve for the dates of first events, used as a prior. |
 
 Table: (\#tab:compare) `epinowcast`, `EpiNow2` and `epidisttree`.
