@@ -65,7 +65,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-# Simulated line lists
+# Line lists that differ in the spread of their delays {#simulated-line-lists}
 
 Each follows people from onset to report, from onset to hospital admission, and from admission to death.
 Admission is the shared event, as it sits between onset and death.
@@ -117,7 +117,7 @@ n_scoped <- line_lists |>
 Of the `r min(n_scoped)` to `r max(n_scoped)` people in each list with no recorded admission, all have a date before it and a date after it.
 These are the people for whom the shared time within the day matters.
 
-# Fits
+# Fitting one node and five nodes {#fits}
 
 The `daily` model is the default, with `quad_nodes = 1`, and `5 nodes` sets `quad_nodes = 5`.
 The two share every other setting.
@@ -175,8 +175,10 @@ The ten fits run two at a time.
 
 # Bias in the standard deviations
 
-```{r delays-plot, fig.height = 7, fig.cap = "Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale."}
-fits |>
+<details><summary>Click to expand for code to plot the standard deviations</summary>
+
+```{r delays-prep}
+p_delays <- fits |>
   mutate(draws = map(res, "draws")) |>
   select(true_sd, model, draws) |>
   unnest(draws) |>
@@ -195,37 +197,38 @@ fits |>
   theme(legend.position = "none")
 ```
 
-```{r numbers, include = FALSE}
-# Posterior median standard deviation as text.
-est <- function(s, m, d) {
-  out <- fits |>
-    filter(true_sd == s, model == m) |>
-    pluck("res", 1, "draws") |>
-    filter(delay == d) |>
-    pull(sd) |>
-    median()
-  return(sprintf("%.2f", out))
-}
+</details>
+
+```{r delays-plot, fig.height = 7, fig.cap = "Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale."}
+p_delays
 ```
 
 Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, so an interval left of the dashed line is too small.
 
-- The delay from onset to report does not pass through admission, and both models are within about 5% of it at every spread.
-- The delays into and out of admission come out too small in the daily model, by about 0.03 days against five nodes at every spread up to 0.8. For a true 0.3 the daily model gives `r est(0.3, "daily", "onset to hosp")` for onset to admission and `r est(0.3, "daily", "hosp to death")` for admission to death, against `r est(0.3, "5 nodes", "onset to hosp")` and `r est(0.3, "5 nodes", "hosp to death")` with five nodes.
-- The gap is a larger share of a shorter delay. At a true 0.2 the daily admission to death is `r est(0.2, "daily", "hosp to death")` against `r est(0.2, "5 nodes", "hosp to death")` with five nodes, and at 0.8 it is `r est(0.8, "daily", "hosp to death")` against `r est(0.8, "5 nodes", "hosp to death")`.
-- At a true 2, close to the spread of real delays, the daily admission to death is `r est(2, "daily", "hosp to death")` against `r est(2, "5 nodes", "hosp to death")` with five nodes, so the gap is within 2%.
+- The delay from onset to report does not pass through admission, and both models are close to the truth at every spread.
+- The delays into and out of admission have smaller standard deviations in the daily model than with five nodes. The daily model is too low for admission to death.
+- The gap is a larger share of a small standard deviation, and at the largest, close to that of real delays, the two models nearly agree.
 
 # How long each fit took
 
-```{r cost-plot, fig.height = 2.5, fig.cap = "Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model."}
+<details><summary>Click to expand for code to plot the sampling times</summary>
+
+```{r cost-prep}
 cost <- fits |>
   mutate(per_gradient = map_dbl(res, "per_gradient"))
-ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
+p_cost <- cost |>
+  ggplot(aes(x = per_gradient, y = factor(true_sd), colour = model)) +
   geom_point(size = 3) +
   scale_x_log10() +
   labs(x = "Seconds per gradient (log scale)", y = "True sd", colour = NULL) +
   scale_colour_epidist() +
   theme_epidist()
+```
+
+</details>
+
+```{r cost-plot, fig.height = 2.5, fig.cap = "Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model."}
+p_cost
 ```
 
 ```{r cost-numbers, include = FALSE}
@@ -237,11 +240,9 @@ ratio <- cost |>
 ```
 
 Five nodes take `r sprintf("%.1f", min(ratio))` to `r sprintf("%.1f", max(ratio))` times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
-Five nodes add work for every row with an unrecorded shared event.
 Each fit is a single run, so small differences may be chance.
 
 # When to use five nodes
 
 - The default `quad_nodes = 1` is enough when delays have a standard deviation of a couple of days or more, or when shared events are rarely unrecorded between two records. The bias is then a small share of the spread.
 - Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded. Here the daily model understated the spread by 13% at 0.2 days, 7% at 0.8 days and 2% at 2 days.
-- Five nodes take longer, so fit the default first and set five nodes to check whether the standard deviations of delays through a shared event move.

@@ -76,7 +76,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-# Simulation {#simulation}
+# A simulated chain of two delays {#simulation}
 
 <details><summary>Click to expand for code to simulate the line list</summary>
 
@@ -401,27 +401,11 @@ p_speed <- speed |>
 
 ```{r numbers, eval = FALSE, include = FALSE}
 errors <- "Chain, missing and wrong dates"
-# Posterior median and 90% interval of one estimate as text.
-est <- function(s, m, d, what = "mean") {
-  out <- summaries |>
-    filter(scenario == s, model == m, delay == d, summary == what) |>
-    mutate(
-      text = sprintf("%.1f (90%% interval %.1f to %.1f)", value, .lower, .upper)
-    ) |>
-    pull(text)
-  return(out)
-}
 # Pairs dropped by the cleaning, by scenario and delay.
 cleaning <- scenario_levels |>
   set_names() |>
   map(\(s) pluck(clean_pairs(line_lists[[s]]), "counts")) |>
   bind_rows(.id = "scenario")
-dropped <- function(s, d, what) {
-  out <- cleaning |>
-    filter(scenario == s, delay == d) |>
-    pull(what)
-  return(out)
-}
 # Posterior median of one estimate less its true value.
 off <- function(s, m, d, what = "mean") {
   out <- summaries |>
@@ -474,14 +458,10 @@ p_estimates
 
 With no missing or wrong dates, `epidist` per delay, `epidist` jointly and `epidisttree` agree in every scenario (Figure \@ref(fig:estimates-plot)).
 The cleaned `epidist` fit sits below them, as cleaning drops the longest true delays too.
-In the chain its mean onset to hospitalisation is `r est("Chain", "epidist, cleaned", "onset to hosp")` days against a true 5.
 With missing and wrong dates, `epidist` uses only the pairs with both dates recorded, and fits a wrong date as a delay.
-This lengthens onset to hospitalisation and widens its spread, so its mean is `r est(errors, "epidist, per delay", "onset to hosp")` days against a true 5, whether fitted per delay or jointly.
-For hospitalisation to death the `epidist` means are near the true 10 days, with wide intervals, and the standard deviation is a little high.
-Cleaning reduces this bias but does not remove it.
-The cleaned `epidist` mean onset to hospitalisation is `r est(errors, "epidist, cleaned", "onset to hosp")` days, against `r est(errors, "epidist, per delay", "onset to hosp")` before and a true 5.
-Its standard deviation is `r est(errors, "epidist, cleaned", "onset to hosp", "sd")` after cleaning, against `r est(errors, "epidist, per delay", "onset to hosp", "sd")` before and a true 3.
-Wrong dates inside the trimmed range still fit as delays.
+This lengthens onset to hospitalisation and widens its spread, whether fitted per delay or jointly.
+For hospitalisation to death the `epidist` means are near the truth, with wide intervals, and the standard deviation is a little high.
+Cleaning reduces this bias but does not remove it, as wrong dates inside the trimmed range still fit as delays.
 It also discards pairs: Table \@ref(tab:cleaning) shows how many.
 `epidisttree` uses every recorded date and gives each a probability of being wrong, so its estimates stay near the truth.
 
@@ -567,7 +547,6 @@ Independent fits are often fine, and the simplest choice is to fit each delay wi
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
-  Cleaned `epidist` gives `r est(errors, "epidist, cleaned", "onset to hosp")` days for onset to hospitalisation, against `r est(errors, "epidist, per delay", "onset to hosp")` before and a true 5.
 - `epidist` is much faster (Figure \@ref(fig:speed-plot)), and it has more families, covariates and fitting backends to hand.
 - Fit `epidist` jointly to share effects between delays.
 
@@ -592,14 +571,5 @@ Use it when one of these reasons applies.
 Neither package estimates incidence (see [epidisttree, epinowcast and EpiNow2](epinowcast.html)).
 When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
-
-# Limits
-
-- Each scenario uses one simulated line list and one seed (for repeated simulations, see the [chronofix study](chronofix-study.html)).
-- There is no right censoring or truncation (for both, see the [real-time article](real-time.html)).
-- Incidence is flat, so the prior on onset dates plays no part (for growth and decline, see the [growth-rates article](growth-rates.html)).
-- For `epidist` we drop pairs with a negative delay rather than model them.
-- The cleaning limit is the 99th percentile of the recorded delays, so it drops about 1% of the true delays when no dates are missing or wrong.
-- Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}

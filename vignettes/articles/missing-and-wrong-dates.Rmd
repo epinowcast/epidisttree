@@ -53,9 +53,8 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-These packages simulate, fit and plot every line list below.
 
-# Simulated line lists
+# Line lists with different missing and wrong dates {#simulated-line-lists}
 
 Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
@@ -70,7 +69,6 @@ delays <- epidisttree_delays(
 )
 ```
 
-These are the three delays of every line list.
 
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
@@ -157,7 +155,7 @@ truth_probs <- bind_rows(
 The line lists hold 563 to 594 people, as people with no recorded date, or with an onset after the extraction date, are left out.
 Each is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
-# Fits
+# Fitting the default and richer models {#fits}
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
@@ -263,6 +261,9 @@ edt_fits <- list(
 
 
 
+<details><summary>Click to expand for code to read the default fits</summary>
+
+
 ``` r
 fit_stored <- stored_edt_fits(
   edt_fits$fn, edt_fits$dir, "missing-and-wrong-dates.Rmd.orig"
@@ -273,8 +274,13 @@ fit_default <- map(
 )
 ```
 
+</details>
+
 The default model, with one shared `pmiss` and `perror` and uniform errors, is fitted to every line list.
 Each fit runs two chains in parallel and uses the default `max_delay` of each delay.
+
+
+<details><summary>Click to expand for code to read the fits of the richer models</summary>
 
 
 ``` r
@@ -291,9 +297,14 @@ fit_mixture <- fit_stored(
 )
 ```
 
+</details>
+
 A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
 With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
 The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.
+
+
+<details><summary>Click to expand for code to read the fits once every event has happened</summary>
 
 
 ``` r
@@ -304,6 +315,8 @@ fit_retro_event <- fit_stored(
   line_list = "retro by event", model = "pmiss by event"
 )
 ```
+
+</details>
 
 Each richer model is fitted to the line list it is built for.
 The line list extracted after every event has happened is fitted with the default and with the per-event offsets.
@@ -364,20 +377,6 @@ prob_est <- collect("probs") |>
 mi <- function(x, digits = 2) {
   q <- round(quantile(x, c(0.5, 0.05, 0.95)), digits)
   return(sprintf("%s (%s to %s)", q[1], q[2], q[3]))
-}
-# One delay summary of one fit.
-dl <- function(l, f, d, s = "mean", digits = 1) {
-  x <- delay_est |>
-    filter(line_list == l, fit == f, delay == d, summary == s) |>
-    pull(value)
-  return(mi(x, digits))
-}
-# One probability of one fit, for one event and optionally one site.
-pr <- function(l, f, e, p = "pmiss", s = NULL) {
-  x <- prob_est |>
-    filter(line_list == l, fit == f, event == e)
-  if (!is.null(s)) x <- filter(x, site == s)
-  return(mi(pull(x, all_of(p))))
 }
 ```
 
@@ -445,8 +444,8 @@ p_pmiss
 
 Figure \@ref(fig:pmiss-plot) shows the probability that each event is missing.
 
-- In the shared line list the default recovers the true missing probability of 0.2, estimating 0.19 (0.17 to 0.2).
-- Where events are missing at different rates, the default puts every event at one rate, 0.21 (0.19 to 0.23), between the true rates.
+- In the shared line list the default recovers the true probability.
+- Where events are missing at different rates, the default puts every event at one rate between the true rates.
 - The per-event fit recovers each event's rate.
 - With two sites the default gives one rate between the two, and `pmiss ~ site` recovers the rate of each site.
 
@@ -487,7 +486,7 @@ p_miss_delays
 
 Figure \@ref(fig:miss-delays-plot) shows the delays.
 
-- In the shared line list the default recovers the mean delay from hospitalisation to death, at 10.3 (9.7 to 10.9) days against a true 10.
+- In the shared line list the default recovers the mean delay from hospitalisation to death.
 - Where events are missing at different rates, the default shifts the delays slightly.
   The shift is small against the width of either interval, in this one line list.
 - The default and the per-event fit both recover the onset to hospitalisation delay.
@@ -572,9 +571,9 @@ p_perror
 
 Figure \@ref(fig:perror-plot) shows the probability that each event's date is wrong.
 
-- Where onset is wrong more often, the default puts every event at one probability, 0.06 (0.05 to 0.07), between the true 0.2 for onset and 0.02 for the other events.
+- Where onset is wrong more often, the default puts every event at one probability, between that of onset and that of the other events.
 - `perroronset ~ 1` recovers the probability of each event.
-- In the line list with dates near and far from the truth, the uniform default misses most of the errors, estimating 0.05 (0.04 to 0.06) against a truth of 0.15.
+- In the line list with dates near and far from the truth, the uniform default misses most of the errors.
 - The mixture and the Laplace kernel alone estimate more of them, and the mixture comes closest.
 
 
@@ -595,14 +594,17 @@ p_err_delays
 Figure \@ref(fig:err-delays-plot) shows the delays.
 
 - Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report.
-- With dates near the truth, the uniform default overstates the standard deviation from onset to report, at 2.6 (2.3 to 3) days against a true 2.
+- With dates near the truth, the uniform default overstates the standard deviation from onset to report.
   The mixture and the Laplace kernel alone come closer.
-- For hospitalisation to death the three give similar standard deviations, near the true 5.
+- For hospitalisation to death the three give similar standard deviations, near the truth.
 
 # How long each fit took
 
+<details><summary>Click to expand for code to plot the sampling times</summary>
+
+
 ``` r
-fits |>
+p_cost <- fits |>
   mutate(seconds = map_dbl(res, "seconds")) |>
   ggplot(aes(x = seconds, y = line_list, colour = fit)) +
   geom_point(size = 2) +
@@ -610,6 +612,13 @@ fits |>
   labs(x = "Seconds (log scale)", y = NULL, colour = NULL) +
   scale_colour_epidist() +
   theme_epidist()
+```
+
+</details>
+
+
+``` r
+p_cost
 ```
 
 <div class="figure">
