@@ -237,36 +237,76 @@ Each row is one person, event and draw, with the sampled true `date` and whether
 
 ## One person {#one-person}
 
-We start with one person, to see how their dates vary from draw to draw.
+We start with one person, to see how the model treats wrong and missing dates.
+We take the first person with one recorded date that is almost certainly wrong and one unrecorded date.
 
 <details><summary>Click to expand for code to plot one person's dates</summary>
 
 ```{r linelist-prep}
-one_id <- first(pull(draws, id))
+one_id <- draws |>
+  group_by(id, event) |>
+  summarise(
+    wrong = !is.na(first(recorded)) & mean(error) >= 0.95,
+    missing = is.na(first(recorded)),
+    .groups = "drop_last"
+  ) |>
+  filter(sum(wrong) == 1, sum(missing) == 1) |>
+  pull(id) |>
+  first()
 m <- 10
 person <- draws |>
-  filter(id == one_id, .draw %in% head(unique(.draw), m))
+  filter(id == one_id, .draw %in% head(unique(.draw), m)) |>
+  mutate(event = reorder(event, -as.numeric(date)))
 p_linelist <- person |>
-  ggplot(aes(x = date, y = factor(.draw), colour = event)) +
-  geom_point(na.rm = TRUE) +
-  labs(x = "Date", y = "Draw", colour = "Event")
+  ggplot(aes(y = event)) +
+  geom_point(
+    aes(x = date, group = .draw, colour = "Draw", shape = "Draw"),
+    position = position_dodge(width = 0.7)
+  ) +
+  geom_point(
+    aes(x = recorded, colour = "Recorded", shape = "Recorded"),
+    data = distinct(person, event, recorded),
+    size = 4, stroke = 1.2, na.rm = TRUE
+  ) +
+  scale_shape_manual(values = c(Draw = 16, Recorded = 4)) +
+  labs(x = "Date", y = NULL, colour = NULL, shape = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
 ```
 
 </details>
 
-```{r linelist, fig.cap = "One person's true dates in each of 10 posterior draws.", fig.width = 6, fig.height = 3}
+```{r linelist, fig.cap = "One person's true dates in 10 posterior draws, one row of points per draw within each event. Crosses show the recorded dates.", fig.width = 6, fig.height = 3}
 p_linelist
 ```
 
 ```{r linelist-numbers, include = FALSE}
-person_events <- person |>
-  filter(!is.na(date)) |>
+day_text <- function(x) {
+  out <- paste(as.integer(format(x, "%d")), format(x, "%B"))
+  return(out)
+}
+range_text <- function(x) {
+  out <- if (min(x) == max(x)) {
+    paste("on", day_text(min(x)))
+  } else {
+    paste("between", day_text(min(x)), "and", day_text(max(x)))
+  }
+  return(out)
+}
+event_text <- c(
+  onset = "onset", report = "report", hosp = "hospitalisation",
+  death = "death"
+)
+moved <- person |>
   group_by(event) |>
-  summarise(fixed = n_distinct(date) == 1)
-n_fixed <- sum(pull(person_events, fixed))
+  filter(!is.na(recorded), mean(error) >= 0.5)
+filled <- filter(person, is.na(recorded))
+moved_event <- event_text[[as.character(first(pull(moved, event)))]]
+filled_event <- event_text[[as.character(first(pull(filled, event)))]]
 ```
 
-`r n_fixed` of this person's `r nrow(person_events)` events have the same date in all `r m` draws`r if (n_fixed < nrow(person_events)) ", and the others vary"` (Figure \@ref(fig:linelist)).
+The `r moved_event` recorded on `r day_text(first(pull(moved, recorded)))` does not fit the other dates, so the draws place it `r range_text(pull(moved, date))` (Figure \@ref(fig:linelist)).
+They place the missing `r filled_event` `r range_text(pull(filled, date))`.
 
 We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
 
