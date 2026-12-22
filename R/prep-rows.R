@@ -157,17 +157,14 @@
   rows$edt_stratum <- pmax(cumsum(starts), 1L)
   first <- which(starts)
   attr(rows, "edt_srow") <- first
-  attr(rows, "edt_spmf") <- vapply(spec$delay, function(dpars) {
+  spmf <- vapply(spec$delay, function(dpars) {
     pmf_key <- do.call(paste, c(
       list(rep("", nrow(rows))),
       unname(hashes[intersect(c(dpars, "pgrowth"), free)])
     ))[first]
     return(match(pmf_key, unique(pmf_key)))
   }, integer(length(first)))
-  attr(rows, "edt_spmf") <- matrix(
-    attr(rows, "edt_spmf"),
-    nrow = length(first)
-  )
+  attr(rows, "edt_spmf") <- matrix(spmf, nrow = length(first))
   out <- .edt_row_arrays(rows, .edt_pairs(attr(rows, "structure")))
   out[[.edt_vint_name(prep, "edt_stratum")]] <- rows$edt_stratum
   return(out)
