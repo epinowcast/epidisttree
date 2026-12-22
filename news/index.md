@@ -22,8 +22,9 @@ With `epidisttree` you can:
 - follow people to a last contact date, after which nothing is recorded.
 - add covariates and random effects to any delay and to the
   probabilities of missing and wrong dates.
-- get corrected dates for each person, and project the line list forward
-  to a later date.
+- get corrected dates for each person.
+- nowcast the line list, with the events still to be reported for each
+  person already in it.
 - choose between a marginal model and a latent model.
 
 On simulated line lists of 100 to 1000 people it samples faster than

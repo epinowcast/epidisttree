@@ -279,8 +279,11 @@ Either the <code>rstan</code> or the <code>cmdstanr</code> backend can fit the m
 <h2 id="incidence">
 <span class="header-section-number">7</span> epinowcast and EpiNow2<a class="anchor" aria-label="anchor" href="#incidence"></a>
 </h2>
-<p><code>epinowcast</code> and <code>EpiNow2</code> estimate incidence from case counts (Table <a href="#tab:packages">2.1</a>, last row).
-<code>epidisttree</code> estimates delays from a line list.</p>
+<p><code>epinowcast</code> handles many of the same surveillance biases as <code>epidisttree</code>, such as reporting delays, right truncation and missing dates.
+It starts from counts by date of event and date of report, and models incidence and reporting together.
+Its delays can change over time and by day of the week, and it can also estimate reproduction numbers and forecast.
+<code>epidisttree</code> starts from each person’s dates, so it can also correct wrong dates and link several delays.
+<code>EpiNow2</code> estimates reproduction numbers from case counts, given the delays.</p>
 <p>An incidence curve from either package can be the prior on the root date.
 Pass a data frame with columns <code>date</code> and <code>incidence</code> as the <code>root_curve</code> argument of <code><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model()</a></code>.
 It must be the incidence of the root event, such as a nowcast of cases by onset date.
@@ -293,8 +296,11 @@ These can be summarised into the delay distributions that <code>EpiNow2</code> t
 <code>epidisttree</code> has no function for this conversion.
 <code>epidisttree</code> delays are truncated at <code>max_delay</code>.
 Check that the summary matches the maximum delay set in <code>EpiNow2</code>.</p>
-<p><code>epinowcast</code> nowcasts the counts that will be reported from a reporting triangle.
-<code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> projects each person’s unrecorded events from the fitted delays, missingness and errors.
+<p><code>epinowcast</code> and <code>epidisttree</code> both nowcast, but from different data.
+<code>epinowcast</code> nowcasts counts, including cases that have not been reported at all.
+<code><a href="../reference/epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> nowcasts the line list.
+It samples each person’s unrecorded events from the fitted delays, missingness and errors, given the dates that person has.
+It does not add people who are not yet in the line list.
 The <a href="https://epidisttree.epinowcast.org/articles/real-time.html#project">real-time article</a> shows the projection and compares it with the final data.</p>
 </div>
 <div class="section level2">

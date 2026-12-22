@@ -214,9 +214,14 @@ with threading within chains.
 
 ## 7 epinowcast and EpiNow2
 
-`epinowcast` and `EpiNow2` estimate incidence from case counts (Table
-[2.1](#tab:packages), last row). `epidisttree` estimates delays from a
-line list.
+`epinowcast` handles many of the same surveillance biases as
+`epidisttree`, such as reporting delays, right truncation and missing
+dates. It starts from counts by date of event and date of report, and
+models incidence and reporting together. Its delays can change over time
+and by day of the week, and it can also estimate reproduction numbers
+and forecast. `epidisttree` starts from each person’s dates, so it can
+also correct wrong dates and link several delays. `EpiNow2` estimates
+reproduction numbers from case counts, given the delays.
 
 An incidence curve from either package can be the prior on the root
 date. Pass a data frame with columns `date` and `incidence` as the
@@ -235,11 +240,14 @@ summarised into the delay distributions that `EpiNow2` takes.
 are truncated at `max_delay`. Check that the summary matches the maximum
 delay set in `EpiNow2`.
 
-`epinowcast` nowcasts the counts that will be reported from a reporting
-triangle.
+`epinowcast` and `epidisttree` both nowcast, but from different data.
+`epinowcast` nowcasts counts, including cases that have not been
+reported at all.
 [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
-projects each person’s unrecorded events from the fitted delays,
-missingness and errors. The [real-time
+nowcasts the line list. It samples each person’s unrecorded events from
+the fitted delays, missingness and errors, given the dates that person
+has. It does not add people who are not yet in the line list. The
+[real-time
 article](https://epidisttree.epinowcast.org/articles/real-time.html#project)
 shows the projection and compares it with the final data.
 
