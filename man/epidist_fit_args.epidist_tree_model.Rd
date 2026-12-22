@@ -40,14 +40,14 @@ and of their per-event offsets start within \code{0.5} of their prior means,
 each chain at a different value.
 }
 \details{
-In the latent time model a chain can stay where a delay is almost zero for
-every person, as the density of a gamma or Weibull delay has no upper limit
-there when its shape is below 1. So in that model every shape starts between
-1.6 and 4.5, each chain at a different value, whatever the link. This is
-\code{exp(1)} times or divided by \code{exp(0.5)}. A generalised gamma delay starts as
-the gamma delay with the same shape. The covariates, smooths and random
-effects of a shape start at zero, so that every row starts at this value.
-Only the start changes, so a shape can still be estimated below 1.
+The density of a gamma or Weibull delay has no upper limit near a delay of
+zero when its shape is below 1, which is hard to sample when the times are
+parameters. So in the latent time model every shape starts between 1.6 and
+4.5, each chain at a different value, whatever the link. This is \code{exp(1)}
+times or divided by \code{exp(0.5)}. A generalised gamma delay starts as the
+gamma delay with the same shape. The covariates, smooths and random effects
+of a shape start at zero, so that every row starts at this value. Only the
+start changes, so a shape can still be estimated below 1.
 
 Every other parameter starts as \code{brms} sets it. An \code{init} given to
 \code{\link[epidist:epidist]{epidist::epidist()}} is kept and replaces all of these values.

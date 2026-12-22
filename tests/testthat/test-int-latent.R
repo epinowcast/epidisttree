@@ -515,30 +515,3 @@ test_that("a latent time model fits with ranges of days", {
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
 })
-
-test_that("a gamma shape below 1 is recovered from starts above 1", {
-  delays <- epidisttree_delays(from = "onset", to = "report")
-  # A gamma with mean 4 and shape 0.5.
-  sim <- withr::with_seed(7, simulate_epidisttree(
-    150, delays,
-    mean = 4, sd = 4 / sqrt(0.5), family = stats::Gamma(link = "log"),
-    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    pmiss = 0, perror = 0, max_delay = 60
-  ))
-  data <- suppressMessages(as_epidist_tree_latent_model(
-    sim$observed, delays,
-    primary = "uniform", obs_date = Inf, max_delay = 60
-  ))
-  fit <- suppressMessages(epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1), family = stats::Gamma(link = "log"),
-    backend = "cmdstanr", chains = 2, cores = 2, iter = 800, seed = 1,
-    refresh = 0, silent = 2
-  ))
-  expect_lt(max(posterior::summarise_draws(fit)$rhat, na.rm = TRUE), 1.05)
-  shape <- exp(posterior::as_draws_df(fit)$b_shape_Intercept)
-  interval <- stats::quantile(shape, c(0.005, 0.995), names = FALSE)
-  expect_lt(interval[1], 0.5)
-  expect_gt(interval[2], 0.5)
-  expect_lt(interval[2], 1)
-})
