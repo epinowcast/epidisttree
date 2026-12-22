@@ -153,13 +153,47 @@ epidist_fit_args.epidist_tree_latent_model <- function(
     overwrite = FALSE
   )
   u <- .edt_latent_init_u(data)
-  w <- matrix(0.5, nrow(u), ncol(u))
+  u <- .edt_latent_scaled(u)
+  w <- .edt_latent_scaled(matrix(0.5, nrow(u), ncol(u)))
   means <- args$init
   args$init <- .edt_chain_init(chains, function(chain, n) {
     first <- if (is.function(means)) means(chain) else means[[chain]]
-    return(c(first, list(edt_u = u, edt_w = w)))
+    return(c(first, list(edt_u_raw = u, edt_w_raw = w)))
   })
   return(args)
+}
+
+#' Stan code that turns the sampled values into positions of the times
+#'
+#' Each event has two positions between 0 and 1. The sampled value is the
+#' logit of the position over the square root of the number of individuals.
+#' The posterior standard deviations of the delay parameters fall with that
+#' square root and those of the positions do not. The scale makes the two
+#' alike, so the sampler's first metric, which is the same for every
+#' parameter, suits both. The model is unchanged, as the density has the
+#' Jacobian of the transform, up to a constant.
+#' @return Stan code for the start of the model block.
+#' @keywords internal
+.edt_latent_transform <- function() {
+  return(paste0(
+    "  matrix[edt_Nu, edt_E] edt_u_logit = sqrt(edt_Nu) * edt_u_raw;\n",
+    "  matrix[edt_Nu, edt_E] edt_w_logit = sqrt(edt_Nu) * edt_w_raw;\n",
+    "  matrix[edt_Nu, edt_E] edt_u = inv_logit(edt_u_logit);\n",
+    "  matrix[edt_Nu, edt_E] edt_w = inv_logit(edt_w_logit);\n",
+    "  target += sum(log_inv_logit(edt_u_logit))\n",
+    "    + sum(log1m_inv_logit(edt_u_logit))\n",
+    "    + sum(log_inv_logit(edt_w_logit))\n",
+    "    + sum(log1m_inv_logit(edt_w_logit));\n"
+  ))
+}
+
+#' Sampled values of positions
+#' @param x A matrix of positions between 0 and 1, with a row for each
+#'   individual.
+#' @return The values that `.edt_latent_transform()` turns into `x`.
+#' @keywords internal
+.edt_latent_scaled <- function(x) {
+  return(stats::qlogis(x) / sqrt(nrow(x)))
 }
 
 #' Starting times within the day of a latent time model
@@ -276,23 +310,25 @@ epidist_stancode.epidist_tree_latent_model <- function(
         pll_args = "data array[] real primary_params"
       ),
       # The time within the day of each event. Its prior is flat, as the
-      # likelihood is the density of the times.
+      # likelihood is the density of the times. The sampled value is on a
+      # scale, see .edt_latent_transform().
       brms::stanvar(
         block = "parameters",
-        scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_u;",
-        pll_args = "matrix edt_u"
+        scode = "matrix[edt_Nu, edt_E] edt_u_raw;",
+        pll_args = "matrix edt_u_raw"
       ),
       # The time of each event on its second branch, a wrong date or an
       # event not yet happened, in its range.
       brms::stanvar(
         block = "parameters",
-        scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_w;",
-        pll_args = "matrix edt_w"
+        scode = "matrix[edt_Nu, edt_E] edt_w_raw;",
+        pll_args = "matrix edt_w_raw"
       ),
       brms::stanvar(
         block = "model", position = "start",
         scode = paste0(
           "int start = 1;\n  int end = N;\n",
+          .edt_latent_transform(),
           "  matrix[N, edt_E] edt_u_all = append_row(\n",
           "    edt_u, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
           "  matrix[N, edt_E] edt_w_all = append_row(\n",

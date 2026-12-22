@@ -78,6 +78,9 @@ This matters only if delays close to the maximum are likely.
 # How each time is placed {#placement}
 
 Stan samples positions between 0 and 1, and the model turns them into times.
+What it samples is the logit of each position divided by $\sqrt{n}$, where $n$ is the number of people.
+The delay parameters become more certain as $n$ grows and the positions do not, so this puts both on a similar scale for the sampler.
+It does not change the model.
 Each event has two positions, $u_e$ and $w_e$, one for each of its two cases.
 A recorded event uses $u_e$ if its date is right and $w_e$ if it is wrong.
 An unrecorded event uses $u_e$ if it was missed and $w_e$ if it had not happened yet.

@@ -22,13 +22,13 @@ test_that("a latent time model fits through brms", {
   )))
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
-  # The time within each recorded day is a parameter of the model.
-  u <- draws[, startsWith(colnames(draws), "edt_u["), drop = FALSE]
+  # The scaled time within each recorded day is a parameter of the model.
+  u <- draws[, startsWith(colnames(draws), "edt_u_raw["), drop = FALSE]
   expect_gt(ncol(u), 0)
-  expect_true(all(u >= 0 & u <= 1))
-  w <- draws[, startsWith(colnames(draws), "edt_w["), drop = FALSE]
+  expect_true(all(is.finite(u)))
+  w <- draws[, startsWith(colnames(draws), "edt_w_raw["), drop = FALSE]
   expect_identical(ncol(w), ncol(u))
-  expect_true(all(w >= 0 & w <= 1))
+  expect_true(all(is.finite(w)))
 })
 
 test_that("the latent time model passes each data column to its argument", {
@@ -188,7 +188,7 @@ test_that("a latent time model starts each event after its parent", {
   form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1))
   args <- epidist::epidist_fit_args(data, list(chains = 2), fam, form)
   expect_length(args$init, 2)
-  u <- args$init[[1]]$edt_u
+  u <- stats::plogis(args$init[[1]]$edt_u_raw * sqrt(nrow(data)))
   expect_identical(dim(u), c(nrow(data), 3L))
   expect_true(all(u > 0 & u < 1))
   # The onset is the root, so each other event starts after it.
@@ -302,7 +302,7 @@ test_that("a latent time model fits with the default smooth root curve", {
   expect_true(all(is.finite(draws[, "lp__"])))
   expect_true("b_lroot_Intercept" %in% colnames(draws))
   # The rows that hold the days of the window have no times to sample.
-  u <- draws[, startsWith(colnames(draws), "edt_u["), drop = FALSE]
+  u <- draws[, startsWith(colnames(draws), "edt_u_raw["), drop = FALSE]
   expect_identical(ncol(u), 3L * sum(fit$data$n > 0))
 })
 
