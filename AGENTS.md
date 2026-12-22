@@ -29,10 +29,10 @@ The articles fall into five groups, in this order in `_pkgdown.yml` and in the A
 | Group | Holds | Where |
 |---|---|---|
 | Getting started | One worked fit to a simulated line list | `vignettes/epidisttree.Rmd.orig` |
-| Background | How the model works, with little code | `vignettes/` |
-| Comparison with other packages | How `epidisttree` compares with `epidist`, `chronofix` and `cfrnow` on the same line lists | `vignettes/` and `vignettes/articles/` |
-| Case studies | Worked fits to line lists, with real data or a simulated outbreak | `vignettes/articles/` |
-| Simulation studies | Simulated line lists that show when a modelling choice matters | `vignettes/articles/` |
+| Methods | How the marginal and latent models work, with little code | `vignettes/` |
+| Methods compared to other packages | How the methods differ from those of `epidist`, `chronofix`, `cfrnow` and `epinowcast`, with no fits | `vignettes/` |
+| Case studies with real data | Worked fits to real line lists | `vignettes/articles/` |
+| Simulation studies | Any article that fits simulated line lists, including those that compare packages | `vignettes/articles/` |
 
 The README is the home page, and the function reference is grouped by `@family`.
 A new article goes in the group that matches what it is for.
