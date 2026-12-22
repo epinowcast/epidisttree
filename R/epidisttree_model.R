@@ -2793,19 +2793,22 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   pad <- agg[if (length(wind) > 0) wind[1] else 1L, , drop = FALSE]
   pad$n <- 0
   pad$edt_unit <- -1L
+  # Rows that hold nothing take the stratum of the last row of individuals
+  # before them, so strata stay in order down the data.
   last <- 1L
-  pieces <- lapply(seq_len(nb), function(b) {
+  pieces <- vector("list", nb)
+  for (b in seq_len(nb)) {
     x <- agg[members[[b]], , drop = FALSE]
     real <- which(block == b)
-    if (length(real) > 0) last <<- max(agg$edt_stratum[real])
+    if (length(real) > 0) last <- max(agg$edt_stratum[real])
     x$edt_stratum[!seq_len(nrow(x)) %in% seq_along(real)] <- last
     fill <- size - nrow(x)
     if (fill > 0) {
       x <- rbind(x, pad[rep(1L, fill), , drop = FALSE])
       x$edt_stratum[is.na(x$edt_stratum) | x$edt_unit == -1L] <- last
     }
-    return(x)
-  })
+    pieces[[b]] <- x
+  }
   out <- do.call(rbind, pieces)
   rownames(out) <- NULL
   attr(out, "edt_srow") <- match(seq_along(srow), out$edt_stratum)
