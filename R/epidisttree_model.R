@@ -209,16 +209,17 @@
 #'   Events can still happen after it, but they are not recorded. An
 #'   unrecorded event after it may or may not have happened, so it says
 #'   nothing about the delays. An unrecorded event on or before it is
-#'   missing or has not happened, as for any row. Every recorded date except
-#'   that of `entry` is on or before it, so a recorded date after it is an
-#'   error. A date known to a range counts by its first day. A wrong record
-#'   of an event other than `entry` is a record of an event that happened by
-#'   the last contact date, and its date falls on a day up to it. The record
-#'   of `entry` puts the person in the line list, so its wrong record only
-#'   needs the event to have happened by `obs_date`, its date falls on any day
-#'   of the window, and last contact dates are often built from it. `NA` in a
-#'   row, and `NULL` (the default), censors the row at its `obs_date`. Entry
-#'   into the line list is still truncated at `obs_date`. The last contact
+#'   missing or has not happened, as for any row. Every recorded date must be
+#'   on or before it, and one after it is an error. The exception is the root
+#'   event when `entry` is not given, as it then puts the person in the line
+#'   list. A date known to a range counts by its first day. A wrong record is
+#'   of an event that happened by the last contact date, and its date falls on
+#'   a day up to it. This does not hold for a wrong record of `entry`, or of
+#'   the root event when `entry` is not given. That event only needs to have
+#'   happened by `obs_date`, and its wrong date falls on any day of the
+#'   window. `NA` in a row, and `NULL` (the default), censors the row at its
+#'   `obs_date`. Entry into the line list is still truncated at `obs_date`,
+#'   as only people in the line list have a last contact date. The last contact
 #'   date must depend only on recorded information, such as a recorded date.
 #'   It must not depend on when unrecorded events happened, or the delays are
 #'   biased. It must be on or before the row's `obs_date`, and on or after
