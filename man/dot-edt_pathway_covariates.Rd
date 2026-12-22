@@ -4,12 +4,21 @@
 \alias{.edt_pathway_covariates}
 \title{Covariates derived from the pathway}
 \usage{
-.edt_pathway_covariates(data, vars)
+.edt_pathway_covariates(
+  data,
+  vars,
+  pathways = attr(data, "structure")$pathways,
+  known = bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model}.}
 
 \item{vars}{Covariate names to check.}
+
+\item{pathways}{The pathway names.}
+
+\item{known}{Whether each row's covariates are those of its \code{edt_pathway}.}
 }
 \value{
 The derived covariates, with attribute \code{values}, a list with
