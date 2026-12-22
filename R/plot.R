@@ -374,9 +374,8 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' @param n Maximum number of individuals to show.
 #' @param obs_date Optional observation time, drawn as a dashed line. An
 #'   unrecorded event with a true date after it has not happened yet.
-#' @param thresholds Posterior error probabilities above which a recorded
-#'   date is a possible, likely and highly likely error, as in `chronofix`.
-#'   The plot marks likely and highly likely errors.
+#' @param threshold The probability of error at or above which a recorded
+#'   date is drawn as a likely error.
 #' @return A `ggplot` object.
 #' @family plot
 #' @examples
@@ -402,12 +401,12 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' @export
 plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
                                    obs_date = NULL,
-                                   thresholds = c(0.05, 0.5, 0.95)) {
+                                   threshold = 0.5) {
   .edt_check_ggplot2()
-  assert_numeric(thresholds, lower = 0, upper = 1, len = 3, sorted = TRUE)
+  assert_number(threshold, lower = 0, upper = 1)
   assert_count(n, positive = TRUE)
   dates <- epidisttree_summarise_dates(draws, obs_date)
-  dates$kind <- .edt_plot_status(.edt_status(dates, thresholds))
+  dates$kind <- .edt_plot_status(dates, threshold)
   if (is.null(ids)) {
     ids <- unique(dates$id[dates$kind == "Likely error"])
     if (length(ids) == 0) {
@@ -460,16 +459,17 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   return(p)
 }
 
-#' Collapse date statuses for plotting
-#' @param status Statuses from [.edt_status()].
+#' How each date is drawn
+#' @param dates Output of [epidisttree_summarise_dates()].
+#' @inheritParams plot_epidisttree_dates
 #' @return A character vector: `"Recorded"`, `"Likely error"`, `"Imputed"`
 #'   or `"Not yet happened"`.
 #' @keywords internal
-.edt_plot_status <- function(status) {
-  out <- rep("Recorded", length(status))
-  out[status %in% c("Likely error", "Highly likely error")] <- "Likely error"
-  out[status == "Imputed missing"] <- "Imputed"
-  out[status == "Not yet happened"] <- "Not yet happened"
+.edt_plot_status <- function(dates, threshold) {
+  out <- rep("Recorded", nrow(dates))
+  out[!is.na(dates$recorded) & dates$p_error >= threshold] <- "Likely error"
+  out[dates$status == "Imputed missing"] <- "Imputed"
+  out[dates$status == "Not yet happened"] <- "Not yet happened"
   return(out)
 }
 

@@ -22,7 +22,7 @@ test_that("a recorded date is summarised over every draw", {
   expect_s3_class(out, "tbl_df")
   expect_named(out, c(
     ".row", "id", "pathway", "event", "recorded", "p_error", "p_happened",
-    "median", "mean", "q2.5", "q97.5"
+    "median", "mean", "q2.5", "q97.5", "status"
   ))
   expect_identical(nrow(out), 1L)
   expect_identical(out$recorded, day0 + 30)
@@ -97,7 +97,7 @@ test_that("quantiles follow `probs` and are named as posterior names them", {
   probs <- c(0.05, 0.125, 0.5, 0.975)
   out <- epidisttree_summarise_dates(draws, probs = probs)
   quantiles <- posterior::quantile2(1:40, probs = probs)
-  expect_identical(utils::tail(names(out), 4), names(quantiles))
+  expect_identical(names(out)[10:13], names(quantiles))
   expect_identical(out$q12.5, day0 + 5)
   expect_error(epidisttree_summarise_dates(draws, probs = 2), "probs")
 })
@@ -124,4 +124,32 @@ test_that("draws can be filtered first, and need the columns of draws", {
   expect_error(
     epidisttree_summarise_dates(draws[c("id", "date")]), "must include"
   )
+})
+
+test_that("`thresholds` set the status, and a value at one reaches it", {
+  # The recorded date is wrong in 5 of 10 draws.
+  draws <- event_draws(day0 + 1:10, rep(c(TRUE, FALSE), 5), recorded = day0)
+  status <- function(...) {
+    out <- epidisttree_summarise_dates(draws, ...)
+    expect_identical(out$p_error, 0.5)
+    return(out$status)
+  }
+  expect_identical(status(), "Likely error")
+  expect_identical(status(thresholds = c(0.05, 0.51, 0.95)), "Possible error")
+  expect_identical(status(thresholds = c(0.5, 0.6, 0.95)), "Possible error")
+  expect_identical(status(thresholds = c(0.51, 0.6, 0.95)), "Correct")
+  expect_identical(
+    status(thresholds = c(0.05, 0.1, 0.5)), "Highly likely error"
+  )
+  expect_error(status(thresholds = 0.5), "thresholds")
+  expect_error(status(thresholds = c(0.9, 0.5, 0.95)), "thresholds")
+})
+
+test_that("an unrecorded event is imputed or not yet happened", {
+  draws <- event_draws(day0 + 1:10, NA)
+  status <- function(obs_date) {
+    return(epidisttree_summarise_dates(draws, obs_date = obs_date)$status)
+  }
+  expect_identical(status(day0 + 5), "Imputed missing")
+  expect_identical(status(day0 + 4), "Not yet happened")
 })

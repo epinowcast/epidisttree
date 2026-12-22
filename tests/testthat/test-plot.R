@@ -190,17 +190,20 @@ test_that("plot_epidisttree_dates() needs draws", {
   )
 })
 
-test_that(".edt_plot_status() collapses statuses", {
-  expect_identical(
-    .edt_plot_status(c(
-      "Correct", "Possible error", "Likely error", "Highly likely error",
-      "Imputed missing", "Not yet happened"
-    )),
-    c(
-      "Recorded", "Recorded", "Likely error", "Likely error", "Imputed",
-      "Not yet happened"
-    )
-  )
+test_that("`threshold` sets which dates are drawn as likely errors", {
+  draws <- mock_dates()
+  # Person 2's report is wrong in 3 of 10 draws.
+  at <- draws$id == 2 & draws$event == "report"
+  draws$error[at] <- rep(c(TRUE, FALSE), c(3, 7))
+  kind <- function(...) {
+    p <- plot_epidisttree_dates(draws, ids = 1:3, ...)
+    d <- p$data[p$data$id == "2" & p$data$event == "report", ]
+    return(as.character(d$kind))
+  }
+  expect_identical(kind(), "Recorded")
+  expect_identical(kind(threshold = 0.3), "Likely error")
+  expect_identical(kind(threshold = 0.31), "Recorded")
+  expect_error(kind(threshold = c(0.05, 0.5, 0.95)), "threshold")
 })
 
 test_that("subsetting delay draws keeps their class", {

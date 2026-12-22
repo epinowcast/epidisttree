@@ -9,7 +9,7 @@ plot_epidisttree_dates(
   ids = NULL,
   n = 30,
   obs_date = NULL,
-  thresholds = c(0.05, 0.5, 0.95)
+  threshold = 0.5
 )
 }
 \arguments{
@@ -23,9 +23,8 @@ them with \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates(
 \item{obs_date}{Optional observation time, drawn as a dashed line. An
 unrecorded event with a true date after it has not happened yet.}
 
-\item{thresholds}{Posterior error probabilities above which a recorded
-date is a possible, likely and highly likely error, as in \code{chronofix}.
-The plot marks likely and highly likely errors.}
+\item{threshold}{The probability of error at or above which a recorded
+date is drawn as a likely error.}
 }
 \value{
 A \code{ggplot} object.

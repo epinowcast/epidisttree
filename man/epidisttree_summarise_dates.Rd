@@ -4,7 +4,12 @@
 \alias{epidisttree_summarise_dates}
 \title{Summarise draws of the true dates}
 \usage{
-epidisttree_summarise_dates(draws, obs_date = NULL, probs = c(0.025, 0.975))
+epidisttree_summarise_dates(
+  draws,
+  obs_date = NULL,
+  probs = c(0.025, 0.975),
+  thresholds = c(0.05, 0.5, 0.95)
+)
 }
 \arguments{
 \item{draws}{Output of \code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}}.}
@@ -14,6 +19,12 @@ column of \code{draws} with a date for each person. \code{NULL}, the default, an
 \code{Inf} set no date, so an event in the future counts as happened.}
 
 \item{probs}{Probabilities of the quantiles to return.}
+
+\item{thresholds}{Three increasing values of \code{p_error}, at or above which
+a recorded date is labelled a possible, a likely and a highly likely
+error in \code{status}. The defaults are a 5\%, a 50\% and a 95\% chance that
+the date is wrong. They only set the label, and change neither the fit
+nor the draws.}
 }
 \value{
 A \code{tibble} with one row per person and event, with columns
@@ -30,7 +41,12 @@ an unrecorded event;
 hold a fraction of a day, which \code{as.numeric()} shows and printing does
 not;
 \item a column for each of \code{probs}, named as \code{posterior} names them, such as
-\code{q2.5}. The median and quantiles are always dates in the draws.
+\code{q2.5}. The median and quantiles are always dates in the draws;
+\item \code{status}, a label for the date. For a recorded date it is
+\code{"Correct"}, when \code{p_error} is below every threshold,
+\code{"Possible error"}, \code{"Likely error"} or \code{"Highly likely error"}. For
+an unrecorded event it is \code{"Not yet happened"} when \code{p_happened} is
+below 0.5, and \code{"Imputed missing"} otherwise.
 }
 }
 \description{
@@ -53,6 +69,8 @@ draws <- data.frame(
   error = c(TRUE, TRUE, TRUE, FALSE)
 )
 epidisttree_summarise_dates(draws)
+# Call a date a likely error only from an 80\% chance that it is wrong.
+epidisttree_summarise_dates(draws, thresholds = c(0.05, 0.8, 0.95))
 }
 \seealso{
 Other postprocess:

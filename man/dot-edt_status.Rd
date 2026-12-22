@@ -7,9 +7,9 @@
 .edt_status(x, thresholds)
 }
 \arguments{
-\item{x}{Output of \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.}
+\item{x}{Output of \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}, without \code{status}.}
 
-\item{thresholds}{Error probability thresholds.}
+\item{thresholds}{As in \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.}
 }
 \value{
 A character vector.

@@ -907,6 +907,11 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   column of `draws` with a date for each person. `NULL`, the default, and
 #'   `Inf` set no date, so an event in the future counts as happened.
 #' @param probs Probabilities of the quantiles to return.
+#' @param thresholds Three increasing values of `p_error`, at or above which
+#'   a recorded date is labelled a possible, a likely and a highly likely
+#'   error in `status`. The defaults are a 5%, a 50% and a 95% chance that
+#'   the date is wrong. They only set the label, and change neither the fit
+#'   nor the draws.
 #' @return A `tibble` with one row per person and event, with columns
 #'   - any other columns of `draws` that have one value for each person and
 #'     event, such as covariates;
@@ -920,7 +925,12 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'     hold a fraction of a day, which `as.numeric()` shows and printing does
 #'     not;
 #'   - a column for each of `probs`, named as `posterior` names them, such as
-#'     `q2.5`. The median and quantiles are always dates in the draws.
+#'     `q2.5`. The median and quantiles are always dates in the draws;
+#'   - `status`, a label for the date. For a recorded date it is
+#'     `"Correct"`, when `p_error` is below every threshold,
+#'     `"Possible error"`, `"Likely error"` or `"Highly likely error"`. For
+#'     an unrecorded event it is `"Not yet happened"` when `p_happened` is
+#'     below 0.5, and `"Imputed missing"` otherwise.
 #' @family postprocess
 #' @examples
 #' draws <- data.frame(
@@ -930,11 +940,18 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   error = c(TRUE, TRUE, TRUE, FALSE)
 #' )
 #' epidisttree_summarise_dates(draws)
+#' # Call a date a likely error only from an 80% chance that it is wrong.
+#' epidisttree_summarise_dates(draws, thresholds = c(0.05, 0.8, 0.95))
 #' @export
 epidisttree_summarise_dates <- function(draws, obs_date = NULL,
-                                        probs = c(0.025, 0.975)) {
+                                        probs = c(0.025, 0.975),
+                                        thresholds = c(0.05, 0.5, 0.95)) {
   .edt_assert_date_draws(draws)
   assert_numeric(probs, lower = 0, upper = 1, any.missing = FALSE)
+  assert_numeric(
+    thresholds,
+    lower = 0, upper = 1, len = 3, any.missing = FALSE, sorted = TRUE
+  )
   draws <- as.data.frame(draws)
   day <- as.numeric(draws$date)
   # A missing date is an event that does not happen in that draw.
@@ -982,6 +999,7 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
   out$median <- quantile_date(0.5)
   out$mean <- dates(mean)
   out[paste0("q", 100 * probs)] <- lapply(probs, quantile_date)
+  out$status <- .edt_status(out, thresholds)
   return(tibble::as_tibble(out))
 }
 
@@ -1024,8 +1042,8 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 }
 
 #' Status of each date, following `chronofix_linelist()`
-#' @param x Output of [epidisttree_summarise_dates()].
-#' @param thresholds Error probability thresholds.
+#' @param x Output of [epidisttree_summarise_dates()], without `status`.
+#' @param thresholds As in [epidisttree_summarise_dates()].
 #' @return A character vector.
 #' @keywords internal
 .edt_status <- function(x, thresholds) {
