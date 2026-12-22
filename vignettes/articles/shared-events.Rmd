@@ -175,25 +175,29 @@ fits |>
   mutate(draws = map(res, "draws")) |>
   select(true_sd, model, draws) |>
   unnest(draws) |>
-  ggplot(aes(x = sd, y = model, colour = model)) +
-  geom_vline(aes(xintercept = true_sd), linetype = "dashed", colour = "grey50") +
+  mutate(relative_sd = sd / true_sd) |>
+  ggplot(aes(x = relative_sd, y = model, colour = model)) +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
   stat_pointinterval(.width = c(0.66, 0.95)) +
-  facet_grid(rows = vars(true_sd), cols = vars(delay), scales = "free_x") +
+  facet_wrap(
+    vars(true_sd, delay), ncol = length(delay_names), scales = "free_x",
+    labeller = label_both
+  ) +
   scale_y_discrete(limits = rev) +
   scale_colour_epidist() +
-  labs(x = "Standard deviation (days)", y = NULL) +
+  labs(x = "Standard deviation as a share of its true value", y = NULL) +
   theme_epidist() +
   theme(legend.position = "none")
 ```
 
 <div class="figure">
-<img src="figures/shared-events-delays-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of the standard deviation of each delay, by true standard deviation and model. The dashed lines are the true values."  />
-<p class="caption">(\#fig:delays-plot)Posterior median and 66% and 95% credible intervals of the standard deviation of each delay, by true standard deviation and model. The dashed lines are the true values.</p>
+<img src="figures/shared-events-delays-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale."  />
+<p class="caption">(\#fig:delays-plot)Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale.</p>
 </div>
 
 
 
-Figure \@ref(fig:delays-plot) shows the estimates.
+Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, so an interval left of the dashed line is too small.
 
 - The delay from onset to report does not pass through admission, and both models recover it at every spread.
 - The delays into and out of admission come out too small in the daily model, by about 0.03 days at every spread up to 0.8. For a true 0.3 the daily model gives 0.28 for onset to admission and 0.26 for admission to death, against 0.31 and 0.29 with five nodes.
@@ -223,7 +227,7 @@ ggplot(cost, aes(x = per_gradient, y = factor(true_sd), colour = model)) +
 
 
 
-Five nodes take 2.0 to 5.5 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+Five nodes take 2.0 to 8.5 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Five nodes add work for every row with an unrecorded shared event.
 Each fit is a single run on a shared machine, so only large differences say something.
 
