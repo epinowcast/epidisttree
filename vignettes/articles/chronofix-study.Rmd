@@ -305,20 +305,15 @@ Refitting the same line list with three seeds gave at most 3 divergences and an 
 # Reproducing the results {#reproduce}
 
 The code is in `inst/dev/chronofix-comparison` of the repository, and its README describes it.
-These commands run the study on a Slurm cluster and summarise the fits.
+These commands install the packages, fit the models and summarise the fits on a Slurm cluster.
+For the latent model, set `CC_TOOLS=latent CC_SIZES=100,300` before the last one.
 
 ```sh
 # From the clone of epidisttree
 export CC_LIB=$HOME/R/chronofix-study CC_REPO=$HOME/chronofix-repo
 module load R/4.4.0
 Rscript inst/dev/chronofix-comparison/slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
-inst/dev/chronofix-comparison/slurm/submit.sh install
-inst/dev/chronofix-comparison/slurm/submit.sh n100
-inst/dev/chronofix-comparison/slurm/submit.sh n300
-inst/dev/chronofix-comparison/slurm/submit.sh n1000
-# When the jobs end
-CC_OUT=$HOME/chronofix-comparison/results \
-  Rscript inst/dev/chronofix-comparison/summarise.R
+inst/dev/chronofix-comparison/slurm/submit.sh
 ```
 
 ```{r numbers, include = FALSE}

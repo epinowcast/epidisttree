@@ -1,12 +1,14 @@
-# Fits epidisttree and chronofix to every replicate and saves one summary per
-# fit under `$CC_OUT/fits` (default `results/fits`). Fits already saved are
-# skipped, so an interrupted run resumes where it stopped.
+# Fits every tool to one simulated line list after another, on one core, and
+# saves one summary per fit under `$CC_OUT/fits` (default `results/fits`). Fits
+# already saved are skipped, so an interrupted run resumes where it stopped.
 #
-# Run from any folder with `Rscript fit.R`. `CC_CORES` is the number of fits
-# that run at once, each on one core (default: the cores available). The
-# design, and the `CC_*` variables that shrink it for a smoke test, are in
-# `design.R`. `CC_TOOLS` (default `epidisttree,latent,chronofix`) limits the
-# tools. `latent` is epidisttree's latent model.
+#   Rscript fit.R          every row of `runs` picked by the `CC_*` variables
+#   Rscript fit.R 31       row 31 of `runs`, as a task of the Slurm array does
+#   Rscript fit.R compile  only compile the Stan models
+#
+# `design.R` has the table of runs and the `CC_*` variables. The compiled
+# models are kept in `CC_MODELS` (default `$CC_OUT/models`), so that every
+# process shares them.
 args <- commandArgs(FALSE)
 here <- dirname(sub("^--file=", "", args[grepl("^--file=", args)][1]))
 source(file.path(here, "design.R"))
@@ -18,9 +20,11 @@ library(posterior)
 out_dir <- Sys.getenv("CC_OUT", unset = file.path(here, "results"))
 fit_dir <- file.path(out_dir, "fits")
 dir.create(fit_dir, showWarnings = FALSE, recursive = TRUE)
-n_cores <- as.integer(
-  Sys.getenv("CC_CORES", unset = parallelly::availableCores())
-)
+# brms writes its Stan files here, named by a hash of their code, and cmdstanr
+# compiles beside them. It writes nothing if the compiled model is there.
+model_dir <- Sys.getenv("CC_MODELS", unset = file.path(out_dir, "models"))
+dir.create(model_dir, showWarnings = FALSE, recursive = TRUE)
+options(cmdstanr_write_stan_file_dir = model_dir)
 delays <- study_delays()
 
 # The posterior summary, effective sample size and truth of each parameter.
@@ -57,7 +61,7 @@ fit_epidisttree <- function(sim, seed, chains = design$edt_chains,
     model_data,
     formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
     backend = "cmdstanr", chains = chains, cores = 1, iter = iter,
-    seed = seed, refresh = 0, silent = 2
+    seed = seed, refresh = 0, silent = 1
   ))
 }
 
@@ -118,27 +122,10 @@ fit_chronofix <- function(sim, seed) {
   return(out)
 }
 
-# The fits to run: every tool, size and replicate not yet saved.
-jobs <- expand_grid(
-  tool = strsplit(
-    Sys.getenv("CC_TOOLS", unset = "epidisttree,latent,chronofix"), ","
-  )[[1]],
-  size = design$sizes,
-  rep = seq_len(design$reps)
-) |>
-  mutate(path = file.path(fit_dir, sprintf("%s-%d-%02d.rds", tool, size, rep))) |>
-  filter(!file.exists(path))
-cat(nrow(jobs), "fits to run, up to", n_cores, "at once\n")
-cat("design:", paste(
-  names(design), "=",
-  vapply(design, \(x) paste(format(x), collapse = ","), character(1)),
-  collapse = "; "
-), "\n")
-
 # The arms must fit through `epidist()`, so that the package's defaults
 # (metric, adapt_delta where it sets one, and the starting values) are the
 # ones measured. This checks that `epidist_fit_args()` sets the metric and
-# the starting values for the data of the first job.
+# the starting values.
 check_package_defaults <- function(sim, latent) {
   prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
   model_data <- prepare(sim, delays, obs_date = Inf, id = "id")
@@ -159,61 +146,77 @@ check_package_defaults <- function(sim, latent) {
     paste(names(args$init[[1]]), collapse = ","), "\n"
   )
 }
-for (tool in intersect(c("epidisttree", "latent"), jobs$tool)) {
-  first <- jobs[jobs$tool == tool, ][1, ]
-  check_package_defaults(
-    simulate_rep(first$size, first$rep),
-    latent = tool == "latent"
-  )
+
+# Compiles the model of each tool with a short fit to the first line list
+# picked.
+compile_models <- function() {
+  run <- selected_runs()[1, ]
+  sim <- simulate_run(run)
+  for (tool in setdiff(tools, "chronofix")) {
+    check_package_defaults(sim, latent = tool == "latent")
+    started <- Sys.time()
+    fit_epidisttree(
+      sim,
+      seed = 1, chains = 1, iter = 100, latent = tool == "latent"
+    )
+    cat("compiled the", tool, "model in", format(Sys.time() - started), "\n")
+  }
 }
 
-# Compile the model once, with a short fit, before the fits are forked. They
-# share its tempdir and so its compiled model.
-for (tool in intersect(c("epidisttree", "latent"), jobs$tool)) {
-  started <- Sys.time()
-  first <- jobs[jobs$tool == tool, ][1, ]
-  invisible(fit_epidisttree(
-    simulate_rep(first$size, first$rep),
-    seed = 1, chains = 1, iter = 100, latent = tool == "latent"
-  ))
-  cat("compiled the", tool, "model in", format(Sys.time() - started), "\n")
-}
-
-run_job <- function(i) {
-  job <- jobs[i, ]
-  sim <- simulate_rep(job$size, job$rep)
-  seed <- rep_seed(job$size, job$rep)
+# Fits one tool to one line list and saves the summary. Returns whether it
+# worked.
+run_fit <- function(tool, run, sim, path) {
   res <- tryCatch(
-    if (job$tool != "chronofix") {
-      summarise_epidisttree(
-        fit_epidisttree(sim, seed, latent = job$tool == "latent")
-      )
+    if (tool == "chronofix") {
+      fit_chronofix(sim, run$seed)
     } else {
-      fit_chronofix(sim, seed)
+      summarise_epidisttree(
+        fit_epidisttree(sim, run$seed, latent = tool == "latent")
+      )
     },
     error = \(e) e
   )
   if (inherits(res, "error")) {
-    cat("FAILED", job$tool, job$size, job$rep, conditionMessage(res), "\n")
+    cat("FAILED", tool, run$size, run$rep, conditionMessage(res), "\n")
     return(FALSE)
   }
   out <- res |>
     mutate(
-      tool = job$tool, size = job$size, rep = job$rep, n_rows = nrow(sim),
+      tool = tool, size = run$size, rep = run$rep, n_rows = nrow(sim),
       seconds = attr(res, "seconds"), divergences = attr(res, "divergences")
     )
-  saveRDS(out, job$path)
-  cat("done", job$tool, job$size, job$rep, round(attr(res, "seconds")), "s\n")
+  saveRDS(out, path)
+  cat("done", tool, run$size, run$rep, round(attr(res, "seconds")), "s\n")
   return(TRUE)
 }
 
-# The largest fits first, so the last to finish are the short ones.
-done <- parallel::mclapply(
-  order(-jobs$size, jobs$tool), run_job,
-  mc.cores = n_cores, mc.preschedule = FALSE
-)
-cat(
-  "Stan files compiled:",
-  length(list.files(tempdir(), pattern = "[.]stan$", recursive = TRUE)), "\n"
-)
-cat("finished,", sum(!vapply(done, isTRUE, logical(1))), "failed\n")
+# Fits the tools that have no saved fit to one row of `runs`.
+run_row <- function(run) {
+  paths <- file.path(
+    fit_dir, sprintf("%s-%d-%02d.rds", tools, run$size, run$rep)
+  )
+  todo <- !file.exists(paths)
+  cat("row", run$row, ":", sum(todo), "fits to run\n")
+  if (!any(todo)) {
+    return(TRUE)
+  }
+  sim <- simulate_run(run)
+  return(all(map2_lgl(
+    tools[todo], paths[todo],
+    \(tool, path) run_fit(tool, run, sim, path)
+  )))
+}
+
+task <- commandArgs(TRUE)
+if (identical(task, "compile")) {
+  compile_models()
+} else {
+  picked <- if (length(task) > 0) {
+    filter(runs, row %in% as.integer(task))
+  } else {
+    selected_runs()
+  }
+  stopifnot(nrow(picked) > 0)
+  worked <- map_lgl(split(picked, picked$row), run_row)
+  if (!all(worked)) quit(status = 1)
+}

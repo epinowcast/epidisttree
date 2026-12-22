@@ -45,24 +45,34 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 
 ## Files
 
-- `design.R` holds the design and the simulator call.
-- `fit.R` fits both tools to every replicate and saves one small summary per fit.
+- `design.R` holds the design, the table `runs` with one row per line list, and the simulator call.
+- `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit.
 - `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv` and `summary.png`.
-- `slurm/` holds the scripts for the LSHTM HPC.
+- `slurm/` holds the scripts for a Slurm cluster.
 
-`fit.R` compiles the Stan model once and runs the fits in parallel with `parallel::mclapply()`.
-The forked fits share the compiled model, because brms names a Stan file by a hash of its code.
+A row of `runs` has the setting, size, replicate and seed of a line list, and its number is its task in the Slurm array.
 A fit already saved is skipped, so an interrupted run resumes.
 Results go to `results/` here, or to `CC_OUT`.
+
+These variables pick what to run.
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `CC_SETTINGS` | Settings, comma separated | all |
+| `CC_SIZES` | Sizes, comma separated | all |
+| `CC_REPS` | The first so many line lists of each | all |
+| `CC_TOOLS` | Tools to fit, comma separated, from `epidisttree`, `chronofix` and `latent` | `epidisttree,chronofix` |
+
+A `latent` fit takes hours at 300 people, and the study has none at 1000.
 
 ## Run it locally
 
 Install `epidisttree`, `epidist`, `chronofix` and CmdStan.
-Then shrink the run with the `CC_*` variables in `design.R`.
+Then shrink the run with the variables above and those in `design.R`.
 
 ```sh
 CC_SIZES=100 CC_REPS=2 CC_EDT_ITER=400 CC_EDT_CHAINS=2 \
-  CC_CF_STEPS=800 CC_CF_BURNIN=200 CC_CORES=4 Rscript fit.R
+  CC_CF_STEPS=800 CC_CF_BURNIN=200 Rscript fit.R
 Rscript summarise.R
 ```
 
@@ -71,53 +81,50 @@ Do not read its results.
 
 ## Run it on a Slurm cluster
 
-The compute nodes may have no internet, so the sources are fetched on the login node.
-The scripts were written for the LSHTM HPC, whose partition is `normal` and whose R module is `R/4.4.0`.
-Their paths and module come from environment variables, which `slurm/submit.sh` sets.
-
-1. On the login node, load R and run `Rscript slurm/prepare-chronofix.R LIB REPO`.
-   It collects `chronofix` at the commit the articles use, and the packages it needs that `LIB` lacks, into a package repository in `REPO`.
-2. Put the clone that holds this folder on the commit to run.
-3. Run `slurm/submit.sh install`.
-   It installs those packages and `epidisttree` into `LIB`.
-4. Run `slurm/submit.sh n100`, `slurm/submit.sh n300` and `slurm/submit.sh n1000`.
-   There is one job per size, and each runs its fits in parallel on its own cores, one per fit.
-5. Once the jobs end, run `CC_OUT=RESULTS Rscript summarise.R` on the login node.
-   It only reads the saved summaries.
-
-For example:
+Put the clone that holds this folder on the commit to run, and run these on the login node.
 
 ```sh
 export CC_LIB=$HOME/R/chronofix-study CC_REPO=$HOME/chronofix-repo
 module load R/4.4.0
 Rscript slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
-slurm/submit.sh install
-slurm/submit.sh n1000 --time=12:00:00   # an sbatch option overrides the default
+slurm/submit.sh
 ```
 
-`submit.sh` reads these variables, and each has a default.
+The compute nodes may have no internet, so `prepare-chronofix.R` fetches the sources first.
+It collects `chronofix` at the commit the articles use, and the packages it needs that `CC_LIB` lacks.
+`submit.sh` then submits three jobs, each of which starts once the one before has succeeded.
+
+1. `install.sbatch` installs those packages and `epidisttree` into `CC_LIB`, copies CmdStan and compiles the Stan models once.
+2. `fit.sbatch` is an array with one task per line list, each on one core.
+   A task fits every tool to its line list, so their times are from the same node.
+   At most 16 tasks run at once.
+3. `summarise.sbatch` runs `summarise.R`.
+
+If a task fails or reaches its time limit, the summary does not run.
+Run `submit.sh` again, and the tasks whose fits are saved end at once.
+Do not run it while an earlier array still runs, as it installs the package again.
+
+Options go to the array, such as `slurm/submit.sh --time=12:00:00`, and `--test-only` checks the jobs without submitting them.
+The time limit is otherwise set by the largest size picked.
+`--nodelist` keeps every task on one type of node, which matters when times are compared between line lists.
+
+`submit.sh` also reads these variables.
 
 | Variable | Meaning | Default |
 |---|---|---|
+| `CC_MAX_TASKS` | Tasks that run at once | `16` |
 | `CC_R_MODULE` | Module that provides R, empty for none | `R/4.4.0` |
 | `CC_LIB` | R library to install into and use | `$HOME/R/chronofix-study` |
 | `CC_EXTRA_LIB` | Second library, read after `CC_LIB`, for `epidisttree`'s dependencies | `$HOME/R/4.4` |
 | `CC_REPO` | Package repository from `prepare-chronofix.R` | `$HOME/chronofix-repo` |
-| `CC_CMDSTAN` | CmdStan folder | newest of `$HOME/.cmdstan/cmdstan-*` |
+| `CC_CMDSTAN` | CmdStan to copy | newest of `$HOME/.cmdstan/cmdstan-*` |
 | `CC_PKG` | Clone of `epidisttree` to install | the clone that holds the script |
+| `CC_BUILD` | Folder for the copy of CmdStan and the compiled models | `$HOME/chronofix-comparison/build` |
 | `CC_OUT` | Results folder | `$HOME/chronofix-comparison/results` |
 | `CC_LOGS` | Log folder | `$HOME/chronofix-comparison/logs` |
+| `SBATCH_PARTITION` | Partition of all three jobs | `normal` |
 
 The December 2026 run took `epidist` 1.0.0.1000, `primarycensored` 1.6.0.1000, `brms` 2.24.1, `rstan` 2.39.1 and `StanHeaders` 2.39.2 from `CC_EXTRA_LIB` (`~/R/4.4`), not from the pinned repository.
 It used `chronofix` 0.1.0 at the commit in `prepare-chronofix.R` and `monty` 0.4.15.
 The branch `feat/chronofix-rerun-selfcontained` has a `prepare-chronofix.R` that pins `epidist` and `primarycensored` and builds every dependency into `CC_LIB`.
 
-Partition, CPUs, memory and time are defaults in the sbatch files.
-Logs are `CC_LOGS/<job>_<id>.out`.
-`--test-only` after the job name checks a job without submitting it.
-If a job hits its time limit, submit it again.
-It resumes from the fits already saved.
-
-`CC_TOOLS` picks the models to fit, such as `CC_TOOLS=latent`.
-The latent fits take hours each at 300 people, so give them more cores and time.
-The study has no latent fits at 1000 people.
