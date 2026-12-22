@@ -182,7 +182,7 @@ We then check that the chains agree.
 summary(fit)
 #>  Family: tree
 #>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit
-#> Formula: y | vreal(n) + vint(edt_pathway, edt_tobs, edt_tcens, edt_tref, edt_win, edt_ewin, edt_d1, edt_d2, edt_d3, edt_d4, edt_stratum, edt_curve, edt_u1, edt_u2, edt_u3, edt_u4, edt_paths, edt_unit) ~ 1
+#> Formula: y | vreal(n) + vint(...) ~ 1
 #>          lroot ~ s(root_day, k = 4)
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
@@ -191,15 +191,6 @@ summary(fit)
 #>          sigmahospdeath ~ 1
 #>          perror ~ 1
 #>          pmiss ~ 1
-#>          perroronset = 0
-#>          perrorhosp = 0
-#>          perrorreport = 0
-#>          perrordeath = 0
-#>          pmissonset = 0
-#>          pmisshosp = 0
-#>          pmissreport = 0
-#>          pmissdeath = 0
-#>          ppathhospital = 0
 #>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 782)
 #>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
 #>          total post-warmup draws = 1000
