@@ -2758,10 +2758,10 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' @keywords internal
 .edt_unit_blocks <- function(agg, nb_max = 16L) {
   unit <- agg$edt_unit
-  units <- unique(unit)
-  nb <- 2L^floor(log2(max(1, min(nb_max, length(units)))))
-  per <- ceiling(length(units) / nb)
-  out <- as.integer(ceiling(match(unit, units) / per))
+  ids <- unique(unit)
+  nb <- 2L^floor(log2(max(1, min(nb_max, length(ids)))))
+  per <- ceiling(length(ids) / nb)
+  out <- as.integer(ceiling(match(unit, ids) / per))
   attr(out, "nb") <- as.integer(nb)
   return(out)
 }
