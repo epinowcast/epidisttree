@@ -119,11 +119,11 @@ test_that("a fit with a root curve gives dates and the curve", {
     tolerance = 1e-8
   )
   expect_identical(min(curve$date), attr(data, "date_min"))
-  dates <- .edt_summarise_draws(
+  dates <- epidisttree_summarise_dates(
     epidisttree_date_draws(fit, data, ndraws = 10),
     obs_date = as.Date("2025-02-20")
   )
-  expect_true(all(dates$estimate <= as.Date("2025-02-20"), na.rm = TRUE))
+  expect_true(all(dates$median <= as.Date("2025-02-20"), na.rm = TRUE))
 })
 
 test_that("a fit starts away from the mode where every date is wrong", {
