@@ -24,8 +24,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-This article is for users who want delays that change over time or with covariates.
-For a first fit, see the [getting started article](epidisttree.html) instead.
+This article is for users who want delays that change over time or with covariates (for a first fit, see the [getting started article](epidisttree.html)).
 
 ## What are we going to do in this article
 
@@ -119,9 +118,8 @@ cases <- ebola |>
 
 </details>
 
-# Model
+# Delays, formulas and priors
 
-This section sets out the delays, the formulas and the priors.
 The delays are those of the [Ebola article](ebola.html#model).
 
 ```{r delays}
@@ -175,9 +173,7 @@ prior <- c(
 
 </details>
 
-# Fit
-
-This section fits the model.
+# Fitting the model
 
 ```{r fit, results = "hide"}
 model_data <- as_epidist_tree_model(
@@ -206,14 +202,12 @@ limits_text <- delays |>
 ```
 
 As in the Ebola article, we set `obs_date = Inf`, which turns off right censoring and right truncation, so an unrecorded date is missing.
-This fit is not set up for a real-time outbreak.
-For `epidisttree` set up for real-time use, see the [Ebola real-time article](ebola-real-time.html).
+This fit is not set up for a real-time outbreak (see the [Ebola real-time article](ebola-real-time.html)).
 
 Each delay uses the default `max_delay`, which comes from its recorded delays: `r limits_text` days.
 
 # Delays over time and by country
 
-This section plots the mean onset to hospitalisation by country and period.
 We ask for hospitalised survivors in each country and period.
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
@@ -277,7 +271,7 @@ In the period with the most cases, from `r busiest_start`, it is `r at("Guinea",
 The first and last periods hold few cases.
 The same `brms` formulas work in `epidisttree` as in `epidist`.
 
-# Going further
+# Related articles
 
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
 - The [Ebola article](ebola.html) for the same line list fitted with `epidisttree` and `chronofix`.
