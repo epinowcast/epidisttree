@@ -41,7 +41,7 @@ The `chronofix` sampler updates the true times, the error indicators and the del
 | True dates | Continuous times, sampled. | Latent model: continuous times, sampled. Marginal model: whole days, summed over. |
 | Whether a date is wrong | Sampled. | Summed over. |
 | Sampler | Metropolis-Hastings. | Hamiltonian Monte Carlo, in Stan. |
-| Wrong dates | Uniform over one range, except the true day. | Uniform over one range. They can also fall near the true date. |
+| Wrong dates | Uniform over one range, except the true day. | Uniform over one range, including the true day. |
 | Default range | 30 days either side of the recorded dates. | From the earliest day a first event could fall on to the observation time. |
 | Missingness probability | Not used. | Only when events may be still to come, a pathway is unknown or a formula asks for it. |
 | Events still to come | None: every event has happened. | Allowed, by right censoring. |
