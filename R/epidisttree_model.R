@@ -182,7 +182,8 @@
 #' code it does not recognise stops with an error that names the `brms`
 #' version and the formula.
 #'
-#' The default priors are on the link scale of each parameter.
+#' The default priors are on the link scale of each parameter, and for its
+#' intercept unless the list says otherwise.
 #' - Delay parameters take `epidist`'s family priors. Any it leaves out take
 #'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
 #' - `perror`: `normal(-3, 1)`.
@@ -190,13 +191,24 @@
 #' - Each mixing weight of an error mixture: `logistic(0, 1)`, as in `brms`.
 #' - `pmiss`, when some row is censored or the formula names it:
 #'   `normal(-2, 1.5)`.
-#' - Each `perror<event>` and `pmiss<event>` offset named by the formula:
-#'   `normal(0, 1)`, which shrinks the event towards the shared value.
+#' - The intercept of each `perror<event>` and `pmiss<event>` offset named by
+#'   the formula: `normal(0, 1)`, which shrinks the event towards the shared
+#'   value.
 #' - Each `ppath<pathway>` intercept, when the pathway probabilities are in
 #'   the model: `logistic(0, 1)`, which with two pathways is uniform on the
 #'   probability of the second.
 #' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
 #' - The standard deviation of the root curve smooth: `normal(0, 1)`.
+#'
+#' As in `brms`, the effect of a covariate has a flat prior unless you set
+#' one. This holds for every parameter, and for each level in a formula with
+#' no intercept, such as `pmissoutcome ~ 0 + place`. Always set a prior on the
+#' effects of a covariate on an offset, for example
+#' `brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")`. Without
+#' one the posterior can be improper when the data say little about a level.
+#' In real time this happens when every unrecorded outcome of a level could
+#' be still to come or belong to a pathway with no outcome. The estimates for
+#' that level then rest on the prior you set.
 #'
 #' See them with [epidist::epidist_prior()] and change them with the `prior`
 #' argument of [epidist::epidist()].
