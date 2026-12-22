@@ -267,7 +267,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   * parameter is shared within a stratum, so each delay pmf, pair of delays,
   * table and normaliser is built once per stratum, and again only when it
   * changes. Pathways the closed form covers use epidisttree_closed_ll() and
-  * the others epidisttree_ll().
+  * the others epidisttree_grid_ll().
   *
   * The distributional parameters, one vector over rows each, come first,
   * as brms passes them. They are read with epidisttree_dpar() and
@@ -278,6 +278,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   *   earliest.
   * @param g,tobs,tref,win Pathway, observation time, and first day and
   *   number of days of the root window, by row.
+  * @param tcens Last contact time by row, as in epidisttree_grid_ll().
   * @param ewin Number of days from `tref` a wrong date can fall on, by row.
   *   It is `win` unless the row is not censored.
   * @param uppers Last day of each recorded date, one row for each row of
@@ -286,7 +287,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   * @param stratum,w Stratum and number of individuals of each row.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
   * @param reach Latest an event can fall after the root, by pathway, as in
-  *   epidisttree_ll().
+  *   epidisttree_grid_ll().
   * @param srange,spaths,spmf First and last row, pathways used and pmf of
   *   each delay, by stratum. The third column of `srange` is the stratum's
   *   root curve, a column of `lqs`.
@@ -298,11 +299,12 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   *   event with a leaf below it, and whether the closed form covers each
   *   pathway.
   * @param lags,tails,lagid,tailid Closed-form tables and their indices.
-  * @param cfcol,root,basis,term_offset,far,late Row indices built in R,
+  * @param cfcol,root,basis,term_offset Row indices built in R,
   *   for each component of a possible pathway.
   * @param crow Each component's pathway, whether it is a possible pathway
   *   of its individual, its position in the index arrays (0 if not
-  *   possible), and its far and late keys, as for far and late rows below.
+  *   possible), its far and late keys (`far` and `late` of
+  *   .edt_row_index()), a column passed as `unit`, and whether it is scoped.
   *   A component is one pathway of an individual, with the row whose
   *   parameters it takes.
   * @param cmp For each row, its first component and number of components,
@@ -451,8 +453,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   array[NF] vector[max(reach)] ftail;
   array[NF] int fstep = rep_array(0, NF);
   // The terms of each child's message that pin no recorded date, by
-  // pathway and recorded pattern, which near rows look up and the
-  // likelihood of roots after every recorded date is built from.
+  // pathway and recorded pattern. The likelihood of roots after every
+  // recorded date is built from them.
   array[NF, E] vector[2 * D - 2] kfree;
   array[NF] int kfstep = rep_array(0, NF);
   array[0] vector[2 * D - 2] none;
@@ -675,7 +677,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               if (fstep[lk] != step) {
                 ftail[lk][1:reach[gc]] = epidisttree_late_tail_closed(
                   kfree[lk, 1:nk], cf[2, cfcol[ci, order[gc, 1]]],
-                  reach[gc], win[i], rho, root_prior, lq, D
+                  reach[gc], win[i], rho, root_prior, lq
                 );
                 fstep[lk] = step;
               }
@@ -1014,7 +1016,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   *   it is scoped.
   * @param kb Each pathway's `kids`, then its `below`.
   * @param entry_reach The `entry` and `error_reach` of
-  *   tree_lpmf_impl().
+  *   tree_lpmf_impl(). Arguments not listed are as there.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
   */
@@ -1088,14 +1090,8 @@ vector tree_rows(array[] int y, edt_dpars_decl,
 /**
   * Log-likelihood of a slice of rows, as brms calls it
   *
-  * Packs the recorded dates brms passes, one argument per event, and calls
-  * tree_lpmf_impl().
+  * The sum of tree_rows() over the slice. Arguments not listed are as there.
   *
-  * @param y Number of recorded dates of each row.
-  * @param strata Each stratum's `srange`, `spaths` and `spmf` of
-  *   tree_lpmf_impl() side by side.
-  * @param crow Each row's `far` and `late` keys.
-  * @param kb Each pathway's `kids`, then its `below`.
   * @param entry_reach The `entry` and `error_reach` of
   *   tree_lpmf_impl(), then the block size of a model with rows per
   *   pathway, 0 for none.

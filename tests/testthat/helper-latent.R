@@ -547,9 +547,9 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
   )))
 }
 
-# The log probability of being in the line list that the model with the times
-# summed out uses, from the same Stan function: one minus the probability of
-# a record with no dates.
+# The log probability of being in the line list that the latent model uses,
+# from its own Stan function: one minus the probability of a record with no
+# dates.
 latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
                               wq = numeric(0), entry = 0L) {
   fns <- compile_edt_functions(data)
