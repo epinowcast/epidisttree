@@ -581,3 +581,39 @@ test_that("the lpmf matches log_lik with last contact dates and growth", {
   lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
   expect_equal(sum(r), lp, tolerance = 1e-6)
 })
+
+test_that("rows with last contacts at different gaps match log_lik together", {
+  skip_if_no_cmdstan()
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  ll <- ll[c(1, 2, 3, 1, 2, 3), ]
+  # Gaps to the observation date of 2, 4, 6, 2 and 5 days, and a row with
+  # no last contact.
+  ll$contact <- as.Date(c(
+    "2025-01-08", "2025-01-06", "2025-01-04", "2025-01-08", NA, "2025-01-05"
+  ))
+  data <- suppressMessages(as_epidist_tree_model(
+    ll, toy$delays,
+    max_delay = 6L, quad_nodes = 1L, obs_date = as.Date("2025-01-10"),
+    primary = "uniform", last_contact = "contact"
+  ))
+  fns <- compile_edt_functions(data)
+  dp <- toy_dpars(n = 1)
+  dp$perror <- 0.3
+  prep <- mock_prep(data, dp)
+  r <- vapply(
+    seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+    prep = prep
+  )
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
+  expect_equal(lp, sum(data$n * r), tolerance = 1e-8)
+  # The tables have room for the gaps the rows have, and none without a last
+  # contact.
+  expect_identical(
+    fns$epidisttree_cens_slots(c(9L, 9L, 9L, 9L), c(7L, 9L, 2L, 7L), 6L),
+    c(0L, 0L, 1L, 0L, 0L, 2L)
+  )
+  expect_identical(
+    fns$epidisttree_cens_slots(c(9L, 9L), c(9L, 9L), 6L), integer(6)
+  )
+})
