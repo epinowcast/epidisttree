@@ -33,14 +33,14 @@ Both are `epidist` models.
 | Dates needed | Onset and death. Recovery is optional. | Any events linked by delays, such as onset, admission, death and recovery. |
 | Open cases | Die later, or do not die. With recovery dates, die later or recover later. | Follow any pathway that agrees with their recorded dates. |
 | Delays | Onset to death, and onset to recovery if given. Each can be estimated or fixed. | Every delay on each pathway, estimated together. |
-| Missing dates | A case with no onset date is dropped. A case with no death date counts as not known to have died. | Estimated from the person's other dates. |
 | Wrong dates | A case is dropped if its delay to death is negative or above a limit, or its recovery is before onset. Other dates are taken as correct. | Each recorded date has a probability of being wrong. |
+| Missing dates | A case with no onset date is dropped. A case with no death date counts as not known to have died. | Estimated from the person's other dates. |
 | Lost to follow-up | A last contact date, or an estimated probability of loss. | A last contact date. |
 | Covariates | On the CFR and the delay to death. | On the pathway probabilities, every delay, errors and missing dates. |
 
 Table: (\#tab:compare) `cfrnow` and `epidisttree`.
 
-# The differences that matter
+# Where the models differ
 
 ## Open cases {#open}
 

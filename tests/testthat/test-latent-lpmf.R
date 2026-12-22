@@ -2,6 +2,32 @@
 # the rows share. The probability of being in the line list is stored and
 # read by later rows, so a row that reads the wrong one shows here.
 
+# Individuals who recover or die, one delay after onset, with the outcome of
+# the last two not known. `max_delay` is past any likely delay, as the latent
+# model limits the delay and the marginal model the difference in days.
+two_pathway_data <- function(f) {
+  d0 <- as.Date("2025-01-10")
+  rows <- data.frame(
+    onset = d0 + c(0, 1, 2, 0), recovery = d0 + c(3, NA, NA, NA),
+    death = d0 + c(NA, 5, NA, NA)
+  )
+  rows$pathway <- list(
+    "alive", "dead", c("alive", "dead"), c("alive", "dead")
+  )
+  return(suppressMessages(f(
+    rows,
+    with_families(
+      epidisttree_delays(
+        c("onset", "onset"), c("recovery", "death"),
+        pathway = list("alive", "dead"), name = c("recovery", "death")
+      ),
+      epidisttree_family("lognormal")
+    ),
+    pathway = "pathway", obs_date = d0 + 6, date_min = d0 - 2, max_delay = 30,
+    primary = "uniform"
+  )))
+}
+
 test_that("rows on different root curves keep their own likelihood", {
   skip_if_no_cmdstan()
   d0 <- as.Date("2025-01-10")
@@ -39,4 +65,65 @@ test_that("rows on different root curves keep their own likelihood", {
   expect_true(all(is.finite(alone)))
   expect_equal(lpmf(1:4), sum(alone), tolerance = 1e-12)
   expect_equal(lpmf(4:1), sum(alone), tolerance = 1e-12)
+})
+
+# With one delay in each pathway, no two delays share an event, so the model
+# with the times summed out is exact.
+test_that("the latent lpmf of an open row is the marginal mixture", {
+  skip_if_no_cmdstan()
+  dp <- list(
+    mu = 1, sigma = 0.5, mudeath = 1.4, sigmadeath = 0.4, perror = 0.1,
+    pmiss = 0.2, ppathdead = 0.7
+  )
+  latent <- two_pathway_data(as_epidist_tree_latent_model)
+  expect_gt(max(lengths(possible(latent))), 1L)
+  fns <- compile_edt_functions(latent)
+  got <- latent_lpmf_integrated(fns, latent, stan_dpars(latent, dp))
+  want <- marginal_row_ll(two_pathway_data(as_epidist_tree_model), dp)
+  expect_equal(got, want, tolerance = 1e-3)
+})
+
+# The pathways have two and three events. The model with the times summed out
+# does not share the time of admission between the delays into and out of it
+# here, so the comparison is with the direct calculation.
+test_that("an open row weighs pathways of unequal length correctly", {
+  skip_if_no_cmdstan()
+  d0 <- as.Date("2025-01-10")
+  rows <- data.frame(
+    onset = rep(d0, 3), recovery = as.Date(NA), hosp = as.Date(NA),
+    death = as.Date(NA)
+  )
+  rows$pathway <- list("alive", "dead", c("alive", "dead"))
+  latent <- suppressMessages(as_epidist_tree_latent_model(
+    rows,
+    with_families(
+      epidisttree_delays(
+        c("onset", "onset", "hosp"), c("recovery", "hosp", "death"),
+        pathway = list("alive", "dead", "dead"),
+        name = c("recovery", "hosp", "death")
+      ),
+      epidisttree_family("lognormal")
+    ),
+    pathway = "pathway", obs_date = d0 + 3, date_min = d0 - 1,
+    max_delay = 30, primary = "uniform"
+  ))
+  st <- attr(latent, "structure")
+  expect_identical(sort(rowSums(st$active)), c(2, 3))
+  dp <- list(
+    mu = 1, sigma = 0.5, muhosp = 0.6, sigmahosp = 0.5, mudeath = 0.8,
+    sigmadeath = 0.4, perror = 0.1, pmiss = 0.2, ppathdead = 0.7
+  )
+  time <- match(st$events, c("onset", "recovery", "death"), nomatch = 2L)
+  fns <- compile_edt_functions(latent)
+  got <- latent_lpmf_integrated(
+    fns, latent, stan_dpars(latent, dp),
+    q = 8L, time = time
+  )
+  # The score of the first pathway is 0.
+  par <- list(
+    mu = c(1, 0.6, 0.8), sigma = c(0.5, 0.5, 0.4), perror = 0.1, pmiss = 0.2,
+    path = c(1, exp(0.7)) / (1 + exp(0.7))
+  )
+  want <- vapply(1:3, direct_row_ll, numeric(1), data = latent, par = par)
+  expect_equal(got, want, tolerance = 1e-3)
 })

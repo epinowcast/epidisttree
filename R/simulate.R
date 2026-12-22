@@ -20,17 +20,20 @@
 #'
 #' @param n Number of individuals before truncation.
 #' @param delays A [epidisttree_delays()] object.
-#' @param mean,sd Mean and standard deviation of each delay, for the
-#'   families they fix: lognormal, gamma, Weibull and exponential. A delay
-#'   given in `dpars` can have `NA`.
+#' @param mean,sd Mean and standard deviation of each delay before
+#'   truncation, for the families they fix: lognormal, gamma, Weibull and
+#'   exponential. An exponential delay uses `mean` alone. Named values are
+#'   matched to the delays by the `name` column of `delays`, and unnamed
+#'   values follow the order of `delays`. A delay given in `dpars` is left
+#'   out of named values and is `NA` in unnamed ones.
 #' @param dpars Optional parameters of the delays, as a list named by delay
 #'   with one named list of parameters per delay. The names are the
 #'   family's distributional parameters in `epidist`, such as `mu`, `sigma`
 #'   and `Q` for [epidist::gengamma()]. The values are before any link,
 #'   each one finite number. A parameter with an identity link can be any
 #'   number and one with another link, such as log, is above zero. A delay
-#'   named here ignores `mean` and `sd`, so this simulates any family
-#'   `epidist` supports.
+#'   is given here or by `mean` and `sd`, not both. This simulates any
+#'   family `epidist` supports.
 #' @param family The family of every delay, as in [epidist::epidist()], or
 #'   the output of [epidisttree_family()] to give some delays their own.
 #' @param start,end First and last possible dates of the root event.
@@ -63,25 +66,41 @@
 #'   per delay named by delay, as in [as_epidist_tree_model()]. Delays
 #'   are truncated to `0` to `max_delay - 1` days. `Inf` leaves a delay
 #'   untruncated, for every delay or for some.
-#' @return A list of data frames `observed`, `true` and `error`, one row per
-#'   individual in the line list, with columns `id`, `pathway` and one per
-#'   event.
+#' @return A list of data frames. `observed`, `true` and `error` have one row
+#'   per individual in the line list, with columns `id`, `pathway` and one per
+#'   event. The other three hold the true values used, with the columns and
+#'   labels of the matching draws, so they join to the draws:
+#'
+#'   * `true_delays` has one row per delay, with `delay`, `delay_pathways`,
+#'     `mean` and `sd`, as in [epidisttree_delay_summary_draws()]. The mean
+#'     and standard deviation are of the untruncated delay.
+#'   * `true_probs` has one row per event, with `event`, `perror`, `pmiss` and
+#'     the parameters of an error kernel or mixture, as in
+#'     [epidisttree_prob_draws()].
+#'   * `true_pathways` has one row per pathway, with `pathway` and `prob`, as
+#'     in [epidisttree_pathway_draws()].
+#'
+#'   [plot()][plot.epidisttree_delay_draws()] takes `true_delays` as its
+#'   `true_values`, and [plot_epidisttree_probs()] takes `true_probs`.
 #' @family simulate
 #' @export
 #' @examples
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   50, delays,
-#'   mean = c(3, 5), sd = c(2, 3),
+#'   mean = c(onsetreport = 3, onsethosp = 5),
+#'   sd = c(onsetreport = 2, onsethosp = 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
 #'   obs_date = as.Date("2025-02-20")
 #' )
 #' head(sim$observed)
+#' sim$true_delays
+#' sim$true_probs
 #'
 #' # A delay given by its parameters, here a generalised gamma
 #' sim <- simulate_epidisttree(
 #'   50, delays,
-#'   mean = c(3, NA), sd = c(2, NA),
+#'   mean = c(onsetreport = 3), sd = c(onsetreport = 2),
 #'   dpars = list(onsethosp = list(mu = 1.5, sigma = 0.5, Q = 1.2)),
 #'   family = epidisttree_family(onsethosp = epidist::gengamma()),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
@@ -212,8 +231,64 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   return(list(
     observed = to_df(observed),
     true = to_df(true_day),
-    error = to_df(error, as_date = FALSE)
+    error = to_df(error, as_date = FALSE),
+    true_delays = .edt_true_delays(delays, mean, sd, dpars),
+    true_probs = .edt_true_probs(
+      st$events, perror, pmiss, kinds, errorscale, errorsd, errortheta
+    ),
+    true_pathways = data.frame(
+      pathway = st$pathways, prob = pathway_probs / sum(pathway_probs),
+      stringsAsFactors = FALSE
+    )
   ))
+}
+
+#' True mean and standard deviation of each simulated delay
+#'
+#' A delay given by its parameters takes the moments they imply, from
+#' [epidist::add_summaries()]. An exponential delay's standard deviation is
+#' its mean.
+#' @param delays A `epidisttree_delays` object with families.
+#' @param mean,sd,dpars Output of [.edt_check_delay_moments()].
+#' @return A data frame with one row per delay and columns `delay`,
+#'   `delay_pathways`, `mean` and `sd`.
+#' @keywords internal
+.edt_true_delays <- function(delays, mean, sd, dpars) {
+  sd <- ifelse(delays$dist == "exponential", mean, sd)
+  for (k in which(!vapply(dpars, is.null, logical(1)))) {
+    implied <- .edt_add_summaries(
+      as.data.frame(dpars[[k]]), delays$family[[k]]
+    )
+    mean[k] <- implied$mean
+    sd[k] <- implied$sd
+  }
+  return(data.frame(
+    .edt_delay_labels(delays),
+    mean = as.numeric(mean), sd = as.numeric(sd), stringsAsFactors = FALSE
+  ))
+}
+
+#' True error and missingness probabilities of each simulated event
+#' @param events Event names.
+#' @param perror,pmiss One probability per event.
+#' @param kinds Error families.
+#' @param errorscale,errorsd Kernel scales, kept for the kernels in `kinds`.
+#' @param errortheta One weight per error family, kept for a mixture.
+#' @return A data frame with one row per event and the columns of
+#'   [epidisttree_prob_draws()] from `event` on.
+#' @keywords internal
+.edt_true_probs <- function(events, perror, pmiss, kinds, errorscale,
+                            errorsd, errortheta) {
+  out <- data.frame(
+    event = events, perror = perror, pmiss = pmiss,
+    stringsAsFactors = FALSE, row.names = NULL
+  )
+  if ("laplace" %in% kinds) out$errorscale <- errorscale
+  if ("normal" %in% kinds) out$errorsd <- errorsd
+  if (length(kinds) > 1L) {
+    out[paste0("errortheta", kinds)] <- as.list(unname(errortheta))
+  }
+  return(out)
 }
 
 #' Expand a per-event simulation setting
@@ -334,10 +409,11 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 #' Check the parameters and moments of each simulated delay
 #'
 #' Each delay takes its parameters from `dpars` when it is named there.
-#' Otherwise it takes its mean and standard deviation.
+#' Otherwise it takes its mean and standard deviation. Giving a delay both
+#' ways is an error.
 #' @param delays A `epidisttree_delays` object with families.
-#' @param mean,sd `NULL` or numeric vectors with one value per delay.
-#'   A delay named in `dpars` may have `NA`.
+#' @param mean,sd `NULL` or numeric vectors, named by delay or with one value
+#'   per delay in order. A delay named in `dpars` is left out or `NA`.
 #' @param dpars `NULL`, or a list named by delay of named lists of family
 #'   parameters.
 #' @return `dpars` as a list with one element per delay, `NULL` where the
@@ -351,14 +427,15 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
     assert_subset(names(dpars), delays$name, .var.name = "dpars")
   }
   given <- delays$name %in% names(dpars)
-  if (!is.null(mean)) {
-    assert_numeric(mean, lower = 0, len = n_d)
+  mean <- .edt_per_delay(mean, delays$name, "mean")
+  sd <- .edt_per_delay(sd, delays$name, "sd")
+  both <- given & !(is.na(mean) & is.na(sd))
+  if (any(both)) {
+    cli_abort(c(
+      "A delay takes {.arg mean} and {.arg sd} or {.arg dpars}, not both.",
+      x = "Both are given for {.val {delays$name[both]}}."
+    ))
   }
-  if (!is.null(sd)) {
-    assert_numeric(sd, lower = 0, len = n_d)
-  }
-  mean <- mean %||% rep(NA_real_, n_d)
-  sd <- sd %||% rep(NA_real_, n_d)
   lacking <- !given & (is.na(mean) | is.na(sd))
   if (any(lacking)) {
     cli_abort(c(
@@ -378,6 +455,30 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
     return(d)
   })
   return(list(dpars = per_delay, mean = mean, sd = sd))
+}
+
+#' Put a delay moment in the order of the delays
+#' @param x `NULL`, or a numeric vector named by delay or with one value per
+#'   delay in order.
+#' @param delays Delay names.
+#' @param arg Argument name, for errors.
+#' @return An unnamed numeric vector with one value per delay, `NA` where `x`
+#'   does not give one.
+#' @keywords internal
+.edt_per_delay <- function(x, delays, arg) {
+  if (is.null(x)) {
+    return(rep(NA_real_, length(delays)))
+  }
+  if (is.null(names(x))) {
+    assert_numeric(x, lower = 0, len = length(delays), .var.name = arg)
+    return(x)
+  }
+  assert_numeric(x, lower = 0, .var.name = arg)
+  assert_names(
+    names(x),
+    type = "unique", subset.of = delays, .var.name = arg
+  )
+  return(unname(x[delays]))
 }
 
 #' Pathway probabilities in the order of the pathways
