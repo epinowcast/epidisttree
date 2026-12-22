@@ -704,7 +704,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   the default, uses the data the model was fitted to. These are
 #'   aggregated to unique patterns of recorded dates, so each row is
 #'   expanded to one individual per count, numbered in order.
-#' @return A `tibble` with one row per individual, event in their group
+#' @return A `tibble` with one row per individual, event in their pathway
 #'   and draw. Columns are the strata columns (the variables in the model's
 #'   formulas, less any derived from the pathway, which follow the sampled
 #'   `pathway`), `.row` (the individual's row), `.chain`,

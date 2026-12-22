@@ -26,7 +26,7 @@
 #'   Wrong dates fall between `date_min` and `obs_date`, or the latest true
 #'   date of the individual when `obs_date` is `Inf`.
 #' @return A `tibble` in the long format of `tidybayes`, with one row per
-#'   individual, event in their group and draw. Columns are the strata
+#'   individual, event in their pathway and draw. Columns are the strata
 #'   columns, as in [epidisttree_date_draws()], `.row`,
 #'   `.chain`, `.iteration`, `.draw`, `id`, `pathway`, `event`, the
 #'   `recorded` date now (`NA` if unrecorded), the sampled true `date`, the
