@@ -75,6 +75,7 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #' parameters for it as [epidisttree_delay_parameter_draws()] does, and adds
 #' the mean and standard deviation of each (untruncated) delay distribution,
 #' and any quantiles asked for, with [epidist::add_summaries()].
+#' There is one row per draw, stratum and delay.
 #'
 #' @inheritParams epidisttree_delay_parameter_draws
 #' @param newdata Rows to evaluate the delays at. Defaults to one row per
@@ -704,7 +705,9 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   aggregated to unique patterns of recorded dates, so each row is
 #'   expanded to one individual per count, numbered in order.
 #' @return A `tibble` with one row per individual, event in their group
-#'   and draw. Columns are `.row` (the individual's row), `.chain`,
+#'   and draw. Columns are the strata columns (the variables in the model's
+#'   formulas, less any derived from the pathway, which follow the sampled
+#'   `pathway`), `.row` (the individual's row), `.chain`,
 #'   `.iteration`, `.draw`, `id` (the `id` column given to
 #'   [as_epidist_tree_model()], or the row), `pathway`, `event`,
 #'   the `recorded` date, the sampled true `date`
@@ -735,7 +738,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   pp <- .edt_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {
     return(.edt_row_draws(s, pp$index))
-  })))
+  }, strata = .edt_individual_strata(object, rows))))
 }
 
 #' Sample the true dates of every row and apply a function to each
@@ -755,9 +758,10 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   A row with more than one possible pathway samples a pathway for
 #'   each draw from its posterior, and its events are those of every
 #'   possible pathway.
+#' @param strata `NULL` or the strata columns of `data`, put first.
 #' @return The row-bound output of `fun`.
 #' @keywords internal
-.edt_date_rows <- function(prep, data, fun) {
+.edt_date_rows <- function(prep, data, fun, strata = NULL) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
   date_mat <- .edt_model_dates(data)
@@ -820,6 +824,10 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       error = smp$error[, ev, drop = FALSE],
       pars = pars[set], pick = pick, ev = ev, n_events = length(st$events)
     ))
+    if (!is.null(strata)) {
+      at <- rep(i, nrow(out[[j]]))
+      out[[j]] <- cbind(strata[at, , drop = FALSE], out[[j]])
+    }
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
