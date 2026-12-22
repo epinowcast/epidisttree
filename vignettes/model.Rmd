@@ -72,7 +72,7 @@ A line list may also hold only people who have had one event, its *entry event*,
 The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
-`as_epidist_tree_latent_model()` instead samples a time for every event, and sums out only whether each date is wrong and whether each unrecorded event was missed or has not happened yet.
+The latent model, `as_epidist_tree_latent_model()`, samples a time for every event instead (see the [latent model page](https://epidisttree.epinowcast.org/articles/latent-model.html)).
 After the fit, the true dates can be drawn for each person, and so can the dates still to be reported for them (Section \@ref(nowcast)).
 The model is fitted through `epidist` [@epidist] and `brms` [@brms].
 
@@ -169,6 +169,10 @@ There are three error families.
   A wrong date falls $k$ days from $t$, for $1 \le |k| \le M$, with probability proportional to $\exp(-|k| / s)$.
   The scale $s$ is in days.
 - `"normal"`: as `"laplace"`, with weights $\exp\{-k^2 / (2 \sigma_e^2)\}$ and standard deviation $\sigma_e$.
+
+The error family does not depend on the root prior.
+When a record is wrong, the root prior and the delays set which true dates are likely.
+The days a root can fall on and the range of wrong dates both start at `date_min`, so changing it changes both.
 
 A kernel allows a wrong date to fall at most $M$ days from its true date, and only between `date_min` and $T$.
 Its weights are rescaled to sum to one over those days.
