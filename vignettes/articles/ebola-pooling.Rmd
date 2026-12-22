@@ -46,7 +46,6 @@ At each cut we fit the same formula three ways.
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(epidist)
@@ -303,8 +302,7 @@ fit_pooled_draws <- function(cut, pooling) {
 }
 ```
 
-Each of the nine fits is too slow for a knit.
-The fit-epidisttree workflow fits each one and stores its draws, and the knit reads them.
+The nine fits take too long to run in this article, so it reads their saved draws.
 
 
 ``` r

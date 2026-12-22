@@ -22,16 +22,13 @@ pkgdown:
 
 # Introduction
 
-This article is for users who want to know when the prior on onset dates matters, and which prior to use.
-For a first fit, see the [getting started article](epidisttree.html) instead.
+This article is for users who want to know when the prior on onset dates matters, and which prior to use (for a first fit, see the [getting started article](epidisttree.html)).
 
 When a person's onset date is missing, `epidisttree` imputes it from their later dates.
 Where it lands depends on the prior on the *root date*, the date of the first event, here the onset.
-By default we assume that onset dates follow the *root curve*, a smooth curve over calendar time.
-The root curve figure in the [model vignette](model.html#root) shows it.
+By default we assume that onset dates follow the *root curve*, a smooth curve over calendar time (see the [model vignette](model.html#root)).
 A flat prior makes onsets equally likely on every day.
-It is also the prior of [`chronofix`](chronofix.html#root), so the flat-prior fits here show how `chronofix` behaves.
-The [`chronofix` comparison](chronofix.html) and the [Ebola article](ebola.html) compare the two packages directly.
+It is also the prior of [`chronofix`](chronofix.html#root), so the flat-prior fits here show how `chronofix` behaves (see the [Ebola article](ebola.html) for both packages fitted to one line list).
 An exponential growth prior makes onsets grow or decline at one rate, estimated with the delays.
 
 A person's onset can fall anywhere in the spread of the delays before their recorded dates.
@@ -44,7 +41,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 1. Simulate line lists that grow, decline, stay flat or peak.
 2. Fit each with three root priors and a few variants.
 3. Compare imputed onsets and delays with the truth.
-4. Compare the fitted root curves with the true onsets and the cost of each fit.
+4. Compare the fitted root curves with the true onsets, and how long each fit took.
 
 ## What you will learn
 
@@ -56,7 +53,6 @@ So how much the root prior matters depends on the growth rate and on the length 
 ## What might I need to know before starting
 
 Read the [getting started article](epidisttree.html) and the [root date section of the model vignette](model.html#root).
-For a fit to real data, see the [Ebola article](ebola.html).
 
 ## Packages used in this article
 
@@ -79,7 +75,6 @@ These packages simulate, fit and plot every line list below.
 
 # Simulated line lists
 
-This section sets up the delays and simulates the eight line lists.
 Each line list holds 400 people with onsets over a 90 day period, and their later events recorded by its last day.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
 
@@ -214,15 +209,13 @@ sims <- scenarios |>
 The outbreak starts on the first day of the period, and `date_min` is that day.
 The default window starts before the first recorded date, so a growth or curve prior would put onsets on days before the outbreak began.
 Each line list is collected on the last day of the period, and the fits set `obs_date` to it.
-The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits.
-The [real-time article](real-time.html) covers right censoring in more detail.
+The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits (see the [real-time article](real-time.html) for right censoring).
 Missingness differs by event in the simulation, so the fits model it per event, as in the [missing and wrong dates article](missing-and-wrong-dates.html#covariates-and-open-pathways).
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
 # Fits
 
-This section defines functions to fit and summarise each model, then fits them.
 We fit `epidisttree` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 
 <details><summary>Click to expand for code to summarise each fit</summary>
@@ -369,7 +362,7 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
   set_names(peaked)
 ```
 
-These two fits show what a more flexible curve gains at a peak and what it costs.
+These two fits show what a more flexible curve gains at a peak and how much longer it takes to fit.
 The default root curve is `lroot ~ s(root_day, k = 4)`.
 The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, `lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential growth.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
@@ -402,10 +395,7 @@ collect <- function(part) {
 
 </details>
 
-# Imputed onsets
-
-This section compares the imputed onsets of people with no recorded onset with their true onsets.
-It first looks over everyone, by growth rate and delay length, and then by when people were first recorded.
+# How close imputed onsets are to the truth
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
 
@@ -490,9 +480,7 @@ Figure \@ref(fig:onset-when-plot) shows the error for each group.
 - Near the peak the default curve and exponential growth are both close to the truth.
 - In a decline at 5% with short delays, people first recorded in the last two weeks have onsets about 10 days early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.
 
-# Delays and wrong dates
-
-This section compares the mean delays and the error probability with the truth.
+# Bias in the delays and the error probability
 
 <details><summary>Click to expand for code to plot the estimates</summary>
 
@@ -542,9 +530,7 @@ In a decline at 5% with long delays it is 14 (90% interval 13 to 16) days with t
 A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
 With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
-# The fitted root curve
-
-This section compares the fitted root curves with the share of true onsets on each day.
+# How well the fitted curve follows true onsets
 
 <details><summary>Click to expand for code to plot the root curves</summary>
 
@@ -592,16 +578,14 @@ p_curve
 
 Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
 
-- The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
+- The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
 - In the week around the peak it holds 14% (90% interval 13% to 15%) of onsets, against 21% of the true onsets.
 - A larger `k` holds slightly more of them.
 - Near the peak the imputed onsets were -0.1 (-1 to 1) days out with `k = 4` and -0.1 (-1 to 0.7) with `k = 15`, so the more flexible curve did not move them.
 
-For the limits of the root curve, see the [model vignette](model.html#root-limitations).
+# Fit time and sampling efficiency
 
-# Computation
-
-This section compares the time each fit took and how well it sampled, in Figure \@ref(fig:cost).
+Figure \@ref(fig:cost) shows the time and the sampling efficiency of each fit.
 
 
 
@@ -610,7 +594,7 @@ This section compares the time each fit took and how well it sampled, in Figure 
 <p class="caption">(\#fig:cost)Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale.</p>
 </div>
 
-Figure \@ref(fig:cost) shows that a flat prior is the cheapest root prior.
+Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
 
 - The default curve takes 2.7 times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
