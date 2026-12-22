@@ -366,29 +366,11 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   if (is.null(formula) || is.null(fd[["edt_pathway"]])) {
     return(none)
   }
-  bt <- brms::brmsterms(formula)
-  parts <- c(bt$dpars, bt$nlpars)
-  parts <- parts[!startsWith(names(parts), "ppath")]
-  used <- unique(unlist(lapply(parts, function(x) {
-    return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
-  })))
-  g <- fd$edt_pathway
-  values <- list()
-  for (v in intersect(used, names(fd))) {
-    x <- fd[[v]]
-    if (is.factor(x)) x <- as.character(x)
-    if (anyNA(x)) next
-    each <- lapply(seq_along(pathways), function(k) {
-      return(unique(x[g == k]))
-    })
-    if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
-      next
-    }
-    values[[v]] <- stats::setNames(as.character(unlist(each)), pathways)
-  }
-  out <- as.character(names(values))
-  attr(out, "values") <- values
-  return(out)
+  # Each row of a fit holds the covariates of its own pathway.
+  return(.edt_used_pathway_covariates(
+    fd, formula, pathways,
+    known = rep(TRUE, nrow(fd))
+  ))
 }
 
 #' Data with the pathway covariates of a fit
@@ -410,15 +392,9 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   values <- attr(derived, "values")
   several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
   for (v in intersect(derived, names(data))) {
-    fill <- unname(values[[v]][data$edt_pathway])
     set <- several | is.na(data[[v]])
-    if (is.factor(data[[v]])) {
-      data[[v]][set] <- factor(fill[set], levels = levels(data[[v]]))
-    } else if (is.numeric(data[[v]])) {
-      data[[v]][set] <- as.numeric(fill[set])
-    } else {
-      data[[v]][set] <- fill[set]
-    }
+    fill <- values[[v]][data$edt_pathway[set]]
+    data[[v]][set] <- .edt_as_column(fill, data[[v]])
   }
   if (!copies) {
     return(data)

@@ -114,6 +114,51 @@ test_that("update() keeps the reach of a kernel set by the fit's prior", {
   expect_same_stan_data(refit(fit, fit$data), fit)
 })
 
+# Every pathway is known, so `outcome` is a covariate like any other and each
+# individual has one row.
+known_sim <- function(n, seed) {
+  withr::local_seed(seed)
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("death", "recovery"),
+    pathway = list("died", "recovered")
+  )
+  obs <- simulate_epidisttree(
+    n, delays,
+    mean = c(5, 8), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
+    pathway_probs = c(died = 0.5, recovered = 0.5)
+  )$observed
+  obs$outcome <- obs$pathway
+  obs$age <- seq_len(nrow(obs)) / 10
+  return(obs)
+}
+
+known_model <- function(data) {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("death", "recovery"),
+    pathway = list("died", "recovered")
+  )
+  return(suppressMessages(as_epidist_tree_model(
+    data, delays,
+    pathway = "pathway", primary = "uniform", max_delay = 40,
+    date_min = as.Date("2024-12-01")
+  )))
+}
+
+test_that("a covariate that differs by known pathway is an ordinary one", {
+  formula <- brms::bf(mu ~ outcome + age)
+  data <- known_sim(40, 3)
+  fit <- quiet_fit(known_model(data), formula)
+  expect_length(unique(fit$data$edt_unit), nrow(fit$data))
+  # Rows can be left out, as kfold() does.
+  dropped <- fit$data$age[1:4]
+  expect_same_stan_data(
+    refit(fit, fit$data[-(1:4), ]),
+    quiet_fit(known_model(data[!data$age %in% dropped, ]), formula)
+  )
+  expect_length(.edt_fit_pathway_covariates(fit), 0)
+})
+
 test_that("update() of a latent time fit matches a fresh fit", {
   latent <- function(data) {
     class(data) <- c("epidist_tree_latent_model", class(data))
@@ -170,49 +215,4 @@ test_that("update() starts as many chains as the fit has", {
       }
     }
   }
-})
-
-# Every pathway is known, so `outcome` is a covariate like any other and each
-# individual has one row.
-known_sim <- function(n, seed) {
-  withr::local_seed(seed)
-  delays <- epidisttree_delays(
-    c("onset", "onset"), c("death", "recovery"),
-    pathway = list("died", "recovered")
-  )
-  data <- simulate_epidisttree(
-    n, delays,
-    mean = c(5, 8), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
-    pathway_probs = c(died = 0.5, recovered = 0.5)
-  )$observed
-  data$outcome <- data$pathway
-  data$age <- seq_len(nrow(data)) / 10
-  return(data)
-}
-
-known_model <- function(data) {
-  delays <- epidisttree_delays(
-    c("onset", "onset"), c("death", "recovery"),
-    pathway = list("died", "recovered")
-  )
-  return(suppressMessages(as_epidist_tree_model(
-    data, delays,
-    pathway = "pathway", primary = "uniform", max_delay = 40,
-    date_min = as.Date("2024-12-01")
-  )))
-}
-
-test_that("a covariate that differs by known pathway is an ordinary one", {
-  formula <- brms::bf(mu ~ outcome + age)
-  data <- known_sim(40, 3)
-  fit <- quiet_fit(known_model(data), formula)
-  expect_length(unique(fit$data$edt_unit), nrow(fit$data))
-  # Rows can be left out, as kfold() does.
-  dropped <- fit$data$age[1:4]
-  expect_same_stan_data(
-    refit(fit, fit$data[-(1:4), ]),
-    quiet_fit(known_model(data[!data$age %in% dropped, ]), formula)
-  )
-  expect_length(.edt_fit_pathway_covariates(fit), 0)
 })
