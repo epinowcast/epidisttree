@@ -385,3 +385,57 @@ test_that("a latent time model fits with an error kernel", {
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
 })
+
+test_that("a latent time model fits with its data options and a gengamma delay", { # nolint: line_length_linter.
+  withr::local_seed(6)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  last <- as.Date("2025-02-05")
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-30"),
+    obs_date = last, pmiss = 0.1, perror = 0.05
+  )
+  observed <- sim$observed[!is.na(sim$observed$report), ]
+  observed$onset_upr <- observed$onset + rep_len(c(0, 2), nrow(observed))
+  # Every recorded date is on or before the last contact date.
+  dates <- observed[c("onset", "onset_upr", "report", "hosp")]
+  latest <- do.call(pmax, c(dates, na.rm = TRUE))
+  observed$contact <- pmin(pmax(latest, as.Date("2025-01-25")), last)
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    observed, delays,
+    obs_date = last, max_delay = 15, primary = "uniform",
+    entry = "report", last_contact = "contact"
+  ))
+  expect_true(any(data$edt_u1 > data$edt_d1))
+  expect_true(any(data$edt_tcens < data$edt_tobs))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1),
+    family = epidisttree_family(brms::lognormal(), onsethosp = "gengamma"),
+    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    refresh = 0, seed = 1
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  expect_true(all(is.finite(draws[, "lp__"])))
+})
+
+test_that("the Stan program of a latent time model is valid for each option", {
+  x <- latent_unsupported_data()
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    x$linelist, x$delays,
+    primary = "uniform", max_delay = 10
+  ))
+  valid <- function(formula, error = "uniform") {
+    code <- suppressMessages(suppressWarnings(epidist::epidist(
+      data,
+      formula = formula,
+      family = epidisttree_family(brms::lognormal(), error = error),
+      fn = brms::make_stancode
+    )))
+    return(stan_syntax_ok(cmdstanr::write_stan_file(code)))
+  }
+  expect_true(valid(brms::bf(mu ~ 1, perror = 0)))
+  expect_true(valid(brms::bf(mu ~ 1, pmiss = 0)))
+  expect_true(valid(brms::bf(mu ~ 1), error = "laplace"))
+})
