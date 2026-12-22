@@ -446,12 +446,12 @@ Click to expand for code to plot the delays
 Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by pathway and fit. Each panel has its own axis.
 </p>
 </div>
-<p>All three fits give nearly the same delays (Figure <a href="#fig:delay-plot">4.1</a>, Table <a href="#tab:summary-table">5.1</a>).
+<p>All three fits give nearly the same delays (Figure <a href="#fig:delay-plot">4.1</a>).
 The exception is the mean of the community-death delay from onset to outcome report, which rests on 27 cases, 3 of them with a delay of 100 days or more.
 The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
 The line list is retrospective, so every event has happened and right censoring does not apply.
 The fits differ mainly in where they impute missing onsets (Figure <a href="#fig:onset-plot">5.2</a>).
-<code>chronofix</code> also estimates a lower probability that a recorded date is wrong (Table <a href="#tab:summary-table">5.1</a>).</p>
+<code>chronofix</code> also estimates a lower probability that a recorded date is wrong, with a median of 0.014 (90% interval 0.0087 to 0.02) against 0.021 (90% interval 0.016 to 0.029) for <code>epidisttree</code> with its defaults.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="flagged-errors-and-imputed-onsets">
@@ -552,49 +552,6 @@ Figure 5.2: Top: days from the imputed onset to the first recorded date for each
 The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike.
 The <a href="growth-rates.html">growth-rate article</a> shows on simulated data how a flat prior, as in <code>chronofix</code>, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
-<p>Table <a href="#tab:summary-table">5.1</a> brings the main measures of the three fits together.</p>
-<table class="table">
-<caption>
-<span id="tab:summary-table">Table 5.1: </span>Posterior median and 90% interval of each measure by fit, and ESS per second relative to chronofix.</caption>
-<colgroup>
-<col width="36%">
-<col width="21%">
-<col width="21%">
-<col width="21%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Measure</th>
-<th align="left">epidisttree, defaults</th>
-<th align="left">epidisttree, chronofix settings</th>
-<th align="left">chronofix</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Community-death mean onset to outcome report (days)</td>
-<td align="left">19 (90% interval 9.4 to 35)</td>
-<td align="left">20 (90% interval 10 to 36)</td>
-<td align="left">15 (90% interval 9.4 to 29)</td>
-</tr>
-<tr class="even">
-<td align="left">P(recorded date is wrong)</td>
-<td align="left">0.021 (90% interval 0.016 to 0.029)</td>
-<td align="left">0.021 (90% interval 0.015 to 0.027)</td>
-<td align="left">0.014 (90% interval 0.0087 to 0.02)</td>
-</tr>
-<tr class="odd">
-<td align="left">Days from imputed onset to first recorded date</td>
-<td align="left">3.6 (90% interval 2.1 to 6.7)</td>
-<td align="left">3.9 (90% interval 2.2 to 7.8)</td>
-<td align="left">3.2 (90% interval 1.6 to 5.9)</td>
-</tr>
-<tr class="even">
-<td align="left">ESS per second relative to chronofix, 500 known-pathway cases</td>
-<td align="left">6</td>
-<td align="left">8</td>
-<td align="left">1</td>
-</tr>
-</tbody>
-</table>
 </div>
 <div class="section level2" number="6">
 <h2 id="speed">
@@ -687,50 +644,10 @@ Click to expand for code to measure speed and plot it
 Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The sizes up to the dashed line are cases whose pathway is known. The dashed line marks the full line list, open rows included, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale.
 </p>
 </div>
-<table class="table">
-<caption>
-<span id="tab:speed-table">Table 6.1: </span>Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.</caption>
-<colgroup>
-<col width="17%">
-<col width="20%">
-<col width="32%">
-<col width="12%">
-<col width="16%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Fit</th>
-<th align="left">ESS per second relative to chronofix</th>
-<th align="left">Run time growth, smallest to largest known-pathway line list</th>
-<th align="left">Full line list, seconds</th>
-<th align="left">Full line list, ESS per second</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">epidisttree, defaults</td>
-<td align="left">1 to 21</td>
-<td align="left">1.2x</td>
-<td align="left">1548</td>
-<td align="left">0.67</td>
-</tr>
-<tr class="even">
-<td align="left">epidisttree, chronofix settings</td>
-<td align="left">2 to 47</td>
-<td align="left">0.8x</td>
-<td align="left">1069</td>
-<td align="left">0.96</td>
-</tr>
-<tr class="odd">
-<td align="left">chronofix</td>
-<td align="left">1</td>
-<td align="left">16x</td>
-<td align="left">Not fitted</td>
-<td align="left">Not fitted</td>
-</tr>
-</tbody>
-</table>
-<p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size, and Table <a href="#tab:speed-table">6.1</a> gives the comparison.
+<p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 <code>epidisttree</code> is faster than <code>chronofix</code> at every size, and its run time grows more slowly with the number of cases.
+With its defaults it gives 1 to 21 times the ESS per second of <code>chronofix</code>.
 Its ESS per second falls as the line list grows, and is lowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.</p>
 </div>
 <div class="section level2" number="7">

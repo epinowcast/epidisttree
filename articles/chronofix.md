@@ -92,8 +92,8 @@ copy of each delay.
 
 - It models the true dates, wrong dates and missing dates of a person
   jointly, so each date is checked against all the others.
-- True times are continuous, so there is no daily approximation within a
-  chain of delays.
+- True times are continuous, so two delays in a chain share the exact
+  time of the event between them.
 - It gives each recorded date a probability of being wrong, and a
   corrected line list, in a form field teams can use.
 
@@ -148,10 +148,10 @@ compares the two, with more effective samples per second for
 
 `chronofix` uses continuous true times (Table [2.1](#tab:compare), Time
 row). `epidisttree` uses whole days, with the double censored daily pmfs
-of `primarycensored`. This matches how dates are recorded. It is a small
-approximation in a chain of delays, which `chronofix` does not make, and
-each pmf is truncated at `max_delay`, which `chronofix` does not do. The
-[model
+of `primarycensored`. This matches how dates are recorded. An event
+between two delays is dated to the day, so the two delays do not share
+its time within the day, as they do in `chronofix`. Each pmf is
+truncated at `max_delay`, which `chronofix` does not do. The [model
 article](https://epidisttree.epinowcast.org/articles/model.html#several-delays)
 and the [Ebola
 article](https://epidisttree.epinowcast.org/articles/ebola.html) show

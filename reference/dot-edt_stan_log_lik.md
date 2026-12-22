@@ -7,9 +7,11 @@ so `log_lik` and `loo` use the same code as the fit. The Stan code is a
 program with a `generated quantities` block that calls `tree_rows()`
 once for each draw. The distributional parameters of every draw and row
 are its data, together with the data the model is fitted to, so it works
-for any formula `brms` allows and for new data. The program is compiled
-once for each version of the Stan code and kept in the user cache
-directory, see
+for any formula `brms` allows. The arrays that depend on the rows are
+built for the rows of `prep`, so it works for new data (see
+[`.edt_prep_arrays()`](https://epidisttree.epinowcast.org/reference/dot-edt_prep_arrays.md)).
+The program is compiled once for each version of the Stan code and kept
+in the user cache directory, see
 [`tools::R_user_dir()`](https://rdrr.io/r/tools/userdir.html), so it is
 compiled again only when the code, the package version or CmdStan
 changes. The draws are run in blocks of

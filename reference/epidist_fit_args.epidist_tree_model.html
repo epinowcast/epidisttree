@@ -135,7 +135,9 @@ which are passed on to <code>fn</code>.</p></dd>
 each chain when the user gave none, with the sampler's metric, and
 <code>adapt_delta</code> when the metric is the default dense one, set when the
 user gave none, and with <code>threads</code> set to cut whole blocks of rows when
-the model has rows per pathway.</p>
+the model has rows per pathway. When <code>args</code> has <code>newdata</code>, as from
+<code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, it is transformed for the model and <code>stanvars</code> is set to
+the Stan data for its rows.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

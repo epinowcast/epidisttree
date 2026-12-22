@@ -1,9 +1,10 @@
 # Count the parameters the sampler draws
 
-Counts the parameters of the `brms` model from its Stan data: the
-population-level coefficients and intercepts of every parameter, the
-coefficients of smooth terms and their standard deviations, and the
-coefficients, standard deviations and correlations of random effects.
+Read from the parameters that the `brms` model declares in Stan, with
+their sizes from its Stan data, so every term of a formula counts. The
+priors are those of `brms`, as a method for
+[`epidist::epidist_fit_args()`](https://epidist.epinowcast.org/reference/epidist_fit_args.html)
+is not given the prior.
 
 ## Usage
 
@@ -30,4 +31,5 @@ coefficients, standard deviations and correlations of random effects.
 
 ## Value
 
-The number of parameters, or `NA` if it could not be counted.
+The number of parameters, or `NA` with a warning if they could not be
+counted.

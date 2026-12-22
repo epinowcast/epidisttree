@@ -1,7 +1,8 @@
 # Empty a cache unless it holds the pmfs of this `prep`
 
-The parameters of `prep` are compared by value, which is quick for the
-same object.
+The parameters and data of `prep` are compared by value, which is quick
+for the same object. Without covariates the parameters of two sets of
+rows can be the same.
 
 ## Usage
 

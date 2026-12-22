@@ -53,7 +53,9 @@ epidist_fit_args(data, args, family, formula, ...)
 when the user gave none, with the sampler's metric, and `adapt_delta`
 when the metric is the default dense one, set when the user gave none,
 and with `threads` set to cut whole blocks of rows when the model has
-rows per pathway.
+rows per pathway. When `args` has `newdata`, as from
+[`update()`](https://rdrr.io/r/stats/update.html), it is transformed for
+the model and `stanvars` is set to the Stan data for its rows.
 
 ## Details
 

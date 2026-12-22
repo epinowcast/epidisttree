@@ -1,8 +1,6 @@
 # Pathway of each draw of a row
 
-Samples each draw's pathway from its posterior given the row's dates,
-with weights proportional to the pathway's probability times its
-unnormalised likelihood.
+Samples each draw's pathway from its posterior given the row's dates.
 
 ## Usage
 

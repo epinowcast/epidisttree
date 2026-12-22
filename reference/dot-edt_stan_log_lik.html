@@ -11,7 +11,9 @@ tree_rows() in the Stan code the model is fitted with (see
 The Stan code is a program with a generated quantities block that calls
 tree_rows() once for each draw. The distributional parameters of every
 draw and row are its data, together with the data the model is fitted
-to, so it works for any formula brms allows and for new data.
+to, so it works for any formula brms allows. The arrays that depend on
+the rows are built for the rows of prep, so it works for new data (see
+.edt_prep_arrays()).
 The program is compiled once for each version of the Stan code and kept in
 the user cache directory, see tools::R_user_dir(), so it is compiled
 again only when the code, the package version or CmdStan changes.
@@ -22,7 +24,9 @@ tree_rows() in the Stan code the model is fitted with (see
 The Stan code is a program with a generated quantities block that calls
 tree_rows() once for each draw. The distributional parameters of every
 draw and row are its data, together with the data the model is fitted
-to, so it works for any formula brms allows and for new data.
+to, so it works for any formula brms allows. The arrays that depend on
+the rows are built for the rows of prep, so it works for new data (see
+.edt_prep_arrays()).
 The program is compiled once for each version of the Stan code and kept in
 the user cache directory, see tools::R_user_dir(), so it is compiled
 again only when the code, the package version or CmdStan changes.
@@ -101,7 +105,9 @@ getOption(&quot;epidisttree.log_lik_block&quot;, 100)."><meta property="og:image
 The Stan code is a program with a <code>generated quantities</code> block that calls
 <code>tree_rows()</code> once for each draw. The distributional parameters of every
 draw and row are its data, together with the data the model is fitted
-to, so it works for any formula <code>brms</code> allows and for new data.
+to, so it works for any formula <code>brms</code> allows. The arrays that depend on
+the rows are built for the rows of <code>prep</code>, so it works for new data (see
+<code><a href="dot-edt_prep_arrays.html">.edt_prep_arrays()</a></code>).
 The program is compiled once for each version of the Stan code and kept in
 the user cache directory, see <code><a href="https://rdrr.io/r/tools/userdir.html" class="external-link">tools::R_user_dir()</a></code>, so it is compiled
 again only when the code, the package version or CmdStan changes.

@@ -354,15 +354,9 @@ which is the cost of the least well sampled parameter.</p>
 <span>    min_ess <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">ess</span><span class="op">)</span>, seconds <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="va">seconds</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>ess_per_second <span class="op">=</span> <span class="va">min_ess</span> <span class="op">/</span> <span class="va">seconds</span><span class="op">)</span></span>
-<span><span class="va">speed_table</span> <span class="op">&lt;-</span> <span class="va">speed</span> <span class="op">|&gt;</span></span>
+<span><span class="va">speed_medians</span> <span class="op">&lt;-</span> <span class="va">speed</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">tool</span>, <span class="va">size</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
-<span>    `Median time (s)` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">seconds</span><span class="op">)</span>,</span>
-<span>    `Median minimum ESS` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">min_ess</span><span class="op">)</span>,</span>
-<span>    `Median minimum ESS per second` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">ess_per_second</span><span class="op">)</span>,</span>
-<span>    .groups <span class="op">=</span> <span class="st">"drop"</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>Model <span class="op">=</span> <span class="va">tool</span>, People <span class="op">=</span> <span class="va">size</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>ess_per_second <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">ess_per_second</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span>
 <span><span class="va">p_speed</span> <span class="op">&lt;-</span> <span class="va">speed</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">size</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">ess_per_second</span>, colour <span class="op">=</span> <span class="va">tool</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
@@ -395,8 +389,7 @@ gives more effective samples per second than <em>chronofix</em> at every
 size. The median is 17 times that of <em>chronofix</em> at 100 people,
 54 times at 300 and 28 times at 1000. The ratio is largest at 300
 people, where the time of an <em>epidisttree, defaults</em> fit grows
-least between sizes. Table @ref(tab:speed-table) gives the medians
-behind the figure. The cost that matters is the time to a target
+least between sizes. The cost that matters is the time to a target
 effective sample size. At 1000 people <em>epidisttree, defaults</em>
 reaches 1000 effective samples of its least well sampled parameter in
 about 7 minutes, and <em>chronofix</em> in about 191 minutes.</p>
@@ -468,69 +461,6 @@ it. At 100 people the diagonal metric was not slower than the dense one
 on this line list (459 s against 419 s), so the speed gain of the dense
 metric shows at larger sizes. Its minimum effective sample size per
 second is the lowest point in Figure @ref(fig:speed-plot).</p>
-<table class="table">
-<caption>Time, minimum bulk effective sample size and effective sample
-size per second of each fit on one core, as the median over 30 line
-lists.</caption>
-<colgroup>
-<col width="23%">
-<col width="7%">
-<col width="17%">
-<col width="20%">
-<col width="31%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Model</th>
-<th align="right">People</th>
-<th align="right">Median time (s)</th>
-<th align="right">Median minimum ESS</th>
-<th align="right">Median minimum ESS per second</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">epidisttree, defaults</td>
-<td align="right">100</td>
-<td align="right">145</td>
-<td align="right">3994</td>
-<td align="right">28.47</td>
-</tr>
-<tr class="even">
-<td align="left">epidisttree, defaults</td>
-<td align="right">300</td>
-<td align="right">214</td>
-<td align="right">4580</td>
-<td align="right">21.67</td>
-</tr>
-<tr class="odd">
-<td align="left">epidisttree, defaults</td>
-<td align="right">1000</td>
-<td align="right">1802</td>
-<td align="right">4546</td>
-<td align="right">2.46</td>
-</tr>
-<tr class="even">
-<td align="left">chronofix</td>
-<td align="right">100</td>
-<td align="right">499</td>
-<td align="right">866</td>
-<td align="right">1.72</td>
-</tr>
-<tr class="odd">
-<td align="left">chronofix</td>
-<td align="right">300</td>
-<td align="right">2050</td>
-<td align="right">841</td>
-<td align="right">0.40</td>
-</tr>
-<tr class="even">
-<td align="left">chronofix</td>
-<td align="right">1000</td>
-<td align="right">9530</td>
-<td align="right">817</td>
-<td align="right">0.09</td>
-</tr>
-</tbody>
-</table>
 </div>
 <div class="section level2">
 <h2 id="reproducing-the-results">Reproducing the results<a class="anchor" aria-label="anchor" href="#reproducing-the-results"></a>
@@ -582,14 +512,14 @@ uploaded to the <code>chronofix-study-202612</code> release.</p>
 <span>  cf_max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu">cov_of</span><span class="op">(</span><span class="st">"chronofix"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  max_dev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">mean_coverage</span><span class="op">$</span><span class="va">coverage</span> <span class="op">-</span> <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">speed_of</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">x</span>, <span class="va">size</span><span class="op">)</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">speed_table</span>, <span class="va">Model</span> <span class="op">==</span> <span class="va">x</span>, <span class="va">People</span> <span class="op">==</span> <span class="va">size</span><span class="op">)</span></span>
-<span><span class="va">ratio</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">size</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">speed_of</span><span class="op">(</span><span class="va">edt</span>, <span class="va">size</span><span class="op">)</span><span class="op">[[</span><span class="fl">5</span><span class="op">]</span><span class="op">]</span> <span class="op">/</span> <span class="fu">speed_of</span><span class="op">(</span><span class="st">"chronofix"</span>, <span class="va">size</span><span class="op">)</span><span class="op">[[</span><span class="fl">5</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">speed_of</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">x</span>, <span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">speed_medians</span>, <span class="va">tool</span> <span class="op">==</span> <span class="va">x</span>, <span class="va">size</span> <span class="op">==</span> <span class="va">n</span><span class="op">)</span><span class="op">$</span><span class="va">ess_per_second</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
+<span><span class="va">ratio</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="fu">speed_of</span><span class="op">(</span><span class="va">edt</span>, <span class="va">n</span><span class="op">)</span> <span class="op">/</span> <span class="fu">speed_of</span><span class="op">(</span><span class="st">"chronofix"</span>, <span class="va">n</span><span class="op">)</span></span>
 <span><span class="va">spd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  ratio_100 <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="fl">100</span><span class="op">)</span>, ratio_300 <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="fl">300</span><span class="op">)</span>, ratio_1000 <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span>,</span>
-<span>  min_1000_edt <span class="op">=</span> <span class="fl">1000</span> <span class="op">/</span> <span class="fu">speed_of</span><span class="op">(</span><span class="va">edt</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">[[</span><span class="fl">5</span><span class="op">]</span><span class="op">]</span> <span class="op">/</span> <span class="fl">60</span>,</span>
-<span>  min_1000_cf <span class="op">=</span> <span class="fl">1000</span> <span class="op">/</span> <span class="fu">speed_of</span><span class="op">(</span><span class="st">"chronofix"</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">[[</span><span class="fl">5</span><span class="op">]</span><span class="op">]</span> <span class="op">/</span> <span class="fl">60</span></span>
+<span>  min_1000_edt <span class="op">=</span> <span class="fl">1000</span> <span class="op">/</span> <span class="fu">speed_of</span><span class="op">(</span><span class="va">edt</span>, <span class="fl">1000</span><span class="op">)</span> <span class="op">/</span> <span class="fl">60</span>,</span>
+<span>  min_1000_cf <span class="op">=</span> <span class="fl">1000</span> <span class="op">/</span> <span class="fu">speed_of</span><span class="op">(</span><span class="st">"chronofix"</span>, <span class="fl">1000</span><span class="op">)</span> <span class="op">/</span> <span class="fl">60</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

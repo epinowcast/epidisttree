@@ -1,4 +1,4 @@
-# Expected number of recorded dates of one row
+# Expected number of recorded dates of one row under its pathway
 
 `sum_e (1 - pmiss_e) J_e(x) / I(x)`, each part averaged over the root's
 posterior, where the root falls `x` days before the observation time.

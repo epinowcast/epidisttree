@@ -249,7 +249,7 @@ Each group of people, such as those who died and those who recovered, has its ow
 <p><code>chronofix</code> has these strengths.</p>
 <ul>
 <li>It models the true dates, wrong dates and missing dates of a person jointly, so each date is checked against all the others.</li>
-<li>True times are continuous, so there is no daily approximation within a chain of delays.</li>
+<li>True times are continuous, so two delays in a chain share the exact time of the event between them.</li>
 <li>It gives each recorded date a probability of being wrong, and a corrected line list, in a form field teams can use.</li>
 </ul>
 </div>
@@ -293,7 +293,8 @@ The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola artic
 <p><code>chronofix</code> uses continuous true times (Table <a href="#tab:compare">2.1</a>, Time row).
 <code>epidisttree</code> uses whole days, with the double censored daily pmfs of <code>primarycensored</code>.
 This matches how dates are recorded.
-It is a small approximation in a chain of delays, which <code>chronofix</code> does not make, and each pmf is truncated at <code>max_delay</code>, which <code>chronofix</code> does not do.
+An event between two delays is dated to the day, so the two delays do not share its time within the day, as they do in <code>chronofix</code>.
+Each pmf is truncated at <code>max_delay</code>, which <code>chronofix</code> does not do.
 The <a href="https://epidisttree.epinowcast.org/articles/model.html#several-delays">model article</a> and the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> show the effects.</p>
 </div>
 <div class="section level3" number="5.3">

@@ -5,13 +5,13 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Count the parameters the sampler draws — .edt_n_sampled_pars"><meta name="description" content="Counts the parameters of the brms model from its Stan data: the
-population-level coefficients and intercepts of every parameter, the
-coefficients of smooth terms and their standard deviations, and the
-coefficients, standard deviations and correlations of random effects."><meta property="og:description" content="Counts the parameters of the brms model from its Stan data: the
-population-level coefficients and intercepts of every parameter, the
-coefficients of smooth terms and their standard deviations, and the
-coefficients, standard deviations and correlations of random effects."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Count the parameters the sampler draws — .edt_n_sampled_pars"><meta name="description" content="Read from the parameters that the brms model declares in Stan, with
+their sizes from its Stan data, so every term of a formula counts. The
+priors are those of brms, as a method for epidist::epidist_fit_args()
+is not given the prior."><meta property="og:description" content="Read from the parameters that the brms model declares in Stan, with
+their sizes from its Stan data, so every term of a formula counts. The
+priors are those of brms, as a method for epidist::epidist_fit_args()
+is not given the prior."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -79,10 +79,10 @@ coefficients, standard deviations and correlations of random effects."><meta pro
     </div>
 
     <div class="ref-description section level2">
-    <p>Counts the parameters of the <code>brms</code> model from its Stan data: the
-population-level coefficients and intercepts of every parameter, the
-coefficients of smooth terms and their standard deviations, and the
-coefficients, standard deviations and correlations of random effects.</p>
+    <p>Read from the parameters that the <code>brms</code> model declares in Stan, with
+their sizes from its Stan data, so every term of a formula counts. The
+priors are those of <code>brms</code>, as a method for <code><a href="https://epidist.epinowcast.org/reference/epidist_fit_args.html" class="external-link">epidist::epidist_fit_args()</a></code>
+is not given the prior.</p>
     </div>
 
     <div class="section level2">
@@ -109,7 +109,8 @@ coefficients, standard deviations and correlations of random effects.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The number of parameters, or <code>NA</code> if it could not be counted.</p>
+    <p>The number of parameters, or <code>NA</code> with a warning if they could
+not be counted.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

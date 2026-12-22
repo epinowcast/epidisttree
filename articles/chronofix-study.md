@@ -253,15 +253,9 @@ speed <- fits |>
     min_ess = min(ess), seconds = first(seconds), .groups = "drop"
   ) |>
   mutate(ess_per_second = min_ess / seconds)
-speed_table <- speed |>
+speed_medians <- speed |>
   group_by(tool, size) |>
-  summarise(
-    `Median time (s)` = median(seconds),
-    `Median minimum ESS` = median(min_ess),
-    `Median minimum ESS per second` = median(ess_per_second),
-    .groups = "drop"
-  ) |>
-  rename(Model = tool, People = size)
+  summarise(ess_per_second = median(ess_per_second), .groups = "drop")
 p_speed <- speed |>
   ggplot(aes(x = factor(size), y = ess_per_second, colour = tool)) +
   geom_point(
@@ -300,12 +294,11 @@ Figure @ref(fig:speed-plot) shows that *epidisttree, defaults* gives
 more effective samples per second than *chronofix* at every size. The
 median is 17 times that of *chronofix* at 100 people, 54 times at 300
 and 28 times at 1000. The ratio is largest at 300 people, where the time
-of an *epidisttree, defaults* fit grows least between sizes. Table
-@ref(tab:speed-table) gives the medians behind the figure. The cost that
-matters is the time to a target effective sample size. At 1000 people
-*epidisttree, defaults* reaches 1000 effective samples of its least well
-sampled parameter in about 7 minutes, and *chronofix* in about 191
-minutes.
+of an *epidisttree, defaults* fit grows least between sizes. The cost
+that matters is the time to a target effective sample size. At 1000
+people *epidisttree, defaults* reaches 1000 effective samples of its
+least well sampled parameter in about 7 minutes, and *chronofix* in
+about 191 minutes.
 
 ``` r
 
@@ -351,19 +344,6 @@ metric was not slower than the dense one on this line list (459 s
 against 419 s), so the speed gain of the dense metric shows at larger
 sizes. Its minimum effective sample size per second is the lowest point
 in Figure @ref(fig:speed-plot).
-
-| Model | People | Median time (s) | Median minimum ESS | Median minimum ESS per second |
-|:---|---:|---:|---:|---:|
-| epidisttree, defaults | 100 | 145 | 3994 | 28.47 |
-| epidisttree, defaults | 300 | 214 | 4580 | 21.67 |
-| epidisttree, defaults | 1000 | 1802 | 4546 | 2.46 |
-| chronofix | 100 | 499 | 866 | 1.72 |
-| chronofix | 300 | 2050 | 841 | 0.40 |
-| chronofix | 1000 | 9530 | 817 | 0.09 |
-
-Time, minimum bulk effective sample size and effective sample size per
-second of each fit on one core, as the median over 30 line lists.
-{.table}
 
 ## Reproducing the results
 
@@ -419,13 +399,13 @@ cov <- list(
   cf_max = max(cov_of("chronofix")),
   max_dev = max(abs(mean_coverage$coverage - 0.9))
 )
-speed_of <- \(x, size) filter(speed_table, Model == x, People == size)
-ratio <- \(size) {
-  return(speed_of(edt, size)[[5]] / speed_of("chronofix", size)[[5]])
+speed_of <- \(x, n) {
+  return(filter(speed_medians, tool == x, size == n)$ess_per_second)
 }
+ratio <- \(n) speed_of(edt, n) / speed_of("chronofix", n)
 spd <- list(
   ratio_100 = ratio(100), ratio_300 = ratio(300), ratio_1000 = ratio(1000),
-  min_1000_edt = 1000 / speed_of(edt, 1000)[[5]] / 60,
-  min_1000_cf = 1000 / speed_of("chronofix", 1000)[[5]] / 60
+  min_1000_edt = 1000 / speed_of(edt, 1000) / 60,
+  min_1000_cf = 1000 / speed_of("chronofix", 1000) / 60
 )
 ```

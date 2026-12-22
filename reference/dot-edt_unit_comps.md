@@ -1,12 +1,11 @@
-# The components of an individual in a fit
+# The components of an individual
 
-Read from the Stan data, `edt_cmp`, `edt_crow` and `edt_unit` (see
-[`.edt_components()`](https://epidisttree.epinowcast.org/reference/dot-edt_components.md)).
+The components of an individual
 
 ## Usage
 
 ``` r
-.edt_unit_comps(prep, i, g)
+.edt_unit_comps(prep, i, cache = .edt_cache_of(prep))
 ```
 
 ## Arguments
@@ -17,11 +16,13 @@ Read from the Stan data, `edt_cmp`, `edt_crow` and `edt_unit` (see
 
 - i:
 
-  The row of the fitted data the individual is counted on.
+  The row the individual is counted on.
 
-- g:
+- cache:
 
-  The row's pathway, used when the data have no components.
+  An environment from
+  [`.edt_cache_of()`](https://epidisttree.epinowcast.org/reference/dot-edt_cache_of.md),
+  or `NULL`.
 
 ## Value
 
