@@ -48,7 +48,7 @@ We build up from one delay to a chain of delays, and then add missing and wrong 
 3. Fit each with `epidist` per delay, `epidist` per delay after cleaning the pairs, `epidist` jointly and `epidisttree`.
 4. Compare the estimates with each other and with the truth.
 
-```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
+```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "numbers", "estimates-plot-code", "speed-plot-code"), include = FALSE}
 ```
 
 ## What you will learn
@@ -376,6 +376,35 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
 
 `delay_summary_draws()` gives draws of the `epidist` delays, and `epidisttree_delay_summary_draws()` those of the `epidisttree` delays.
 
+```{r speed-plot-code, eval = FALSE, include = FALSE}
+p_speed <- speed |>
+  mutate(
+    scenario = factor(scenario, scenario_levels),
+    model = factor(model, model_levels)
+  ) |>
+  rename(
+    `Seconds of sampling` = seconds,
+    `Effective samples per second` = ess_per_second
+  ) |>
+  pivot_longer(
+    c(`Seconds of sampling`, `Effective samples per second`),
+    names_to = "measure", values_to = "value"
+  ) |>
+  mutate(measure = factor(measure, unique(measure))) |>
+  ggplot(aes(x = value, y = model, colour = model)) +
+  geom_point(size = 2.5) +
+  facet_grid(
+    rows = vars(scenario), cols = vars(measure), scales = "free",
+    space = "free_y", labeller = label_wrap_gen(width = 20)
+  ) +
+  scale_x_log10() +
+  scale_y_discrete(limits = rev) +
+  scale_colour_epidist() +
+  labs(x = NULL, y = NULL) +
+  theme_epidist() +
+  theme(legend.position = "none")
+```
+
 ```{r numbers, eval = FALSE, include = FALSE}
 errors <- "Chain, missing and wrong dates"
 # Posterior median and 90% interval of one estimate as text.
@@ -479,6 +508,17 @@ cleaning |>
   )
 ```
 
+# How long each fit took {#speed}
+
+This section compares how long each fit took and how well it sampled.
+
+```{r speed-plot, echo = FALSE, fig.height = 5, fig.cap = "Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale."}
+p_speed
+```
+
+`epidist` per delay gets about `r round(min(speed_ratio))` to `r round(max(speed_ratio))` times as many effective samples per second as `epidisttree` (Figure \@ref(fig:speed-plot)).
+Each fit is a single run, so only large differences say something.
+
 # Shared and per-delay parameters {#formulas}
 
 This section shows how each package lets the parameters of several delays share or differ.
@@ -539,8 +579,7 @@ This section sets out where the evidence in this article and the others points e
 - When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
   Cleaned `epidist` gives `r est(errors, "epidist, cleaned", "onset to hosp")` days for onset to hospitalisation, against `r est(errors, "epidist, per delay", "onset to hosp")` before and a true 5.
-- `epidist` is much faster, and it has more families, covariates and fitting backends to hand.
-  It gets about `r round(min(speed_ratio))` to `r round(max(speed_ratio))` times as many effective samples per second as `epidisttree` in these fits.
+- `epidist` is much faster (Figure \@ref(fig:speed-plot)), and it has more families, covariates and fitting backends to hand.
 - Fit `epidist` jointly to share effects between delays.
 
 ## Reasons to model delays jointly
