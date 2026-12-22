@@ -73,9 +73,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-# Simulation {#simulation}
-
-This section simulates the outbreak behind every scenario.
+# A simulated outbreak with deaths and recoveries {#simulation}
 
 Onsets grow by 5% a day for 60 days.
 Each case dies with probability 0.3.
@@ -182,9 +180,8 @@ n_cases <- map_int(scenarios$sim, \(s) nrow(s$observed))
 The outbreak has `r nrow(final_true)` cases, of whom `r sum(final_true$pathway == "died")` die.
 The line lists of days 40 and 60 hold `r n_cases[1]` and `r n_cases[2]` cases when no dates are missing or wrong.
 
-# Fits {#fits}
+# Fitting cfrnow and epidisttree {#fits}
 
-This section fits `cfrnow` and `epidisttree` to each line list.
 Both time deaths and recoveries, so they fit the same two outcomes.
 
 ```{r fit-cfrnow, eval = FALSE}
@@ -272,11 +269,9 @@ fits <- scenarios |>
   )
 ```
 
-Every fit is on the line list of its day, so the real-time fits see only what was known then.
+Every fit is on the line list of its day, so the real-time fits use only what was known then.
 
-# Estimates {#estimates}
-
-This section compares the CFR and the mean delays with the truth, one scenario at a time.
+# How each fit compares with the truth {#estimates}
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
 
@@ -390,17 +385,6 @@ stopifnot(
     filter(summaries, scenario == clean_dates, day == "final",
       fit == "cfrnow", quantity == "onset to death")$value
 )
-# Posterior median and 90% interval of one estimate as text.
-est <- function(s, d, f, q) {
-  x <- filter(
-    summaries, scenario == s, day == d, fit == f, quantity == q
-  )
-  digits <- if (q == "CFR") 2 else 1
-  return(sprintf(
-    "%.*f (90%% interval %.*f to %.*f)",
-    digits, x$value, digits, x$.lower, digits, x$.upper
-  ))
-}
 ```
 
 ```{r estimates-plot, echo = FALSE, fig.height = 6, fig.cap = "Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values and the crosses the naive CFR, deaths over cases."}
@@ -416,13 +400,17 @@ With missing and wrong dates the two part.
 `cfrnow` reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
 A case that stays without an outcome for long looks more likely to die (see its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death.
-`epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the true 0.3 on every day, `r est(errors, "day 40", "epidisttree", "CFR")` on day 40.
+`epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the truth on every day.
+
+::: {.alert .alert-warning}
+If outcome dates go missing more often than onsets, give the outcomes their own `pmiss` offset, with a prior.
+By default every event shares one probability of being missing, so missing onsets tell `epidisttree` how often an outcome date is missing.
+:::
 
 Cleaning the line list for `cfrnow` does not fix this.
-On day 40 its CFR is `r est(errors, "day 40", "cfrnow, cleaned", "CFR")` after cleaning, against `r est(errors, "day 40", "cfrnow", "CFR")` before.
-Its mean onset to death on day 60 is `r est(errors, "day 60", "cfrnow, cleaned", "onset to death")` days after cleaning, against `r est(errors, "day 60", "cfrnow", "onset to death")` before and a true 10.
+Its CFR and its delay to death stay about as far from the truth as before.
 Cleaning drops a few records (Table \@ref(tab:cleaning)), but not the cases whose deaths are missing, which are the cause.
-With no missing or wrong dates cleaning lowers the mean onset to death a little, from `r est(clean_dates, "final", "cfrnow", "onset to death")` to `r est(clean_dates, "final", "cfrnow, cleaned", "onset to death")` days at the final cut, as it drops the longest true delays.
+With no missing or wrong dates cleaning lowers the mean onset to death a little, as it drops the longest true delays.
 
 ```{r cleaning, echo = FALSE}
 cleaning |>
@@ -437,12 +425,5 @@ cleaning |>
     )
   )
 ```
-
-# Limits
-
-- Each scenario uses one simulated line list and one seed.
-- The CFR is constant over time.
-- The probability that a date is missing is shared by every event, so missing onsets tell `epidisttree` how often an outcome date is missing. If outcome dates go missing more often than onsets, that needs a `pmiss` offset with a prior.
-- Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}

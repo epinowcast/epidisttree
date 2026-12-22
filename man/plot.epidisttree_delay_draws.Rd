@@ -25,8 +25,10 @@ and \code{max_delay}.}
 \item{type}{\code{"parameters"} or \code{"delay"}, as in \code{epidist}.}
 
 \item{true_values}{Optional data frame with columns \code{delay}, \code{mean} and
-\code{sd}, such as the values used to simulate the data. They are drawn as
-dashed lines in the panels of the delays they give. \code{epidist}'s plot
+\code{sd}, such as the \code{true_delays} of \code{\link[=simulate_epidisttree]{simulate_epidisttree()}}. They are
+drawn as dashed lines in the panels of the delays they give. When several
+delays run between the same events, a \code{delay_pathways} column says which
+one each row is for. \code{epidist}'s plot
 takes a named vector of parameters for its one delay, while this takes
 one row per delay.}
 

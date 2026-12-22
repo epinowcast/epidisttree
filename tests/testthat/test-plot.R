@@ -387,3 +387,70 @@ test_that("the plot style is epidist's, with no local copies", {
     expect_false(exists(f, envir = ns, inherits = FALSE), label = f)
   }
 })
+
+test_that("plot() matches true values to delays on different pathways", {
+  draws <- mock_delay_draws()
+  # The same events on two pathways, each with its own delay.
+  draws$delay <- "onset to death"
+  draws$to <- "death"
+  draws$delay_pathways <- rep(c("home", "ward"), each = 20)
+  truth <- data.frame(
+    delay = "onset to death", delay_pathways = c("home", "ward"),
+    mean = c(3, 9), sd = c(2, 4), stringsAsFactors = FALSE
+  )
+  true_means <- function(true_values) {
+    p <- plot(draws, true_values = true_values)
+    drawn <- p$layers[[length(p$layers)]]$data
+    drawn <- drawn[drawn$parameter == "mean", ]
+    return(stats::setNames(drawn$value, as.character(drawn$.facet)))
+  }
+  expected <- c("onset to death (home)" = 3, "onset to death (ward)" = 9)
+  expect_identical(true_means(truth), expected)
+  expect_identical(true_means(truth[2:1, ]), expected)
+  # Truth for one pathway is not drawn on the other.
+  expect_identical(true_means(truth[2, ]), expected[2])
+  # Truth without pathways applies to every delay with its label.
+  shared <- true_means(truth[1, c("delay", "mean", "sd")])
+  expect_identical(unname(shared), c(3, 3))
+  # A delay that is alone between its events needs no match on pathways, so
+  # a fit can leave out the pathways of the simulation.
+  draws <- draws[draws$delay_pathways == "home", ]
+  draws$delay_pathways <- "all"
+  expect_identical(unname(true_means(truth[1, ])), 3)
+})
+
+test_that("plot_epidisttree_probs() takes true values as a data frame", {
+  skip_if_not_installed("ggdist")
+  points <- function(draws, truth) {
+    p <- plot_epidisttree_probs(draws, true_values = truth)
+    d <- p$layers[[length(p$layers)]]$data
+    d <- d[order(as.character(d$.variable), d$.value), ]
+    return(stats::setNames(d$.value, as.character(d$.variable)))
+  }
+  shared <- mock_prob_draws()
+  shared <- rbind(
+    cbind(shared, event = "onset"), cbind(shared, event = "report")
+  )
+  truth <- data.frame(
+    event = c("onset", "report"), perror = 0.05, pmiss = c(0.1, 0.3),
+    errorscale = 2, stringsAsFactors = FALSE
+  )
+  # Draws with one probability for every event show each event's truth on it,
+  # and a parameter that is not in the draws is left out.
+  expect_identical(
+    points(shared, truth),
+    stats::setNames(c(0.05, 0.1, 0.3), c("Error", "Missing", "Missing"))
+  )
+  by_event <- shared
+  later <- by_event$event == "report"
+  by_event$pmiss[later] <- by_event$pmiss[later] + 0.1
+  by_event$perror[later] <- by_event$perror[later] + 0.1
+  expect_identical(
+    points(by_event, truth[2:1, ]),
+    c(
+      "Error (onset)" = 0.05, "Error (report)" = 0.05,
+      "Missing (onset)" = 0.1, "Missing (report)" = 0.3
+    )
+  )
+  expect_error(plot_epidisttree_probs(shared, truth["pmiss"]), "event")
+})
