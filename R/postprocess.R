@@ -910,8 +910,8 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @param thresholds Three increasing values of `p_error`, at or above which
 #'   a recorded date is labelled a possible, a likely and a highly likely
 #'   error in `status`. The defaults are a 5%, a 50% and a 95% chance that
-#'   the date is wrong. They only set the label, and change neither the fit
-#'   nor the draws.
+#'   the date is wrong, as in `chronofix`. They only set the label, and
+#'   change neither the fit nor the draws.
 #' @return A `tibble` with one row per person and event, with columns
 #'   - any other columns of `draws` that have one value for each person and
 #'     event, such as covariates;
@@ -926,7 +926,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'     not;
 #'   - a column for each of `probs`, named as `posterior` names them, such as
 #'     `q2.5`. The median and quantiles are always dates in the draws;
-#'   - `status`, a label for the date. For a recorded date it is
+#'   - `status`, a label that depends only on `p_error` and `p_happened`. For a recorded date it is
 #'     `"Correct"`, when `p_error` is below every threshold,
 #'     `"Possible error"`, `"Likely error"` or `"Highly likely error"`. For
 #'     an unrecorded event it is `"Not yet happened"` when `p_happened` is

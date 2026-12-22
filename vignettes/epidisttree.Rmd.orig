@@ -294,11 +294,12 @@ sim_err <- sim$error |>
 check <- dates |>
   inner_join(sim_err, by = c("id", "event")) |>
   filter(!is.na(recorded)) |>
+  mutate(flagged = status %in% c("Likely error", "Highly likely error")) |>
   summarise(
     errors = sum(error),
-    found = sum(p_error >= 0.5 & error),
+    found = sum(flagged & error),
     correct = sum(!error),
-    false_flags = sum(p_error >= 0.5 & !error)
+    false_flags = sum(flagged & !error)
   )
 ```
 

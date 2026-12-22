@@ -23,8 +23,8 @@ column of \code{draws} with a date for each person. \code{NULL}, the default, an
 \item{thresholds}{Three increasing values of \code{p_error}, at or above which
 a recorded date is labelled a possible, a likely and a highly likely
 error in \code{status}. The defaults are a 5\%, a 50\% and a 95\% chance that
-the date is wrong. They only set the label, and change neither the fit
-nor the draws.}
+the date is wrong, as in \code{chronofix}. They only set the label, and
+change neither the fit nor the draws.}
 }
 \value{
 A \code{tibble} with one row per person and event, with columns
@@ -42,7 +42,7 @@ hold a fraction of a day, which \code{as.numeric()} shows and printing does
 not;
 \item a column for each of \code{probs}, named as \code{posterior} names them, such as
 \code{q2.5}. The median and quantiles are always dates in the draws;
-\item \code{status}, a label for the date. For a recorded date it is
+\item \code{status}, a label that depends only on \code{p_error} and \code{p_happened}. For a recorded date it is
 \code{"Correct"}, when \code{p_error} is below every threshold,
 \code{"Possible error"}, \code{"Likely error"} or \code{"Highly likely error"}. For
 an unrecorded event it is \code{"Not yet happened"} when \code{p_happened} is
