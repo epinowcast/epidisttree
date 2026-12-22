@@ -408,6 +408,19 @@ rd <- function(res, d, s = "mean") {
     pull(all_of(s))
   return(mi(x, 1))
 }
+# The average of the true delays in the line list `retro` holds.
+retro_true_mean <- {
+  set.seed(2)
+  true_dates <- simulate_epidisttree(
+    600, delays,
+    mean = pull(true_delays, mean), sd = pull(true_delays, sd),
+    start = start, end = end, pgrowth = 0.02,
+    pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3),
+    perror = 0.05, obs_date = end + 120, max_delay = 60
+  ) |>
+    pluck("true")
+  mean(as.numeric(pull(true_dates, death) - pull(true_dates, hosp)))
+}
 ```
 
 When every event has happened, an unrecorded date can only be missing.
@@ -415,6 +428,7 @@ Each row's likelihood is then its delays and errors times `pmiss` for each unrec
 The missingness terms do not depend on the true dates, so `pmiss` cannot move the delays, `perror` or the imputed dates.
 So `epidisttree` fixes `pmiss` when no row is censored, unless the formula names it or one of its offsets.
 In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of `r rd(fit_retro_default, "hosp to death")` days and the per-event fit `r rd(fit_retro_event, "hosp to death")`, against a truth of 10.
+Both are above 10 because the true delays drawn for this line list average `r sprintf("%.1f", retro_true_mean)` days.
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
 
 Missingness matters when the line list is cut before every event has happened.
@@ -629,6 +643,7 @@ times <- function(f) {
 Richer models take longer, and error kernels most of all (Figure \@ref(fig:cost-plot)).
 On the same line list the mixture of a uniform and a Laplace kernel took `r times("uniform + laplace")` times as long as the default.
 The Laplace kernel alone took longest, `r times("laplace")` times as long, as its wide scale makes it sum over many days.
+It also ran on four cores where the other fits used two, so it needed still more computing time than that.
 Each fit is a single run, so only large differences say something.
 
 # Summary
