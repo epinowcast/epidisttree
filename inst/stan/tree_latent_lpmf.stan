@@ -257,6 +257,26 @@ vector epidisttree_latent_place(real pos, real tlo, real thi, int y0, int y1,
 }
 
 /**
+  * Whether an event is the entry event or one before it on the pathway
+  *
+  * @param e The event.
+  * @param entry The event that puts a row in the line list, 0 for the root.
+  * @param parent Parent of each event.
+  * @return 1 if the entry event is `e` or follows from it, 0 otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_latent_leads(int e, int entry, array[] int parent) {
+  int up = entry;
+  while (up > 0) {
+    if (up == e) {
+      return 1;
+    }
+    up = parent[up];
+  }
+  return 0;
+}
+
+/**
   * Log density of one row for one branch of each of its events
   *
   * Every event of the pathway has a time. The record of an event is one of
@@ -355,10 +375,12 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       } else if (b[e] == 0) {
         thi = fmin(thi, tcl);
       } else {
-        if (p == 0) {
-          return negative_infinity();
-        }
+        // Only a time after the last contact is left. The root and the events
+        // up to the entry event have happened by the end of the record.
         tlo = fmax(tlo, tcl);
+        if (p == 0 || epidisttree_latent_leads(e, entry, parent)) {
+          thi = fmin(thi, tend);
+        }
       }
       // Every correctly recorded event below this one has its own time, so
       // this event is placed before it and within the longest delays of it.
@@ -486,17 +508,18 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
 /**
   * Log density of one row, summed over the branch of each event
   *
-  * @param act The events on the pathway.
+  * @param active Whether each event is on the pathway.
   * @param entry The event that puts a row in the line list, 0 for the root.
   *   It and the events before it have happened by the end of the record, so
-  *   when one is unrecorded only the case that it was missed is possible.
+  *   an unrecorded one was missed, or happened after the last contact.
   * @param pu,kth,kwt,kcs,kw As in epidisttree_latent_branch().
   * @inheritParams epidisttree_latent_branch
   * @return The log of the sum of the densities of every branch.
   * @ingroup epidisttree
   */
 real epidisttree_latent_row_ll(array[] int day, array[] int last,
-                            array[] int rec, vector u, vector w, array[] int parent,
+                            array[] int rec, vector u, vector w,
+                            array[] int active, array[] int parent,
                             array[] int pdelay, array[] int order, int i,
                             edt_dpars_decl, array[] int Dk, vector lnorm,
                             int win, int ewin, real growth, vector wq,
@@ -506,8 +529,10 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
+  // The parent does not tell which events are on the pathway, as it is 0 for
+  // the root and for every event off the pathway.
   for (e in 1:E) {
-    if (parent[e] >= 0) {
+    if (active[e]) {
       na += 1;
       act[na] = e;
     }
@@ -529,7 +554,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
     for (j in 1:na) {
       b[act[j]] = rest % 2;
       rest = rest %/% 2;
-      if (b[act[j]] == 1 && !rec[act[j]] && happened[act[j]]) {
+      if (b[act[j]] == 1 && !rec[act[j]] && happened[act[j]] && tcl >= tend) {
         possible = 0;
       }
     }
@@ -731,8 +756,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       }
       if (possible) {
         lc[h] = epidisttree_latent_row_ll(
-          day, last, rec, u[n]', wt[n]', tree[h, 2], tree[h, 3], tree[h, 4],
-          i,
+          day, last, rec, u[n]', wt[n]', tree[h, 1], tree[h, 2], tree[h, 3],
+          tree[h, 4], i,
           edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
           tend, min(tcens[n] - tref[n] + 1, tend), entry, pu, kth, kwt, kcs,
           kw

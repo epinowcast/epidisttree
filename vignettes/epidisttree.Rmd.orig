@@ -179,7 +179,7 @@ summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
-The largest R-hat is 1.01, so the chains agree.
+The largest R-hat is 1.02, so the chains agree.
 The root curve has the lowest effective sample sizes, so check them there first.
 
 # Delays {#delay-estimates}
@@ -267,24 +267,14 @@ n_fixed <- sum(pull(person_events, fixed))
 
 `r n_fixed` of this person's `r nrow(person_events)` events have the same date in all `r m` draws`r if (n_fixed < nrow(person_events)) ", and the others vary"` (Figure \@ref(fig:linelist)).
 
-We summarise their draws as the probability that each recorded date is wrong, and the median and 95% interval of each true date.
+We summarise their draws as the probability that each recorded date is wrong, the probability that each event has happened by the observation date, and the median and 95% interval of each true date.
 
 ```{r person-summary}
-summarise_dates <- function(draws) {
-  out <- draws |>
-    group_by(id, event, recorded) |>
-    summarise(
-      p_error = mean(error),
-      estimate = median(date),
-      lower = quantile(date, 0.025, type = 1),
-      upper = quantile(date, 0.975, type = 1),
-      .groups = "drop"
-    )
-  return(out)
-}
+obs_date <- as.Date("2025-03-01")
 draws |>
   filter(id == one_id) |>
-  summarise_dates()
+  epidisttree_summarise_dates(obs_date = obs_date) |>
+  select(event, recorded, p_error, p_happened, median, q2.5, q97.5)
 ```
 
 ## Everyone {#everyone}
@@ -292,7 +282,7 @@ draws |>
 We summarise every person's draws in the same way, and check how well the model finds the wrong dates we simulated.
 
 ```{r dates-summary}
-dates <- summarise_dates(draws)
+dates <- epidisttree_summarise_dates(draws, obs_date = obs_date)
 ```
 
 <details><summary>Click to expand for code to match the flags with the simulated errors</summary>
@@ -304,11 +294,12 @@ sim_err <- sim$error |>
 check <- dates |>
   inner_join(sim_err, by = c("id", "event")) |>
   filter(!is.na(recorded)) |>
+  mutate(flagged = status %in% c("Likely error", "Highly likely error")) |>
   summarise(
     errors = sum(error),
-    found = sum(p_error >= 0.5 & error),
+    found = sum(flagged & error),
     correct = sum(!error),
-    false_flags = sum(p_error >= 0.5 & !error)
+    false_flags = sum(flagged & !error)
   )
 ```
 
@@ -321,7 +312,7 @@ Errors that land close to the true date are hard to detect, as they fit the dela
 We plot the corrected dates of the people with a likely error.
 
 ```{r dates-plot, fig.cap = "Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.", fig.width = 8, fig.height = 4}
-plot_epidisttree_dates(draws, obs_date = as.Date("2025-03-01"))
+plot_epidisttree_dates(draws, obs_date = obs_date)
 ```
 
 Of the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 30, each wrong date moved to its estimate.
