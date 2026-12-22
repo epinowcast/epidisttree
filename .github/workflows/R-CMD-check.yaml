@@ -20,9 +20,11 @@ on:
   merge_group:
   workflow_dispatch:
 
+# A new push to a pull request cancels its run. On a branch the run under
+# way finishes, and only the newest of those waiting runs after it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 name: R-CMD-check
 
