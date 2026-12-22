@@ -193,27 +193,35 @@ In the package, [`epidisttree_family()`](https://epidisttree.epinowcast.org/refe
 ## Dates known to a range of days {#intervals}
 
 Some events are known only to a range of days, such as an onset recorded as a week.
-A range gives a first day $a$ and a last day $b$ in place of one date.
-We read it as an interval censored date.
-If the record is right, the true date $t$ is one of the days from $a$ to $b$, and the record gives no more about where in the range it falls.
-The evidence about $t$ replaces the single-date evidence of Equation \@ref(eq:error) with
-$$
-(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N,
-$$
-so each day of the range has the evidence of a recorded date and the rest have that of a wrong one.
-The delays and the root prior then weight the days of the range, so the prior spreads the evidence.
-A range of one day is a single date, and gives the same likelihood.
+The record then gives a first day $a$ and a last day $b$ in place of one date.
 
-The weight of each day is one, not one over the length of the range.
-This is interval censoring, in which the record is certain to hold the true date if it is right, whatever the length of the range.
-It is not a record that picks one of its days at random.
-We take the evidence as uniform over the range.
-Another weighting of the days would be a prior on where the true date falls in its range.
+```{r ranges, echo = FALSE, fig.cap = "A date known to a range of days. A: the evidence about the true date $t$ from a single date $y$ and from a range $a$ to $b$, under the uniform error family. Every day of the range has the evidence that the one day $y$ has. Every other day has the evidence of a wrong record, $\\epsilon / N$. B: the range in A times the probability of the delay from $t$ to a recorded report, scaled to sum to one. The later days of the range become likelier. The dashed line is the evidence alone, scaled in the same way. The delay is gamma with mean 5 and standard deviation 3 days. Both panels use $\\epsilon = 0.65$ and $N = 20$, so that $\\epsilon / N$ is large enough to see.", fig.alt = "Two panels. Panel A has two bar charts of the evidence about the true date. For a single date one day stands high above a low band over every day. For a range the seven days from a to b form a flat block of the same height above the same low band. Panel B shows the days of the range weighted by the delay to a later report. Their shares rise from 5% on day a to 21% on day b, and the few days outside the range have small shares.", out.width = "90%"}
+knitr::include_graphics(file.path("figures", "model-ranges.svg"))
+```
 
-A row with a range takes the grid with every root of its window summed, as a row censored before its observation time does, and shares nothing with other rows.
-A wrong record of a range has the evidence of a kernel error at the mean over the range's days, which for a uniform family is the same $\epsilon / N$ on every day.
-A range of one day gives the kernel evidence of a single date.
-A last day after the observation time is set to it, and a range that starts after it is an error.
+### What a range means
+
+If the record is right, the true date $t$ is one of the days from $a$ to $b$.
+If it is wrong, $t$ can be any day, as for a single date.
+Under the uniform error family the evidence about $t$ from Equation \@ref(eq:error) becomes
+$$
+(1 - \epsilon)\, \mathbb{1}(a \le t \le b) + \epsilon / N.
+$$
+Under a kernel the second term is $\epsilon$ times the mean of $f$ over the days of the range.
+A range of one day is a single date.
+
+### Where the date falls in its range
+
+The record does not favour any day of its range.
+This is *interval censoring*: each day has the full evidence of a right record, not a share of it (Figure \@ref(fig:ranges)A).
+The delays and the root prior then make some days likelier than others.
+In Figure \@ref(fig:ranges)B the delay to a recorded report favours the later days of the range.
+
+### In the package
+
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.html) reads the first day from the event's own column and the last day from the column that `upper` names for it, or from `<event>_upr` by default (see the [interval dates article](https://epidisttree.epinowcast.org/articles/interval-dates.html)).
+A last day after the observation time $T$ is set to $T$.
+A range that starts after $T$ is an error.
 
 ## Missing dates and the observation time {#missing}
 
@@ -442,6 +450,8 @@ A recorded root date off the grid adds the one day on which it is right.
 An event with nothing recorded at or below it can fall after the end of the grid.
 It and everything below it are then unrecorded with probability one.
 That mass is added to the message in closed form, as one minus the delay's cdf.
+
+A row with a date known to a range of days (Section \@ref(intervals)) is computed on its own, with a sum over every root of its window.
 
 ## Leaves in closed form {#leaves}
 
