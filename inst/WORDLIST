@@ -15,6 +15,7 @@ Poisson
 Quickstart
 Slurm
 allcontributors
+backends
 bitmask
 bmj
 brms
@@ -35,7 +36,6 @@ epidist’
 epinowcast
 eq
 ev
-expgrowth
 frac
 gengamma
 grainsize
