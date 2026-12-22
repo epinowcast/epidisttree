@@ -309,9 +309,7 @@
   lroot <- matrix(brms::get_dpar(prep, "lroot"), nrow = prep$ndraws)
   out <- array(0, c(prep$ndraws, ncol(curve_rows), nrow(curve_rows)))
   for (k in seq_len(nrow(curve_rows))) {
-    lr <- lroot[, curve_rows[k, ], drop = FALSE]
-    mx <- apply(lr, 1, max)
-    out[, , k] <- lr - (mx + log(rowSums(exp(lr - mx))))
+    out[, , k] <- .edt_row_log_softmax(lroot[, curve_rows[k, ], drop = FALSE])
   }
   return(out)
 }

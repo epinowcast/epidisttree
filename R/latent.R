@@ -196,11 +196,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   depth <- matrix(0L, nrow(st$parent), ncol(st$parent))
   for (g in seq_len(nrow(depth))) {
     for (e in seq_len(ncol(depth))) {
-      up <- st$parent[g, e]
-      while (up > 0L) {
-        depth[g, e] <- depth[g, e] + 1L
-        up <- st$parent[g, up]
-      }
+      depth[g, e] <- length(.edt_path_up(st, g, e)) - 1L
     }
   }
   d <- depth[data$edt_pathway[data$n > 0], , drop = FALSE]

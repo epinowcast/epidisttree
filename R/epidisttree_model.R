@@ -1197,14 +1197,7 @@ new_epidist_tree_model <- function(data) {
     }
     # Events below `e` in pathway `h`.
     below <- vapply(seq_along(st$events), function(f) {
-      a <- st$parent[h, f]
-      while (a > 0L) {
-        if (a == e) {
-          return(TRUE)
-        }
-        a <- st$parent[h, a]
-      }
-      return(FALSE)
+      return(f != e && e %in% .edt_path_up(st, h, f))
     }, logical(1))
     if (any(below)) {
       later <- rowSums(!is.na(date_mat[, below, drop = FALSE])) > 0L
@@ -1854,9 +1847,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #'   family first.
 #' @keywords internal
 .edt_softmax_theta <- function(eta) {
-  eta <- cbind(0, eta)
-  eta <- eta - apply(eta, 1, max)
-  return(exp(eta) / rowSums(exp(eta)))
+  return(exp(.edt_row_log_softmax(cbind(0, eta))))
 }
 
 #' Largest shift of an error kernel
@@ -4214,6 +4205,19 @@ epidist_stancode.epidist_tree_model <- function(
   return(ifelse(fixed, dpars, paste0(dpars, "[i]")))
 }
 
+#' Stan code of a family in terms of the model's parameters
+#' @param code Stan code that uses the family's own parameter names.
+#' @param fam The delay's family.
+#' @param refs The Stan reference of each parameter, from [.edt_dpar_ref()].
+#' @return `code` with each parameter name replaced by its reference.
+#' @keywords internal
+.edt_with_refs <- function(code, fam, refs) {
+  for (i in seq_along(fam$dpars)) {
+    code <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], code)
+  }
+  return(code)
+}
+
 #' The root prior's code in the Stan functions
 #' @param primary The `primary` of the model data.
 #' @return `0` for flat, `1` for exponential growth and `2` for a root
@@ -4244,12 +4248,8 @@ epidist_stancode.epidist_tree_model <- function(
   )
   pmfs <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
-    native <- fam$pcd_param
-    if (is.null(native)) native <- fam$param
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
-    for (i in seq_along(fam$dpars)) {
-      native <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], native)
-    }
+    native <- .edt_with_refs(fam$pcd_param %||% fam$param, fam, refs)
     if (kernel) {
       return(sprintf(
         "epidisttree_node_kernel(D, %d, {%s}, %s, from, u, glw, to_nodes)",
@@ -4279,16 +4279,12 @@ epidist_stancode.epidist_tree_model <- function(
   cases <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
-    spec_args <- fam$param
-    for (i in seq_along(fam$dpars)) {
-      spec_args <- gsub(
-        paste0("\\b", fam$dpars[i], "\\b"), refs[i], spec_args
-      )
-    }
     if (identical(.edt_family_name(fam), "gengamma")) {
       return(.edt_gengamma_case(what, fam, refs))
     }
-    return(sprintf("%s_%s(x | %s)", fam$family, what, spec_args))
+    return(sprintf(
+      "%s_%s(x | %s)", fam$family, what, .edt_with_refs(fam$param, fam, refs)
+    ))
   }, character(1))
   return(.edt_stan_cases("k", cases))
 }
@@ -4304,10 +4300,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' @return Stan code as a string.
 #' @keywords internal
 .edt_gengamma_case <- function(what, fam, refs) {
-  native <- fam$pcd_param
-  for (i in seq_along(fam$dpars)) {
-    native <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], native)
-  }
+  native <- .edt_with_refs(fam$pcd_param, fam, refs)
   if (what == "lpdf") {
     return(sprintf("epidisttree_gengamma_logdens(x, %s)", native))
   }
@@ -4331,10 +4324,7 @@ epidist_stancode.epidist_tree_model <- function(
     fam <- delays$family[[k]]
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
     pars <- strsplit(fam$param, ", ", fixed = TRUE)[[1]]
-    for (i in seq_along(fam$dpars)) {
-      pars <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], pars)
-    }
-    pars <- paste0("(", pars, ")")
+    pars <- paste0("(", .edt_with_refs(pars, fam, refs), ")")
     z <- "inv_Phi(fmin(fmax(exp(lP), 1e-12), 1 - 1e-12))"
     return(switch(.edt_family_name(fam),
       lognormal = sprintf("%s + %s * %s", pars[1], pars[2], z),
