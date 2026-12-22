@@ -1,4 +1,4 @@
-test_that("rows per pathway fit without threading, with a message", {
+test_that("rows per pathway keep threading, cut into whole blocks", {
   data <- covariate_data()
   thr <- brms::threading(2)
   fam <- epidist::epidist_family(data, family = brms::lognormal())
@@ -10,11 +10,11 @@ test_that("rows per pathway fit without threading, with a message", {
       family = fam, formula = form
     ))
   }
-  expect_message(args_for(brms::bf(mu ~ outcome)), "without threading")
-  args <- suppressMessages(args_for(brms::bf(mu ~ outcome)))
-  expect_null(args$threads)
+  args <- args_for(brms::bf(mu ~ outcome))
+  expect_s3_class(args$threads, "brmsthreads")
+  expect_true(args$threads$static)
   expect_identical(args$init, 0)
-  # Without rows per pathway threading is kept.
+  # Without rows per pathway threading is as the user gave it.
   expect_identical(args_for(brms::bf(mu ~ 1))$threads, thr)
 })
 

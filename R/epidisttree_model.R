@@ -2929,7 +2929,16 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       data, formula, .edt_family_info(family)$structure$pathways
     )) > 0)
   if (!is.null(args$threads) && pathway_rows) {
-    args$threads <- .edt_block_threading(args$threads, attr(data, "edt_blocks"))
+    blocks <- attr(data, "edt_blocks")
+    if (is.null(blocks)) {
+      cli_inform(c(
+        "Fitting without threading.",
+        i = "Each individual has a row for each pathway, and threading needs
+        the rows laid out in blocks of whole individuals, which the data of
+        a fit do not keep. Fit the model data again to thread."
+      ))
+    }
+    args$threads <- .edt_block_threading(args$threads, blocks)
   }
   args <- .edt_default_metric(data, args, family, formula)
   if (!is.null(args$init)) {
