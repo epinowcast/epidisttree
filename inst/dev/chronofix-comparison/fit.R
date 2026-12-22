@@ -1,7 +1,8 @@
 # Fits every tool to one simulated line list after another, on one core, and
 # saves one summary per fit under `$CC_OUT/fits` (default `results/fits`), and
 # the imputed onsets of the people with no recorded onset under
-# `$CC_OUT/onsets`. Fits already saved are skipped, so an interrupted run
+# `$CC_OUT/onsets`, and the sampling of each Stan chain under
+# `$CC_OUT/chains`. Fits already saved are skipped, so an interrupted run
 # resumes where it stopped.
 #
 #   Rscript fit.R          every row of `runs` picked by the `CC_*` variables
@@ -24,6 +25,8 @@ fit_dir <- file.path(out_dir, "fits")
 onset_dir <- file.path(out_dir, "onsets")
 dir.create(fit_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(onset_dir, showWarnings = FALSE, recursive = TRUE)
+chain_dir <- file.path(out_dir, "chains")
+dir.create(chain_dir, showWarnings = FALSE, recursive = TRUE)
 # brms writes its Stan files here, named by a hash of their code, and cmdstanr
 # compiles beside them. It writes nothing if the compiled model is there.
 model_dir <- Sys.getenv("CC_MODELS", unset = file.path(out_dir, "models"))
@@ -56,6 +59,26 @@ summarise_onsets <- function(draws, id, true) {
   return(tibble(
     id = id, truth = as.numeric(true$onset)[match(id, true$id)],
     mean = rowMeans(draws), median = q[3, ], lower = q[1, ], upper = q[2, ]
+  ))
+}
+
+# The times in seconds of each chain, and the step size, leapfrog steps, tree
+# depth and divergences of its sampling draws. Warm-up draws are not saved.
+summarise_chains <- function(fit) {
+  times <- rstan::get_elapsed_time(fit$fit)
+  chains <- nuts_params(fit) |>
+    pivot_wider(names_from = Parameter, values_from = Value) |>
+    group_by(chain = Chain) |>
+    summarise(
+      step_size = first(stepsize__),
+      leapfrogs = sum(n_leapfrog__),
+      mean_depth = mean(treedepth__), max_depth = max(treedepth__),
+      divergences = sum(divergent__)
+    )
+  return(mutate(
+    chains,
+    warmup_seconds = times[, "warmup"], sampling_seconds = times[, "sample"],
+    .after = chain
   ))
 }
 
@@ -97,10 +120,10 @@ summarise_epidisttree <- function(fit, model_data, sim) {
     split(delay_draws$sd, paste0("sd_", delay_draws$to)),
     list(perror = perror$perror)
   )
-  np <- nuts_params(fit)
   out <- summarise_draws_by(draws[names(truth)], truth, design$edt_chains)
   attr(out, "seconds") <- sum(rowSums(rstan::get_elapsed_time(fit$fit)))
-  attr(out, "divergences") <- sum(subset(np, Parameter == "divergent__")$Value)
+  attr(out, "chains") <- summarise_chains(fit)
+  attr(out, "divergences") <- sum(attr(out, "chains")$divergences)
   # The fit holds the distinct patterns of dates, and the model data has a row
   # and the `id` of each person.
   missing <- sim$observed$id[is.na(sim$observed$onset)]
@@ -240,6 +263,13 @@ run_fit <- function(tool, run, sim, name) {
     tool = tool, setting = run$setting, size = run$size, rep = run$rep
   )
   saveRDS(onsets, file.path(onset_dir, name))
+  if (tool != "chronofix") {
+    chains <- mutate(
+      attr(res, "chains"),
+      tool = tool, setting = run$setting, size = run$size, rep = run$rep
+    )
+    saveRDS(chains, file.path(chain_dir, name))
+  }
   saveRDS(out, file.path(fit_dir, name))
   cat("done", name, round(attr(res, "seconds")), "s\n")
   return(TRUE)

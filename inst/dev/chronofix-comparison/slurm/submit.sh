@@ -14,7 +14,7 @@
 #   CC_SIZES     sizes, comma separated (all)
 #   CC_REPS      the first so many line lists of each (all)
 #   CC_TOOLS     tools to fit, comma separated (epidisttree,chronofix)
-#   CC_MAX_TASKS tasks that run at once (16)
+#   CC_MAX_TASKS tasks that run at once (16, or 8 with 1000 people)
 #
 # And these set the paths. The defaults are relative to $HOME and to the clone
 # that holds this script.
@@ -48,11 +48,11 @@ CC_LOGS=${CC_LOGS:-$base/logs}
 mkdir -p "$CC_LOGS"
 
 if [ -n "$CC_R_MODULE" ]; then module load "$CC_R_MODULE"; fi
-read -r tasks limit < <(
+read -r tasks limit at_once < <(
   R_LIBS_USER="$CC_LIB${CC_EXTRA_LIB:+:$CC_EXTRA_LIB}" Rscript "$here/array.R"
 )
 test -n "$tasks"
-array="$tasks%${CC_MAX_TASKS:-16}"
+array="$tasks%${CC_MAX_TASKS:-$at_once}"
 echo "tasks $array, up to $limit each"
 
 # submit SCRIPT LOG [OPTIONS] prints the id of the job.

@@ -1,8 +1,8 @@
 # Summarises the fits saved by `fit.R`: bias and coverage of each parameter
 # and the minimum effective sample size per second, by tool and size.
 # Writes `summary.csv`, `ess-per-second.csv`, `fits.csv` (one row per fit and
-# parameter) and `summary.pdf` to the results folder (`$CC_OUT`, default
-# `results`).
+# parameter), `onsets.csv`, `chains.csv` (one row per Stan chain) and
+# `summary.pdf` to the results folder (`$CC_OUT`, default `results`).
 #
 # Bias is the mean over replicates of the posterior median minus the truth.
 # Coverage is the share of replicates whose central 90% interval holds the
@@ -90,6 +90,16 @@ if (length(onset_files) > 0) {
       width = mean(upper - lower), .groups = "drop"
     )
   write.csv(onsets, file.path(out_dir, "onsets.csv"), row.names = FALSE)
+}
+
+# The times, step size and leapfrog steps of each Stan chain.
+chain_files <- list.files(
+  file.path(out_dir, "chains"), "[.]rds$",
+  full.names = TRUE
+)
+if (length(chain_files) > 0) {
+  chains <- bind_rows(map(chain_files, readRDS))
+  write.csv(chains, file.path(out_dir, "chains.csv"), row.names = FALSE)
 }
 
 p <- summary_by |>

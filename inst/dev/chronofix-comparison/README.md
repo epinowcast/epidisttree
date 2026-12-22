@@ -60,8 +60,8 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 ## Files
 
 - `design.R` holds the design, the table `runs` with one row per line list, and the simulator call.
-- `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit, and one of the imputed onsets.
-- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv` and `summary.pdf`.
+- `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit, one of the imputed onsets, and the times, step size and leapfrog steps of each Stan chain.
+- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv`, `chains.csv` and `summary.pdf`.
 - `slurm/` holds the scripts for a Slurm cluster.
 
 A row of `runs` has the setting, size, replicate and seed of a line list, and its number is its task in the Slurm array.
@@ -111,7 +111,7 @@ It collects `chronofix` at the commit the articles use, and the packages it need
 1. `install.sbatch` installs those packages and `epidisttree` into `CC_LIB`, copies CmdStan and compiles the Stan models once.
 2. `fit.sbatch` is an array with one task per line list, each on one core.
    A task fits every tool to its line list, so their times are from the same node.
-   At most 16 tasks run at once.
+   At most 16 tasks run at once, or 8 if the line lists of 1000 people are picked.
 3. `summarise.sbatch` runs `summarise.R`.
 
 If a task fails or reaches its time limit, the summary does not run.
@@ -127,7 +127,7 @@ The log of each task names its processor.
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `CC_MAX_TASKS` | Tasks that run at once | `16` |
+| `CC_MAX_TASKS` | Tasks that run at once | `16`, or `8` with 1000 people |
 | `CC_R_MODULE` | Module that provides R, empty for none | `R/4.4.0` |
 | `CC_LIB` | R library to install into and use | `$HOME/R/chronofix-study` |
 | `CC_EXTRA_LIB` | Second library, read after `CC_LIB`, for `epidisttree`'s dependencies | `$HOME/R/4.4` |
