@@ -850,9 +850,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   lw <- vapply(seq_along(set), function(j) {
     return(lpp[, set[j]] + ups[[j]]$loglik + ups[[j]]$lnorm)
   }, numeric(n_s))
-  lw <- matrix(lw, nrow = n_s)
-  w <- exp(lw - apply(lw, 1, max))
-  return(w / rowSums(w))
+  return(exp(.edt_row_log_softmax(matrix(lw, nrow = n_s))))
 }
 
 #' Pathway of each draw of a row

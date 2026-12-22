@@ -329,7 +329,8 @@ parameter's predictor on chosen rows. The parser is tested with \code{brms}
 code it does not recognise stops with an error that names the \code{brms}
 version and the formula.
 
-The default priors are on the link scale of each parameter.
+The default priors are on the link scale of each parameter, and for its
+intercept unless the list says otherwise.
 \itemize{
 \item Delay parameters take \code{epidist}'s family priors. Any it leaves out take
 \code{normal(1.5, 1)} for the location and \code{normal(0, 1)} otherwise.
@@ -338,14 +339,25 @@ The default priors are on the link scale of each parameter.
 \item Each mixing weight of an error mixture: \code{logistic(0, 1)}, as in \code{brms}.
 \item \code{pmiss}, when some row is censored or the formula names it:
 \code{normal(-2, 1.5)}.
-\item Each \verb{perror<event>} and \verb{pmiss<event>} offset named by the formula:
-\code{normal(0, 1)}, which shrinks the event towards the shared value.
+\item The intercept of each \verb{perror<event>} and \verb{pmiss<event>} offset named by
+the formula: \code{normal(0, 1)}, which shrinks the event towards the shared
+value.
 \item Each \verb{ppath<pathway>} intercept, when the pathway probabilities are in
 the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
 \item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
 }
+
+As in \code{brms}, the effect of a covariate has a flat prior unless you set
+one. This holds for every parameter, and for each level in a formula with
+no intercept, such as \code{pmissoutcome ~ 0 + place}. Always set a prior on the
+effects of a covariate on an offset, for example
+\code{brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")}. Without
+one the posterior can be improper when the data say little about a level.
+In real time this happens when every unrecorded outcome of a level could
+be still to come or belong to a pathway with no outcome. The estimates for
+that level then rest on the prior you set.
 
 See them with \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} and change them with the \code{prior}
 argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
@@ -377,8 +389,8 @@ Other epidisttree_model:
 \code{\link[=epidist_formula_model.epidist_tree_model]{epidist_formula_model.epidist_tree_model()}},
 \code{\link[=epidist_model_prior.epidist_tree_model]{epidist_model_prior.epidist_tree_model()}},
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
-\code{\link[=epidist_stancode.epidist_tree_model]{epidist_stancode.epidist_tree_model()}},
-\code{\link[=epidist_transform_data_model.epidist_tree_model]{epidist_transform_data_model.epidist_tree_model()}},
+\code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
+\code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},

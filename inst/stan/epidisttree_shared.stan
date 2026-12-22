@@ -456,25 +456,34 @@ real epidisttree_free_shared(int lo, int tc, array[,] int iv, vector msgs,
 }
 
 /**
-  * The product of the messages to the root on one day, from the row's runs
+  * The root prior's weight times the messages to the root on one day
   *
   * Looks up a day of epidisttree_closed_msgs(), as epidisttree_free_shared()
   * reads them: on a run, or before, between or after the runs, where the
   * product is constant. A run of a flat or growing prior holds the product
-  * times exp(pgrowth (t - ref)), which is divided out.
+  * times exp(pgrowth (t - ref)). The rest of the weight is the same for
+  * every day of the run, so the growth is never divided out, which would
+  * overflow on a long run.
   *
-  * @param u Root date.
+  * @param u Root date, within the root window.
   * @param iv Output of epidisttree_msg_runs().
   * @param msgs,off epidisttree_closed_msgs() from position `off + 1`.
+  * @param tref,win First day and number of days of the root window.
   * @param rho Growth rate of the root prior, 0 unless it grows.
   * @param root_prior The root prior, as in the group description.
-  * @return The product of the messages on day `u`.
+  * @param lnorm,lq As in epidisttree_root_lw().
+  * @param wq As in epidisttree_free_shared().
+  * @return The weight of day `u` times the product of its messages. Rounding
+  *   below 0 gives 0, and a NaN is kept.
   * @ingroup epidisttree
   */
-real epidisttree_msg_at(int u, array[,] int iv, vector msgs, int off,
-                       real rho, int root_prior) {
+real epidisttree_weighted_msg(int u, array[,] int iv, vector msgs, int off,
+                             int tref, int win, real rho, int root_prior,
+                             real lnorm, vector lq, vector wq) {
   int sz = epidisttree_msgs_size(iv, root_prior);
   int at = off;
+  // The product after the last run, unless `u` is before or on a run.
+  real msg = msgs[off + sz];
   for (j in 1:2) {
     int s = iv[j, 1];
     int e = iv[j, 2];
@@ -483,18 +492,27 @@ real epidisttree_msg_at(int u, array[,] int iv, vector msgs, int off,
       continue;
     }
     if (u < s) {
-      return msgs[off + sz - 3 + j];
+      msg = msgs[off + sz - 3 + j];
+      break;
     }
     if (u <= e) {
-      if (root_prior == 2) {
-        return msgs[at + u - s + 1];
+      msg = msgs[at + u - s + 1];
+      if (root_prior != 2) {
+        int ref = epidisttree_run_ref(s, e, rho);
+        // A ternary rather than fmax(), which would hide a NaN.
+        return exp(rho * (ref - tref - win + 1) - lnorm)
+               * (msg < 0 ? 0 : msg);
       }
-      return msgs[at + u - s + 1]
-             * exp(-rho * (u - epidisttree_run_ref(s, e, rho)));
+      break;
     }
     at += root_prior == 2 ? n : 2 * n + 1;
   }
-  return msgs[off + sz];
+  real w = root_prior == 2
+             ? wq[u - tref + 1]
+             : exp(epidisttree_root_lw(
+                 u, 1, tref, win, rho, root_prior, lnorm, lq
+               )[1]);
+  return w * (msg < 0 ? 0 : msg);
 }
 
 /**
