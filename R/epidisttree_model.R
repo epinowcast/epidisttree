@@ -2902,14 +2902,14 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' and of their per-event offsets start within `0.5` of their prior means,
 #' each chain at a different value.
 #'
-#' The density of a gamma or Weibull delay has no upper limit near a delay
-#' of zero when its shape is below 1, and a chain that starts there can stay
-#' there. So every shape starts between 1.6 and 4.5, each chain at a
-#' different value, whatever the link. This is `exp(1)` times or divided by
-#' `exp(0.5)`. A generalised gamma delay starts as the gamma delay with the
-#' same shape. The covariates, smooths and random effects of a shape start at
-#' zero, so that every row starts at this value. Only the start changes, so
-#' a shape can still be estimated below 1.
+#' In the latent time model a chain can stay where a delay is almost zero for
+#' every person, as the density of a gamma or Weibull delay has no upper limit
+#' there when its shape is below 1. So in that model every shape starts between
+#' 1.6 and 4.5, each chain at a different value, whatever the link. This is
+#' `exp(1)` times or divided by `exp(0.5)`. A generalised gamma delay starts as
+#' the gamma delay with the same shape. The covariates, smooths and random
+#' effects of a shape start at zero, so that every row starts at this value.
+#' Only the start changes, so a shape can still be estimated below 1.
 #'
 #' Every other parameter starts as `brms` sets it. An `init` given to
 #' [epidist::epidist()] is kept and replaces all of these values.
@@ -2991,14 +2991,11 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(args)
   }
   means <- .edt_init_means(data, family, formula)
-  shapes <- .edt_init_shapes(data, family, formula)
-  if (length(means) == 0 && length(shapes(0)) == 0) {
+  if (length(means) == 0) {
     return(args)
   }
-  # Spread evenly over the half-unit around each mean.
   args$init <- .edt_chain_init(chains, function(chain, n) {
-    x <- if (n > 1) (chain - 1) / (n - 1) - 0.5 else 0
-    return(c(as.list(means + x), shapes(x)))
+    return(as.list(means + .edt_chain_offset(chain, n)))
   })
   return(args)
 }
@@ -3031,6 +3028,17 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     })
   }
   return(lapply(seq_len(chains), values, n = chains))
+}
+
+#' Distance of a chain's starting values from their centre
+#'
+#' The chains are spread evenly over one unit around the centre.
+#' @param chain The chain.
+#' @param n The number of chains.
+#' @return A number from -0.5 to 0.5.
+#' @keywords internal
+.edt_chain_offset <- function(chain, n) {
+  return(if (n > 1) (chain - 1) / (n - 1) - 0.5 else 0)
 }
 
 #' Most sampled parameters for which a dense metric is the default
