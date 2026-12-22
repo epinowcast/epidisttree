@@ -8,19 +8,33 @@ It is not part of the package build (`^inst/dev$` is in `.Rbuildignore`).
 
 Each line list has one group, four events and three gamma delays.
 They are onset to report (mean 4, sd 2), onset to hospitalisation (mean 6, sd 3) and hospitalisation to death (mean 10, sd 5).
-Onsets are uniform over 90 days.
 Each date is missing with probability 0.2 and, if recorded, wrong with probability 0.05.
-Every event has happened when the list is extracted, so neither tool needs right censoring.
+There are three settings for the onsets and the date the list is extracted.
+
+| Setting | Onsets | Extracted | What `chronofix` assumes |
+|---|---|---|---|
+| `flat` | Uniform over 90 days | Once every event has happened | Holds |
+| `finished` | Grow at 0.1 a day to day 45, then fall at 0.1 a day to day 90 | Once every event has happened | Onsets are not flat |
+| `growing` | The same outbreak | On day 40, before the peak | Onsets are not flat, and recent events have not happened yet |
+
+`chronofix` has no right censoring or truncation, so `growing` is outside what it was built for.
+The peak of `finished` is sharp, so the smooth default curve of `epidisttree` is not the true shape either.
+Each setting has its own seeds.
+`growing` gives `epidisttree` the extraction date as `obs_date`.
+The other two use `obs_date = Inf`.
 `design.R` holds every setting, and it was fixed before any fit was run.
 
-There are 30 replicates at each of 100, 300 and 1000 people (before missing dates), for each tool.
+The `flat` setting has 30 replicates at each of 100, 300 and 1000 people (before missing dates), for each tool.
+`finished` and `growing` have 30 replicates of 300 people in the line list.
 Both tools see the same line list in a replicate.
 
-For each tool, size and parameter the study reports:
+For each tool, setting, size and parameter the study reports:
 
 - Bias, the mean over replicates of the posterior median minus the truth.
 - Coverage of the central 90% interval, with its Monte Carlo standard error.
 - The minimum bulk effective sample size over the reported parameters, divided by the time of the fit.
+
+For people with no recorded onset it also reports the imputed onsets against the true ones: the mean error, the mean absolute error and the coverage of the 90% interval, each for one line list.
 
 The parameters are the mean and standard deviation of each delay, and `perror`.
 `pmiss` is not compared.
@@ -30,7 +44,7 @@ The standard deviation and `perror` are secondary.
 
 The settings of each tool are:
 
-- `epidisttree`: its defaults (`mu ~ 1` for a gamma family, the default priors, a curve for the onset dates, the default `max_delay`, `obs_date = Inf`) with the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
+- `epidisttree`: its defaults (`mu ~ 1` for a gamma family, the default priors, a curve for the onset dates, the default `max_delay`) with the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
 - `latent`: `as_epidist_tree_latent_model()`, which samples a time for every event, with the same priors, chains and iterations.
   Its default metric is diagonal.
 - `chronofix`: the settings of the Ebola article and chronofix-analysis, which are looser priors on the delays than the package defaults.
@@ -46,8 +60,8 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 ## Files
 
 - `design.R` holds the design, the table `runs` with one row per line list, and the simulator call.
-- `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit.
-- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv` and `summary.png`.
+- `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit, and one of the imputed onsets.
+- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv` and `summary.png`.
 - `slurm/` holds the scripts for a Slurm cluster.
 
 A row of `runs` has the setting, size, replicate and seed of a line list, and its number is its task in the Slurm array.

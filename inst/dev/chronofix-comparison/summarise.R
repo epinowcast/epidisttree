@@ -22,6 +22,9 @@ fits <- list.files(file.path(out_dir, "fits"), "[.]rds$", full.names = TRUE) |>
   map(readRDS) |>
   bind_rows()
 stopifnot(nrow(fits) > 0)
+# Fits saved before the study had settings are of the flat one.
+if (!"setting" %in% names(fits)) fits$setting <- "flat"
+fits$setting <- coalesce(fits$setting, "flat")
 
 fits <- fits |>
   mutate(
@@ -36,7 +39,7 @@ write.csv(
 )
 
 summary_by <- fits |>
-  group_by(tool, size, parameter) |>
+  group_by(tool, setting, size, parameter) |>
   summarise(
     reps = n(),
     truth = first(truth),
@@ -51,13 +54,13 @@ summary_by <- fits |>
 write.csv(summary_by, file.path(out_dir, "summary.csv"), row.names = FALSE)
 
 ess_by <- fits |>
-  group_by(tool, size, rep) |>
+  group_by(tool, setting, size, rep) |>
   summarise(
     min_ess = min(ess), seconds = first(seconds),
     divergences = first(divergences), .groups = "drop"
   ) |>
   mutate(min_ess_per_second = min_ess / seconds) |>
-  group_by(tool, size) |>
+  group_by(tool, setting, size) |>
   summarise(
     reps = n(),
     median_seconds = median(seconds),
@@ -67,6 +70,27 @@ ess_by <- fits |>
     .groups = "drop"
   )
 write.csv(ess_by, file.path(out_dir, "ess-per-second.csv"), row.names = FALSE)
+
+# The imputed onsets of people with no recorded onset, in days from the true
+# one. Each line list gives one value of each measure.
+onset_files <- list.files(
+  file.path(out_dir, "onsets"), "[.]rds$",
+  full.names = TRUE
+)
+if (length(onset_files) > 0) {
+  onsets <- onset_files |>
+    map(readRDS) |>
+    bind_rows() |>
+    group_by(tool, setting, size, rep) |>
+    summarise(
+      people = n(),
+      mean_error = mean(mean - truth),
+      mean_absolute_error = mean(abs(median - truth)),
+      coverage = mean(lower <= truth & truth <= upper),
+      width = mean(upper - lower), .groups = "drop"
+    )
+  write.csv(onsets, file.path(out_dir, "onsets.csv"), row.names = FALSE)
+}
 
 p <- summary_by |>
   pivot_longer(
@@ -80,7 +104,7 @@ p <- summary_by |>
   ) |>
   ggplot(aes(x = factor(size), y = value, colour = tool)) +
   geom_point(position = position_dodge(width = 0.5)) +
-  facet_grid(vars(measure), vars(parameter), scales = "free_y") +
+  facet_grid(vars(measure, setting), vars(parameter), scales = "free_y") +
   geom_hline(
     data = tibble(
       measure = c("90% interval coverage", "Relative bias of the posterior median"),
