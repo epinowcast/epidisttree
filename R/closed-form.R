@@ -65,6 +65,26 @@
   return(out)
 }
 
+#' Log of the row sums of exponentials
+#'
+#' The largest of each row is factored out, so a sum cannot overflow.
+#' @param x A matrix of logs.
+#' @return `log(rowSums(exp(x)))`.
+#' @keywords internal
+.edt_row_log_sum_exp <- function(x) {
+  m <- apply(x, 1, max)
+  return(m + log(rowSums(exp(x - m))))
+}
+
+#' Log softmax of each row
+#' @param x A matrix of logs.
+#' @return `x` less a constant in each row, so that the exponentials of a
+#'   row sum to one.
+#' @keywords internal
+.edt_row_log_softmax <- function(x) {
+  return(x - .edt_row_log_sum_exp(x))
+}
+
 #' Log normalising constant of the growth root prior
 #'
 #' @param rho Growth rates.
@@ -72,11 +92,7 @@
 #' @return `log(sum(exp(-rho * (0:(win - 1)))))` for each rate.
 #' @keywords internal
 .edt_root_lnorm <- function(rho, win) {
-  return(vapply(rho, function(x) {
-    # The largest weight is factored out so the sum cannot overflow.
-    lw <- -x * seq(0, win - 1)
-    return(max(lw) + log(sum(exp(lw - max(lw)))))
-  }, numeric(1)))
+  return(.edt_row_log_sum_exp(-outer(rho, seq(0, win - 1))))
 }
 
 #' Pairs of delays in sequence used by the closed-form likelihood

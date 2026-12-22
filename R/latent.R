@@ -77,16 +77,9 @@ as_epidist_tree_latent_model <- function(
 epidist_transform_data_model.epidist_tree_latent_model <- function(
   data, family, formula, ...
 ) {
-  data <- .edt_set_attrs(data, .edt_info(data, family))
-  attr(data, "edt_fixed") <- as.list(formula$pfix)
-  vint <- .edt_vint_cols(attr(data, "structure"))
-  vars <- setdiff(
-    all.vars(brms::brmsterms(formula)$allvars), c("y", "n", vint)
-  )
-  covs <- intersect(vars, names(data))
-  data <- .edt_fill_pathway_covariates(data, covs)
-  .edt_check_covariates(data, covs)
-  derived <- .edt_used_pathway_covariates(data, formula)
+  parts <- .edt_model_covariates(data, family, formula)
+  data <- parts$data
+  derived <- parts$derived
   if (length(derived) > 0) {
     cli_abort(c(
       "The latent time model does not yet take parameters that use
@@ -196,11 +189,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   depth <- matrix(0L, nrow(st$parent), ncol(st$parent))
   for (g in seq_len(nrow(depth))) {
     for (e in seq_len(ncol(depth))) {
-      up <- st$parent[g, e]
-      while (up > 0L) {
-        depth[g, e] <- depth[g, e] + 1L
-        up <- st$parent[g, up]
-      }
+      depth[g, e] <- length(.edt_path_up(st, g, e)) - 1L
     }
   }
   d <- depth[data$edt_pathway[data$n > 0], , drop = FALSE]
@@ -245,17 +234,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
-  # The prior the fit uses sets the kernel's reach, which sizes Stan arrays.
-  prior <- list(...)$prior
-  if (!is.null(prior)) {
-    attr(data, "error_reach") <- .edt_error_reach(
-      .edt_error(data), prior, data, formula
-    )
-  }
-  .edt_check_kernel_reach(data, .edt_error_reach_of(data))
-  if (is.environment(family$edt_store)) {
-    family$edt_store$error_reach <- .edt_error_reach_of(data)
-  }
+  data <- .edt_set_reach(data, family, formula, list(...)$prior)
   st <- attr(data, "structure")
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
@@ -265,61 +244,41 @@ epidist_stancode.epidist_tree_latent_model <- function(
     # Rows that hold the days of a root curve's window have no times.
     edt_Nu = sum(data$n > 0)
   )
-  sizes <- c(scalars, list(N = nrow(data)))
   arrays <- list(
     edt_paths = list(as.array(data$edt_paths), "N"),
     edt_tree = list(.edt_pack_tree(st), "edt_G, 4, edt_E"),
     edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K"),
     edt_uppers = list(.edt_model_dates(data, "edt_u"), "N, edt_E")
   )
-  sv <- Reduce(`+`, c(
-    list(
-      .edt_version_stanvar(),
-      brms::stanvar(block = "functions", scode = .edt_pcd_stan_functions()),
-      brms::stanvar(block = "functions", scode = .edt_stan_functions()),
-      brms::stanvar(block = "functions", scode = .edt_stan_lpmf(data))
+  sv <- .edt_data_stanvars(data, scalars, arrays)
+  if (identical(attr(data, "primary"), "curve")) {
+    sv <- sv + .edt_stan_lq(data, formula, family)
+  }
+  return(Reduce(`+`, list(
+    sv, .edt_primary_params_stanvar(),
+    # The time within the day of each event. Its prior is flat, as the
+    # likelihood is the density of the times.
+    brms::stanvar(
+      block = "parameters",
+      scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_u;",
+      pll_args = "matrix edt_u"
     ),
-    lapply(names(scalars), function(name) {
-      return(brms::stanvar(
-        x = scalars[[name]], name = name, scode = sprintf("int %s;", name)
-      ))
-    }),
-    unname(Map(function(name, a) {
-      return(.edt_int_array_stanvar(a[[1]], name, a[[2]], sizes))
-    }, names(arrays), arrays)),
-    if (identical(attr(data, "primary"), "curve")) {
-      list(.edt_stan_lq(data, formula, family))
-    },
-    list(
-      brms::stanvar(
-        block = "tdata", scode = "array[0] real primary_params;",
-        pll_args = "data array[] real primary_params"
-      ),
-      # The time within the day of each event. Its prior is flat, as the
-      # likelihood is the density of the times.
-      brms::stanvar(
-        block = "parameters",
-        scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_u;",
-        pll_args = "matrix edt_u"
-      ),
-      # The time of each event on its second branch, a wrong date or an
-      # event not yet happened, in its range.
-      brms::stanvar(
-        block = "parameters",
-        scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_w;",
-        pll_args = "matrix edt_w"
-      ),
-      brms::stanvar(
-        block = "model", position = "start",
-        scode = paste0(
-          "int start = 1;\n  int end = N;\n",
-          "  matrix[N, edt_E] edt_u_all = append_row(\n",
-          "    edt_u, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
-          "  matrix[N, edt_E] edt_w_all = append_row(\n",
-          "    edt_w, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );"
-        )
+    # The time of each event on its second branch, a wrong date or an
+    # event not yet happened, in its range.
+    brms::stanvar(
+      block = "parameters",
+      scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_w;",
+      pll_args = "matrix edt_w"
+    ),
+    brms::stanvar(
+      block = "model", position = "start",
+      scode = paste0(
+        "int start = 1;\n  int end = N;\n",
+        "  matrix[N, edt_E] edt_u_all = append_row(\n",
+        "    edt_u, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
+        "  matrix[N, edt_E] edt_w_all = append_row(\n",
+        "    edt_w, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );"
       )
     )
-  ))
-  return(sv)
+  )))
 }

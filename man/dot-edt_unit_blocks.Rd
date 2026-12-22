@@ -12,8 +12,7 @@
 \item{nb_max}{Largest number of blocks.}
 }
 \value{
-The block of each row, with the number of blocks as the
-attribute \code{nb}.
+A list with the \code{block} of each row and the number of blocks \code{nb}.
 }
 \description{
 With a row per pathway an individual's rows must be in one slice of

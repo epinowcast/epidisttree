@@ -4,20 +4,17 @@
 \alias{.edt_block_layout}
 \title{Lay rows out in equal blocks}
 \usage{
-.edt_block_layout(agg, n_real, block, nb)
+.edt_block_layout(agg, block, nb)
 }
 \arguments{
 \item{agg}{The rows of the individuals, then the window rows.}
 
-\item{n_real}{Number of rows of individuals.}
-
-\item{block}{The block of each of those rows.}
+\item{block}{The block of each row of individuals.}
 
 \item{nb}{Number of blocks.}
 }
 \value{
-\code{agg} in block order, with the attribute \code{edt_blocks}, the number
-of blocks and their size.
+A list with the \code{rows} in block order and the \code{size} of each block.
 }
 \description{
 Adds the rows with no individual, the root window rows and padding rows
