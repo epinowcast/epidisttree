@@ -198,7 +198,8 @@ sim_true <- join_phases("true")
 # contact is their recorded report date plus Poisson(3) days, capped at the
 # cut, or the cut if the report is unrecorded. It depends only on recorded
 # information. An event other than the report is recorded only if it happened
-# on or before the last contact.
+# on or before the last contact, and its wrong date is redrawn uniformly up to
+# the last contact if it is after it.
 cut_simulation <- function(cut) {
   set.seed(as.numeric(cut))
   out <- sim_final |>
@@ -216,7 +217,12 @@ cut_simulation <- function(cut) {
       ),
       across(c(onset, hosp, death), \(x) {
         true <- pull(sim_true, cur_column())
-        return(if_else(true > contact, as.Date(NA), x))
+        x <- if_else(true > contact, as.Date(NA), x)
+        late <- coalesce(x > contact, FALSE)
+        redrawn <- sim_start - 1 + ceiling(
+          runif(sum(late)) * (as.numeric(contact[late] - sim_start) + 1)
+        )
+        return(replace(x, late, redrawn))
       })
     ) |>
     # The pathway is known only once a hospital event is recorded, otherwise
@@ -264,7 +270,7 @@ sim_cuts <- map(sim_days, \(day) {
 At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
 Each person's last contact is their recorded report date plus a Poisson number of days with a mean of 3, no later than the cut.
 It is the cut if the report is unrecorded.
-An event other than the report is recorded only if it happened on or before the last contact.
+An event other than the report is recorded only if it happened on or before the last contact, and its wrong date falls uniformly up to the last contact, as the last contact is the last day a date is recorded.
 The last contact depends only on recorded information and not on when unrecorded events happened.
 The likelihood then treats it as fixed, and a last contact drawn from an unrecorded event time would bias the fit.
 Each cut holds the people reported by then, and the fits set the report as the entry event.
