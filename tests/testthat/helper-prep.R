@@ -121,7 +121,7 @@ default_dpar_values <- function(dpar, rows) {
 # A simulated line list with outcomes dead and alive, where the pathway and
 # an outcome derived from it are known only once the outcome is recorded,
 # as model data.
-open_sim <- function(n, seed, primary = "uniform") {
+open_sim <- function(n, seed, primary = "uniform", date_min = NULL) {
   withr::local_seed(seed)
   delays <- epidisttree_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
@@ -145,7 +145,7 @@ open_sim <- function(n, seed, primary = "uniform") {
   out <- suppressMessages(as_epidist_tree_model(
     obs, delays,
     pathway = "pathway", obs_date = last, max_delay = 30,
-    primary = primary
+    primary = primary, date_min = date_min
   ))
   return(out)
 }

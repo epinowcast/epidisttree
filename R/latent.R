@@ -130,6 +130,11 @@ epidist_fit_args.epidist_tree_latent_model <- function(
       i = "Remove {.arg threads}."
     ))
   }
+  chains <- .edt_init_chains(data, args)
+  # The starting times below need a row for each row of the new data.
+  refit <- .edt_refit(data, args, family, formula)
+  data <- refit$data
+  args <- refit$args
   start_given <- !is.null(args$init)
   # The latent times make a dense metric slow to estimate and to use.
   if (is.null(.edt_user_metric(args))) {
@@ -141,13 +146,18 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   }
   # A child on the same day as its parent has a density only after it, so
   # the times start in the order of the tree.
+  # The data of a fit have no attributes.
+  info <- .edt_family_info(family)
+  data <- .edt_set_attrs(
+    data, info[intersect(.edt_attrs(), names(info))],
+    overwrite = FALSE
+  )
   u <- .edt_latent_init_u(data)
   w <- matrix(0.5, nrow(u), ncol(u))
-  chains <- args$chains %||% 4L
-  args$init <- lapply(seq_len(chains), function(chain) {
-    return(c(
-      if (!is.null(args$init)) args$init[[chain]], list(edt_u = u, edt_w = w)
-    ))
+  means <- args$init
+  args$init <- .edt_chain_init(chains, function(chain, n) {
+    start <- if (is.function(means)) means(chain) else means[[chain]]
+    return(c(start, list(edt_u = u, edt_w = w)))
   })
   return(args)
 }
@@ -223,6 +233,9 @@ epidist_stancode.epidist_tree_latent_model <- function(
     )
   }
   .edt_check_kernel_reach(data, .edt_error_reach_of(data))
+  if (is.environment(family$edt_store)) {
+    family$edt_store$error_reach <- .edt_error_reach_of(data)
+  }
   st <- attr(data, "structure")
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),

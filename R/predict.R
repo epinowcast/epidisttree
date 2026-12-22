@@ -54,7 +54,7 @@ NULL
   lpp <- .edt_row_lpp(prep, i)
   if (!is.null(lpp)) {
     st <- rw$info$structure
-    comps <- .edt_unit_comps(prep, i, rw$g)
+    comps <- .edt_unit_comps(prep, i, cache)
     return(rw$n * .edt_mix_loglik(
       rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
       rw$win, .edt_pathway_pars(prep, comps, rw, cache, nodes = TRUE), st,
@@ -71,25 +71,19 @@ NULL
   return(rw$n * up$loglik)
 }
 
-#' The components of an individual in a fit
-#'
-#' Read from the Stan data, `edt_cmp`, `edt_crow` and `edt_unit` (see
-#' [.edt_components()]).
+#' The components of an individual
 #' @param prep A `brmsprep` object.
-#' @param i The row of the fitted data the individual is counted on.
-#' @param g The row's pathway, used when the data have no components.
+#' @param i The row the individual is counted on.
+#' @param cache An environment from [.edt_cache_of()], or `NULL`.
 #' @return A data frame with each component's `pathway`, whether it is
 #'   `possible`, and the `row` whose parameters it takes.
 #' @keywords internal
-.edt_unit_comps <- function(prep, i, g) {
-  cmp <- prep$data$edt_cmp
-  if (is.null(cmp)) {
-    return(data.frame(pathway = g, possible = TRUE, row = i))
-  }
-  crow <- prep$data$edt_crow
-  u <- crow[seq(cmp[i, 3], length.out = cmp[i, 4]), 6]
+.edt_unit_comps <- function(prep, i, cache = .edt_cache_of(prep)) {
+  comp <- .edt_prep_components(prep, cache)
+  cmp <- comp$cmp
+  u <- comp$unit[seq(cmp[i, 3], length.out = cmp[i, 4])]
   return(data.frame(
-    pathway = as.integer(crow[u, 1]), possible = crow[u, 2] == 1L,
+    pathway = comp$crow[u, 1], possible = comp$crow[u, 2] == 1L,
     row = rep(seq_len(nrow(cmp)), cmp[, 2])[u]
   ))
 }
@@ -158,7 +152,7 @@ NULL
   pars <- rep(list(rw$pars), length(info$structure$pathways))
   set <- rw$g
   if (!is.null(lpp)) {
-    comps <- .edt_unit_comps(prep, i, rw$g)
+    comps <- .edt_unit_comps(prep, i, cache)
     set <- comps$pathway[comps$possible]
     pars <- .edt_pathway_pars(prep, comps, rw, cache)
   }
@@ -600,18 +594,20 @@ NULL
 
 #' Empty a cache unless it holds the pmfs of this `prep`
 #'
-#' The parameters of `prep` are compared by value, which is quick for the
-#' same object.
+#' The parameters and data of `prep` are compared by value, which is quick for
+#' the same object. Without covariates the parameters of two sets of rows can
+#' be the same.
 #' @param cache An environment from [.edt_cache_of()], or `NULL`.
 #' @inheritParams epidisttree-predict
 #' @return `cache`, invisibly.
 #' @keywords internal
 .edt_cache_sync <- function(cache, prep) {
-  if (is.null(cache) || identical(cache$stamp, prep$dpars)) {
+  stamp <- list(prep$dpars, prep$data)
+  if (is.null(cache) || identical(cache$stamp, stamp)) {
     return(invisible(cache))
   }
   .edt_cache_clear(cache)
-  cache$stamp <- prep$dpars
+  cache$stamp <- stamp
   return(invisible(cache))
 }
 
@@ -790,17 +786,7 @@ NULL
   if (!is.null(cache$lroot[[key]])) {
     return(cache$lroot[[key]])
   }
-  # Other rows can hold no individuals too, such as those of an individual
-  # under another pathway and the padding of `.edt_block_layout()`.
-  in_window <- prep$data[[.edt_vint_name(prep, "edt_unit")]] == 0
-  days <- which(in_window & curves == curves[i])
-  n_days <- .edt_family_info(prep)$edt_W
-  if (length(days) != n_days) {
-    cli_abort(
-      "The data have {length(days)} row{?s} for the {n_days} day{?s} of the
-      root window."
-    )
-  }
+  days <- .edt_window_days(prep, curves[i])
   # brms evaluates some terms, such as Gaussian processes, on every row at
   # once, so the predictor is taken for every row and kept for all curves.
   if (is.null(cache$lroot_all)) {

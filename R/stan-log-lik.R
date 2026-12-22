@@ -6,7 +6,9 @@
 #' The Stan code is a program with a `generated quantities` block that calls
 #' `tree_rows()` once for each draw. The distributional parameters of every
 #' draw and row are its data, together with the data the model is fitted
-#' to, so it works for any formula `brms` allows and for new data.
+#' to, so it works for any formula `brms` allows. The arrays that depend on
+#' the rows are built for the rows of `prep`, so it works for new data (see
+#' [.edt_prep_arrays()]).
 #' The program is compiled once for each version of the Stan code and kept in
 #' the user cache directory, see [tools::R_user_dir()], so it is compiled
 #' again only when the code, the package version or CmdStan changes.
@@ -107,6 +109,7 @@
 .edt_log_lik_program <- function(prep, lpmf) {
   info <- .edt_family_info(prep)
   spec <- info$spec
+  stan_rows <- utils::modifyList(prep$data, .edt_prep_arrays(prep))
   vars <- sub("\\[start:end\\]$", "", prep$family$vars)
   vars <- setdiff(vars, "start")
   # The likelihood takes a fixed parameter as one value.
@@ -117,7 +120,7 @@
   fixed_vals <- list()
   smooth_curve <- is.null(prep$data$edt_lq)
   for (nm in setdiff(vars, if (smooth_curve) "edt_lq")) {
-    x <- prep$data[[nm]]
+    x <- stan_rows[[nm]]
     # The parameters of the primary distribution are a parameter of the
     # model with no elements.
     if (is.null(x) && nm == "primary_params") {
@@ -141,7 +144,7 @@
     )
     curve_setup <- "matrix[edt_W, edt_C] edt_lq = edt_lq_draws[d];"
     fixed_vals$edt_W <- prep$data$edt_W
-    fixed_vals$edt_C <- prep$data$edt_C
+    fixed_vals$edt_C <- length(.edt_prep_curves(prep))
   }
   decl <- c(
     "int N;", "array[N] int Y;", "int edt_ndraws;", curve_decl,
@@ -299,14 +302,16 @@
 
 #' The log root curves of every draw
 #'
-#' Each curve is the `lroot` predictor on the rows that hold its days
-#' (`edt_grid`), normalised over the window by draw, as [.edt_root_curve()]
+#' Each curve is the `lroot` predictor on the rows that hold its days (see
+#' [.edt_window_days()]), normalised over the window by draw, as [.edt_root_curve()]
 #' does for the R likelihood.
 #' @inheritParams epidisttree-predict
 #' @return A draw by day by curve array.
 #' @keywords internal
 .edt_curve_draws <- function(prep) {
-  curve_rows <- prep$data$edt_grid
+  curve_rows <- do.call(
+    rbind, lapply(.edt_prep_curves(prep), .edt_window_days, prep = prep)
+  )
   lroot <- matrix(brms::get_dpar(prep, "lroot"), nrow = prep$ndraws)
   out <- array(0, c(prep$ndraws, ncol(curve_rows), nrow(curve_rows)))
   for (k in seq_len(nrow(curve_rows))) {

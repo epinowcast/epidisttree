@@ -2,23 +2,22 @@
 % Please edit documentation in R/predict.R
 \name{.edt_unit_comps}
 \alias{.edt_unit_comps}
-\title{The components of an individual in a fit}
+\title{The components of an individual}
 \usage{
-.edt_unit_comps(prep, i, g)
+.edt_unit_comps(prep, i, cache = .edt_cache_of(prep))
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
 
-\item{i}{The row of the fitted data the individual is counted on.}
+\item{i}{The row the individual is counted on.}
 
-\item{g}{The row's pathway, used when the data have no components.}
+\item{cache}{An environment from \code{\link[=.edt_cache_of]{.edt_cache_of()}}, or \code{NULL}.}
 }
 \value{
 A data frame with each component's \code{pathway}, whether it is
 \code{possible}, and the \code{row} whose parameters it takes.
 }
 \description{
-Read from the Stan data, \code{edt_cmp}, \code{edt_crow} and \code{edt_unit} (see
-\code{\link[=.edt_components]{.edt_components()}}).
+The components of an individual
 }
 \keyword{internal}
