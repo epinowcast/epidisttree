@@ -139,8 +139,14 @@ jobs:
           use-public-rspm: true
           extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
 
+      # The tests need neither pandoc nor the system requirements the packages
+      # list, so this step installs neither. `setup-r` still downloads the
+      # system packages it needs to install R.
       - uses: r-lib/actions/setup-r-dependencies@v2
+        env:
+          PKG_SYSREQS: false
         with:
+          install-pandoc: false
           extra-packages: |
             local::.
             any::testthat
