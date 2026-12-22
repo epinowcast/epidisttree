@@ -3077,39 +3077,94 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 
 #' Count the parameters the sampler draws
 #'
-#' Counts the parameters of the `brms` model from its Stan data: the
-#' population-level coefficients and intercepts of every parameter, the
-#' coefficients of smooth terms and their standard deviations, and the
-#' coefficients, standard deviations and correlations of random effects.
+#' Read from the parameters that the `brms` model declares in Stan, with
+#' their sizes from its Stan data, so every term of a formula counts. The
+#' priors are those of `brms`, as a method for [epidist::epidist_fit_args()]
+#' is not given the prior.
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @return The number of parameters, or `NA` if it could not be counted.
+#' @return The number of parameters, or `NA` with a warning if they could
+#'   not be counted.
 #' @keywords internal
 .edt_n_sampled_pars <- function(data, family, formula) {
-  sdata <- tryCatch(
-    brms::make_standata(
-      formula,
-      data = as.data.frame(data), family = family
-    ),
-    error = function(e) NULL
-  )
-  if (is.null(sdata)) {
-    return(NA_integer_)
-  }
-  total <- function(pattern) {
-    return(sum(unlist(sdata[grepl(pattern, names(sdata))])))
-  }
-  groups <- sub("^M_", "", grep("^M_[0-9]+$", names(sdata), value = TRUE))
-  random <- vapply(groups, function(i) {
-    m <- sdata[[paste0("M_", i)]]
-    n_cor <- sdata[[paste0("NC_", i)]] %||% 0
-    return(m * sdata[[paste0("N_", i)]] + m + n_cor)
-  }, numeric(1))
-  # K counts the intercept and the other coefficients, Ks the fixed part of a
-  # smooth, knots_ its random part and nb_ its standard deviations.
-  return(as.integer(
-    total("^K(_|$)") + total("^Ks(_|$)") + total("^knots_") +
-      total("^nb_") + sum(random)
+  return(tryCatch(
+    {
+      data <- as.data.frame(data)
+      code <- brms::make_stancode(formula, data = data, family = family)
+      sdata <- brms::make_standata(formula, data = data, family = family)
+      sizes <- vapply(
+        .edt_parameter_declarations(code), .edt_declared_size, numeric(1),
+        sdata = sdata
+      )
+      as.integer(sum(sizes))
+    },
+    error = function(e) {
+      cli::cli_warn(c(
+        "Sampling with a diagonal metric, as the sampled parameters could
+        not be counted.",
+        i = "Give {.arg metric} to {.fn epidist::epidist} to choose it."
+      ), parent = e)
+      return(NA_integer_)
+    }
   ))
+}
+
+#' The declarations in the parameters block of a Stan program
+#' @param code The Stan code of a `brms` model.
+#' @return A character vector with a declaration in each element, without
+#'   comments and bounds.
+#' @keywords internal
+.edt_parameter_declarations <- function(code) {
+  lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1]]
+  start <- which(grepl("^parameters *\\{", lines))
+  end <- which(lines == "}")
+  end <- end[end > start][1]
+  block <- sub("//.*", "", lines[seq_len(end - start - 1L) + start])
+  out <- strsplit(paste(block, collapse = " "), ";", fixed = TRUE)[[1]]
+  out <- trimws(gsub("<[^>]*>", "", out))
+  return(out[nzchar(out)])
+}
+
+#' Number of unconstrained values in a declared Stan parameter
+#'
+#' A simplex has one fewer than its length, as it sums to one, and a
+#' correlation matrix has one for each pair.
+#' @param declaration An element of [.edt_parameter_declarations()].
+#' @param sdata The Stan data, which hold the sizes.
+#' @return A number, or an error for a type that is not known.
+#' @keywords internal
+.edt_declared_size <- function(declaration, sdata) {
+  # Sizes can have an index of their own, as in `simplex[Jmo[1]]`.
+  sizes <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
+  found <- regmatches(declaration, gregexpr(sizes, declaration, perl = TRUE))
+  dims <- lapply(found[[1]], function(size) {
+    call <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
+    return(as.numeric(eval(str2lang(call), sdata, baseenv())))
+  })
+  copies <- 1
+  if (startsWith(declaration, "array")) {
+    copies <- prod(dims[[1]])
+    dims <- dims[-1]
+    declaration <- sub(paste0("^array", sizes, " *"), "", declaration,
+      perl = TRUE
+    )
+  }
+  type <- sub("[^a-z_].*", "", declaration)
+  n <- if (length(dims) > 0) dims[[1]] else 1
+  pairs <- n[1] * (n[1] - 1) / 2
+  each <- switch(type,
+    real = 1,
+    vector = ,
+    row_vector = ,
+    ordered = ,
+    positive_ordered = ,
+    matrix = prod(n),
+    simplex = n - 1,
+    corr_matrix = ,
+    cholesky_factor_corr = pairs,
+    cov_matrix = pairs + n[1],
+    cli_abort("Unknown type of parameter {.val {type}}.")
+  )
+  return(copies * each)
 }
 
 #' Prior means of the intercepts that start a `epidisttree` fit
