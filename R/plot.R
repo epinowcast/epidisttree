@@ -379,10 +379,10 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' A timeline of the corrected line list, with one row per individual and
 #' points coloured by event. Recorded dates that are kept are filled
 #' circles. A likely error is a grey cross at its recorded date, with an
-#' arrow to the posterior median of its true date. Imputed dates are
-#' triangles. Medians have thin 95% intervals. Events that have probably
-#' not happened yet are open triangles at the observation time, when it is
-#' given.
+#' arrow to a diamond at the posterior median of its true date. Imputed
+#' dates are triangles. Medians have thin 95% intervals. Events that have
+#' probably not happened yet are open triangles at the observation time,
+#' when it is given.
 #'
 #' @param draws Output of [epidisttree_date_draws()]. The plot summarises
 #'   them with [epidisttree_summarise_dates()].
@@ -442,6 +442,8 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   d$kind <- factor(d$kind, levels = names(.edt_status_shapes()))
   medians <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
   wrong <- medians[!is.na(medians$recorded), , drop = FALSE]
+  # Likely errors are larger, so they go under other dates on the same day.
+  drawn <- d[order(d$kind != "Likely error"), , drop = FALSE]
   p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$id, colour = .data$event)) +
     ggplot2::geom_linerange(
       data = medians, ggplot2::aes(xmin = .data$q2.5, xmax = .data$q97.5),
@@ -457,10 +459,13 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
       colour = "grey50", shape = 4, size = 1.5
     ) +
     ggplot2::geom_point(
-      ggplot2::aes(x = .data$shown, shape = .data$kind),
-      size = 2, na.rm = TRUE
+      data = drawn, ggplot2::aes(
+        x = .data$shown, shape = .data$kind, size = .data$kind
+      ),
+      na.rm = TRUE
     ) +
     ggplot2::scale_shape_manual(values = .edt_status_shapes(), drop = TRUE) +
+    ggplot2::scale_size_manual(values = .edt_status_sizes(), drop = TRUE) +
     epidist::scale_colour_epidist()
   if (!is.null(obs_date)) {
     p <- p + ggplot2::geom_vline(
@@ -469,7 +474,8 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   }
   p <- p +
     ggplot2::labs(
-      x = "Date", y = "Individual", colour = "Event", shape = NULL
+      x = "Date", y = "Individual", colour = "Event", shape = NULL,
+      size = NULL
     ) +
     epidist::theme_epidist()
   return(p)
@@ -496,6 +502,18 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   return(c(
     Recorded = 16L, "Likely error" = 18L, Imputed = 17L,
     "Not yet happened" = 2L
+  ))
+}
+
+#' Point sizes for each plotted status
+#'
+#' A filled diamond is drawn smaller than a circle of the same size, so
+#' likely errors have a larger size.
+#' @return A named numeric vector.
+#' @keywords internal
+.edt_status_sizes <- function() {
+  return(c(
+    Recorded = 2, "Likely error" = 3.5, Imputed = 2, "Not yet happened" = 2
   ))
 }
 
