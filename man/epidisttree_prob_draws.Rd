@@ -4,7 +4,7 @@
 \alias{epidisttree_prob_draws}
 \title{Posterior draws of the error and missingness probabilities}
 \usage{
-epidisttree_prob_draws(object, newdata = NULL, ndraws = NULL, ...)
+epidisttree_prob_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
@@ -22,6 +22,10 @@ occur.}
 them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
 \code{tidybayes}.}
 
+\item{vars}{Variables to stratify by, passed to
+\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. Only used when \code{newdata} is \code{NULL}.
+Defaults to the variables in the model's formulas.}
+
 \item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
 \code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
@@ -34,8 +38,9 @@ for a Laplace kernel and \code{errorsd} for a normal kernel, in days. With
 a mixture it has the weight of each error family, such as
 \code{errorthetauniform} and \code{errorthetalaplace}, which sum to one. These
 are shared by every event.
-When no row is censored and the model fixes \code{pmiss}, the column holds
-the fixed value, which the likelihood does not use.
+When no row is censored \code{pmiss} is not estimated, unless the formula
+names it or one of its offsets, and there is no \code{pmiss} column. A
+\code{pmiss} fixed in the formula is shown at its value.
 }
 \description{
 Also returns the parameters of an error kernel or mixture. The draws
@@ -72,6 +77,7 @@ Other postprocess:
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}},
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}

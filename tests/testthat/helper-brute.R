@@ -10,10 +10,12 @@
 # censored. Unrecorded events after `tcens`, on or before `tobs`, are right
 # censored whether or not they happened, and a wrong record of an event other
 # than the entry event comes from an event on or before `tcens`. It defaults
-# to `tobs`.
+# to `tobs`. `weight` is a function of the true times, a matrix with a column
+# for each event, that multiplies each term of the sum, so the ratio to the
+# sum without it is its posterior mean.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
                          entry = 0L, ewin = win, tcens = tobs,
-                         upper = dates) {
+                         upper = dates, weight = NULL) {
   real_time <- !is.null(pars$pmiss)
   tlim <- if (real_time) tobs else Inf
   paths <- brute_paths(g, pars, st, D, s)
@@ -65,6 +67,7 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
         1
       }
     }
+    if (!is.null(weight)) lik <- lik * weight(true)
     total <- total + w[j] * sum(lik)
   }
   return(
