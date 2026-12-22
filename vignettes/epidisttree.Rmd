@@ -30,7 +30,7 @@ It simulates a line list, fits the model and checks the estimates against the tr
 You will need:
 
 - `epidisttree`, `epidist`, `ggplot2`, `ggdist`, `dplyr` and `tidyr` installed;
-- a few minutes for the model to fit.
+- about 15 minutes for the model to compile and fit.
 
 
 ``` r
