@@ -3751,6 +3751,35 @@ vector epidisttree_partial_table(vector pmf_h, vector cdf_x, int delta,
 }
 
 /**
+  * Number the gaps between last contact and observation that rows have
+  *
+  * Tables that depend on the gap are kept only for the gaps in the data, so
+  * rows without a last contact before their observation time need none.
+  *
+  * @param tobs,tcens Observation and censoring times of each row.
+  * @param D Maximum delay.
+  * @return Entry `d + 1` numbers the gap of `d` days, with `d` at most
+  *   `D - 1`, from 1 in the order the rows have them. It is 0 for a gap no
+  *   row has.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_cens_slots(array[] int tobs, array[] int tcens,
+                                  int D) {
+  array[D] int slot = rep_array(0, D);
+  int n = 0;
+  for (i in 1:size(tobs)) {
+    if (tcens[i] < tobs[i]) {
+      int d = min(tobs[i] - tcens[i], D - 1) + 1;
+      if (slot[d] == 0) {
+        n += 1;
+        slot[d] = n;
+      }
+    }
+  }
+  return slot;
+}
+
+/**
   * Where a child of the root's message tables are kept
   *
   * A message's tables (epidisttree_cens_tab()) depend on the pathway, the
@@ -3763,19 +3792,20 @@ vector epidisttree_partial_table(vector pmf_h, vector cdf_x, int delta,
   *   children, the child, its leaf and the index of their pair in `conv`.
   * @param cfcol,ri,E Evidence coefficient column of each event by row, the
   *   row and the number of events.
-  * @param dcap Days from `tcens` to `tobs`, at most `D - 1`.
+  * @param slot Number of the row's days from `tcens` to `tobs`, from
+  *   epidisttree_cens_slots().
   * @param entry Entry event, 0 for the root.
-  * @return 1 if the tables are among those that depend on `dcap` and 0
+  * @return 1 if the tables are among those that depend on `slot` and 0
   *   otherwise, then the three indices into the array that holds them.
   * @ingroup epidisttree
   */
 array[] int epidisttree_cens_key(int g, int j, int e, int x, int p,
-                                array[,] int cfcol, int ri, int E, int dcap,
+                                array[,] int cfcol, int ri, int E, int slot,
                                 int entry) {
   int rec_e = cfcol[ri, e] > E;
   int rec_x = x > 0 && cfcol[ri, x] > E;
   if (x > 0 && (!rec_e || (e != entry && (x == entry || !rec_x)))) {
-    return {1, p, 1 + rec_e + 2 * rec_x + 4 * (x == entry), dcap};
+    return {1, p, 1 + rec_e + 2 * rec_x + 4 * (x == entry), slot};
   }
   return {0, g, j, 1 + 2 * rec_e + rec_x};
 }
@@ -3960,7 +3990,8 @@ vector epidisttree_cens_msg(int e, int x, int g, int p, array[,] int pdelay,
   * @param entry Entry event, 0 for the root.
   * @param tab0,tabd The tables of each child of the root
   *   (epidisttree_cens_tab()), held by epidisttree_cens_key(), which
-  *   gives `tabd` the days `dcap` from `tcens` to `tobs`, at most `D - 1`.
+  *   indexes `tabd` by `slot`.
+  * @param slot As in epidisttree_cens_key().
   * @param rho,root_prior,lnorm,lq,wq As in epidisttree_closed_ll().
   * @return The log-likelihood, before normalising by the probability of
   *   entry. An impossible row gives -inf.
@@ -3970,7 +4001,7 @@ real epidisttree_cens_ll(array[] int dates, int g, int tobs, int tcens,
                         int tref, int win, array[,] int cfcol, int ri,
                         matrix cf, array[] vector pmf, array[] vector cdf,
                         array[] vector conv, array[,,] matrix tab0,
-                        array[,,] matrix tabd, int dcap, real rho,
+                        array[,,] matrix tabd, int slot, real rho,
                         int root_prior, real lnorm, vector lq, vector wq,
                         array[,] int order, array[,] int kids,
                         array[,] int below, array[,] int pair,
@@ -4015,7 +4046,7 @@ real epidisttree_cens_ll(array[] int dates, int g, int tobs, int tcens,
     int x = below[g, e];
     int p = pair[g, e];
     array[4] int ck = epidisttree_cens_key(
-      g, j, e, x, p, cfcol, ri, E, dcap, entry
+      g, j, e, x, p, cfcol, ri, E, slot, entry
     );
     vector[n] m = epidisttree_cens_msg(
       e, x, g, p, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
