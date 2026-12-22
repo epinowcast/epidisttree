@@ -486,7 +486,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
 /**
   * Log density of one row, summed over the branch of each event
   *
-  * @param act The events on the pathway.
+  * @param active Whether each event is on the pathway.
   * @param entry The event that puts a row in the line list, 0 for the root.
   *   It and the events before it have happened by the end of the record, so
   *   when one is unrecorded only the case that it was missed is possible.
@@ -496,7 +496,8 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   * @ingroup epidisttree
   */
 real epidisttree_latent_row_ll(array[] int day, array[] int last,
-                            array[] int rec, vector u, vector w, array[] int parent,
+                            array[] int rec, vector u, vector w,
+                            array[] int active, array[] int parent,
                             array[] int pdelay, array[] int order, int i,
                             edt_dpars_decl, array[] int Dk, vector lnorm,
                             int win, int ewin, real growth, vector wq,
@@ -506,12 +507,12 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
-  // An event that is not on the pathway is not in the order. It has parent 0,
-  // as the root does.
-  for (idx in 1:E) {
-    if (order[idx] > 0) {
+  // The parent does not tell which events are on the pathway, as it is 0 for
+  // the root and for every event off the pathway.
+  for (e in 1:E) {
+    if (active[e]) {
       na += 1;
-      act[na] = order[idx];
+      act[na] = e;
     }
   }
   // The entry event and the events before it have happened by `tend`.
@@ -733,8 +734,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       }
       if (possible) {
         lc[h] = epidisttree_latent_row_ll(
-          day, last, rec, u[n]', wt[n]', tree[h, 2], tree[h, 3], tree[h, 4],
-          i,
+          day, last, rec, u[n]', wt[n]', tree[h, 1], tree[h, 2], tree[h, 3],
+          tree[h, 4], i,
           edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
           tend, min(tcens[n] - tref[n] + 1, tend), entry, pu, kth, kwt, kcs,
           kw
