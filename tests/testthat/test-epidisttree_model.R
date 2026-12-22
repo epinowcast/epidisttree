@@ -865,6 +865,38 @@ test_that("a scale with predictors bounds the reach over the data", {
   expect_warning(fit_reach(formula = f, ll = ll), "flat")
 })
 
+test_that("only the fixed effects of a kernel's scale bound the reach", {
+  data <- data.frame(n = 1, x = c(-1, 0, 1, 2), h = 1:4, g = c(1, 1, 2, 2))
+  prior <- c(
+    brms::set_prior(
+      "normal(1, 0.5)",
+      class = "Intercept", dpar = "errorscale"
+    ),
+    brms::set_prior("normal(0, 1)", class = "b", dpar = "errorscale")
+  )
+  bound <- function(formula) {
+    return(.edt_scale_bound("errorscale", prior, data, formula))
+  }
+  of_x <- bound(brms::bf(mu ~ 1, errorscale ~ x))
+  none <- bound(brms::bf(mu ~ 1, errorscale ~ 1))
+  expect_gt(of_x, none)
+  # An interaction with a monotonic effect is not a fixed effect, whichever
+  # comes first.
+  for (term in list(
+    errorscale ~ x + x:mo(h), errorscale ~ x + mo(h):x,
+    errorscale ~ x + (1 | g), errorscale ~ x + s(h), errorscale ~ x + gp(h)
+  )) {
+    expect_warning(
+      expect_identical(bound(brms::bf(mu ~ 1, term)), of_x),
+      "Only the fixed effects"
+    )
+  }
+  expect_warning(
+    expect_identical(bound(brms::bf(mu ~ 1, errorscale ~ x:mo(h))), none),
+    "Only the fixed effects"
+  )
+})
+
 test_that("a fixed or constant kernel scale gives its own reach", {
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   want <- as.integer(ceiling(2 * log(100)))
