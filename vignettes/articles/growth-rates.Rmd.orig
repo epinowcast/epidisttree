@@ -576,8 +576,6 @@ Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of t
 
 # Fit time and sampling efficiency
 
-Figure \@ref(fig:cost) shows the time and the sampling efficiency of each fit.
-
 ```{r diagnostics, eval = FALSE, include = FALSE}
 conv <- by_model |>
   map(\(fits) {
@@ -619,4 +617,4 @@ Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
 - The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 4` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
+- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 4` and `r round(cost("curve, k = 15"))` with `k = 15`.

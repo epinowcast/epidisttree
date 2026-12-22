@@ -645,8 +645,6 @@ Each fit is a single run, so small differences may be chance.
 # Which options to use
 
 - The shared default is enough for the delays when every event has happened by the extraction date, as `pmiss` then does not affect them.
-- It is also enough when events are missing at similar rates.
 - When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`, to estimate each event's rate. In this line list it moved the delays little.
-- When missingness differs by a known group, give `pmiss` a formula, such as `pmiss ~ site`.
 - A shared `perror` is enough when wrong dates are uniform, even if one event is wrong more often.
 - When wrong dates fall near the true date, use `epidisttree_family(error = c("uniform", "laplace"))`. A kernel alone has no room for dates that are far off.
