@@ -654,3 +654,42 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
     )
   ))
 }
+
+# The latent lpmf of the rows `at` of `data`, with every event at the same
+# position in its range. `lq` holds the log root curves, a day by curve
+# matrix, for a model with one.
+latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
+                        uppers = .edt_model_dates(data, "edt_u"),
+                        lq = NULL, at = seq_len(nrow(data))) {
+  st <- attr(data, "structure")
+  n_e <- length(st$events)
+  days <- lapply(seq_len(n_e), function(e) {
+    return(as.integer(data[[paste0("edt_d", e)]][at]))
+  })
+  names(days) <- paste0("d", seq_len(n_e))
+  call_args <- c(
+    list(
+      y = data$y[at], g = data$edt_pathway[at], tobs = data$edt_tobs[at],
+      tcens = data$edt_tcens[at], tref = data$edt_tref[at],
+      win = data$edt_win[at], ewin = data$edt_ewin[at]
+    ),
+    days,
+    list(
+      curve = data$edt_curve[at], w = data$n[at], paths = data$edt_paths[at],
+      tree = Map(
+        list, rows(st$active), rows(st$parent), rows(st$pdelay),
+        rows(st$order)
+      ),
+      Dk = as.array(unname(attr(data, "max_delay"))), start = 1L,
+      error_reach = reach,
+      entry = .edt_entry_index(attr(data, "entry"), st),
+      uppers = rows(uppers[at, , drop = FALSE]), primary_params = numeric(0),
+      u = matrix(u, length(at), n_e), wt = matrix(w, length(at), n_e)
+    ),
+    if (!is.null(lq)) list(lq = lq),
+    lapply(pars, function(x) {
+      return(if (length(x) == nrow(data)) x[at] else x)
+    })
+  )
+  return(do.call(fns$tree_lpmf, call_args))
+}

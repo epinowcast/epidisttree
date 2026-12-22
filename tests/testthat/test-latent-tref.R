@@ -26,39 +26,6 @@ latent_tref_data <- function() {
   return(out)
 }
 
-# The latent lpmf of every row of `data`, with its times fixed.
-latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
-                        uppers = .edt_model_dates(data, "edt_u")) {
-  st <- attr(data, "structure")
-  n_e <- length(st$events)
-  days <- lapply(seq_len(n_e), function(e) {
-    return(as.integer(data[[paste0("edt_d", e)]]))
-  })
-  names(days) <- paste0("d", seq_len(n_e))
-  call_args <- c(
-    list(
-      y = data$y, g = data$edt_pathway, tobs = data$edt_tobs,
-      tcens = data$edt_tcens, tref = data$edt_tref, win = data$edt_win,
-      ewin = data$edt_ewin
-    ),
-    days,
-    list(
-      curve = data$edt_curve, w = data$n, paths = data$edt_paths,
-      tree = Map(
-        list, rows(st$active), rows(st$parent), rows(st$pdelay),
-        rows(st$order)
-      ),
-      Dk = as.array(unname(attr(data, "max_delay"))), start = 1L,
-      error_reach = reach,
-      entry = .edt_entry_index(attr(data, "entry"), st),
-      uppers = rows(uppers), primary_params = numeric(0),
-      u = matrix(u, nrow(data), n_e), wt = matrix(w, nrow(data), n_e)
-    ),
-    lapply(pars, rep_len, length.out = nrow(data))
-  )
-  return(do.call(fns$tree_lpmf, call_args))
-}
-
 test_that("the latent likelihood does not depend on the root window start", {
   skip_if_no_cmdstan()
   data <- latent_tref_data()
