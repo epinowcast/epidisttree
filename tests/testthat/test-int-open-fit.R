@@ -117,3 +117,20 @@ test_that("update() and kfold() of an open fit refit to other rows", {
   fitted <- sum(log(colMeans(exp(loglik))))
   expect_lt(folds$estimates["elpd_kfold", "Estimate"], fitted)
 })
+
+test_that("reloo() of an open fit refits without a row and predicts it", {
+  of <- open_fit(FALSE)
+  first <- suppressWarnings(loo::loo(of$fit))
+  k <- first$diagnostics$pareto_k
+  worst <- which.max(k)
+  # Only the row with the largest value is above the threshold.
+  threshold <- mean(sort(k, decreasing = TRUE)[1:2])
+  again <- suppressWarnings(suppressMessages(brms::reloo(
+    of$fit,
+    loo = first, k_threshold = threshold
+  )))
+  elpd <- again$pointwise[, "elpd_loo"]
+  expect_true(all(is.finite(elpd)))
+  expect_false(elpd[worst] == first$pointwise[worst, "elpd_loo"])
+  expect_identical(elpd[-worst], first$pointwise[-worst, "elpd_loo"])
+})

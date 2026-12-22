@@ -308,6 +308,13 @@ for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
 
+To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
+\code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with
+\code{primary = "uniform"} or \code{"expgrowth"}, or a curve given as \code{root_curve}.
+They stop with an error for a fit with an estimated root curve, the
+default, or with a covariate that follows the pathway in a formula other
+than those of the pathway probabilities.
+
 \code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
 the \code{lroot} formula, as \code{brms} has no interface for a distributional
 parameter's predictor on chosen rows. The parser is tested with \code{brms}

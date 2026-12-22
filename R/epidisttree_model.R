@@ -165,6 +165,13 @@
 #' values, with no individuals, to the data `brms` sees. They add nothing to
 #' the likelihood but are counted by `loo()` and shown by `pp_check()`.
 #'
+#' To compare fits, [loo::loo()] works for every model. [brms::kfold()] and
+#' [brms::reloo()] refit the model without some rows. They work with
+#' `primary = "uniform"` or `"expgrowth"`, or a curve given as `root_curve`.
+#' They stop with an error for a fit with an estimated root curve, the
+#' default, or with a covariate that follows the pathway in a formula other
+#' than those of the pathway probabilities.
+#'
 #' `epidisttree` computes the curve in Stan from the code `brms` writes for
 #' the `lroot` formula, as `brms` has no interface for a distributional
 #' parameter's predictor on chosen rows. The parser is tested with `brms`

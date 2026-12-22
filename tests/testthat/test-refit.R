@@ -70,6 +70,41 @@ test_that("update() with rows of a fit matches a fresh fit to those rows", {
   }
 })
 
+test_that("update() with last contact dates matches a fresh fit", {
+  contact_sim <- function(n, seed) {
+    delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+    last <- as.Date("2025-03-01")
+    obs <- withr::with_seed(seed, simulate_epidisttree(
+      n, delays,
+      mean = c(3, 5), sd = c(2, 3), start = as.Date("2025-01-01"),
+      end = last, obs_date = last
+    ))$observed
+    events <- obs[c("onset", "report", "hosp")]
+    obs$contact <- do.call(pmax, c(events, na.rm = TRUE)) + 1:3
+    obs$contact <- pmin(obs$contact, last)
+    obs$age <- seq_len(nrow(obs)) / 10
+    return(suppressMessages(as_epidist_tree_model(
+      obs, delays,
+      obs_date = last, last_contact = "contact", max_delay = 30,
+      primary = "uniform", date_min = as.Date("2024-12-01")
+    )))
+  }
+  data <- contact_sim(40, 3)
+  formula <- brms::bf(mu ~ age)
+  fit <- quiet_fit(data, formula)
+  expect_true(any(fit$data$edt_tcens < fit$data$edt_tobs))
+  new <- contact_sim(50, 4)
+  expect_same_stan_data(refit(fit, new), quiet_fit(new, formula))
+  # The same number of rows as the fit, and fewer.
+  rows <- quiet_fit(new, formula)$data[seq_len(nrow(fit$data)), ]
+  same_size <- suppressMessages(new[new$age %in% rows$age, ])
+  expect_same_stan_data(refit(fit, rows), quiet_fit(same_size, formula))
+  fewer <- suppressMessages(data[!data$age %in% fit$data$age[1:4], ])
+  expect_same_stan_data(
+    refit(fit, fit$data[-(1:4), ]), quiet_fit(fewer, formula)
+  )
+})
+
 test_that("update() with rows of a fit keeps the number in each row", {
   fit <- quiet_fit(sim(80, 3))
   expect_gt(max(fit$data$n), 1)
