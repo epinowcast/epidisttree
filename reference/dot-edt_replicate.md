@@ -104,12 +104,15 @@ that every replicate is in the line list.
 
 - tcens:
 
-  Censoring time of the unrecorded events, on or before `tobs`. An
-  unrecorded event after it may or may not have been recorded if it
-  happened, so it carries no evidence beyond having happened, or not
-  yet, by `tobs`. This holds for the root and the entry event too. The
-  entry event must still have happened by `tobs`. Recorded dates, the
-  root window and the normalising constant use `tobs`.
+  Last contact time, on or before `tobs`. An unrecorded event after it
+  may or may not have been recorded if it happened, so it carries no
+  evidence beyond having happened, or not yet, by `tobs`. This holds for
+  the root and the entry event too. The entry event must still have
+  happened by `tobs`. A wrong record of any other event comes from an
+  event that happened by `tcens`, as no event after it is recorded. The
+  entry event puts the row in the line list, so its wrong record needs
+  only to come from `tobs`. A correct record, the root window and the
+  normalising constant use `tobs`.
 
 - upper:
 

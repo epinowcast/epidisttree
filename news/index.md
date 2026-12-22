@@ -19,7 +19,7 @@ With `epidisttree` you can:
 - fit delays across linked events when some dates are missing or wrong.
 - adjust for events that have not been reported yet.
 - use dates known only to a week or another range.
-- follow people to a last contact date.
+- follow people to a last contact date, after which nothing is recorded.
 - add covariates and random effects to any delay and to the
   probabilities of missing and wrong dates.
 - get corrected dates for each person, and project the line list forward

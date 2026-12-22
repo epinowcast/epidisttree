@@ -14,7 +14,7 @@ event's cdf.
 ## Usage
 
 ``` r
-.edt_joint_happened(pars, g, e, entry, st, L)
+.edt_joint_happened(pars, g, e, entry, st, L, delta = 0L)
 ```
 
 ## Arguments
@@ -58,6 +58,12 @@ event's cdf.
 
   Number of days to compute, from `0` to `L - 1`. From the pathway's
   reach plus one day on every event has happened.
+
+- delta:
+
+  Days the entry event's horizon is after the event's, for an event that
+  must have happened by a last contact before `tobs`. The entry event's
+  cdf is read `delta` days later, and the day is the event's.
 
 ## Value
 

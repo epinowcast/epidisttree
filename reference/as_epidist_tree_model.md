@@ -141,23 +141,29 @@ as_epidist_tree_model(
 
 - last_contact:
 
-  Optional name of a column of per-row dates after which an unrecorded
-  event is censored. It is for follow-up data, where a person can leave
-  contact before `obs_date`. An unrecorded event after the last contact
-  date may or may not have happened and is not recorded, so it says
-  nothing about the delays. An unrecorded event on or before it is
-  missing or has not happened, as for any row. A recorded date keeps its
-  usual evidence whether it is before or after the last contact date, as
-  a death can reach the line list after contact is lost. `NA` in a row,
-  and `NULL` (the default), censors the row at its `obs_date`. Entry
-  into the line list is still truncated at `obs_date`. The last contact
-  date must depend only on recorded information, such as a recorded
-  date. It must not depend on when unrecorded events happened, or the
-  delays are biased. It must be on or before the row's `obs_date`, and
-  on or after its first recorded date and the recorded date of `entry`.
-  A row censored before its `obs_date` does not share its calculations
-  with other rows, so a column of distinct last contact dates is slower
-  to fit.
+  Optional name of a column of per-row dates. The last contact date is
+  the last day a person's events can be recorded. It is for follow-up
+  data, where a person can leave contact before `obs_date`. Events can
+  still happen after it, but they are not recorded. An unrecorded event
+  after it may or may not have happened, so it says nothing about the
+  delays. An unrecorded event on or before it is missing or has not
+  happened, as for any row. Every recorded date except that of `entry`
+  is on or before it, so a recorded date after it is an error. A date
+  known to a range counts by its first day. A wrong record of an event
+  other than `entry` is a record of an event that happened by the last
+  contact date, and its date falls on a day up to it. The record of
+  `entry` puts the person in the line list, so its wrong record only
+  needs the event to have happened by `obs_date`, its date falls on any
+  day of the window, and last contact dates are often built from it.
+  `NA` in a row, and `NULL` (the default), censors the row at its
+  `obs_date`. Entry into the line list is still truncated at `obs_date`.
+  The last contact date must depend only on recorded information, such
+  as a recorded date. It must not depend on when unrecorded events
+  happened, or the delays are biased. It must be on or before the row's
+  `obs_date`, and on or after its first recorded date and the recorded
+  date of `entry`. A row censored before its `obs_date` does not share
+  its calculations with other rows, so a column of distinct last contact
+  dates is slower to fit.
 
 - upper:
 

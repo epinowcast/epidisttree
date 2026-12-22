@@ -38,6 +38,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cache_of.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cache_sync.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_censor_time.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_after_contact.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_covariates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_delay_moments.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_delay_tail.html</loc></url>
@@ -172,6 +173,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_node_pars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_node_weights.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded_days.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded_root.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_obs_time.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_offset_dpars.html</loc></url>
@@ -294,6 +296,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_with_metric.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_wrong.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_wrong_mode.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_wrong_window.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_zero_dpar.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidist_delay_family.epidisttree_family.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidist_excluded_rows.epidisttree_family.html</loc></url>

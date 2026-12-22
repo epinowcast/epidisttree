@@ -102,7 +102,7 @@ above it. Without an entry event (<code>entry</code> is <code>0</code>) it is th
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_joint_happened</span><span class="op">(</span><span class="va">pars</span>, <span class="va">g</span>, <span class="va">e</span>, <span class="va">entry</span>, <span class="va">st</span>, <span class="va">L</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_joint_happened</span><span class="op">(</span><span class="va">pars</span>, <span class="va">g</span>, <span class="va">e</span>, <span class="va">entry</span>, <span class="va">st</span>, <span class="va">L</span>, delta <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -145,6 +145,12 @@ that at least one date is recorded (see <code><a href="dot-edt_cond_lnorm.html">
 <dt id="arg-l">L<a class="anchor" aria-label="anchor" href="#arg-l"></a></dt>
 <dd><p>Number of days to compute, from <code>0</code> to <code>L - 1</code>. From the
 pathway's reach plus one day on every event has happened.</p></dd>
+
+
+<dt id="arg-delta">delta<a class="anchor" aria-label="anchor" href="#arg-delta"></a></dt>
+<dd><p>Days the entry event's horizon is after the event's, for an
+event that must have happened by a last contact before <code>tobs</code>. The
+entry event's cdf is read <code>delta</code> days later, and the day is the event's.</p></dd>
 
 </dl></div>
     <div class="section level2">
