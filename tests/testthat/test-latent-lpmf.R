@@ -47,27 +47,35 @@ test_that("rows on different root curves keep their own likelihood", {
 test_that("the latent lpmf with an entry event and last contact is the marginal", { # nolint: line_length_linter.
   skip_if_no_cmdstan()
   d0 <- as.Date("2025-01-10")
-  # The second row has no onset date and the last no report date, so each can
-  # have happened after the last contact.
-  make <- function(f) {
+  # The second row has no onset date and the fourth no report date, so each
+  # can have happened after the last contact. The last two rows also have no
+  # onset or report date, but were seen until the observation date, so the
+  # event was missed.
+  make <- function(f, entry) {
     return(suppressMessages(f(
       data.frame(
-        onset = d0 + c(0, NA, 0, 0), onset_upr = d0 + c(2, NA, 1, 0),
-        report = d0 + c(4, 3, 3, NA), contact = d0 + c(5, 4, 3, 2)
+        onset = d0 + c(0, NA, 0, 0, NA, 0),
+        onset_upr = d0 + c(2, NA, 1, 0, NA, 0),
+        report = d0 + c(4, 3, 3, NA, 3, NA),
+        contact = d0 + c(5, 4, 3, 2, 7, 7)
       ),
       with_families(
         epidisttree_delays("onset", "report"), epidisttree_family("lognormal")
       ),
       obs_date = d0 + 7, date_min = d0 - 2, max_delay = 30,
-      primary = "uniform", entry = "report", last_contact = "contact"
+      primary = "uniform", entry = entry, last_contact = "contact"
     )))
   }
   dp <- list(mu = 1, sigma = 0.5, perror = 0.1, pmiss = 0.2)
-  latent <- make(as_epidist_tree_latent_model)
-  expect_true(all(latent$edt_tcens < latent$edt_tobs))
+  latent <- make(as_epidist_tree_latent_model, "report")
+  expect_identical(latent$edt_tcens < latent$edt_tobs, 1:6 <= 4)
   expect_true(any(latent$edt_u1 > latent$edt_d1))
   fns <- compile_edt_functions(latent)
-  got <- latent_lpmf_integrated(fns, latent, stan_dpars(latent, dp))
-  want <- marginal_row_ll(make(as_epidist_tree_model), dp)
-  expect_equal(got, want, tolerance = 1e-3)
+  # Without an entry event the root is what puts a row in the line list.
+  for (entry in list("report", NULL)) {
+    latent <- make(as_epidist_tree_latent_model, entry)
+    got <- latent_lpmf_integrated(fns, latent, stan_dpars(latent, dp))
+    want <- marginal_row_ll(make(as_epidist_tree_model, entry), dp)
+    expect_equal(got, want, tolerance = 1e-3)
+  }
 })
