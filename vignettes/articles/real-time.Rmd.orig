@@ -52,7 +52,8 @@ On each date we compare three fits to the same people (for the same comparison o
 2. Fit the three models at each cut, and compare the real-time fits with the retrospective fit and with the truth.
 3. Compare the pathway, missingness and error probabilities of the adjusted and retrospective fits.
 4. Fit the day 70 cut again without the last contact dates and compare it with the adjusted fit.
-5. Project each adjusted fit to the fully reported line list and compare it with the final data.
+5. Simulate an outbreak with unreported deaths, and fit it with and without the outcomes that are known without a date.
+6. Project each adjusted fit to the fully reported line list and compare it with the final data.
 
 ## What you will learn
 
@@ -62,6 +63,7 @@ On each date we compare three fits to the same people (for the same comparison o
 - How the pathway, missingness and error probabilities change in real time.
 - Why a last contact date must depend only on recorded information.
 - What leaving the last contact dates out does to the missingness probability and the delays.
+- How to give the model deaths and survivals that are known without a date.
 - How to project the line list to a later date with `epidisttree_projected_draws()`, and what the projection does not do.
 
 ## What might I need to know before starting
@@ -296,11 +298,13 @@ We fit the three models at each cut.
 
 ```{r sim-fit-function}
 fit_sim <- function(model_data,
-                    formula = bf(mu ~ 1, ppathhospital ~ 1)) {
+                    formula = bf(mu ~ 1, ppathhospital ~ 1),
+                    family = lognormal(), prior = NULL,
+                    iter = 2000) {
   return(epidist(
     model_data,
-    formula = formula, family = lognormal(),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 101,
+    formula = formula, family = family, prior = prior,
+    backend = "cmdstanr", chains = 2, cores = 2, iter = iter, seed = 101,
     refresh = 0, silent = 2
   ))
 }
@@ -321,10 +325,12 @@ fit_unadjusted <- function(cases) {
 # Lower settings for local knits only.
 if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
   fit_sim <- function(model_data,
-                      formula = bf(mu ~ 1, ppathhospital ~ 1)) {
+                      formula = bf(mu ~ 1, ppathhospital ~ 1),
+                      family = lognormal(), prior = NULL,
+                      iter = 500) {
     return(epidist(
       model_data,
-      formula = formula, family = lognormal(),
+      formula = formula, family = family, prior = prior,
       backend = "cmdstanr", chains = 1, cores = 1, warmup = 250,
       iter = 500, seed = 101, refresh = 0, silent = 2
     ))
@@ -637,6 +643,201 @@ Without the last contact dates every unrecorded date after a contact is read as 
 The delays move with it.
 The hospitalisation to death delay is too long and the onset to hospitalisation delay too short.
 With the last contact dates all three are close to the truth.
+
+# Recording outcomes without a date {#undated}
+
+A real-time fit cannot tell a community survivor from a community death that was never reported.
+Deaths and survivals that are known without a date can still go in the model.
+Limit each person to the pathways that match what is known, and leave the outcome date missing.
+A person known to have died, whose place of care is not known, gets `pathway = list(c("community-dead", "hospitalised-dead"))`.
+
+## Simulation {#undated-simulation}
+
+We simulate a second outbreak in which some people are cared for in the community and most of their deaths are never reported.
+Community survivors have no outcome event, as in the [Ebola real-time article](ebola-real-time.html#ebola-model).
+We cut it on day 60 and give the model three versions of what is known by then.
+
+- **Dates only**: a person's outcome is known only once its date is recorded.
+- **Deaths**: every death by the cut is also known, without a date.
+- **Deaths and survivals**: every survival by the cut is also known, without a date.
+
+A survival in hospital is known once the person has recovered.
+A community survivor is known to have survived after a delay from onset with the distribution of the hospital recovery delay.
+
+<details><summary>Click to expand for code to simulate and cut the outbreak</summary>
+
+```{r undated-data}
+hospitalised <- c("hospitalised-alive", "hospitalised-dead")
+undated_pathways <- c("community-alive", "community-dead", hospitalised)
+undated_delays <- epidisttree_delays(
+  from = c("onset", "onset", "hosp", "hosp", "onset"),
+  to = c("report", "hosp", "outcome", "outcome", "outcome"),
+  pathway = list(
+    undated_pathways, hospitalised, "hospitalised-alive",
+    "hospitalised-dead", "community-dead"
+  ),
+  name = c("report", "hosp", "recovery", "hospdeath", "death")
+)
+undated_events <- c("onset", "report", "hosp", "outcome")
+undated_cut <- sim_start + 60
+undated_pmiss <- c(community = 0.85, hospitalised = 0.15)
+set.seed(1)
+undated_sim <- simulate_epidisttree(
+  700, undated_delays,
+  mean = c(report = 4, hosp = 5, recovery = 16, hospdeath = 9, death = 10),
+  sd = c(report = 3, hosp = 4, recovery = 9, hospdeath = 9, death = 7),
+  family = Gamma(link = "log"),
+  start = sim_start, end = sim_start + 75, pgrowth = 0.03,
+  pathway_probs = c(
+    "community-alive" = 0.0625, "community-dead" = 0.1875,
+    "hospitalised-alive" = 0.3225, "hospitalised-dead" = 0.4275
+  ),
+  pmiss = c(onset = 0.1, report = 0, hosp = 0.1, outcome = 0),
+  perror = 0.01, max_delay = 80
+)
+undated_true <- pluck(undated_sim, "true")
+# The people reported by the cut, with the dates after it removed.
+undated_cases <- pluck(undated_sim, "observed") |>
+  mutate(
+    true_pathway = pathway,
+    true_onset = pull(undated_true, onset),
+    true_outcome = pull(undated_true, outcome),
+    place = sub("-.*", "", true_pathway),
+    outcome = if_else(
+      runif(n()) < undated_pmiss[place], as.Date(NA), outcome
+    ),
+    across(all_of(undated_events), \(x) if_else(x > undated_cut, NA, x))
+  ) |>
+  filter(pull(undated_true, report) <= undated_cut, !is.na(report))
+# The share of the deaths by the cut that are known.
+share_known <- 1
+undated_cases <- undated_cases |>
+  mutate(
+    closed = !is.na(outcome),
+    in_hospital = !is.na(hosp) | (closed & place == "hospitalised"),
+    known_death = endsWith(true_pathway, "dead") &
+      true_outcome <= undated_cut & runif(n()) < share_known,
+    recovery = if_else(
+      place == "community",
+      true_onset + rgamma(n(), shape = (16 / 9)^2, rate = 16 / 9^2),
+      true_outcome
+    ),
+    known_survival = endsWith(true_pathway, "alive") & recovery <= undated_cut
+  )
+# The pathways still possible for each person, given what is known.
+undated_linelist <- function(known) {
+  out <- undated_cases |>
+    mutate(
+      status = case_when(
+        closed ~ sub(".*-", "", true_pathway),
+        known != "dates only" & known_death ~ "dead",
+        known == "deaths and survivals" & known_survival ~ "alive"
+      ),
+      pathway = pmap(
+        list(true_pathway, closed, in_hospital, status),
+        \(true_pathway, closed, in_hospital, status) {
+          if (closed) {
+            return(true_pathway)
+          }
+          possible <- if (in_hospital) hospitalised else undated_pathways
+          if (!is.na(status)) {
+            possible <- possible[endsWith(possible, status)]
+          }
+          return(possible)
+        }
+      ),
+      place = map_chr(pathway, \(x) {
+        places <- unique(sub("-.*", "", x))
+        return(if (length(places) == 1) places else NA_character_)
+      })
+    ) |>
+    select(id, all_of(undated_events), pathway, place)
+  return(out)
+}
+```
+
+</details>
+
+## Fits {#undated-fits}
+
+Every delay is gamma, and `pmissoutcome` lets the probability that an outcome date is missing differ by place of care.
+The effect of each place has a normal(0, 1) prior, as in the Ebola real-time article.
+
+```{r undated-fit, results = "hide"}
+undated_formula <- bf(
+  mu ~ 1, muhosp ~ 1, murecovery ~ 1, muhospdeath ~ 1, mudeath ~ 1,
+  perror ~ 1, pmissoutcome ~ 0 + place,
+  ppathcommunitydead ~ 1, ppathhospitalisedalive ~ 1,
+  ppathhospitaliseddead ~ 1
+)
+undated_prior <- prior(normal(0, 1), class = "b", dpar = "pmissoutcome")
+undated_levels <- c("dates only", "deaths", "deaths and survivals")
+undated_fits <- tibble(known = undated_levels) |>
+  mutate(fit_obj = map(known, \(known) {
+    model_data <- as_epidist_tree_model(
+      undated_linelist(known), undated_delays,
+      pathway = "pathway", obs_date = undated_cut, entry = "report", id = "id"
+    )
+    return(fit_sim(
+      model_data, undated_formula,
+      family = Gamma(link = "log"), prior = undated_prior, iter = 1000
+    ))
+  }))
+```
+
+```{r undated-sampling, include = FALSE}
+walk2(undated_fits$fit_obj, paste("undated", undated_levels), log_sampling)
+```
+
+## Case fatality ratio {#undated-estimates}
+
+<details><summary>Click to expand for code to plot the case fatality ratio</summary>
+
+```{r undated-estimates-plot}
+# The case fatality ratio by place of care, from pathway probabilities.
+place_cfr <- function(probs) {
+  out <- probs |>
+    separate_wider_delim(pathway, "-", names = c("place", "outcome")) |>
+    mutate(cfr = prob / sum(prob), .by = any_of(c(".draw", "place"))) |>
+    filter(outcome == "dead") |>
+    mutate(quantity = paste("CFR,", place))
+  return(out)
+}
+undated_draws <- undated_fits |>
+  mutate(draws = map(fit_obj, \(fit) {
+    out <- epidisttree_pathway_draws(fit) |>
+      ungroup() |>
+      distinct(.draw, pathway, prob) |>
+      place_cfr()
+    return(out)
+  })) |>
+  select(-fit_obj) |>
+  unnest(draws) |>
+  mutate(known = factor(known, undated_levels))
+p_undated <- ggplot(undated_draws, aes(x = known, y = cfr, colour = known)) +
+  geom_hline(
+    data = place_cfr(pluck(undated_sim, "true_pathways")),
+    aes(yintercept = cfr), linetype = "dashed", colour = "grey50"
+  ) +
+  stat_pointinterval(.width = c(0.66, 0.95)) +
+  facet_wrap(vars(quantity)) +
+  scale_colour_epidist() +
+  labs(x = NULL, y = "Probability", colour = "Known by the cut") +
+  theme_epidist() +
+  theme(axis.text.x = element_blank(), legend.position = "bottom")
+```
+
+</details>
+
+```{r undated-estimates, echo = FALSE, fig.height = 3.5, fig.cap = "Posterior median and 66% and 95% credible intervals of the case fatality ratio (CFR) by place of care at the day 60 cut, by what is known without a date. The dashed lines are the true values."}
+p_undated
+```
+
+With dates only, the fit puts the case fatality ratio (CFR) of community cases far below the true value (Figure \@ref(fig:undated-estimates)).
+Recording only deaths makes it too high, as the model is not told that survivals go unrecorded.
+With deaths and survivals recorded, its interval covers the true value.
+For hospitalised cases the interval sits slightly above the true value once deaths are recorded, with or without survivals.
+This is one simulated outbreak, and two more gave the same result for the CFR of community cases with dates only and with both recorded.
 
 # Projecting the line list {#project}
 

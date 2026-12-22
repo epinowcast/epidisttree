@@ -582,6 +582,7 @@ Gaps between the adjusted and retrospective fits show what the cut hides about e
 The adjusted fit puts the probabilities of being hospitalised and of a wrong date below the retrospective fit at every cut.
 At a cut, a person outside hospital with no outcome could have survived or died unreported, and the data cannot tell these apart.
 So the CFR of community cases cannot be estimated from these data at a cut, and the adjusted fit's estimate of it should not be used.
+Recording deaths and survivals as they become known, even without a date, can make it possible to estimate (see the [real-time article](real-time.html#undated)).
 The retrospective estimate is not the truth either, as it rests on the model for people whose place of care or outcome was never recorded.
 The crosses leave those people out, and they may differ from the people with both recorded.
 
