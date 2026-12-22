@@ -976,6 +976,11 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 );
               gstep[lk] = step;
             }
+            // A row on the full grid has no roots off it, so it needs no
+            // root message for them.
+            int own_tail = lk == 0 && scoped && !epidisttree_full_row(
+              tcens[i], tobs[i], di, ui, epidisttree_recorded(di, active[gc])
+            );
             lp = epidisttree_grid_ll(
               di, ui, gc, tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,
               kwt, kth,
@@ -990,7 +995,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                        ) : nomsgs),
               mp > 0 ? moff : 0,
               lk > 0 ? gtail[lk][1:L]
-                     : (scoped ? epidisttree_quad_tail(
+                     : (own_tail ? epidisttree_quad_tail(
                          di, gc, pmf, kern, wroot, pe, pu, pm, ewin[i], active,
                          parent, pdelay, order, L, D, entry
                        ) : nomsgs),
