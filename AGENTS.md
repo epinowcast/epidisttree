@@ -59,6 +59,7 @@ Every exported function appears in the reference index.
    Do not say where or how a fit was run: no commits of this package, clusters, jobs or workflows.
    A section with the commands to reproduce a large study is the exception.
    Pinning the commit of another package is fine where users need it to install the same version.
+   A table of how run time and sampling scale with the size of the line list is wanted beside its figure.
    Do not read numbers off a figure into the text.
    Say what the figure shows in a sentence, and give a number only when it is the main result or is not in the figure.
    Do not announce what a page or section will say, and do not count the points it makes.
@@ -79,8 +80,8 @@ Every exported function appears in the reference index.
 
 ## Articles
 
-15. Each section opens with a short overview of what follows.
-    The overview, both "What are we going to do" and "What you will learn", holds no tables.
+15. The heading says what a section is about, so a section opens with its first fact and not with "This section ...".
+    Both "What are we going to do" and "What you will learn" hold no tables.
     "What are we going to do" describes the scenarios and fits in short sentences.
     "What you will learn" gives lessons with at most one number each.
     A results table goes in the results section, directly after the figure it summarises.

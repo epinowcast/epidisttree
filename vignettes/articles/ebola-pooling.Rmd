@@ -46,7 +46,6 @@ At each cut we fit the same formula three ways.
 
 ## Packages used in this article
 
-
 ``` r
 library(epidisttree)
 library(epidist)

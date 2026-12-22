@@ -66,7 +66,6 @@ These packages simulate, fit and plot the line list below.
 
 # A line list with weekly onsets
 
-This section simulates a line list and hides part of each onset date.
 The line list holds about 800 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report and from onset to hospitalisation.
 The line list is extracted on the last onset day.
@@ -152,8 +151,6 @@ The bar of each person covers seven days and the cross can fall on any of them.
 The recorded range is all the line list says about the onset.
 
 # Fits
-
-This section defines a function to fit and summarise a model, then fits the three versions of the line list.
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 

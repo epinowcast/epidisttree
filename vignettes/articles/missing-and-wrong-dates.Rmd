@@ -57,7 +57,6 @@ These packages simulate, fit and plot every line list below.
 
 # Simulated line lists
 
-This section sets up the delays and simulates the five line lists.
 Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
@@ -159,8 +158,6 @@ The line lists hold 563 to 594 people, as people with no recorded date, or with 
 Each is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
 # Fits
-
-This section defines a function to fit and summarise a model, then fits every model.
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
 
@@ -603,9 +600,6 @@ Figure \@ref(fig:err-delays-plot) shows the delays.
 - For hospitalisation to death the three give similar standard deviations, near the true 5.
 
 # How long each fit took
-
-This section compares the time each fit took.
-
 
 ``` r
 fits |>
