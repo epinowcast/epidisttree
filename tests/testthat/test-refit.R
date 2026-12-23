@@ -491,3 +491,46 @@ test_that("update() keeps one prior written as Stan code, and no more", {
     refit(two, NULL, prior = sigma_prior), "cannot keep more than one prior"
   )
 })
+
+# The first fit has every covariate the changes use, through pmiss, as the data
+# of a fit keep only the variables of its formula.
+formula_changes <- function() {
+  bf <- brms::bf
+  return(list(
+    "covariate of a delay" = list(bf(mu ~ 1), bf(. ~ grp)),
+    "covariate of a later delay" = list(bf(mu ~ 1), bf(. ~ ., sigmadeath ~ grp)),
+    "covariate taken out" = list(bf(mu ~ grp), bf(. ~ 1)),
+    "curve by group" = list(
+      bf(mu ~ 1, lroot ~ root_day), bf(. ~ ., lroot ~ root_day:grp)
+    ),
+    "smooth by group" = list(
+      bf(mu ~ 1), bf(. ~ ., lroot ~ s(root_day, by = grp, k = 4))
+    ),
+    "smooth to a line" = list(bf(mu ~ 1), bf(. ~ ., lroot ~ root_day)),
+    "pathway probability" = list(bf(mu ~ 1), bf(. ~ ., ppathdead ~ grp)),
+    "offset of perror" = list(bf(mu ~ 1), bf(. ~ ., perrorhosp ~ 1)),
+    "covariate of perror" = list(bf(mu ~ 1), bf(. ~ ., perror ~ grp))
+  ))
+}
+
+test_that("update() with a formula matches a first fit with it", {
+  skip_on_cran()
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
+  }
+  for (as_model in list(identity, latent)) {
+    data <- as_model(sim(40, 3, primary = "curve"))
+    data$grp <- factor(data$grp)
+    changes <- formula_changes()
+    for (name in names(changes)) {
+      old <- changes[[name]][[1]] + brms::lf(pmiss ~ grp)
+      new <- stats::update(old, changes[[name]][[2]])
+      fit <- quiet_fit(data, old)
+      want <- quiet_fit(data, new)
+      got <- refit(fit, NULL, formula. = changes[[name]][[2]])
+      expect_same_stan_data(got, want)
+      expect_same_prior(got, want)
+    }
+  }
+})
