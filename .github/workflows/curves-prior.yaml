@@ -3,7 +3,7 @@
 on:
   push:
     branches: [bench/curves]
-    paths: [inst/dev/bench/curves-prior.R, .github/workflows/curves-prior.yaml]
+    paths: [inst/dev/bench/curves-spread.R, .github/workflows/curves-prior.yaml]
 name: curves-prior
 permissions:
   contents: read
@@ -34,4 +34,4 @@ jobs:
             any::tidyr
             any::ggplot2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - run: Rscript inst/dev/bench/curves-prior.R
+      - run: Rscript inst/dev/bench/curves-spread.R

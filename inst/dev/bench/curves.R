@@ -77,6 +77,20 @@
 #   is changed after a fit to make it pass.
 # - All fits of a round run on one node type.
 
+# Round 1b, written while round 1 ran and before any of its results was read.
+# The same 6 fits a version, settings and rules as round 1, so 18 fits.
+# - TF, s(root_day, k = 4, fx = TRUE). A thin plate spline with no penalty, so
+#   no sd to estimate. Its three terms each have the growth prior, and no other
+#   prior is needed. The terms still overlap (correlation 0.96 to 0.97).
+# - CF, s(root_day, k = 4, bs = "cr", fx = TRUE). The same curves as N, with
+#   knots at the ends and thirds of the window. Overlap 0.51 to 0.58.
+# - GF, G with its length scale fixed at 34 days, the median of its prior, so
+#   sdgp ~ normal(0, 8.5), which is still a growth of 0.25 a day. k is from the
+#   rule of G at 34 days. This was thought of after G had failed (1 good fit of
+#   7), so it is a simpler model to report beside G and not in its place.
+# On paper, with a log curve known to within 0.1 a day, GF recovers 0.83 of the
+# swings in growth of the two waves, and a length scale of 10 days 0.92.
+
 #' Largest sd of a smooth's growth per day at an sd of 1
 #' @param sdata Stan data of a curve with one smooth and one slope.
 growth_size <- function(sdata, W) {
@@ -118,6 +132,19 @@ more_curves <- function(W, get_data) {
     lp("inv_gamma(3.793, 118.358)", class = "lscale", coef = "gproot_day"),
     lp("normal(0, 0.25 * lscale_lroot_1[1][1])", class = "sdgp")
   )
-  slopes <- setNames(as.numeric(!names(curve) %in% c("GA", "HA")), names(curve))
+  curve$TF <- lf(lroot ~ s(root_day, k = 4, fx = TRUE))
+  curve$CF <- lf(lroot ~ s(root_day, k = 4, bs = "cr", fx = TRUE))
+  curve$GF <- eval(substitute(
+    lf(lroot ~ root_day + gp(root_day, k = K, c = 3 / 4, scale = FALSE)),
+    list(K = max(4, ceiling(1.75 * 0.75 * (W - 1) / 34)))
+  ))
+  own$GF <- c(
+    lp("constant(34)", class = "lscale", coef = "gproot_day"),
+    lp("normal(0, 8.5)", class = "sdgp")
+  )
+  # How many terms of each have the growth prior.
+  slopes <- setNames(rep(1, length(curve)), names(curve))
+  slopes[c("GA", "HA")] <- 0
+  slopes[c("TF", "CF")] <- 3
   list(curve = curve, own = own, slopes = slopes)
 }
