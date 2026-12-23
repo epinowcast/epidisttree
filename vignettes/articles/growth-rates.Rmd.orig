@@ -27,7 +27,7 @@ knitr::opts_chunk$set(
 ```{r run-setup, ref.label = c("packages", "delays", "simulate-setup", "simulate", "summarise-fit", "fit-epidisttree", "default-limits"), include = FALSE}
 ```
 
-```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-k"), include = FALSE, cache = TRUE}
+```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-gp", "fit-curve-k"), include = FALSE, cache = TRUE}
 ```
 
 ```{r run-summaries, ref.label = c("fit-all", "onset-prep", "onset-numbers", "estimates-prep", "curve-prep", "diagnostics"), include = FALSE}
@@ -52,13 +52,13 @@ So how much the root prior matters depends on the growth rate and on the length 
 ## What are we going to do in this article
 
 1. Simulate line lists that grow, decline, stay flat or peak.
-2. Fit each with three root priors and a few variants.
+2. Fit each with four root priors, and the peaked one with a few variants.
 3. Compare imputed onsets and delays with the truth.
 4. Compare the fitted root curves with the true onsets, and how long each fit took.
 
 ## What you will learn
 
-- How to fit `epidisttree` with a curve, flat or exponential growth root prior.
+- How to fit `epidisttree` with a curve, Gaussian process, flat or exponential growth root prior.
 - How each root prior imputes onsets in growing, declining, flat and peaked line lists.
 - How the root prior changes the delay estimates.
 - How the fits compare in speed.
@@ -226,7 +226,7 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 
 # Fitting each root prior {#fits}
 
-We fit `epidisttree` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
+We fit `epidisttree` with each root prior: the default curve (`"curve"`), a Gaussian process, flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 
 <details><summary>Click to expand for code to summarise each fit</summary>
 
@@ -278,7 +278,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   }
   draws <- as_draws_df(fit)
   conv <- draws |>
-    subset_draws("^b_", regex = TRUE) |>
+    subset_draws("^(b|sds|sdgp|lscale)_", regex = TRUE) |>
     summarise_draws("rhat", "ess_bulk")
   # The fitted growth rate, for exponential growth fits only.
   pg <- draws |>
@@ -310,7 +310,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 ```{r fit-epidisttree, eval = FALSE}
 # Missingness differs by event in the simulation, so each event has its own.
 by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1)
-fit_epidisttree <- function(sim, primary, formula = by_event) {
+fit_epidisttree <- function(sim, primary, formula = by_event, prior = NULL) {
   model_data <- as_epidist_tree_model(
     pluck(sim, "observed"), delays,
     obs_date = obs_date, date_min = date_min, primary = primary,
@@ -318,7 +318,7 @@ fit_epidisttree <- function(sim, primary, formula = by_event) {
   )
   fit <- epidist(
     model_data,
-    formula = formula, family = Gamma(link = "log"),
+    formula = formula, family = Gamma(link = "log"), prior = prior,
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
@@ -360,7 +360,40 @@ fit_expgrowth <- map(sims, fit_epidisttree, primary = "expgrowth")
 fit_curve <- map(sims, fit_epidisttree, primary = "curve")
 ```
 
-These three sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
+The curve can also be a *Gaussian process*, which `brms` fits with `gp()`.
+It is a random curve that takes similar values on nearby days, and it estimates over how many days they stay similar.
+It can help when you do not know how quickly incidence changes.
+We add a straight line in `root_day`, so the Gaussian process describes how onsets depart from steady growth or decline.
+
+```{r fit-curve-gp, eval = FALSE}
+gp_curve <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ root_day + gp(root_day, k = 9, c = 3 / 4, scale = FALSE)
+)
+gp_prior <- c(
+  # The growth rate per day of the straight line.
+  set_prior(
+    "normal(0, 0.25)",
+    class = "b", coef = "root_day", dpar = "lroot"
+  ),
+  # The length scale, in days.
+  set_prior(
+    "inv_gamma(3.793, 118.358)",
+    class = "lscale", coef = "gproot_day", dpar = "lroot"
+  ),
+  # The same scale for the growth rate of the Gaussian process.
+  set_prior(
+    "normal(0, 0.25 * lscale_lroot_1[1][1])",
+    class = "sdgp", dpar = "lroot"
+  )
+)
+fit_curve_gp <- map(
+  sims, fit_epidisttree,
+  primary = "curve", formula = gp_curve, prior = gp_prior
+)
+```
+
+These four sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
 Each delay uses its default `max_delay`, set from the recorded delays, wrong dates included.
 With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
@@ -385,17 +418,19 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
 ```
 
 The default root curve is `lroot ~ s(root_day, k = 4)`.
-The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, `lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential growth.
+The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, the Gaussian process above or `lroot ~ root_day` for exponential growth.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
 
 <details><summary>Click to expand for code to combine the fits</summary>
 
 ```{r fit-all, eval = FALSE}
 models <- c(
-  "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15"
+  "curve", "Gaussian process", "uniform", "expgrowth", "curve, k = 5",
+  "curve, k = 15"
 )
 by_model <- list(
-  fit_curve, fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k
+  fit_curve, fit_curve_gp, fit_uniform, fit_expgrowth, fit_curve_k5,
+  fit_curve_k
 ) |>
   set_names(models)
 # Stack one part of every fit, labelled by line list and model.
@@ -423,7 +458,7 @@ collect <- function(part) {
 onset <- collect("onset") |>
   mutate(window = factor(window, windows))
 # The fits on every line list.
-main_models <- c("curve", "uniform", "expgrowth")
+main_models <- c("curve", "Gaussian process", "uniform", "expgrowth")
 p_onset <- onset |>
   filter(window == "all", model %in% main_models) |>
   ggplot(aes(x = error, y = growth, colour = model)) +
@@ -601,7 +636,7 @@ cost <- function(m, d = NULL, what = "seconds") {
 }
 ```
 
-```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."}
+```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the coefficients and the parameters of the curves, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."}
 conv |>
   select(model, delays, Seconds = seconds, `ESS per second` = ess_s) |>
   pivot_longer(c(Seconds, `ESS per second`), names_to = "measure") |>
