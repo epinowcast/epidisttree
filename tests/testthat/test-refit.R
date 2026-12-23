@@ -652,6 +652,33 @@ test_that("a second update() works out the fixed parameters again", {
   expect_false(any(grepl("pmiss", shown(first), fixed = TRUE)))
 })
 
+test_that("a refit after a new formula knows what the model fixed", {
+  skip_on_cran()
+  first <- sim(40, 3)
+  kernel <- epidisttree_family(
+    brms::lognormal(),
+    error = c("uniform", "laplace")
+  )
+  fit <- suppressWarnings(suppressMessages(epidist::epidist(
+    first,
+    formula = brms::bf(mu ~ grp), family = kernel, empty = TRUE
+  )))
+  changed <- refit(fit, NULL, formula. = brms::bf(. ~ ., perrorhosp ~ grp))
+  fixed <- setdiff(.edt_default_dpars(fit), "perrorhosp")
+  expect_gt(length(fixed), 0)
+  expect_setequal(.edt_default_dpars(changed), fixed)
+  scale <- brms::set_prior(
+    "normal(1.5, 0.5)",
+    class = "Intercept", dpar = "errorscale"
+  )
+  expect_setequal(.edt_default_dpars(refit(changed, sim(50, 4))), fixed)
+  again <- refit(changed, NULL, prior = scale)
+  expect_setequal(.edt_default_dpars(again), fixed)
+  # And one more formula after that.
+  again <- refit(again, NULL, formula. = brms::bf(. ~ ., pmisshosp ~ grp))
+  expect_setequal(.edt_default_dpars(again), setdiff(fixed, "pmisshosp"))
+})
+
 test_that("a family used again leaves the fixed parameters of a fit", {
   skip_on_cran()
   data <- sim(40, 3)
