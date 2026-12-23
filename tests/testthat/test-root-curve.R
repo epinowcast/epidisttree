@@ -360,6 +360,11 @@ test_that("a column goes before a workspace number, but not in a setting", {
   expect_identical(
     put_in(lroot ~ poly(root_day, n - 1)), "poly(root_day, 4 - 1)"
   )
+  # A setting of NULL stays in its place.
+  expect_identical(
+    put_in(lroot ~ s(root_day, m = NULL, k = n)),
+    "s(root_day, m = NULL, k = 4)"
+  )
   nl <- brms::nlf(lroot ~ a * root_day)
   expect_identical(
     put_in(nl, a ~ I(root_day * dose) + s(root_day, k = dose)),
