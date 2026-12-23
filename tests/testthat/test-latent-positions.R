@@ -92,7 +92,7 @@ test_that("sampling the logit of the positions leaves their density as it is", {
     last_contact = "contact", date_min = as.Date("2024-12-25")
   )))
   expect_same_density(
-    data, brms::bf(mu ~ 1),
+    data, brms::bf(mu ~ 1, lroot ~ s(root_day, k = 4)),
     epidisttree_family(
       stats::Gamma(link = "log"),
       error = c("uniform", "laplace")
