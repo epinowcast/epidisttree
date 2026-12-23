@@ -332,6 +332,6 @@ test_that("the latent initial times cover individuals, not window rows", {
   )
   expect_gt(nrow(rows), sum(rows$n > 0))
   args <- epidist::epidist_fit_args(rows, list(chains = 1), fam, form)
-  u <- args$init[[1]]$edt_u
+  u <- args$init[[1]]$edt_z
   expect_identical(dim(u), c(sum(rows$n > 0), 3L))
 })
