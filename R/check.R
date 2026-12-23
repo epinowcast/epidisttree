@@ -14,8 +14,8 @@
 #' each chain.
 #' It warns, with class `epidisttree_wrong_mode`, when any chain averages
 #' above 0.9 for any event, whether or not the other chains agree.
-#' The same warning comes from [epidisttree_prob_draws()] and the other
-#' functions that return draws for a fit.
+#' The same warning comes from `summary()` of a fit, and from
+#' [epidisttree_prob_draws()] and the other functions that return draws.
 #' Muffle it with [suppressWarnings()] using that class.
 #'
 #' @param object A fit from [epidist::epidist()] with an
