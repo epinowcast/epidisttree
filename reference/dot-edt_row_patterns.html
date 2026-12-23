@@ -14,9 +14,10 @@ form a pattern, and the Stan likelihood builds each pattern's messages
 once per stratum (epidisttree_closed_msgs()). Each row then sums them
 over its own root window. A row far from its observation time ignores
 it. A range of days for the root's date does not enter its messages
-either, so a row with one shares them too, and only the row's own sum
-depends on the range. A row with a range for any other event builds its
-own messages in Stan."><meta property="og:description" content="The messages to the root depend only on a row's stratum and pathway, on
+either, so only the row's own sum depends on that range. The messages do
+depend on the ranges of the events below the root, so rows share a pattern
+only when those ranges have the same widths. A row that has a range and
+does not use the closed form builds its own messages in Stan."><meta property="og:description" content="The messages to the root depend only on a row's stratum and pathway, on
 its dates below the root relative to the earliest of them, and on its
 observation time relative to that date where it is near enough to
 censor them. They do not depend on the root's own date or on where the
@@ -25,9 +26,10 @@ form a pattern, and the Stan likelihood builds each pattern's messages
 once per stratum (epidisttree_closed_msgs()). Each row then sums them
 over its own root window. A row far from its observation time ignores
 it. A range of days for the root's date does not enter its messages
-either, so a row with one shares them too, and only the row's own sum
-depends on the range. A row with a range for any other event builds its
-own messages in Stan."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+either, so only the row's own sum depends on that range. The messages do
+depend on the ranges of the events below the root, so rows share a pattern
+only when those ranges have the same widths. A row that has a range and
+does not use the closed form builds its own messages in Stan."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -107,9 +109,10 @@ form a <em>pattern</em>, and the Stan likelihood builds each pattern's messages
 once per stratum (<code>epidisttree_closed_msgs()</code>). Each row then sums them
 over its own root window. A row far from its observation time ignores
 it. A range of days for the root's date does not enter its messages
-either, so a row with one shares them too, and only the row's own sum
-depends on the range. A row with a range for any other event builds its
-own messages in Stan.</p>
+either, so only the row's own sum depends on that range. The messages do
+depend on the ranges of the events below the root, so rows share a pattern
+only when those ranges have the same widths. A row that has a range and
+does not use the closed form builds its own messages in Stan.</p>
     </div>
 
     <div class="section level2">

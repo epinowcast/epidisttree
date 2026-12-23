@@ -41,10 +41,13 @@ contiguous when rows are sorted by stratum.
 
 A table runs from one day more than the delays can reach before the
 first of the records and the observation time, to one day after the last
-of them. With no record and no observation time it holds the one value
-of a constant message. With no record and an observation time it is
-centred on that time. With a kernel error the table also depends on how
-far each record is from the ends of the root window and from the
-observation time, up to the reach of the kernel (see
+of them. A date known to a range of days counts by its first day at the
+start and its last at the end, and the widths of the ranges of the child
+and the leaf are part of the table's key. With no record and no
+observation time it holds the one value of a constant message. With no
+record and an observation time it is centred on that time. With a kernel
+error the table also depends on how far each record is from the ends of
+the root window and from the observation time, up to the reach of the
+kernel (see
 [`.edt_kernel_offsets()`](https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.md)),
 and runs the kernel's largest shift further each way.

@@ -11,7 +11,7 @@ evidence.
 ## Usage
 
 ``` r
-.edt_kernel_offsets(y, tref, ewin, tl, kw)
+.edt_kernel_offsets(y, tref, ewin, tl, kw, last = y)
 ```
 
 ## Arguments
@@ -33,9 +33,15 @@ evidence.
 
   Largest shift of the kernels.
 
+- last:
+
+  Last day of each record, `y` for a single day. The kernels of the days
+  of a range are cut alike when its ends are, so the first day gives the
+  distance to the start of the window and the last day the others.
+
 ## Value
 
 An integer matrix with a column for the capped distance to the first day
 of the window, to its last day and to the observation time. A record
 outside the window has no kernel, so its distances to the ends stop at
-`-1`.
+minus its number of days, where a range has left it.

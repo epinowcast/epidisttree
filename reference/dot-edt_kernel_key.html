@@ -81,7 +81,17 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_kernel_key</span><span class="op">(</span><span class="va">dates</span>, <span class="va">obs</span>, <span class="va">tref</span>, <span class="va">ewin</span>, <span class="va">tl</span>, <span class="va">kw</span>, <span class="va">skip</span>, cols <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_kernel_key</span><span class="op">(</span></span>
+<span>  <span class="va">dates</span>,</span>
+<span>  <span class="va">obs</span>,</span>
+<span>  <span class="va">tref</span>,</span>
+<span>  <span class="va">ewin</span>,</span>
+<span>  <span class="va">tl</span>,</span>
+<span>  <span class="va">kw</span>,</span>
+<span>  <span class="va">skip</span>,</span>
+<span>  cols <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  upper <span class="op">=</span> <span class="va">dates</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -117,6 +127,10 @@ record has no kernel in the messages below it.</p></dd>
 <dt id="arg-cols">cols<a class="anchor" aria-label="anchor" href="#arg-cols"></a></dt>
 <dd><p>Optionally a matrix with the columns to use for each row,
 <code>0</code> for none. Otherwise every column but <code>skip</code>.</p></dd>
+
+
+<dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
+<dd><p>Matrix of the last day of each date, as <code>dates</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

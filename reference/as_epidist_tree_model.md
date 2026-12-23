@@ -179,8 +179,12 @@ as_epidist_tree_model(
   first and last day in the two columns. `NA` in the last day column, or
   a last day equal to the first, is a single date. The last day is
   included in the interval, so it must be on or after the first. A last
-  day after the row's `obs_date` is set to it, with a message. See
-  Details.
+  day after the row's `obs_date` is set to it, with a message. A row
+  with a range does not share its calculations with other rows when it
+  is also censored by `last_contact` before its `obs_date`, when its
+  pathway has more than two delays in sequence or an event after the
+  first that starts two or more delays, or when `quad_nodes` applies to
+  one of its events. Many such rows are slower to fit. See Details.
 
 ## Value
 
