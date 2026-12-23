@@ -123,7 +123,7 @@
 </h3>
 <ol style="list-style-type: decimal">
 <li>Load 500 cases from the West African Ebola line list of the <a href="ebola.html">Ebola article</a>.</li>
-<li>Give the log mean of onset to hospitalisation a smooth over time and an effect for each country.</li>
+<li>Give the log mean of onset to hospitalisation a smooth over time and a partially pooled effect for each country.</li>
 <li>Plot the mean delay by country and period.</li>
 </ol>
 </div>
@@ -132,7 +132,7 @@
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>How to give a delay parameter a <code>brms</code> formula with smooths and covariates.</li>
+<li>How to give a delay parameter a <code>brms</code> formula with a smooth and a random effect.</li>
 <li>How to plot the mean delay by country and period.</li>
 <li>How coarse covariates keep a fit fast.</li>
 </ul>
@@ -162,7 +162,7 @@ The fit uses the <code>cmdstanr</code> backend, so it needs CmdStan, as the <a h
 </div>
 <div class="section level2" number="2">
 <h2 id="data">
-<span class="header-section-number">2</span> Data<a class="anchor" aria-label="anchor" href="#data"></a>
+<span class="header-section-number">2</span> A sample of the West African Ebola line list<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
 <p>The line list is the supplementary data of Garske et al. (2017), compiled by the WHO Ebola Response Team.
 We download it from chronofix-analysis, filter it as chronofix-analysis does and sample 500 cases within pathway, as in the <a href="ebola.html">Ebola article</a>.
@@ -238,12 +238,14 @@ Click to expand for code to download and prepare the line list
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"outcome"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>Any delay parameter takes a <code>brms</code> formula.
-Here the log mean of onset to hospitalisation has a smooth over period and an effect for each country, as in the <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a>.
+Here the log mean of onset to hospitalisation has a smooth over period and a random effect for each country, <code>(1 | country)</code>, as in the <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a>.
+The random effect partially pools the countries, so each is pulled towards their shared mean (for many districts, some with few cases, see the <a href="ebola-pooling.html">partial pooling article</a>).
 The other delays differ by pathway or outcome only, as in the Ebola article.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">formula</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span>
 <span>  <span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>, <span class="va">shape</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>,</span>
-<span>  <span class="va">muhosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span> <span class="op">+</span> <span class="va">country</span> <span class="op">+</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">period</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, <span class="va">shapehosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>,</span>
+<span>  <span class="va">muhosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">country</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">period</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>,</span>
+<span>  <span class="va">shapehosp</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>,</span>
 <span>  <span class="va">muoutcome</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>, <span class="va">shapeoutcome</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">outcome</span>,</span>
 <span>  <span class="va">mudeath</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">shapedeath</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">perror</span> <span class="op">~</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -251,27 +253,26 @@ The other delays differ by pathway or outcome only, as in the Ebola article.</p>
 <details><summary>
 Click to expand for code to set the priors
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># `0 + x` terms have flat priors by default. Country effects are contrasts</span></span>
-<span><span class="co"># with Guinea, so centre them on no change.</span></span>
+<code class="sourceCode R"><span><span class="co"># `0 + x` terms have flat priors by default.</span></span>
 <span><span class="va">prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shape"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span>, coef <span class="op">=</span> <span class="st">"speriod_1"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shapehosp"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muoutcome"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shapeoutcome"</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
-<span>    class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span>, coef <span class="op">=</span> <span class="st">"countryLiberia"</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
-<span>    class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span>, coef <span class="op">=</span> <span class="st">"countrySierraLeone"</span></span>
-<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.25</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"sd"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span>, group <span class="op">=</span> <span class="st">"country"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"sds"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details></details>
+</details></details><p>The slope of the smooth has a normal(0, 1) prior, which is centred on no change over time.
+The standard deviations of the country effects and of the smooth have normal(0, 0.25) and normal(0, 1) priors, truncated at zero.
+For a mean delay of 5 days, the first puts 90% of countries between about 3.4 and 7.4 days, and the second mostly keeps the bends of the smooth within a range such as 3 to 8 days.
+Three countries give little information on the country standard deviation, so its prior matters.</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="fitting-the-model">
-<span class="header-section-number">4</span> Fitting the model<a class="anchor" aria-label="anchor" href="#fitting-the-model"></a>
+<span class="header-section-number">4</span> Fitting the delays with a smooth and country effects<a class="anchor" aria-label="anchor" href="#fitting-the-model"></a>
 </h2>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
@@ -327,8 +328,9 @@ Figure 5.1: Mean onset to hospitalisation delay of hospitalised cases who surviv
 </div>
 <p><code><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> gives draws of each delay at the rows of <code>newdata</code>.</p>
 <p>Figure <a href="#fig:covariates-plot">5.1</a> shows the mean delay for hospitalised cases who survived.
-In the period with the most cases, from August 2014, it is 5.2 (90% interval 4.4 to 6.1) days in Guinea, 5.3 (90% interval 4.5 to 6.4) in Liberia and 4.0 (90% interval 3.3 to 4.8) in Sierra Leone.
-The first and last periods hold few cases.
+The mean delay is shortest in Sierra Leone and similar in Guinea and Liberia, but the intervals of all three overlap.
+Its median falls over the outbreak in every country.
+The intervals are narrowest in late 2014 and widen towards the first and last periods, which hold few cases.
 The same <code>brms</code> formulas work in <code>epidisttree</code> as in <code>epidist</code>.</p>
 </div>
 <div class="section level2" number="6">

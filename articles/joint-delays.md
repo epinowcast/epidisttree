@@ -415,7 +415,7 @@ size of the delay parameters per second of sampling, by scenario and
 fit. The seconds are those of the slowest chain, added up over the fits
 where each delay is fitted on its own. Both axes are on a log scale.
 
-`epidist` per delay gets about 65 to 359 times as many effective samples
+`epidist` per delay gets about 58 to 147 times as many effective samples
 per second as `epidisttree` (Figure [5.1](#fig:speed-plot)). Each fit is
 a single run, so small differences may be chance.
 

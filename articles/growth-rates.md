@@ -488,7 +488,7 @@ onsets over everyone, with 90% intervals.
 Exponential growth assumes one growth rate over the whole root window.
 
 - In a decline at 5% a day exponential growth comes close to the
-  simulated rate of -0.05, at -0.051 (-0.057 to -0.046) with long
+  simulated rate of -0.05, at -0.051 (-0.057 to -0.045) with long
   delays.
 - In growth at 5% a day it is 0.049 (0.044 to 0.054) with long delays,
   against 0.05.
@@ -581,10 +581,11 @@ mean delay and the error probability, by line list and fit. Rows split
 the line lists by delay length. The dashed lines are the true values.
 
 Figure [5.1](#fig:estimates-plot) shows that the root prior moves the
-delays little, except in a decline with long delays. A flat prior puts
-the onsets of that decline too late, which shortens the delays from
-onset. With long delays and 3% growth the default curve and exponential
-growth give delays below the truth, and a flat prior is near it.
+delays little when they are short and more when they are long. In a
+decline with long delays a flat prior puts onsets too late, which
+shortens the delays from onset. With long delays and 3% growth the
+default curve and exponential growth give delays below the truth, and a
+flat prior is near it.
 
 ## 6 How well the fitted curve follows true onsets
 
@@ -666,5 +667,5 @@ prior.
   three.
 - Long delays add days to sum over, so the default curve takes longer
   with long delays.
-- On the peaked line list the curve took 50 seconds with the default
-  `k = 4` and 103 with `k = 15`.
+- On the peaked line list the curve took 27 seconds with the default
+  `k = 4` and 58 with `k = 15`.

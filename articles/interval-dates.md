@@ -269,6 +269,3 @@ interval than the fit with exact onsets, as it holds less information.
   other than the delays and the root prior.
 - The last day of a range after the observation date is set to the
   observation date.
-- A row with a range does not share its calculations with other rows, so
-  a line list with many ranges fits more slowly than one with single
-  dates.
