@@ -237,7 +237,6 @@ epidist_stancode.epidist_tree_latent_model <- function(
 ) {
   data <- .edt_set_reach(data, family, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
-  .edt_inform_growth_prior(list(...))
   st <- attr(data, "structure")
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
@@ -255,7 +254,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
   )
   sv <- .edt_data_stanvars(data, scalars, arrays)
   if (identical(attr(data, "primary"), "curve")) {
-    sv <- sv + .edt_stan_lq(data, formula, family)
+    sv <- sv + .edt_stan_lq(data, formula, family, list(...)$prior)
   }
   return(Reduce(`+`, list(
     sv, .edt_primary_params_stanvar(),

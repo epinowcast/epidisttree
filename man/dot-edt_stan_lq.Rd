@@ -4,7 +4,7 @@
 \alias{.edt_stan_lq}
 \title{The root curve as Stan code}
 \usage{
-.edt_stan_lq(data, formula, family)
+.edt_stan_lq(data, formula, family, prior = NULL)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model} after
@@ -13,6 +13,8 @@
 \item{formula}{The model formula.}
 
 \item{family}{The model family.}
+
+\item{prior}{The prior of the fit, or \code{NULL} when it is not known.}
 }
 \value{
 A \code{stanvars} object.

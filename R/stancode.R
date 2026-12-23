@@ -20,7 +20,6 @@ epidist_stancode.epidist_tree_model <- function(
 ) {
   data <- .edt_set_reach(data, family, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
-  .edt_inform_growth_prior(list(...))
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   rows <- .edt_row_arrays(data, seq_pairs)
@@ -82,7 +81,7 @@ epidist_stancode.epidist_tree_model <- function(
       scode = "int start = 1;\n  int end = N;"
     )
   if (identical(attr(data, "primary"), "curve")) {
-    sv <- sv + .edt_stan_lq(data, formula, family)
+    sv <- sv + .edt_stan_lq(data, formula, family, list(...)$prior)
   }
   return(sv)
 }

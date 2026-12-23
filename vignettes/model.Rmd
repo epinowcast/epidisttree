@@ -598,7 +598,7 @@ Table \@ref(tab:priors) gives them for the intercept of each parameter, on the s
 Table: (\#tab:priors) The default priors. The first delay uses the parameter names as shown, and each later delay adds its own name to them.
 
 An offset is zero unless a formula names it.
-The curve's intercept is fixed at zero, as only its shape matters.
+The curve's intercept, and any term that only moves its level, is fixed at zero, as only its shape matters.
 
 As in `brms`, the effect of a covariate has a flat prior unless you set one.
 This includes each level in a formula with no intercept, such as `pmissoutcome ~ 0 + place`.

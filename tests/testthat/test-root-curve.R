@@ -628,5 +628,8 @@ test_that("update() keeps each growth prior with its own term", {
   expect_no_error(refit(new, prior = whole))
   expect_no_error(refit(new, prior = each))
   expect_no_error(refit(new, fit = empty_fit(whole)))
+  # Also when that fit has been updated before.
+  again <- refit(c("a", "c"), fit = empty_fit(whole))$family
+  expect_true(again$edt_store$growth_whole)
   expect_error(refit(new, prior = each[1, ]), "sited:root_day", fixed = TRUE)
 })

@@ -360,15 +360,18 @@ This covers the slope of a smooth, \code{root_day} itself and each term of
 step, which is tight. Name the term in \code{coef} to change its prior.
 Terms of a non-linear \code{lroot} formula, \code{mo()} terms and those with
 \code{decomp = "QR"} have no default.
+\item A term that only moves the level of a root curve, such as \code{site} in
+\code{lroot ~ site * root_day}: fixed at zero, as is the curve's intercept.
+Each curve is normalised, so the data say nothing about its level.
 }
+
+A prior you set for a term of the root curve replaces its default. One for
+\code{class = "b"} of \code{lroot} that names no term replaces those of all terms.
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set
 one. This holds for every parameter, and for each level in a formula with
-no intercept, such as \code{pmissoutcome ~ 0 + place}. A covariate that only
-moves the level of the root curve, such as \code{site} in
-\code{lroot ~ site + s(root_day, by = site)}, has no effect on the likelihood,
-so leave it out or fix it with a \code{constant(0)} prior. Always set a prior
-on the effects of a covariate on an offset, for example
+no intercept, such as \code{pmissoutcome ~ 0 + place}. Always set a prior on the
+effects of a covariate on an offset, for example
 \code{brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")}. Without
 one the posterior can be improper when the data say little about a level.
 In real time this happens when every unrecorded outcome of a level could

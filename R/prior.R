@@ -41,6 +41,7 @@
 #' @importFrom epidist epidist_model_prior
 #' @export
 epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
+  user <- .edt_user_prior()
   spec <- .edt_dpar_spec(data)
   defaults <- .edt_priors()
   intercept <- function(dpar, prior = defaults[[dpar]]) {
@@ -64,7 +65,7 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   if ("lroot" %in% spec$dpars) {
     prior <- c(
       prior, .edt_curve_priors(formula, defaults$lroot_sds),
-      .edt_growth_priors(data, formula)
+      .edt_growth_priors(data, formula, user)
     )
   }
   return(Reduce(`+`, prior))

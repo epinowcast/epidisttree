@@ -23,9 +23,7 @@ summary.epidist_fit <- function(object, ...) {
   }
   defaults <- attr(object$formula, "edt_defaults")
   out$spec_pars <- .edt_drop_rows(out$spec_pars, defaults)
-  if (.edt_fixed_level(object$prior)) {
-    out$fixed <- .edt_drop_rows(out$fixed, "lroot_Intercept")
-  }
+  out$fixed <- .edt_drop_rows(out$fixed, .edt_fixed_terms(object$prior))
   class(out$formula) <- c("epidisttree_formula", class(out$formula))
   return(out)
 }
@@ -42,16 +40,23 @@ summary.epidist_fit <- function(object, ...) {
   return(x[!rownames(x) %in% rows, , drop = FALSE])
 }
 
-#' Whether the package fixes the root curve's intercept at zero
+#' Terms of the root curve the package fixes at zero
 #' @param prior The prior of a fit.
-#' @return `TRUE` with the prior of [.edt_curve_priors()], and `FALSE` when
-#'   the user gives one, whatever its value, or there is no root curve.
+#' @return The names `summary()` gives the intercept and the terms that only
+#'   move a curve's level, without those the user gave a prior, whatever its
+#'   value.
 #' @keywords internal
-.edt_fixed_level <- function(prior) {
-  level <- prior[prior$dpar == "lroot" & prior$class == "Intercept", ]
-  return(
-    identical(level$prior, "constant(0)") && !identical(level$source, "user")
-  )
+.edt_fixed_terms <- function(prior) {
+  fixed <- prior[
+    prior$dpar == "lroot" & prior$prior == "constant(0)" &
+      prior$source == "model" & prior$class %in% c("Intercept", "b"),
+  ]
+  if (nrow(fixed) == 0) {
+    return(character(0))
+  }
+  return(paste0(
+    "lroot_", ifelse(fixed$class == "Intercept", "Intercept", fixed$coef)
+  ))
 }
 
 #' Print the formula of an `epidisttree` model without what the package adds

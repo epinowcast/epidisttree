@@ -15,9 +15,9 @@
 \value{
 The standard deviation of the prior of \code{pgrowth} over the largest
 change of each column in a day, named by coefficient. It is that of
-\code{pgrowth} for a column that does not follow the day, which has no prior
-unless it followed the day in the data of a fit being updated. The
-attribute \code{follows} says which do.
+\code{pgrowth} for a column that does not follow the day, which only needs it
+if it followed the day in the data of a fit being updated. The attribute
+\code{follows} says which do.
 }
 \description{
 A coefficient adds itself times its column to the log curve, so its growth
