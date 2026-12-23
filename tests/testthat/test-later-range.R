@@ -127,7 +127,7 @@ test_that("later ranges across the window's ends and each other match R", {
         for (x in rows) {
           dates <- x[[1]][ev]
           upper <- x[[2]][ev]
-          want <- .edt_upward(
+          want <- upward_of(
             dates, 1L, tobs, -8L, win, pars, st, D,
             upper = upper
           )
