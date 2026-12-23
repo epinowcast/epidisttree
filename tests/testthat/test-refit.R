@@ -986,3 +986,38 @@ test_that("a refit starts its delays at the prior and formula it uses", {
     expect_false(is.null(without$Intercept))
   }
 })
+
+test_that("update() keeps to what the algorithm of the fit takes", {
+  skip_on_cran()
+  latent <- sim(40, 3)
+  class(latent) <- c("epidist_tree_latent_model", class(latent))
+  for (model in list(sim(40, 3), latent)) {
+    first <- function(...) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        model,
+        formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+        backend = "cmdstanr", empty = TRUE, ...
+      ))))
+    }
+    given <- function(fit, ...) {
+      return(suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+        structure(fit$data, class = class(model)), list(...),
+        family = fit$family, formula = fit$formula
+      ))))
+    }
+    settings <- c("init", "metric", "control", "adapt_delta")
+    fit <- first(algorithm = "meanfield")
+    expect_false(any(settings %in% names(given(fit))))
+    expect_false(any(settings %in% names(given(fit, newdata = model))))
+    # Another algorithm for the refit is used, and leaves the fit's alone.
+    expect_true(all(
+      c("init", "control") %in% names(given(fit, algorithm = "sampling"))
+    ))
+    expect_false(any(settings %in% names(given(fit))))
+    withr::with_options(list(brms.algorithm = "meanfield"), {
+      expect_true("init" %in% names(given(first(algorithm = "sampling"))))
+      by_option <- first()
+    })
+    expect_false(any(settings %in% names(given(by_option))))
+  }
+})

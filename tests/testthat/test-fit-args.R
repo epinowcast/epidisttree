@@ -111,6 +111,24 @@ test_that("coefficients of a delay without an intercept start at their prior", {
   }
 })
 
+test_that("delays start at their prior when none has an intercept", {
+  dpars <- c("", "sigma", "muonsethosp", "sigmaonsethosp")
+  prior <- Reduce(`+`, lapply(dpars, function(dpar) {
+    return(brms::set_prior("normal(1, 1)", class = "b", dpar = dpar))
+  }))
+  init <- first_inits(
+    brms::bf(
+      mu ~ 0 + grp, sigma ~ 0 + grp, muonsethosp ~ 0 + grp,
+      sigmaonsethosp ~ 0 + grp
+    ),
+    prior = prior
+  )
+  for (name in c("b", paste0("b_", dpars[-1]))) {
+    expect_equal(init[[2]][[name]], array(rep(1, 3)), tolerance = 0.02)
+  }
+  expect_false(any(startsWith(names(init[[1]]), "Intercept_mu")))
+})
+
 test_that("coefficients are left to brms when one has no start", {
   by_group <- brms::bf(mu ~ 0 + grp)
   b <- function(...) {
