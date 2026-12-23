@@ -679,6 +679,52 @@ test_that("a refit after a new formula knows what the model fixed", {
   expect_setequal(.edt_default_dpars(again), setdiff(fixed, "pmisshosp"))
 })
 
+test_that("chains of updates match a first fit", {
+  skip_on_cran()
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
+  }
+  wide <- brms::set_prior(
+    "normal(1.5, 0.5)",
+    class = "Intercept", dpar = "errorscale"
+  )
+  offset <- brms::bf(. ~ ., perrorhosp ~ grp)
+  shape <- brms::bf(. ~ ., sigma ~ grp)
+  for (as_model in list(identity, latent)) {
+    data <- as_model(sim(40, 3))
+    new <- as_model(sim(50, 4))
+    first <- function(data, formula, prior = NULL) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        data,
+        formula = formula, prior = prior, empty = TRUE,
+        family = epidisttree_family(
+          brms::lognormal(),
+          error = c("uniform", "laplace")
+        )
+      ))))
+    }
+    same <- function(got, want) {
+      expect_same_stan_data(got, want)
+      expect_same_prior(got, want)
+      expect_setequal(.edt_default_dpars(got), .edt_default_dpars(want))
+      expect_identical(
+        got$family$edt_store$error_reach, want$family$edt_store$error_reach
+      )
+      return(invisible(NULL))
+    }
+    one <- brms::bf(mu ~ grp, perrorhosp ~ grp)
+    two <- brms::bf(mu ~ grp, perrorhosp ~ grp, sigma ~ grp)
+    fit <- first(data, brms::bf(mu ~ grp))
+    changed <- refit(fit, NULL, formula. = offset)
+    same(refit(changed, new), first(new, one))
+    widened <- refit(changed, NULL, prior = wide)
+    same(widened, first(data, one, wide))
+    same(refit(widened, new), first(new, one, wide))
+    same(refit(widened, NULL, formula. = shape), first(data, two, wide))
+  }
+})
+
 test_that("a family used again leaves the fixed parameters of a fit", {
   skip_on_cran()
   data <- sim(40, 3)
