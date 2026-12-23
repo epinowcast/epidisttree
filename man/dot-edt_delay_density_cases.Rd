@@ -19,10 +19,11 @@ Stan code as a string.
 \description{
 The delay's own Stan density or distribution function, written in terms of
 the model's distributional parameters on row \code{i}. The distribution function
-of a lognormal, gamma or generalised gamma delay is \code{primarycensored}'s,
-whose gradient is finite at a lag so short that its probability rounds to
-0. That of a Weibull delay is \code{epidisttree_weibull_logcdf()}, which is
-finite there with every version of Stan. The cases return the log density,
-or the log distribution function.
+of a lognormal delay is \code{primarycensored}'s and that of a Weibull delay is
+\code{epidisttree_weibull_logcdf()}. Their gradients are finite at a lag so
+short that its probability rounds to 0. That of a gamma or generalised gamma
+delay is \code{epidisttree_gamma_logcdf_logx()}, which is also finite for a
+narrow delay at a long lag. The cases return the log density, or the log
+distribution function.
 }
 \keyword{internal}
