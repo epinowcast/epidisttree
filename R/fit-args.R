@@ -6,13 +6,15 @@
 #' on the unconstrained scale. So the intercepts of `perror` and `pmiss`
 #' and of their per-event offsets start within `0.5` of their prior means,
 #' each chain at a different value. A chain can also get there from delays
-#' that start far too long or too short. So the intercepts of the delay
-#' parameters start near the medians of the prior the fit uses, within half a
-#' standard deviation and at most `0.5`. Every other parameter starts as
-#' `brms` sets it. So does a delay intercept whose prior is not a normal or
-#' Student t that R can evaluate, or whose starts would be out of bounds. An
-#' `init` given to [epidist::epidist()] is kept. Variational inference and the
-#' Laplace method take a single start, which is left to `brms`.
+#' that start far too long or too short. So the delay parameters start near
+#' the medians of the prior the fit uses, within half a standard deviation and
+#' at most `0.5`. For a parameter without an intercept, such as `mu ~ 0 +
+#' group`, these are its coefficients. For a non-linear one, they are those of
+#' the parameters in its formula. Every other parameter starts as `brms` sets
+#' it. So does a delay parameter whose prior is not a normal or Student t that
+#' R can evaluate, or whose starts would be out of bounds. An `init` given to
+#' [epidist::epidist()] is kept. Variational inference and the Laplace method
+#' take a single start, which is left to `brms`.
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
@@ -93,13 +95,15 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   }
   means <- .edt_init_means(data, family, formula)
   delays <- .edt_init_delays(data, family, formula)
-  if (length(means) + length(delays$median) == 0) {
+  if (length(means) + length(delays) == 0) {
     return(args)
   }
   # Spread evenly over the half-unit around each mean.
   args$init <- .edt_chain_init(chains, function(chain, n) {
     x <- if (n > 1) (chain - 1) / (n - 1) - 0.5 else 0
-    return(as.list(c(means + x, delays$median + 2 * x * delays$spread)))
+    return(c(as.list(means + x), lapply(delays, function(d) {
+      return(d$median + 2 * x * d$spread)
+    })))
   })
   return(args)
 }
@@ -366,62 +370,143 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(unique(prior$dpar[at]))
 }
 
-#' Prior medians of the delay intercepts that start a `epidisttree` fit
+#' Prior medians of the delay parameters that start a `epidisttree` fit
 #'
-#' From the prior the fit uses, which the formula's family keeps. An intercept
-#' without a normal or Student t prior that R can evaluate is left out, as is
-#' one with a start out of bounds (see [.edt_start_bounds()]).
+#' From the prior the fit uses, which the formula's family keeps. The
+#' intercept of each delay parameter starts at its median. A parameter without
+#' an intercept starts each coefficient at the median of its prior, and a
+#' non-linear one does so for the parameters of its formula. Stan takes the
+#' coefficients of a parameter together, so they are left out when one of them
+#' has no start (see [.edt_start_range()]).
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @return A list with the `median` of each intercept, named as in the Stan
-#'   code, and the `spread`, how far from it the first and last chains start.
-#'   It is half a standard deviation for a normal prior, and at most `0.5`.
+#' @return A list with an element for each start, named as in the Stan code.
+#'   Each has `median`, and `spread`, how far from it the first and last
+#'   chains start.
 #' @keywords internal
 .edt_init_delays <- function(data, family, formula) {
   prior <- formula$family$edt_store$prior
-  dpars <- setdiff(unlist(.edt_family_info(family)$spec$delay), "mu")
-  dpars <- intersect(
-    c("", dpars), .edt_intercept_dpars(data, family, formula)
-  )
-  at <- match(dpars, ifelse(
-    prior$class == "Intercept" & !nzchar(prior$coef), prior$dpar, NA
-  ))
-  known <- grepl("^(normal|student_t)\\(", prior$prior[at])
-  if (!any(known)) {
-    return(list(median = numeric(0), spread = numeric(0)))
+  if (is.null(prior)) {
+    return(list())
   }
-  dpars <- dpars[known]
-  at <- at[known]
-  quantiles <- vapply(prior$prior[at], function(x) {
+  dpars <- c("", setdiff(unlist(.edt_family_info(family)$spec$delay), "mu"))
+  dpars <- setdiff(dpars, names(formula$pfix))
+  centred <- intersect(dpars, .edt_intercept_dpars(data, family, formula))
+  coefs <- .edt_start_coefs(setdiff(dpars, centred), data, family, formula)
+  out <- lapply(centred, function(dpar) {
+    rows <- prior[
+      prior$class == "Intercept" & !nzchar(prior$coef) & prior$dpar == dpar,
+    ]
+    return(.edt_start_range(rows, dpar, family))
+  })
+  names(out) <- .edt_stan_name("Intercept", centred)
+  out <- c(out, lapply(coefs, function(x) {
+    at <- prior$class == "b" & prior$dpar == x$dpar & prior$nlpar == x$nlpar
+    rows <- prior[at, ]
+    shared <- rows[!nzchar(rows$coef), ]
+    own <- rows[match(x$coef, rows$coef), ]
+    given <- ifelse(
+      is.na(own$prior) | !nzchar(own$prior), shared$prior[1], own$prior
+    )
+    # The bounds are those of all the coefficients.
+    rows <- data.frame(prior = given, lb = shared$lb[1], ub = shared$ub[1])
+    starts <- .edt_start_range(rows, if (!nzchar(x$nlpar)) x$dpar, family)
+    # Stan needs an array even for one coefficient.
+    return(lapply(starts, as.array))
+  }))
+  return(Filter(length, out))
+}
+
+#' Name of a parameter in the Stan code of `brms`
+#' @param class The class, `"Intercept"` or `"b"`.
+#' @param of The parameter it belongs to, `""` for `mu`.
+#' @return The names.
+#' @keywords internal
+.edt_stan_name <- function(class, of) {
+  return(paste0(class, ifelse(nzchar(of), "_", ""), of))
+}
+
+#' Coefficients that start a delay parameter without an intercept
+#' @param dpars Names of the parameters, `""` for the `mu` of the first delay.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return A list with an element for each vector of coefficients, named as in
+#'   the Stan code, with its `dpar`, its `nlpar` and the names `coef` of its
+#'   coefficients in the order of the Stan code.
+#' @keywords internal
+.edt_start_coefs <- function(dpars, data, family, formula) {
+  if (length(dpars) == 0) {
+    return(list())
+  }
+  data <- as.data.frame(data)
+  bterms <- brms::brmsterms(formula)
+  sdata <- brms::make_standata(formula, data = data, family = family)
+  nlpars <- names(bterms$nlpars)
+  out <- lapply(dpars, function(dpar) {
+    term <- bterms$dpars[[if (nzchar(dpar)) dpar else "mu"]]
+    if (!inherits(term, "btnl")) {
+      return(list(list(dpar = dpar, nlpar = "")))
+    }
+    used <- character(0)
+    found <- intersect(all.vars(term$formula), nlpars)
+    while (length(found) > 0) {
+      used <- c(used, found)
+      found <- setdiff(intersect(
+        unlist(lapply(bterms$nlpars[found], function(x) all.vars(x$formula))),
+        nlpars
+      ), used)
+    }
+    return(lapply(used, function(nlpar) list(dpar = "", nlpar = nlpar)))
+  })
+  out <- unique(unlist(out, recursive = FALSE))
+  of <- vapply(out, function(x) paste0(x$dpar, x$nlpar), character(1))
+  out <- Map(function(x, design) {
+    return(c(x, list(coef = colnames(sdata[[design]]))))
+  }, out, .edt_stan_name("X", of))
+  names(out) <- .edt_stan_name("b", of)
+  return(Filter(function(x) length(x$coef) > 0, out))
+}
+
+#' Median and spread of the starts from priors
+#' @param rows The `prior`, `lb` and `ub` of each value.
+#' @param dpar The parameter they belong to, `""` for the `mu` of the first
+#'   delay. `NULL` for a non-linear parameter.
+#' @param family The model's family.
+#' @return A list with the `median` and the `spread` of each. The spread is
+#'   half a standard deviation for a normal prior, and at most `0.5`. It is
+#'   empty unless every prior is a normal or Student t that R can evaluate,
+#'   with every start within bounds (see [.edt_start_bounds()]).
+#' @keywords internal
+.edt_start_range <- function(rows, dpar, family) {
+  known <- grepl("^(normal|student_t)\\(", rows$prior)
+  if (!all(known) || length(known) == 0) {
+    return(list())
+  }
+  quantiles <- vapply(rows$prior, function(x) {
     # The prior is Stan code, which R may not be able to evaluate.
     return(tryCatch(
       .edt_prior_quantile(x, stats::pnorm(c(0, 0.5))),
       error = function(e) c(NA_real_, NA_real_)
     ))
-  }, numeric(2))
+  }, numeric(2), USE.NAMES = FALSE)
   centre <- quantiles[1, ]
   spread <- pmin(quantiles[2, ] - centre, 0.5)
-  bounds <- .edt_start_bounds(dpars, prior[at, ], family)
+  bounds <- .edt_start_bounds(rows, dpar, family)
+  inside <- is.finite(centre) & is.finite(spread) &
+    centre - spread > bounds$lb & centre + spread < bounds$ub
   # A comparison is `NA` for a prior or bound that R could not evaluate.
-  keep <- which(
-    is.finite(centre) & is.finite(spread) &
-      centre - spread > bounds$lb & centre + spread < bounds$ub
-  )
-  name <- paste0("Intercept", ifelse(nzchar(dpars), "_", ""), dpars)
-  return(list(
-    median = stats::setNames(centre, name)[keep], spread = spread[keep]
-  ))
+  if (!isTRUE(all(inside))) {
+    return(list())
+  }
+  return(list(median = centre, spread = spread))
 }
 
-#' Bounds on the starting values of the delay intercepts
+#' Bounds on the starting values of a delay parameter
 #'
 #' The bounds of the prior, and those of the parameter itself when its link
 #' does not keep it within them.
-#' @param dpars Parameter names, `""` for the `mu` of the first delay.
-#' @param prior The row of the prior for each of `dpars`.
-#' @param family The model's family.
+#' @inheritParams .edt_start_range
 #' @return A list with `lb` and `ub`, `NA` for a bound that R cannot evaluate.
 #' @keywords internal
-.edt_start_bounds <- function(dpars, prior, family) {
+.edt_start_bounds <- function(rows, dpar, family) {
   value <- function(bound, none) {
     return(vapply(bound, function(x) {
       if (is.na(x) || !nzchar(x)) {
@@ -433,15 +518,18 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       ))
     }, numeric(1), USE.NAMES = FALSE))
   }
+  out <- list(lb = value(rows$lb, -Inf), ub = value(rows$ub, Inf))
+  if (is.null(dpar)) {
+    return(out)
+  }
   spec <- .edt_family_info(family)$spec
-  at <- match(ifelse(nzchar(dpars), dpars, "mu"), spec$dpars)
+  at <- match(if (nzchar(dpar)) dpar else "mu", spec$dpars)
   # The inverse of a parameter has its sign.
-  own <- spec$links[at] %in% c("identity", "inverse")
-  lb <- ifelse(own & !is.na(spec$lb[at]), spec$lb[at], -Inf)
-  ub <- ifelse(own & !is.na(spec$ub[at]), spec$ub[at], Inf)
-  return(list(
-    lb = pmax(value(prior$lb, -Inf), lb), ub = pmin(value(prior$ub, Inf), ub)
-  ))
+  if (spec$links[at] %in% c("identity", "inverse")) {
+    if (!is.na(spec$lb[at])) out$lb <- pmax(out$lb, spec$lb[at])
+    if (!is.na(spec$ub[at])) out$ub <- pmin(out$ub, spec$ub[at])
+  }
+  return(out)
 }
 
 #' Prior means of the intercepts that start a `epidisttree` fit

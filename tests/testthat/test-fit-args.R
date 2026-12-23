@@ -140,6 +140,14 @@ test_that("a non-linear delay starts its parameters at their prior", {
   )
   expect_equal(init[[1]]$b_base, array(1.5), tolerance = 0.02)
   expect_null(init[[1]]$b_shift)
+  # A parameter of the formula can have a non-linear formula of its own.
+  nested <- brms::bf(mu ~ base, nl = TRUE) + brms::nlf(base ~ start + 1) +
+    brms::lf(start ~ 1)
+  init <- first_inits(
+    nested,
+    prior = brms::set_prior("normal(2, 1)", nlpar = "start")
+  )
+  expect_equal(init[[1]]$b_start, array(1.5), tolerance = 0.02)
 })
 
 test_that("a delay prior that R cannot evaluate leaves the start to brms", {

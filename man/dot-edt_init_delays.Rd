@@ -2,7 +2,7 @@
 % Please edit documentation in R/fit-args.R
 \name{.edt_init_delays}
 \alias{.edt_init_delays}
-\title{Prior medians of the delay intercepts that start a \code{epidisttree} fit}
+\title{Prior medians of the delay parameters that start a \code{epidisttree} fit}
 \usage{
 .edt_init_delays(data, family, formula)
 }
@@ -15,13 +15,16 @@
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 }
 \value{
-A list with the \code{median} of each intercept, named as in the Stan
-code, and the \code{spread}, how far from it the first and last chains start.
-It is half a standard deviation for a normal prior, and at most \code{0.5}.
+A list with an element for each start, named as in the Stan code.
+Each has \code{median}, and \code{spread}, how far from it the first and last
+chains start.
 }
 \description{
-From the prior the fit uses, which the formula's family keeps. An intercept
-without a normal or Student t prior that R can evaluate is left out, as is
-one with a start out of bounds (see \code{\link[=.edt_start_bounds]{.edt_start_bounds()}}).
+From the prior the fit uses, which the formula's family keeps. The
+intercept of each delay parameter starts at its median. A parameter without
+an intercept starts each coefficient at the median of its prior, and a
+non-linear one does so for the parameters of its formula. Stan takes the
+coefficients of a parameter together, so they are left out when one of them
+has no start (see \code{\link[=.edt_start_range]{.edt_start_range()}}).
 }
 \keyword{internal}
