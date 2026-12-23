@@ -5,8 +5,11 @@
 #' missing, as `brms` starts each parameter uniformly between `-2` and `2`
 #' on the unconstrained scale. So the intercepts of `perror` and `pmiss`
 #' and of their per-event offsets start within `0.5` of their prior means,
-#' each chain at a different value. Every other parameter starts as `brms`
-#' sets it. An `init` given to [epidist::epidist()] is kept.
+#' each chain at a different value. A chain can also get there from delays that
+#' start far too long or too short. So the intercepts of the delay parameters
+#' start near the medians of the prior the fit uses, within half a standard
+#' deviation and at most `0.5`. Every other parameter, and a delay intercept
+#' whose prior is not a normal or Student t, starts as `brms` sets it. An `init` given to [epidist::epidist()] is kept.
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
@@ -85,13 +88,14 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(args)
   }
   means <- .edt_init_means(data, family, formula)
-  if (length(means) == 0) {
+  delays <- .edt_init_delays(data, family, formula)
+  if (length(means) + length(delays$median) == 0) {
     return(args)
   }
   # Spread evenly over the half-unit around each mean.
   args$init <- .edt_chain_init(chains, function(chain, n) {
     x <- if (n > 1) (chain - 1) / (n - 1) - 0.5 else 0
-    return(as.list(means + x))
+    return(as.list(c(means + x, delays$median + 2 * x * delays$spread)))
   })
   return(args)
 }
@@ -326,6 +330,48 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(copies * each)
 }
 
+#' Distributional parameters with an intercept
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return Their names, `""` for the `mu` of the first delay.
+#' @keywords internal
+.edt_intercept_dpars <- function(data, family, formula) {
+  prior <- brms::default_prior(
+    formula,
+    data = as.data.frame(data), family = family
+  )
+  at <- prior$class == "Intercept" & !nzchar(prior$coef)
+  return(unique(prior$dpar[at]))
+}
+
+#' Prior medians of the delay intercepts that start a `epidisttree` fit
+#'
+#' From the prior the fit uses, which the family keeps. An intercept without a
+#' normal or Student t prior is left out.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return A list with the `median` of each intercept, named as in the Stan
+#'   code, and the `spread`, how far from it the first and last chains start.
+#'   It is half a standard deviation for a normal prior, and at most `0.5`.
+#' @keywords internal
+.edt_init_delays <- function(data, family, formula) {
+  prior <- family$edt_store$prior
+  dpars <- setdiff(unlist(.edt_family_info(family)$spec$delay), "mu")
+  dpars <- intersect(
+    c("", dpars), .edt_intercept_dpars(data, family, formula)
+  )
+  at <- match(dpars, ifelse(
+    prior$class == "Intercept" & !nzchar(prior$coef), prior$dpar, NA
+  ))
+  known <- grepl("^(normal|student_t)\\(", prior$prior[at])
+  quantiles <- vapply(prior$prior[at[known]], .edt_prior_quantile, numeric(2),
+    p = stats::pnorm(c(0, 0.5))
+  )
+  name <- paste0("Intercept", ifelse(nzchar(dpars), "_", ""), dpars)[known]
+  return(list(
+    median = stats::setNames(quantiles[1, ], name),
+    spread = pmin(quantiles[2, ] - quantiles[1, ], 0.5)
+  ))
+}
+
 #' Prior means of the intercepts that start a `epidisttree` fit
 #'
 #' The intercepts of `perror` and `pmiss` and of their per-event offsets,
@@ -345,14 +391,8 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       rep(median_of("offset"), length(unlist(offsets))), unlist(offsets)
     )
   )
-  prior <- brms::default_prior(
-    formula,
-    data = as.data.frame(data), family = family
+  free <- intersect(
+    .edt_intercept_dpars(data, family, formula), names(mean_of)
   )
-  free <- prior$dpar[
-    prior$class == "Intercept" & !nzchar(prior$coef) &
-      prior$dpar %in% names(mean_of)
-  ]
-  free <- unique(free)
   return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }
