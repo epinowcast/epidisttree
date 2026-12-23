@@ -148,10 +148,12 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
                                                      ...) {
   .edt_check_main_formula(formula, attr(data, "delays"))
   vint <- toString(.edt_vint_cols(attr(data, "structure")))
-  lhs <- stats::as.formula(
-    paste0("y | vreal(n) + vint(", vint, ") ~ .")
-  )
-  formula <- stats::update(formula, lhs)
+  # Only the left-hand side is set, as `update()` would expand the terms of a
+  # non-linear formula.
+  main <- formula$formula
+  main[[3]] <- main[[length(main)]]
+  main[[2]] <- str2lang(paste0("y | vreal(n) + vint(", vint, ")"))
+  formula$formula <- main
   formula <- .edt_fix_dpars(formula, .edt_fixed_dpars(data))
   if (.edt_smooth_curve(data)) {
     if (is.null(formula$pforms$lroot)) {
