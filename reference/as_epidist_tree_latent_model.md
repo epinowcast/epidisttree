@@ -69,6 +69,18 @@ An `epidist_tree_latent_model`, which is an `epidist_tree_model`.
 
 ## Details
 
+Each time is sampled as the logit of its position in its range, divided
+by the square root of the number of individuals. More individuals narrow
+the posterior of the delay parameters but not of the times, so this puts
+both on a similar scale and shortens warm-up. It does not change the
+model.
+
+The times start in the middle of their ranges, also when an `init` given
+as a list or a function leaves them out. With `init = "random"` or a
+number, random starts for the times get more extreme with more
+individuals and can stop the fit, so use the default starts or a small
+number such as `0.1`.
+
 The model takes the arguments of
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 

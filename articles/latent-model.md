@@ -98,11 +98,16 @@ close to the maximum are likely.
 
 ## 4 How each time is placed
 
-Stan samples positions between 0 and 1, and the model turns them into
-times. Each event has two positions, \\u_e\\ and \\w_e\\, one for each
-of its two cases. A recorded event uses \\u_e\\ if its date is right and
-\\w_e\\ if it is wrong. An unrecorded event uses \\u_e\\ if it was
-missed and \\w_e\\ if it was too late.
+The model turns positions between 0 and 1 into times. Stan samples the
+logit of each position, which has a standard logistic prior so that the
+position has a flat one. It samples this logit divided by the square
+root of the number of people. More people narrow the posterior of the
+delay parameters but not of the positions, so this puts both on a
+similar scale and shortens warm-up. Each event has two positions,
+\\u_e\\ and \\w_e\\, one for each of its two cases. A recorded event
+uses \\u_e\\ if its date is right and \\w_e\\ if it is wrong. An
+unrecorded event uses \\u_e\\ if it was missed and \\w_e\\ if it was too
+late.
 
 Changing variables from a time to a position multiplies the density by
 the *Jacobian*, the rate at which the time changes with the position.
