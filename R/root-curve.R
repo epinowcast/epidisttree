@@ -108,7 +108,8 @@
   }
   for (i in seq_along(expr)[-1]) {
     if (isTRUE(names(expr)[i] %in% settings)) {
-      expr[[i]] <- do.call(substitute, list(expr[[i]], vals))
+      # `[[<-` would drop a setting of NULL.
+      expr[i] <- list(do.call(substitute, list(expr[[i]], vals)))
     } else if (is.call(expr[[i]])) {
       expr[[i]] <- .edt_put_settings(expr[[i]], vals)
     }
