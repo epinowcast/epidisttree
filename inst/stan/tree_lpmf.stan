@@ -796,8 +796,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               mbuilt[mp - p_lo + 1] = 1;
             }
             lp = epidisttree_closed_ll(
-              di, ui, gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
-              basis,
+              di, ui, extra, gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol,
+              root, basis,
               term_offset, ci, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
               lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
               pair,

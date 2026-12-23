@@ -3583,6 +3583,9 @@ array[] vector epidisttree_closed_near(int g, int n_kids, array[,] int kids,
   * @param dates Recorded dates relative to the earliest,
   *   epidisttree_missing_date() if missing. The first day of a range.
   * @param uppers Last day of each recorded date, as `dates`.
+  * @param extra Days after the first of the longest range below the root, from
+  *   epidisttree_range_days(). The caller finds it only for a row with a
+  *   range.
   * @param g Pathway index.
   * @param tobs Observation time relative to the same anchor,
   *   epidisttree_inf_time() for none.
@@ -3631,7 +3634,8 @@ array[] vector epidisttree_closed_near(int g, int n_kids, array[,] int kids,
   *   entry. An impossible row gives -inf.
   * @ingroup epidisttree
   */
-real epidisttree_closed_ll(array[] int dates, array[] int uppers, int g,
+real epidisttree_closed_ll(array[] int dates, array[] int uppers, int extra,
+                          int g,
                           int tobs, int tcut,
                           int tref, int win, int ewin, array[,] int cfcol,
                           array[,] int root,
@@ -3678,7 +3682,6 @@ real epidisttree_closed_ll(array[] int dates, array[] int uppers, int g,
   int tabled = num_elements(k0) == 2 * kw + 1;
   // The messages depend only on the row's pattern, so they may be shared.
   // A kernel moves the days on which they vary by up to its reach.
-  int extra = epidisttree_range_days(dates, uppers, cfcol, ri, r);
   int root_last = uppers[r];
   int by_day = epidisttree_closed_window(
     tref, win, tcut, min_obs, root[ri, 2], reach[g], depth[g], n_kids,

@@ -369,11 +369,13 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     late_tail <- tails[tobs - tcut]
   }
   if (far > 0L) kfree <- list()
+  below <- setdiff(which(!is.na(dates)), st$order[g, 1])
+  extra <- as.integer(max(0L, (last - stan_dates)[below]))
   # By default the fast path also takes the kernel of records it does not
   # cut from the stratum's tables.
   kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
   return(fns$epidisttree_closed_ll(
-    stan_dates, last, g, t_ev, tcut, tref, win, ewin,
+    stan_dates, last, extra, g, t_ev, tcut, tref, win, ewin,
     ix[[1]], ix[[2]], ix[[3]], ix[[4]], 1L, cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
     prior, lnorm, lq, as.array(wq),
