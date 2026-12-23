@@ -62,6 +62,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   refit <- .edt_refit(data, args, family, formula)
   data <- refit$data
   args <- refit$args
+  formula <- refit$formula
   # A fit's data, as `update()` passes, hold the pathway of each row but
   # not its individual, so the rows per pathway are found from the formula.
   pathway_rows <- .edt_has_pathway_rows(data) ||
