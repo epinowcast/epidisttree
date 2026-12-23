@@ -98,12 +98,12 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
     "{.code {names(coefs)[%1$d]}}: {.val {coefs[[%1$d]]}}",
     seq_along(coefs)
   )
-  curve <- intersect(flat$nlpar, .edt_nlpars(formula$pforms, "lroot"))
+  shapes <- intersect(flat$nlpar, .edt_nlpars(formula$pforms, "lroot"))
   cli_inform(c(
     "Some covariate effects have no prior set, so their prior is flat.",
     stats::setNames(items, rep("*", length(items))),
-    if (length(curve) > 0) {
-      c("!" = "The root curve uses {.code {curve}}, so the posterior may be
+    if (length(shapes) > 0) {
+      c("!" = "The root curve uses {.code {shapes}}, so the posterior may be
         improper.")
     },
     i = "Set one with the {.arg prior} argument, for example
@@ -117,7 +117,8 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
 #' The effects are the `class = "b"` coefficients that `brms` lists for
 #' `pmiss`, `perror`, their offsets and the pathway probabilities, and for
 #' the parameters of their non-linear formulas and of a non-linear root
-#' curve. A prior on a coefficient or on every coefficient of its parameter counts.
+#' curve. A prior on a coefficient or on every coefficient of its parameter
+#' counts.
 #' @inheritParams .edt_inform_flat_prior
 #' @param prior A `brmsprior`, or `NULL` for none.
 #' @return The rows of [brms::default_prior()] of the effects, as a data

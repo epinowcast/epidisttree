@@ -23,10 +23,10 @@ that build it are taken from that block and run again on the rows that
 hold the days of the window, \code{edt_rows}. They are the predictor's
 declaration and its terms, the terms added row by row, and the Gaussian
 process predictions they use. A non-linear curve also takes these for each
-of its parameters, then the statements that combine them. Each data object with a row per row of the
-data is indexed by \code{edt_rows}, so the statements cost a row per day of
-each curve rather than a row per row of the data. Any other statement
-about the predictor stops with an error, so a form of \code{brms} code that
-epidisttree does not know is never run wrongly.
+of its parameters, then the statements that combine them. Each data
+object with a row per row of the data is indexed by \code{edt_rows}, so the
+statements cost a row per day of each curve rather than a row per row of
+the data. Any other statement about the predictor stops with an error, so
+a form of \code{brms} code that epidisttree does not know is never run wrongly.
 }
 \keyword{internal}

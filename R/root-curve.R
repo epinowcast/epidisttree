@@ -198,11 +198,11 @@
 #' hold the days of the window, `edt_rows`. They are the predictor's
 #' declaration and its terms, the terms added row by row, and the Gaussian
 #' process predictions they use. A non-linear curve also takes these for each
-#' of its parameters, then the statements that combine them. Each data object with a row per row of the
-#' data is indexed by `edt_rows`, so the statements cost a row per day of
-#' each curve rather than a row per row of the data. Any other statement
-#' about the predictor stops with an error, so a form of `brms` code that
-#' epidisttree does not know is never run wrongly.
+#' of its parameters, then the statements that combine them. Each data
+#' object with a row per row of the data is indexed by `edt_rows`, so the
+#' statements cost a row per day of each curve rather than a row per row of
+#' the data. Any other statement about the predictor stops with an error, so
+#' a form of `brms` code that epidisttree does not know is never run wrongly.
 #' @param code The model's Stan code, from [brms::make_stancode()] without
 #'   threading.
 #' @param forms Output of [.edt_curve_forms()].
@@ -218,18 +218,20 @@
   stmts <- trimws(code_lines[seq(first, last[last > first][1] - 1L)])
   # brms calls the predictor of a non-linear parameter `nlp_` and its name.
   preds <- ifelse(forms == "lroot", "lroot", paste0("nlp_", forms))
+  # nolint start: nonportable_path_linter.
   any_pred <- paste0("(", paste(preds, collapse = "|"), ")")
   gp_name <- sprintf("(rgp|gp_pred)_(%s)_", paste(forms, collapse = "|"))
   gp <- grepl(sprintf("^vector\\[[^]]+\\] %s[0-9]+ =", gp_name), stmts)
-  decl <- grepl(
-    sprintf("^vector\\[N\\] %s( = rep_vector\\(0\\.0, N\\))?;$", any_pred), stmts
-  )
+  decl <- grepl(sprintf(
+    "^vector\\[N\\] %s( = rep_vector\\(0\\.0, N\\))?;$", any_pred
+  ), stmts)
   add <- grepl(sprintf("^%s \\+= ", any_pred), stmts)
   by_row <- grepl(sprintf("^%s\\[n\\] \\+= ", any_pred), stmts)
   # The value of a non-linear predictor, set after those it uses.
   nl <- length(forms) > 1L &
     grepl(sprintf("^%s(\\[n\\])? = ", any_pred), stmts)
   nl_row <- nl & grepl("^\\w+\\[n\\]", stmts)
+  # nolint end
   used <- gp | decl | add | by_row | nl
   # Other parameters may read those of a non-linear curve.
   other <- !used & !grepl("_lp[dm]f\\(", stmts) & !startsWith(stmts, "//") &
@@ -297,6 +299,7 @@
     sprintf("\\b%s\\b", any_pred), "edt_\\1", out,
     perl = TRUE
   )
+  # nolint next: nonportable_path_linter.
   out <- gsub(sprintf("\\b%s", gp_name), "edt_\\1_\\2_", out, perl = TRUE)
   return(out)
 }

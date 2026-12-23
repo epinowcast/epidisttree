@@ -215,13 +215,15 @@ test_that("the piecewise constant root curve model is valid Stan", {
   expect_true(stan_syntax_ok(path))
 })
 
-# Stan code and data for a root curve formula, with a site column.
-curve_build <- function(..., fn = brms::make_stancode) {
+# Stan code and data for a root curve formula, or a list of the formulas of a
+# non-linear one, with a site column.
+curve_build <- function(lroot, fn = brms::make_stancode) {
   sited <- curve_data(primary = "curve")
   sited$site <- c("a", "b", "a")
   return(epidist::epidist(
     sited,
-    formula = brms::bf(mu ~ 1, ...), family = brms::lognormal(), fn = fn
+    formula = brms::bf(mu ~ 1, flist = c(lroot)),
+    family = brms::lognormal(), fn = fn
   ))
 }
 
@@ -267,7 +269,7 @@ test_that("a non-linear root curve is valid Stan", {
   skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
   curves <- nl_curves()
   for (name in names(curves)) {
-    code <- suppressMessages(do.call(curve_build, curves[[name]]))
+    code <- suppressMessages(curve_build(curves[[name]]))
     path <- withr::local_tempfile(fileext = ".stan")
     writeLines(code, path)
     expect_true(stan_syntax_ok(path), label = name)
@@ -275,7 +277,7 @@ test_that("a non-linear root curve is valid Stan", {
 })
 
 test_that("a non-linear root curve is computed on the days of the window", {
-  code <- suppressMessages(do.call(curve_build, nl_curves()$terms))
+  code <- suppressMessages(curve_build(nl_curves()$terms))
   has <- function(x) expect_match(code, x, fixed = TRUE)
   has("vector[edt_NW] edt_nlp_a = rep_vector(0.0, edt_NW);")
   has("Zs_a_1_1[edt_rows] * s_a_1_1;")
@@ -285,13 +287,13 @@ test_that("a non-linear root curve is computed on the days of the window", {
     "edt_lroot[n] = (edt_nlp_a[n] + exp(edt_nlp_b[n]) *",
     "C_lroot_1[edt_rows[n]]);"
   ))
-  code <- suppressMessages(do.call(curve_build, nl_curves()$vector))
+  code <- suppressMessages(curve_build(nl_curves()$vector))
   has("edt_lroot = (edt_nlp_a + edt_nlp_day);")
 })
 
 test_that("a covariate of a non-linear parameter gives a curve per value", {
   sdata <- suppressMessages(curve_build(
-    brms::nlf(lroot ~ a * root_day), a ~ site,
+    list(brms::nlf(lroot ~ a * root_day), a ~ site),
     fn = brms::make_standata
   ))
   expect_identical(sdata$edt_C, 2L)
@@ -302,11 +304,11 @@ test_that("numbers named in a non-linear root curve are put in", {
     # A number with the name of a parameter or a column is not used for it.
     a <- 7
     root_day <- 9
-    knots <- 3
+    n_knots <- 3
     shift <- 2
     forms <- brms::bf(
       mu ~ 1, brms::nlf(lroot ~ a * (root_day - shift)),
-      a ~ s(root_day, k = knots)
+      a ~ s(root_day, k = n_knots)
     )
     return(epidist::epidist_formula_model(
       curve_data(primary = "curve"), forms
