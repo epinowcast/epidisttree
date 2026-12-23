@@ -604,10 +604,8 @@ test_that("update() keeps each growth prior with its own term", {
     ))
   }
   # Site b has gone, so the columns of c move.
-  expect_no_message(
-    gone <- refit(c("a", "c")),
-    class = "epidisttree_growth_prior"
-  )
+  expect_no_message(refit(c("a", "c")), class = "epidisttree_growth_prior")
+  gone <- refit(c("a", "c"))
   expect_match(
     gone$code, "b_lroot\\[3\\] \\| 0, edt_growth_sd_sitec_root_day"
   )
