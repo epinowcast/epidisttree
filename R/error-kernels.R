@@ -358,7 +358,7 @@
     )
   }
   .edt_check_kernel_reach(data, .edt_error_reach_of(data))
-  store <- formula$family$edt_store %||% family$edt_store
+  store <- formula$family$edt_store
   if (is.environment(store)) {
     store$error_reach <- .edt_error_reach_of(data)
     if (!is.null(prior)) store$prior <- prior

@@ -66,7 +66,8 @@
   }
   family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
   args$family <- family
-  # brms takes the family from a new formula, and the code below its store.
+  # The Stan code writes the settings of the refit to the store of the
+  # formula's family. brms also takes the family from a new formula.
   formula$family <- family
   if (!is.null(change)) args[["formula."]] <- formula
   # The fit has already named its effects with a flat prior.
