@@ -447,3 +447,40 @@ test_that("plot_epidisttree_probs() takes true values as a data frame", {
   )
   expect_error(plot_epidisttree_probs(shared, truth["pmiss"]), "event")
 })
+
+test_that("plots draw the true values of each covariate in the draws", {
+  draws <- data.frame(
+    .draw = 1:20, .row = rep(1:2, each = 20),
+    age = rep(c("old", "young"), each = 20),
+    delay = "onset to report", family = "lognormal",
+    mu = 1 + 1:20 / 100, sigma = 0.5
+  )
+  draws <- epidist::add_summaries(draws, family = brms::lognormal())
+  class(draws) <- c("epidisttree_delay_draws", "data.frame")
+  true_values <- data.frame(
+    age = c("old", "young", "child"), delay = "onset to report",
+    mean = c(3, 5, 9), sd = c(2, 3, 4)
+  )
+  true_means <- function(draws) {
+    p <- plot(draws, true_values = true_values)
+    line <- Filter(function(l) inherits(l$geom, "GeomVline"), p$layers)[[1]]
+    return(line$data$value[line$data$parameter == "mean"])
+  }
+  expect_equal(true_means(draws), c(3, 5))
+  expect_equal(true_means(draws[draws$age == "young", ]), 5)
+  p <- plot(draws, type = "delay", true_values = true_values)
+  expect_length(unique(ggplot2::layer_data(p, length(p$layers))$group), 2)
+  expect_no_error(ggplot2::ggplot_build(p))
+
+  probs <- data.frame(
+    .draw = 1:20, .row = 1, age = "young", event = rep(c("a", "b"), each = 20),
+    perror = 0.1, pmiss = rep(c(0.2, 0.3), each = 20) + 1:20 / 1000
+  )
+  truth <- data.frame(
+    age = rep(c("old", "young"), 2), event = rep(c("a", "b"), each = 2),
+    perror = 0.1, pmiss = c(0.9, 0.2, 0.8, 0.3)
+  )
+  p <- plot_epidisttree_probs(probs, true_values = truth)
+  points <- p$layers[[length(p$layers)]]$data
+  expect_setequal(points$.value, c(0.1, 0.2, 0.3))
+})

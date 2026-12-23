@@ -198,3 +198,48 @@ test_that("loo moment matching works on a cmdstanr fit", {
     tolerance = 1e-6
   )
 })
+
+test_that("a fit recovers the values its formula simulated", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  formula <- brms::bf(
+    mu ~ 1, muonsethosp ~ age + (1 | district), pmiss ~ age
+  )
+  people <- data.frame(
+    age = rep(c("old", "young"), 300), district = rep(letters[1:10], each = 60)
+  )
+  set.seed(1)
+  sim <- suppressMessages(simulate_epidisttree(
+    data = people, delays = delays, formula = formula,
+    values = c(
+      b_Intercept = 1, b_muonsethosp_Intercept = 1.6,
+      b_muonsethosp_ageyoung = -0.7,
+      sd_district__muonsethosp_Intercept = 0.4,
+      b_pmiss_Intercept = -2, b_pmiss_ageyoung = 1.2
+    ),
+    dpars = list(
+      onsetreport = list(sigma = 0.5), onsethosp = list(sigma = 0.4)
+    ),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+  ))
+  data <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    primary = "uniform"
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = formula, family = brms::lognormal(), backend = "cmdstanr",
+    chains = 2, cores = 2, iter = 800, refresh = 0, seed = 1
+  )))
+  expect_lt(max(brms::rhat(fit), na.rm = TRUE), 1.05)
+  truth <- sim$true_pars
+  draws <- as.matrix(fit)
+  # The root curve is flat, so its intercept is fixed.
+  expect_true(all(truth$variable %in% colnames(draws)))
+  z <- vapply(seq_len(nrow(truth)), function(i) {
+    x <- draws[, truth$variable[i]]
+    return((truth$value[i] - mean(x)) / stats::sd(x))
+  }, numeric(1))
+  expect_lt(max(abs(z), na.rm = TRUE), 3.5)
+})

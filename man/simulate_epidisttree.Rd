@@ -6,7 +6,7 @@
 truncation}
 \usage{
 simulate_epidisttree(
-  n,
+  n = nrow(data),
   delays,
   mean = NULL,
   sd = NULL,
@@ -25,11 +25,15 @@ simulate_epidisttree(
   obs_date = NULL,
   date_min = start,
   entry = NULL,
-  max_delay = 30
+  max_delay = 30,
+  data = NULL,
+  formula = NULL,
+  values = NULL
 )
 }
 \arguments{
-\item{n}{Number of individuals before truncation.}
+\item{n}{Number of individuals before truncation. Defaults to the rows of
+\code{data}.}
 
 \item{delays}{A \code{\link[=epidisttree_delays]{epidisttree_delays()}} object.}
 
@@ -92,11 +96,21 @@ line list, such as hospital admission. It must be in every pathway.
 per delay named by delay, as in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Delays
 are truncated to \code{0} to \code{max_delay - 1} days. \code{Inf} leaves a delay
 untruncated, for every delay or for some.}
+
+\item{data}{Optional data frame with one row per person, holding the
+covariates of \code{formula}. Its columns are kept in the line list. A
+\code{pathway} column sets each person's pathway, and is needed when a
+covariate depends on the pathway. An \code{id} column names the people.}
+
+\item{formula}{Optional formula of the model, as in \code{\link[epidist:epidist]{epidist::epidist()}}.}
+
+\item{values}{Named vector of the true values of the parameters in
+\code{formula}.}
 }
 \value{
 A list of data frames. \code{observed}, \code{true} and \code{error} have one row
 per individual in the line list, with columns \code{id}, \code{pathway} and one per
-event. The other three hold the true values used, with the columns and
+event, and the covariates of \code{data}. The others hold the true values used, with the columns and
 labels of the matching draws, so they join to the draws:
 \itemize{
 \item \code{true_delays} has one row per delay, with \code{delay}, \code{delay_pathways},
@@ -106,9 +120,13 @@ and standard deviation are of the untruncated delay.
 the parameters of an error kernel or mixture, as in
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}}.
 \item \code{true_pathways} has one row per pathway, with \code{pathway} and \code{prob}, as
-in \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}}.
+in \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}}. It is \code{NULL} when \code{data} gives the
+pathways.
+\item \code{true_pars}, with a \code{formula}, has one row per parameter, with
+\code{variable} and \code{value}, including the group effects drawn.
 }
 
+With a \code{formula} they have a row for each combination of its covariates.
 \link[=plot.epidisttree_delay_draws]{plot()} takes \code{true_delays} as its
 \code{true_values}, and \code{\link[=plot_epidisttree_probs]{plot_epidisttree_probs()}} takes \code{true_probs}.
 }
@@ -130,6 +148,26 @@ Individuals whose root event is after \code{obs_date}, or who have no recorded
 date, are not in the line list. With an \code{entry} event, only individuals
 whose entry event is on or before \code{obs_date} are in the line list.
 }
+\section{Simulating from a formula}{
+
+\code{formula} takes the formula of a fit and \code{values} the true value of each of
+its parameters, by the names a fit gives them. A call without \code{values}
+stops and lists every name with its meaning. Values are on the scale of the
+linear predictor, so \code{b_pmiss_Intercept} is a log-odds. Group effects are
+drawn from their standard deviations and correlations, unless \code{values}
+gives them. Smooths and Gaussian processes are drawn in the same way.
+Their coefficients depend on the data and the basis, so compare their
+curves with a fit and not their coefficients.
+
+The other arguments give the parameters that have no formula. For example,
+\code{mean} and \code{sd} can give one delay while \code{formula} gives another.
+
+A parameter can depend on any column of \code{data} and, for \code{lroot}, on the
+root date, as in the model. A delay cannot depend on a person's true root
+date, as the model cannot either. Terms with \code{\link[brms:me]{brms::me()}} and
+autocorrelation terms such as \code{\link[brms:ar]{brms::ar()}} are not supported.
+}
+
 \examples{
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
@@ -151,5 +189,25 @@ sim <- simulate_epidisttree(
   family = epidisttree_family(onsethosp = epidist::gengamma()),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 )
+
+# A delay and missing dates that differ by age, and districts that differ
+people <- data.frame(
+  age = rep(c("old", "young"), 25), district = rep(letters[1:5], each = 10)
+)
+sim <- simulate_epidisttree(
+  data = people, delays = delays,
+  formula = brms::bf(
+    mu ~ 1, muonsethosp ~ age + (1 | district), pmiss ~ age
+  ),
+  values = c(
+    b_muonsethosp_Intercept = 1.5, b_muonsethosp_ageyoung = -0.5,
+    sd_district__muonsethosp_Intercept = 0.3,
+    b_pmiss_Intercept = -2, b_pmiss_ageyoung = 1
+  ),
+  mean = c(onsetreport = 3), sd = c(onsetreport = 2),
+  dpars = list(onsethosp = list(sigma = 0.5)),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+sim$true_pars
 }
 \concept{simulate}

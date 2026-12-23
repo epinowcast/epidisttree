@@ -17,7 +17,7 @@
 
 \item{dpars}{\code{NULL}, or a named list of the family's parameters in the
 names of \code{\link[epidist:epidist_family_dist]{epidist::epidist_family_dist()}}, which replaces \code{mean} and
-\code{sd}.}
+\code{sd}. Each has one value or one for each parent.}
 }
 \value{
 The continuous times of the child, in days.

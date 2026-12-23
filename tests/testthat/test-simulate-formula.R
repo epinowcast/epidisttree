@@ -399,3 +399,31 @@ test_that("a delay far longer than its maximum stops", {
     "max_delay"
   )
 })
+
+test_that("growth can come from the formula, a fixed value or the argument", {
+  mean_day <- function(formula, ...) {
+    set.seed(1)
+    sim <- suppressMessages(simulate_epidisttree(
+      n = 4000, delays = form_delays(), formula = formula,
+      mean = c(3, 5), sd = c(2, 3), pmiss = 0, perror = 0,
+      start = as.Date("2025-01-01"), end = as.Date("2025-02-01"), ...
+    ))
+    return(mean(as.numeric(sim$true$onset - as.Date("2025-01-01"))))
+  }
+  w <- exp(0.2 * 0:31)
+  expected <- sum(0:31 * w) / sum(w)
+  pgrowth <- brms::bf(mu ~ 1, pgrowth ~ 1)
+  expect_lt(abs(mean_day(brms::bf(mu ~ 1), pgrowth = 0.2) - expected), 0.4)
+  expect_lt(abs(mean_day(pgrowth, pgrowth = 0.2) - expected), 0.4)
+  expect_lt(abs(
+    mean_day(pgrowth, values = c(b_pgrowth_Intercept = 0.2)) - expected
+  ), 0.4)
+  expect_lt(abs(mean_day(brms::bf(mu ~ 1, pgrowth = 0.2)) - expected), 0.4)
+  expect_error(
+    mean_day(
+      brms::bf(mu ~ 1, lroot ~ root_day),
+      values = c(b_lroot_root_day = 0.1), pgrowth = 0.2
+    ),
+    "pgrowth"
+  )
+})

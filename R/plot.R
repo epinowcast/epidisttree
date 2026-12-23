@@ -18,7 +18,8 @@
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
 #'   `sd`, such as the `true_delays` of [simulate_epidisttree()]. They are
-#'   drawn as dashed lines in the panels of the delays they give. When several
+#'   drawn as dashed lines in the panels of the delays they give, one for each
+#'   row that matches the covariates of the draws. When several
 #'   delays run between the same events, a `delay_pathways` column says which
 #'   one each row is for. `epidist`'s plot
 #'   takes a named vector of parameters for its one delay, while this takes
@@ -90,7 +91,10 @@ autoplot.epidisttree_delay_draws <- function(object,
     )
     p$data$.facet <- factor(lab, levels = levels(facet))
     truth <- .edt_panel_truth(
-      .edt_pathway_truth(true_values, d, draws), d$delay[1], d$family[1],
+      .edt_covariate_truth(
+        .edt_pathway_truth(true_values, d, draws), d,
+        c("delay_pathways", "mean", "sd", .edt_family(d$family[1])$dpars)
+      ), d$delay[1], d$family[1],
       type, p
     )
     return(list(plot = p, truth = truth))
@@ -116,7 +120,9 @@ autoplot.epidisttree_delay_draws <- function(object,
   }
   if (!is.null(truth)) {
     p <- p + ggplot2::geom_line(
-      data = truth, ggplot2::aes(x = .data$delay, y = .data$density),
+      data = truth, ggplot2::aes(
+        x = .data$delay, y = .data$density, group = .data$truth
+      ),
       linetype = "dashed", colour = "grey30", inherit.aes = FALSE
     )
   }
@@ -216,7 +222,8 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
   if (!is.null(true_values)) {
     if (is.data.frame(true_values)) {
       true_values <- .edt_prob_truth(
-        true_values, c(cols, err_cols), levels(long$.variable)
+        .edt_covariate_truth(true_values, draws, c(cols, err_cols)),
+        c(cols, err_cols), levels(long$.variable)
       )
     }
     # A shared true value is drawn on every event of that probability.
@@ -541,42 +548,73 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
 #'
 #' For `type = "parameters"` these are the plotted parameters' true values,
 #' and for `type = "delay"` the true density over the panel's delays.
-#' @inheritParams .edt_delay_truth
+#' @param true_values `NULL` or a data frame with columns `delay`, `mean`
+#'   and `sd`.
+#' @param delay Name of the delay.
+#' @param family Family name.
 #' @param type Plot type.
 #' @param p The panel's plot from `epidist`.
 #' @return A data frame, or `NULL`. It warns when a delay has true values
 #'   that cannot be drawn.
 #' @keywords internal
 .edt_panel_truth <- function(true_values, delay, family, type, p) {
-  truth <- .edt_delay_truth(true_values, delay, family)
-  if (is.null(truth)) {
-    return(NULL)
-  }
+  same <- true_values$delay == delay
+  rows <- unique(true_values[same, c("mean", "sd"), drop = FALSE])
   facet <- p$data$.facet[1]
-  if (identical(type, "parameters")) {
-    truth <- truth[names(truth) %in% p$data$parameter]
-    if (length(truth) == 0) {
+  dpars <- .edt_family(family)$dpars
+  x <- sort(unique(p$data$delay))
+  out <- lapply(seq_len(NROW(rows)), function(i) {
+    truth <- .edt_delay_truth(rows$mean[i], rows$sd[i], family)
+    if (identical(type, "parameters")) {
+      truth <- truth[names(truth) %in% p$data$parameter]
+      return(data.frame(
+        .facet = rep(facet, length(truth)), parameter = names(truth),
+        value = unname(truth)
+      ))
+    }
+    if (!all(dpars %in% names(truth))) {
       return(NULL)
     }
+    delay_dist <- epidist::epidist_family_dist(family)
+    true_args <- delay_dist$args(as.list(truth[dpars]))
     return(data.frame(
-      .facet = facet, parameter = names(truth), value = unname(truth)
+      .facet = facet, truth = i, delay = x,
+      density = do.call(delay_dist$d, c(list(x), true_args))
     ))
-  }
-  dpars <- .edt_family(family)$dpars
-  if (!all(dpars %in% names(truth))) {
+  })
+  if (any(vapply(out, is.null, logical(1)))) {
     cli_warn(
       "Cannot draw the true {.val {family}} delay {.val {delay}} from its
        mean and standard deviation, so it has no true line."
     )
+  }
+  return(unique(do.call(rbind, out)))
+}
+
+#' True values for the covariates of the draws
+#' @param true_values `NULL` or a data frame of true values.
+#' @param draws Draws to match.
+#' @param estimated Names of columns that hold estimates.
+#' @return The rows of `true_values` whose shared covariate columns match a
+#'   row of `draws`.
+#' @keywords internal
+.edt_covariate_truth <- function(true_values, draws, estimated) {
+  if (is.null(true_values)) {
     return(NULL)
   }
-  x <- sort(unique(p$data$delay))
-  delay_dist <- epidist::epidist_family_dist(family)
-  true_args <- delay_dist$args(as.list(truth[dpars]))
-  return(data.frame(
-    .facet = facet, delay = x,
-    density = do.call(delay_dist$d, c(list(x), true_args))
+  by <- setdiff(intersect(names(true_values), names(draws)), c(
+    estimated, "delay", "event", "from", "to", "family"
   ))
+  by <- by[!startsWith(by, ".")]
+  if (length(by) == 0) {
+    return(true_values)
+  }
+  key <- function(x) {
+    return(do.call(paste, c(lapply(by, function(b) {
+      return(as.character(x[[b]]))
+    }), sep = "\r")))
+  }
+  return(true_values[key(true_values) %in% key(draws), , drop = FALSE])
 }
 
 #' True values for the pathways of one panel's delay
@@ -585,7 +623,7 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
 #' told apart by `delay_pathways`. A label that is one delay in both the draws
 #' and the true values needs no match on the pathways, which can then differ
 #' between the simulation and the fit.
-#' @param true_values `NULL` or a data frame, as in [.edt_delay_truth()].
+#' @param true_values `NULL` or a data frame, as in [.edt_panel_truth()].
 #' @param d Draws of the panel's delay.
 #' @param draws Draws of every delay.
 #' @return The rows of `true_values` that the panel can use.
@@ -598,7 +636,8 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   }
   same <- true_values$delay == d$delay[1]
   paths <- unique(draws$delay_pathways[draws$delay == d$delay[1]])
-  if (sum(same) <= 1L && length(paths) == 1L) {
+  true_paths <- unique(true_values$delay_pathways[same])
+  if (length(true_paths) <= 1L && length(paths) == 1L) {
     return(true_values)
   }
   keep <- same & true_values$delay_pathways == d$delay_pathways[1]
@@ -610,25 +649,13 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
 #' Gives the delay's mean and standard deviation and, for the families
 #' [.edt_from_moments()] can invert, its distributional parameters in `brms`
 #' names.
-#' @param true_values `NULL` or a data frame with columns `delay`, `mean`
-#'   and `sd`.
-#' @param delay Name of the delay.
+#' @param mean,sd Mean and standard deviation of the delay.
 #' @param family Family name.
-#' @return A named numeric vector, or `NULL` when `true_values` does not
-#'   give the delay.
+#' @return A named numeric vector.
 #' @keywords internal
-.edt_delay_truth <- function(true_values, delay, family) {
-  if (is.null(true_values)) {
-    return(NULL)
-  }
-  at <- match(delay, true_values$delay)
-  if (is.na(at)) {
-    return(NULL)
-  }
-  m <- true_values$mean[at]
-  s <- true_values$sd[at]
-  dpars <- unlist(.edt_from_moments(family, m, s))
-  return(c(dpars, mean = m, sd = s))
+.edt_delay_truth <- function(mean, sd, family) {
+  dpars <- unlist(.edt_from_moments(family, mean, sd))
+  return(c(dpars, mean = mean, sd = sd))
 }
 
 #' Panel label of each delay draw
