@@ -243,7 +243,6 @@ edt_fits <- list(
 
 
 
-
 <details><summary>Click to expand for code to read the default fits</summary>
 
 
@@ -261,7 +260,6 @@ fit_default <- map(
 
 The default model, with one shared `pmiss` and `perror` and uniform errors, is fitted to every line list.
 Each fit runs two chains in parallel and uses the default `max_delay` of each delay.
-
 
 <details><summary>Click to expand for code to read the fits of the richer models</summary>
 
@@ -285,7 +283,6 @@ fit_mixture <- fit_stored(
 A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
 With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
 The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.
-
 
 <details><summary>Click to expand for code to read the fits once every event has happened</summary>
 
@@ -377,7 +374,7 @@ When every event has happened, an unrecorded date can only be missing.
 Each row's likelihood is then its delays and errors times `pmiss` for each unrecorded event and `1 - pmiss` for each recorded one, divided by the probability that at least one date is recorded.
 The missingness terms do not depend on the true dates, so `pmiss` cannot move the delays, `perror` or the imputed dates.
 So `epidisttree` fixes `pmiss` when no row is censored, unless the formula names it or one of its offsets.
-In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of 10.7 (10.2 to 11.2) days and the per-event fit 10.6 (10.2 to 11.2), against a truth of 10.
+In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of 10.7 (10.2 to 11.2) days and the per-event fit 10.7 (10.2 to 11.2), against a truth of 10.
 Both are above 10 because the true delays drawn for this line list average 10.5 days.
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
 
@@ -561,7 +558,7 @@ Figure \@ref(fig:perror-plot) shows the probability that each event's date is wr
 
 
 
-The mixture puts 0.74 (0.61 to 0.83) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.08 (1.23 to 3.68) days against 2.
+The mixture puts 0.74 (0.61 to 0.83) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.09 (1.21 to 3.66) days against 2.
 The Laplace kernel alone has a scale of 23.61 (18.27 to 31.89) days, as it must also explain the dates that are far off.
 
 
@@ -612,8 +609,8 @@ p_cost
 
 
 Richer models take longer, and error kernels most of all (Figure \@ref(fig:cost-plot)).
-On the same line list the mixture of a uniform and a Laplace kernel took 12.6 times as long as the default.
-The Laplace kernel alone took longest, 16.7 times as long, as its wide scale makes it sum over many days.
+On the same line list the mixture of a uniform and a Laplace kernel took 20.4 times as long as the default.
+The Laplace kernel alone took longest, 27.4 times as long, as its wide scale makes it sum over many days.
 It also ran on four cores where the other fits used two, so it needed still more computing time than that.
 Each fit is a single run, so small differences may be chance.
 
