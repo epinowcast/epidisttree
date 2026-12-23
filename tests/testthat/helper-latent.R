@@ -34,14 +34,14 @@ latent_ref_weight <- function(x, status, e, pe, pm, tend, ewin) {
 # `status[e]` is "fixed" (time in `fixed[e]`), "wrong" or "none".
 latent_ref_tree <- function(fixed, status, parent, dens, win, pe, pm, tend,
                             ewin, growth) {
-  kids <- function(e) which(parent == e)
+  children <- function(e) which(parent == e)
   own <- function(e, x) {
     return(latent_ref_weight(x, status[e], e, pe, pm, tend, ewin))
   }
   # The subtree below event `e` at time `s`, with its own record.
   below <- function(e, s) {
     out <- own(e, s)
-    for (cc in kids(e)) {
+    for (cc in children(e)) {
       out <- out * edge(cc, s)
     }
     return(out)
@@ -240,7 +240,8 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
   t_arg <- if (inf) .edt_inf_time else tobs
   ix <- row_index(
     two, c(1L, 1L), rep(t_arg, 2), st, D, 3L,
-    split = FALSE, nodes = Q, kw = if (all(error == "uniform")) 0L else reach,
+    split = FALSE, nodes = Q,
+    max_shift = if (all(error == "uniform")) 0L else reach,
     ewin = rep(tobs + 1L, 2)
   )
   largs <- edt_lpmf_args(
@@ -249,7 +250,7 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
     strata = list(strata = list(
       c(1L, 2L, 1L, rep(1L, nrow(st$active)), rep(1L, 3L))
     )),
-    index = c(stan_index(ix, 1L), stan_kids(st)),
+    index = c(stan_index(ix, 1L), stan_root_children(st)),
     y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(t_arg, 2),
     tcens = rep(tcens %||% t_arg, 2),
     tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
@@ -305,12 +306,14 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
                            array[] int Dk, vector lnorm, int win, int ewin,
                            real growth, vector wq, vector pe, vector pm,
                            int tend, int tcl, int entry, real pu,
-                           vector kth, matrix kwt, int kw) {
+                           vector kth, matrix kwt, int max_shift) {
   int E = size(parent);
   int na = size(act);
-  matrix[kw + 1, cols(kwt)] kcs = rep_matrix(0, kw + 1, cols(kwt));
+  matrix[max_shift + 1, cols(kwt)] kcs = rep_matrix(
+    0, max_shift + 1, cols(kwt)
+  );
   for (m in 1:cols(kwt)) {
-    for (j in 1:kw) {
+    for (j in 1:max_shift) {
       kcs[j + 1, m] = kcs[j, m] + kwt[j, m];
     }
   }
@@ -334,7 +337,7 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
       Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
-      kwt, kcs, kw
+      kwt, kcs, max_shift
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
@@ -514,7 +517,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
         pm = rep(dp$pmiss, E), tend = tend, tcl = as.integer(tcl),
         entry = as.integer(entry),
         pu = err$pu, kth = as.array(err$kth), kwt = err$kwt,
-        kw = as.integer(nrow(err$kwt))
+        max_shift = as.integer(nrow(err$kwt))
       )
     ))
   }
@@ -739,8 +742,8 @@ direct_row_ll <- function(data, i, par, q = 10L) {
   # The probability of `dates` on pathway `g`, when a time on or after `seen`
   # is not recorded and `pmiss` is the probability that an earlier one is not.
   pathway <- function(g, dates, seen, pmiss) {
-    kids <- function(e) which(st$active[g, ] == 1L & st$parent[g, ] == e)
-    below <- function(e) c(e, unlist(lapply(kids(e), below)))
+    children <- function(e) which(st$active[g, ] == 1L & st$parent[g, ] == e)
+    below <- function(e) c(e, unlist(lapply(children(e), below)))
     recorded <- !is.na(dates$first)
     root <- which(st$active[g, ] == 1L & st$parent[g, ] == 0L)
     lists <- if (entry > 0L) entry else root
@@ -764,17 +767,17 @@ direct_row_ll <- function(data, i, par, q = 10L) {
     # The same for the event and all below it, given its time.
     given <- function(e, t) {
       out <- own(e, floor(t))
-      for (k in kids(e)) out <- out * vapply(t, function(x) after(k, x), 1)
+      for (k in children(e)) out <- out * vapply(t, function(x) after(k, x), 1)
       return(out)
     }
     # The same given the time of its parent, over the days it can fall on.
     after <- function(e, t) {
       k <- st$pdelay[g, e]
-      late <- if (any(recorded[below(e)]) || lists %in% below(e)) 0 else 1
-      out <- late * (1 - cdf(horizon - t, k))
+      pending <- if (any(recorded[below(e)]) || lists %in% below(e)) 0 else 1
+      out <- pending * (1 - cdf(horizon - t, k))
       for (day in seq_len(horizon - floor(t)) + floor(t) - 1) {
         lo <- max(t, day)
-        if (length(kids(e)) == 0L) {
+        if (length(children(e)) == 0L) {
           out <- out + own(e, day) * (cdf(day + 1 - t, k) - cdf(lo - t, k))
           next
         }

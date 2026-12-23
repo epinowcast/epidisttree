@@ -47,7 +47,9 @@ vector epidisttree_event_prob(int j, data array[] int off, int i,
   vector[E] out = rep_vector(p, E);
   for (e in 1:E) {
     if (off[e] > 0) {
-      out[e] = inv_logit(logit(p) + epidisttree_dpar(off[e], i, edt_dpars_pack));
+      out[e] = inv_logit(
+        logit(p) + epidisttree_dpar(off[e], i, edt_dpars_pack)
+      );
     }
   }
   return out;

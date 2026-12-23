@@ -189,9 +189,9 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real lP,
   * @param y0,y1 First and last day of the record.
   * @param s True day.
   * @param ewin Days a wrong date can fall on.
-  * @param pu,kth,kwt,kw Mixing weight of the uniform family, of each
-  *   kernel and the weights of each shift from 1 to `kw` days, as in
-  *   epidisttree_error_kwt(). `kw` is 1 or more.
+  * @param pu,kth,kwt,max_shift Mixing weight of the uniform family, of each
+  *   kernel and the weights of each shift from 1 to `max_shift` days, as in
+  *   epidisttree_error_kwt(). `max_shift` is 1 or more.
   * @param kcs Cumulative sums of `kwt` down each column, with a first row
   *   of 0.
   * @return The probability of the record on each of its days, per unit
@@ -199,18 +199,19 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real lP,
   * @ingroup epidisttree
   */
 real epidisttree_latent_kdens(int y0, int y1, int s, int ewin, real pu,
-                              vector kth, matrix kwt, matrix kcs, int kw) {
+                             vector kth, matrix kwt, matrix kcs,
+                             int max_shift) {
   real out = pu / ewin;
   int a1 = max(1, s - (ewin - 1));
-  int b1 = min(kw, s);
-  int b2 = min(kw, ewin - 1 - s);
+  int b1 = min(max_shift, s);
+  int b2 = min(max_shift, ewin - 1 - s);
   for (m in 1:cols(kwt)) {
     real z = (b1 >= a1 ? kcs[b1 + 1, m] - kcs[a1, m] : 0)
              + (b2 >= 1 ? kcs[b2 + 1, m] : 0);
     real near = 0;
     for (y in y0:y1) {
       int d = abs(y - s);
-      if (d >= 1 && d <= kw) {
+      if (d >= 1 && d <= max_shift) {
         near += kwt[d, m];
       }
     }
@@ -231,25 +232,25 @@ real epidisttree_latent_kdens(int y0, int y1, int s, int ewin, real pu,
   * @param pos Position in the allowed times, from 0 to 1.
   * @param tlo,thi The times the branch allows, with `thi` after `tlo`.
   * @param y0,y1 First and last day of the record.
-  * @param pu,kw As in epidisttree_latent_kdens().
+  * @param pu,max_shift As in epidisttree_latent_kdens().
   * @return The time, and the log of the length that it was placed over,
   *   which is negative infinity when none is allowed.
   * @ingroup epidisttree
   */
 vector epidisttree_latent_place(real pos, real tlo, real thi, int y0, int y1,
-                                real pu, int kw) {
+                               real pu, int max_shift) {
   vector[2] out;
-  if (pu > 0 || kw == 0) {
+  if (pu > 0 || max_shift == 0) {
     out[1] = tlo + (thi - tlo) * pos;
     out[2] = log(thi - tlo);
     return out;
   }
-  real lo1 = fmax(tlo, y0 - kw);
-  real hi1 = fmin(thi, y1 + kw + 1);
+  real lo1 = fmax(tlo, y0 - max_shift);
+  real hi1 = fmin(thi, y1 + max_shift + 1);
   if (y0 == y1) {
     hi1 = fmin(thi, y0);
     real lo2 = fmax(tlo, y0 + 1);
-    real hi2 = fmin(thi, y0 + kw + 1);
+    real hi2 = fmin(thi, y0 + max_shift + 1);
     real l1 = fmax(0, hi1 - lo1);
     real l2 = fmax(0, hi2 - lo2);
     if (l1 + l2 <= 0) {
@@ -430,7 +431,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * @param tcl The first day after the last contact, at most `tend`. An
   *   unrecorded event after it is not recorded, however it happened.
   * @param entry The event that puts a row in the line list, 0 for the root.
-  * @param pu,kth,kwt,kcs,kw The error families, as in
+  * @param pu,kth,kwt,kcs,max_shift The error families, as in
   *   epidisttree_latent_kdens().
   * @return The log density, negative infinity where the branches are not
   *   possible.
@@ -445,7 +446,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
                                 int ewin, real growth, vector wq,
                                 vector pe, vector pm, int tend, int tcl,
                                 int entry, real pu, vector kth,
-                                matrix kwt, matrix kcs, int kw) {
+                                matrix kwt, matrix kcs, int max_shift) {
   int E = size(parent);
   vector[E] t = rep_vector(0, E);
   real lp = 0;
@@ -481,7 +482,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
     // window of days ends there.
     int limited = !(e == entry || (entry == 0 && p == 0)) && tcl < tend;
     int ew = limited ? max(1, min(ewin, tcl)) : ewin;
-    int kwe = kw > 0 ? min(kw, ew - 1) : 0;
+    int kwe = max_shift > 0 ? min(max_shift, ew - 1) : 0;
     // A case with probability 0 adds nothing, and is skipped so that no log
     // of 0 enters the density.
     if (rec[e] ? (b[e] == 0 ? pe[e] >= 1 : pe[e] <= 0) || pm[e] >= 1
@@ -643,7 +644,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   * @param entry The event that puts a row in the line list, 0 for the root.
   *   It and the events before it have happened by the end of the record, so
   *   an unrecorded one was missed, or happened after the last contact.
-  * @param pu,kth,kwt,kcs,kw As in epidisttree_latent_branch().
+  * @param pu,kth,kwt,kcs,max_shift As in epidisttree_latent_branch().
   * @inheritParams epidisttree_latent_branch
   * @return The log of the sum of the densities of every branch.
   * @ingroup epidisttree
@@ -656,7 +657,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
                             int win, int ewin, real growth, vector wq,
                             vector pe, vector pm, int tend, int tcl,
                             int entry, real pu, vector kth, matrix kwt,
-                            matrix kcs, int kw) {
+                            matrix kcs, int max_shift) {
   int E = size(parent);
   array[E] int act = rep_array(0, E);
   int na = 0;
@@ -693,7 +694,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
       ? epidisttree_latent_branch(
           b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
           Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
-          kwt, kcs, kw
+          kwt, kcs, max_shift
         )
       : negative_infinity();
   }
@@ -732,9 +733,11 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
   */
 real tree_lpmf(array[] int y, edt_dpars_decl,
                array[] int g, array[] int tobs, array[] int tcens,
-               array[] int tref, array[] int win, array[] int ewin, edt_dates_decl,
+               array[] int tref, array[] int win, array[] int ewin,
+               edt_dates_decl,
                array[] int curve, data array[] real w, array[] int paths,
-               data array[,,] int tree, array[] int Dk, int start, data int error_reach, data int entry,
+               data array[,,] int tree, array[] int Dk, int start,
+               data int error_reach, data int entry,
                data array[,] int uppers, array[] real primary_params,
                matrix u, matrix wt edt_lq_decl) {
   int N = size(g);
@@ -788,11 +791,11 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     for (e in 1:E) {
       if (tree[h, 2, e] > 0) {
         int k = tree[h, 3, e];
-        int kids = 0;
+        int n_children = 0;
         for (c in 1:E) {
-          kids += tree[h, 2, c] == e;
+          n_children += tree[h, 2, c] == e;
         }
-        if (kids > 0) {
+        if (n_children > 0) {
           lagmax[k] = min(Dk[k], tmax - 1);
         }
       }
@@ -851,10 +854,10 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     vector[NK] kth = epidisttree_error_kth(eta, error_kind);
     matrix[error_reach, NK] kwt
       = epidisttree_error_kwt(error_kind, scale, error_reach);
-    int kw = epidisttree_error_kw(pe, pu, kwt, ewin[n]);
-    matrix[kw + 1, NK] kcs = rep_matrix(0, kw + 1, NK);
+    int max_shift = epidisttree_error_max_shift(pe, pu, kwt, ewin[n]);
+    matrix[max_shift + 1, NK] kcs = rep_matrix(0, max_shift + 1, NK);
     for (m in 1:NK) {
-      for (j in 1:kw) {
+      for (j in 1:max_shift) {
         kcs[j + 1, m] = kcs[j, m] + kwt[j, m];
       }
     }
@@ -891,7 +894,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           tree[h, 4], i,
           edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
           tend, min(tcens[n] - tref[n] + 1, tend), entry, pu, kth, kwt, kcs,
-          kw
+          max_shift
         );
       }
       // Being in the line list is not conditioned on the censoring.

@@ -23,17 +23,18 @@ after it), so above \code{E} means recorded;
 the basis function (\code{-1} for no term, \code{0} for a constant) and offset
 of each term of the child's message to the root. Basis functions are
 numbered as in \code{\link[=.edt_tables]{.edt_tables()}};
-\item \code{far}: as \code{far};
-\item \code{late}: the pathway and recorded pattern of each row with a finite
-observation time, and \code{0} for every other row. A root after a row's
-latest recorded date, or after its reach (see \code{\link[=.edt_row_far]{.edt_row_far()}}) before
-its observation time if far, makes every record wrong. So the likelihood
-of those roots depends only on the pathway, the pattern and how far
-the observation time is from the cut. The Stan likelihood builds it
-once per stratum, pathway and pattern and looks each row's value up.
-A row without an observation time sums every root, as none is cut.
+\item \code{all_occurred_key}, \code{within_day}: as in \code{\link[=.edt_index_rows]{.edt_index_rows()}};
+\item \code{all_wrong_key}: the pathway and recorded pattern of each row with a
+finite observation time, and \code{0} for every other row. A root after a
+row's latest recorded date, or after its reach (see
+\code{\link[=.edt_all_occurred_key]{.edt_all_occurred_key()}}) before its observation time if its events have
+all occurred, makes every record wrong. So the likelihood of those roots
+depends only on the pathway, the pattern and how far the observation time
+is from the cut. The Stan likelihood builds it once per stratum, pathway
+and pattern and looks each row's value up. A row without an observation
+time sums every root, as none is cut.
 \item \code{mpat}: the output of \code{\link[=.edt_row_patterns]{.edt_row_patterns()}}.
-\item \code{kmsg}: the output of \code{\link[=.edt_row_kid_tables]{.edt_row_kid_tables()}}.
+\item \code{kmsg}: the output of \code{\link[=.edt_root_child_tables]{.edt_root_child_tables()}}.
 }
 }
 \description{
@@ -42,10 +43,10 @@ depend on parameters, built once in R rather than in every gradient. As
 in epidist's marginal model, Stan then only looks these up.
 }
 \details{
-A row near its observation time sums its roots up to its latest recorded
-date and looks the later roots up. The lookup assumes each row's root
-window ends at its observation time, as \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} builds
-it. Rows far from their observation time are indexed as if it were
-infinite.
+A pending row sums its roots up to its latest recorded date and looks the
+later roots up, which make every record wrong. The lookup assumes each row's
+root window ends at its observation time, as \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} builds
+it. Rows whose events have all occurred are indexed as if their observation
+time were infinite.
 }
 \keyword{internal}
