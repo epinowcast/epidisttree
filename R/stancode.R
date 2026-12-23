@@ -21,6 +21,7 @@ epidist_stancode.epidist_tree_model <- function(
   data <- .edt_set_reach(data, family, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
   .edt_inform_whole_prior(list(...)$prior)
+  .edt_check_smooth_prior(data, formula, list(...)$prior)
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   rows <- .edt_row_arrays(data, seq_pairs)

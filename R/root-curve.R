@@ -204,6 +204,29 @@
   return(invisible(NULL))
 }
 
+#' Check that a prior on the root curve's smooth has a smooth to act on
+#' @inheritParams .edt_stan_lq
+#' @param prior The prior of the fit, or `NULL` when it is not known.
+#' @return `NULL`, invisibly, or an error when the prior has `class = "sds"`
+#'   for `lroot` and its formula has no smooth.
+#' @keywords internal
+.edt_check_smooth_prior <- function(data, formula, prior) {
+  given <- prior$dpar == "lroot" & prior$class == "sds"
+  if (!.edt_smooth_curve(data) || !any(given)) {
+    return(invisible(NULL))
+  }
+  if (!"sm" %in% names(.edt_formula_parts(formula$pforms$lroot))) {
+    shown <- deparse1(formula$pforms$lroot) # nolint: object_usage_linter
+    cli_abort(c(
+      "The prior on {.code class = \"sds\"} of {.code lroot} is for a smooth,
+      but the root curve {.code {shown}} has no smooth.",
+      i = "Leave the prior out, or give the curve a smooth, for example
+      {.code brms::bf(mu ~ 1, lroot ~ s(root_day, k = 4))}."
+    ))
+  }
+  return(invisible(NULL))
+}
+
 #' Standard deviation of each root curve coefficient's growth prior
 #'
 #' A coefficient adds itself times its column to the log curve, so its growth
