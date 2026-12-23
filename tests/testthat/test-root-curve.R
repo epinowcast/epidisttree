@@ -544,30 +544,35 @@ test_that("a user's prior on a term replaces the root curve's prior", {
   expect_no_match(code, "| 0, edt_growth_sd", fixed = TRUE)
 })
 
-test_that("a prior on every term says which keep the growth prior", {
-  expect_message(
-    curve_build(
-      lroot ~ root_day,
-      fn = brms::make_stancode,
-      prior = brms::prior(normal(0, 0.1), class = "b", dpar = "lroot")
-    ),
-    "root_day",
-    class = "epidisttree_growth_prior"
-  )
+test_that("a user's prior on every term leaves out the default ones", {
+  build <- function(prior) {
+    return(curve_build(
+      lroot ~ site * root_day,
+      prior = brms::set_prior(prior, class = "b", dpar = "lroot")
+    ))
+  }
+  # brms takes a special prior only when no term has its own.
+  expect_match(build("horseshoe(1)"), "hs_local_lroot", fixed = TRUE)
+  expect_match(build("R2D2()"), "R2D2_phi_lroot", fixed = TRUE)
+  code <- build("normal(0, 0.1)")
+  expect_match(code, "normal_lpdf(b_lroot | 0, 0.1)", fixed = TRUE)
+  expect_no_match(code, "\\| 0, edt_growth_sd|b_lroot\\[1\\] = 0")
 })
 
-test_that("a horseshoe on the root curve says how to drop the priors", {
-  shrink <- brms::set_prior("horseshoe(1)", class = "b", dpar = "lroot")
-  build <- function(prior) {
-    return(curve_build(lroot ~ site * root_day, prior = prior))
+test_that("a term that only moves a curve's level is fixed at zero", {
+  fixed <- function(lroot, ...) {
+    prior <- curve_build(lroot, fn = brms::brm, empty = TRUE, ...)$prior
+    prior <- prior[prior$dpar == "lroot" & prior$class == "b", ]
+    return(prior$coef[prior$prior == "constant(0)"])
   }
-  expect_error(build(shrink), "siteb:root_day", fixed = TRUE)
-  drop <- brms::set_prior(
-    "", class = "b", coef = c("root_day", "siteb:root_day"), dpar = "lroot"
+  expect_identical(fixed(lroot ~ site * root_day), "siteb")
+  expect_identical(fixed(lroot ~ site + s(root_day, k = 3)), "siteb")
+  expect_setequal(fixed(lroot ~ 0 + site + root_day), c("sitea", "siteb"))
+  expect_identical(fixed(lroot ~ s(root_day, k = 3)), character(0))
+  own <- brms::set_prior(
+    "normal(0, 2)", class = "b", coef = "siteb", dpar = "lroot"
   )
-  code <- build(c(shrink, drop))
-  expect_match(code, "horseshoe", fixed = TRUE)
-  expect_no_match(code, "| 0, edt_growth_sd", fixed = TRUE)
+  expect_identical(fixed(lroot ~ site * root_day, prior = own), character(0))
 })
 
 test_that("update() keeps each growth prior with its own term", {
@@ -582,38 +587,46 @@ test_that("update() keeps each growth prior with its own term", {
       max_delay = 8
     )))
   }
-  form <- brms::bf(mu ~ 1, lroot ~ site * root_day)
-  fit <- suppressMessages(epidist::epidist(
-    build(c("a", "b", "c")),
-    formula = form, family = brms::lognormal(), empty = TRUE
-  ))
-  refit <- function(sites) {
+  empty_fit <- function(prior = NULL) {
+    return(suppressMessages(epidist::epidist(
+      build(c("a", "b", "c")),
+      formula = brms::bf(mu ~ 1, lroot ~ site * root_day),
+      family = brms::lognormal(), prior = prior, empty = TRUE
+    )))
+  }
+  refit <- function(sites, fit = empty_fit(), prior = NULL) {
     rows <- build(sites)
-    updated <- epidist::epidist_fit_args(
-      rows, list(newdata = rows, backend = "cmdstanr"),
+    return(epidist::epidist_fit_args(
+      rows, list(newdata = rows, backend = "cmdstanr", prior = prior),
       family = fit$family, formula = fit$formula
-    )
-    prior <- fit$prior
-    attr(prior, "allow_invalid_prior") <- TRUE
-    return(list(
-      code = brms::make_stancode(
-        fit$formula,
-        data = updated$newdata, prior = prior, stanvars = updated$stanvars
-      ),
-      stanvars = names(updated$stanvars)
     ))
   }
   # Site b has gone, so the columns of c move.
-  expect_no_message(refit(c("a", "c")), class = "epidisttree_growth_prior")
-  gone <- refit(c("a", "c"))
+  fit <- empty_fit()
+  gone <- refit(c("a", "c"), fit)
+  prior <- fit$prior
+  attr(prior, "allow_invalid_prior") <- TRUE
+  code <- brms::make_stancode(
+    fit$formula,
+    data = gone$newdata, prior = prior, stanvars = gone$stanvars
+  )
   expect_match(
-    gone$code, "b_lroot\\[3\\] \\| 0, edt_growth_sd_sitec_root_day"
+    code, "b_lroot\\[3\\] \\| 0, edt_growth_sd_sitec_root_day"
   )
-  expect_no_match(gone$code, "siteb", fixed = TRUE)
-  expect_true("edt_growth_sd_sitec_root_day" %in% gone$stanvars)
-  # Site d is new, so its slope has no prior from the fit.
-  expect_message(
-    refit(c("a", "b", "d")), "sited:root_day",
-    class = "epidisttree_growth_prior"
+  expect_no_match(code, "siteb", fixed = TRUE)
+  expect_true("edt_growth_sd_sitec_root_day" %in% names(gone$stanvars))
+
+  # Site d is new, so the fit has no prior for its terms.
+  new <- c("a", "b", "d")
+  expect_error(refit(new), "sited:root_day", fixed = TRUE)
+  # Priors of the user cover it, given to update() or to the fit.
+  whole <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "lroot")
+  each <- brms::set_prior(
+    "normal(0, 0.1)",
+    class = "b", coef = c("sited", "sited:root_day"), dpar = "lroot"
   )
+  expect_no_error(refit(new, prior = whole))
+  expect_no_error(refit(new, prior = each))
+  expect_no_error(refit(new, fit = empty_fit(whole)))
+  expect_error(refit(new, prior = each[1, ]), "sited:root_day", fixed = TRUE)
 })
