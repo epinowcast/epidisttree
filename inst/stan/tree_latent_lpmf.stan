@@ -155,6 +155,12 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real lP,
   }
   for (step in 1:60) {
     real lcdf = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, exp(y));
+    if (lcdf >= 0) {
+      // The distribution function rounds to 1, where log1m_exp() has no
+      // finite derivative, so take the longest step back.
+      y = fmax(-20, y - 3);
+      continue;
+    }
     real lccdf = log1m_exp(lcdf);
     real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
     real move = (lcdf - lccdf - odds) / exp(ldens + y - lcdf - lccdf);
