@@ -210,6 +210,8 @@
 #' In real time this happens when every unrecorded outcome of a level could
 #' be still to come or belong to a pathway with no outcome. The estimates for
 #' that level then rest on the prior you set.
+#' [epidist::epidist()] names the effects on `pmiss`, `perror` and `ppath`
+#' that have no prior in a message.
 #'
 #' See them with [epidist::epidist_prior()] and change them with the `prior`
 #' argument of [epidist::epidist()].
