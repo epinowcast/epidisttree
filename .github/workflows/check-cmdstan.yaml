@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 13
       matrix:
-        run: ['after N', 'after P']
+        run: ['same']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
@@ -28,6 +28,7 @@ jobs:
           extra-packages: |
             local::.
             RcppEigen@0.3.4.0.2
+            any::devtools
             any::dplyr
             any::purrr
             any::tidyr
@@ -37,16 +38,21 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - if: matrix.run == 'density'
-        run: gh run download 51333901034 -n "used N 204" -D fits
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v7
+        with:
+          ref: 781c3549cf910916f17a7b8ceed8866ca5f851ae
+          path: pkg-before
+      - uses: actions/checkout@v7
+        with:
+          ref: df191548a198d0750d0da53529dadc7850b9ac81
+          path: pkg-moved
+      - uses: actions/checkout@v7
+        with:
+          ref: 475786a339adacb7550e4b77332825941449087d
+          path: pkg-now
       - run: |
-          v="${{ matrix.run }}"; v=${v#after }
-          rm -rf fits; gh run download 51333901034 -n "omitted $v 202" -D fits
-          Rscript inst/dev/bench/after.R $v
-        env:
-          GH_TOKEN: ${{ github.token }}
+          for n in before moved now; do Rscript inst/dev/bench/same.R build pkg-$n $n; done
+          Rscript inst/dev/bench/same.R compare
       - uses: actions/upload-artifact@v7
         if: always()
         with:
