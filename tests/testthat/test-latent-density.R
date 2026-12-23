@@ -593,3 +593,98 @@ test_that("the latent quantile has a gradient far into the upper tail", {
     tolerance = 1e-3
   )
 })
+
+test_that("a lag near 0 has a gradient where its probability rounds to 0", {
+  # Each delay is narrow. The probability of a lag this short is below the
+  # smallest number a double can hold for the lognormal and the gamma, and its
+  # complement rounds to 1 for the Weibull.
+  delays <- with_families(
+    epidisttree_delays(
+      c("onset", "onset", "onset"), c("report", "hosp", "death"),
+      name = c("a", "oh", "od")
+    ),
+    epidisttree_family("lognormal", oh = "gamma", od = "weibull")
+  )
+  data <- latent_data(delays, Inf, 60L)
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  dp <- stats::setNames(ifelse(fixed, "0.1", "[0.1]'"), spec$dpars)
+  for (k in 1:3) {
+    dp[spec$delay[[k]]] <- c(
+      sprintf(if (k == 1) "[loc[%d]]'" else "[exp(loc[%d])]'", k),
+      sprintf("[exp(log_width[%d])]'", k)
+    )
+  }
+  at <- toString(dp)
+  code <- paste(
+    edt_functions_code(data),
+    "data { int what; int k; real lag; }",
+    "parameters { vector[3] loc; vector[3] log_width; }",
+    "model {",
+    "  if (what == 1) {",
+    "    target += epidisttree_latent_delay_place(",
+    "      k, 1,", at, ", 0.5, lag, 60, 60, 0)[1];",
+    "  } else if (what == 2) {",
+    "    target += log_sum_exp(0, epidisttree_latent_delay_place(",
+    "      k, 1,", at, ", 0.5, 0, lag, 60, 0)[2]);",
+    "  } else if (what == 3) {",
+    "    target += epidisttree_latent_cum(k, 1,", at, ", lag, 60, 0);",
+    "  } else {",
+    "    target += epidisttree_latent_quantile(k, 1,", at, ", -690, 0, 60);",
+    "  }",
+    "}",
+    sep = "\n"
+  )
+  # Built with the primarycensored header, as `epidist()` builds a fit.
+  model <- compile_cmdstan_model(
+    code,
+    user_header = primarycensored::pcd_stan_header()
+  )
+  # The derivatives with respect to the log of the scale and of the width. A
+  # start with a gradient that is not finite stops `diagnose()`.
+  gradient <- function(what, k, width) {
+    fit <- tryCatch(
+      model$diagnose(
+        data = list(what = what, k = k, lag = 1e-3), seed = 1,
+        init = list(list(loc = rep(log(5), 3), log_width = rep(log(width), 3))),
+        error = 1e6
+      ),
+      error = function(e) NULL
+    )
+    if (is.null(fit)) {
+      return(c(NA, NA))
+    }
+    return(fit$gradients()$model[c(k, k + 3)])
+  }
+  width <- c(lognormal = 0.15, gamma = 100, weibull = 6)
+  # The start of the range has no probability before it, so the lag is the
+  # median, whose derivative with respect to the log of the scale is itself.
+  median <- c(
+    5, stats::qgamma(0.5, width[2], width[2] / 5),
+    stats::qweibull(0.5, width[3], 5 / gamma(1 + 1 / width[3]))
+  )
+  for (k in 1:3) {
+    family <- names(width)[k]
+    placed <- gradient(1L, k, width[k])
+    expect_true(is.finite(placed[2]), label = paste("start,", family))
+    expect_equal(
+      placed[1], median[k],
+      tolerance = 1e-6, label = paste("start,", family)
+    )
+    # A range that ends there, and the distribution function, add nothing.
+    expect_equal(
+      gradient(2L, k, width[k]), c(0, 0),
+      tolerance = 1e-12, label = paste("end,", family)
+    )
+    expect_equal(
+      gradient(3L, k, width[k]), c(0, 0),
+      tolerance = 1e-12, label = paste("distribution function,", family)
+    )
+  }
+  # The search for a lag this far down, which only the gamma needs.
+  expect_equal(
+    gradient(4L, 2L, 500)[1],
+    stats::qgamma(-690, 500, 500 / 5, log.p = TRUE),
+    tolerance = 1e-6, label = "search, gamma"
+  )
+})
