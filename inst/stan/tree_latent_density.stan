@@ -16,6 +16,63 @@ real epidisttree_gengamma_logdens(real x, real shape, real scale, real k) {
 }
 
 /**
+  * Log distribution function of a gamma with a rate of 1, from the log of `x`
+  *
+  * As `gamma_lcdf_logx()` in `primarycensored`, but with a finite gradient at
+  * an `x` above about 708, where that of Stan's `gamma_lcdf()` is not a
+  * number. There 1 minus the probability is at most
+  * `exp(-(x - a - a * log(x / a)))` for an `x` above `a`. Below exp(-37) the
+  * probability is 1 in double precision and its log is 0. Elsewhere it is the
+  * series `x^a * exp(-x) / Gamma(a + 1) * (1 + x / (a + 1) + ...)`.
+  *
+  * @param log_x Log of the value.
+  * @param a Shape.
+  * @return The log probability of a value of at most `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_gamma_logcdf_logx(real log_x, real a) {
+  real x = exp(log_x);
+  if (x <= 700) {
+    return gamma_lcdf_logx(log_x, a);
+  }
+  if (x > a && x - a - a * (log_x - log(a)) > 37) {
+    return 0;
+  }
+  real term = 1;
+  real total = 1;
+  real n = a;
+  while (term > 1e-16 * total) {
+    n += 1;
+    term *= x / n;
+    total += term;
+  }
+  return a * log_x - x - lgamma(a + 1) + log(total);
+}
+
+/**
+  * Log distribution function of a gamma delay
+  *
+  * @param x Lag in days, above 0.
+  * @param shape,rate Parameters of the gamma.
+  * @return The log probability the delay is at most `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_gamma_logcdf(real x, real shape, real rate) {
+  return epidisttree_gamma_logcdf_logx(log(x) + log(rate), shape);
+}
+
+/**
+  * Log distribution function of a generalised gamma delay in the Stacy form
+  *
+  * @param x,shape,scale,k As epidisttree_gengamma_logdens().
+  * @return The log probability the delay is at most `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_gengamma_logcdf(real x, real shape, real scale, real k) {
+  return epidisttree_gamma_logcdf_logx(shape * (log(x) - log(scale)), k);
+}
+
+/**
   * Log density of a delay at a lag
   *
   * Filled in by .edt_stan_lpmf() with one case per delay, from the
