@@ -11,9 +11,9 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 13
+      max-parallel: 18
       matrix:
-        run: ['P3 201', 'P3 202', 'P5 201', 'P5 202', 'S 201', 'S 202']
+        run: ['more.R used N 201', 'more.R used N 202', 'more.R used N 203', 'more.R used N 204', 'more.R omitted N 201', 'more.R omitted N 202', 'more.R list18 N 201', 'more.R list18 N 202', 'more.R list18 N 203', 'more.R list18 N 204', 'more.R September N 201', 'more.R September N 202', 'more.R November N 201', 'more.R November N 202', 'waves.R N 201', 'waves.R N 202', 'ns-check.R basis', 'ns-check.R after']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
@@ -37,7 +37,7 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - run: Rscript inst/dev/bench/waves.R ${{ matrix.run }}
+      - run: Rscript inst/dev/bench/${{ matrix.run }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
