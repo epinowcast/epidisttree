@@ -146,7 +146,7 @@ test_that("epidisttree_path_mix() matches the R pathway mixture", {
   tobs <- 12L
   set <- c(1L, 3L)
   lpc <- vapply(seq_len(n_g), function(k) {
-    up <- .edt_upward(dates, k, tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, k, tobs, 0L, 1L, pars, st, D)
     return(up$loglik + up$lnorm)
   }, numeric(1))
   lnc <- vapply(seq_len(n_g), function(k) {
@@ -155,7 +155,7 @@ test_that("epidisttree_path_mix() matches the R pathway mixture", {
   stan <- fns$epidisttree_path_mix(
     lpp, seq_len(n_g), as.integer(seq_len(n_g) %in% set), lpc, lnc
   )
-  want <- .edt_mix_loglik(
+  want <- mix_loglik_of(
     dates, set, lpp, tobs, 0L, 1L, rep(list(pars), n_g), st, D
   )
   expect_equal(stan, as.numeric(want), tolerance = 1e-8)
@@ -268,7 +268,7 @@ test_that("the grid likelihood is the same from its stored parts and R", {
         list(entry = 0L, msgs = msgs, moff = 0L, hr = hr, tcens = a$tcens)
       )))
     }
-    up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, 1L, x$tobs, 0L, 1L, pars, st, D)
     built <- grid(numeric(0), numeric(0))
     expect_equal(built, up$loglik + up$lnorm, tolerance = 1e-10, label = case)
     expect_equal(grid(msgs, hr), built, tolerance = 1e-12, label = case)
@@ -305,7 +305,7 @@ test_that("the parts give the R likelihood of a chain of eight events", {
       a$pmf, st$parent[1, ], st$pdelay[1, ], st$order[1, ], 0L, a$reach[1],
       1L, 0, 0L, numeric(1), a$pmiss, D
     )
-    up <- .edt_upward(dates, 1L, tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, 1L, tobs, 0L, 1L, pars, st, D)
     want <- up$loglik + up$lnorm -
       .edt_cond_lnorm(pars, 1L, 0L, st, D, 1L, tobs)
     expect_equal(ll - lnorm, as.numeric(want), tolerance = 1e-10, label = case)

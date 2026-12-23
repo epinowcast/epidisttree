@@ -54,7 +54,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     tref <- x$tobs - sample(0:3, 1)
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -96,20 +96,20 @@ test_that("messages looked up from a row's runs match those day by day", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tlim <- if (rt) x$tobs else .edt_inf_time
-    ix <- stan_index(.edt_row_index(
-      matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
+    ix <- stan_index(row_index(
+      matrix(dates, 1), 1L, tlim, st, D, length(pmf),
       far = as.integer(!rt)
     ))
     cf <- fns$epidisttree_cf_kinds(
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     reach <- st$depth[1] * (D - 1L)
-    span <- fns$epidisttree_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
+    span <- fns$epidisttree_kid_span(dates, dates, ix[[1]], 1L, st$order[1, 1])
     iv <- fns$epidisttree_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     lo <- min(unlist(iv)) - 4L
@@ -170,8 +170,8 @@ test_that("root messages on a run of days match those day by day", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tlim <- if (rt) x$tobs else .edt_inf_time
-    ix <- stan_index(.edt_row_index(
-      matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
+    ix <- stan_index(row_index(
+      matrix(dates, 1), 1L, tlim, st, D, length(pmf),
       far = as.integer(!rt)
     ))
     cf <- fns$epidisttree_cf_kinds(
@@ -179,8 +179,8 @@ test_that("root messages on a run of days match those day by day", {
     )
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     a <- x$tobs - sample(-3:(3 * D), 1)
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
@@ -227,7 +227,7 @@ test_that("the closed-form Stan likelihood matches brute force with a curve", {
     win <- x$tobs - tref + 1L
     pars$lroot <- toy_lroot(win + sample(0:3, 1))
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -262,7 +262,7 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tobs <- if (rt) x$tobs else .edt_inf_time
-    ix <- .edt_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
+    ix <- row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
     obs <- fns$epidisttree_recorded(dates, st$active[1, ])
     grid <- fns$epidisttree_grid(
       dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L, 0L
@@ -309,7 +309,7 @@ test_that("closed-form indices hold across pathways and numbers of children", {
     tobs <- if (rt) max(dates, na.rm = TRUE) + sample(0:3, 1) else Inf
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
-    ix <- .edt_row_index(
+    ix <- row_index(
       matrix(sd, 1), g, min(tobs, .edt_inf_time), st, D, 4L
     )
     lab <- paste("case", i, "pathway", g)
@@ -387,7 +387,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             # A window of 9 days up to `end`: `tref` is its first day.
             tref <- end - 8L
             tobs <- if (rt) end else Inf
-            up <- .edt_upward(dates, 1L, tobs, tref, 9L, pars, st, D)
+            up <- upward_of(dates, 1L, tobs, tref, 9L, pars, st, D)
             ll_stan <- stan_closed(
               fns, dates, 1L, tobs, tref, 9L, pars, st, D
             )

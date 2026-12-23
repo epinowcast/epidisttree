@@ -82,7 +82,7 @@ test_that("late roots are looked up for far rows and split near rows", {
   )
   dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
   tobs <- c(2L + reach, 3L, 3L, .edt_inf_time)
-  ix <- .edt_row_index(
+  ix <- row_index(
     dates, rep(1L, 4), tobs, st, D, 3L,
     split = c(FALSE, TRUE, FALSE, TRUE)
   )

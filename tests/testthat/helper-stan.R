@@ -190,7 +190,7 @@ nf <- function(st) {
   return(as.integer(nrow(st$active) * 2^ncol(st$active)))
 }
 
-# Output of .edt_row_index() as the lpmf's named arguments.
+# Output of .edt_data_index() as the lpmf's named arguments.
 stan_index <- function(ix, g = 0L) {
   return(list(
     cfcol = rows(ix$cfcol), root = rows(ix$root),
@@ -221,7 +221,7 @@ data_idx_args <- function(data, near_only = FALSE) {
   cdata <- comp$data
   ix <- .edt_data_index(cdata)
   if (near_only) {
-    ix <- .edt_row_index(
+    ix <- row_index(
       data_dates(cdata), cdata$edt_pathway, cdata$edt_tobs, st,
       attr(data, "max_delay"), nrow(attr(data, "delays")),
       far = ifelse(.edt_is_inf(cdata$edt_tobs), ix$far, 0L),

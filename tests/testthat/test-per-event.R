@@ -90,7 +90,7 @@ test_that("the R likelihood matches brute force with per-event errors", {
       dates <- x$dates[match(toy$st$events, ev)]
       tobs <- if (rt) x$tobs else Inf
       tref <- x$tobs - 2L
-      up <- .edt_upward(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
+      up <- upward_of(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
       for (s in 1:2) {
         bf <- brute_loglik(dates, 1L, tobs, tref, 3L, pars, toy$st, D, s = s)
         expect_equal(up$loglik[s], bf,
@@ -129,7 +129,7 @@ test_that("the Stan likelihood matches R with per-event errors", {
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+    up <- upward_of(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
     ll_stan <- fns$epidisttree_ll(

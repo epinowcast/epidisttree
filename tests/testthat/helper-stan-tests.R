@@ -57,7 +57,7 @@ stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
 # their observation time, which looking up the late roots assumes, so they
 # sum every root.
 idx_args <- function(dates, g, tobs, st, D, n_k) {
-  ix <- .edt_row_index(dates, g, tobs, st, D, n_k, split = FALSE)
+  ix <- row_index(dates, g, tobs, st, D, n_k, split = FALSE)
   return(c(stan_index(ix), stan_kids(st)))
 }
 
@@ -181,7 +181,7 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
     )
     dates <- as.integer(data_dates(edt_data)[i, ])
     dates[dates == .edt_missing_date] <- NA
-    up <- .edt_upward(
+    up <- upward_of(
       dates, edt_data$edt_pathway[i], edt_data$edt_tobs[i],
       edt_data$edt_tref[i],
       edt_data$edt_win[i], pars, st, max_d,
@@ -282,8 +282,7 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp,
 # with the delay CDFs, pair pmfs and tables built as the lpmf builds them.
 # An infinite `tobs` has no censoring. With `fast`, a row far from a finite
 # `tobs` takes the fast path the lpmf gives it. Otherwise it takes the full
-# path. `upper` holds the last day of each date, of which only the root's
-# can be after its first.
+# path. `upper` holds the last day of each date.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
                         entry = 0L, s = 1L, fast = FALSE,
                         tables = fast, ewin = win, msgs = numeric(0),
@@ -315,8 +314,8 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   shift <- if (err$pu < 1) pars$error_reach else 0L
   far <- .edt_row_far(matrix(last, 1), g, tobs, st, D, shift)
   if (!fast && !inf) far <- 0L
-  rix <- .edt_row_index(
-    matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
+  rix <- row_index(
+    matrix(stan_dates, 1), g, tobs, st, D, length(pmf),
     far = far, split = fast, kw = shift, upper = matrix(last, 1)
   )
   ix <- stan_index(rix)
@@ -370,11 +369,13 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     late_tail <- tails[tobs - tcut]
   }
   if (far > 0L) kfree <- list()
+  below <- setdiff(which(!is.na(dates)), st$order[g, 1])
+  extra <- as.integer(max(0L, (last - stan_dates)[below]))
   # By default the fast path also takes the kernel of records it does not
   # cut from the stratum's tables.
   kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
   return(fns$epidisttree_closed_ll(
-    stan_dates, last[st$order[g, 1]], g, t_ev, tcut, tref, win, ewin,
+    stan_dates, last, extra, g, t_ev, tcut, tref, win, ewin,
     ix[[1]], ix[[2]], ix[[3]], ix[[4]], 1L, cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
     prior, lnorm, lq, as.array(wq),
@@ -455,8 +456,8 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   }
   stan_dates <- dates
   stan_dates[is.na(stan_dates)] <- .edt_missing_date
-  rix <- .edt_row_index(
-    matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
+  rix <- row_index(
+    matrix(stan_dates, 1), g, tobs, st, D, length(pmf),
     far = 0L, split = FALSE
   )
   ix <- stan_index(rix)

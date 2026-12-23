@@ -184,7 +184,7 @@ uncensored_pieces <- function(tdata, i, pm) {
   dates <- data_dates(tdata)
   dates[dates == .edt_missing_date] <- NA
   ups <- lapply(seq_along(st$pathways), function(k) {
-    return(.edt_upward(
+    return(upward_of(
       dates[i, ], k, tdata$edt_tobs[i], tdata$edt_tref[i], tdata$edt_win[i],
       pars, st, max_d,
       ewin = tdata$edt_ewin[i]
