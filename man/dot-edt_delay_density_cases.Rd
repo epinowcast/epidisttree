@@ -17,9 +17,10 @@
 Stan code as a string.
 }
 \description{
-The delay's own Stan density or distribution function, in the family's
-parameterisation, written in terms of the model's distributional
-parameters on row \code{i}. The cases return the log density, or the
-log distribution function.
+The delay's own Stan density, or \code{primarycensored}'s distribution
+function, written in terms of the model's distributional parameters on row
+\code{i}. The gradient of \code{primarycensored}'s function is finite at a lag so
+short that the probability of a gamma or lognormal delay rounds to 0. The
+cases return the log density, or the log distribution function.
 }
 \keyword{internal}

@@ -71,10 +71,11 @@
 
 #' One case per delay of the family's density or distribution function
 #'
-#' The delay's own Stan density or distribution function, in the family's
-#' parameterisation, written in terms of the model's distributional
-#' parameters on row `i`. The cases return the log density, or the
-#' log distribution function.
+#' The delay's own Stan density, or `primarycensored`'s distribution
+#' function, written in terms of the model's distributional parameters on row
+#' `i`. The gradient of `primarycensored`'s function is finite at a lag so
+#' short that the probability of a gamma or lognormal delay rounds to 0. The
+#' cases return the log density, or the log distribution function.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].
 #' @param what `"lpdf"` or `"lcdf"`.
@@ -85,37 +86,18 @@
   cases <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    native <- .edt_with_refs(fam$pcd_param %||% fam$param, fam, refs)
     if (what == "lcdf") {
-      return(.edt_delay_lcdf_case(fam, refs))
+      return(sprintf("dist_lcdf(x | {%s}, %d)", native, fam$pcd_id))
     }
     if (identical(.edt_family_name(fam), "gengamma")) {
-      return(sprintf(
-        "epidisttree_gengamma_logdens(x, %s)",
-        .edt_with_refs(fam$pcd_param, fam, refs)
-      ))
+      return(sprintf("epidisttree_gengamma_logdens(x, %s)", native))
     }
     return(sprintf(
       "%s_%s(x | %s)", fam$family, what, .edt_with_refs(fam$param, fam, refs)
     ))
   }, character(1))
   return(.edt_stan_cases("k", cases))
-}
-
-#' Stan code of the distribution function of a delay
-#'
-#' This is `primarycensored`'s, whose gradient is finite at a lag so short
-#' that the probability of a gamma, gengamma or lognormal delay rounds to 0. A
-#' Weibull delay has its own function, for the same reason.
-#' @param fam The delay's family.
-#' @param refs The Stan references of the delay's parameters on row `i`.
-#' @return Stan code as a string.
-#' @keywords internal
-.edt_delay_lcdf_case <- function(fam, refs) {
-  native <- .edt_with_refs(fam$pcd_param %||% fam$param, fam, refs)
-  if (identical(.edt_family_name(fam), "weibull")) {
-    return(sprintf("epidisttree_weibull_logcdf(x, %s)", native))
-  }
-  return(sprintf("dist_lcdf(x | {%s}, %d)", native, fam$pcd_id))
 }
 
 #' The family's closed form quantile or starting point for it
@@ -142,10 +124,7 @@
         "%s + %s * std_normal_log_qf(lP)", pars[1], pars[2]
       ),
       weibull = sprintf(
-        paste0(
-          "log(%s) + (lP < -37 ? lP : log(-log1m_exp(lP))) * inv(%s)"
-        ),
-        pars[2], pars[1]
+        "log(%s) + log(-log1m_exp(lP)) * inv(%s)", pars[2], pars[1]
       ),
       gamma = sprintf(
         paste0(

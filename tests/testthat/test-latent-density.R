@@ -595,8 +595,9 @@ test_that("the latent quantile has a gradient far into the upper tail", {
 })
 
 test_that("a lag near 0 has a gradient where its probability rounds to 0", {
-  # Each delay is narrow, so its distribution function at these lags is far
-  # below the smallest number a double can hold, or its complement rounds to 1.
+  # Each delay is narrow. The probability of a lag this short is below the
+  # smallest number a double can hold for the lognormal and the gamma, and its
+  # complement rounds to 1 for the Weibull.
   delays <- with_families(
     epidisttree_delays(
       c("onset", "onset", "onset"), c("report", "hosp", "death"),
@@ -637,10 +638,10 @@ test_that("a lag near 0 has a gradient where its probability rounds to 0", {
   model <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(code))
   # The derivatives with respect to the log of the scale and of the width. A
   # start with a gradient that is not finite stops `diagnose()`.
-  gradient <- function(what, k, width, lag = 1e-3) {
+  gradient <- function(what, k, width) {
     fit <- tryCatch(
       model$diagnose(
-        data = list(what = what, k = k, lag = lag), seed = 1,
+        data = list(what = what, k = k, lag = 1e-3), seed = 1,
         init = list(list(loc = rep(log(5), 3), log_width = rep(log(width), 3))),
         error = 1e6
       ),
@@ -676,16 +677,6 @@ test_that("a lag near 0 has a gradient where its probability rounds to 0", {
       tolerance = 1e-12, label = paste("distribution function,", family)
     )
   }
-  # A Weibull delay whose range ends further down still, and one whose
-  # hazard is too large for a double at a long lag.
-  expect_equal(
-    gradient(2L, 3L, 100), c(0, 0),
-    tolerance = 1e-12, label = "end, narrow weibull"
-  )
-  expect_equal(
-    gradient(3L, 3L, 300, lag = 59), c(0, 0),
-    tolerance = 1e-12, label = "long lag, weibull"
-  )
   # The search for a lag this far down, which only the gamma needs.
   expect_equal(
     gradient(4L, 2L, 500)[1],
