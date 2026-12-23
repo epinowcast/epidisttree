@@ -46,6 +46,7 @@
 #   rule are those of P and N. No prior, k or c is changed after a fit.
 # - Two waves 60 days apart need an lscale near 10 days, below most of the
 #   prior of G, so G may follow them too stiffly.
+# Later versions, their reasons and rules are in curves.R.
 v <- commandArgs(TRUE); suppressMessages({library(epidisttree); library(epidist); library(brms); library(posterior)})
 s <- readLines("vignettes/articles/real-time.Rmd.orig"); from <- grep("^sim_delays <- ", s)[1]; ends <- cumsum(vapply(gregexpr("[(]", s[from:length(s)]), \(x) sum(x > 0), 1) - vapply(gregexpr("[)]", s[from:length(s)]), \(x) sum(x > 0), 1)); eval(parse(text = s[from:(from + which(ends == 0)[1] - 1)]))
 day0 <- as.Date("2025-01-01"); rate <- c(0.08, -0.08, 0.08, -0.08)
@@ -56,9 +57,10 @@ curve <- list(P3 = lf(lroot ~ poly(root_day, 3)), P5 = lf(lroot ~ poly(root_day,
 W <- attr(m, "edt_W"); curve$N <- eval(substitute(lf(lroot ~ splines::ns(root_day, knots = K, Boundary.knots = B)), list(K = (W - 1) * (1:2) / 3, B = c(0, W - 1))))
 curve$F <- curve$S; curve$H <- lf(lroot ~ root_day + gp(root_day, k = 10, c = 5/4)); curve$G <- eval(substitute(lf(lroot ~ root_day + gp(root_day, k = K, c = 3/4, scale = FALSE)), list(K = max(4, ceiling(1.75 * 0.75 * (W - 1) / 14)))))
 own <- list(F = set_prior("constant(1)", class = "sds", dpar = "lroot"), G = c(set_prior("inv_gamma(3.793, 118.358)", class = "lscale", coef = "gproot_day", dpar = "lroot"), set_prior("normal(0, 0.25 * lscale_lroot_1[1][1])", class = "sdgp", dpar = "lroot")))[[v[1]]]
-get <- function(fn, ...) epidist(m, formula = bf(mu ~ 1, ppathhospital ~ 1) + curve[[v[1]]], family = lognormal(), prior = own, backend = "cmdstanr", fn = fn, ...)
-code <- strsplit(as.character(get(brms::make_stancode)), "\n")[[1]]; use <- grep("_lpdf\\((bs?|sds|sdgp|lscale)_lroot", code, value = TRUE); cat("[prior]", trimws(use), "[data] people", nrow(x), "missing", mean(is.na(x[c("onset", "report")])), "window", attr(m, "edt_W"), sep = "\n"); stopifnot(sum(grepl("edt_growth_sd_", use)) == c(P3 = 3, P5 = 5, S = 1, N = 3, F = 1, G = 1, H = 1)[[v[1]]]); print(phase[[1]]$true_delays); if (is.na(v[2])) quit()
-fit <- get(brms::brm, chains = 4, cores = 4, iter = 2000, seed = as.integer(v[2]), refresh = 0, silent = 2, control = list(adapt_delta = 0.8)); dir.create("work", FALSE); id <- paste("waves", v[1], v[2], sep = "-"); saveRDS(fit, file.path("work", paste0(id, ".rds")))
+get <- function(fn, ..., ver = v[1]) epidist(m, formula = bf(mu ~ 1, ppathhospital ~ 1) + curve[[ver]], family = lognormal(), prior = own, backend = "cmdstanr", fn = fn, ...)
+source("inst/dev/bench/curves.R"); new <- more_curves(W, unclass(get(brms::make_standata, ver = "S"))); curve <- c(curve, new$curve); if (is.null(own)) own <- new$own[[v[1]]]; if (!is.null(own)) print(own)
+code <- strsplit(as.character(get(brms::make_stancode)), "\n")[[1]]; use <- grep("_lpdf\\((bs?|sds|sdgp|lscale)_lroot", code, value = TRUE); cat("[prior]", trimws(use), "[data] people", nrow(x), "missing", mean(is.na(x[c("onset", "report")])), "window", attr(m, "edt_W"), sep = "\n"); stopifnot(sum(grepl("edt_growth_sd_", use)) == c(P3 = 3, P5 = 5, S = 1, N = 3, F = 1, G = 1, H = 1, new$slopes)[[v[1]]]); print(phase[[1]]$true_delays); if (is.na(v[2])) quit()
+fit <- get(brms::brm, chains = 4, cores = 4, iter = 2000, seed = as.integer(v[2]), refresh = 0, silent = 2, control = list(adapt_delta = if (v[1] == "A") 0.99 else 0.8)); dir.create("work", FALSE); id <- paste("waves", v[1], v[2], sep = "-"); saveRDS(fit, file.path("work", paste0(id, ".rds")))
 d <- as_draws_array(fit); q <- summarise_draws(d, "rhat", "ess_bulk", "ess_tail"); n <- nuts_params(fit); g <- function(p) n$Value[n$Parameter == p]; w <- function(y, f) q$variable[f(y)]
 cat("RESULT", id, "rhat", round(max(q$rhat, na.rm = TRUE), 4), w(q$rhat, which.max), "| bulk", round(min(q$ess_bulk, na.rm = TRUE)), w(q$ess_bulk, which.min), "| tail", round(min(q$ess_tail, na.rm = TRUE)), w(q$ess_tail, which.min), "| divergences", sum(g("divergent__")), "| gradients", sum(g("n_leapfrog__")), "| steps", signif(tapply(g("stepsize__"), n$Chain[n$Parameter == "stepsize__"], mean), 2), "\n")
 y <- epidisttree_delay_summary_draws(fit); dm <- as_draws_matrix(d); lq <- matrix(as.numeric(dm[, grepl("^edt_lq", colnames(dm))]), nrow(dm)); prob <- \(p) as.numeric(plogis(dm[, p]))
