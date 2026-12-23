@@ -311,7 +311,11 @@ changes faster, raise \code{k}, for example
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
 formula takes any term \code{brms} allows for a distributional parameter, such
 as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
-It can also read covariates, for example \code{s(root_day, by = site)} or
+It can also be non-linear, for example
+\code{brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)}. Set a prior on
+each of its parameters, such as
+\code{brms::prior(normal(0, 0.25), nlpar = "a")}, as they have no default. It
+can also read covariates, for example \code{s(root_day, by = site)} or
 \code{root_day + (root_day | site)}, which give one curve per value of \code{site}.
 The formula must use \code{root_day}, as the curve would otherwise be flat. For
 a flat curve, use \code{primary = "uniform"}. A window of one to three days is

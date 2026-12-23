@@ -12,8 +12,8 @@
 \item{data}{The rows the variables are looked up in.}
 }
 \value{
-The names of the columns of \code{data} that the \code{lroot} formula
-reads, other than \code{root_day}.
+The names of the columns of \code{data} that the \code{lroot} formula, or
+that of a parameter it uses, reads, other than \code{root_day}.
 }
 \description{
 Variables the root curve's formula reads other than the day

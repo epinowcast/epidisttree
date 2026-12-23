@@ -4,10 +4,10 @@
 \alias{.edt_check_curve_day}
 \title{Check that the root curve changes over its window}
 \usage{
-.edt_check_curve_day(forms)
+.edt_check_curve_day(formula)
 }
 \arguments{
-\item{forms}{The named formulas of a model, its \code{pforms}.}
+\item{formula}{The model formula.}
 }
 \value{
 \code{NULL}, invisibly, or an error when neither the \code{lroot} formula
