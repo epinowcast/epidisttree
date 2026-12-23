@@ -68,7 +68,7 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
     }),
     perror = 0.382, pmiss = 0.752
   )
-  up <- .edt_upward(dates, g, tobs, 0L, 1L, pars, st, D)
+  up <- upward_of(dates, g, tobs, 0L, 1L, pars, st, D)
   sd <- dates
   sd[is.na(sd)] <- .edt_missing_date
   one <- ebola_one()
@@ -523,7 +523,7 @@ test_that("the lpmf matches R with different per-event rates", {
   expected <- sum(vapply(seq_len(nrow(edt_data)), function(i) {
     dates <- as.integer(data_dates(edt_data)[i, ])
     dates[dates == .edt_missing_date] <- NA
-    up <- .edt_upward(
+    up <- upward_of(
       dates, edt_data$edt_pathway[i], edt_data$edt_tobs[i],
       edt_data$edt_tref[i],
       edt_data$edt_win[i], pars, st, max_d,
@@ -621,7 +621,7 @@ test_that("shared terms enter every event and an offset only its own", {
     )
     dates <- as.integer(data_dates(agg)[i, ])
     dates[dates == .edt_missing_date] <- NA
-    up <- .edt_upward(
+    up <- upward_of(
       dates, agg$edt_pathway[i], agg$edt_tobs[i], agg$edt_tref[i],
       agg$edt_win[i], pars, st, max_d,
       ewin = agg$edt_ewin[i]

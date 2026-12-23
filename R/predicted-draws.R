@@ -108,40 +108,20 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   unit <- data[["edt_unit"]]
   out <- lapply(which(counts > 0), function(i) {
     rw <- .edt_prep_row(i, prep)
-    st <- rw$info$structure
-    lpp <- .edt_row_lpp(prep, i)
-    set <- if (is.null(lpp)) rw$g else .edt_paths_set(data, i)
-    # Each pathway's parameters, from the individual's row for it.
-    pars <- lapply(set, function(k) {
-      at <- i
-      if (!is.null(unit)) {
-        at <- which(unit == unit[i] & data$edt_pathway == k)[1]
-      }
-      if (is.na(at) || at == i) {
-        return(rw$pars)
-      }
-      return(.edt_row_pars(prep, at))
-    })
-    reps <- Map(function(k, p) {
-      return(.edt_replicate(
-        rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
-        entry = rw$entry, copies = counts[i], ewin = rw$ewin, tcens = rw$tcens,
-        upper = rw$upper
-      ))
-    }, set, pars)
+    st <- rw$st
+    paths <- .edt_row_pathways(rw, prep)
+    set <- paths$set
+    ups <- .edt_pathway_ups(paths)
+    reps <- Map(function(rw, up) {
+      return(.edt_replicate(rw, up, copies = counts[i]))
+    }, paths$rows[set], ups)
     rep_dates <- reps[[1]]
     err <- attr(rep_dates, "error")
     # Each replicate takes the pathway it samples from its posterior.
     pick <- rep(1L, nrow(rep_dates))
     if (length(set) > 1L) {
-      ups <- Map(function(k, p) {
-        return(.edt_upward(
-          rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
-          entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
-        ))
-      }, set, pars)
       pick <- unlist(lapply(seq_len(counts[i]), function(cp) {
-        return(.edt_pick_pathway(set, ups, lpp))
+        return(.edt_pick_pathway(set, ups, paths$lpp))
       }))
       for (j in seq_along(set)[-1]) {
         at <- pick == j

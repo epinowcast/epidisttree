@@ -181,7 +181,7 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
     )
     dates <- as.integer(data_dates(edt_data)[i, ])
     dates[dates == .edt_missing_date] <- NA
-    up <- .edt_upward(
+    up <- upward_of(
       dates, edt_data$edt_pathway[i], edt_data$edt_tobs[i],
       edt_data$edt_tref[i],
       edt_data$edt_win[i], pars, st, max_d,

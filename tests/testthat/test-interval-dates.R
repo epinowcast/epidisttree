@@ -113,8 +113,8 @@ test_that("the R likelihood of an interval of one day is the single date's", {
   for (growth in c(FALSE, TRUE)) {
     pars <- toy_pars(D, growth = growth)
     dates <- c(1L, 3L, NA, 7L)
-    single <- .edt_upward(dates, 1L, 12L, 0L, 12L, pars, toy$st, D)$loglik
-    same <- .edt_upward(
+    single <- upward_of(dates, 1L, 12L, 0L, 12L, pars, toy$st, D)$loglik
+    same <- upward_of(
       dates, 1L, 12L, 0L, 12L, pars, toy$st, D,
       upper = dates
     )$loglik
@@ -132,14 +132,14 @@ test_that("with no errors an interval is the sum over its days", {
     for (width in c(2L, 4L)) {
       up <- dates
       up[e] <- dates[e] + width - 1L
-      interval <- .edt_upward(
+      interval <- upward_of(
         dates, 1L, 14L, 0L, 14L, pars, toy$st, D,
         upper = up
       )
       days <- lapply(dates[e] + seq_len(width) - 1L, function(d) {
         x <- dates
         x[e] <- d
-        return(.edt_upward(x, 1L, 14L, 0L, 14L, pars, toy$st, D)$loglik)
+        return(upward_of(x, 1L, 14L, 0L, 14L, pars, toy$st, D)$loglik)
       })
       expect_equal(
         exp(interval$loglik), Reduce(`+`, lapply(days, exp)),
@@ -189,7 +189,7 @@ test_that("the Stan likelihood of dates known to a range of days matches R", {
       for (w in widths) {
         upper <- pmin(dates + w - 1L, x$tobs)
         upper[is.na(dates)] <- NA
-        up <- .edt_upward(
+        up <- upward_of(
           dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
           upper = upper
         )
@@ -252,7 +252,7 @@ test_that("a wrong range of days has the mean kernel over its days", {
       upper <- pmin(upper, x$tobs)
       upper[is.na(dates)] <- NA
       tref <- x$tobs - 14L
-      up <- .edt_upward(
+      up <- upward_of(
         dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
         upper = upper
       )
@@ -267,12 +267,12 @@ test_that("a wrong range of days has the mean kernel over its days", {
           tolerance = 1e-8, label = paste(toString(kind), case, s)
         )
       }
-      one <- .edt_upward(
+      one <- upward_of(
         dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
         upper = dates
       )
       expect_identical(
-        one$loglik, .edt_upward(
+        one$loglik, upward_of(
           dates, 1L, x$tobs, tref, 15L, pars, toy$st, D
         )$loglik
       )
@@ -300,7 +300,7 @@ test_that("the Stan likelihood of ranges of days matches R with kernels", {
     upper <- pmin(x$dates + sample(0:3, 4, replace = TRUE), x$tobs)
     tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 10L), 1)
     win <- x$tobs - tref + 1L
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, x$tobs, tref, win, pars, st, D,
       upper = upper
     )
@@ -433,7 +433,7 @@ test_that("the likelihood recovers a delay from dates known to a week", {
       upper <- unlist(as.data.frame(d)[i, ucols], use.names = FALSE)
       dates[dates == .edt_missing_date] <- NA
       upper[upper == .edt_missing_date] <- NA
-      return(d$n[i] * .edt_upward(
+      return(d$n[i] * upward_of(
         dates, d$edt_pathway[i], d$edt_tobs[i], d$edt_tref[i], d$edt_win[i],
         pars, st, D,
         ewin = d$edt_ewin[i], upper = upper

@@ -216,7 +216,7 @@
 #' delay, its `dpars`, `pgrowth` and a `cache` environment, which holds
 #' each kernel once.
 #'
-#' @param pars Parameters as in [.edt_upward()], with `nodes` and `qspec`.
+#' @param pars Parameters as in [.edt_row()], with `nodes` and `qspec`.
 #' @param k The delay.
 #' @param parent,child Whether the parent and child are at nodes.
 #' @param D Maximum delay of the delay.
@@ -245,33 +245,32 @@
 #'
 #' Only rows with an event that [.edt_scoped_events()] integrates get them.
 #'
-#' @param pars Output of [.edt_row_pars()].
+#' @param rw A row, from [.edt_prep_row()] or [.edt_row_pathways()].
 #' @param prep A `brmsprep` object.
-#' @param i The row whose parameters `pars` holds.
-#' @param rw Output of [.edt_prep_row()], for the row's dates and pathway.
-#' @param g The pathway of `pars`.
 #' @param cache An environment of delay pmfs, as for [.edt_row_pars()].
-#' @return `pars`, with `nodes` and `qspec` added where they apply.
+#' @return `rw`, with `nodes` and `qspec` added to its parameters where they
+#'   apply.
 #' @keywords internal
-.edt_node_pars <- function(pars, prep, i, rw, g, cache = .edt_cache_of(prep)) {
-  info <- rw$info
+.edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep)) {
+  info <- .edt_family_info(prep)
   n <- if (is.null(info$quad_nodes)) 1L else as.integer(info$quad_nodes)
-  st <- info$structure
-  obs <- st$active[g, ] == 1L & !is.na(rw$dates)
-  if (n < 2L || !any(.edt_scoped_events(g, st, obs))) {
-    return(pars)
+  obs <- rw$st$active[rw$g, ] == 1L & !is.na(rw$dates)
+  if (n < 2L || !any(.edt_scoped_events(rw$g, rw$st, obs))) {
+    return(rw)
   }
   spec <- info$spec
+  pars <- rw$pars
   pars$nodes <- .edt_node_weights(n, pars$pgrowth)
   pars$qspec <- list(
     family = info$delays$dist,
     dpars = lapply(spec$delay, function(x) {
-      return(lapply(x, function(d) .edt_get_dpar(prep, d, i)))
+      return(lapply(x, function(d) .edt_get_dpar(prep, d, rw$row)))
     }),
     pgrowth = pars$pgrowth,
     cache = .edt_kernel_cache(cache)
   )
-  return(pars)
+  rw$pars <- pars
+  return(rw)
 }
 
 #' The environment that keeps the kernels of a call

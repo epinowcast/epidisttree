@@ -68,7 +68,7 @@ test_that("impossible rows are -Inf in R, the grid and the closed form", {
   for (case in names(cases)) {
     dates <- toy_dates(st, cases[[case]]$dates)
     tobs <- cases[[case]]$tobs
-    up <- .edt_upward(dates, 1L, tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, 1L, tobs, 0L, 1L, pars, st, D)
     expect_identical(up$loglik[1], -Inf, label = case)
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
@@ -180,7 +180,7 @@ test_that("a recorded root far along a long run does not overflow", {
           pars$error_reach <- 4L
         }
         dates <- toy_dates(st, x)
-        up <- .edt_upward(dates, 1L, Inf, -5L, 380L, pars, st, D)
+        up <- upward_of(dates, 1L, Inf, -5L, 380L, pars, st, D)
         expected <- up$loglik + up$lnorm
         label <- paste(kernel, rho, x[1])
         expect_true(is.finite(expected), label = label)
@@ -230,7 +230,7 @@ test_that("the growth root prior does not overflow on long runs", {
     pars <- toy_pars(D, growth = TRUE, n = 1)
     pars$pgrowth <- -0.5
     tobs <- if (rt) 1500L else Inf
-    up <- .edt_upward(dates, 1L, tobs, 1500L, 2000L, pars, st, D)
+    up <- upward_of(dates, 1L, tobs, 1500L, 2000L, pars, st, D)
     expected <- up$loglik + up$lnorm
     expect_true(is.finite(expected))
     ll <- stan_closed(fns, dates, 1L, tobs, 1500L, 2000L, pars, st, D)
@@ -460,7 +460,7 @@ test_that("the Stan likelihoods match R with error kernels", {
     tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 30L), 1)
     win <- x$tobs - tref + 1L
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -512,7 +512,7 @@ test_that("the Stan likelihoods match R with a short root window", {
     # wrong dates can fall later.
     win <- first - tref + 1L + sample(0:3, 1)
     ewin <- max(x$dates, na.rm = TRUE) - tref + 1L + sample(0:10, 1)
-    up <- .edt_upward(x$dates, 1L, Inf, tref, win, pars, st, D, ewin = ewin)
+    up <- upward_of(x$dates, 1L, Inf, tref, win, pars, st, D, ewin = ewin)
     expected <- up$loglik[1] + up$lnorm[1]
     label <- paste(D, i)
     args <- list(fns, x$dates, 1L, Inf, tref, win, pars, st, D)
@@ -554,7 +554,7 @@ test_that("the closed form with a last contact matches R on random cases", {
     # The root window ends at the observation time, as the data build it.
     tref <- tobs - win + 1L
     entry <- sample(c(0L, seq_along(st$events)), 1)
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry, tcens = tcens
     )

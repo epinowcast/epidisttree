@@ -64,10 +64,10 @@ test_that("rows without a scoped event are the daily likelihood", {
     c(0L, 1L, NA)
   )
   for (dates in cases) {
-    day <- .edt_upward(
+    day <- upward_of(
       dates, 1L, 20L, -2L, 8L, scoped_pars(sf$fam, sf$dp, 12L, 1L), st, 12L
     )$loglik
-    node <- .edt_upward(
+    node <- upward_of(
       dates, 1L, 20L, -2L, 8L, scoped_pars(sf$fam, sf$dp, 12L, 5L), st, 12L
     )$loglik
     expect_identical(node, day)
@@ -88,7 +88,7 @@ test_that("a missing middle event matches the integral over its time", {
     }, numeric(1))
     exact <- log(sum(p_days)) + log((1 - pm)^2 * pm) - log1p(-pm^3)
     run <- function(Q) {
-      return(.edt_upward(
+      return(upward_of(
         c(0L, NA, c_day), 1L, Inf, 0L, 1L,
         scoped_pars(sf$fam, sf$dp, 14L, Q, pmiss = pm), st, 14L
       )$loglik)
@@ -118,7 +118,7 @@ test_that("a missing middle event matches the continuous-time likelihood", {
   }), 2, 3, rel.tol = 1e-10)$value
   exact <- log(p) + log((1 - pm)^2 * pm) - log1p(-pm^3)
   run <- function(Q) {
-    return(.edt_upward(
+    return(upward_of(
       c(2L, NA, 4L), 1L, Inf, 0L, win,
       scoped_pars(fam, dp, 30L, Q, pmiss = pm), st, 30L
     )$loglik)
@@ -150,7 +150,7 @@ test_that("a missing root with two recorded children matches the integral", {
           (cd$F2(dates[3] + 1 - s) - cd$F2(dates[3] - s)))
       }, 0, 1, rel.tol = 1e-12)$value
       exact <- log(p) + log(pm * (1 - pm)^2) - log1p(-pm^3)
-      got <- .edt_upward(
+      got <- upward_of(
         dates, 1L, Inf, 0L, 1L,
         scoped_pars(sf$fam, sf$dp, 14L, 5L, pgrowth = rho), st, 14L
       )$loglik
@@ -180,7 +180,7 @@ test_that("the toy tree converges with a missing hospitalisation", {
           family = fam, dpars = dp, pgrowth = NULL, cache = new.env()
         )
       }
-      return(.edt_upward(dates, 1L, x$tobs, 0L, 6L, p, toy$st, 8L)$loglik)
+      return(upward_of(dates, 1L, x$tobs, 0L, 6L, p, toy$st, 8L)$loglik)
     }
     ref <- run(10L)
     expect_lt(max(abs(run(6L) - ref)), 0.02)
