@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 13
       matrix:
-        run: ['density']
+        run: ['after N', 'after P']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
@@ -41,10 +41,12 @@ jobs:
         run: gh run download 51333901034 -n "used N 204" -D fits
         env:
           GH_TOKEN: ${{ github.token }}
-      - if: matrix.run == 'density'
-        run: Rscript inst/dev/bench/slope.R
-      - if: matrix.run != 'density'
-        run: Rscript inst/dev/bench/terms.R ${{ matrix.run }}
+      - run: |
+          v="${{ matrix.run }}"; v=${v#after }
+          rm -rf fits; gh run download 51333901034 -n "omitted $v 202" -D fits
+          Rscript inst/dev/bench/after.R $v
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
