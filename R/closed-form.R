@@ -195,12 +195,14 @@
 #'   days from it a wrong date can fall on. They are only used with a
 #'   kernel (`kw > 0`), whose cut at the window's ends makes messages
 #'   depend on them (see [.edt_kernel_offsets()]).
+#' @param upper Last day of each recorded date, as `dates`. It is after the
+#'   first day of a date known only to a range of days.
 #' @return A list of integer arrays, each with one row per row of data:
 #'   - `cfcol`, by event: the column of the event's evidence coefficients in
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
 #'     (unrecorded), `1` (recorded by the observation time) or `2` (recorded
 #'     after it), so above `E` means recorded;
-#'   - `root`: the earliest and the latest recorded date;
+#'   - `root`: the earliest and the latest recorded day;
 #'   - `basis` and `offset`, by child of the root (up to two) and term (five):
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
@@ -218,11 +220,11 @@
 #'   - `kmsg`: the output of [.edt_row_kid_tables()].
 #' @keywords internal
 .edt_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .edt_pairs(st),
-                           far = .edt_row_far(dates, g, tobs, st, D, kw),
+                           far = .edt_row_far(upper, g, tobs, st, D, kw),
                            split = TRUE, stratum = rep(1L, nrow(dates)),
                            curve = FALSE, kw = 0L, tref = rep(0L, nrow(dates)),
                            ewin = rep(.edt_inf_time, nrow(dates)),
-                           nodes = 1L) {
+                           nodes = 1L, upper = dates) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -234,8 +236,10 @@
   cfcol <- kind * n_e + rep(seq_len(n_e), each = n)
   rec <- dates
   rec[!obs] <- NA_integer_
+  last <- upper
+  last[!obs] <- NA_integer_
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
-  max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
+  max_obs <- suppressWarnings(apply(last, 1, max, na.rm = TRUE))
   root <- cbind(min_obs, max_obs)
   # Rows without a recorded date in the pathway are not used.
   root[!is.finite(root)] <- 0L
@@ -255,7 +259,8 @@
   ctx <- list(
     dates = dates, g = g, tobs = tobs, far = far, st = st, D = D,
     pairs = pairs, stratum = stratum, curve = curve, late = ix$late, kw = kw,
-    tref = tref, ewin = ewin, scoped = ix$scoped, nodes = nodes
+    tref = tref, ewin = ewin, scoped = ix$scoped, nodes = nodes,
+    upper = upper
   )
   ix$mpat <- .edt_row_patterns(ctx)
   ix$kmsg <- .edt_row_kid_tables(ctx)
@@ -308,7 +313,8 @@
     curve = identical(attr(data, "primary"), "curve"),
     kw = .edt_error_reach_of(data),
     tref = data$edt_tref, ewin = data$edt_ewin,
-    nodes = .edt_quad_of(data)
+    nodes = .edt_quad_of(data),
+    upper = .edt_model_dates(data, "edt_u")
   ))
 }
 
@@ -322,14 +328,17 @@
 #' form a *pattern*, and the Stan likelihood builds each pattern's messages
 #' once per stratum (`epidisttree_closed_msgs()`). Each row then sums them
 #' over its own root window. A row far from its observation time ignores
-#' it.
+#' it. A range of days for the root's date does not enter its messages
+#' either, so a row with one shares them too, and only the row's own sum
+#' depends on the range. A row with a range for any other event builds its
+#' own messages in Stan.
 #'
 #' Rows of other pathways share their grid of messages to the root in the
 #' same way (`epidisttree_grid_msgs()`). The grid's messages stop changing
 #' once its observation time is past the grid and every delay from it.
 #'
 #' @param ctx The list [.edt_row_index()] builds for its helpers. Its
-#'   `dates`, `g`, `tobs`, `far`, `stratum`, `late`, `tref`, `ewin` and
+#'   `dates`, `upper`, `g`, `tobs`, `far`, `stratum`, `late`, `tref`, `ewin` and
 #'   `scoped` have one entry or row for each row of data. `far` is the
 #'   output of [.edt_row_far()], `late` the `late` index of
 #'   [.edt_row_index()], `stratum` the stratum of each row, which rows of
@@ -358,6 +367,7 @@
   tref <- ctx$tref
   ewin <- ctx$ewin
   scoped <- ctx$scoped
+  upper <- ctx$upper
   n <- nrow(dates)
   # A scoped row passes its messages on the grid, whatever its pathway.
   closed <- pair_tables$closed[g] == 1L & scoped == 0L
@@ -365,8 +375,10 @@
     dates != .edt_missing_date
   rec <- dates
   rec[!obs] <- NA_integer_
+  last <- upper
+  last[!obs] <- NA_integer_
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
-  max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
+  max_obs <- suppressWarnings(apply(last, 1, max, na.rm = TRUE))
   span <- (.edt_reach(st, max_delay) + st$depth)[g]
   # Closed-form rows: the dates below the root, relative to the earliest.
   below <- rec

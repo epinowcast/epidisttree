@@ -12,14 +12,15 @@
   D,
   n_k,
   pairs = .edt_pairs(st),
-  far = .edt_row_far(dates, g, tobs, st, D, kw),
+  far = .edt_row_far(upper, g, tobs, st, D, kw),
   split = TRUE,
   stratum = rep(1L, nrow(dates)),
   curve = FALSE,
   kw = 0L,
   tref = rep(0L, nrow(dates)),
   ewin = rep(.edt_inf_time, nrow(dates)),
-  nodes = 1L
+  nodes = 1L,
+  upper = dates
 )
 }
 \arguments{
@@ -60,6 +61,9 @@ its observation time.}
 days from it a wrong date can fall on. They are only used with a
 kernel (\code{kw > 0}), whose cut at the window's ends makes messages
 depend on them (see \code{\link[=.edt_kernel_offsets]{.edt_kernel_offsets()}}).}
+
+\item{upper}{Last day of each recorded date, as \code{dates}. It is after the
+first day of a date known only to a range of days.}
 }
 \value{
 A list of integer arrays, each with one row per row of data:
@@ -68,7 +72,7 @@ A list of integer arrays, each with one row per row of data:
 Stan, \code{kind * E + e} for event \code{e} of \code{E} with a record of kind \code{0}
 (unrecorded), \code{1} (recorded by the observation time) or \code{2} (recorded
 after it), so above \code{E} means recorded;
-\item \code{root}: the earliest and the latest recorded date;
+\item \code{root}: the earliest and the latest recorded day;
 \item \code{basis} and \code{offset}, by child of the root (up to two) and term (five):
 the basis function (\code{-1} for no term, \code{0} for a constant) and offset
 of each term of the child's message to the root. Basis functions are

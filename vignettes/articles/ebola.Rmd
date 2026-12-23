@@ -41,8 +41,6 @@ It is for users who want to compare the two packages on real data (for a first f
 - How their delays, imputed onset dates and error probabilities compare.
 - How fast each fit is as the line list grows.
 
-
-
 ## What might I need to know before starting
 
 Read the [getting started article](epidisttree.html) and [epidisttree and chronofix](chronofix.html).
@@ -337,6 +335,8 @@ fits <- list(
 
 # Delays and error probability by package
 
+
+
 <details><summary>Click to expand for code to plot the delays</summary>
 
 
@@ -486,8 +486,6 @@ p_onset
 <p class="caption">(\#fig:onset-plot)Top: days from the imputed onset to the first recorded date for each case with no onset date, against that first date. Each point is the posterior mean over draws. Bottom: weekly counts of cases in the sample by first recorded date, on the same axis.</p>
 </div>
 
-
-
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
 The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
 
@@ -594,12 +592,14 @@ p_speed
 
 
 
+
+
 Table: (\#tab:speed-table)Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.
 
 |Fit                             |ESS per second relative to chronofix |Run time growth, smallest to largest known-pathway line list |Full line list, seconds |Full line list, ESS per second |
 |:-------------------------------|:------------------------------------|:------------------------------------------------------------|:-----------------------|:------------------------------|
-|epidisttree, defaults           |8 to 26                              |11.6x                                                        |1934                    |0.54                           |
-|epidisttree, chronofix settings |25 to 51                             |7.1x                                                         |1345                    |0.76                           |
+|epidisttree, defaults           |7 to 23                              |8.6x                                                         |2304                    |0.45                           |
+|epidisttree, chronofix settings |18 to 41                             |6.6x                                                         |1786                    |0.57                           |
 |chronofix                       |1                                    |16x                                                          |Not fitted              |Not fitted                     |
 
 

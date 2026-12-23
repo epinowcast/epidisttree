@@ -79,6 +79,7 @@ test_that("probability and pathway draws take vars as epidist does", {
 })
 
 test_that("a pmiss that is not estimated is left out", {
+  skip_on_cran()
   local_known_draws(default_dpar_values)
   names_of <- function(data, ...) {
     return(names(epidisttree_prob_draws(quiet_empty(data, brms::bf(...)))))

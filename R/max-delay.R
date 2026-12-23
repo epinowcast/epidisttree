@@ -6,8 +6,8 @@
 #' @return `NULL`, called for its message.
 #' @keywords internal
 .edt_inform_uncensored <- function(out, g, st, max_delay) {
-  dmat <- as.matrix(out[paste0("edt_d", seq_along(st$events))])
-  uncensored <- .edt_row_far(dmat, g, out$edt_tobs, st, max_delay) > 0L &
+  last <- as.matrix(out[paste0("edt_u", seq_along(st$events))])
+  uncensored <- .edt_row_far(last, g, out$edt_tobs, st, max_delay) > 0L &
     !.edt_is_inf(out$edt_tobs) & out$edt_tcens >= out$edt_tobs
   if (any(uncensored)) {
     msg <- c(

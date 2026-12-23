@@ -126,6 +126,7 @@ test_that("sharing the time of a missing middle event matches simulation, and th
 })
 
 test_that("censoring and growth match the day-level likelihood for one edge", {
+  skip_on_cran()
   st <- latent_two_events()
   D <- 40L
   win <- 12L

@@ -45,6 +45,7 @@ We compare the same three fits as the real-time article.
 
 ## Packages used in this article
 
+
 ``` r
 library(epidisttree)
 library(epidist)

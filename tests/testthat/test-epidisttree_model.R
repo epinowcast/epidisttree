@@ -847,6 +847,7 @@ fit_reach <- function(error = "laplace", prior = NULL,
 }
 
 test_that("the error kernel's reach follows the prior in use", {
+  skip_on_cran()
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   default <- fit_reach()
   # The default prior gives the reach of the family on its own.
@@ -875,6 +876,7 @@ test_that("the error kernel's reach follows the prior in use", {
 })
 
 test_that("a scale with predictors bounds the reach over the data", {
+  skip_on_cran()
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   ll <- data.frame(
@@ -958,6 +960,7 @@ test_that("a Student t prior on the scale sets the reach", {
 })
 
 test_that("the Stan code does not depend on the data through the reach", {
+  skip_on_cran()
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   build <- function(x, fn) {

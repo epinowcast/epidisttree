@@ -101,6 +101,7 @@ expect_exact_draws <- function(data) {
 }
 
 test_that("date draws match the exact dates and chance of a wrong date", {
+  skip_on_cran()
   expect_exact_draws(error_data())
   expect_exact_draws(error_data(entry = "hosp"))
   expect_exact_draws(error_data(upper = c(report = "report_end")))
@@ -112,6 +113,7 @@ test_that("a last contact date shortens the window of a sampled wrong date", {
 })
 
 test_that("a kernel can record another day of a sampled range", {
+  skip_on_cran()
   kinds <- c("uniform", "laplace")
   expect_exact_draws(error_data(error = kinds))
   expect_exact_draws(

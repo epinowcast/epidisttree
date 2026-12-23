@@ -133,7 +133,9 @@
     pars <- paste0("(", .edt_with_refs(pars, fam, refs), ")")
     z <- "inv_Phi(fmin(fmax(exp(lP), 1e-12), 1 - 1e-12))"
     return(switch(.edt_family_name(fam),
-      lognormal = sprintf("%s + %s * %s", pars[1], pars[2], z),
+      lognormal = sprintf(
+        "%s + %s * std_normal_log_qf(lP)", pars[1], pars[2]
+      ),
       weibull = sprintf(
         "log(%s) + log(-log1m_exp(lP)) * inv(%s)", pars[2], pars[1]
       ),

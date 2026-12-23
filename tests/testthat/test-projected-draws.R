@@ -73,6 +73,7 @@ test_that("newly recorded events follow 1 - pmiss and perror", {
 })
 
 test_that("projected counts cover the fully reported line list", {
+  skip_on_cran()
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   cut <- as.Date("2025-02-01")
   x <- sim_cut_final(5, 1500, delays, sim_dpars, cut)

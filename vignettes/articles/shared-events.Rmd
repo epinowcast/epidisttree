@@ -198,8 +198,6 @@ p_delays
 <p class="caption">(\#fig:delays-plot)Posterior median and 66% and 95% credible intervals of the standard deviation of each delay as a share of its true value, by true standard deviation and model. The dashed lines mark the true value, at 1. Each panel has its own scale.</p>
 </div>
 
-
-
 Figure \@ref(fig:delays-plot) shows each estimate as a share of its true value, so an interval left of the dashed line is too small.
 
 - The delay from onset to report does not pass through admission, and both models are close to the truth at every spread.
@@ -237,7 +235,7 @@ p_cost
 
 
 
-Five nodes take 2.1 to 4.6 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+Five nodes take 2.0 to 5.3 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Each fit is a single run, so small differences may be chance.
 
 # When to use five nodes
