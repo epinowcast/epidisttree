@@ -85,20 +85,34 @@
 .edt_change_formula <- function(formula, change, data, family, kept) {
   defaults <- .edt_default_dpars(list(formula = formula, family = family))
   formula$pfix[defaults] <- NULL
-  change <- brms::bf(change)
+  # `brms::lf()` and `brms::nlf()` give a list of formulas.
+  one <- is.list(change) && !brms::is.brmsformula(change)
+  change <- if (one) brms::bf(. ~ .) + change else brms::bf(change)
   is_nl <- function(f) {
-    return(isTRUE(attr(f$formula, "nl")))
+    return(isTRUE(attr(f, "nl")))
   }
-  if (is_nl(change) && !is_nl(formula)) {
+  if (is_nl(change$formula) && !is_nl(formula$formula)) {
     cli_abort(c(
       "{.fn update} cannot change a linear main formula to a non-linear one.",
+      i = "Fit the new formula with {.fn epidist::epidist}."
+    ))
+  }
+  # brms would keep the parameters that only the old formula has.
+  given <- names(change$pforms)
+  linear <- given[vapply(given, function(p) {
+    return(is_nl(formula$pforms[[p]]) && !is_nl(change$pforms[[p]]))
+  }, logical(1))]
+  if (length(linear) > 0) {
+    cli_abort(c(
+      "{.fn update} cannot change the non-linear formula of {.code {linear}}
+      to a linear one.",
       i = "Fit the new formula with {.fn epidist::epidist}."
     ))
   }
   # Updating a non-linear formula term by term would expand it. As in brms, it
   # is kept when the new one is only dots, and replaced otherwise.
   how <- "update"
-  if (is_nl(formula)) {
+  if (is_nl(formula$formula)) {
     dots <- length(setdiff(all.vars(change$formula), ".")) == 0
     how <- if (dots) "keep" else "replace"
     attr(change$formula, "nl") <- TRUE

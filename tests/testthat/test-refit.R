@@ -573,7 +573,8 @@ test_that("update() with a formula and a prior matches a first fit", {
   fit <- quiet_fit(data)
   want <- quiet_fit(data, formula, prior = sigma_prior)
   got <- refit(
-    fit, NULL, formula. = brms::bf(. ~ ., perrorhosp ~ 1), prior = sigma_prior
+    fit, NULL,
+    formula. = brms::bf(. ~ ., perrorhosp ~ 1), prior = sigma_prior
   )
   expect_same_stan_data(got, want)
   expect_same_prior(got, want)
@@ -678,6 +679,36 @@ test_that("update() changes the formula of a fit with a non-linear one", {
   )
   linear <- quiet_fit(data, brms::bf(mu ~ x))
   expect_error(refit(linear, NULL, formula. = curve()), "to a non-linear one")
+})
+
+test_that("update() takes the formula of one parameter on its own", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  fit <- quiet_fit(data, brms::bf(mu ~ grp))
+  want <- quiet_fit(data, brms::bf(mu ~ grp, sigma ~ grp, perrorhosp ~ 1))
+  both <- c(brms::lf(sigma ~ grp), brms::lf(perrorhosp ~ 1))
+  got <- refit(fit, NULL, formula. = both)
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  want <- quiet_fit(data, brms::bf(mu ~ grp, sigma ~ grp))
+  got <- refit(fit, NULL, formula. = brms::lf(sigma ~ grp))
+  expect_same_prior(got, want)
+})
+
+test_that("update() changes a root curve to and from a non-linear one", {
+  skip_on_cran()
+  data <- sim(40, 3, primary = "curve")
+  prior <- brms::set_prior("normal(0, 1)", nlpar = "a")
+  bent <- c(brms::nlf(lroot ~ a * root_day), brms::lf(a ~ 1))
+  formula <- brms::bf(mu ~ 1) + bent
+  want <- quiet_fit(data, formula, prior = prior)
+  got <- refit(quiet_fit(data), NULL, formula. = bent, prior = prior)
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  expect_error(
+    refit(want, NULL, formula. = brms::lf(lroot ~ s(root_day, k = 4))),
+    "non-linear formula of .*lroot.* to a linear one"
+  )
 })
 
 test_that("update() sets the reach of a kernel for its prior and formula", {
