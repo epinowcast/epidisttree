@@ -36,9 +36,13 @@
   # The refit has its own store, so the fit keeps its reach.
   family$edt_store <- new.env(parent = emptyenv())
   args$family <- family
-  args$stanvars <- epidist::epidist_stancode(
-    data,
-    family = family, formula = formula, prior = args$prior
+  # The fit has already named its effects with a flat prior.
+  args$stanvars <- suppressMessages(
+    epidist::epidist_stancode(
+      data,
+      family = family, formula = formula, prior = args$prior
+    ),
+    classes = "epidisttree_flat_prior"
   )
   args$newdata <- data
   return(list(data = data, args = args))
