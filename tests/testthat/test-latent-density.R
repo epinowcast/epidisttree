@@ -635,7 +635,11 @@ test_that("a lag near 0 has a gradient where its probability rounds to 0", {
     "}",
     sep = "\n"
   )
-  model <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(code))
+  # Built with the primarycensored header, as `epidist()` builds a fit.
+  model <- compile_cmdstan_model(
+    code,
+    user_header = primarycensored::pcd_stan_header()
+  )
   # The derivatives with respect to the log of the scale and of the width. A
   # start with a gradient that is not finite stops `diagnose()`.
   gradient <- function(what, k, width) {
