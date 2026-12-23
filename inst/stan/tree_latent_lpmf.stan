@@ -131,9 +131,9 @@ vector epidisttree_latent_root_place(real pos, real tlo, real thi, int win,
   * function against the log of the lag, where it changes slowly, from the
   * family's starting point. The steps are limited in size, and one that goes
   * too far to tell the distribution function from 1 is halved. The result is
-  * differentiated through the steps, which end when they are below 1e-6, so
-  * the derivative is that of the solution. A lag below exp(-20) days is
-  * given as that.
+  * differentiated through the steps, which end when they are below 1e-6 or
+  * after 60 of them, so the derivative is that of the solution. A lag below
+  * exp(-20) days is given as that.
   *
   * @param k,i Delay and row.
   * @param lP Log of the probability, below 0.
@@ -160,8 +160,9 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real lP,
     real lcdf = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, exp(y));
     if (lcdf >= 0) {
       // The step went to where the distribution function rounds to 1, and
-      // log1m_exp() has no finite derivative there. Go half of the way back.
-      y = 0.5 * (y + last);
+      // log1m_exp() has no finite derivative there. Go half of the way back,
+      // or by the longest step from a first guess that is too far.
+      y = fmax(y - 3, 0.5 * (y + last));
       continue;
     }
     real lccdf = log1m_exp(lcdf);
