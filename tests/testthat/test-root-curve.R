@@ -95,7 +95,8 @@ test_that("a smooth root curve is computed once from the brms basis", {
   build <- function(fn, ...) {
     return(epidist::epidist(
       data,
-      formula = brms::bf(mu ~ 1), family = brms::lognormal(), fn = fn, ...
+      formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 4)),
+      family = brms::lognormal(), fn = fn, ...
     ))
   }
   sdata <- build(brms::make_standata)
@@ -124,27 +125,35 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "matrix edt_lq", fixed = TRUE)
 })
 
-test_that("the default root curve has four basis functions", {
+test_that("the default root curve is a cubic in the day", {
   data <- curve_data(primary = "curve")
-  expect_gt(attr(data, "edt_W"), 4L)
-  sdata <- epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-    fn = brms::make_standata
-  )
-  # Four basis functions, less the intercept and the linear term.
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 2L)
+  W <- attr(data, "edt_W")
+  build <- function(fn) {
+    return(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1), family = brms::lognormal(), fn = fn
+    ))
+  }
+  sdata <- build(brms::make_standata)
+  on_window <- sdata$X_lroot[as.integer(sdata$edt_grid), ]
+  days <- seq_len(W) - 1
+  cubic <- stats::lm.fit(cbind(1, days, days^2, days^3), on_window)
+  expect_lt(max(abs(cubic$residuals)), 1e-10)
+  expect_identical(qr(on_window)$rank, 4L)
+  # The intercept is fixed and each term has the prior on growth.
+  code <- build(brms::make_stancode)
+  expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
+  growth <- gregexpr("b_lroot\\[[1-3]\\] \\| 0, edt_growth_sd_", code)[[1]]
+  expect_length(growth, 3L)
+  expect_no_match(code, "sds_lroot", fixed = TRUE)
 })
 
-test_that("the default root curve has a normal(0, 1) prior on its sd", {
+test_that("a smooth root curve has a normal(0, 1) prior on its sd", {
   data <- curve_data(primary = "curve")
-  prior <- epidist::epidist_model_prior(data, NULL)
-  sds <- prior[prior$class == "sds" & prior$dpar == "lroot", ]
-  expect_identical(sds$prior, "normal(0, 1)")
   code <- epidist::epidist(
     data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-    fn = brms::make_stancode
+    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 4)),
+    family = brms::lognormal(), fn = brms::make_stancode
   )
   expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 1)", fixed = TRUE)
 })
@@ -160,7 +169,8 @@ test_that("users can change the root curve's basis size and sd prior", {
   expect_identical(ncol(sdata$Zs_lroot_1_1), 6L)
   code <- epidist::epidist(
     data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 4)),
+    family = brms::lognormal(),
     prior = brms::prior(normal(0, 2), class = "sds", dpar = "lroot"),
     fn = brms::make_stancode
   )
@@ -456,9 +466,8 @@ test_that("the default root curve fits a short window", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   ))
-  # A curve needs at least four days, so the window holds the four basis
-  # functions, less the intercept and the linear term.
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 2L)
+  # A curve needs at least four days, so its three terms differ over them.
+  expect_identical(qr(sdata$X_lroot[as.integer(sdata$edt_grid), ])$rank, 4L)
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {

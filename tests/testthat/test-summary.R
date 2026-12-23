@@ -90,7 +90,7 @@ test_that("summary() prints covariates, smooths and random effects", {
   expect_true(all(
     c("perror ~ s(age, k = 3)", "pmisshosp ~ age") %in% lines
   ))
-  expect_true(any(startsWith(lines, "lroot ~ s(root_day")))
+  expect_true(any(startsWith(lines, "lroot ~ poly(root_day, 3)")))
   expect_false(any(grepl("^[a-z]+ = ", lines)))
 })
 
