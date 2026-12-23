@@ -16,6 +16,41 @@ real epidisttree_gengamma_logdens(real x, real shape, real scale, real k) {
 }
 
 /**
+  * Log distribution function of a Weibull delay
+  *
+  * As Stan's `weibull_lcdf()`, whose gradient is not a number in StanHeaders
+  * 2.32 where the probability is below about 1e-16. Here the probability is
+  * `1 - exp(-exp(lz))`, which is `exp(lz)` in double precision for an `lz`
+  * below -37, and 1 for an `lz` above 4.
+  *
+  * @param x Lag in days, above 0.
+  * @param shape,scale Parameters of the Weibull.
+  * @return The log probability the delay is at most `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_weibull_logcdf(real x, real shape, real scale) {
+  real lz = shape * (log(x) - log(scale));
+  if (lz > 4) {
+    return 0;
+  }
+  return lz < -37 ? lz : log1m_exp(-exp(lz));
+}
+
+/**
+  * Log of `-log(1 - P)`, from the log of the probability `P`
+  *
+  * The log of a Weibull's quantile, before its shape and scale. It is `lP` in
+  * double precision for an `lP` below -37, where `log1m_exp()` rounds to 0.
+  *
+  * @param lP Log of the probability, below 0.
+  * @return The log of `-log(1 - P)`.
+  * @ingroup epidisttree
+  */
+real epidisttree_log_cumhaz(real lP) {
+  return lP < -37 ? lP : log(-log1m_exp(lP));
+}
+
+/**
   * Log density of a delay at a lag
   *
   * Filled in by .edt_stan_lpmf() with one case per delay, from the

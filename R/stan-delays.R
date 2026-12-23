@@ -75,7 +75,9 @@
 #' the model's distributional parameters on row `i`. The distribution function
 #' of a lognormal, gamma or generalised gamma delay is `primarycensored`'s,
 #' whose gradient is finite at a lag so short that its probability rounds to
-#' 0. The cases return the log density, or the log distribution function.
+#' 0. That of a Weibull delay is `epidisttree_weibull_logcdf()`, which is
+#' finite there with every version of Stan. The cases return the log density,
+#' or the log distribution function.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].
 #' @param what `"lpdf"` or `"lcdf"`.
@@ -90,6 +92,9 @@
     native <- .edt_with_refs(fam$pcd_param %||% fam$param, fam, refs)
     if (what == "lcdf" && name %in% c("lognormal", "gamma", "gengamma")) {
       return(sprintf("dist_lcdf(x | {%s}, %d)", native, fam$pcd_id))
+    }
+    if (what == "lcdf" && name == "weibull") {
+      return(sprintf("epidisttree_weibull_logcdf(x, %s)", native))
     }
     if (name == "gengamma") {
       return(sprintf("epidisttree_gengamma_logdens(x, %s)", native))
@@ -125,7 +130,7 @@
         "%s + %s * std_normal_log_qf(lP)", pars[1], pars[2]
       ),
       weibull = sprintf(
-        "log(%s) + log(-log1m_exp(lP)) * inv(%s)", pars[2], pars[1]
+        "log(%s) + epidisttree_log_cumhaz(lP) * inv(%s)", pars[2], pars[1]
       ),
       gamma = sprintf(
         paste0(
