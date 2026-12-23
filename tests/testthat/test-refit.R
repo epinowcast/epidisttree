@@ -261,9 +261,6 @@ test_that("update() stops for new data it cannot refit", {
   )
   fit <- quiet_fit(sim(40, 3))
   expect_error(refit(fit, sim(40, 3, "curve")), "primary")
-  expect_error(
-    refit(fit, sim(40, 3), formula. = brms::bf(mu ~ age)), "formula"
-  )
   expect_error(refit(fit, open_sim(50, 4)), "date_min = \"2024-12-01\"")
   expect_error(refit(fit, data.frame(x = 1)), "as_epidist_tree_model")
 })
@@ -490,4 +487,476 @@ test_that("update() keeps one prior written as Stan code, and no more", {
   expect_error(
     refit(two, NULL, prior = sigma_prior), "cannot keep more than one prior"
   )
+  bare <- quiet_fit(data, prior = code(1) + code(2), merge_priors = FALSE)
+  expect_error(
+    refit(bare, NULL, formula. = brms::bf(. ~ ., perrorhosp ~ 1)),
+    "cannot keep more than one prior"
+  )
+})
+
+# The first fit has every covariate the changes use, through pmiss, as the data
+# of a fit keep only the variables of its formula.
+formula_changes <- function() {
+  bf <- brms::bf
+  return(list(
+    "covariate of a delay" = list(bf(mu ~ 1), bf(. ~ grp)),
+    "covariate of a later delay" = list(
+      bf(mu ~ 1), bf(. ~ ., sigmadeath ~ grp)
+    ),
+    "covariate taken out" = list(bf(mu ~ grp), bf(. ~ 1)),
+    "curve by group" = list(
+      bf(mu ~ 1, lroot ~ root_day), bf(. ~ ., lroot ~ root_day:grp)
+    ),
+    "smooth by group" = list(
+      bf(mu ~ 1), bf(. ~ ., lroot ~ s(root_day, by = grp, k = 4))
+    ),
+    "smooth to a line" = list(bf(mu ~ 1), bf(. ~ ., lroot ~ root_day)),
+    "pathway probability" = list(bf(mu ~ 1), bf(. ~ ., ppathdead ~ grp)),
+    "offset of perror" = list(bf(mu ~ 1), bf(. ~ ., perrorhosp ~ 1)),
+    "covariate of perror" = list(bf(mu ~ 1), bf(. ~ ., perror ~ grp))
+  ))
+}
+
+test_that("update() with a formula matches a first fit with it", {
+  skip_on_cran()
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
+  }
+  for (as_model in list(identity, latent)) {
+    data <- as_model(sim(40, 3, primary = "curve"))
+    data$grp <- factor(data$grp)
+    changes <- formula_changes()
+    for (name in names(changes)) {
+      old <- changes[[name]][[1]] + brms::lf(pmiss ~ grp)
+      new <- stats::update(old, changes[[name]][[2]])
+      fit <- quiet_fit(data, old)
+      want <- quiet_fit(data, new)
+      got <- refit(fit, NULL, formula. = changes[[name]][[2]])
+      expect_same_stan_data(got, want)
+      expect_same_prior(got, want)
+    }
+  }
+})
+
+test_that("update() takes a formula and data together", {
+  skip_on_cran()
+  # The covariate is not in the data of the fit.
+  new <- sim(50, 4)
+  fit <- quiet_fit(sim(40, 3))
+  want <- quiet_fit(new, brms::bf(mu ~ age))
+  got <- refit(fit, new, formula. = . ~ age)
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  for (change in list(
+    brms::bf(. ~ age), brms::bf(. ~ ., perror ~ age),
+    brms::bf(. ~ ., sigmadeath ~ (1 | age))
+  )) {
+    expect_error(refit(fit, NULL, formula. = change), "Give the data in")
+  }
+  # With data given, the advice to give them would be wrong.
+  message <- tryCatch(
+    refit(fit, new, formula. = . ~ nowhere),
+    error = conditionMessage
+  )
+  expect_match(message, "cannot build the model", fixed = TRUE)
+  expect_no_match(message, "Give the data in", fixed = TRUE)
+  # A covariate that follows the pathway needs the individuals.
+  got <- refit(fit, new, formula. = . ~ outcome)
+  by_outcome <- quiet_fit(new, brms::bf(mu ~ outcome))
+  expect_same_stan_data(got, by_outcome)
+  # Without them its formula cannot change, but its priors can.
+  expect_error(
+    refit(by_outcome, NULL, formula. = . ~ 1), "follows the pathway"
+  )
+  want <- quiet_fit(new, brms::bf(mu ~ outcome), prior = sigma_prior)
+  expect_same_prior(refit(by_outcome, NULL, prior = sigma_prior), want)
+})
+
+test_that("update() with a formula and a prior matches a first fit", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  formula <- brms::bf(mu ~ 1, perrorhosp ~ 1)
+  fit <- quiet_fit(data)
+  want <- quiet_fit(data, formula, prior = sigma_prior)
+  got <- refit(
+    fit, NULL,
+    formula. = brms::bf(. ~ ., perrorhosp ~ 1), prior = sigma_prior
+  )
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  # A later update() has the prior of this one, and the first fit its own.
+  expect_same_prior(refit(got, data), want)
+  pmiss <- brms::set_prior(
+    "normal(0, 1)",
+    class = "Intercept", dpar = "pmiss"
+  )
+  again <- quiet_fit(data, formula, prior = sigma_prior + pmiss)
+  expect_same_prior(refit(got, NULL, prior = pmiss), again)
+  expect_same_prior(
+    refit(fit, NULL, prior = pmiss), quiet_fit(data, prior = pmiss)
+  )
+  # The fit has none of our defaults, so the refit gets none.
+  bare <- quiet_fit(data, prior = sigma_prior, merge_priors = FALSE)
+  want <- quiet_fit(data, formula, prior = sigma_prior, merge_priors = FALSE)
+  got <- refit(bare, NULL, formula. = brms::bf(. ~ ., perrorhosp ~ 1))
+  expect_same_prior(got, want)
+})
+
+test_that("a parameter freed through another one is free after update()", {
+  skip_on_cran()
+  # With nobody censored pmiss is fixed, unless one of its offsets is not.
+  delays <- epidisttree_delays("onset", "report")
+  days <- as.Date("2025-01-01") + rep(0:9, 4)
+  linelist <- data.frame(onset = days, report = days + rep(1:4, 10))
+  data <- suppressMessages(as_epidist_tree_model(
+    linelist, delays,
+    obs_date = Inf, max_delay = 10, primary = "uniform"
+  ))
+  fit <- quiet_fit(data)
+  expect_false(is.null(fit$formula$pfix$pmiss))
+  want <- quiet_fit(data, brms::bf(mu ~ 1, pmissreport ~ 1))
+  got <- refit(fit, NULL, formula. = brms::bf(. ~ ., pmissreport ~ 1))
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+})
+
+test_that("a second update() works out the fixed parameters again", {
+  skip_on_cran()
+  days <- as.Date("2025-01-01") + rep(0:9, 4)
+  linelist <- data.frame(
+    onset = days, report = days + rep(1:4, 10),
+    site = rep(c("a", "b"), 20), stringsAsFactors = FALSE
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    linelist, epidisttree_delays("onset", "report"),
+    obs_date = Inf, max_delay = 10, primary = "uniform"
+  ))
+  fit <- quiet_fit(data, brms::bf(mu ~ site))
+  first <- refit(fit, NULL, formula. = brms::bf(. ~ ., sigma ~ site))
+  got <- refit(first, NULL, formula. = brms::bf(. ~ ., pmissreport ~ 1))
+  want <- quiet_fit(
+    data, brms::bf(mu ~ site, sigma ~ site, pmissreport ~ 1)
+  )
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  # The values we fix are still told from those of the user.
+  expect_setequal(.edt_default_dpars(first), .edt_default_dpars(fit))
+  expect_gt(length(.edt_default_dpars(fit)), 0)
+  expect_false("pmissreport" %in% .edt_default_dpars(got))
+  shown <- function(fit) {
+    f <- fit$formula
+    attr(f, "edt_defaults") <- .edt_default_dpars(fit)
+    return(utils::capture.output(print.epidisttree_formula(f)))
+  }
+  expect_false(any(grepl("pmiss", shown(first), fixed = TRUE)))
+})
+
+test_that("a refit after a new formula knows what the model fixed", {
+  skip_on_cran()
+  first <- sim(40, 3)
+  kernel <- epidisttree_family(
+    brms::lognormal(),
+    error = c("uniform", "laplace")
+  )
+  fit <- suppressWarnings(suppressMessages(epidist::epidist(
+    first,
+    formula = brms::bf(mu ~ grp), family = kernel, empty = TRUE
+  )))
+  changed <- refit(fit, NULL, formula. = brms::bf(. ~ ., perrorhosp ~ grp))
+  fixed <- setdiff(.edt_default_dpars(fit), "perrorhosp")
+  expect_gt(length(fixed), 0)
+  expect_setequal(.edt_default_dpars(changed), fixed)
+  scale <- brms::set_prior(
+    "normal(1.5, 0.5)",
+    class = "Intercept", dpar = "errorscale"
+  )
+  expect_setequal(.edt_default_dpars(refit(changed, sim(50, 4))), fixed)
+  again <- refit(changed, NULL, prior = scale)
+  expect_setequal(.edt_default_dpars(again), fixed)
+  # And one more formula after that.
+  again <- refit(again, NULL, formula. = brms::bf(. ~ ., pmisshosp ~ grp))
+  expect_setequal(.edt_default_dpars(again), setdiff(fixed, "pmisshosp"))
+})
+
+test_that("chains of updates match a first fit", {
+  skip_on_cran()
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
+  }
+  wide <- brms::set_prior(
+    "normal(1.5, 0.5)",
+    class = "Intercept", dpar = "errorscale"
+  )
+  offset <- brms::bf(. ~ ., perrorhosp ~ grp)
+  shape <- brms::bf(. ~ ., sigma ~ grp)
+  for (as_model in list(identity, latent)) {
+    data <- as_model(sim(40, 3))
+    new <- as_model(sim(50, 4))
+    first <- function(data, formula, prior = NULL) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        data,
+        formula = formula, prior = prior, empty = TRUE,
+        family = epidisttree_family(
+          brms::lognormal(),
+          error = c("uniform", "laplace")
+        )
+      ))))
+    }
+    same <- function(got, want) {
+      expect_same_stan_data(got, want)
+      expect_same_prior(got, want)
+      expect_setequal(.edt_default_dpars(got), .edt_default_dpars(want))
+      expect_identical(
+        got$family$edt_store$error_reach, want$family$edt_store$error_reach
+      )
+      return(invisible(NULL))
+    }
+    one <- brms::bf(mu ~ grp, perrorhosp ~ grp)
+    two <- brms::bf(mu ~ grp, perrorhosp ~ grp, sigma ~ grp)
+    fit <- first(data, brms::bf(mu ~ grp))
+    changed <- refit(fit, NULL, formula. = offset)
+    same(refit(changed, new), first(new, one))
+    widened <- refit(changed, NULL, prior = wide)
+    same(widened, first(data, one, wide))
+    same(refit(widened, new), first(new, one, wide))
+    same(refit(widened, NULL, formula. = shape), first(data, two, wide))
+  }
+})
+
+test_that("a fit keeps its own settings when its family is used again", {
+  skip_on_cran()
+  scale <- function(mean) {
+    return(brms::set_prior(
+      sprintf("normal(%s, 0.1)", mean),
+      class = "Intercept", dpar = "errorscale"
+    ))
+  }
+  pmiss <- brms::set_prior(
+    "normal(0, 1)",
+    class = "Intercept", dpar = "pmiss"
+  )
+  for (model in c("epidist_tree_model", "epidist_tree_latent_model")) {
+    data <- sim(40, 3)
+    class(data) <- unique(c(model, class(data)))
+    fit <- suppressWarnings(suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1), prior = scale(-1) + pmiss, empty = TRUE,
+      family = epidisttree_family(
+        brms::lognormal(),
+        error = c("uniform", "laplace")
+      )
+    )))
+    by_data <- refit(fit, data)
+    by_prior <- refit(fit, NULL, prior = sigma_prior)
+    fixed <- .edt_default_dpars(fit)
+    # Another model built by hand, with other parameters fixed.
+    formula <- epidist::epidist_formula(
+      data, fit$family, brms::bf(mu ~ 1, perrorhosp ~ 1)
+    )
+    built <- suppressMessages(
+      epidist::epidist_transform_data_model(data, fit$family, formula)
+    )
+    suppressMessages(epidist::epidist_stancode(
+      built,
+      family = fit$family, formula = formula,
+      prior = epidist::epidist_prior(built, fit$family, formula, scale(1.5))
+    ))
+    expect_identical(.edt_default_dpars(fit), fixed)
+    expect_same_stan_data(refit(fit, data), by_data)
+    expect_same_prior(refit(fit, NULL, prior = sigma_prior), by_prior)
+  }
+})
+
+test_that("chains of updates with a covariate of the pathway match", {
+  skip_on_cran()
+  first <- sim(40, 3)
+  new <- sim(50, 4)
+  by_outcome <- brms::bf(mu ~ outcome)
+  fit <- quiet_fit(first)
+  changed <- refit(fit, new, formula. = by_outcome)
+  same <- function(got, want) {
+    expect_same_stan_data(got, want)
+    expect_same_prior(got, want)
+    expect_setequal(.edt_default_dpars(got), .edt_default_dpars(want))
+    return(invisible(NULL))
+  }
+  same(changed, quiet_fit(new, by_outcome))
+  same(refit(changed, first), quiet_fit(first, by_outcome))
+  prior <- refit(changed, NULL, prior = sigma_prior)
+  same(prior, quiet_fit(new, by_outcome, prior = sigma_prior))
+  same(
+    refit(prior, first), quiet_fit(first, by_outcome, prior = sigma_prior)
+  )
+  same(
+    refit(prior, first, formula. = brms::bf(. ~ ., perrorhosp ~ outcome)),
+    quiet_fit(
+      first, brms::bf(mu ~ outcome, perrorhosp ~ outcome),
+      prior = sigma_prior
+    )
+  )
+  same(
+    refit(prior, first, formula. = . ~ 1),
+    quiet_fit(first, prior = sigma_prior)
+  )
+})
+
+test_that("update() changes the formula of a fit with a non-linear one", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  data$x <- data$age / 80
+  curve <- function(...) {
+    return(brms::bf(mu ~ a - x * b, a ~ 1, b ~ 1, ..., nl = TRUE))
+  }
+  prior <- brms::set_prior("normal(0, 1)", nlpar = "a") +
+    brms::set_prior("normal(0, 1)", nlpar = "b")
+  fit <- quiet_fit(data, curve(), prior = prior)
+  # brms may give the parameters in another order.
+  lines <- function(fit) {
+    code <- brms::stancode(fit, version = FALSE)
+    code <- gsub("lprior_NA", "lprior", code, fixed = TRUE)
+    return(sort(strsplit(code, "\n", fixed = TRUE)[[1]]))
+  }
+  same <- function(change, formula) {
+    got <- refit(fit, NULL, formula. = change)
+    want <- quiet_fit(data, formula, prior = prior)
+    expect_same_stan_data(got, want)
+    expect_identical(fit_prior(got), fit_prior(want))
+    expect_identical(lines(got), lines(want))
+    return(invisible(NULL))
+  }
+  same(brms::bf(. ~ ., sigma ~ x), curve(sigma ~ x))
+  same(
+    brms::bf(. ~ ., a ~ x), brms::bf(mu ~ a - x * b, a ~ x, b ~ 1, nl = TRUE)
+  )
+  same(
+    brms::bf(mu ~ a + x * b, nl = TRUE),
+    brms::bf(mu ~ a + x * b, a ~ 1, b ~ 1, nl = TRUE)
+  )
+  linear <- quiet_fit(data, brms::bf(mu ~ x))
+  expect_error(refit(linear, NULL, formula. = curve()), "to a non-linear one")
+})
+
+test_that("update() takes the formula of one parameter on its own", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  fit <- quiet_fit(data, brms::bf(mu ~ grp))
+  want <- quiet_fit(data, brms::bf(mu ~ grp, sigma ~ grp, perrorhosp ~ 1))
+  both <- c(brms::lf(sigma ~ grp), brms::lf(perrorhosp ~ 1))
+  got <- refit(fit, NULL, formula. = both)
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  want <- quiet_fit(data, brms::bf(mu ~ grp, sigma ~ grp))
+  got <- refit(fit, NULL, formula. = brms::lf(sigma ~ grp))
+  expect_same_prior(got, want)
+})
+
+test_that("update() changes a root curve to and from a non-linear one", {
+  skip_on_cran()
+  data <- sim(40, 3, primary = "curve")
+  prior <- brms::set_prior("normal(0, 1)", nlpar = "a")
+  bent <- c(brms::nlf(lroot ~ a * root_day), brms::lf(a ~ 1))
+  formula <- brms::bf(mu ~ 1) + bent
+  want <- quiet_fit(data, formula, prior = prior)
+  got <- refit(quiet_fit(data), NULL, formula. = bent, prior = prior)
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  expect_error(
+    refit(want, NULL, formula. = brms::lf(lroot ~ s(root_day, k = 4))),
+    "non-linear formula of .*lroot.* to a linear one"
+  )
+})
+
+test_that("update() sets the reach of a kernel for its prior and formula", {
+  skip_on_cran()
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
+  }
+  reach <- function(fit) brms::standata(fit)$edt_error_reach
+  wide <- brms::set_prior(
+    "normal(1.5, 0.5)",
+    class = "Intercept", dpar = "errorscale"
+  )
+  effect <- brms::set_prior(
+    "normal(1, 0.5)",
+    class = "b", coef = "grpb", dpar = "errorscale"
+  )
+  old <- brms::bf(mu ~ 1, pmiss ~ grp)
+  by_group <- brms::bf(. ~ ., errorscale ~ grp)
+  for (as_model in list(identity, latent)) {
+    data <- as_model(sim(40, 3))
+    data$grp <- factor(data$grp)
+    first <- function(...) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        data,
+        family = epidisttree_family(
+          brms::lognormal(),
+          error = c("uniform", "laplace")
+        ),
+        empty = TRUE, ...
+      ))))
+    }
+    fit <- first(formula = old)
+    want <- first(formula = old, prior = wide)
+    got <- refit(fit, NULL, prior = wide)
+    expect_false(reach(want) == reach(fit))
+    expect_same_stan_data(got, want)
+    expect_same_prior(got, want)
+    want <- first(formula = stats::update(old, by_group), prior = effect)
+    got <- refit(fit, NULL, formula. = by_group, prior = effect)
+    expect_false(reach(want) == reach(fit))
+    expect_same_stan_data(got, want)
+    expect_same_prior(got, want)
+    # A later update() keeps the reach of this one.
+    expect_identical(reach(refit(got, data)), reach(want))
+  }
+})
+
+test_that("a covariate given to a delay by update() is in the likelihood", {
+  skip_if_no_cmdstan()
+  skip_if_not_installed("callr")
+  data <- sim(40, 3)
+  data$grp <- factor(data$grp)
+  fit <- quiet_fit(data, brms::bf(mu ~ 1, pmiss ~ grp))
+  got <- refit(fit, NULL, formula. = . ~ grp)
+  want <- quiet_fit(data, brms::bf(mu ~ grp, pmiss ~ grp))
+  # The effect has a flat prior, so only the likelihood can change with it.
+  p <- fit_prior(got)
+  expect_false(any(nzchar(p$prior[p$class == "b" & !nzchar(p$dpar)])))
+  # The log density with the effect at 0 and at 1, for each set of data.
+  lp <- callr::r(
+    function(code, data, path, cargs) {
+      cmdstanr::set_cmdstan_path(path)
+      mod <- do.call(cmdstanr::cmdstan_model, c(
+        list(cmdstanr::write_stan_file(code)), cargs,
+        list(force_recompile = TRUE, quiet = TRUE)
+      ))
+      return(vapply(data, function(d) {
+        fit <- suppressWarnings(mod$sample(
+          data = d, chains = 1, iter_warmup = 5, iter_sampling = 1,
+          refresh = 0, show_messages = FALSE, init = 0.1, seed = 1
+        ))
+        u <- fit$unconstrain_draws(format = "draws_matrix")[1, ] * 0 + 0.1
+        pars <- fit$constrain_variables(
+          as.numeric(u),
+          transformed_parameters = FALSE, generated_quantities = FALSE
+        )
+        return(vapply(c(0, 1), function(b) {
+          pars$b[] <- b
+          return(fit$log_prob(fit$unconstrain_variables(pars)))
+        }, numeric(1)))
+      }, numeric(2)))
+    },
+    args = list(
+      code = brms::stancode(got),
+      data = lapply(list(got = got, want = want), function(x) {
+        return(unclass(brms::standata(x)))
+      }),
+      path = cmdstanr::cmdstan_path(), cargs = cmdstan_compile_args(TRUE)
+    )
+  )
+  expect_gt(abs(diff(lp[, "got"])), 0.1)
+  expect_equal(lp[, "got"], lp[, "want"], tolerance = 1e-8)
 })

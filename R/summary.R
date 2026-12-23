@@ -5,8 +5,11 @@
 #' does not name it has no line in the printed formula and no row in the
 #' tables. Nor does the intercept of the root curve, which is fixed at zero
 #' as the level of the curve has no effect. A value fixed in the model formula
-#' or by a prior is kept. After `update()` with a new formula every fixed
-#' parameter is shown.
+#' or by a prior is kept.
+#'
+#' It warns when a chain treats nearly every date as wrong, as
+#' [epidisttree_check_fit()] does. R-hat does not show this when every chain
+#' treats them so.
 #'
 #' The printed formula shows the variables the likelihood reads from the data
 #' as `vint(...)`. The formula and the draws in the fit are complete.
@@ -21,12 +24,30 @@ summary.epidist_fit <- function(object, ...) {
   if (!"epidist_tree_model" %in% attr(object, "epidist_model_class")) {
     return(out)
   }
-  defaults <- attr(object$formula, "edt_defaults")
+  defaults <- .edt_default_dpars(object)
   out$spec_pars <- .edt_drop_rows(out$spec_pars, defaults)
   if (.edt_fixed_level(object$prior)) {
     out$fixed <- .edt_drop_rows(out$fixed, "lroot_Intercept")
   }
+  attr(out$formula, "edt_defaults") <- defaults
   class(out$formula) <- c("epidisttree_formula", class(out$formula))
+  if (length(object$fit) > 0 && brms::ndraws(object) > 0) {
+    # Only the warning for wrong dates is given here. The functions that return
+    # draws also warn about the kernel reach and `max_delay`.
+    tryCatch(
+      suppressWarnings(
+        epidisttree_check_fit(object),
+        classes = c("epidisttree_error_reach", "epidisttree_delay_tail")
+      ),
+      error = function(e) {
+        return(cli_warn(
+          "The fit could not be checked for chains that treat every date as
+          wrong.",
+          parent = e
+        ))
+      }
+    )
+  }
   return(out)
 }
 
