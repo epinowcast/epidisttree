@@ -11,7 +11,7 @@ evidence.
 ## Usage
 
 ``` r
-.edt_kernel_offsets(y, tref, ewin, tl, kw, last = y)
+.edt_kernel_offsets(y, tref, ewin, tl, max_shift, last = y)
 ```
 
 ## Arguments
@@ -29,7 +29,7 @@ evidence.
 
   Observation time, `NA` or infinite for none.
 
-- kw:
+- max_shift:
 
   Largest shift of the kernels.
 

@@ -29,20 +29,20 @@ A list. These have one entry or row for each row of data:
   observation time, first day of the root window, days from it a wrong
   date can fall on, and stratum;
 
-- `far`: the output of
-  [`.edt_row_far()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_far.md);
+- `all_occurred_key`: the output of
+  [`.edt_all_occurred_key()`](https://epidisttree.epinowcast.org/reference/dot-edt_all_occurred_key.md);
 
-- `scoped`: the output of
-  [`.edt_row_scope()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_scope.md);
+- `within_day`: the output of
+  [`.edt_row_within_day()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_within_day.md);
 
-- `late`: the pathway and recorded pattern of each row whose late roots
-  are looked up, and `0` for every other row (see
+- `all_wrong_key`: the pathway and recorded pattern of each row whose
+  all-wrong roots are looked up, and `0` for every other row (see
   [`.edt_data_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_data_index.md)).
 
 The others describe the model: the tree structure `st`, the maximum
 delays `D`, the number of delays `n_k`, `pairs`, from
 [`.edt_pairs()`](https://epidisttree.epinowcast.org/reference/dot-edt_pairs.md),
-`curve`, whether the root prior is a curve, `kw`, the largest shift of
-an error kernel (see
+`curve`, whether the root prior is a curve, `max_shift`, the largest
+shift of an error kernel (see
 [`.edt_error_reach_of()`](https://epidisttree.epinowcast.org/reference/dot-edt_error_reach_of.md)),
 and `nodes`, the number of nodes of the time within the day.

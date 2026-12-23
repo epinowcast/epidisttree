@@ -1,7 +1,7 @@
 # Add the nodes of the time within the day to a row's parameters
 
 Only rows with an event that
-[`.edt_scoped_events()`](https://epidisttree.epinowcast.org/reference/dot-edt_scoped_events.md)
+[`.edt_within_day_events()`](https://epidisttree.epinowcast.org/reference/dot-edt_within_day_events.md)
 integrates get them.
 
 ## Usage

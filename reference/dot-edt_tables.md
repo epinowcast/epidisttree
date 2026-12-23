@@ -8,13 +8,13 @@ of a pair of delays in sequence. Basis functions are numbered pmfs
 date of a product of two terms is a lag table when one term is a pmf
 (`lags`), and a tail sum of a CDF or of the product of two CDFs
 otherwise (`tails`, with `0` for a single CDF). Only the combinations
-some pathway needs are listed. For rows far from their observation time
-every CDF term is one, so without near rows no CDF tables are needed.
+some pathway needs are listed. For rows whose events have all occurred
+every CDF term is one, so without pending rows no CDF tables are needed.
 
 ## Usage
 
 ``` r
-.edt_tables(st, n_k, near, pairs = .edt_pairs(st))
+.edt_tables(st, n_k, pending, pairs = .edt_pairs(st))
 ```
 
 ## Arguments
@@ -28,9 +28,9 @@ every CDF term is one, so without near rows no CDF tables are needed.
 
   Number of delays.
 
-- near:
+- pending:
 
-  Whether any row is near its observation time.
+  Whether any row is pending.
 
 - pairs:
 

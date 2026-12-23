@@ -5,7 +5,16 @@ Key of the kernel cuts of the records of each row
 ## Usage
 
 ``` r
-.edt_kernel_key(dates, tref, ewin, tl, kw, skip, cols = NULL, upper = dates)
+.edt_kernel_key(
+  dates,
+  tref,
+  ewin,
+  tl,
+  max_shift,
+  skip,
+  cols = NULL,
+  upper = dates
+)
 ```
 
 ## Arguments
@@ -23,7 +32,7 @@ Key of the kernel cuts of the records of each row
 
   Observation time, `NA` or infinite for none.
 
-- kw:
+- max_shift:
 
   Largest shift of the kernels.
 

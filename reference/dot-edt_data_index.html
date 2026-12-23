@@ -113,25 +113,26 @@ after it), so above <code>E</code> means recorded;</p></li>
 the basis function (<code>-1</code> for no term, <code>0</code> for a constant) and offset
 of each term of the child's message to the root. Basis functions are
 numbered as in <code><a href="dot-edt_tables.html">.edt_tables()</a></code>;</p></li>
-<li><p><code>far</code>: as <code>far</code>;</p></li>
-<li><p><code>late</code>: the pathway and recorded pattern of each row with a finite
-observation time, and <code>0</code> for every other row. A root after a row's
-latest recorded date, or after its reach (see <code><a href="dot-edt_row_far.html">.edt_row_far()</a></code>) before
-its observation time if far, makes every record wrong. So the likelihood
-of those roots depends only on the pathway, the pattern and how far
-the observation time is from the cut. The Stan likelihood builds it
-once per stratum, pathway and pattern and looks each row's value up.
-A row without an observation time sums every root, as none is cut.</p></li>
+<li><p><code>all_occurred_key</code>, <code>within_day</code>: as in <code><a href="dot-edt_index_rows.html">.edt_index_rows()</a></code>;</p></li>
+<li><p><code>all_wrong_key</code>: the pathway and recorded pattern of each row with a
+finite observation time, and <code>0</code> for every other row. A root after a
+row's latest recorded date, or after its reach (see
+<code><a href="dot-edt_all_occurred_key.html">.edt_all_occurred_key()</a></code>) before its observation time if its events have
+all occurred, makes every record wrong. So the likelihood of those roots
+depends only on the pathway, the pattern and how far the observation time
+is from the cut. The Stan likelihood builds it once per stratum, pathway
+and pattern and looks each row's value up. A row without an observation
+time sums every root, as none is cut.</p></li>
 <li><p><code>mpat</code>: the output of <code><a href="dot-edt_row_patterns.html">.edt_row_patterns()</a></code>.</p></li>
-<li><p><code>kmsg</code>: the output of <code><a href="dot-edt_row_kid_tables.html">.edt_row_kid_tables()</a></code>.</p></li>
+<li><p><code>kmsg</code>: the output of <code><a href="dot-edt_root_child_tables.html">.edt_root_child_tables()</a></code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A row near its observation time sums its roots up to its latest recorded
-date and looks the later roots up. The lookup assumes each row's root
-window ends at its observation time, as <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code> builds
-it. Rows far from their observation time are indexed as if it were
-infinite.</p>
+    <p>A pending row sums its roots up to its latest recorded date and looks the
+later roots up, which make every record wrong. The lookup assumes each row's
+root window ends at its observation time, as <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code> builds
+it. Rows whose events have all occurred are indexed as if their observation
+time were infinite.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

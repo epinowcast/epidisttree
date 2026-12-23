@@ -38,30 +38,31 @@ A list of integer arrays, each with one row per row of data:
   functions are numbered as in
   [`.edt_tables()`](https://epidisttree.epinowcast.org/reference/dot-edt_tables.md);
 
-- `far`: as `far`;
+- `all_occurred_key`, `within_day`: as in
+  [`.edt_index_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_index_rows.md);
 
-- `late`: the pathway and recorded pattern of each row with a finite
-  observation time, and `0` for every other row. A root after a row's
-  latest recorded date, or after its reach (see
-  [`.edt_row_far()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_far.md))
-  before its observation time if far, makes every record wrong. So the
-  likelihood of those roots depends only on the pathway, the pattern and
-  how far the observation time is from the cut. The Stan likelihood
-  builds it once per stratum, pathway and pattern and looks each row's
-  value up. A row without an observation time sums every root, as none
-  is cut.
+- `all_wrong_key`: the pathway and recorded pattern of each row with a
+  finite observation time, and `0` for every other row. A root after a
+  row's latest recorded date, or after its reach (see
+  [`.edt_all_occurred_key()`](https://epidisttree.epinowcast.org/reference/dot-edt_all_occurred_key.md))
+  before its observation time if its events have all occurred, makes
+  every record wrong. So the likelihood of those roots depends only on
+  the pathway, the pattern and how far the observation time is from the
+  cut. The Stan likelihood builds it once per stratum, pathway and
+  pattern and looks each row's value up. A row without an observation
+  time sums every root, as none is cut.
 
 - `mpat`: the output of
   [`.edt_row_patterns()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_patterns.md).
 
 - `kmsg`: the output of
-  [`.edt_row_kid_tables()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_kid_tables.md).
+  [`.edt_root_child_tables()`](https://epidisttree.epinowcast.org/reference/dot-edt_root_child_tables.md).
 
 ## Details
 
-A row near its observation time sums its roots up to its latest recorded
-date and looks the later roots up. The lookup assumes each row's root
-window ends at its observation time, as
+A pending row sums its roots up to its latest recorded date and looks
+the later roots up, which make every record wrong. The lookup assumes
+each row's root window ends at its observation time, as
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
-builds it. Rows far from their observation time are indexed as if it
-were infinite.
+builds it. Rows whose events have all occurred are indexed as if their
+observation time were infinite.

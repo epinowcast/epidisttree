@@ -101,13 +101,14 @@ days;</p></li>
 <li><p><code>g</code>, <code>tobs</code>, <code>tref</code>, <code>ewin</code> and <code>stratum</code>: the row's pathway,
 observation time, first day of the root window, days from it a wrong
 date can fall on, and stratum;</p></li>
-<li><p><code>far</code>: the output of <code><a href="dot-edt_row_far.html">.edt_row_far()</a></code>;</p></li>
-<li><p><code>scoped</code>: the output of <code><a href="dot-edt_row_scope.html">.edt_row_scope()</a></code>;</p></li>
-<li><p><code>late</code>: the pathway and recorded pattern of each row whose late roots
-are looked up, and <code>0</code> for every other row (see <code><a href="dot-edt_data_index.html">.edt_data_index()</a></code>).</p></li>
-</ul><p>The others describe the model: the tree structure <code>st</code>, the maximum
-delays <code>D</code>, the number of delays <code>n_k</code>, <code>pairs</code>, from <code><a href="dot-edt_pairs.html">.edt_pairs()</a></code>,
-<code>curve</code>, whether the root prior is a curve, <code>kw</code>, the largest shift of an
+<li><p><code>all_occurred_key</code>: the output of <code><a href="dot-edt_all_occurred_key.html">.edt_all_occurred_key()</a></code>;</p></li>
+<li><p><code>within_day</code>: the output of <code><a href="dot-edt_row_within_day.html">.edt_row_within_day()</a></code>;</p></li>
+<li><p><code>all_wrong_key</code>: the pathway and recorded pattern of each row whose
+all-wrong roots are looked up, and <code>0</code> for every other row (see
+<code><a href="dot-edt_data_index.html">.edt_data_index()</a></code>).</p></li>
+</ul><p>The others describe the model: the tree structure <code>st</code>, the maximum delays
+<code>D</code>, the number of delays <code>n_k</code>, <code>pairs</code>, from <code><a href="dot-edt_pairs.html">.edt_pairs()</a></code>, <code>curve</code>,
+whether the root prior is a curve, <code>max_shift</code>, the largest shift of an
 error kernel (see <code><a href="dot-edt_error_reach_of.html">.edt_error_reach_of()</a></code>), and <code>nodes</code>, the number of
 nodes of the time within the day.</p>
     </div>
