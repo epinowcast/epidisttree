@@ -19,7 +19,7 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
   tdata <- suppressMessages(
     epidist::epidist_transform_data_model(cd, fam, form)
   )
-  return(list(data = tdata, family = fam, formula = form))
+  return(list(data = tdata, family = fam, formula = form, model = cd))
 }
 
 test_that("wrong-date and missingness intercepts start at their prior", {
@@ -40,6 +40,50 @@ test_that("wrong-date and missingness intercepts start at their prior", {
   }
   # Chains start at different values.
   expect_false(identical(args$init[[1]], args$init[[2]]))
+})
+
+# The starting values of a first fit, as `brm()` is given them.
+first_inits <- function(formula = brms::bf(mu ~ 1), latent = FALSE, ...) {
+  data <- fit_args_setup(formula)$model
+  if (latent) class(data) <- c("epidist_tree_latent_model", class(data))
+  return(suppressWarnings(suppressMessages(epidist::epidist(
+    data,
+    formula = formula, family = brms::lognormal(), chains = 3,
+    fn = function(..., init = NULL) list(init = init, chains = 3), ...
+  )))$init)
+}
+
+test_that("delays start near the medians of the prior in use", {
+  user <- brms::set_prior(
+    "student_t(3, 2, 10)",
+    class = "Intercept", dpar = "muonsethosp"
+  )
+  for (latent in c(FALSE, TRUE)) {
+    init <- first_inits(latent = latent, prior = user)
+    at <- function(name) vapply(init, `[[`, numeric(1), name)
+    # epidist's priors for the lognormal are normal(1, 1) and
+    # normal(-0.7, 0.4). Chains are up to half a standard deviation away.
+    expect_equal(at("Intercept"), c(0.5, 1, 1.5), tolerance = 0.02)
+    expect_equal(at("Intercept_sigma"), c(-0.9, -0.7, -0.5), tolerance = 0.02)
+    # A wide prior spreads them by no more than half a unit.
+    expect_equal(at("Intercept_muonsethosp"), c(1.5, 2, 2.5))
+    expect_equal(at("Intercept_perror"), c(-3.5, -3, -2.5))
+  }
+})
+
+test_that("only the delay intercepts a start is known for are given one", {
+  prior <- brms::set_prior("constant(0.5)", class = "Intercept") +
+    brms::set_prior(
+      "gamma(2, 1)",
+      class = "Intercept", dpar = "sigmaonsethosp"
+    )
+  init <- first_inits(brms::bf(mu ~ 1, sigma ~ 0 + grp), prior = prior)
+  expect_named(
+    init[[1]],
+    c("Intercept_perror", "Intercept_pmiss", "Intercept_muonsethosp"),
+    ignore.order = TRUE
+  )
+  expect_identical(first_inits(init = 0), 0)
 })
 
 test_that("no init is made when no intercept is estimated", {
