@@ -168,6 +168,52 @@ test_that("a non-linear delay starts its parameters at their prior", {
   expect_equal(init[[1]]$b_start, array(1.5), tolerance = 0.02)
 })
 
+test_that("a centred non-linear parameter starts its own intercept", {
+  prior <- brms::set_prior("normal(-1, 0.4)", class = "Intercept", nlpar = "a") +
+    brms::set_prior("normal(0, 1)", class = "b", nlpar = "a") +
+    brms::set_prior("normal(2, 1)", class = "b")
+  centred <- brms::lf(a ~ 1 + x, center = TRUE)
+  sigma <- brms::nlf(sigma ~ a)
+  init <- first_inits(brms::bf(mu ~ 1) + sigma + centred, prior = prior[1:2, ])
+  expect_equal(init[[2]]$Intercept, 1, tolerance = 0.02)
+  expect_equal(init[[2]]$Intercept_a, -1, tolerance = 0.02)
+  expect_null(init[[2]]$b_a)
+  # The intercept of the parameter is not one of `mu`.
+  init <- first_inits(brms::bf(mu ~ 0 + grp) + sigma + centred, prior = prior)
+  expect_equal(init[[2]]$b, array(rep(2, 3)), tolerance = 0.02)
+  expect_null(init[[2]]$Intercept)
+  init <- first_inits(brms::bf(mu ~ a, nl = TRUE) + centred, prior = prior[1:2, ])
+  expect_equal(init[[2]]$Intercept_a, -1, tolerance = 0.02)
+})
+
+test_that("coefficients of unused levels have a start when they are kept", {
+  prior <- brms::set_prior("normal(2, 1)", class = "b")
+  model <- first_model(brms::bf(mu ~ 0 + grp))
+  model$grp <- factor(model$grp, levels = 1:4)
+  b <- function(...) {
+    init <- suppressWarnings(suppressMessages(epidist::epidist(
+      model,
+      formula = brms::bf(mu ~ 0 + grp), family = brms::lognormal(),
+      prior = prior, chains = 3, fn = function(..., init = NULL) init, ...
+    )))
+    return(init[[1]]$b)
+  }
+  expect_length(b(), 3)
+  expect_length(b(drop_unused_levels = FALSE), 4)
+})
+
+test_that("a start that the Stan code does not declare is dropped", {
+  s <- fit_args_setup()
+  start <- function(n) list(median = rep(1, n), spread = rep(0.5, n))
+  starts <- list(Intercept = start(1), Intercept_sigma = start(2), b = start(1))
+  kept <- .edt_declared_starts(starts, s$data, s$family, s$formula)
+  expect_named(kept, "Intercept")
+  # The coefficients of a QR decomposition have another name.
+  prior <- brms::set_prior("normal(2, 1)", class = "b")
+  by_qr <- brms::bf(mu ~ 0 + grp, decomp = "QR")
+  expect_null(first_inits(by_qr, prior = prior)[[1]]$b)
+})
+
 test_that("a delay prior that R cannot evaluate leaves the start to brms", {
   for (prior in c("normal(logit(0.6), 1)", "normal(log(0), 1)")) {
     init <- first_inits(prior = brms::set_prior(prior, class = "Intercept"))
