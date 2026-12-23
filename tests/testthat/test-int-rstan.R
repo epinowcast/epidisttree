@@ -56,6 +56,43 @@ test_that("a fit with the default rstan backend runs", {
   expect_equal(rstan_lp, unname(lp[idx]), tolerance = 1e-6)
 })
 
+test_that("moment matching leaves out one of the people in a row", {
+  withr::local_seed(1)
+  delays <- epidisttree_delays("a", "b", name = "ab")
+  sim <- simulate_epidisttree(
+    150, delays,
+    mean = 2, sd = 1,
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-08"),
+    max_delay = 10
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    obs_date = Inf
+  ))
+  fit <- suppressWarnings(suppressMessages(epidist::epidist(
+    data,
+    chains = 1, cores = 1, iter = 1000, refresh = 0, seed = 1,
+    save_pars = brms::save_pars(all = TRUE)
+  )))
+  rows <- fit$data[fit$data$n > 0, ]
+  expect_gt(mean(rows$n), 2)
+  expect_gt(sum(fit$data$n == 0), 0)
+  by_person <- suppressWarnings(loo::loo(fit))
+  # Every person is matched, whatever their Pareto k.
+  matched <- suppressWarnings(
+    loo::loo_moment_match(fit, by_person, k_threshold = -1)
+  )
+  expect_identical(nrow(matched$pointwise), 150L)
+  expect_false(identical(matched$pointwise, by_person$pointwise))
+  # With small Pareto k both are right, so they agree. They do not when the
+  # posterior is that of one person in each row.
+  expect_lt(max(loo::pareto_k_values(by_person)), 0.7)
+  expect_lt(
+    max(abs(matched$pointwise[, "elpd_loo"] -
+      by_person$pointwise[, "elpd_loo"])), 0.05
+  )
+})
+
 test_that("a Weibull delay has a gradient at a very short lag", {
   # The probability of these lags is below 1e-16, where the gradient of
   # Stan's `weibull_lcdf()` is not a number with StanHeaders 2.32.
