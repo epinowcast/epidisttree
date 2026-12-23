@@ -216,12 +216,13 @@ test_that("the piecewise constant root curve model is valid Stan", {
 })
 
 # Stan code and data for a root curve formula, with a site column.
-curve_build <- function(lroot, fn = brms::make_stancode) {
+curve_build <- function(lroot, fn = brms::make_stancode, ...) {
   sited <- curve_data(primary = "curve")
   sited$site <- c("a", "b", "a")
   return(epidist::epidist(
     sited,
-    formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(), fn = fn
+    formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(), fn = fn,
+    ...
   ))
 }
 
@@ -487,4 +488,71 @@ test_that("epidist_stancode() takes epidist's family and formula defaults", {
   expect_match(code, "edt_lq", fixed = TRUE)
   expect_match(code, "primarycensored_sone_pmf_vectorized", fixed = TRUE)
   expect_identical(out, epidist::epidist_stancode(prepped, family, formula))
+})
+
+test_that("each term of the root curve that follows the day has a prior", {
+  scale <- function(column) {
+    return(sprintf(
+      "normal(0, epidisttree_growth_scale(0.25, %s, edt_grid))", column
+    ))
+  }
+  expect_slopes <- function(lroot, want) {
+    code <- curve_build(lroot, fn = brms::make_stancode)
+    for (column in want) {
+      expect_match(code, substring(scale(column), 11), fixed = TRUE)
+    }
+    # Only these terms have one.
+    n_found <- lengths(gregexpr(
+      "| 0, epidisttree_growth_scale(", code,
+      fixed = TRUE
+    ))
+    expect_identical(n_found, length(want))
+  }
+  expect_slopes(lroot ~ s(root_day, k = 4), "Xs_lroot[, 1]")
+  expect_slopes(
+    lroot ~ poly(root_day, 3),
+    c("X_lroot[, 2]", "X_lroot[, 3]", "X_lroot[, 4]")
+  )
+  expect_slopes(lroot ~ 0 + root_day, "X_lroot[, 1]")
+  # The level of a site's curve does not follow the day.
+  expect_slopes(lroot ~ site * root_day, c("X_lroot[, 3]", "X_lroot[, 4]"))
+  expect_slopes(
+    lroot ~ s(root_day, by = site, k = 3), c("Xs_lroot[, 1]", "Xs_lroot[, 2]")
+  )
+})
+
+test_that("a user's prior on a term replaces the root curve's prior", {
+  code <- curve_build(
+    lroot ~ root_day,
+    fn = brms::make_stancode,
+    prior = brms::prior(
+      normal(0, 0.1), class = "b", coef = "root_day", dpar = "lroot"
+    )
+  )
+  expect_match(code, "normal_lpdf(b_lroot[1] | 0, 0.1)", fixed = TRUE)
+  expect_no_match(code, "| 0, epidisttree_growth_scale", fixed = TRUE)
+})
+
+test_that("a prior on every term says which keep the growth prior", {
+  expect_message(
+    curve_build(
+      lroot ~ root_day,
+      fn = brms::make_stancode,
+      prior = brms::prior(normal(0, 0.1), class = "b", dpar = "lroot")
+    ),
+    "root_day",
+    class = "epidisttree_growth_prior"
+  )
+})
+
+test_that("the growth prior's scale is per day of the window", {
+  skip_on_cran()
+  data <- curve_data(primary = "curve")
+  fns <- compile_edt_functions(data)
+  # Two curves of three days, among other rows. Only days next to each other
+  # within a curve count.
+  x <- c(100, 0, 0.5, 0.2, -7, 10, 10.1, 12.1)
+  grid <- list(c(2L, 3L, 4L), c(6L, 7L, 8L))
+  expect_equal(fns$epidisttree_growth_scale(0.25, x, grid), 0.125)
+  expect_equal(fns$epidisttree_growth_scale(0.25, -x, grid), 0.125)
 })
