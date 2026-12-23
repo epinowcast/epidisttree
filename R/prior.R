@@ -64,7 +64,7 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   if ("lroot" %in% spec$dpars) {
     prior <- c(
       prior, .edt_curve_priors(formula, defaults$lroot_sds),
-      .edt_growth_priors(data, formula, defaults$pgrowth)
+      .edt_growth_priors(data, formula)
     )
   }
   return(Reduce(`+`, prior))

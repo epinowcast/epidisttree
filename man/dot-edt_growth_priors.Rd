@@ -4,15 +4,13 @@
 \alias{.edt_growth_priors}
 \title{Priors on how fast each term of the root curve grows}
 \usage{
-.edt_growth_priors(data, formula, prior)
+.edt_growth_priors(data, formula)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model} after
 \code{\link[epidist:epidist_transform_data]{epidist::epidist_transform_data()}}.}
 
 \item{formula}{The model formula.}
-
-\item{prior}{The prior of a growth rate per day, \verb{normal(0, <sd>)}.}
 }
 \value{
 A list of \code{brmsprior} objects, empty when \code{data} have no rows for
@@ -20,14 +18,17 @@ the days of the window.
 }
 \description{
 A term that follows the day gets the prior of \code{pgrowth} on the growth per
-day it adds to the log curve, where that is largest over the window. The
-columns of a smooth, of \code{poly()} and of \code{root_day} itself have different
-scales, so the scale is read from the column in Stan (see
-\code{epidisttree_growth_scale()}), and is that of the new data after
-\code{update()}. Without a prior the posterior is improper, as the likelihood
-does not fall to zero when every root is on the first day of the window.
+day it adds to the log curve, where that is largest over the window.
+Without a prior the posterior is improper when every root can be on the
+first day of the window, or on the last, as the likelihood then does not
+fall to zero as growth gets steeper.
 }
 \details{
+The columns of a smooth, of \code{poly()} and of \code{root_day} itself have
+different scales, so each prior reads its standard deviation from the Stan
+data by the name of the term (see \code{\link[=.edt_growth_sd]{.edt_growth_sd()}}). \code{update()} rebuilds
+those data, so the prior stays right when the columns change.
+
 A term that does not follow the day only moves the level of a curve,
 which normalising removes, so it gets no prior here. Nor do terms \code{brms}
 does not build as columns, such as \code{mo()} and non-linear formulas, or the

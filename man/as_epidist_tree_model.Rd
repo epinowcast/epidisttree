@@ -356,8 +356,9 @@ probability of the second.
 \item Each term of the root curve that follows \code{root_day}: \code{normal(0, 0.25)},
 as for \code{pgrowth}, on the growth per day it adds where that is largest.
 This covers the slope of a smooth, \code{root_day} itself and each term of
-\code{poly()}. Name the term in \code{coef} to change its prior. Terms of a
-non-linear \code{lroot} formula, \code{mo()} terms and those with
+\code{poly()}. For a step, as in \code{cut(root_day, 4)}, it is on the size of the
+step, which is tight. Name the term in \code{coef} to change its prior.
+Terms of a non-linear \code{lroot} formula, \code{mo()} terms and those with
 \code{decomp = "QR"} have no default.
 }
 
