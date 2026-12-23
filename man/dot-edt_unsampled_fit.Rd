@@ -24,8 +24,9 @@ are truncated to \code{0} to \code{max_delay - 1} days. \code{Inf} leaves a dela
 untruncated, for every delay or for some.}
 }
 \value{
-A list with \code{object}, the unsampled fit, and \code{rows}, the model's
-data with a row for each person.
+A list with \code{object}, the unsampled fit, \code{rows}, the model's data
+with a row for each person, and \code{variables}, the names of the variables
+the fit would have.
 }
 \description{
 The parameters do not depend on the dates, so every person has the first

@@ -4,15 +4,15 @@
 \alias{.edt_one_draw}
 \title{Give an unsampled fit one draw}
 \usage{
-.edt_one_draw(object, dims, values)
+.edt_one_draw(object, values, dims = lapply(values, function(x) integer(0)))
 }
 \arguments{
 \item{object}{An unsampled fit.}
 
-\item{dims}{Dimensions of the variables, by name, as in
-\code{\link[=.edt_stan_dims]{.edt_stan_dims()}}.}
-
 \item{values}{The draw, one named value for each element.}
+
+\item{dims}{Dimensions of the variables, by name, as in
+\code{\link[=.edt_stan_dims]{.edt_stan_dims()}}. By default each value is a scalar.}
 }
 \value{
 \code{object} with the draw.

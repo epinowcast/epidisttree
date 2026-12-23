@@ -4,10 +4,10 @@
 \alias{.edt_fill_values}
 \title{Fill in and check the true values of a formula}
 \usage{
-.edt_fill_values(object, values, simple)
+.edt_fill_values(fit, values, simple)
 }
 \arguments{
-\item{object}{An unsampled fit.}
+\item{fit}{Output of \code{\link[=.edt_unsampled_fit]{.edt_unsampled_fit()}}.}
 
 \item{values}{The values given, by name.}
 

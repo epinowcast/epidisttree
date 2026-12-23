@@ -160,8 +160,8 @@ gives them. Smooths and Gaussian processes are drawn in the same way.
 Their coefficients depend on the data and the basis, so compare their
 curves with a fit and not their coefficients.
 
-The other arguments give the parameters that have no formula. For example,
-\code{mean} and \code{sd} can give one delay while \code{formula} gives another.
+The other arguments, such as \code{mean} and \code{sd}, give the parameters that have
+no formula.
 
 A parameter can depend on any column of \code{data} and, for \code{lroot}, on the
 root date, as in the model. A delay cannot depend on a person's true root

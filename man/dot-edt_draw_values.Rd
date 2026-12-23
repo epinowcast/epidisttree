@@ -4,10 +4,10 @@
 \alias{.edt_draw_values}
 \title{Draw the group effects and basis coefficients of a formula}
 \usage{
-.edt_draw_values(object, values)
+.edt_draw_values(fit, values)
 }
 \arguments{
-\item{object}{An unsampled fit.}
+\item{fit}{Output of \code{\link[=.edt_unsampled_fit]{.edt_unsampled_fit()}}.}
 
 \item{values}{True values, by name. Those of the group effects and basis
 coefficients it has are kept.}

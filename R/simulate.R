@@ -28,8 +28,8 @@
 #' Their coefficients depend on the data and the basis, so compare their
 #' curves with a fit and not their coefficients.
 #'
-#' The other arguments give the parameters that have no formula. For example,
-#' `mean` and `sd` can give one delay while `formula` gives another.
+#' The other arguments, such as `mean` and `sd`, give the parameters that have
+#' no formula.
 #'
 #' A parameter can depend on any column of `data` and, for `lroot`, on the
 #' root date, as in the model. A delay cannot depend on a person's true root
@@ -235,8 +235,8 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     .edt_simple_truth(simple, delays, moments, st, kinds, n, people$g)
   } else {
     .edt_formula_truth(
-      people$data, delays, formula, values, .edt_error_family(family, error),
-      simple, start, end, max_delay
+      people$data, delays, formula, values, family, error, simple,
+      start, end, max_delay
     )
   }
   days <- as.integer(start):as.integer(end)
@@ -412,16 +412,6 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
       }
     )
   ))
-}
-
-#' A family with the error families of a simulation
-#' @param family,error As in [simulate_epidisttree()].
-#' @return The family, as [epidisttree_family()] gives it.
-#' @keywords internal
-.edt_error_family <- function(family, error) {
-  family <- .edt_brmsfamily(family)
-  family$error <- error
-  return(family)
 }
 
 #' Take the values of some people

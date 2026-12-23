@@ -2,16 +2,16 @@
 % Please edit documentation in R/simulate-formula.R
 \name{.edt_needed_values}
 \alias{.edt_needed_values}
-\title{The true values a user has to give}
+\title{The true values a user has to give, with their meanings}
 \usage{
-.edt_needed_values(variables)
+.edt_needed_values(fit)
 }
 \arguments{
-\item{variables}{Output of \code{\link[=.edt_fit_variables]{.edt_fit_variables()}}.}
+\item{fit}{Output of \code{\link[=.edt_unsampled_fit]{.edt_unsampled_fit()}}.}
 }
 \value{
-The names of the others. It aborts on a term with a hidden value
-for each row, such as \code{me()}.
+A data frame with \code{variable} and \code{description}. It aborts on a
+term with a hidden value for each row, such as \code{me()}.
 }
 \description{
 Group effects and the coefficients of smooths and Gaussian processes are

@@ -241,5 +241,6 @@ test_that("a fit recovers the values its formula simulated", {
     x <- draws[, truth$variable[i]]
     return((truth$value[i] - mean(x)) / stats::sd(x))
   }, numeric(1))
-  expect_lt(max(abs(z)), 3)
+  # The limit is passed by chance in 1% of fits with this many values.
+  expect_lt(max(abs(z)), stats::qnorm(1 - 0.01 / (2 * length(z))))
 })

@@ -11,32 +11,41 @@
 #'   and `lroot`, each with a row or value for each person, and `true`, the
 #'   data frames of true values.
 #' @keywords internal
-.edt_formula_truth <- function(data, delays, formula, values, family, simple,
-                               start, end, max_delay) {
+.edt_formula_truth <- function(data, delays, formula, values, family, error,
+                               simple, start, end, max_delay) {
   assert_numeric(values, finite = TRUE, null.ok = TRUE)
   if (length(values) > 0) {
     assert_names(names(values), type = "unique", .var.name = "names(values)")
   }
-  st <- .edt_delay_structure(delays)
-  simple <- .edt_simple_values(simple, delays, st, family$error)
+  family <- .edt_brmsfamily(family)
+  family$error <- error
+  if (!inherits(formula, "brmsformula")) formula <- brms::bf(formula)
+  simple <- .edt_simple_values(
+    simple, delays, .edt_delay_structure(delays), error
+  )
   if ("lroot" %in% names(formula$pforms) && "pgrowth" %in% simple$given) {
     cli_abort(
       "{.arg formula} gives the root curve, so leave out {.arg pgrowth}."
     )
   }
-  if (!inherits(formula, "brmsformula")) formula <- brms::bf(formula)
   for (nm in setdiff(simple$events, names(formula$pforms))) {
     formula <- formula + brms::lf(stats::reformulate("1", nm))
   }
   fit <- .edt_unsampled_fit(
     data, delays, formula, family, start, end, max_delay
   )
-  values <- .edt_fill_values(fit$object, values, simple)
-  truth <- .edt_truth_fit(fit$object, .edt_draw_values(fit$object, values))
-  prep <- .edt_quiet(.edt_prepare(truth$object, fit$rows))$prep
-  return(c(
-    .edt_person_pars(prep, nrow(data), as.integer(end - start) + 1L),
-    list(true = .edt_quiet(.edt_formula_true(truth)))
+  values <- .edt_fill_values(fit, values, simple)
+  object <- .edt_one_draw(fit$object, .edt_draw_values(fit, values))
+  # The maximum the model was built with has no effect on the true values.
+  return(suppressWarnings(
+    c(
+      .edt_person_pars(
+        .edt_prepare(object, fit$rows)$prep, nrow(data),
+        as.integer(end - start) + 1L
+      ),
+      list(true = .edt_formula_true(object))
+    ),
+    classes = c("epidisttree_delay_tail", "epidisttree_error_reach")
   ))
 }
 
@@ -45,8 +54,9 @@
 #' The parameters do not depend on the dates, so every person has the first
 #' day as their root date and no other date.
 #' @inheritParams .edt_formula_truth
-#' @return A list with `object`, the unsampled fit, and `rows`, the model's
-#'   data with a row for each person.
+#' @return A list with `object`, the unsampled fit, `rows`, the model's data
+#'   with a row for each person, and `variables`, the names of the variables
+#'   the fit would have.
 #' @keywords internal
 .edt_unsampled_fit <- function(data, delays, formula, family, start, end,
                                max_delay = 30) {
@@ -74,19 +84,8 @@
     rows,
     formula = formula, family = family, empty = TRUE
   ))
-  return(list(object = object, rows = rows))
-}
-
-#' Drop the warnings about a posterior from true values
-#' @param expr An expression.
-#' @return Its value, without the warnings that a delay or an error kernel
-#'   extends beyond the maximum the model was fitted with.
-#' @keywords internal
-.edt_quiet <- function(expr) {
-  muffle <- function(w) tryInvokeRestart("muffleWarning")
-  return(withCallingHandlers(
-    expr,
-    epidisttree_delay_tail = muffle, epidisttree_error_reach = muffle
+  return(list(
+    object = object, rows = rows, variables = .edt_fit_variables(object)
   ))
 }
 
@@ -98,6 +97,9 @@
 #' @return A list named by variable of its dimensions, empty for a scalar.
 #' @keywords internal
 .edt_stan_dims <- function(object) {
+  # `brms::default_prior()` lists the parameters without their sizes, or the
+  # names of correlations and smooth slopes in a fit. `brms::rename_pars()`
+  # gives those, but only from the variables of the Stan code.
   code <- strsplit(object$model, "\n", fixed = TRUE)[[1]]
   code <- trimws(sub("//.*", "", code), "right") # nolint
   from <- match(
@@ -136,12 +138,13 @@
 
 #' Give an unsampled fit one draw
 #' @param object An unsampled fit.
-#' @param dims Dimensions of the variables, by name, as in
-#'   [.edt_stan_dims()].
 #' @param values The draw, one named value for each element.
+#' @param dims Dimensions of the variables, by name, as in
+#'   [.edt_stan_dims()]. By default each value is a scalar.
 #' @return `object` with the draw.
 #' @keywords internal
-.edt_one_draw <- function(object, dims, values) {
+.edt_one_draw <- function(object, values,
+                          dims = lapply(values, function(x) integer(0))) {
   object$fit <- methods::new(
     methods::getClass("stanfit", where = asNamespace("rstan")),
     model_name = "truth", model_pars = names(dims), par_dims = dims,
@@ -182,7 +185,7 @@
   }))
   values <- stats::setNames(rep(0, length(flat)), flat)
   out <- brms::variables(brms::rename_pars(
-    .edt_one_draw(object, dims, values)
+    .edt_one_draw(object, values, dims)
   ))
   return(setdiff(out, object$family$epidisttree$spec$dpars))
 }
@@ -194,7 +197,7 @@
   return(c(
     b = "coefficient", bs = "slope of the straight part of a smooth",
     bsp = "average step of a monotonic term",
-    simo = "share of a monotonic term's steps, summing to one",
+    simo = "share of the steps of a monotonic term, all summing to one,",
     sd = "standard deviation of the group effects",
     cor = "correlation of the group effects",
     df = "degrees of freedom of the group effects",
@@ -204,50 +207,66 @@
   ))
 }
 
-#' The true values a user has to give
+#' The true values a user has to give, with their meanings
 #'
 #' Group effects and the coefficients of smooths and Gaussian processes are
 #' drawn. The root curve is a share of each day, so its intercept has no
 #' effect.
-#' @param variables Output of [.edt_fit_variables()].
-#' @return The names of the others. It aborts on a term with a hidden value
-#'   for each row, such as `me()`.
+#' @param fit Output of [.edt_unsampled_fit()].
+#' @return A data frame with `variable` and `description`. It aborts on a
+#'   term with a hidden value for each row, such as `me()`.
 #' @keywords internal
-.edt_needed_values <- function(variables) {
-  prefix <- sub("[_[].*$", "", variables)
-  known <- c(names(.edt_value_meanings()), "r", "s", "zgp")
-  if (!all(prefix %in% known)) {
+.edt_needed_values <- function(fit) {
+  meanings <- .edt_value_meanings()
+  drawn <- c("r", "s", "zgp")
+  prefix <- sub("[_[].*$", "", fit$variables)
+  if (!all(prefix %in% c(names(meanings), drawn))) {
     cli_abort(c(
       "{.fn simulate_epidisttree} cannot draw a term of {.arg formula}.",
       x = "Measurement error terms such as {.code me()} and autocorrelation
       terms such as {.code ar()} are not supported."
     ))
   }
-  keep <- !prefix %in% c("r", "s", "zgp") & variables != "b_lroot_Intercept"
-  return(variables[keep])
+  keep <- !prefix %in% drawn & fit$variables != "b_lroot_Intercept"
+  variable <- fit$variables[keep]
+  prefix <- prefix[keep]
+  what <- unname(meanings[prefix])
+  what[prefix == "b" & endsWith(variable, "_Intercept")] <- "intercept"
+  spec <- fit$object$family$epidisttree$spec
+  of <- vapply(sub("^[a-z]+_(.*__)?", "", variable), function(x) {
+    dpar <- spec$dpars[startsWith(x, paste0(spec$dpars, "_"))]
+    # The first delay's `mu` has no name in its variables.
+    return(c(dpar, "mu")[1])
+  }, character(1))
+  on <- paste0(", ", spec$links[match(of, spec$dpars)], " scale")
+  on[of %in% unlist(spec$offsets)] <- ", added to the log-odds"
+  on[prefix %in% c("simo", "cor", "df", "lscale")] <- ""
+  return(data.frame(
+    variable = variable, description = paste0(what, " for ", of, on),
+    stringsAsFactors = FALSE
+  ))
 }
 
 #' Fill in and check the true values of a formula
-#' @param object An unsampled fit.
+#' @inheritParams .edt_needed_values
 #' @param values The values given, by name.
 #' @param simple The values of the other arguments, from
 #'   [.edt_simple_values()].
 #' @return The values with every name in [.edt_needed_values()].
 #' @keywords internal
-.edt_fill_values <- function(object, values, simple) {
-  variables <- .edt_fit_variables(object)
-  needed <- .edt_needed_values(variables)
-  extra <- setdiff(names(values), variables)
+.edt_fill_values <- function(fit, values, simple) {
+  needed <- .edt_needed_values(fit)
+  extra <- setdiff(names(values), fit$variables)
   if (length(extra) > 0) {
     cli_abort(c(
       "{.arg values} has names that are not in the model.",
       x = "{.val {extra}} {?is/are} not a parameter of {.arg formula}.",
-      i = "It takes {.val {needed}}."
+      i = "It takes {.val {needed$variable}}."
     ))
   }
   # An argument gives a parameter that is only an intercept.
-  spec <- object$family$epidisttree$spec
-  bterms <- brms::brmsterms(object$formula)$dpars
+  spec <- fit$object$family$epidisttree$spec
+  bterms <- brms::brmsterms(fit$object$formula)$dpars
   constant <- vapply(spec$dpars, function(dp) {
     return(length(all.vars(bterms[[dp]]$formula[[2]])) == 0)
   }, logical(1))
@@ -269,14 +288,21 @@
     .edt_link, filled, spec$links[match(names(filled), spec$dpars)]
   )
   names(filled) <- .edt_intercepts(names(filled))
-  values <- c(values, filled[names(filled) %in% needed])
-  lacking <- setdiff(needed, names(values))
-  if (length(lacking) > 0) {
+  values <- c(values, filled[names(filled) %in% needed$variable])
+  lacking <- needed[!needed$variable %in% names(values), ]
+  if (nrow(lacking) > 0) {
+    nm <- lacking$variable
+    quoted <- nm != make.names(nm)
+    nm[quoted] <- paste0("\"", nm[quoted], "\"")
+    comma <- rep(c(", #", " #"), c(length(nm) - 1L, 1L))
     rlang::abort(c(
       "`values` must give the true value of every parameter in `formula`.",
       i = paste0(
         "Copy these into `values = c(...)` and fill them in:\n",
-        paste0("    ", .edt_describe_values(lacking, spec), collapse = "\n")
+        paste0(
+          "    ", nm, " = ", comma, " ", lacking$description,
+          collapse = "\n"
+        )
       )
     ))
   }
@@ -293,29 +319,6 @@
   ))
 }
 
-#' Lines that describe the true values to give
-#' @param names Names of values.
-#' @param spec Output of [.edt_dpar_spec()].
-#' @return A line of R code for each, with its meaning as a comment.
-#' @keywords internal
-.edt_describe_values <- function(names, spec) {
-  # The first delay's `mu` has no name in its variables.
-  link <- vapply(names, function(nm) {
-    rest <- sub("^[a-z]+_(.*__)?", "", nm)
-    of <- spec$dpars[startsWith(rest, paste0(spec$dpars, "_"))]
-    dpar <- if (length(of) > 0) of[1] else "mu"
-    return(paste0(
-      "`", dpar, "`, ", spec$links[match(dpar, spec$dpars)], " scale"
-    ))
-  }, character(1))
-  what <- unname(.edt_value_meanings()[sub("[_[].*$", "", names)])
-  what[endsWith(names, "_Intercept") & startsWith(names, "b_")] <- "intercept"
-  plain <- names == make.names(names)
-  shown <- ifelse(plain, names, paste0("\"", names, "\""))
-  comma <- rep(c(", #", " #"), c(length(names) - 1L, 1L))
-  return(paste0(shown, " = ", comma, " ", what, ", ", link))
-}
-
 #' Put a parameter on its link scale
 #' @param x A value.
 #' @param link Name of the link.
@@ -330,39 +333,39 @@
 }
 
 #' Draw the group effects and basis coefficients of a formula
-#' @param object An unsampled fit.
+#' @inheritParams .edt_needed_values
 #' @param values True values, by name. Those of the group effects and basis
 #'   coefficients it has are kept.
 #' @return Every variable of the fit that has a value.
 #' @keywords internal
-.edt_draw_values <- function(object, values) {
-  variables <- .edt_fit_variables(object)
-  prefix <- sub("[_[].*$", "", variables)
-  if ("b_lroot_Intercept" %in% variables) {
-    values <- c(c(b_lroot_Intercept = 0), values)
+.edt_draw_values <- function(fit, values) {
+  of <- function(prefix) {
+    return(fit$variables[startsWith(fit$variables, prefix)])
   }
-  z <- variables[prefix == "zgp"]
-  s <- variables[prefix == "s"]
+  root <- of("b_lroot_Intercept")
+  z <- of("zgp_")
+  s <- of("s_")
+  s_sd <- values[sub("\\[.*$", "", sub("^s_", "sds_", s))]
   drawn <- c(
+    stats::setNames(rep(0, length(root)), root),
     stats::setNames(stats::rnorm(length(z)), z),
-    stats::setNames(
-      stats::rnorm(length(s)) *
-        values[sub("\\[.*$", "", sub("^s_", "sds_", s))],
-      s
-    ),
-    .edt_draw_groups(object, values, variables[prefix == "r"])
+    stats::setNames(stats::rnorm(length(s)) * s_sd, s),
+    .edt_draw_groups(fit$object$ranef, values, of("r_"))
   )
   return(c(values, drawn[!names(drawn) %in% names(values)]))
 }
 
 #' Draw group effects from their standard deviations and correlations
+#'
+#' `brms` can draw them for new levels, but afresh for each prediction, so a
+#' person's delays and the true values would not share them.
+#' @param ranef The table of group effects of a `brmsfit`.
 #' @inheritParams .edt_draw_values
 #' @param variables Names of the group effects.
 #' @return A named vector of `variables`.
 #' @keywords internal
-.edt_draw_groups <- function(object, values, variables) {
+.edt_draw_groups <- function(ranef, values, variables) {
   out <- stats::setNames(rep(NA_real_, length(variables)), variables)
-  ranef <- object$ranef
   for (id in unique(ranef$id)) {
     re <- as.data.frame(ranef)[ranef$id == id, ]
     group <- re$group[1]
@@ -383,8 +386,12 @@
       suffix <- if (nzchar(b)) paste0(":", re$by[1], gsub("\\s", "", b)) else ""
       term <- paste0(coefs, suffix)
       at <- which(strata == b)
+      rho <- outer(term, term, function(x, y) {
+        return(values[paste0("cor_", group, "__", x, "__", y)])
+      })
+      rho[is.na(rho)] <- 0
       z[at, ] <- z[at, , drop = FALSE] %*%
-        chol(.edt_group_cor(values, group, term)) %*%
+        chol(rho + t(rho) + diag(nrow(re))) %*%
         diag(values[paste0("sd_", group, "__", term)], nrow(re))
     }
     for (j in seq_len(nrow(re))) {
@@ -394,35 +401,6 @@
     }
   }
   return(out)
-}
-
-#' Correlation matrix of group effects from true values
-#' @param values True values, by name.
-#' @param group Name of the group.
-#' @param term Names of its terms.
-#' @return A matrix, with 0 where the model has no correlation.
-#' @keywords internal
-.edt_group_cor <- function(values, group, term) {
-  out <- diag(length(term))
-  for (j in seq_along(term)[-1]) {
-    for (i in seq_len(j - 1L)) {
-      rho <- values[paste0("cor_", group, "__", term[i], "__", term[j])]
-      if (!is.na(rho)) out[i, j] <- out[j, i] <- rho
-    }
-  }
-  return(out)
-}
-
-#' Give an unsampled fit true values as its one draw
-#' @param object An unsampled fit.
-#' @param values True values, by name.
-#' @return A list with `object`, the fit with the draw, and `values`.
-#' @keywords internal
-.edt_truth_fit <- function(object, values) {
-  dims <- lapply(values, function(x) integer(0))
-  return(list(
-    object = .edt_one_draw(object, dims, values), values = values
-  ))
 }
 
 #' Parameters of each person from the one draw of a `brmsprep`
@@ -475,12 +453,12 @@
 #' Data frames of the true values of a formula
 #'
 #' They are the matching draws of a fit whose one draw is the true values.
-#' @param truth Output of [.edt_truth_fit()].
+#' @param object A fit whose one draw is the true values.
 #' @return A list with `true_delays`, `true_probs`, `true_pathways` and
 #'   `true_pars`, as in [simulate_epidisttree()].
 #' @keywords internal
-.edt_formula_true <- function(truth) {
-  object <- truth$object
+.edt_formula_true <- function(object) {
+  values <- unlist(object$fit@sim$samples[[1]])
   spec <- object$family$epidisttree$spec
   index <- c(".row", ".chain", ".iteration", ".draw")
   # The moments describe a delay, so its parameters are left out.
@@ -502,7 +480,7 @@
       bare(epidisttree_pathway_draws(object))
     },
     true_pars = data.frame(
-      variable = names(truth$values), value = unname(truth$values),
+      variable = names(values), value = unname(values),
       stringsAsFactors = FALSE
     )
   ))

@@ -38,13 +38,15 @@ formula_pars <- function(formula, values = NULL, ...) {
   )
   withr::local_seed(2)
   fit <- suppressWarnings(do.call(.edt_unsampled_fit, call_args))
-  need <- .edt_needed_values(.edt_fit_variables(fit$object))
+  need <- .edt_needed_values(fit)$variable
   given <- stats::setNames(rep(0.5, length(need)), need)
   given[names(values)] <- values
-  truth <- .edt_truth_fit(fit$object, .edt_draw_values(fit$object, given))
-  prep <- .edt_quiet(.edt_prepare(truth$object, fit$rows))$prep
+  drawn <- .edt_draw_values(fit, given)
+  prep <- suppressWarnings(
+    .edt_prepare(.edt_one_draw(fit$object, drawn), fit$rows)$prep
+  )
   return(list(
-    need = need, values = truth$values, prep = prep,
+    need = need, values = drawn, prep = prep,
     dpar = function(dpar) {
       return(.edt_get_dpar(prep, dpar, seq_len(nrow(fit$rows))))
     }
@@ -99,7 +101,7 @@ test_that("group effects have the standard deviations and correlation given", {
     sd_g__Intercept = 0.5, sd_g__x = 2, cor_g__Intercept__x = -0.6
   )
   withr::local_seed(3)
-  drawn <- .edt_draw_values(fit$object, values)
+  drawn <- .edt_draw_values(fit, values)
   r <- matrix(drawn[startsWith(names(drawn), "r_g[")], n)
   expect_equal(apply(r, 2, stats::sd), c(0.5, 2), tolerance = 0.05)
   expect_equal(stats::cor(r)[1, 2], -0.6, tolerance = 0.05)
@@ -170,7 +172,7 @@ test_that("a smooth is as wiggly as its standard deviation", {
     form_people(), form_delays(), brms::bf(mu ~ s(x, k = 20)),
     family = brms::lognormal(),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
-  )$object
+  )
   withr::local_seed(1)
   s <- replicate(200, {
     v <- .edt_draw_values(fit, c(sds_sx_1 = 3))

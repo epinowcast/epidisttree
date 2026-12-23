@@ -474,7 +474,8 @@ test_that("plots draw the true values of each covariate in the draws", {
 
   probs <- data.frame(
     .draw = 1:20, .row = 1, age = "young", event = rep(c("a", "b"), each = 20),
-    perror = 0.1, pmiss = rep(c(0.2, 0.3), each = 20) + 1:20 / 1000, stringsAsFactors = FALSE
+    perror = 0.1, pmiss = rep(c(0.2, 0.3), each = 20) + 1:20 / 1000,
+    stringsAsFactors = FALSE
   )
   truth <- data.frame(
     age = rep(c("old", "young"), 2), event = rep(c("a", "b"), each = 2),

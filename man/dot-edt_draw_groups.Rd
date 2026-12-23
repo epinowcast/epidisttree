@@ -4,10 +4,10 @@
 \alias{.edt_draw_groups}
 \title{Draw group effects from their standard deviations and correlations}
 \usage{
-.edt_draw_groups(object, values, variables)
+.edt_draw_groups(ranef, values, variables)
 }
 \arguments{
-\item{object}{An unsampled fit.}
+\item{ranef}{The table of group effects of a \code{brmsfit}.}
 
 \item{values}{True values, by name. Those of the group effects and basis
 coefficients it has are kept.}
@@ -18,6 +18,7 @@ coefficients it has are kept.}
 A named vector of \code{variables}.
 }
 \description{
-Draw group effects from their standard deviations and correlations
+\code{brms} can draw them for new levels, but afresh for each prediction, so a
+person's delays and the true values would not share them.
 }
 \keyword{internal}

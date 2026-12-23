@@ -10,6 +10,7 @@
   formula,
   values,
   family,
+  error,
   simple,
   start,
   end,
@@ -28,6 +29,9 @@
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
 the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own.}
+
+\item{error}{The error family, or several for a mixture, as in
+\code{\link[=epidisttree_family]{epidisttree_family()}}.}
 
 \item{simple}{The values of the other arguments, as built by
 \code{\link[=simulate_epidisttree]{simulate_epidisttree()}}.}
