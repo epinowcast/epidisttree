@@ -517,7 +517,10 @@ formula_changes <- function() {
     "smooth by group" = list(
       bf(mu ~ 1), bf(. ~ ., lroot ~ s(root_day, by = grp, k = 4))
     ),
-    "smooth to a line" = list(bf(mu ~ 1), bf(. ~ ., lroot ~ root_day)),
+    "cubic to a line" = list(bf(mu ~ 1), bf(. ~ ., lroot ~ root_day)),
+    "smooth to a line" = list(
+      bf(mu ~ 1, lroot ~ s(root_day, k = 4)), bf(. ~ ., lroot ~ root_day)
+    ),
     "pathway probability" = list(bf(mu ~ 1), bf(. ~ ., ppathdead ~ grp)),
     "offset of perror" = list(bf(mu ~ 1), bf(. ~ ., perrorhosp ~ 1)),
     "covariate of perror" = list(bf(mu ~ 1), bf(. ~ ., perror ~ grp))
@@ -936,4 +939,30 @@ test_that("update() treats a prior on every curve term as a first fit does", {
   bare <- quiet_fit(data, curve, merge_priors = FALSE)
   want <- quiet_fit(other, curve, merge_priors = FALSE)
   expect_same_prior(refit(bare, other), want)
+})
+
+test_that("update() to a curve without a smooth drops the smooth's prior", {
+  skip_on_cran()
+  data <- sim(40, 3, primary = "curve")
+  smooth <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 4))
+  line <- brms::bf(. ~ ., lroot ~ root_day)
+  sds <- brms::set_prior("normal(0, 3)", class = "sds", dpar = "lroot")
+  want <- quiet_fit(data, brms::bf(mu ~ 1, lroot ~ root_day))
+  # Also when the user set it for the fit, or the curve becomes non-linear.
+  fit <- quiet_fit(data, smooth, prior = sds)
+  got <- refit(fit, NULL, formula. = line)
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  expect_same_prior(refit(got, data), want)
+  bent <- c(brms::nlf(lroot ~ a * root_day), brms::lf(a ~ 1))
+  a <- brms::set_prior("normal(0, 1)", nlpar = "a")
+  expect_same_prior(
+    refit(fit, NULL, formula. = bent, prior = a),
+    quiet_fit(data, brms::bf(mu ~ 1) + bent, prior = a)
+  )
+  # One given in the call has nothing to act on.
+  expect_error(
+    refit(fit, NULL, formula. = line, prior = sds), "has no smooth",
+    fixed = TRUE
+  )
 })
