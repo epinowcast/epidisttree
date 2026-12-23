@@ -370,3 +370,13 @@ test_that("latent times missing from a user's init start in the middle", {
     expect_identical(init_for(init), init)
   }
 })
+
+test_that("a declaration counts however far it is indented", {
+  code <- "parameters {\n  real a;\n    vector<lower=0>[2] b; // two\n}\n"
+  expect_identical(
+    .edt_parameter_declarations(code), c("real a", "vector[2] b")
+  )
+  expect_identical(
+    .edt_parameter_declarations(code, "generated quantities"), character(0)
+  )
+})
