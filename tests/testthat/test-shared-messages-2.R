@@ -7,8 +7,10 @@ test_that("rows share the table of a child of the root they have in common", {
   dates[is.na(dates)] <- .edt_missing_date
   n <- nrow(dates)
   g <- rep(1L, n)
-  far <- .edt_row_far(dates, g, rep(Inf, n), st, D)
-  km <- edt_test_kid_tables(dates, g, rep(Inf, n), far, st, D, rep(1L, n))
+  all_occurred_key <- .edt_all_occurred_key(dates, g, rep(Inf, n), st, D)
+  km <- edt_test_root_child_tables(
+    dates, g, rep(Inf, n), all_occurred_key, st, D, rep(1L, n)
+  )
   # A child of the root and its leaf: report, and hosp with death.
   expect_identical(ncol(km), 6L)
   # Rows 1 and 2 differ only in the report's date, which a table does not
@@ -31,16 +33,16 @@ test_that("rows share the table of a child of the root they have in common", {
   expect_identical(km[1, 3], 9L)
   expect_identical(km[1, 6], 18L)
   # Another stratum is another table.
-  km2 <- edt_test_kid_tables(
-    dates, g, rep(Inf, n), far, st, D, c(1L, 2L, rep(1L, n - 2L))
+  km2 <- edt_test_root_child_tables(
+    dates, g, rep(Inf, n), all_occurred_key, st, D, c(1L, 2L, rep(1L, n - 2L))
   )
   expect_false(km2[1, 4] == km2[2, 4])
-  # A row near its observation time has a table for each child, which
-  # depends on the days from the child's first record to that time too.
+  # A pending row has a table for each child, which depends on the days from the
+  # child's first record to that time too.
   tobs <- rep(8L, n)
-  near <- .edt_row_far(dates, g, tobs, st, D)
-  expect_true(all(near == 0L))
-  kn <- edt_test_kid_tables(dates, g, tobs, near, st, D, rep(1L, n))
+  pending <- .edt_all_occurred_key(dates, g, tobs, st, D)
+  expect_true(all(pending == 0L))
+  kn <- edt_test_root_child_tables(dates, g, tobs, pending, st, D, rep(1L, n))
   expect_true(all(kn[, c(1, 4)] > 0L))
   # Rows 1 and 2 differ in the report's date, so in its days to the
   # observation time, but not in those of hosp and death.
@@ -53,10 +55,13 @@ test_that("rows share the table of a child of the root they have in common", {
   # With nothing recorded the table runs from the delay's reach before the
   # observation time to one day after it.
   expect_identical(kn[8, 6], 6L + 6L + 3L)
-  # Rows far from the observation time do not depend on it.
-  far_t <- .edt_row_far(dates, g, rep(500L, n), st, D)
+  # Rows whose events have all occurred do not depend on it.
+  key_t <- .edt_all_occurred_key(dates, g, rep(500L, n), st, D)
   expect_identical(
-    edt_test_kid_tables(dates, g, rep(500L, n), far_t, st, D, rep(1L, n)), km
+    edt_test_root_child_tables(
+      dates, g, rep(500L, n), key_t, st, D, rep(1L, n)
+    ),
+    km
   )
 })
 
@@ -74,10 +79,12 @@ test_that("rows share the table of a subtree of any depth", {
   n <- nrow(dates)
   g <- rep(1L, n)
   tobs <- rep(Inf, n)
-  far <- .edt_row_far(dates, g, tobs, deep, D)
-  kt <- edt_test_kid_tables(dates, g, tobs, far, deep, D, rep(1L, n))
-  kids <- .edt_kids(deep)$kids[1, ]
-  q <- match(match("hosp", ev), kids[kids > 0])
+  all_occurred_key <- .edt_all_occurred_key(dates, g, tobs, deep, D)
+  kt <- edt_test_root_child_tables(
+    dates, g, tobs, all_occurred_key, deep, D, rep(1L, n)
+  )
+  root_children <- .edt_root_children(deep)$root_children[1, ]
+  q <- match(match("hosp", ev), root_children[root_children > 0])
   at <- 3L * (q - 1L) + 1L
   # Rows 1 to 3 differ only in the report date or a shift of everything,
   # so share the table of the chain hosp, icu, death.
@@ -90,8 +97,8 @@ test_that("rows share the table of a subtree of any depth", {
   # Without a record below or an observation time it is one value.
   none <- matrix(.edt_missing_date, 1, ncol(dates))
   none[1, 1] <- 0L
-  kn <- edt_test_kid_tables(
-    none, 1L, Inf, .edt_row_far(none, 1L, Inf, deep, D), deep, D, 1L
+  kn <- edt_test_root_child_tables(
+    none, 1L, Inf, .edt_all_occurred_key(none, 1L, Inf, deep, D), deep, D, 1L
   )
   expect_identical(kn[1, at + 2L], 1L)
 })
@@ -99,35 +106,37 @@ test_that("rows share the table of a subtree of any depth", {
 test_that("kernel errors share tables of rows the window does not cut", {
   st <- toy_structure()$st
   D <- 6L
-  kw <- 2L
+  max_shift <- 2L
   dates <- do.call(rbind, tabled_base())
   dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
   dates[is.na(dates)] <- .edt_missing_date
   n <- nrow(dates)
   g <- rep(1L, n)
   tobs <- rep(Inf, n)
-  far <- .edt_row_far(dates, g, tobs, st, D, kw)
+  all_occurred_key <- .edt_all_occurred_key(dates, g, tobs, st, D, max_shift)
   tabs <- function(tref, ewin) {
-    return(edt_test_kid_tables(
-      dates, g, tobs, far, st, D, rep(1L, n),
-      kw = kw, tref = tref,
+    return(edt_test_root_child_tables(
+      dates, g, tobs, all_occurred_key, st, D, rep(1L, n),
+      max_shift = max_shift, tref = tref,
       ewin = ewin
     ))
   }
   # Far from the ends of the window the tables are those without a
   # kernel, longer by the kernel's shift each way.
   wide <- tabs(rep(-50L, n), rep(200L, n))
-  plain <- edt_test_kid_tables(dates, g, tobs, far, st, D, rep(1L, n))
+  plain <- edt_test_root_child_tables(
+    dates, g, tobs, all_occurred_key, st, D, rep(1L, n)
+  )
   expect_identical(wide[, c(1L, 4L)], plain[, c(1L, 4L)])
   # A constant message with no record stays one value.
   len <- plain[, c(3L, 6L)]
-  expect_identical(wide[, c(3L, 6L)], len + 2L * kw * (len > 1L))
+  expect_identical(wide[, c(3L, 6L)], len + 2L * max_shift * (len > 1L))
   # Rows with the same dates and a window end within the reach of a record
   # do not share a table with those whose window does not.
   dup <- c(1L, 1L)
-  rows2 <- edt_test_kid_tables(
-    dates[dup, ], g[dup], tobs[dup], far[dup], st, D, rep(1L, 2),
-    kw = kw,
+  rows2 <- edt_test_root_child_tables(
+    dates[dup, ], g[dup], tobs[dup], all_occurred_key[dup], st, D, rep(1L, 2),
+    max_shift = max_shift,
     tref = c(-50L, 0L), ewin = rep(200L, 2)
   )
   expect_false(rows2[1, 1] == rows2[2, 1])
@@ -136,7 +145,7 @@ test_that("kernel errors share tables of rows the window does not cut", {
   other <- tabs(rep(-100L, n), rep(500L, n))
   expect_identical(other[, c(1L, 4L)], wide[, c(1L, 4L)])
   # The distances stop at the kernel's reach.
-  off <- .edt_kernel_offsets(c(0L, 3L, 9L, 50L), 0L, 20L, Inf, kw)
+  off <- .edt_kernel_offsets(c(0L, 3L, 9L, 50L), 0L, 20L, Inf, max_shift)
   expect_identical(unname(off[, 1]), c(0L, 3L, 4L, 4L))
   expect_identical(unname(off[, 2]), c(4L, 4L, 4L, -1L))
   expect_identical(unname(off[, 3]), rep(2L, 4L))
@@ -145,16 +154,16 @@ test_that("kernel errors share tables of rows the window does not cut", {
 test_that("kernel errors share patterns of rows the window does not cut", {
   st <- toy_structure()$st
   D <- 6L
-  kw <- 2L
+  max_shift <- 2L
   dates <- rbind(
     c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L)
   )
   g <- rep(1L, 3)
   tobs <- rep(Inf, 3)
-  far <- .edt_row_far(dates, g, tobs, st, D, kw)
+  all_occurred_key <- .edt_all_occurred_key(dates, g, tobs, st, D, max_shift)
   m <- edt_test_patterns(
-    dates, g, tobs, far, st, D,
-    kw = kw, tref = c(-50L, -80L, -1L),
+    dates, g, tobs, all_occurred_key, st, D,
+    max_shift = max_shift, tref = c(-50L, -80L, -1L),
     ewin = rep(300L, 3)
   )
   expect_identical(m[1, ], m[2, ])
@@ -227,16 +236,16 @@ test_that("a pathway with fewer children has no table for the rest", {
   dates <- unname(by_name[, st$events])
   dates[is.na(dates)] <- .edt_missing_date
   D <- c(30L, 6L, 6L)
-  far <- .edt_row_far(dates, g, rep(Inf, 3), st, D)
-  km <- edt_test_kid_tables(
-    dates, g, rep(Inf, 3), far, st, D, rep(1L, 3)
+  all_occurred_key <- .edt_all_occurred_key(dates, g, rep(Inf, 3), st, D)
+  km <- edt_test_root_child_tables(
+    dates, g, rep(Inf, 3), all_occurred_key, st, D, rep(1L, 3)
   )
-  n_kids <- ncol(km) / 3
-  expect_gte(n_kids, 1L)
+  n_root_children <- ncol(km) / 3
+  expect_gte(n_root_children, 1L)
   # Row 2's report child is the same table as row 1's, at its own length.
   expect_identical(km[1, 3], 30L + 3L)
   expect_identical(km[1, 1:3], km[3, 1:3])
-  if (n_kids > 1L) expect_identical(km[1, 4:6], c(0L, 0L, 0L))
+  if (n_root_children > 1L) expect_identical(km[1, 4:6], c(0L, 0L, 0L))
 })
 
 test_that("shared grid tables with kernel errors leave the lpmf unchanged", {
@@ -245,7 +254,7 @@ test_that("shared grid tables with kernel errors leave the lpmf unchanged", {
   D <- 8L
   ev <- c("onset", "report", "hosp", "icu", "death")
   ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30, 45))
-  # Nodes make rows scoped, and the deep tree has no closed form, so both
+  # Nodes make within-day rows, and the deep tree has no closed form, so both
   # build their tables on the grid.
   for (qn in c(1L, 5L)) {
     for (primary in c("expgrowth", "curve")) {

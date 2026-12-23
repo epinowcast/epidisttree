@@ -13,9 +13,9 @@
     return(FALSE)
   }
   ord <- st$order[g, st$order[g, ] > 0]
-  kids <- tabulate(st$parent[g, ord[-1]], nbins = ncol(st$parent))
-  inner <- ord[-1][kids[ord[-1]] > 0]
-  return(all(kids[inner] <= 1L))
+  n_children <- tabulate(st$parent[g, ord[-1]], nbins = ncol(st$parent))
+  inner <- ord[-1][n_children[ord[-1]] > 0]
+  return(all(n_children[inner] <= 1L))
 }
 
 #' Look up a daily table at integer offsets
@@ -135,32 +135,34 @@
 #' Children of the root of each pathway
 #'
 #' @param st The tree structure from [.edt_delay_structure()].
-#' @return A list of pathway by event matrices: `kids`, the children of the
-#'   root in topological order padded with `0`, and `below`, the event below
+#' @return A list of pathway by event matrices: `root_children`, the children of
+#'   the root in topological order padded with `0`, and `below`, the event below
 #'   each child of the root (`0` for none).
 #' @keywords internal
-.edt_kids <- function(st) {
-  kids <- below <- matrix(0L, nrow(st$parent), ncol(st$parent))
+.edt_root_children <- function(st) {
+  root_children <- below <- matrix(0L, nrow(st$parent), ncol(st$parent))
   for (g in seq_len(nrow(st$parent))) {
     ord <- st$order[g, st$order[g, ] > 0]
     pa <- st$parent[g, ord[-1]]
     at_root <- pa == ord[1]
-    kids[g, seq_len(sum(at_root))] <- ord[-1][at_root]
+    root_children[g, seq_len(sum(at_root))] <- ord[-1][at_root]
     below[g, pa[!at_root]] <- ord[-1][!at_root]
   }
-  return(list(kids = kids, below = below))
+  return(list(root_children = root_children, below = below))
 }
 
 #' Pack each pathway's children of the root with the events below them
 #'
-#' @param kids The output of [.edt_kids()].
-#' @return An integer pathway by 2 by event array: `[g, 1, ]` is `kids[g, ]`
-#'   and `[g, 2, ]` is `below[g, ]`.
+#' @param below_root The output of [.edt_root_children()].
+#' @return An integer pathway by 2 by event array: `[g, 1, ]` is
+#'   `root_children[g, ]` and `[g, 2, ]` is `below[g, ]`.
 #' @keywords internal
-.edt_pack_kids <- function(kids) {
-  out <- array(0L, c(nrow(kids$kids), 2L, ncol(kids$kids)))
-  out[, 1L, ] <- kids$kids
-  out[, 2L, ] <- kids$below
+.edt_pack_root_children <- function(below_root) {
+  out <- array(
+    0L, c(nrow(below_root$root_children), 2L, ncol(below_root$root_children))
+  )
+  out[, 1L, ] <- below_root$root_children
+  out[, 2L, ] <- below_root$below
   return(out)
 }
 
@@ -201,14 +203,15 @@
 #'   - `g`, `tobs`, `tref`, `ewin` and `stratum`: the row's pathway,
 #'     observation time, first day of the root window, days from it a wrong
 #'     date can fall on, and stratum;
-#'   - `far`: the output of [.edt_row_far()];
-#'   - `scoped`: the output of [.edt_row_scope()];
-#'   - `late`: the pathway and recorded pattern of each row whose late roots
-#'     are looked up, and `0` for every other row (see [.edt_data_index()]).
+#'   - `all_occurred_key`: the output of [.edt_all_occurred_key()];
+#'   - `within_day`: the output of [.edt_row_within_day()];
+#'   - `all_wrong_key`: the pathway and recorded pattern of each row whose
+#'     all-wrong roots are looked up, and `0` for every other row (see
+#'     [.edt_data_index()]).
 #'
-#'   The others describe the model: the tree structure `st`, the maximum
-#'   delays `D`, the number of delays `n_k`, `pairs`, from [.edt_pairs()],
-#'   `curve`, whether the root prior is a curve, `kw`, the largest shift of an
+#'   The others describe the model: the tree structure `st`, the maximum delays
+#'   `D`, the number of delays `n_k`, `pairs`, from [.edt_pairs()], `curve`,
+#'   whether the root prior is a curve, `max_shift`, the largest shift of an
 #'   error kernel (see [.edt_error_reach_of()]), and `nodes`, the number of
 #'   nodes of the time within the day.
 #' @keywords internal
@@ -217,25 +220,28 @@
   max_delay <- attr(data, "max_delay")
   g <- data$edt_pathway
   tobs <- data$edt_tobs
-  kw <- .edt_error_reach_of(data)
+  max_shift <- .edt_error_reach_of(data)
   nodes <- .edt_quad_of(data)
   dates <- .edt_pathway_dates(.edt_model_dates(data), g, st)
   upper <- .edt_pathway_dates(.edt_model_dates(data, "edt_u"), g, st)
-  scoped <- .edt_row_scope(dates, g, st, nodes)
+  within_day <- .edt_row_within_day(dates, g, st, nodes)
   # The root message when every record is wrong is shared by the rows of a
-  # stratum with the same recorded pattern. For a scoped row it does not
+  # stratum with the same recorded pattern. For a within-day row it does not
   # depend on the observation time.
-  late <- ifelse(
-    !.edt_is_inf(tobs) | scoped > 0L, .edt_row_pattern(dates, g, st), 0L
+  all_wrong_key <- ifelse(
+    !.edt_is_inf(tobs) | within_day > 0L, .edt_row_pattern(dates, g, st), 0L
   )
   return(list(
     dates = dates, upper = upper, first = .edt_row_range(dates)$first,
-    last = .edt_row_range(upper)$last, g = g, tobs = tobs,
-    tref = data$edt_tref, ewin = data$edt_ewin, stratum = data$edt_stratum,
-    far = .edt_row_far(upper, g, tobs, st, max_delay, kw), scoped = scoped,
-    late = as.integer(late), st = st, D = max_delay,
-    n_k = nrow(attr(data, "delays")), pairs = .edt_pairs(st),
-    curve = identical(attr(data, "primary"), "curve"), kw = kw, nodes = nodes
+    last = .edt_row_range(upper)$last, g = g, tobs = tobs, tref = data$edt_tref,
+    ewin = data$edt_ewin, stratum = data$edt_stratum,
+    all_occurred_key = .edt_all_occurred_key(
+      upper, g, tobs, st, max_delay, max_shift
+    ),
+    within_day = within_day, all_wrong_key = as.integer(all_wrong_key), st = st,
+    D = max_delay, n_k = nrow(attr(data, "delays")), pairs = .edt_pairs(st),
+    curve = identical(attr(data, "primary"), "curve"), max_shift = max_shift,
+    nodes = nodes
   ))
 }
 
@@ -245,11 +251,11 @@
 #' depend on parameters, built once in R rather than in every gradient. As
 #' in epidist's marginal model, Stan then only looks these up.
 #'
-#' A row near its observation time sums its roots up to its latest recorded
-#' date and looks the later roots up. The lookup assumes each row's root
-#' window ends at its observation time, as [as_epidist_tree_model()] builds
-#' it. Rows far from their observation time are indexed as if it were
-#' infinite.
+#' A pending row sums its roots up to its latest recorded date and looks the
+#' later roots up, which make every record wrong. The lookup assumes each row's
+#' root window ends at its observation time, as [as_epidist_tree_model()] builds
+#' it. Rows whose events have all occurred are indexed as if their observation
+#' time were infinite.
 #'
 #' @param data An `epidist_tree_model`.
 #' @param rows Output of [.edt_index_rows()].
@@ -263,17 +269,18 @@
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
 #'     numbered as in [.edt_tables()];
-#'   - `far`: as `far`;
-#'   - `late`: the pathway and recorded pattern of each row with a finite
-#'     observation time, and `0` for every other row. A root after a row's
-#'     latest recorded date, or after its reach (see [.edt_row_far()]) before
-#'     its observation time if far, makes every record wrong. So the likelihood
-#'     of those roots depends only on the pathway, the pattern and how far
-#'     the observation time is from the cut. The Stan likelihood builds it
-#'     once per stratum, pathway and pattern and looks each row's value up.
-#'     A row without an observation time sums every root, as none is cut.
+#'   - `all_occurred_key`, `within_day`: as in [.edt_index_rows()];
+#'   - `all_wrong_key`: the pathway and recorded pattern of each row with a
+#'     finite observation time, and `0` for every other row. A root after a
+#'     row's latest recorded date, or after its reach (see
+#'     [.edt_all_occurred_key()]) before its observation time if its events have
+#'     all occurred, makes every record wrong. So the likelihood of those roots
+#'     depends only on the pathway, the pattern and how far the observation time
+#'     is from the cut. The Stan likelihood builds it once per stratum, pathway
+#'     and pattern and looks each row's value up. A row without an observation
+#'     time sums every root, as none is cut.
 #'   - `mpat`: the output of [.edt_row_patterns()].
-#'   - `kmsg`: the output of [.edt_row_kid_tables()].
+#'   - `kmsg`: the output of [.edt_root_child_tables()].
 #' @keywords internal
 .edt_data_index <- function(data, rows = .edt_index_rows(data)) {
   dates <- rows$dates
@@ -285,48 +292,48 @@
   n_e <- ncol(dates)
   n_p <- nrow(pair_tables$pairs)
   obs <- !is.na(dates)
-  near <- rows$far == 0L
-  tlim <- ifelse(near, rows$tobs, .edt_inf_time)
+  pending <- rows$all_occurred_key == 0L
+  tlim <- ifelse(pending, rows$tobs, .edt_inf_time)
   kind <- ifelse(obs, 1L + (dates > tlim), 0L)
   root <- cbind(rows$first, rows$last)
   # Rows without a recorded date in the pathway are not used.
   root[!is.finite(root)] <- 0L
   ix <- list(
     cfcol = unname(kind * n_e + rep(seq_len(n_e), each = n)),
-    root = unname(root),
-    basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L)),
-    far = rows$far, scoped = rows$scoped, late = rows$late,
-    mpat = .edt_row_patterns(rows), kmsg = .edt_row_kid_tables(rows)
+    root = unname(root), basis = array(-1L, c(n, 2L, 5L)),
+    offset = array(0L, c(n, 2L, 5L)), all_occurred_key = rows$all_occurred_key,
+    within_day = rows$within_day, all_wrong_key = rows$all_wrong_key,
+    mpat = .edt_row_patterns(rows), kmsg = .edt_root_child_tables(rows)
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
-  term <- function(ix, i, kid, j, b, offset) {
-    ix$basis[i, kid, j] <- as.integer(b)
-    ix$offset[i, kid, j] <- as.integer(offset)
+  term <- function(ix, i, root_child, j, b, offset) {
+    ix$basis[i, root_child, j] <- as.integer(b)
+    ix$offset[i, root_child, j] <- as.integer(offset)
     return(ix)
   }
-  kids <- .edt_kids(st)
+  below_root <- .edt_root_children(st)
   for (h in which(pair_tables$closed == 1L)) {
-    n_kids <- sum(kids$kids[h, ] > 0)
-    if (n_kids > 2L) next
+    n_root_children <- sum(below_root$root_children[h, ] > 0)
+    if (n_root_children > 2L) next
     i <- which(g == h)
-    for (j in seq_len(n_kids)) {
-      e <- kids$kids[h, j]
-      x <- kids$below[h, e]
+    for (j in seq_len(n_root_children)) {
+      e <- below_root$root_children[h, j]
+      x <- below_root$below[h, e]
       k <- st$pdelay[h, e]
       p <- pair_tables$index[h, e]
       at_e <- i[obs[i, e]]
       ix <- term(ix, at_e, j, 1L, k, dates[at_e, e])
       if (x == 0L) {
-        i_near <- i[near[i]]
-        ix <- term(ix, i_near, j, 2L, n_k + k, tlim[i_near])
+        i_pending <- i[pending[i]]
+        ix <- term(ix, i_pending, j, 2L, n_k + k, tlim[i_pending])
         ix <- term(ix, i, j, 3L, 0L, 0L)
         next
       }
       at_x <- i[obs[i, x]]
       ix <- term(ix, at_x, j, 2L, 2L * n_k + p, dates[at_x, x])
-      i_near <- i[near[i]]
-      ix <- term(ix, i_near, j, 3L, 2L * n_k + n_p + p, tlim[i_near])
-      ix <- term(ix, i_near, j, 4L, n_k + k, tlim[i_near])
+      i_pending <- i[pending[i]]
+      ix <- term(ix, i_pending, j, 3L, 2L * n_k + n_p + p, tlim[i_pending])
+      ix <- term(ix, i_pending, j, 4L, n_k + k, tlim[i_pending])
       ix <- term(ix, i, j, 5L, 0L, 0L)
     }
   }
@@ -335,19 +342,19 @@
 
 #' Rows that share their messages below the root
 #'
-#' The messages to the root depend only on a row's stratum and pathway, on
-#' its dates below the root relative to the earliest of them, and on its
-#' observation time relative to that date where it is near enough to
-#' censor them. They do not depend on the root's own date or on where the
-#' row's root window falls. Rows of a closed-form pathway that share these
-#' form a *pattern*, and the Stan likelihood builds each pattern's messages
-#' once per stratum (`epidisttree_closed_msgs()`). Each row then sums them
-#' over its own root window. A row far from its observation time ignores
-#' it. A range of days for the root's date does not enter its messages
-#' either, so only the row's own sum depends on that range. The messages do
-#' depend on the ranges of the events below the root, so rows share a pattern
-#' only when those ranges have the same widths. A row that has a range and
-#' does not use the closed form builds its own messages in Stan.
+#' The messages to the root depend only on a row's stratum and pathway, on its
+#' dates below the root relative to the earliest of them, and on its observation
+#' time relative to that date where the row is pending. They do not depend on
+#' the root's own date or on where the row's root window falls. Rows of a
+#' closed-form pathway that share these form a *pattern*, and the Stan
+#' likelihood builds each pattern's messages once per stratum
+#' (`epidisttree_closed_msgs()`). Each row then sums them over its own root
+#' window. A row whose events have all occurred ignores its observation time. A
+#' range of days for the root's date does not enter its messages either, so only
+#' the row's own sum depends on that range. The messages do depend on the ranges
+#' of the events below the root, so rows share a pattern only when those ranges
+#' have the same widths. A row that has a range and does not use the closed form
+#' builds its own messages in Stan.
 #'
 #' Rows of other pathways share their grid of messages to the root in the
 #' same way (`epidisttree_grid_msgs()`). The grid's messages stop changing
@@ -365,14 +372,14 @@
   dates <- rows$dates
   g <- rows$g
   tobs <- rows$tobs
-  far <- rows$far
+  all_occurred_key <- rows$all_occurred_key
   st <- rows$st
-  kw <- rows$kw
-  scoped <- rows$scoped
+  max_shift <- rows$max_shift
+  within_day <- rows$within_day
   n <- nrow(dates)
   root <- cbind(seq_along(g), st$order[g, 1])
-  # A scoped row passes its messages on the grid, whatever its pathway.
-  closed <- rows$pairs$closed[g] == 1L & scoped == 0L
+  # A within-day row passes its messages on the grid, whatever its pathway.
+  closed <- rows$pairs$closed[g] == 1L & within_day == 0L
   span <- (.edt_reach(st, rows$D) + st$depth)[g]
   # Closed-form rows: the dates below the root, relative to the earliest.
   below <- dates
@@ -386,36 +393,37 @@
   # The days after the first of each range below the root.
   width <- rows$upper - dates
   width[root] <- NA_integer_
-  # A near row's runs stop at its cut: its latest record when its later
-  # roots are looked up, and its observation time otherwise.
-  tcut <- ifelse(rows$late > 0L, rows$last, tobs)
+  # A pending row's runs stop at its cut: its latest record when its later roots
+  # are looked up, and its observation time otherwise.
+  tcut <- ifelse(rows$all_wrong_key > 0L, rows$last, tobs)
   tkey <- paste(tobs - kmin, tcut - kmin)
   tkey[none] <- paste(NA, tcut - tobs)[none]
-  tkey[far > 0L] <- Inf
+  tkey[all_occurred_key > 0L] <- Inf
   # A kernel's cut depends on how far each record is from the ends of the
   # window and from the observation time, up to the kernel's reach.
   kkey <- rep("", n)
-  if (kw > 0L) {
+  if (max_shift > 0L) {
     kkey <- .edt_kernel_key(
-      dates, rows$tref, rows$ewin, ifelse(far > 0L, NA_integer_, tobs), kw,
+      dates, rows$tref, rows$ewin,
+      ifelse(all_occurred_key > 0L, NA_integer_, tobs), max_shift,
       st$order[g, 1],
       upper = rows$upper
     )
   }
-  # Whether the root is recorded decides which events a scoped row
+  # Whether the root is recorded decides which events a within-day row
   # integrates over their time within the day.
   rdate <- dates[root]
   root_obs <- !is.na(rdate)
   # Grid rows: the messages stop changing once the observation time is past
   # the latest record, the root's included when a kernel spreads it, by
   # the kernel's shift and every delay from it.
-  klast <- ifelse(kw > 0L & root_obs, pmax(kmax, rdate), kmax)
+  klast <- ifelse(max_shift > 0L & root_obs, pmax(kmax, rdate), kmax)
   tkey[!closed] <- (
-    pmin(tobs, klast + span + max(rows$D) - 1L + kw) - kmin
+    pmin(tobs, klast + span + max(rows$D) - 1L + max_shift) - kmin
   )[!closed]
   # A kernel spreads the root's own record, so a recorded root outside the
   # range of the dates below it moves the ends of the grid.
-  if (kw > 0L) {
+  if (max_shift > 0L) {
     rkey <- ifelse(
       root_obs & !none,
       paste(pmin(rdate - kmin, 0L), pmax(rdate - kmax, 0L)), ""
@@ -424,8 +432,8 @@
   }
   key <- paste(
     closed, rows$stratum, g, do.call(paste, unname(as.data.frame(below))),
-    do.call(paste, unname(as.data.frame(width))), tkey, kkey, scoped,
-    root_obs & scoped > 0L,
+    do.call(paste, unname(as.data.frame(width))), tkey, kkey, within_day,
+    root_obs & within_day > 0L,
     sep = "\r"
   )
   id <- match(key, unique(key))
@@ -433,7 +441,9 @@
   # Room for each pattern's messages: a run of days from the reach before
   # the earliest record to the latest, and one up to the observation time.
   # Without a curve each run also holds its running sums.
-  days <- rows$last - rows$first + 2L * span + 2L * .edt_row_kw(kw, rows$ewin)
+  days <- rows$last - rows$first + 2L * span + 2L * .edt_row_max_shift(
+    max_shift, rows$ewin
+  )
   days <- days[first]
   # Rows with no recorded date in their pathway are not used.
   days[!is.finite(days)] <- 0L
@@ -447,15 +457,15 @@
 #' Tables of the messages of the children of the root that rows share
 #'
 #' The message to the root from a child of the root and the leaf below it
-#' depends on the root's day only through the days to their records and to
-#' the observation time. It depends on the child's delays, the leaf's delay,
-#' which of the two are recorded, the days between their records, and the
-#' days from the first of them to the observation time. It does not depend
-#' on the other events of the row or the pathway. Rows of a stratum with the
-#' same child share one table of that message (`epidisttree_kid_table()`),
-#' and each pattern's messages to the root are the product of its
-#' children's tables (`epidisttree_closed_msgs()`). A row far from its
-#' observation time has no such time in its key.
+#' depends on the root's day only through the days to their records and to the
+#' observation time. It depends on the child's delays, the leaf's delay, which
+#' of the two are recorded, the days between their records, and the days from
+#' the first of them to the observation time. It does not depend on the other
+#' events of the row or the pathway. Rows of a stratum with the same child share
+#' one table of that message (`epidisttree_root_child_table()`), and each
+#' pattern's messages to the root are the product of its children's tables
+#' (`epidisttree_closed_msgs()`). A row whose events have all occurred has no
+#' such time in its key.
 #'
 #' A table runs from one day more than the delays can reach before the
 #' first of the records and the observation time, to one day after the last
@@ -470,22 +480,24 @@
 #' largest shift further each way.
 #'
 #' @param rows Output of [.edt_index_rows()]. Rows of different strata never
-#'   share a table. A table of a scoped root has one column for each node.
+#'   share a table. A table of a within-day root has one column for each node.
 #' @return An integer matrix with one row per row of data and three columns
 #'   for each child of the root of the pathway with the most: the number of
 #'   the child's table, `0` for none, the position before it in the Stan
 #'   store and its length. Tables do not overlap, and those of a stratum are
 #'   contiguous when rows are sorted by stratum.
 #' @keywords internal
-.edt_row_kid_tables <- function(rows) {
+.edt_root_child_tables <- function(rows) {
   n <- nrow(rows$dates)
-  kids <- .edt_kids(rows$st)
-  n_kids <- max(rowSums(kids$kids > 0L))
-  out <- matrix(0L, n, 3L * n_kids)
-  if (n_kids == 0L) {
+  below_root <- .edt_root_children(rows$st)
+  n_root_children <- max(rowSums(below_root$root_children > 0L))
+  out <- matrix(0L, n, 3L * n_root_children)
+  if (n_root_children == 0L) {
     return(out)
   }
-  tables <- .edt_kid_table_keys(rows, kids$kids, n_kids)
+  tables <- .edt_root_child_table_keys(
+    rows, below_root$root_children, n_root_children
+  )
   # Numbered in the order the rows reach them, so a stratum's are together.
   flat <- as.vector(t(tables$keys))
   sz <- as.vector(t(tables$size))
@@ -496,12 +508,12 @@
   room <- sz[first_at]
   pos <- cumsum(room) - room
   put <- function(v) {
-    return(t(matrix(v, n_kids, n)))
+    return(t(matrix(v, n_root_children, n)))
   }
   tid <- put(id)
   at <- put(ifelse(has, pos[pmax(id, 1L)], 0L))
   len <- put(ifelse(has, sz, 0L))
-  for (q in seq_len(n_kids)) {
+  for (q in seq_len(n_root_children)) {
     out[, 3L * (q - 1L) + 1:3] <- cbind(tid[, q], at[, q], len[, q])
   }
   storage.mode(out) <- "integer"
@@ -510,26 +522,29 @@
 
 #' Which rows share the table of each child of the root
 #' @param rows Output of [.edt_index_rows()].
-#' @param kids The children of the root of each pathway, from [.edt_kids()].
-#' @param n_kids Number of children of the root of the pathway with the most.
+#' @param root_children The children of the root of each pathway, from
+#'   [.edt_root_children()].
+#' @param n_root_children Number of children of the root of the pathway with the
+#'   most.
 #' @return A list of two matrices with a row for each row of data and a column
 #'   for each child: `keys`, the same for rows that share a table and `NA`
 #'   without a child, and `size`, the length of the table.
 #' @keywords internal
-.edt_kid_table_keys <- function(rows, kids, n_kids) {
+.edt_root_child_table_keys <- function(rows, root_children, n_root_children) {
   dates <- rows$dates
   g <- rows$g
   st <- rows$st
-  kw <- rows$kw
-  scoped <- rows$scoped
+  max_shift <- rows$max_shift
+  within_day <- rows$within_day
   n <- nrow(dates)
-  kws <- .edt_row_kw(kw, rows$ewin)
+  row_max_shift <- .edt_row_max_shift(max_shift, rows$ewin)
   obs <- !is.na(dates)
-  # The observation time a row's messages see, none for a far row.
-  near <- rows$far == 0L & !.edt_is_inf(rows$tobs)
-  tl <- ifelse(near, rows$tobs, NA_integer_)
-  keys <- matrix(NA_character_, n, n_kids)
-  size <- matrix(0L, n, n_kids)
+  # The observation time a row's messages see, none for a row whose events have
+  # all occurred.
+  pending <- rows$all_occurred_key == 0L & !.edt_is_inf(rows$tobs)
+  tl <- ifelse(pending, rows$tobs, NA_integer_)
+  keys <- matrix(NA_character_, n, n_root_children)
+  size <- matrix(0L, n, n_root_children)
   for (gi in unique(g)) {
     at <- which(g == gi)
     below <- .edt_subtrees(st, gi, rows$D)
@@ -542,12 +557,12 @@
     sc <- do.call(rbind, lapply(
       unique(pat), function(p) {
         rec <- strsplit(p, "", fixed = TRUE)[[1]] == "1"
-        return(.edt_scoped_events(gi, st, rec))
+        return(.edt_within_day_events(gi, st, rec))
       }
     ))[match(pat, unique(pat)), , drop = FALSE]
-    root_sc <- sc[, root] & scoped[at] > 0L
-    for (q in seq_len(n_kids)) {
-      e <- kids[gi, q]
+    root_sc <- sc[, root] & within_day[at] > 0L
+    for (q in seq_len(n_root_children)) {
+      e <- root_children[gi, q]
       if (e == 0L) {
         next
       }
@@ -561,24 +576,27 @@
       first[!is.finite(first)] <- NA_integer_
       last[!is.finite(last)] <- NA_integer_
       tr <- tl[at]
-      near_r <- near[at]
-      # The same window as epidisttree_kid_window().
+      pending_r <- pending[at]
+      # The same window as epidisttree_root_child_window().
       lo <- pmin(first, tr, na.rm = TRUE)
       hi <- pmax(last, tr, na.rm = TRUE)
       size[at, q] <- ifelse(
-        is.na(first) & !near_r, 1L, hi - lo + reach + 3L + 2L * kws[at]
+        is.na(first) & !pending_r, 1L,
+        hi - lo + reach + 3L + 2L * row_max_shift[at]
       ) * ifelse(root_sc, rows$nodes, 1L)
       # Days from the first record to the observation time, or from the
       # observation time to itself without a record.
-      to_t <- ifelse(near_r, tr - ifelse(is.na(first), tr, first), NA_integer_)
+      to_t <- ifelse(
+        pending_r, tr - ifelse(is.na(first), tr, first), NA_integer_
+      )
       # Each record's first and last day.
       rel <- cbind(x - first, x_last - first)
       rel_key <- do.call(paste, c(as.data.frame(unname(rel)), sep = ","))
       kkey <- rep("", length(at))
-      if (kw > 0L) {
+      if (max_shift > 0L) {
         kkey <- .edt_kernel_key(
-          dates[at, , drop = FALSE], rows$tref[at], rows$ewin[at], tl[at], kw,
-          rep(0L, length(at)),
+          dates[at, , drop = FALSE], rows$tref[at], rows$ewin[at], tl[at],
+          max_shift, rep(0L, length(at)),
           cols = matrix(
             c(members, rep(0L, ncol(dates) - length(members))),
             length(at), ncol(dates),
@@ -589,10 +607,10 @@
       }
       # Which events are integrated over their time within the day depends
       # on the root and on whether anything outside the subtree is recorded.
-      outside <- scoped[at] > 0L &
+      outside <- within_day[at] > 0L &
         rowSums(obs[at, -members, drop = FALSE]) > 0L
       keys[at, q] <- paste(
-        rows$stratum[at], scoped[at], gi, e, rel_key, to_t, kkey,
+        rows$stratum[at], within_day[at], gi, e, rel_key, to_t, kkey,
         root_sc, outside,
         sep = "\r"
       )
@@ -633,31 +651,31 @@
   return(list(members = members, reach = reach))
 }
 
-#' Rows far from their observation time
+#' Rows whose events have all occurred
 #'
 #' A row's reach is the latest an event can fall after its root (see
-#' [.edt_reach()]). A row is far when its latest recorded date is at least
-#' its reach before its observation time, or that time is infinite. Every
-#' event below a root up to the reach before the observation time has
-#' happened by then. A later root makes every recorded date wrong. So a far
-#' row's likelihood is a sum over earlier roots without censoring,
-#' plus a term that depends only on which events are recorded. The Stan
-#' likelihood builds that term once per stratum, pathway and recorded
-#' pattern.
+#' [.edt_reach()]). A row's events have all occurred when its latest recorded
+#' date is at least its reach before its observation time, or that time is
+#' infinite. The row is pending otherwise. Every event below a root up to the
+#' reach before the observation time has happened by then. A later root makes
+#' every recorded date wrong. So the likelihood of a row whose events have all
+#' occurred is a sum over earlier roots without censoring, plus a term that
+#' depends only on which events are recorded. The Stan likelihood builds that
+#' term once per stratum, pathway and recorded pattern.
 #'
 #' @inheritParams .edt_pathway_dates
 #' @param tobs Observation time of each row.
 #' @param D Maximum delay, one for every delay or one per delay.
 #' @param shift Largest shift of an error kernel, `0` without one.
-#' @return An integer vector, `0` for a row near its observation time and
-#'   otherwise the index of its pathway and recorded pattern, from `1` to
-#'   the number of pathways times `2^E`.
+#' @return An integer vector, `0` for a pending row and otherwise the index of
+#'   its pathway and recorded pattern, from `1` to the number of pathways times
+#'   `2^E`.
 #' @keywords internal
-.edt_row_far <- function(dates, g, tobs, st, D, shift = 0L) {
+.edt_all_occurred_key <- function(dates, g, tobs, st, D, shift = 0L) {
   last <- .edt_row_range(.edt_pathway_dates(dates, g, st))$last
-  far <- .edt_is_inf(tobs) |
+  all_occurred <- .edt_is_inf(tobs) |
     last <= tobs - .edt_reach(st, D)[g] - shift
-  return(as.integer(ifelse(far, .edt_row_pattern(dates, g, st), 0L)))
+  return(as.integer(ifelse(all_occurred, .edt_row_pattern(dates, g, st), 0L)))
 }
 
 #' Pathway and recorded pattern of each row
@@ -675,20 +693,20 @@
 
 #' Tables the closed-form likelihood sums the root's date with
 #'
-#' Each message to the root is a sum of terms, each a coefficient times a
-#' basis function of the root date: a delay pmf or CDF, or the pmf or CDF of
-#' a pair of delays in sequence. Basis functions are numbered pmfs
-#' `1:K`, CDFs `K + 1:K`, pair pmfs `2K + 1:P` and pair CDFs `2K + P + 1:P`.
-#' With two children of the root, the sum over the root's date of a product
-#' of two terms is a lag table when one term is a pmf (`lags`), and a tail
-#' sum of a CDF or of the product of two CDFs otherwise (`tails`, with `0`
-#' for a single CDF). Only the combinations some pathway needs are listed.
-#' For rows far from their observation time every CDF term is one, so
-#' without near rows no CDF tables are needed.
+#' Each message to the root is a sum of terms, each a coefficient times a basis
+#' function of the root date: a delay pmf or CDF, or the pmf or CDF of a pair of
+#' delays in sequence. Basis functions are numbered pmfs `1:K`, CDFs `K +
+#' 1:K`, pair pmfs `2K + 1:P` and pair CDFs `2K + P + 1:P`. With two children of
+#' the root, the sum over the root's date of a product of two terms is a lag
+#' table when one term is a pmf (`lags`), and a tail sum of a CDF or of the
+#' product of two CDFs otherwise (`tails`, with `0` for a single CDF). Only the
+#' combinations some pathway needs are listed. For rows whose events have all
+#' occurred every CDF term is one, so without pending rows no CDF tables are
+#' needed.
 #'
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param n_k Number of delays.
-#' @param near Whether any row is near its observation time.
+#' @param pending Whether any row is pending.
 #' @param pairs Output of [.edt_pairs()].
 #' @return A list with `lags` and `tails`, two-column matrices of basis
 #'   function pairs with at least one row, and `lagid` and `tailid`, basis
@@ -696,7 +714,7 @@
 #'   combination's position in the Stan tables, which hold the lag tables
 #'   and then the tail tables.
 #' @keywords internal
-.edt_tables <- function(st, n_k, near, pairs = .edt_pairs(st)) {
+.edt_tables <- function(st, n_k, pending, pairs = .edt_pairs(st)) {
   n_p <- nrow(pairs$pairs)
   n_b <- 2L * n_k + 2L * n_p
   is_pmf <- function(b) {
@@ -706,9 +724,9 @@
   tails <- matrix(0L, 0, 2)
   for (g in which(pairs$closed == 1L)) {
     ord <- st$order[g, st$order[g, ] > 0]
-    kids <- ord[st$parent[g, ord] == ord[1]]
-    if (length(kids) > 2L) next
-    basis <- lapply(kids, function(e) {
+    root_children <- ord[st$parent[g, ord] == ord[1]]
+    if (length(root_children) > 2L) next
+    basis <- lapply(root_children, function(e) {
       k <- st$pdelay[g, e]
       p <- pairs$index[g, e]
       b <- if (p == 0L) {
@@ -716,13 +734,13 @@
       } else {
         c(k, 2L * n_k + p, 2L * n_k + n_p + p, n_k + k)
       }
-      if (!near) b <- b[is_pmf(b)]
+      if (!pending) b <- b[is_pmf(b)]
       return(b)
     })
     one <- unlist(basis)
     one <- one[!is_pmf(one)]
     tails <- rbind(tails, cbind(one, rep(0L, length(one))))
-    if (length(kids) < 2L) next
+    if (length(root_children) < 2L) next
     combos <- expand.grid(b1 = basis[[1]], b2 = basis[[2]])
     both_cdf <- !is_pmf(combos$b1) & !is_pmf(combos$b2)
     cdfs <- combos[both_cdf, , drop = FALSE]
@@ -753,16 +771,16 @@
 
 #' Largest shift of an error kernel in each row
 #'
-#' @param kw Largest shift of the kernels, `0` without one.
+#' @param max_shift Largest shift of the kernels, `0` without one.
 #' @param ewin Number of days from the start of each row's root window a
 #'   wrong date can fall on. A shift is less than it.
-#' @return The largest shift of each row, as in `epidisttree_row_kw()`.
+#' @return The largest shift of each row, as in `epidisttree_row_max_shift()`.
 #' @keywords internal
-.edt_row_kw <- function(kw, ewin) {
-  if (kw == 0L) {
+.edt_row_max_shift <- function(max_shift, ewin) {
+  if (max_shift == 0L) {
     return(rep(0L, length(ewin)))
   }
-  return(as.integer(pmin(kw, ewin - 1L)))
+  return(as.integer(pmin(max_shift, ewin - 1L)))
 }
 
 #' Distances from a record to what cuts its error kernel
@@ -779,7 +797,7 @@
 #' @param tref,ewin First day of the root window and number of days from it
 #'   a wrong date can fall on.
 #' @param tl Observation time, `NA` or infinite for none.
-#' @param kw Largest shift of the kernels.
+#' @param max_shift Largest shift of the kernels.
 #' @param last Last day of each record, `y` for a single day. The kernels of
 #'   the days of a range are cut alike when its ends are, so the first day
 #'   gives the distance to the start of the window and the last day the
@@ -789,13 +807,14 @@
 #'   A record outside the window has no kernel, so its distances to the
 #'   ends stop at minus its number of days, where a range has left it.
 #' @keywords internal
-.edt_kernel_offsets <- function(y, tref, ewin, tl, kw, last = y) {
-  k <- .edt_row_kw(kw, ewin)
+.edt_kernel_offsets <- function(y, tref, ewin, tl, max_shift, last = y) {
+  k <- .edt_row_max_shift(max_shift, ewin)
   tl[is.na(tl) | .edt_is_inf(tl)] <- .edt_inf_time
   days <- last - y + 1L
   a <- pmax(pmin(y - tref, 2L * k), -days)
   b <- pmax(pmin(tref + ewin - 1L - last, 2L * k), -days)
-  # Large when there is no observation time, so capped as if far.
+  # Large when there is no observation time, so capped as if every event had
+  # occurred.
   cc <- pmax(pmin(tl - last, k), -k - days)
   out <- cbind(a, b, cc)
   storage.mode(out) <- "integer"
@@ -814,7 +833,7 @@
 #' @param upper Matrix of the last day of each date, as `dates`.
 #' @return A character vector, one key per row.
 #' @keywords internal
-.edt_kernel_key <- function(dates, tref, ewin, tl, kw, skip,
+.edt_kernel_key <- function(dates, tref, ewin, tl, max_shift, skip,
                             cols = NULL, upper = dates) {
   n <- nrow(dates)
   if (is.null(cols)) {
@@ -827,7 +846,7 @@
     ix <- cbind(seq_len(n), pmax(e, 1L))
     rec <- e > 0L & !is.na(dates[ix])
     off <- .edt_kernel_offsets(
-      dates[ix], tref, ewin, tl, kw, upper[ix]
+      dates[ix], tref, ewin, tl, max_shift, upper[ix]
     )
     part <- ifelse(rec, do.call(paste, c(as.data.frame(off), sep = ",")), "-")
     key <- paste(key, part, sep = ";")

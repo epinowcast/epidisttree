@@ -53,12 +53,12 @@ stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
 }
 
 # The closed-form row and pathway indices the lpmf takes, as its named
-# arguments. Rows built by hand need not have a root window that ends at
-# their observation time, which looking up the late roots assumes, so they
-# sum every root.
+# arguments. Rows built by hand need not have a root window that ends at their
+# observation time, which looking up the all-wrong roots assumes, so they sum
+# every root.
 idx_args <- function(dates, g, tobs, st, D, n_k) {
   ix <- row_index(dates, g, tobs, st, D, n_k, split = FALSE)
-  return(c(stan_index(ix), stan_kids(st)))
+  return(c(stan_index(ix), stan_root_children(st)))
 }
 
 # Rows `1:n` as one stratum using every pathway and building each of `n_k`
@@ -151,7 +151,7 @@ ebola_growth_fns <- function() {
 strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
                         pgrowth = NULL, entry = 0L, poison = FALSE,
                         stan_pmf = FALSE, slices = NULL, spmf = NULL,
-                        near_only = FALSE) {
+                        pending_only = FALSE) {
   st <- attr(edt_data, "structure")
   max_d <- attr(edt_data, "max_delay")
   # The stratum whose parameters build each stratum's pmf of each delay.
@@ -222,7 +222,7 @@ strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
   attr(sdata, "edt_spmf") <- spmf
   lpmf_args <- edt_lpmf_args(
     sdata, dp,
-    index = data_idx_args(edt_data, near_only), w = w, entry = entry
+    index = data_idx_args(edt_data, pending_only), w = w, entry = entry
   )
   # Arguments by row. The rest the lpmf takes whole, as brms passes it with
   # and without threading.
@@ -278,11 +278,11 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp,
   ))
 }
 
-# The closed-form Stan likelihood of one individual for draw `s` of `pars`,
-# with the delay CDFs, pair pmfs and tables built as the lpmf builds them.
-# An infinite `tobs` has no censoring. With `fast`, a row far from a finite
-# `tobs` takes the fast path the lpmf gives it. Otherwise it takes the full
-# path. `upper` holds the last day of each date.
+# The closed-form Stan likelihood of one individual for draw `s` of `pars`, with
+# the delay CDFs, pair pmfs and tables built as the lpmf builds them. An
+# infinite `tobs` has no censoring. With `fast`, a row whose events have all
+# occurred by a finite `tobs` takes the fast path the lpmf gives it. Otherwise
+# it takes the full path. `upper` holds the last day of each date.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
                         entry = 0L, s = 1L, fast = FALSE,
                         tables = fast, ewin = win, msgs = numeric(0),
@@ -312,14 +312,17 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   last[is.na(last)] <- .edt_missing_date
   err <- stan_errors(fns, pars, s)
   shift <- if (err$pu < 1) pars$error_reach else 0L
-  far <- .edt_row_far(matrix(last, 1), g, tobs, st, D, shift)
-  if (!fast && !inf) far <- 0L
+  all_occurred_key <- .edt_all_occurred_key(
+    matrix(last, 1), g, tobs, st, D, shift
+  )
+  if (!fast && !inf) all_occurred_key <- 0L
   rix <- row_index(
     matrix(stan_dates, 1), g, tobs, st, D, length(pmf),
-    far = far, split = fast, kw = shift, upper = matrix(last, 1)
+    all_occurred_key = all_occurred_key, split = fast, max_shift = shift,
+    upper = matrix(last, 1)
   )
   ix <- stan_index(rix)
-  kids <- .edt_kids(st)
+  below_root <- .edt_root_children(st)
   pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
   err <- stan_errors(fns, pars, s)
   cf <- fns$epidisttree_cf_kinds(pe, err$pu, pm, ewin, entry)
@@ -330,60 +333,59 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   wq <- if (on_curve) exp(pars$lroot[s, ]) else 1
   lq <- if (on_curve) as.array(pars$lroot[s, ]) else numeric(1)
   prior <- if (on_curve) 2L else as.integer(growth)
-  # A far row with a finite observation time sums its roots up to
-  # `depth * (D - 1)` days before it without censoring, and a split near
-  # row sums them up to its latest record. Both look the rest up.
+  # A row with a finite observation time whose events have all occurred sums its
+  # roots up to `depth * (D - 1)` days before it without censoring, and a split
+  # pending row sums them up to its latest record. Both look the rest up.
   t_ev <- tobs
   tcut <- tobs
-  late_tail <- 0
-  if (far > 0L) {
+  all_wrong_tail <- 0
+  if (all_occurred_key > 0L) {
     t_ev <- .edt_inf_time
     tcut <- tobs - st$depth[g] * (D - 1L)
-  } else if (rix$late > 0L) {
+  } else if (rix$all_wrong_key > 0L) {
     tcut <- min(rix$root[1, 2] + shift, tobs)
   }
-  # A split near row looks up the terms of each child's message that pin no
-  # recorded date.
+  # A split pending row looks up the terms of each child's message that are not
+  # at a record.
   kfree <- list()
-  if (rix$late > 0L) {
-    ks <- kids$kids[g, kids$kids[g, ] > 0L]
+  if (rix$all_wrong_key > 0L) {
+    ks <- below_root$root_children[g, below_root$root_children[g, ] > 0L]
     kfree <- lapply(ks, function(e) {
-      return(fns$epidisttree_kid_free(
-        e, kids$below[g, e], g, rows(pp$index), rows(st$pdelay), ix[[1]], 1L,
-        cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+      return(fns$epidisttree_root_child_free(
+        e, below_root$below[g, e], g, rows(pp$index), rows(st$pdelay), ix[[1]],
+        1L, cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
       ))
     })
   }
-  if (rix$late > 0L && tobs > tcut) {
-    tails <- fns$epidisttree_late_tail(
+  if (rix$all_wrong_key > 0L && tobs > tcut) {
+    tails <- fns$epidisttree_all_wrong_tail(
       pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
       ix[[1]], 1L, cf, entry, st$depth[g] * (D - 1L), win, rho, prior, lq, D
     )
-    # The lpmf builds the same tail from the unpinned terms.
+    # The lpmf builds the same tail from the terms that are not at a record.
     r <- st$order[g, 1]
-    closed <- fns$epidisttree_late_tail_closed(
+    closed <- fns$epidisttree_all_wrong_tail_closed(
       kfree, cf[2, ix[[1]][[1]][r]], st$depth[g] * (D - 1L), win, rho, prior,
       lq
     )
     expect_equal(closed, tails, tolerance = 1e-12)
-    late_tail <- tails[tobs - tcut]
+    all_wrong_tail <- tails[tobs - tcut]
   }
-  if (far > 0L) kfree <- list()
+  if (all_occurred_key > 0L) kfree <- list()
   below <- setdiff(which(!is.na(dates)), st$order[g, 1])
   extra <- as.integer(max(0L, (last - stan_dates)[below]))
   # By default the fast path also takes the kernel of records it does not
   # cut from the stratum's tables.
   kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
   return(fns$epidisttree_closed_ll(
-    stan_dates, last, extra, g, t_ev, tcut, tref, win, ewin,
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], 1L, cf, pmf,
-    lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
-    prior, lnorm, lq, as.array(wq),
-    c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
-    st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
-    rows(st$pdelay),
-    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, err$kwt, err$kth,
-    kt$k0, kt$sk, kt$sk2, D, as.array(msgs), 0L
+    stan_dates, last, extra, g, t_ev, tcut, tref, win, ewin, ix[[1]], ix[[2]],
+    ix[[3]], ix[[4]], 1L, cf, pmf, lapply(pmf, cumsum), conv,
+    lapply(conv, cumsum), tab, rho, prior, lnorm, lq, as.array(wq),
+    c(0, cumsum(wq)), as.integer(all_occurred_key == 0L), rows(st$order),
+    st$depth, st$depth * (D - 1L), rows(below_root$root_children),
+    rows(below_root$below), rows(pp$index), rows(st$pdelay), rows(tb$lagid),
+    rows(tb$tailid), all_wrong_tail, kfree, err$kwt, err$kth, kt$k0, kt$sk,
+    kt$sk2, D, as.array(msgs), 0L
   ))
 }
 
@@ -458,10 +460,10 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   stan_dates[is.na(stan_dates)] <- .edt_missing_date
   rix <- row_index(
     matrix(stan_dates, 1), g, tobs, st, D, length(pmf),
-    far = 0L, split = FALSE
+    all_occurred_key = 0L, split = FALSE
   )
   ix <- stan_index(rix)
-  kids <- .edt_kids(st)
+  below_root <- .edt_root_children(st)
   pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
   err <- stan_errors(fns, pars, s)
   cf <- fns$epidisttree_cf_cens(
@@ -484,11 +486,11 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   })
   cconv <- lapply(conv, cumsum)
   for (j in seq_len(n_ev)) {
-    e <- kids$kids[g, j]
+    e <- below_root$root_children[g, j]
     if (e == 0L) {
       break
     }
-    x <- kids$below[g, e]
+    x <- below_root$below[g, e]
     pj <- pp$index[g, e]
     ck <- fns$epidisttree_cens_key(
       g, j, e, x, pj, ix[[1]], 1L, n_ev, dcap, entry
@@ -506,7 +508,7 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   return(fns$epidisttree_cens_ll(
     stan_dates, g, tobs, tcens, tref, win, ix[[1]], 1L, cf, pmf, cdf, conv,
     tab0, tabd, dcap, rho, prior, lnorm, lq, as.array(wq),
-    rows(st$order), rows(kids$kids), rows(kids$below),
+    rows(st$order), rows(below_root$root_children), rows(below_root$below),
     rows(pp$index), rows(st$pdelay), entry, D
   ))
 }

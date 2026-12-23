@@ -22,7 +22,7 @@ epidist_stancode.epidist_tree_model <- function(
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   rows <- .edt_row_arrays(data, seq_pairs)
-  kids <- .edt_kids(st)
+  below_root <- .edt_root_children(st)
   n_e <- length(st$events)
   # Integer data: scalars, then arrays with their dimensions. The arrays are
   # passed to the lpmf in this order. Six arrays hold several logical arrays
@@ -67,7 +67,7 @@ epidist_stancode.epidist_tree_model <- function(
     ),
     edt_basis = list(rows$edt_basis, "edt_NC, 4, 5"),
     edt_crow = list(rows$edt_crow, "edt_NU, 7"),
-    edt_kb = list(.edt_pack_kids(kids), "edt_G, 2, edt_E"),
+    edt_kb = list(.edt_pack_root_children(below_root), "edt_G, 2, edt_E"),
     edt_cmp = list(rows$edt_cmp, "N, 4"),
     edt_uppers = list(rows$edt_uppers, "N, edt_E")
   )
