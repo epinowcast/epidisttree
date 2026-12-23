@@ -7,17 +7,19 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="One case per delay of the family's density or distribution function — .edt_delay_density_cases"><meta name="description" content="The delay's own Stan density or distribution function, written in terms of
 the model's distributional parameters on row i. The distribution function
-of a lognormal, gamma or generalised gamma delay is primarycensored's,
-whose gradient is finite at a lag so short that its probability rounds to
-0. That of a Weibull delay is epidisttree_weibull_logcdf(), which is
-finite there with every version of Stan. The cases return the log density,
-or the log distribution function."><meta property="og:description" content="The delay's own Stan density or distribution function, written in terms of
+of a lognormal delay is primarycensored's and that of a Weibull delay is
+epidisttree_weibull_logcdf(). Their gradients are finite at a lag so
+short that its probability rounds to 0. That of a gamma or generalised gamma
+delay is epidisttree_gamma_logcdf_logx(), which is also finite for a
+narrow delay at a long lag. The cases return the log density, or the log
+distribution function."><meta property="og:description" content="The delay's own Stan density or distribution function, written in terms of
 the model's distributional parameters on row i. The distribution function
-of a lognormal, gamma or generalised gamma delay is primarycensored's,
-whose gradient is finite at a lag so short that its probability rounds to
-0. That of a Weibull delay is epidisttree_weibull_logcdf(), which is
-finite there with every version of Stan. The cases return the log density,
-or the log distribution function."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+of a lognormal delay is primarycensored's and that of a Weibull delay is
+epidisttree_weibull_logcdf(). Their gradients are finite at a lag so
+short that its probability rounds to 0. That of a gamma or generalised gamma
+delay is epidisttree_gamma_logcdf_logx(), which is also finite for a
+narrow delay at a long lag. The cases return the log density, or the log
+distribution function."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -90,11 +92,12 @@ or the log distribution function."><meta property="og:image" content="https://ep
     <div class="ref-description section level2">
     <p>The delay's own Stan density or distribution function, written in terms of
 the model's distributional parameters on row <code>i</code>. The distribution function
-of a lognormal, gamma or generalised gamma delay is <code>primarycensored</code>'s,
-whose gradient is finite at a lag so short that its probability rounds to
-0. That of a Weibull delay is <code>epidisttree_weibull_logcdf()</code>, which is
-finite there with every version of Stan. The cases return the log density,
-or the log distribution function.</p>
+of a lognormal delay is <code>primarycensored</code>'s and that of a Weibull delay is
+<code>epidisttree_weibull_logcdf()</code>. Their gradients are finite at a lag so
+short that its probability rounds to 0. That of a gamma or generalised gamma
+delay is <code>epidisttree_gamma_logcdf_logx()</code>, which is also finite for a
+narrow delay at a long lag. The cases return the log density, or the log
+distribution function.</p>
     </div>
 
     <div class="section level2">
