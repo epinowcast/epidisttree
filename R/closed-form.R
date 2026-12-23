@@ -344,9 +344,10 @@
 #' once per stratum (`epidisttree_closed_msgs()`). Each row then sums them
 #' over its own root window. A row far from its observation time ignores
 #' it. A range of days for the root's date does not enter its messages
-#' either, so a row with one shares them too, and only the row's own sum
-#' depends on the range. A row with a range for any other event builds its
-#' own messages in Stan.
+#' either, so only the row's own sum depends on that range. The messages do
+#' depend on the ranges of the events below the root, so rows share a pattern
+#' only when those ranges have the same widths. A row that has a range and
+#' does not use the closed form builds its own messages in Stan.
 #'
 #' Rows of other pathways share their grid of messages to the root in the
 #' same way (`epidisttree_grid_msgs()`). The grid's messages stop changing
@@ -382,6 +383,9 @@
   none <- !is.finite(kmin)
   kmin[none] <- 0L
   below <- below - kmin
+  # The days after the first of each range below the root.
+  width <- rows$upper - dates
+  width[root] <- NA_integer_
   # A near row's runs stop at its cut: its latest record when its later
   # roots are looked up, and its observation time otherwise.
   tcut <- ifelse(rows$late > 0L, rows$last, tobs)
@@ -394,7 +398,8 @@
   if (kw > 0L) {
     kkey <- .edt_kernel_key(
       dates, rows$tref, rows$ewin, ifelse(far > 0L, NA_integer_, tobs), kw,
-      st$order[g, 1]
+      st$order[g, 1],
+      upper = rows$upper
     )
   }
   # Whether the root is recorded decides which events a scoped row
@@ -418,8 +423,9 @@
     kkey <- paste(kkey, rkey, sep = ";")
   }
   key <- paste(
-    closed, rows$stratum, g, do.call(paste, unname(as.data.frame(below))), tkey,
-    kkey, scoped, root_obs & scoped > 0L,
+    closed, rows$stratum, g, do.call(paste, unname(as.data.frame(below))),
+    do.call(paste, unname(as.data.frame(width))), tkey, kkey, scoped,
+    root_obs & scoped > 0L,
     sep = "\r"
   )
   id <- match(key, unique(key))
@@ -453,9 +459,11 @@
 #'
 #' A table runs from one day more than the delays can reach before the
 #' first of the records and the observation time, to one day after the last
-#' of them. With no record and no observation time it holds the one value of
-#' a constant message. With no record and an observation time it is
-#' centred on that time.
+#' of them. A date known to a range of days counts by its first day at the start
+#' and its last at the end, and the widths of the ranges of the child and the
+#' leaf are part of the table's key. With no record and no observation time it
+#' holds the one value of a constant message. With no record and an observation
+#' time it is centred on that time.
 #' With a kernel error the table also depends on how far each record is
 #' from the ends of the root window and from the observation time, up to the
 #' reach of the kernel (see [.edt_kernel_offsets()]), and runs the kernel's
@@ -547,9 +555,9 @@
       reach <- below$reach[e]
       # Recorded dates of the child and everything below it.
       x <- dates[at, members, drop = FALSE]
-      span <- .edt_row_range(x)
-      first <- span$first
-      last <- span$last
+      x_last <- rows$upper[at, members, drop = FALSE]
+      first <- .edt_row_range(x)$first
+      last <- .edt_row_range(x_last)$last
       first[!is.finite(first)] <- NA_integer_
       last[!is.finite(last)] <- NA_integer_
       tr <- tl[at]
@@ -563,7 +571,8 @@
       # Days from the first record to the observation time, or from the
       # observation time to itself without a record.
       to_t <- ifelse(near_r, tr - ifelse(is.na(first), tr, first), NA_integer_)
-      rel <- x - first
+      # Each record's first and last day.
+      rel <- cbind(x - first, x_last - first)
       rel_key <- do.call(paste, c(as.data.frame(unname(rel)), sep = ","))
       kkey <- rep("", length(at))
       if (kw > 0L) {
@@ -574,7 +583,8 @@
             c(members, rep(0L, ncol(dates) - length(members))),
             length(at), ncol(dates),
             byrow = TRUE
-          )
+          ),
+          upper = rows$upper[at, , drop = FALSE]
         )
       }
       # Which events are integrated over their time within the day depends
@@ -770,18 +780,23 @@
 #'   a wrong date can fall on.
 #' @param tl Observation time, `NA` or infinite for none.
 #' @param kw Largest shift of the kernels.
+#' @param last Last day of each record, `y` for a single day. The kernels of
+#'   the days of a range are cut alike when its ends are, so the first day
+#'   gives the distance to the start of the window and the last day the
+#'   others.
 #' @return An integer matrix with a column for the capped distance to the
 #'   first day of the window, to its last day and to the observation time.
 #'   A record outside the window has no kernel, so its distances to the
-#'   ends stop at `-1`.
+#'   ends stop at minus its number of days, where a range has left it.
 #' @keywords internal
-.edt_kernel_offsets <- function(y, tref, ewin, tl, kw) {
+.edt_kernel_offsets <- function(y, tref, ewin, tl, kw, last = y) {
   k <- .edt_row_kw(kw, ewin)
   tl[is.na(tl) | .edt_is_inf(tl)] <- .edt_inf_time
-  a <- pmax(pmin(y - tref, 2L * k), -1L)
-  b <- pmax(pmin(tref + ewin - 1L - y, 2L * k), -1L)
+  days <- last - y + 1L
+  a <- pmax(pmin(y - tref, 2L * k), -days)
+  b <- pmax(pmin(tref + ewin - 1L - last, 2L * k), -days)
   # Large when there is no observation time, so capped as if far.
-  cc <- pmax(pmin(tl - y, k), -k - 1L)
+  cc <- pmax(pmin(tl - last, k), -k - days)
   out <- cbind(a, b, cc)
   storage.mode(out) <- "integer"
   return(out)
@@ -796,10 +811,11 @@
 #'   record has no kernel in the messages below it.
 #' @param cols Optionally a matrix with the columns to use for each row,
 #'   `0` for none. Otherwise every column but `skip`.
+#' @param upper Matrix of the last day of each date, as `dates`.
 #' @return A character vector, one key per row.
 #' @keywords internal
 .edt_kernel_key <- function(dates, tref, ewin, tl, kw, skip,
-                            cols = NULL) {
+                            cols = NULL, upper = dates) {
   n <- nrow(dates)
   if (is.null(cols)) {
     cols <- matrix(seq_len(ncol(dates)), n, ncol(dates), byrow = TRUE)
@@ -810,7 +826,9 @@
     e <- cols[, j]
     ix <- cbind(seq_len(n), pmax(e, 1L))
     rec <- e > 0L & !is.na(dates[ix])
-    off <- .edt_kernel_offsets(dates[ix], tref, ewin, tl, kw)
+    off <- .edt_kernel_offsets(
+      dates[ix], tref, ewin, tl, kw, upper[ix]
+    )
     part <- ifelse(rec, do.call(paste, c(as.data.frame(off), sep = ",")), "-")
     key <- paste(key, part, sep = ";")
   }

@@ -98,13 +98,15 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   cfcol <- list(c(1L, 2L))
   cdf <- c(0.5, up, up)
   msg <- fns$epidisttree_leaf_at(
-    0L, 1L, rep(.edt_missing_date, 2), cfcol, 1L, cf, c(0.5, 0.5, 0),
+    0L, 1L, rep(.edt_missing_date, 2), rep(.edt_missing_date, 2), cfcol, 1L,
+    cf, c(0.5, 0.5, 0),
     cdf, 3L, 1L, numeric(0), 0L
   )
   expect_gte(msg, 0)
   cf[2, 1] <- 0.2
   msg <- fns$epidisttree_path_at(
-    0L, 1L, 2L, rep(.edt_missing_date, 2), cfcol, 1L, cf,
+    0L, 1L, 2L, rep(.edt_missing_date, 2), rep(.edt_missing_date, 2),
+    cfcol, 1L, cf,
     c(0.5, 0.5, 0),
     c(0.5, 1, 1), c(0.25, 0.5, 0.25, 0, 0), c(0.25, 0.75, up, up, up), 0,
     3L, 2L, numeric(0), numeric(0), 0L
