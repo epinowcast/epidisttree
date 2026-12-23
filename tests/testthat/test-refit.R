@@ -517,4 +517,8 @@ test_that("update() treats a prior on every curve term as a first fit does", {
     class = "b", coef = c("sited", "sited:root_day"), dpar = "lroot"
   )
   expect_no_error(refit(fit, other, prior = own))
+  # A fit without our defaults has none to miss.
+  bare <- quiet_fit(data, curve, merge_priors = FALSE)
+  want <- quiet_fit(other, curve, merge_priors = FALSE)
+  expect_same_prior(refit(bare, other), want)
 })
