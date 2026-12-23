@@ -465,8 +465,7 @@ All three fits give nearly the same delays (Figure \@ref(fig:delay-plot)).
 The exception is the mean of the community-death delay from onset to outcome report, which rests on `r n_community` cases, `r n_long` of them with a delay of 100 days or more.
 The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
 The line list is retrospective, so every event has happened and right censoring does not apply.
-The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:onset-plot)).
-`chronofix` also estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
+`chronofix` estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
 
@@ -533,9 +532,11 @@ no_onset <- cases |>
   filter(is.na(onset)) |>
   select(row_id, first)
 # Mean of each imputed onset over the draws, as days since 1970-01-01.
+# chronofix draws a time within the day and epidisttree a whole day, so take
+# the day of each chronofix draw.
 cf_onset <- fits$chronofix$onset_draws |>
   semi_join(no_onset, by = "row_id") |>
-  summarise(onset = mean(onset), .by = row_id)
+  summarise(onset = mean(floor(onset)), .by = row_id)
 imputed <- c(
   list(chronofix = cf_onset),
   map(fits[1:2], \(f) {
@@ -582,8 +583,9 @@ p_onset <- p_gap / p_curve + plot_layout(heights = c(2, 1))
 p_onset
 ```
 
-The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
-The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
+For most cases with no onset date the three fits impute nearly the same onset (Figure \@ref(fig:onset-plot)).
+This holds both as cases rise and as they fall (lower panel), so the default curve and a flat prior on onset dates make little difference here.
+The largest gaps are mostly for cases with a single recorded date, which says least about when the onset was.
 
 # Speed as the line list grows {#speed}
 
