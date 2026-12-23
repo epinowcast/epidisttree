@@ -24,6 +24,9 @@ or by a prior is kept. After \code{update()} with a new formula every fixed
 parameter is shown.
 }
 \details{
+It warns when a chain treats nearly every date as wrong, as
+\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}} does. R-hat is close to 1 when every chain does.
+
 The printed formula shows the variables the likelihood reads from the data
 as \code{vint(...)}. The formula and the draws in the fit are complete.
 }

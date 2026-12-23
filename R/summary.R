@@ -8,6 +8,9 @@
 #' or by a prior is kept. After `update()` with a new formula every fixed
 #' parameter is shown.
 #'
+#' It warns when a chain treats nearly every date as wrong, as
+#' [epidisttree_check_fit()] does. R-hat is close to 1 when every chain does.
+#'
 #' The printed formula shows the variables the likelihood reads from the data
 #' as `vint(...)`. The formula and the draws in the fit are complete.
 #' @param object A fit from [epidist::epidist()].
@@ -27,6 +30,13 @@ summary.epidist_fit <- function(object, ...) {
     out$fixed <- .edt_drop_rows(out$fixed, "lroot_Intercept")
   }
   class(out$formula) <- c("epidisttree_formula", class(out$formula))
+  if (length(object$fit) > 0 && brms::ndraws(object) > 0) {
+    # The functions that return draws give the other warnings of the check.
+    suppressWarnings(
+      epidisttree_check_fit(object),
+      classes = c("epidisttree_error_reach", "epidisttree_delay_tail")
+    )
+  }
   return(out)
 }
 
