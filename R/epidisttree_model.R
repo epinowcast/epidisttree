@@ -214,6 +214,13 @@
 #' See them with [epidist::epidist_prior()] and change them with the `prior`
 #' argument of [epidist::epidist()].
 #'
+#' A prior with no `dpar` applies only to `mu`. A random effect, such as
+#' `(1 | district)`, has a standard deviation in each formula that uses it, so
+#' set a prior for each, for example `brms::prior(normal(0, 0.5), class =
+#' "sd", dpar = "shapehosp")`. Any you leave out keeps the `brms` default,
+#' which is very wide on the log scale. [brms::prior_summary()] shows the
+#' prior each one got.
+#'
 #' @param data A data frame with one row per individual.
 #' @param delays A [epidisttree_delays()] object.
 #' @param pathway Optional name of a column giving each individual's

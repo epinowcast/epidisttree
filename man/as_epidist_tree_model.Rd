@@ -366,6 +366,12 @@ that level then rest on the prior you set.
 
 See them with \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} and change them with the \code{prior}
 argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
+
+A prior with no \code{dpar} applies only to \code{mu}. A random effect, such as
+\code{(1 | district)}, has a standard deviation in each formula that uses it, so
+set a prior for each, for example \code{brms::prior(normal(0, 0.5), class = "sd", dpar = "shapehosp")}. Any you leave out keeps the \code{brms} default,
+which is very wide on the log scale. \code{\link[brms:prior_summary]{brms::prior_summary()}} shows the
+prior each one got.
 }
 \examples{
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
