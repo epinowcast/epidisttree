@@ -20,7 +20,6 @@ knitr::opts_chunk$set(
   fig.width = 8,
   fig.path = file.path("figures", "ebola-")
 )
-source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 <!-- Run the analysis before the overview, so its findings can cite the results inline. The code is shown later where it belongs. -->
@@ -31,17 +30,15 @@ source(file.path("..", "fits", "_check-fit.R"))
 ```{r stored-chronofix, child = "../chunks/_stored-fits.Rmd"}
 ```
 
-```{r run-fits, ref.label = c("fit-chronofix", "stored-chronofix-fits", "fit-epidisttree", "fit", "scaling"), include = FALSE, cache = TRUE}
+```{r fit-helper, include = FALSE, file = "../fits/_edt-fits.R"}
 ```
 
-```{r check-fits, include = FALSE}
-# Stop the knit if an epidisttree fit has not converged.
-check_fits <- function(fits, label) {
-  fits <- fits[startsWith(names(fits), "epidisttree")]
-  return(walk2(fits, paste(label, names(fits)), check_fit))
-}
-check_fits(fits, "main sample")
-walk(scaling, \(x) check_fits(x$fits, paste(x$n, "cases")))
+```{r run-fits, ref.label = c("fit-chronofix", "stored-chronofix-fits", "fit-epidisttree", "fit", "fit-summary", "fit-check", "fit-declaration", "scaling"), include = FALSE}
+```
+
+```{r fit-sampling, include = FALSE}
+# Stop the knit if a stored fit is outside the limits as they are now.
+check_all(epidisttree_fits)
 ```
 
 ```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "speed", "ratio"), include = FALSE}
@@ -73,7 +70,7 @@ Read the [getting started article](epidisttree.html) and [epidisttree and chrono
 
 We use `epidisttree`, `epidist`, `chronofix` (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `brms`, `dplyr`, `tidyr`, `purrr`, `ggplot2`, `patchwork`, `tidybayes` and `posterior`.
 
-```{r packages, chronofix = TRUE}
+```{r packages, chronofix = TRUE, edtfit = TRUE}
 library(epidisttree)
 library(epidist)
 library(brms)
@@ -94,7 +91,7 @@ Each case has up to four dates and follows one of four pathways: community or ho
 
 <details><summary>Click to expand for code to download and prepare the line list</summary>
 
-```{r data, eval = FALSE, chronofix = TRUE}
+```{r data, eval = FALSE, chronofix = TRUE, edtfit = TRUE}
 url <- file.path(
   "https://raw.githubusercontent.com/epic-ic/chronofix-analysis",
   "3c1317d859772a83b46045efc48c47d153bdb808", "src", "ebola_fit",
@@ -181,7 +178,7 @@ The `epidisttree` defaults can keep these cases as cases with several possible p
 chronofix-analysis gives each pathway its own copy of every delay.
 `epidisttree` defines each delay once and puts pathway differences in the formula.
 
-```{r model, eval = FALSE, chronofix = TRUE}
+```{r model, eval = FALSE, chronofix = TRUE, edtfit = TRUE}
 hosp <- c("hospitalised-alive", "hospitalised-dead")
 delays <- epidisttree_delays(
   from = c("onset", "onset", "hospitalisation", "onset"),
@@ -237,7 +234,7 @@ Both `epidisttree` fits share these settings.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
 
-```{r fit-chronofix, eval = FALSE, chronofix = TRUE}
+```{r fit-chronofix, eval = FALSE, chronofix = TRUE, edtfit = TRUE}
 # Earliest recorded date of each case.
 first_recorded <- function(cases, cols = events) {
   return(reduce(select(cases, all_of(cols)), pmin, na.rm = TRUE))
@@ -325,7 +322,7 @@ fit_chronofix <- stored_fits(
 
 <details><summary>Click to expand for code to fit epidisttree</summary>
 
-```{r fit-epidisttree, eval = FALSE}
+```{r fit-epidisttree, eval = FALSE, edtfit = TRUE}
 # The place of care, community or hospitalised, where a case's possible
 # pathways agree on it.
 place_of_care <- function(pathway) {
@@ -355,28 +352,121 @@ fit_epidisttree <- function(cases, formula = formula_known,
 
 </details>
 
-```{r fit, eval = FALSE}
-fits <- list(
-  "epidisttree, defaults" = fit_epidisttree(cases),
-  "epidisttree, chronofix settings" = fit_epidisttree(
-    cases,
-    primary = "uniform",
-    date_min = min(first_recorded(cases), na.rm = TRUE) - 15
-  ),
-  chronofix = fit_chronofix(cases)
+```{r fit, eval = FALSE, edtfit = TRUE}
+# The two epidisttree fits of a line list.
+epidisttree_settings <- list(
+  "epidisttree, defaults" = fit_epidisttree,
+  "epidisttree, chronofix settings" = \(cases, ...) {
+    return(fit_epidisttree(
+      cases, ...,
+      primary = "uniform",
+      date_min = min(first_recorded(cases), na.rm = TRUE) - 15
+    ))
+  }
+)
+```
+
+The fits take too long to run in this article, so it reads their saved results.
+
+<details><summary>Click to expand for code to summarise and save each epidisttree fit</summary>
+
+```{r fit-summary, eval = FALSE, edtfit = TRUE}
+# Pathways each delay applies to.
+applies <- delays |>
+  as_tibble() |>
+  transmute(delay = paste(from, "to", to), pathway) |>
+  unnest_longer(pathway)
+# What the article uses of a fit: the time and ESS of its delay parameters
+# and, for the main sample, its delays, error probability and dates.
+summarise_fit <- function(fit, main = FALSE) {
+  ess <- fit |>
+    as_draws_df() |>
+    subset_draws("^b_(mu|shape)", regex = TRUE) |>
+    summarise_draws("ess_bulk") |>
+    pull(ess_bulk)
+  out <- list(ess = ess)
+  if (main) {
+    out$delays <- epidisttree_delay_summary_draws(fit) |>
+      as_tibble() |>
+      semi_join(applies, by = c("delay", "pathway")) |>
+      select(.draw, delay, pathway, mean, sd)
+    out$perror <- pull(epidisttree_prob_draws(fit), perror)
+    out$dates <- epidisttree_date_draws(fit, attr(fit, "data"), ndraws = 200) |>
+      epidisttree_summarise_dates() |>
+      as_tibble() |>
+      select(id, event, recorded, p_error, mean)
+    out$max_delay <- attr(attr(fit, "data"), "max_delay")
+  }
+  return(structure(out, seconds = attr(fit, "seconds")))
+}
+# One job fits either every size of line list of known-pathway cases, one
+# after the other on one machine, or the full line list with one setting.
+fit_job <- function(job) {
+  if (job == "known pathways") {
+    out <- map(sizes, \(n) {
+      sampled <- sample_cases(n, known(ebola))
+      fits <- map(epidisttree_settings, \(fit) {
+        return(summarise_fit(fit(sampled), main = nrow(sampled) == nrow(cases)))
+      })
+      return(list(n = nrow(sampled), fits = fits))
+    })
+    return(out)
+  }
+  # Open rows included.
+  fit <- pluck(epidisttree_settings, job)(ebola, formula_open, prior_open)
+  return(list(
+    list(n = nrow(ebola), fits = set_names(list(summarise_fit(fit)), job))
+  ))
+}
+```
+
+</details>
+
+```{r fit-check, eval = FALSE, include = FALSE, edtfit = TRUE}
+source(file.path("..", "fits", "_check-fit.R"))
+# As above, with the sampling diagnostics of each fit.
+summarise_draws_only <- summarise_fit
+summarise_fit <- function(fit, main = FALSE) {
+  out <- summarise_draws_only(fit, main)
+  out$sampling <- fit_sampling(fit)
+  return(out)
+}
+# Checks every fit of the results of a job before it stops, so that one run
+# reports all the fits outside the limits.
+check_all <- function(results) {
+  problems <- map(results, \(x) {
+    return(imap(x$fits, \(fit, name) {
+      checked <- tryCatch(
+        check_sampling(fit$sampling, paste0(name, ", ", x$n, " cases")),
+        error = conditionMessage
+      )
+      return(if (is.character(checked)) checked)
+    }))
+  }) |>
+    unlist()
+  if (length(problems) > 0) {
+    stop(paste(problems, collapse = "\n"), call. = FALSE)
+  }
+  return(invisible(results))
+}
+fit_job_checked <- function(job) {
+  return(check_all(fit_job(job)))
+}
+```
+
+```{r fit-declaration, eval = FALSE, include = FALSE, edtfit = TRUE}
+jobs <- c("known pathways", names(epidisttree_settings))
+edt_fits <- list(
+  fn = fit_job_checked,
+  dir = file.path("epidisttree-fits", "ebola"),
+  args = map(jobs, \(job) list(job = job))
 )
 ```
 
 # Delays and error probability by package
 
 ```{r draws, eval = FALSE, include = FALSE}
-# Pathways each delay applies to.
-applies <- delays |>
-  as_tibble() |>
-  transmute(delay = paste(from, "to", to), pathway) |>
-  unnest_longer(pathway)
-# Draws of each delay's mean and sd by pathway, for the pathways it applies
-# to.
+# Draws of each delay's mean and sd by pathway.
 delay_draws <- function(fit) {
   if (inherits(fit, "chronofix_summary")) {
     pars <- as_tibble(t(fit$pars)) |>
@@ -393,10 +483,7 @@ delay_draws <- function(fit) {
       transmute(.draw, delay, pathway = group, mean, sd = mean / sqrt(shape))
     return(out)
   }
-  out <- epidisttree_delay_summary_draws(fit) |>
-    semi_join(applies, by = c("delay", "pathway")) |>
-    select(.draw, delay, pathway, mean, sd)
-  return(out)
+  return(fit$delays)
 }
 draws <- map(fits, delay_draws) |>
   bind_rows(.id = "model") |>
@@ -440,11 +527,11 @@ med_qi <- function(x, digits = 2) {
   ))
 }
 perror <- c(
-  map_chr(fits[1:2], \(f) med_qi(pull(epidisttree_prob_draws(f), perror))),
+  map_chr(fits[1:2], \(f) med_qi(f$perror)),
   chronofix = med_qi(fits$chronofix$pars["prob_error", ])
 )
 # The default maximum of each delay, set from its recorded delays.
-limits <- attr(attr(fits[[1]], "data"), "max_delay")
+limits <- fits[[1]]$max_delay
 limits_text <- delays |>
   as_tibble() |>
   mutate(
@@ -485,9 +572,8 @@ The line list is retrospective, so every event has happened and right censoring 
 ```{r flags-prep, eval = FALSE}
 cf_error <- fits$chronofix$p_error
 flags <- map(fits[1:2], \(f) {
-  out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
+  out <- f$dates |>
     filter(!is.na(recorded)) |>
-    epidisttree_summarise_dates() |>
     mutate(id = as.character(id)) |>
     inner_join(cf_error, by = c("id", "event")) |>
     select(event, p_error, p_error_cf)
@@ -551,9 +637,8 @@ cf_onset <- fits$chronofix$onset_draws |>
 imputed <- c(
   list(chronofix = cf_onset),
   map(fits[1:2], \(f) {
-    out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
+    out <- f$dates |>
       filter(event == "onset", is.na(recorded)) |>
-      epidisttree_summarise_dates() |>
       transmute(row_id = as.integer(id), onset = as.numeric(mean))
     return(out)
   })
@@ -604,36 +689,20 @@ We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(known(ebola))
 We also fit both `epidisttree` fits to all `r nrow(ebola)` cases, open rows included (Figure \@ref(fig:scaling-plot)).
 We do not fit `chronofix` to the full line list, as it needs a known pathway and would take hours.
 
-<details><summary>Click to expand for code to fit each size</summary>
+<details><summary>Click to expand for code to read the fits of each size</summary>
 
 ```{r scaling, eval = FALSE}
+fit_stored <- stored_edt_fits(edt_fits$fn, edt_fits$dir, "ebola.Rmd.orig")
+epidisttree_fits <- list_flatten(map(jobs, \(job) fit_stored(job = job)))
 # chronofix needs a known pathway, so all three fits use known-pathway cases.
-scaling <- map(sizes, \(n) {
-  sampled <- sample_cases(n, known(ebola))
-  fits <- list(
-    "epidisttree, defaults" = fit_epidisttree(sampled),
-    "epidisttree, chronofix settings" = fit_epidisttree(
-      sampled,
-      primary = "uniform",
-      date_min = min(first_recorded(sampled), na.rm = TRUE) - 15
-    ),
-    chronofix = fit_chronofix(sampled)
-  )
-  return(list(n = nrow(sampled), fits = fits))
+scaling <- map2(epidisttree_fits[seq_along(sizes)], sizes, \(x, n) {
+  x$fits$chronofix <- fit_chronofix(sample_cases(n, known(ebola)))
+  return(x)
 })
+# The main sample is one of these sizes.
+fits <- detect(scaling, \(x) x$n == nrow(cases))$fits
 # The full line list, open rows included, with epidisttree only.
-full <- list(
-  n = nrow(ebola),
-  fits = list(
-    "epidisttree, defaults" = fit_epidisttree(ebola, formula_open, prior_open),
-    "epidisttree, chronofix settings" = fit_epidisttree(
-      ebola, formula_open, prior_open,
-      primary = "uniform",
-      date_min = min(first_recorded(ebola), na.rm = TRUE) - 15
-    )
-  )
-)
-scaling <- c(scaling, list(full))
+scaling <- c(scaling, epidisttree_fits[-seq_along(sizes)])
 ```
 
 </details>
@@ -642,16 +711,7 @@ scaling <- c(scaling, list(full))
 
 ```{r speed, eval = FALSE}
 ess_per_second <- function(fit) {
-  if (inherits(fit, "chronofix_summary")) {
-    ess <- fit$ess
-  } else {
-    ess <- fit |>
-      as_draws_df() |>
-      subset_draws("^b_(mu|shape)", regex = TRUE) |>
-      summarise_draws("ess_bulk") |>
-      pull(ess_bulk)
-  }
-  return(min(ess) / attr(fit, "seconds"))
+  return(min(fit$ess) / attr(fit, "seconds"))
 }
 speed <- scaling |>
   map(\(s) {
@@ -707,15 +767,6 @@ at <- function(m, n, what = "ess_per_s") {
     pull(.data[[what]])
   return(out)
 }
-# How many times longer a fit took with the most known-pathway cases than
-# with the fewest.
-growth <- function(m) {
-  n <- speed |>
-    filter(model == m, n %in% sizes) |>
-    pull(n)
-  times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
-  return(round(times, 1))
-}
 # Fail the knit if an epidisttree fit does not give more effective samples
 # per second than chronofix at some size.
 stopifnot(
@@ -736,9 +787,6 @@ speed_table <- tibble(
     if (m == "chronofix") return("1")
     return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
   }),
-  `Run time growth, smallest to largest known-pathway line list` = map_chr(
-    speed_models, \(m) sprintf("%sx", growth(m))
-  ),
   `Full line list, seconds` = map_chr(speed_models, \(m) {
     if (m == "chronofix") return("Not fitted")
     return(sprintf("%.0f", at(m, nrow(ebola), "seconds")))
@@ -753,15 +801,14 @@ knitr::kable(
   caption = paste(
     "Speed of each fit.",
     "The ESS per second ratio is the range over the", length(sizes),
-    "known-pathway sizes.",
-    "The run time growth is from", min(sizes), "to", max(sizes), "cases."
+    "known-pathway sizes."
   )
 )
 ```
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) how they scale.
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) compares the fits.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-`epidisttree` gives more effective samples per second than `chronofix` at every size, and its run time grows more slowly with the number of cases.
+`epidisttree` gives more effective samples per second than `chronofix` at every size.
 It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
 # Related articles
