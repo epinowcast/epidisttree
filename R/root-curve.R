@@ -277,7 +277,7 @@
   if (length(added) == 0) {
     return(invisible(NULL))
   }
-  lines <- vapply(added, function(p) {
+  to_add <- vapply(added, function(p) {
     return(sprintf(
       "set_prior(\"%s\", class = \"b\", coef = \"%s\", dpar = \"lroot\")",
       p$prior, p$coef
@@ -291,8 +291,8 @@
     or give {.fn update} these with those of the fit, as
     {.code prior = c(fit$prior, ...)}.",
     stats::setNames(
-      sprintf("{.code {lines[%d]}}", seq_along(lines)),
-      rep("*", length(lines))
+      sprintf("{.code {to_add[%d]}}", seq_along(to_add)),
+      rep("*", length(to_add))
     )
   ), class = "epidisttree_flat_prior")
   return(invisible(NULL))

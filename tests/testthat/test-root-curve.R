@@ -673,10 +673,11 @@ test_that("two terms of the root curve never share a name in Stan", {
     obs_date = as.Date("2025-01-14"), date_min = as.Date("2025-01-01"),
     max_delay = 8
   ))
-  for (lroot in list(lroot ~ site * root_day, lroot ~ s(root_day, by = site))) {
+  curves <- list(lroot ~ site * root_day, lroot ~ s(root_day, by = site))
+  for (curve in curves) {
     expect_no_error(suppressMessages(epidist::epidist(
       data,
-      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+      formula = brms::bf(mu ~ 1, curve), family = brms::lognormal(),
       fn = brms::make_stancode
     )))
   }
