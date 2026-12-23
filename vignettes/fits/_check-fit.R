@@ -2,7 +2,8 @@
 # built on it. An article sources this file in its setup and calls
 # `check_fit()` on each fit straight after fitting. An article that reads
 # stored draws stores `fit_sampling()` of each fit with them, and calls
-# `check_sampling()` on it, so that new limits apply without a refit.
+# `check_sampling()` on it when it reads them, so that neither a miss nor a
+# new limit needs a refit. The job that fits calls `log_sampling()`.
 
 # The limits for every parameter an article reports: the largest R-hat and
 # the smallest bulk and tail effective sample size. A fit that misses them
@@ -112,11 +113,9 @@ fit_sampling <- function(fit) {
 }
 
 # Writes `sampling`, the diagnostics of a fit from `fit_sampling()`, to the
-# log and stops if one is outside its limit. `label` names the fit in both.
-# With `known_miss`, for a fit that the article says does not work, the log
-# says that it misses the limits, or that it now meets them.
-check_sampling <- function(sampling, label, curve = curve_limits,
-                           known_miss = FALSE) {
+# log under the name `label`. Returns the text of those that are outside
+# their limits.
+log_sampling <- function(sampling, label, curve = curve_limits) {
   summ <- sampling$parameters
   on_curve <- is_curve(summ$variable)
   checks <- list(
@@ -142,21 +141,40 @@ check_sampling <- function(sampling, label, curve = curve_limits,
     sep = "", file = stderr()
   )
   ok <- vapply(checks, \(x) x$ok, logical(1))
+  if (!all(ok)) {
+    cat(
+      paste0(
+        "[sampling] ", label, " | outside the limits: ",
+        toString(names(checks)[!ok]), "\n"
+      ),
+      file = stderr()
+    )
+  }
+  return(invisible(result[!ok]))
+}
+
+# As `log_sampling()`, but stops if a diagnostic is outside its limit. With
+# `known_miss`, for a fit that the article says does not work, it does not
+# stop, and the log says if the fit now meets the limits.
+check_sampling <- function(sampling, label, curve = curve_limits,
+                           known_miss = FALSE) {
+  missed <- log_sampling(sampling, label, curve)
+  ok <- length(missed) == 0
   if (known_miss) {
-    note <- if (all(ok)) {
+    note <- if (ok) {
       "now meets the limits, so update the text that says it does not work"
     } else {
-      paste("known to miss the limits:", toString(names(checks)[!ok]))
+      "known to miss the limits"
     }
     # GitHub shows a line that starts so on the summary page of the run.
-    mark <- if (all(ok) && nzchar(Sys.getenv("GITHUB_ACTIONS"))) "::warning::"
+    mark <- if (ok && nzchar(Sys.getenv("GITHUB_ACTIONS"))) "::warning::"
     cat(paste0(mark, "[sampling] ", label, " | ", note, "\n"), file = stderr())
     return(invisible(sampling))
   }
-  if (!all(ok)) {
+  if (!ok) {
     stop(
       "The fit `", label, "` is outside the sampling limits. ",
-      paste(result[!ok], collapse = "; "), ".",
+      paste(missed, collapse = "; "), ".",
       call. = FALSE
     )
   }

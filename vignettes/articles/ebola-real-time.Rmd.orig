@@ -295,7 +295,7 @@ Each runs four chains of 1000 warmup and 2000 sampling iterations.
 The adjusted fit does not work at the November cut, as the data there fit more than one explanation of the missing outcome reports of community cases about equally well.
 Its chains disagree about how likely each explanation is, so its interval for the case fatality ratio of community cases should not be relied on (see [what would separate them](#ebola-other)).
 
-```{r ebola-known-miss, edtfit = TRUE, include = FALSE}
+```{r ebola-known-miss, include = FALSE}
 # The fit the text above says does not work, so it may miss the sampling
 # limits. Every other fit that misses them stops the knit. If the log says
 # that this one now meets them, change the text and remove it from here.
@@ -434,9 +434,9 @@ fit_cut_draws <- function(cut, fit) {
 </details>
 
 ```{r ebola-check, edtfit = TRUE, include = FALSE}
-# As above, but stops if a fit has not converged and stores its diagnostics
-# with its draws. The unadjusted fit is a table with one `epidist` fit per
-# delay.
+# As above, with the sampling diagnostics of the fit. They are checked when
+# the article reads the fit, so a fit outside the limits is still stored. The
+# unadjusted fit is a table with one `epidist` fit per delay.
 source(file.path("..", "fits", "_check-fit.R"))
 fit_cut_draws <- function(cut, fit) {
   out <- fit_cut(cut, fit)
@@ -447,9 +447,7 @@ fit_cut_draws <- function(cut, fit) {
     set_names(list(out), label)
   }
   sampling <- map(fits, fit_sampling)
-  iwalk(sampling, \(x, label) {
-    check_sampling(x, label, known_miss = label %in% known_misses)
-  })
+  iwalk(sampling, \(x, label) log_sampling(x, label))
   return(c(ebola_fit_draws(out), list(sampling = sampling)))
 }
 ```
@@ -479,7 +477,8 @@ ebola_fits <- fit_grid |>
 ```
 
 ```{r ebola-sampling, include = FALSE}
-# Stop the knit if a stored fit is outside the limits as they are now.
+# Stop the knit if a stored fit is outside the limits, unless it is named in
+# `known_misses`.
 walk(ebola_fits$draws, \(draws) {
   iwalk(draws$sampling, \(x, label) {
     check_sampling(x, label, known_miss = label %in% known_misses)
