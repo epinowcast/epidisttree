@@ -695,7 +695,8 @@ test_that("a narrow gamma delay has a gradient at every lag", {
   # delay reaches at its maximum or, for a shape of 800, at its mean.
   points <- rbind(
     expand.grid(shape = c(12, 60, 100), z = c(650, 720, 2000)),
-    expand.grid(shape = c(500, 800, 3000), z = c(690, 720, 850, 2950, 3100))
+    expand.grid(shape = c(500, 800, 3000), z = c(690, 720, 850, 2950, 3100)),
+    expand.grid(shape = 1e5, z = c(9.9e4, 1.01e5))
   )
   n <- nrow(points)
   delays <- with_families(
@@ -715,10 +716,16 @@ test_that("a narrow gamma delay has a gradient at every lag", {
   )
   code <- paste(
     edt_functions_code(data),
-    "data { int n; vector[n] lag; }",
-    "parameters { matrix[5, n] p; }",
-    "model { for (j in 1:n) for (k in 2:3) {",
-    "target += epidisttree_delay_lcdf_k(k, 1,", toString(dp), ", lag[j]); } }",
+    "data { int n; vector[n] lag; int m; vector[m] above; }",
+    "parameters { matrix[5, n] p; matrix[5, m] q; }",
+    "model {",
+    "for (j in 1:n) for (k in 2:3) {",
+    "target += epidisttree_delay_lcdf_k(k, 1,", toString(dp), ", lag[j]); }",
+    "for (j in 1:m) for (k in 2:3) {",
+    "target += epidisttree_latent_quantile(k, 1,",
+    gsub("p[", "q[", toString(dp), fixed = TRUE),
+    ", log1m(above[j]), 0, 60); }",
+    "}",
     sep = "\n"
   )
   model <- compile_cmdstan_model(
@@ -729,13 +736,15 @@ test_that("a narrow gamma delay has a gradient at every lag", {
   # generalised gamma of location `mu`, scale `sigma` and shape `Q` has
   # `1 / Q^2` as its gamma shape.
   lag <- 5 * points$z / points$shape
-  p <- rbind(
-    log(5), log(points$shape), log(5), -log(points$shape) / 2,
-    -log(points$shape) / 2
-  )
+  pars <- function(shape) {
+    return(rbind(log(5), log(shape), log(5), -log(shape) / 2, -log(shape) / 2))
+  }
+  p <- pars(points$shape)
+  # The lags with little of the delay after them.
+  tail <- expand.grid(shape = c(800, 1000, 1e5), above = c(0.1, 1e-3, 1e-10))
   gradients <- model$diagnose(
-    data = list(n = n, lag = lag), init = list(list(p = p)), seed = 1,
-    error = 1e6
+    data = list(n = n, lag = lag, m = nrow(tail), above = tail$above),
+    init = list(list(p = p, q = pars(tail$shape))), seed = 1, error = 1e6
   )$gradients()$model
   exact <- function(p) {
     k <- exp(-2 * p[5, ])
@@ -753,7 +762,20 @@ test_that("a narrow gamma delay has a gradient at every lag", {
     h <- 1e-4
     return((8 * (at(h) - at(-h)) - (at(2 * h) - at(-2 * h))) / (12 * h))
   }, numeric(n)))
-  expect_length(gradients, 5L * n)
+  expect_length(gradients, 5L * (n + nrow(tail)))
   expect_true(all(is.finite(gradients)))
-  expect_equal(gradients, as.vector(slope), tolerance = 1e-5)
+  # Each derivative is compared on its own. Those below 1e-6 have a relative
+  # error that is only rounding of the numerical derivative.
+  found <- gradients[seq_len(5L * n)]
+  expect_lt(max(abs(found - slope) / pmax(abs(slope), 1e-6)), 1e-5)
+  # The mean only scales the delay, so the derivative of the quantile with
+  # respect to the log of the mean is the quantile. The location of the
+  # generalised gamma scales it too.
+  found <- matrix(gradients[-seq_len(5L * n)], 5)
+  exact <- stats::qgamma(
+    tail$above, tail$shape, tail$shape / 5,
+    lower.tail = FALSE
+  )
+  expect_lt(max(abs(found[1, ] / exact - 1)), 1e-6)
+  expect_lt(max(abs(found[3, ] / exact - 1)), 1e-6)
 })

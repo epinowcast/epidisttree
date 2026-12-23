@@ -20,10 +20,15 @@ real epidisttree_gengamma_logdens(real x, real shape, real scale, real k) {
   *
   * As `gamma_lcdf_logx()` in `primarycensored`, but with a finite gradient at
   * an `x` above about 708, where that of Stan's `gamma_lcdf()` is not a
-  * number. There 1 minus the probability is at most
-  * `exp(-(x - a - a * log(x / a)))` for an `x` above `a`. Below exp(-37) the
-  * probability is 1 in double precision and its log is 0. Elsewhere it is the
-  * series `x^a * exp(-x) / Gamma(a + 1) * (1 + x / (a + 1) + ...)`.
+  * number.
+  *
+  * There 1 minus the probability is at most `exp(-(x - a - a * log(x / a)))`
+  * for an `x` above `a`. Below exp(-37) the probability is 1 in double
+  * precision and its log is 0. Otherwise the shape is above about 480 and the
+  * density is smooth, so the smaller tail is its integral by Gauss-Legendre
+  * quadrature, from `x` to where the density has fallen by about exp(-37).
+  * With 20 nodes the error is that of rounding, and the cost does not grow
+  * with the shape.
   *
   * @param log_x Log of the value.
   * @param a Shape.
@@ -38,15 +43,36 @@ real epidisttree_gamma_logcdf_logx(real log_x, real a) {
   if (x > a && x - a - a * (log_x - log(a)) > 37) {
     return 0;
   }
-  real term = 1;
-  real total = 1;
-  real n = a;
-  while (term > 1e-16 * total) {
-    n += 1;
-    term *= x / n;
-    total += term;
+  vector[20] node = [
+    0.003435700407452558, 0.0180140363610431, 0.04388278587433703,
+    0.08044151408889061, 0.1268340467699246, 0.1819731596367425,
+    0.2445664990245864, 0.3131469556422902, 0.3861070744291775,
+    0.4617367394332513, 0.5382632605667487, 0.6138929255708225,
+    0.6868530443577098, 0.7554335009754136, 0.8180268403632576,
+    0.8731659532300754, 0.9195584859111094, 0.956117214125663,
+    0.981985963638957, 0.9965642995925474
+  ]';
+  vector[20] weight = [
+    0.008807003569576132, 0.02030071490019352, 0.03133602416705452,
+    0.04163837078835233, 0.05096505990862024, 0.05909726598075914,
+    0.06584431922458825, 0.07104805465919108, 0.07458649323630191,
+    0.07637669356536299, 0.07637669356536299, 0.07458649323630187,
+    0.07104805465919108, 0.06584431922458825, 0.05909726598075914,
+    0.05096505990862024, 0.04163837078835238, 0.03133602416705452,
+    0.02030071490019352, 0.008807003569576132
+  ]';
+  int upper = x > a;
+  // The log density falls by `slope * s + curve * s^2 / 2` at a distance `s`.
+  real slope = abs(1 - (a - 1) / x);
+  real curve = (a - 1) / square(x);
+  real width = 74 / (slope + sqrt(square(slope) + 74 * curve));
+  if (!upper) {
+    width = fmin(width, x);
   }
-  return a * log_x - x - lgamma(a + 1) + log(total);
+  vector[20] s = (upper ? width : -width) * node;
+  real tail = (a - 1) * log_x - x - lgamma(a) + log(width)
+              + log(dot_product(weight, exp((a - 1) * log1p(s / x) - s)));
+  return upper ? log1m_exp(tail) : tail;
 }
 
 /**
