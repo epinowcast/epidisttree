@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   fits:
     runs-on: ubuntu-latest
@@ -12,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 13
       matrix:
-        run: ['used N 201', 'used N 202', 'used N 203', 'used N 204', 'omitted N 201', 'omitted N 202', 'used L 201', 'used L 202', 'used L 203', 'used L 204', 'omitted L 201', 'omitted L 202', 'used P 201', 'used P 202', 'used P 203', 'used P 204', 'omitted P 201', 'omitted P 202']
+        run: [N, P]
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
@@ -36,7 +37,10 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - run: Rscript inst/dev/bench/terms.R ${{ matrix.run }}
+      - run: gh run download 51333901034 -n "omitted ${{ matrix.run }} 202" -D fits
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: Rscript inst/dev/bench/after.R ${{ matrix.run }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
