@@ -483,11 +483,11 @@ test_that("update() keeps one prior written as Stan code, and no more", {
     expect_match(brms::stancode(got), "Intercept_pmiss | 0, 1)", fixed = TRUE)
     expect_no_error(refit(fit, newdata, prior = code(1)))
     expect_error(
-      refit(fit, newdata, prior = code(2)), "more than one prior written"
+      refit(fit, newdata, prior = code(2)), "cannot keep more than one prior"
     )
   }
   two <- quiet_fit(data, prior = code(1) + code(2))
   expect_error(
-    refit(two, NULL, prior = sigma_prior), "more than one prior written"
+    refit(two, NULL, prior = sigma_prior), "cannot keep more than one prior"
   )
 })

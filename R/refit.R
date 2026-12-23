@@ -60,7 +60,8 @@
 #'
 #' `brms` keeps only the priors the user has set, so without the others the
 #' model's defaults would be lost. `brms` leaves out the priors of terms that
-#' a new formula does not have.
+#' a new formula does not have. It also keeps only the first prior written as
+#' Stan code, so more than one is an error.
 #' @param prior The new `brmsprior`.
 #' @param old The prior of the fit, a `brmsprior`, or `NULL` when it is not
 #'   known.
@@ -77,9 +78,16 @@
       sep = "\r"
     )))
   }
-  # A prior written as Stan code has no class, so none replaces another.
+  # A prior written as Stan code has no class, so nothing says what it is for.
   replaced <- nzchar(old$class) & key(old) %in% key(prior)
-  return(c(prior, old[!replaced, ]))
+  out <- c(prior, old[!replaced, ])
+  if (length(unique(out$prior[!nzchar(out$class)])) > 1) {
+    cli_abort(c(
+      "{.fn update} cannot keep more than one prior written as Stan code.",
+      i = "Give all the priors to {.fn epidist::epidist} in a new fit."
+    ))
+  }
+  return(out)
 }
 
 #' Rows of the data of a fit as model data

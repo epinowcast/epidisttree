@@ -19,6 +19,7 @@ parameters.
 \description{
 \code{brms} keeps only the priors the user has set, so without the others the
 model's defaults would be lost. \code{brms} leaves out the priors of terms that
-a new formula does not have.
+a new formula does not have. It also keeps only the first prior written as
+Stan code, so more than one is an error.
 }
 \keyword{internal}
