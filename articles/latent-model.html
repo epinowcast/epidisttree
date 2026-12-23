@@ -203,7 +203,7 @@ An event that was too late falls after day <span class="math inline">\(T\)</span
 The range also ends before any later event whose recorded date is right, or at the end of its recorded days if that event is placed from the one before it.</p>
 <table class="table">
 <caption>
-<span id="tab:placement">Table 4.1: </span> The time of an event in each case. <span class="math inline">\(\tilde{F}\)</span> is the cumulative distribution function of <span class="math inline">\(\tilde{f}\)</span>, and <span class="math inline">\(P_l\)</span> and <span class="math inline">\(P_h\)</span> are its values at the two ends of the range.</caption>
+<span id="tab:placement">Table 4.1: </span> The time of an event in each case. <span class="math inline">\(\tilde{F}\)</span> is the cumulative distribution function of <span class="math inline">\(\tilde{f}\)</span>, and <span class="math inline">\(P_l\)</span> and <span class="math inline">\(P_h\)</span> are its values at the two ends of the range. <span class="math inline">\(Q\)</span>, <span class="math inline">\(Q_l\)</span> and <span class="math inline">\(Q_h\)</span> are the same for the root prior <span class="math inline">\(q^*\)</span>, and the range of a right range of days is those days.</caption>
 <colgroup>
 <col width="33%">
 <col width="33%">
@@ -228,14 +228,24 @@ The range also ends before any later event whose recorded date is right, or at t
 <td><span class="math inline">\(b + 1 - a\)</span></td>
 </tr>
 <tr class="odd">
+<td>Root event with a right range of days</td>
+<td><span class="math inline">\(Q^{-1}\{Q_l + (Q_h - Q_l)\, u\}\)</span></td>
+<td><span class="math inline">\((Q_h - Q_l) / q^*(t^*)\)</span></td>
+</tr>
+<tr class="even">
 <td>Right date that can be at the same time as another</td>
 <td><span class="math inline">\(t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}\)</span></td>
 <td><span class="math inline">\((P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})\)</span></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Wrong date</td>
 <td><span class="math inline">\(l + (h - l)\, w\)</span></td>
 <td><span class="math inline">\(h - l\)</span></td>
+</tr>
+<tr class="even">
+<td>Root event with a wrong date</td>
+<td><span class="math inline">\(Q^{-1}\{Q_l + (Q_h - Q_l)\, w\}\)</span></td>
+<td><span class="math inline">\((Q_h - Q_l) / q^*(t^*)\)</span></td>
 </tr>
 <tr class="odd">
 <td>Unrecorded event</td>
@@ -248,7 +258,10 @@ The range also ends before any later event whose recorded date is right, or at t
 </table>
 <p>For an unrecorded event the delay’s density cancels with the Jacobian.
 What is left is <span class="math inline">\(P_h - P_l\)</span>, the probability that the delay ends in the range.
-An unrecorded root event is placed in the same way, with the root prior in place of the delay.
+A root event that is unrecorded, wrong or recorded as a range of days is placed in the same way, with the root prior in place of the delay.
+With a root curve the prior jumps at each midnight.
+Placed evenly over the range, the root would carry those jumps into the density, and the sampler would take very short steps.
+With a kernel error family a wrong root date is placed evenly over its range, as any other wrong date is.
 If every error family is a kernel, a wrong date is placed only over the days its kernel reaches.</p>
 <p>Two right dates on the same day, or on ranges of days that overlap, can be at the same time.
 The density of a delay with a shape below 1 is infinite at zero, which is hard to sample.
