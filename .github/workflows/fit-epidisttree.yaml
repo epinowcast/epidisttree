@@ -90,8 +90,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.missing != '[]'
     runs-on: ubuntu-latest
-    # One fit takes about an hour, so a job stays well under the 6 hour limit.
-    timeout-minutes: 300
+    # The longest fits take about 4 hours. GitHub stops a job after 6 hours.
+    timeout-minutes: 350
     name: fit ${{ matrix.fit.file }} ${{ matrix.fit.index }}
     strategy:
       fail-fast: false

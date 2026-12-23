@@ -295,7 +295,7 @@ pooled_prior <- function(pooling) {
 
 </details>
 
-Each fit runs four chains of 1,000 warmup and 1,000 sampling iterations.
+Each fit runs four chains of 1,000 warmup and 1,500 sampling iterations.
 
 ```{r fit-function, edtfit = TRUE}
 fit_pooled <- function(model_data, pooling) {
@@ -303,7 +303,7 @@ fit_pooled <- function(model_data, pooling) {
     model_data,
     formula = pooled_formula(pooling), family = Gamma(link = "log"),
     prior = pooled_prior(pooling), backend = "cmdstanr", chains = 4,
-    cores = 4, warmup = 1000, iter = 2000, seed = 101, refresh = 0, silent = 2
+    cores = 4, warmup = 1000, iter = 2500, seed = 101, refresh = 0, silent = 2
   ))
 }
 # The draws of the mean delays of hospitalised survivors in each district.
@@ -319,15 +319,29 @@ pooled_means <- function(fit) {
   }
   return(select(out, .draw, district, delay, mean))
 }
-# One fit of one cut and pooling model, as its draws.
-fit_pooled_draws <- function(cut, pooling) {
+# One fit of one cut and pooling model.
+fit_cut <- function(cut, pooling) {
   cut_date <- ebola_cuts_dates[match(cut, format(ebola_cuts_dates, "%B"))]
   model_data <- as_epidist_tree_model(
     cut_ebola(cut_date), ebola_delays,
     pathway = "pathway", obs_date = cut_date, entry = "case_report",
     id = "id"
   )
-  return(pooled_means(fit_pooled(model_data, pooling)))
+  return(fit_pooled(model_data, pooling))
+}
+# The same fit, as its draws.
+fit_pooled_draws <- function(cut, pooling) {
+  return(list(means = pooled_means(fit_cut(cut, pooling))))
+}
+```
+
+```{r fit-check, edtfit = TRUE, include = FALSE}
+# As above, with the sampling diagnostics of the fit. They are checked when
+# the article reads the fit, so a fit outside the limits is still stored.
+source(file.path("..", "fits", "_check-fit.R"))
+fit_pooled_draws <- function(cut, pooling) {
+  fit <- fit_cut(cut, pooling)
+  return(list(means = pooled_means(fit), sampling = fit_sampling(fit)))
 }
 ```
 
@@ -353,12 +367,20 @@ edt_fits <- list(
 fit_stored <- stored_edt_fits(
   edt_fits$fn, edt_fits$dir, "ebola-pooling.Rmd.orig"
 )
-pooled_draws <- expand_grid(
+pooled_fits <- expand_grid(
   cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels
 ) |>
   mutate(draws = map2(cut, pooling, \(cut, pooling) {
     return(fit_stored(cut = cut, pooling = pooling))
   }))
+pooled_draws <- mutate(pooled_fits, draws = map(draws, "means"))
+```
+
+```{r fit-sampling, include = FALSE}
+# Stop the knit if a stored fit is outside the limits.
+pwalk(pooled_fits, \(cut, pooling, draws) {
+  check_sampling(draws$sampling, paste(cut, pooling, sep = ", "))
+})
 ```
 
 # District delays {#estimates}
