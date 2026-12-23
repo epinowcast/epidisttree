@@ -71,11 +71,11 @@
 
 #' One case per delay of the family's density or distribution function
 #'
-#' The delay's own Stan density, or `primarycensored`'s distribution
-#' function, written in terms of the model's distributional parameters on row
-#' `i`. The gradient of `primarycensored`'s function is finite at a lag so
-#' short that the probability of a gamma or lognormal delay rounds to 0. The
-#' cases return the log density, or the log distribution function.
+#' The delay's own Stan density or distribution function, written in terms of
+#' the model's distributional parameters on row `i`. The distribution function
+#' of a lognormal, gamma or generalised gamma delay is `primarycensored`'s,
+#' whose gradient is finite at a lag so short that its probability rounds to
+#' 0. The cases return the log density, or the log distribution function.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].
 #' @param what `"lpdf"` or `"lcdf"`.
@@ -86,11 +86,12 @@
   cases <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    name <- .edt_family_name(fam)
     native <- .edt_with_refs(fam$pcd_param %||% fam$param, fam, refs)
-    if (what == "lcdf") {
+    if (what == "lcdf" && name %in% c("lognormal", "gamma", "gengamma")) {
       return(sprintf("dist_lcdf(x | {%s}, %d)", native, fam$pcd_id))
     }
-    if (identical(.edt_family_name(fam), "gengamma")) {
+    if (name == "gengamma") {
       return(sprintf("epidisttree_gengamma_logdens(x, %s)", native))
     }
     return(sprintf(
