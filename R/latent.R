@@ -236,7 +236,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
-  data <- .edt_set_reach(data, family, formula, list(...)$prior)
+  data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
   st <- attr(data, "structure")
   scalars <- list(

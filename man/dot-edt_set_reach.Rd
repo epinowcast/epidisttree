@@ -4,13 +4,11 @@
 \alias{.edt_set_reach}
 \title{Set the reach of the error kernels from the prior of the fit}
 \usage{
-.edt_set_reach(data, family, formula, prior = NULL)
+.edt_set_reach(data, formula, prior = NULL)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model} after
 \code{\link[epidist:epidist_transform_data]{epidist::epidist_transform_data()}}.}
-
-\item{family}{The model's family.}
 
 \item{formula}{The model formula.}
 

@@ -345,13 +345,12 @@
 #' keeps both, and the parameters the model fixes, for a refit.
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
-#' @param family The model's family.
 #' @param formula The model formula.
 #' @param prior A `brmsprior`, or `NULL` to keep the reach `data` has.
 #' @return `data` with the attribute `error_reach`. It errors when some
 #'   individuals cannot be explained within it.
 #' @keywords internal
-.edt_set_reach <- function(data, family, formula, prior = NULL) {
+.edt_set_reach <- function(data, formula, prior = NULL) {
   if (!is.null(prior)) {
     attr(data, "error_reach") <- .edt_error_reach(
       .edt_error(data), prior, data, formula
