@@ -386,6 +386,8 @@ pwalk(pooled_fits, \(cut, pooling, draws) {
 # District delays {#estimates}
 
 We take the mean of the delay from onset to case report and of the delay from onset to hospital admission for hospitalised survivors in each district.
+We do not show the delays to outcome.
+Some districts had recorded almost no outcomes by a cut, and the model gives every district the same chance of a missing outcome report, so it reads these districts as having very long delays to outcome.
 We show the 8 districts with the fewest cases at the last cut and the 8 with the most.
 
 <details><summary>Click to expand for code to extract and plot the district means</summary>
