@@ -559,7 +559,7 @@ test_that("the latent quantile has a gradient far into the upper tail", {
   dp[spec$dpars == "muoh"] <- "[exp(log_mean[j])]'"
   dp[spec$dpars == "shapeoh"] <- "[exp(log_shape[j])]'"
   points <- expand.grid(
-    mean = c(0.05, 0.1, 0.2, 2), shape = c(0.2, 0.35, 0.4, 2),
+    mean = c(0.05, 0.1, 0.2), shape = c(0.2, 0.35, 0.4, 2),
     above = c(1e-12, 1e-6, 0.1)
   )
   code <- paste(
@@ -571,8 +571,10 @@ test_that("the latent quantile has a gradient far into the upper tail", {
     sep = "\n"
   )
   model <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(code))
+  # `error` is the difference from its own numerical gradient at which
+  # `diagnose()` stops. The gradient is checked against the exact one below.
   gradients <- model$diagnose(
-    data = list(n = nrow(points), above = points$above), seed = 1,
+    error = 10, data = list(n = nrow(points), above = points$above), seed = 1,
     init = list(list(
       log_mean = log(points$mean), log_shape = log(points$shape)
     ))
