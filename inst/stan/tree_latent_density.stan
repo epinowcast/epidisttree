@@ -27,8 +27,9 @@ real epidisttree_gengamma_logdens(real x, real shape, real scale, real k) {
   * precision and its log is 0. Otherwise the shape is above about 480 and the
   * density is smooth, so the smaller tail is its integral by Gauss-Legendre
   * quadrature, from `x` to where the density has fallen by about exp(-37).
-  * With 20 nodes the error is that of rounding, and the cost does not grow
-  * with the shape.
+  * This is a standard way to compute the function for a large shape (Press
+  * et al. 2007, Numerical Recipes, 3rd edition, section 6.2). With 20 nodes
+  * the error is that of rounding, and the cost does not grow with the shape.
   *
   * @param log_x Log of the value.
   * @param a Shape.
