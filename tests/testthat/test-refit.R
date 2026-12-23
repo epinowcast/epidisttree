@@ -803,3 +803,29 @@ test_that("a covariate given to a delay by update() is in the likelihood", {
   expect_gt(abs(diff(lp[, "got"])), 0.1)
   expect_equal(lp[, "got"], lp[, "want"], tolerance = 1e-8)
 })
+
+test_that("a refit starts its delays at the prior and formula it uses", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  data$grp <- factor(data$grp)
+  latent <- data
+  class(latent) <- c("epidist_tree_latent_model", class(data))
+  for (model in list(data, latent)) {
+    fit <- quiet_fit(model, brms::bf(mu ~ grp))
+    starts <- function(...) {
+      given <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+        structure(fit$data, class = class(model)), list(chains = 2, ...),
+        family = fit$family, formula = fit$formula
+      )))
+      return(given$init[[1]])
+    }
+    # The lower chain starts half a standard deviation below the median.
+    expect_equal(starts()$Intercept_sigma, -0.9, tolerance = 0.02)
+    new <- starts(prior = sigma_prior)
+    expect_equal(new$Intercept_sigma, 0.75, tolerance = 0.02)
+    expect_equal(new$Intercept, 0.5, tolerance = 0.02)
+    without <- starts(formula. = brms::bf(. ~ ., sigma ~ 0 + grp))
+    expect_null(without$Intercept_sigma)
+    expect_false(is.null(without$Intercept))
+  }
+})
