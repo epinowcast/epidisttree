@@ -341,8 +341,9 @@ $$
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 $$
 where the sum runs over the root window.
-The log curve $\eta$ is a smooth of the day counted from `date_min`.
-By default it has $k = 4$ basis functions, which limits how often it can bend, and the standard deviation of the smooth has a $\text{Normal}(0, 1)$ prior.
+The log curve $\eta$ is a function of the day counted from `date_min`.
+By default it is a cubic, `poly(root_day, 3)`, so it has at most one peak and one trough.
+Each of its three terms has a $\text{Normal}(0, 0.25)$ prior on the growth per day it adds where that is largest (Table \@ref(tab:priors)).
 A window of one to three days is too short for a curve, so the prior is then flat.
 The default lets the growth rate change over the window, but slowly.
 
@@ -593,7 +594,7 @@ Table \@ref(tab:priors) gives them for the intercept of each parameter, on the s
 | Pathway probability | `ppath<pathway>` | log-odds | $\text{Logistic}(0, 1)$ | probability, with two pathways | 0.5 (0.025 to 0.975) |
 | Growth rate | `pgrowth` | identity | $\text{Normal}(0, 0.25)$ | per day | 0 (-0.49 to 0.49) |
 | Growth added by each root curve term that follows the day | `b` of `lroot` | identity | $\text{Normal}(0, 0.25)$, where the term's growth is largest | per day | 0 (-0.49 to 0.49) |
-| Standard deviation of the root curve's smooth | `sds` of `lroot` | identity | $\text{Normal}(0, 1)$, above zero | log curve | 0.67 (0.031 to 2.2) |
+| Standard deviation of a smooth in the root curve | `sds` of `lroot` | identity | $\text{Normal}(0, 1)$, above zero | log curve | 0.67 (0.031 to 2.2) |
 
 Table: (\#tab:priors) The default priors. The first delay uses the parameter names as shown, and each later delay adds its own name to them.
 

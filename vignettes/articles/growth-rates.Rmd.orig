@@ -367,7 +367,7 @@ With short delays it is `r limit_range("report", "short")` days for onset to rep
 With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
 Each fit runs two chains in parallel.
 
-To let the curve change faster, give `lroot` its own formula with a larger `k`.
+To let the curve change faster, give `lroot` its own formula with a smooth and a larger `k`.
 We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with `k = 5` and `k = 15`.
 
 ```{r fit-curve-k, eval = FALSE}
@@ -384,9 +384,9 @@ fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
   set_names(peaked)
 ```
 
-The default root curve is `lroot ~ s(root_day, k = 4)`.
-The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, `lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential growth.
-`k` is the number of basis functions, so a larger `k` lets the curve bend more.
+The default root curve is a cubic, `lroot ~ poly(root_day, 3)`.
+The whole formula can be replaced, for example by `lroot ~ poly(root_day, 2)` for a simpler curve, `lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential growth.
+In a smooth, `k` is the number of basis functions, so a larger `k` lets the curve bend more.
 
 <details><summary>Click to expand for code to combine the fits</summary>
 
@@ -619,4 +619,4 @@ Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
 - The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 4` and `r round(cost("curve, k = 15"))` with `k = 15`.
+- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default and `r round(cost("curve, k = 15"))` with `k = 15`.

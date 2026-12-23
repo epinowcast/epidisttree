@@ -299,18 +299,18 @@ have its date read as wrong when it is right.
 
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
-\code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 4)}, with a
-\code{normal(0, 1)} prior on the smooth's standard deviation (\code{sds}). This lets
-the growth rate change over the window, but slowly, and keeps the fit
-fast. The whole formula can be replaced through the \code{formula} of
-\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer knots give a smoother curve, for example
-\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))}. For an outbreak that
-changes faster, raise \code{k}, for example
-\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
+\code{lroot}, a function of \code{root_day}, the day of the window counted from zero.
+Its default formula is \code{lroot ~ poly(root_day, 3)}, a cubic. This lets the
+growth rate change over the window, but slowly, and keeps the fit fast. The
+whole formula can be replaced through the \code{formula} of
+\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer terms give a simpler curve, for example
+\code{brms::bf(mu ~ 1, lroot ~ poly(root_day, 2))}. For an outbreak that changes
+faster, use a smooth with more basis functions, for example
+\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, and loosen the prior on its
+standard deviation if needed, with
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
 formula takes any term \code{brms} allows for a distributional parameter, such
-as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
+as \code{t2()}, \code{gp(root_day, k = 10)} or a linear trend.
 It can also read covariates, for example \code{s(root_day, by = site)} or
 \code{(1 | site)}, which give one curve per value of \code{site}. A window of
 one to three days is too short for a curve, so the prior is then flat, as
@@ -352,11 +352,11 @@ value.
 the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
-\item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
+\item The standard deviation of a smooth in the root curve: \code{normal(0, 1)}.
 \item Each term of the root curve that follows \code{root_day}: \code{normal(0, 0.25)},
 as for \code{pgrowth}, on the growth per day it adds where that is largest.
-This covers the slope of a smooth, \code{root_day} itself and each term of
-\code{poly()}. For a step, as in \code{cut(root_day, 4)}, it is on the size of the
+This covers each term of \code{poly()}, \code{root_day} itself and the slope of a
+smooth. For a step, as in \code{cut(root_day, 4)}, it is on the size of the
 step, which is tight. Name the term in \code{coef} to change its prior.
 Terms of a non-linear \code{lroot} formula, \code{mo()} terms and those with
 \code{decomp = "QR"} have no default.

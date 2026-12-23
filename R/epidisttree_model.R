@@ -147,18 +147,18 @@
 #'
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
-#' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
-#' Its default formula is `lroot ~ s(root_day, k = 4)`, with a
-#' `normal(0, 1)` prior on the smooth's standard deviation (`sds`). This lets
-#' the growth rate change over the window, but slowly, and keeps the fit
-#' fast. The whole formula can be replaced through the `formula` of
-#' [epidist::epidist()]. Fewer knots give a smoother curve, for example
-#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))`. For an outbreak that
-#' changes faster, raise `k`, for example
-#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen the prior with
+#' `lroot`, a function of `root_day`, the day of the window counted from zero.
+#' Its default formula is `lroot ~ poly(root_day, 3)`, a cubic. This lets the
+#' growth rate change over the window, but slowly, and keeps the fit fast. The
+#' whole formula can be replaced through the `formula` of
+#' [epidist::epidist()]. Fewer terms give a simpler curve, for example
+#' `brms::bf(mu ~ 1, lroot ~ poly(root_day, 2))`. For an outbreak that changes
+#' faster, use a smooth with more basis functions, for example
+#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, and loosen the prior on its
+#' standard deviation if needed, with
 #' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
 #' formula takes any term `brms` allows for a distributional parameter, such
-#' as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear trend.
+#' as `t2()`, `gp(root_day, k = 10)` or a linear trend.
 #' It can also read covariates, for example `s(root_day, by = site)` or
 #' `(1 | site)`, which give one curve per value of `site`. A window of
 #' one to three days is too short for a curve, so the prior is then flat, as
@@ -199,11 +199,11 @@
 #'   the model: `logistic(0, 1)`, which with two pathways is uniform on the
 #'   probability of the second.
 #' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
-#' - The standard deviation of the root curve smooth: `normal(0, 1)`.
+#' - The standard deviation of a smooth in the root curve: `normal(0, 1)`.
 #' - Each term of the root curve that follows `root_day`: `normal(0, 0.25)`,
 #'   as for `pgrowth`, on the growth per day it adds where that is largest.
-#'   This covers the slope of a smooth, `root_day` itself and each term of
-#'   `poly()`. For a step, as in `cut(root_day, 4)`, it is on the size of the
+#'   This covers each term of `poly()`, `root_day` itself and the slope of a
+#'   smooth. For a step, as in `cut(root_day, 4)`, it is on the size of the
 #'   step, which is tight. Name the term in `coef` to change its prior.
 #'   Terms of a non-linear `lroot` formula, `mo()` terms and those with
 #'   `decomp = "QR"` have no default.
@@ -486,7 +486,7 @@ as_epidist_tree_model.data.frame <- function(
       i = "Give {.arg date_min} to start it on another day."
     ))
   }
-  # The default smooth has four basis functions, so it needs four days.
+  # The default curve is a cubic, so it needs four days.
   if (primary == "curve" && is.null(root_curve) &&
     win$root_end - win$start + 1L < 4L) {
     cli_inform(

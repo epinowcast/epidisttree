@@ -78,11 +78,11 @@
 
 #' The default formula of the root curve
 #'
-#' Four basis functions, as a curve's window has at least four days.
+#' A cubic, as a curve's window has at least four days.
 #' @return The `lroot` formula.
 #' @keywords internal
 .edt_default_lroot <- function() {
-  return(lroot ~ s(root_day, k = 4))
+  return(lroot ~ poly(root_day, 3))
 }
 
 #' Default priors of the root curve

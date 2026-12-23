@@ -10,6 +10,6 @@
 The \code{lroot} formula.
 }
 \description{
-Four basis functions, as a curve's window has at least four days.
+A cubic, as a curve's window has at least four days.
 }
 \keyword{internal}

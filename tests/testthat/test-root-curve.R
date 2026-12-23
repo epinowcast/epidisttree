@@ -549,7 +549,8 @@ test_that("a user's prior on a term replaces the root curve's prior", {
     lroot ~ root_day,
     fn = brms::make_stancode,
     prior = brms::prior(
-      normal(0, 0.1), class = "b", coef = "root_day", dpar = "lroot"
+      normal(0, 0.1),
+      class = "b", coef = "root_day", dpar = "lroot"
     )
   )
   expect_match(code, "normal_lpdf(b_lroot[1] | 0, 0.1)", fixed = TRUE)
@@ -601,7 +602,8 @@ test_that("a term that only moves a curve's level is fixed at zero", {
     fixed(lroot ~ s(root_day, by = site, k = 3)), character(0)
   )
   own <- brms::set_prior(
-    "normal(0, 2)", class = "b", coef = "siteb", dpar = "lroot"
+    "normal(0, 2)",
+    class = "b", coef = "siteb", dpar = "lroot"
   )
   expect_identical(fixed(lroot ~ site * root_day, prior = own), character(0))
 })
