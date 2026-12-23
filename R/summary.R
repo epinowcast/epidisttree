@@ -8,7 +8,8 @@
 #' or by a prior is kept.
 #'
 #' It warns when a chain treats nearly every date as wrong, as
-#' [epidisttree_check_fit()] does. R-hat is close to 1 when every chain does.
+#' [epidisttree_check_fit()] does. R-hat does not show this when every chain
+#' treats them so. The check reads the draws, so it adds to the time taken.
 #'
 #' The printed formula shows the variables the likelihood reads from the data
 #' as `vint(...)`. The formula and the draws in the fit are complete.
@@ -31,10 +32,20 @@ summary.epidist_fit <- function(object, ...) {
   attr(out$formula, "edt_defaults") <- defaults
   class(out$formula) <- c("epidisttree_formula", class(out$formula))
   if (length(object$fit) > 0 && brms::ndraws(object) > 0) {
-    # The functions that return draws give the other warnings of the check.
-    suppressWarnings(
-      epidisttree_check_fit(object),
-      classes = c("epidisttree_error_reach", "epidisttree_delay_tail")
+    # Only the warning for wrong dates is given here. The functions that return
+    # draws also warn about the kernel reach and `max_delay`.
+    tryCatch(
+      suppressWarnings(
+        epidisttree_check_fit(object),
+        classes = c("epidisttree_error_reach", "epidisttree_delay_tail")
+      ),
+      error = function(e) {
+        return(cli_warn(
+          "The fit could not be checked for chains that treat every date as
+          wrong.",
+          parent = e
+        ))
+      }
     )
   }
   return(out)

@@ -24,7 +24,8 @@ or by a prior is kept.
 }
 \details{
 It warns when a chain treats nearly every date as wrong, as
-\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}} does. R-hat is close to 1 when every chain does.
+\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}} does. R-hat does not show this when every chain
+treats them so. The check reads the draws, so it adds to the time taken.
 
 The printed formula shows the variables the likelihood reads from the data
 as \code{vint(...)}. The formula and the draws in the fit are complete.
