@@ -51,6 +51,10 @@ test_that("the key of a range's kernel holds where the window cuts it", {
   expect_false(identical(key(17L, 23L), key(15L, 21L)))
   expect_identical(key(-12L, -6L), key(-15L, -9L))
   expect_false(identical(key(4L, 10L, 9L), key(4L, 10L, 8L)))
+  # A kernel reaches back from the first day, 4, to an observation time two
+  # days before it and no further.
+  expect_false(identical(key(4L, 10L, 2L), key(4L, 10L, 1L)))
+  expect_identical(key(4L, 10L, 1L), key(4L, 10L, 0L))
 })
 
 test_that("a row with a later range uses its pattern's stored messages", {
