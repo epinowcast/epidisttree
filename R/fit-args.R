@@ -67,8 +67,6 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   data <- refit$data
   args <- refit$args
   formula <- refit$formula
-  # A refit has its own family, which holds the prior it uses.
-  family <- args$family %||% family
   # A fit's data, as `update()` passes, hold the pathway of each row but
   # not its individual, so the rows per pathway are found from the formula.
   pathway_rows <- .edt_has_pathway_rows(data) ||
@@ -349,15 +347,15 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 
 #' Prior medians of the delay intercepts that start a `epidisttree` fit
 #'
-#' From the prior the fit uses, which the family keeps. An intercept without a
-#' normal or Student t prior is left out.
+#' From the prior the fit uses, which the formula's family keeps. An intercept
+#' without a normal or Student t prior is left out.
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return A list with the `median` of each intercept, named as in the Stan
 #'   code, and the `spread`, how far from it the first and last chains start.
 #'   It is half a standard deviation for a normal prior, and at most `0.5`.
 #' @keywords internal
 .edt_init_delays <- function(data, family, formula) {
-  prior <- family$edt_store$prior
+  prior <- formula$family$edt_store$prior
   dpars <- setdiff(unlist(.edt_family_info(family)$spec$delay), "mu")
   dpars <- intersect(
     c("", dpars), .edt_intercept_dpars(data, family, formula)

@@ -20,7 +20,7 @@ code, and the \code{spread}, how far from it the first and last chains start.
 It is half a standard deviation for a normal prior, and at most \code{0.5}.
 }
 \description{
-From the prior the fit uses, which the family keeps. An intercept without a
-normal or Student t prior is left out.
+From the prior the fit uses, which the formula's family keeps. An intercept
+without a normal or Student t prior is left out.
 }
 \keyword{internal}
