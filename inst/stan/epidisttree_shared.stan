@@ -516,6 +516,27 @@ real epidisttree_weighted_msg(int u, array[,] int iv, vector msgs, int off,
 }
 
 /**
+  * Whether a recorded date other than one event's is a range of days
+  *
+  * @param dates,uppers First and last day of each recorded date.
+  * @param cfcol,ri As in epidisttree_kid_span().
+  * @param skip Event to leave out, 0 for none.
+  * @return 1 if a recorded date of another event of the row's pathway covers
+  *   more than one day, 0 otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_ranged(array[] int dates, array[] int uppers,
+                      array[,] int cfcol, int ri, int skip) {
+  int E = size(dates);
+  for (e in 1:E) {
+    if (e != skip && cfcol[ri, e] > E && uppers[e] > dates[e]) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/**
   * Whether a closed-form row sums its root day by day
   *
   * The tables of epidisttree_free_table() sum over every day the root can
@@ -532,16 +553,19 @@ real epidisttree_weighted_msg(int u, array[,] int iv, vector msgs, int off,
   * @param root_prior The root prior, as in the group description.
   * @param kw Largest shift of an error kernel. The tables hold delay pmfs
   *   and CDFs only, so a row with a kernel is summed day by day.
+  * @param root_ranged Whether the root's recorded date is a range of more
+  *   than one day. The row sums its messages over those days, so it needs
+  *   them day by day.
   * @return 1 to sum day by day with epidisttree_free_shared(), 0 to use the
   *   tables.
   * @ingroup epidisttree
   */
 int epidisttree_closed_window(int tref, int win, int tcut, int min_obs,
                              int max_obs, int reach, int depth, int n_kids,
-                             int root_prior, int kw) {
+                             int root_prior, int kw, int root_ranged) {
   int tc = min(tref + win - 1, tcut);
   return root_prior == 2 || n_kids > 2 || tref > min_obs - reach - depth
-         || tc < max_obs || kw > 0;
+         || tc < max_obs || kw > 0 || root_ranged;
 }
 
 /**

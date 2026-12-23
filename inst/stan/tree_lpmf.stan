@@ -637,7 +637,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
         }
         // Filled element by element: whole-array assignments allocate and
         // check sizes once per row.
-        // A date known only to a range of days takes the same path.
+        // Whether any date is known only to a range of days.
         int ranged = 0;
         for (e in 1:E) {
           di[e] = dates[e, i];
@@ -654,11 +654,17 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
           }
           real lp;
           int scoped = nq > 0 && crow[u, 7] > 0;
-          // A row censored before its observation time, or with a date
-          // known only to a range of days, takes the grid with every root
-          // summed and shares nothing with other rows.
-          int cens = tcens[i] < tobs[i] || ranged;
-          if (closed[gc] && !scoped && !cens) {
+          int rt = order[gc, 1];
+          int cl = closed[gc] && !scoped;
+          // Stored messages can be shared when they do not depend on the
+          // row's own ranges. The closed form's do not depend on the root's
+          // record, so a range for the root leaves them as they are. A row
+          // with any other range, or censored before its observation time,
+          // takes the grid with every root summed and builds its own.
+          int cens = tcens[i] < tobs[i]
+                     || (ranged
+                         && epidisttree_ranged(di, ui, cfcol, ci, cl ? rt : 0));
+          if (cl && !cens) {
             // A far row sums its early roots with no observation time. A near
             // row sums its roots up to its latest record. Both look up the
             // later roots, which make every record wrong.
@@ -702,7 +708,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             if (mp > 0 && !mbuilt[mp - p_lo + 1]
                 && epidisttree_closed_window(
                   tref[i], win[i], tcut, root[ci, 1], root[ci, 2], reach[gc],
-                  depth[gc], nk, root_prior, kws
+                  depth[gc], nk, root_prior, kws,
+                  cfcol[ci, rt] > E && ui[rt] > di[rt]
                 )) {
               // A kernel error's evidence is built once for the pattern.
               int kw = kws > 0
@@ -780,7 +787,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               mbuilt[mp - p_lo + 1] = 1;
             }
             lp = epidisttree_closed_ll(
-              di, gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
+              di, ui[rt], gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
               basis,
               term_offset, ci, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
               lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
@@ -789,7 +796,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               kws > 0 && wide ? k0 : nok0, sk, sk2, D,
               mp > 0 ? mstore : nomsgs, moff
             );
-          } else if (closed[gc] && !scoped && cens && !ranged && kws == 0
+          } else if (cl && cens && !ranged && kws == 0
                      && root[ci, 2] <= tcens[i]) {
             // A last contact before the observation time keeps the closed
             // form when no recorded date is after it. A row with a range
