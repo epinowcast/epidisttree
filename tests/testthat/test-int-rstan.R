@@ -55,3 +55,75 @@ test_that("a fit with the default rstan backend runs", {
   }, numeric(1))
   expect_equal(rstan_lp, unname(lp[idx]), tolerance = 1e-6)
 })
+
+test_that("a Weibull delay has a gradient at a very short lag", {
+  # The probability of these lags is below 1e-16, where the gradient of
+  # Stan's `weibull_lcdf()` is not a number with StanHeaders 2.32.
+  delays <- with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("weibull")
+  )
+  linelist <- data.frame(onset = as.Date("2025-01-01") + 0:3)
+  linelist$report <- linelist$onset + 2
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    linelist, delays,
+    obs_date = Inf, max_delay = 60
+  ))
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  dp <- stats::setNames(ifelse(fixed, "0.1", "[0.1]'"), spec$dpars)
+  dp[spec$delay[[1]]] <- c("[exp(log_mean)]'", "[exp(log_shape)]'")
+  at <- toString(dp)
+  code <- paste(
+    edt_functions_code(data),
+    "data { int what; real lag; }",
+    "parameters { real log_mean; real log_shape; }",
+    "model {",
+    "  if (what == 1) {",
+    "    target += epidisttree_latent_delay_place(",
+    "      1, 1,", at, ", 0.5, lag, 60, 60, 0)[1];",
+    "  } else if (what == 2) {",
+    "    target += epidisttree_delay_lcdf_k(1, 1,", at, ", lag);",
+    "  } else {",
+    "    target += epidisttree_latent_quantile(1, 1,", at, ", lag, 0, 60);",
+    "  }",
+    "}",
+    sep = "\n"
+  )
+  model <- rstan::stan_model(model_code = code)
+  gradient <- function(what, lag, shape) {
+    fit <- suppressWarnings(rstan::sampling(
+      model,
+      data = list(what = what, lag = lag), chains = 0
+    ))
+    out <- rstan::grad_log_prob(fit, log(c(5, shape)))
+    return(c(attr(out, "log_prob"), out))
+  }
+  for (case in list(c(6, 1e-3), c(6, 1e-6), c(3, 1e-6), c(300, 40))) {
+    shape <- case[1]
+    lag <- case[2]
+    label <- paste("shape", shape, "lag", lag)
+    # The range starts at the lag, so nearly all of the delay is after it and
+    # the lag placed is the median, or the maximum delay for the last case.
+    if (lag < 1) {
+      placed <- gradient(1L, lag, shape)
+      median <- stats::qweibull(0.5, shape, 5 / gamma(1 + 1 / shape))
+      expect_equal(placed[1:2], rep(median, 2), tolerance = 1e-6, label = label)
+      expect_true(is.finite(placed[3]), label = label)
+    }
+    # The log of the probability is `lz`, or 0 once the probability is 1.
+    scale <- function(shape) 5 / gamma(1 + 1 / shape)
+    lz <- function(shape) shape * log(lag / scale(shape))
+    slope <- (lz(shape * exp(1e-5)) - lz(shape * exp(-1e-5))) / 2e-5
+    expect_equal(
+      gradient(2L, lag, shape),
+      if (lag < 1) c(lz(shape), -shape, slope) else c(0, 0, 0),
+      tolerance = 1e-6, label = label
+    )
+  }
+  # The lag at a log probability of -800, which rounds to 0 as a probability.
+  found <- gradient(3L, -800, 60)
+  exact <- 5 / gamma(1 + 1 / 60) * exp(-800 / 60)
+  expect_equal(found[1:2], rep(exact, 2), tolerance = 1e-6)
+  expect_true(is.finite(found[3]))
+})
