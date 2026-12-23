@@ -7,12 +7,12 @@ jobs:
   density:
     runs-on: ubuntu-latest
     name: density (${{ matrix.run }})
-    timeout-minutes: 150
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       max-parallel: 13
       matrix:
-        run: ['used density', 'omitted density']
+        run: ['list18 density', 'September density', 'November density']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
@@ -40,13 +40,13 @@ jobs:
   fits:
     runs-on: ubuntu-latest
     name: fits (${{ matrix.run }})
-    timeout-minutes: 150
+    timeout-minutes: 330
     needs: density
     strategy:
       fail-fast: false
       max-parallel: 13
       matrix:
-        run: ['used A 201', 'used A 202', 'used A 203', 'used A 204', 'used B 201', 'used B 202', 'used B 203', 'used B 204', 'used C 201', 'used C 202', 'used C 203', 'used C 204', 'omitted A 201', 'omitted A 202', 'omitted B 201', 'omitted B 202', 'omitted C 201', 'omitted C 202', 'list18 A 201', 'list18 A 202', 'list18 A 203', 'list18 A 204', 'list18 B 201', 'list18 B 202', 'list18 B 203', 'list18 B 204']
+        run: ['list18 C 201', 'list18 C 202', 'list18 C 203', 'list18 C 204', 'September A 201', 'September A 202', 'September C 201', 'September C 202', 'November A 201', 'November A 202', 'November C 201', 'November C 202']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1

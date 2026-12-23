@@ -12,15 +12,21 @@
 #   least 1.5 times A's, and it has at most half of A's divergences in total.
 # - B does harm on list18 if either ratio is below 0.8, if it has more
 #   divergences than A, or if a fit is not good for a seed where A's is.
+# - Added before its fits: C on list18 is judged by the same harm rule as B. On
+#   the Ebola lists (September, November), two seeds, C improves on A by the
+#   rule above. A and C run on the same main, with the article's own priors.
 # - C must have A's posterior: means of delays, probabilities and curve within
 #   0.1 posterior sd or 3 Monte Carlo standard errors. A move under B is
 #   reported if it is over 0.1 posterior sd.
 # Prediction from the saved day 70 draws: the slope prior's sd is about 100
 # against a slope of 17 with sd 2, so B should match A. Shifting the slope takes
 # its correlation with the first bend from -0.92 to about 0.
-v <- commandArgs(TRUE); what <- v[1]; ver <- v[2]; suppressMessages({library(epidisttree); library(epidist); library(brms)}); source("inst/dev/bench/oth.R")
+v <- commandArgs(TRUE); what <- v[1]; ver <- v[2]; base_prior <- NULL; suppressMessages({library(epidisttree); library(epidist); library(brms)}); source("inst/dev/bench/oth.R")
 if (what == "list18") { Sys.setenv(CC_SIZES = 300); source("inst/dev/chronofix-comparison/design.R"); stopifnot(rep_seed(300, 18) == 20271235)
   m <- as_epidist_tree_model(simulate_rep(300, 18), study_delays(), obs_date = Inf, id = "id"); fam <- stats::Gamma(link = "log"); form <- function(l) bf(mu ~ 1) + l
+} else if (what %in% c("September", "November")) { s <- readLines("vignettes/articles/ebola-real-time.Rmd.orig"); st <- grep("^```\\{r ", s); en <- vapply(st, \(i) i + which(s[(i + 1):length(s)] == "```")[1], 1); lab <- sub("^```\\{r ([^,}]+).*", "\\1", s[st])
+  setwd("vignettes/articles"); for (k in which(lab %in% c("packages", "helpers", "ebola-data"))) eval(parse(text = s[(st[k] + 1):(en[k] - 1)]), globalenv()); setwd("../.."); x <- purrr::pluck(ebola_cuts, what, "real-time, adjusted")
+  m <- as_epidist_tree_model(x$cases, ebola_delays, pathway = "pathway", obs_date = x$obs_date, entry = "case_report", id = "id"); fam <- stats::Gamma(link = "log"); form <- function(l) ebola_formula + l; base_prior <- ebola_prior
 } else { s <- readLines("vignettes/articles/real-time.Rmd.orig"); st <- grep("^```\\{r ", s); en <- vapply(st, \(i) i + which(s[(i + 1):length(s)] == "```")[1], 1)
   stop_at <- grep("^```\\{r sim-fit, ", s); lab <- sub("^```\\{r ([^,}]+).*", "\\1", s[st])
   for (k in which(st < stop_at & !lab %in% c("setup", "epicurve", "epicurve-plot", "sim-fit-fast"))) eval(parse(text = s[(st[k] + 1):(en[k] - 1)]), globalenv())
@@ -39,6 +45,7 @@ if (ver == "density") { c0 <- get("C", brms::make_standata); same <- setdiff(nam
     p$bs_lroot <- p$bs_lroot + rnorm(1, 0, 2); q <- p; q$bs_lroot <- p$bs_lroot + as.array(sum(tilt * as.numeric(p$sds_lroot_1) * as.numeric(p$zs_lroot_1_1))); la <- f[[1]]$log_prob(f[[1]]$unconstrain_variables(p)); gap[i] <- f[[2]]$log_prob(f[[2]]$unconstrain_variables(q)) - la; wrong[i] <- f[[2]]$log_prob(f[[2]]$unconstrain_variables(p)) - la }
   cat("[density]", what, "same Stan code, same data but the bends | largest gap at 20 points", signif(max(abs(gap)), 3), "| without the shift", signif(range(wrong), 3), "\n"); stopifnot(max(abs(gap)) < 1e-6); quit() }
 seed <- as.integer(v[3]); pr <- if (ver == "B") prior_string(sprintf("normal(0, %.10g)", sd_b), class = "b", coef = "sroot_day_1", dpar = "lroot")
+if (!is.null(base_prior)) pr <- if (is.null(pr)) base_prior else c(base_prior, pr)
 fit <- get(ver, brms::brm, prior = pr, chains = 4, cores = 4, iter = 2000, seed = seed, refresh = 0, silent = 2, control = list(adapt_delta = 0.8)); print(subset(prior_summary(fit), dpar == "lroot"))
 id <- paste(what, ver, seed, sep = "-"); saveRDS(fit, file.path("work", paste0(id, ".rds"))); library(posterior); d <- as_draws_array(fit); s <- summarise_draws(d, "rhat", "ess_bulk", "ess_tail"); n <- nuts_params(fit); g <- function(p) n$Value[n$Parameter == p]; tm <- rstan::get_elapsed_time(fit$fit); z <- as_draws_df(d); b <- z$bs_lroot_sroot_day_1; b1 <- z[["s_lroot_sroot_day_1[1]"]]; L <- sum(g("n_leapfrog__")); w <- function(x, f) s$variable[f(x)]
 cat("RESULT", id, "rhat", round(max(s$rhat, na.rm = TRUE), 4), w(s$rhat, which.max), "| bulk", round(min(s$ess_bulk, na.rm = TRUE)), w(s$ess_bulk, which.min), "| tail", round(min(s$ess_tail, na.rm = TRUE)), w(s$ess_tail, which.min), "| divergences", sum(g("divergent__")), "| gradients", L, "| per 1000 gradients bulk", signif(1000 * min(s$ess_bulk, na.rm = TRUE) / L, 3), "tail", signif(1000 * min(s$ess_tail, na.rm = TRUE) / L, 3), "| slowest chain s: warm-up", round(max(tm[, 1])), "sampling", round(max(tm[, 2])), "| cor slope bend", round(cor(b, b1), 2), "| steps", signif(tapply(g("stepsize__"), n$Chain[n$Parameter == "stepsize__"], mean), 2), "\n")
