@@ -341,8 +341,8 @@
 #' Set the reach of the error kernels from the prior of the fit
 #'
 #' [epidist::epidist()] passes the prior the fit will use, so the reach,
-#' which sizes Stan arrays, follows it. The family's store keeps both for a
-#' refit.
+#' which sizes Stan arrays, follows it. The family's store keeps both, and
+#' the parameters the model fixes, for a refit.
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
 #' @param family The model's family.
@@ -361,6 +361,7 @@
   if (is.environment(family$edt_store)) {
     family$edt_store$error_reach <- .edt_error_reach_of(data)
     if (!is.null(prior)) family$edt_store$prior <- prior
+    family$edt_store$defaults <- attr(formula, "edt_defaults")
   }
   return(data)
 }
