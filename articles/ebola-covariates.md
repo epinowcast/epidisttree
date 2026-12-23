@@ -273,10 +273,10 @@ gives draws of each delay at the rows of `newdata`.
 Figure [5.1](#fig:covariates-plot) shows the mean delay for hospitalised
 cases who survived. The mean delay is shortest in Sierra Leone and
 similar in Guinea and Liberia, but the intervals of all three overlap.
-Its median falls over the outbreak in every country. The intervals are
-narrowest in late 2014 and widen towards the first and last periods,
-which hold few cases. The same `brms` formulas work in `epidisttree` as
-in `epidist`.
+The countries share one trend over time, so their delays rise and fall
+together. The intervals are narrowest in late 2014 and widen towards the
+first and last periods, which hold few cases. The same `brms` formulas
+work in `epidisttree` as in `epidist`.
 
 ## 6 Related articles
 
