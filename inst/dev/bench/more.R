@@ -27,6 +27,29 @@
 # the rows of the people are all on day 0, so it fails or crowds the knots
 # there. DATA can also be used or omitted, as in ship.R. A move of N is in
 # posterior sd of S, and of P as S is often not a good fit.
+#
+# Added before any fit of a Gaussian process: versions G and H, a straight line
+# with a GP around it, and F. brms' own gp(), unedited.
+# - G has priors in days, the same for every window.
+#   - lscale ~ inv_gamma(3.793, 118.358), 95% from 14 to 120 days, median 34.
+#     Growth on days one lscale apart is unrelated, so 14 days says growth does
+#     not turn around within two weeks. At 34 days the correlation of growth has
+#     halved after 20. Beyond 120 days the GP is close to the line.
+#   - sdgp ~ normal(0, 0.25 * lscale), above 0. sdgp / lscale is the sd of the
+#     GP's growth per day, so it has the scale of the prior of `pgrowth`.
+#   - c = 3/4, which is 1.5 in Riutort-Mayol et al. (2023), as brms multiplies
+#     the whole range of the days and they half of it.
+#   - k = 1.75 * (3/4) * (W - 1) / 14 rounded up, at least 4, their rule for the
+#     shortest lscale, 14 days. W is the days in the window.
+#   - c was the smallest of 3/4, 1 and 5/4 for which the prior sd of growth
+#     around its average is within 10% of the exact GP's on the first, middle
+#     and last day, for windows of 60 days or more.
+# - H has k = 10, c = 5/4 and the default priors of brms.
+# - F is S with the sd of the smooth fixed, constant(1) on sds.
+# - The slope has the growth prior in all three. Data, seeds, settings and the
+#   rule are those of P and N. No prior, k or c is changed after a fit.
+# - Two waves 60 days apart need an lscale near 10 days, below most of the
+#   prior of G, so G may follow them too stiffly.
 v <- commandArgs(TRUE); what <- v[1]; ver <- v[2]; base_prior <- NULL; suppressMessages({library(epidisttree); library(epidist); library(brms)}); NULL
 if (what == "list18") { Sys.setenv(CC_SIZES = 300); source("inst/dev/chronofix-comparison/design.R"); stopifnot(rep_seed(300, 18) == 20271235)
   m <- as_epidist_tree_model(simulate_rep(300, 18), study_delays(), obs_date = Inf, id = "id"); fam <- stats::Gamma(link = "log"); form <- function(l) bf(mu ~ 1) + l
@@ -40,8 +63,10 @@ if (what == "list18") { Sys.setenv(CC_SIZES = 300); source("inst/dev/chronofix-c
   m <- do.call(as_epidist_tree_model, args); fam <- lognormal(); form <- function(l) bf(mu ~ 1, ppathhospital ~ 1) + l }
 curve <- list(S = lf(lroot ~ s(root_day, k = 4)), P = lf(lroot ~ poly(root_day, 3)))
 W <- attr(m, "edt_W"); curve$N <- eval(substitute(lf(lroot ~ splines::ns(root_day, knots = K, Boundary.knots = B)), list(K = (W - 1) * (1:2) / 3, B = c(0, W - 1))))
-get <- function(ver, fn, ...) epidist(m, formula = form(curve[[ver]]), family = fam, prior = base_prior, backend = "cmdstanr", fn = fn, ...)
-cat("[versions] brms", as.character(packageVersion("brms")), "cmdstan", cmdstanr::cmdstan_version(), R.version$platform, "window", attr(m, "edt_W"), "\n"); seed <- as.integer(v[3]); a <- unclass(get(ver, brms::make_standata)); pr <- get(ver, brms::get_prior); code <- strsplit(as.character(get(ver, brms::make_stancode)), "\n")[[1]]; use <- grep("_lpdf\\((bs?|sds)_lroot", code, value = TRUE); cat("[prior]", trimws(use), sep = "\n"); print(unlist(a[grep("^edt_growth_sd_", names(a))])); stopifnot(sum(grepl("edt_growth_sd_", use)) == c(S = 1, P = 3, N = 3)[[ver]]); if (is.na(seed)) quit()
+curve$F <- curve$S; curve$H <- lf(lroot ~ root_day + gp(root_day, k = 10, c = 5/4)); curve$G <- eval(substitute(lf(lroot ~ root_day + gp(root_day, k = K, c = 3/4, scale = FALSE)), list(K = max(4, ceiling(1.75 * 0.75 * (W - 1) / 14)))))
+own <- list(F = set_prior("constant(1)", class = "sds", dpar = "lroot"), G = c(set_prior("inv_gamma(3.793, 118.358)", class = "lscale", coef = "gproot_day", dpar = "lroot"), set_prior("normal(0, 0.25 * lscale_lroot_1[1][1])", class = "sdgp", dpar = "lroot")))[[v[2]]]
+get <- function(ver, fn, ...) epidist(m, formula = form(curve[[ver]]), family = fam, prior = if (is.null(base_prior)) own else if (is.null(own)) base_prior else c(base_prior, own), backend = "cmdstanr", fn = fn, ...)
+cat("[versions] brms", as.character(packageVersion("brms")), "cmdstan", cmdstanr::cmdstan_version(), R.version$platform, "window", attr(m, "edt_W"), "\n"); seed <- as.integer(v[3]); a <- unclass(get(ver, brms::make_standata)); pr <- get(ver, brms::get_prior); code <- strsplit(as.character(get(ver, brms::make_stancode)), "\n")[[1]]; use <- grep("_lpdf\\((bs?|sds|sdgp|lscale)_lroot", code, value = TRUE); cat("[prior]", trimws(use), sep = "\n"); print(unlist(a[grep("^edt_growth_sd_", names(a))])); stopifnot(sum(grepl("edt_growth_sd_", use)) == c(S = 1, P = 3, N = 3, F = 1, G = 1, H = 1)[[ver]]); if (is.na(seed)) quit()
 fit <- get(ver, brms::brm, chains = 4, cores = 4, iter = 2000, seed = seed, refresh = 0, silent = 2, control = list(adapt_delta = 0.8)); dir.create("work", FALSE)
 id <- paste(what, ver, seed, "more", sep = "-"); saveRDS(fit, file.path("work", paste0(id, ".rds"))); library(posterior); d <- as_draws_array(fit); s <- summarise_draws(d, "rhat", "ess_bulk", "ess_tail"); n <- nuts_params(fit); g <- function(p) n$Value[n$Parameter == p]; tm <- rstan::get_elapsed_time(fit$fit); L <- sum(g("n_leapfrog__")); w <- function(x, f) s$variable[f(x)]
 cat("RESULT", id, "rhat", round(max(s$rhat, na.rm = TRUE), 4), w(s$rhat, which.max), "| bulk", round(min(s$ess_bulk, na.rm = TRUE)), w(s$ess_bulk, which.min), "| tail", round(min(s$ess_tail, na.rm = TRUE)), w(s$ess_tail, which.min), "| divergences", sum(g("divergent__")), "| gradients", L, "| per 1000 gradients bulk", signif(1000 * min(s$ess_bulk, na.rm = TRUE) / L, 3), "tail", signif(1000 * min(s$ess_tail, na.rm = TRUE) / L, 3), "| slowest chain s: warm-up", round(max(tm[, 1])), "sampling", round(max(tm[, 2])), "| steps", signif(tapply(g("stepsize__"), n$Chain[n$Parameter == "stepsize__"], mean), 2), "\n")

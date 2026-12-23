@@ -11,9 +11,9 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: 10
       matrix:
-        run: ['more.R used N 201', 'more.R used N 202', 'more.R used N 203', 'more.R used N 204', 'more.R omitted N 201', 'more.R omitted N 202', 'more.R list18 N 201', 'more.R list18 N 202', 'more.R list18 N 203', 'more.R list18 N 204', 'more.R September N 201', 'more.R September N 202', 'more.R November N 201', 'more.R November N 202', 'waves.R N 201', 'waves.R N 202', 'ns-check.R basis', 'ns-check.R after']
+        run: ['waves.R G 201', 'waves.R G 202', 'more.R used G 201', 'more.R used G 202', 'more.R used G 203', 'more.R used G 204', 'more.R omitted G 201', 'more.R omitted G 202', 'more.R list18 G 201', 'more.R list18 G 202', 'more.R list18 G 203', 'more.R list18 G 204', 'more.R September G 201', 'more.R September G 202', 'more.R November G 201', 'more.R November G 202', 'waves.R H 201', 'waves.R H 202', 'more.R used H 201', 'more.R used H 202', 'more.R used H 203', 'more.R used H 204', 'more.R omitted H 201', 'more.R omitted H 202', 'more.R list18 H 201', 'more.R list18 H 202', 'more.R list18 H 203', 'more.R list18 H 204', 'more.R September H 201', 'more.R September H 202', 'more.R November H 201', 'more.R November H 202', 'waves.R F 201', 'waves.R F 202', 'more.R used F 201', 'more.R used F 202', 'more.R used F 203', 'more.R used F 204', 'more.R omitted F 201', 'more.R omitted F 202', 'more.R list18 F 201', 'more.R list18 F 202', 'more.R list18 F 203', 'more.R list18 F 204', 'more.R September F 201', 'more.R September F 202', 'more.R November F 201', 'more.R November F 202']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
