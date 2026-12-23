@@ -20,6 +20,7 @@ knitr::opts_chunk$set(
   fig.width = 8,
   fig.path = file.path("figures", "ebola-")
 )
+source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 <!-- Run the analysis before the overview, so its findings can cite the results inline. The code is shown later where it belongs. -->
@@ -31,6 +32,16 @@ knitr::opts_chunk$set(
 ```
 
 ```{r run-fits, ref.label = c("fit-chronofix", "stored-chronofix-fits", "fit-epidisttree", "fit", "scaling"), include = FALSE, cache = TRUE}
+```
+
+```{r check-fits, include = FALSE}
+# Stop the knit if an epidisttree fit has not converged.
+check_fits <- function(fits, label) {
+  fits <- fits[startsWith(names(fits), "epidisttree")]
+  return(walk2(fits, paste(label, names(fits)), check_fit))
+}
+check_fits(fits, "main sample")
+walk(scaling, \(x) check_fits(x$fits, paste(x$n, "cases")))
 ```
 
 ```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "speed", "ratio"), include = FALSE}
@@ -332,8 +343,8 @@ fit_epidisttree <- function(cases, formula = formula_known,
   fit <- epidist(
     model_data,
     formula = formula, family = Gamma(link = "log"), prior = priors,
-    backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
-    refresh = 0, silent = 2
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
+    silent = 2
   )
   attr(fit, "data") <- model_data
   # Wall time of sampling, with the chains in parallel.
