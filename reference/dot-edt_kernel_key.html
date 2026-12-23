@@ -81,17 +81,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_kernel_key</span><span class="op">(</span></span>
-<span>  <span class="va">dates</span>,</span>
-<span>  <span class="va">obs</span>,</span>
-<span>  <span class="va">tref</span>,</span>
-<span>  <span class="va">ewin</span>,</span>
-<span>  <span class="va">tl</span>,</span>
-<span>  <span class="va">kw</span>,</span>
-<span>  <span class="va">skip</span>,</span>
-<span>  cols <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  upper <span class="op">=</span> <span class="va">dates</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_kernel_key</span><span class="op">(</span><span class="va">dates</span>, <span class="va">tref</span>, <span class="va">ewin</span>, <span class="va">tl</span>, <span class="va">kw</span>, <span class="va">skip</span>, cols <span class="op">=</span> <span class="cn">NULL</span>, upper <span class="op">=</span> <span class="va">dates</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -99,11 +89,8 @@
 
 
 <dl><dt id="arg-dates">dates<a class="anchor" aria-label="anchor" href="#arg-dates"></a></dt>
-<dd><p>Matrix of dates, one column per event.</p></dd>
-
-
-<dt id="arg-obs">obs<a class="anchor" aria-label="anchor" href="#arg-obs"></a></dt>
-<dd><p>Logical matrix of recorded dates.</p></dd>
+<dd><p>Matrix of dates, one column per event, <code>NA</code> where
+unrecorded.</p></dd>
 
 
 <dt id="arg-tref-ewin">tref, ewin<a class="anchor" aria-label="anchor" href="#arg-tref-ewin"></a></dt>

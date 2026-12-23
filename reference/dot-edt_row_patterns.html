@@ -117,23 +117,16 @@ does not use the closed form builds its own messages in Stan.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_row_patterns</span><span class="op">(</span><span class="va">ctx</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_row_patterns</span><span class="op">(</span><span class="va">rows</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-ctx">ctx<a class="anchor" aria-label="anchor" href="#arg-ctx"></a></dt>
-<dd><p>The list <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code> builds for its helpers. Its
-<code>dates</code>, <code>upper</code>, <code>g</code>, <code>tobs</code>, <code>far</code>, <code>stratum</code>, <code>late</code>, <code>tref</code>, <code>ewin</code> and
-<code>scoped</code> have one entry or row for each row of data. <code>far</code> is the
-output of <code><a href="dot-edt_row_far.html">.edt_row_far()</a></code>, <code>late</code> the <code>late</code> index of
-<code><a href="dot-edt_row_index.html">.edt_row_index()</a></code>, <code>stratum</code> the stratum of each row, which rows of
-different strata never share a pattern across, <code>curve</code> whether the
-root prior is a curve, which stores less per pattern, and <code>scoped</code> the
-output of <code><a href="dot-edt_row_scope.html">.edt_row_scope()</a></code>. <code>st</code>, <code>D</code>, <code>pairs</code>, <code>kw</code> and <code>nodes</code> are
-as in <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code>.</p></dd>
+<dl><dt id="arg-rows">rows<a class="anchor" aria-label="anchor" href="#arg-rows"></a></dt>
+<dd><p>Output of <code><a href="dot-edt_index_rows.html">.edt_index_rows()</a></code>. Rows of different strata never
+share a pattern. With a root curve less is stored per pattern.</p></dd>
 
 </dl></div>
     <div class="section level2">

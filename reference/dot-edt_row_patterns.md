@@ -17,27 +17,17 @@ not use the closed form builds its own messages in Stan.
 ## Usage
 
 ``` r
-.edt_row_patterns(ctx)
+.edt_row_patterns(rows)
 ```
 
 ## Arguments
 
-- ctx:
+- rows:
 
-  The list
-  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md)
-  builds for its helpers. Its `dates`, `upper`, `g`, `tobs`, `far`,
-  `stratum`, `late`, `tref`, `ewin` and `scoped` have one entry or row
-  for each row of data. `far` is the output of
-  [`.edt_row_far()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_far.md),
-  `late` the `late` index of
-  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md),
-  `stratum` the stratum of each row, which rows of different strata
-  never share a pattern across, `curve` whether the root prior is a
-  curve, which stores less per pattern, and `scoped` the output of
-  [`.edt_row_scope()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_scope.md).
-  `st`, `D`, `pairs`, `kw` and `nodes` are as in
-  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md).
+  Output of
+  [`.edt_index_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_index_rows.md).
+  Rows of different strata never share a pattern. With a root curve less
+  is stored per pattern.
 
 ## Value
 

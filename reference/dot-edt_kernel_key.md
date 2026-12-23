@@ -5,28 +5,14 @@ Key of the kernel cuts of the records of each row
 ## Usage
 
 ``` r
-.edt_kernel_key(
-  dates,
-  obs,
-  tref,
-  ewin,
-  tl,
-  kw,
-  skip,
-  cols = NULL,
-  upper = dates
-)
+.edt_kernel_key(dates, tref, ewin, tl, kw, skip, cols = NULL, upper = dates)
 ```
 
 ## Arguments
 
 - dates:
 
-  Matrix of dates, one column per event.
-
-- obs:
-
-  Logical matrix of recorded dates.
+  Matrix of dates, one column per event, `NA` where unrecorded.
 
 - tref, ewin:
 

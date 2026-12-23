@@ -14,20 +14,17 @@ row far from its observation time has no such time in its key.
 ## Usage
 
 ``` r
-.edt_row_kid_tables(ctx)
+.edt_row_kid_tables(rows)
 ```
 
 ## Arguments
 
-- ctx:
+- rows:
 
-  The list
-  [`.edt_row_index()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_index.md)
-  builds for its helpers (see
-  [`.edt_row_patterns()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_patterns.md)).
-  Rows of different strata never share a table. `nodes` is the number of
-  nodes of the time within the day, and a table of a scoped root has one
-  column for each.
+  Output of
+  [`.edt_index_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_index_rows.md).
+  Rows of different strata never share a table. A table of a scoped root
+  has one column for each node.
 
 ## Value
 
