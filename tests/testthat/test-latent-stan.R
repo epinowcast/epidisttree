@@ -60,10 +60,10 @@ test_that("the truncated delay density and cdf match R for each family", {
 
 # The probability that the toy tree leaves no record, in continuous time from
 # the definition of the model. `root` is the density of the root's time over
-# `win` days and `after` the probability that it is at or after `tend`. `late`
-# is whether each event can fall at or after `tend`. `pm` and `late` are named
-# by event.
-no_record_direct <- function(pm, late, root, win, after, D, tend) {
+# `win` days and `after` the probability that it is at or after `tend`.
+# `pending` is whether each event can fall at or after `tend`. `pm` and
+# `pending` are named by event.
+no_record_direct <- function(pm, pending, root, win, after, D, tend) {
   dens <- latent_toy_dens(D)
   cdfs <- list(
     function(x) stats::plnorm(x, 0.8, 0.5),
@@ -77,14 +77,14 @@ no_record_direct <- function(pm, late, root, win, after, D, tend) {
   # An event with no children, given the time of its parent.
   leaf <- function(e, k, t) {
     before <- cdf(k, tend - t)
-    return(pm[[e]] * before + late[[e]] * (1 - before))
+    return(pm[[e]] * before + pending[[e]] * (1 - before))
   }
   hosp <- Vectorize(function(t) {
     before <- int(
       function(s) dens[[2]](s - t) * pm[["hosp"]] * leaf("death", 3, s),
       t, tend
     )
-    return(before + late[["hosp"]] * (1 - cdf(2, tend - t)))
+    return(before + pending[["hosp"]] * (1 - cdf(2, tend - t)))
   })
   days <- vapply(seq_len(min(win, tend)), function(day) {
     return(int(
@@ -92,7 +92,7 @@ no_record_direct <- function(pm, late, root, win, after, D, tend) {
       day - 1, day
     ))
   }, numeric(1))
-  return(sum(days) + late[["onset"]] * after)
+  return(sum(days) + pending[["onset"]] * after)
 }
 
 test_that("epidisttree_latent_no_record() matches the direct calculation", {
@@ -125,7 +125,7 @@ test_that("epidisttree_latent_no_record() matches the direct calculation", {
     death = c("onset", "hosp", "death")
   )
   for (entry in names(before)) {
-    late <- stats::setNames(!names(pm) %in% before[[entry]], names(pm))
+    pending <- stats::setNames(!names(pm) %in% before[[entry]], names(pm))
     for (nm in names(roots)) {
       root <- roots[[nm]]
       got <- do.call(latent_no_record, c(
@@ -137,7 +137,7 @@ test_that("epidisttree_latent_no_record() matches the direct calculation", {
         root$args
       ))
       want <- no_record_direct(
-        pm, late, root$dens, root$args$win,
+        pm, pending, root$dens, root$args$win,
         if (nm == "curve") sum(wq[7:9]) else 0, D, tend
       )
       expect_equal(

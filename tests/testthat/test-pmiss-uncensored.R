@@ -26,11 +26,11 @@ test_that("pmiss is fixed when no row is censored", {
   expect_identical(out$formula$pfix$pmiss, 0.5)
   expect_false("pmiss" %in% out$prior$dpar)
   expect_identical(attr(out$data, "edt_fixed")$pmiss, 0.5)
-  # A finite observation time keeps pmiss, even long after every date,
-  # because a late root makes every date wrong and the events after it may
-  # not have happened.
-  far <- pmiss_prep(uncensored_data(as.Date("2026-01-01")), mu ~ 1)
-  expect_null(far$formula$pfix$pmiss)
+  # A finite observation time keeps pmiss, even long after every date, because
+  # an all-wrong root makes every date wrong and the events after it may not
+  # have happened.
+  all_occurred <- pmiss_prep(uncensored_data(as.Date("2026-01-01")), mu ~ 1)
+  expect_null(all_occurred$formula$pfix$pmiss)
 })
 
 test_that("pmiss is estimated when a row is censored", {

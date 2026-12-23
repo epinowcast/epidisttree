@@ -3,8 +3,11 @@
 /**
   * epidisttree_grid_ll() with every message built in the row
   *
-  * @param dates,uppers,g,tobs,tref,win,ewin,pmf,cdf,perror,pu,kwt,kth,pmiss,pgrowth,root_prior,lq,active,parent,pdelay,order,depth,reach,D,entry,tcens
+  * @param dates,uppers,g,tobs,tref,win,ewin,pmf,cdf,perror,pu,kwt,kth,pmiss
   *   As in epidisttree_grid_ll().
+  * @param pgrowth,root_prior,lq,active,parent,pdelay,order,depth,reach,D,entry
+  *   As in epidisttree_grid_ll().
+  * @param tcens As in epidisttree_grid_ll().
   * @return The log-likelihood.
   * @ingroup epidisttree
   */
@@ -31,15 +34,14 @@ real epidisttree_ll(array[] int dates, array[] int uppers, int g, int tobs,
   * Likelihood of the roots after a row's latest recorded date
   *
   * A root after every recorded date makes every recorded date wrong, so the
-  * likelihood of such roots depends only on which events are recorded. It
-  * is the same for every row of a stratum with that pathway and pattern.
-  * A row far from its observation time `T`, with its latest recorded date
-  * at least its reach before it, takes the roots on those
-  * last days from here. A row near `T` takes the roots after its latest
-  * recorded date. Entry `u` is the likelihood of the roots on the last `u`
-  * days before `T`, so a row reads the entry for its number of days.
-  * The root window must end at `T`, as as_epidist_tree_model()
-  * builds it.
+  * likelihood of such roots depends only on which events are recorded. It is
+  * the same for every row of a stratum with that pathway and pattern. A row
+  * whose events have all occurred by its observation time `T`, with its latest
+  * recorded date at least its reach before it, takes the roots on those last
+  * days from here. A pending row takes the roots after its latest recorded
+  * date. Entry `u` is the likelihood of the roots on the last `u` days before
+  * `T`, so a row reads the entry for its number of days. The root window must
+  * end at `T`, as as_epidist_tree_model() builds it.
   *
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
   * @param parent,pdelay,order The pathway's parent event, delay into each
@@ -61,11 +63,12 @@ real epidisttree_ll(array[] int dates, array[] int uppers, int g, int tobs,
   *   `reach` days before `T`.
   * @ingroup epidisttree
   */
-vector epidisttree_late_tail(array[] vector pmf, array[] int parent,
-                            array[] int pdelay, array[] int order,
-                            array[] int active, array[,] int cfcol, int ri,
-                            matrix cf, int entry, int reach, int win,
-                            real pgrowth, int root_prior, vector lq, int D) {
+vector epidisttree_all_wrong_tail(array[] vector pmf, array[] int parent,
+                                 array[] int pdelay, array[] int order,
+                                 array[] int active, array[,] int cfcol, int ri,
+                                 matrix cf, int entry, int reach, int win,
+                                 real pgrowth, int root_prior, vector lq,
+                                 int D) {
   int E = size(parent);
   int n = min(reach, win);
   vector[reach] out = rep_vector(0, reach);
@@ -73,16 +76,16 @@ vector epidisttree_late_tail(array[] vector pmf, array[] int parent,
     return out;
   }
   vector[E] b = rep_vector(1, E);
-  vector[E] late = rep_vector(0, E);
+  vector[E] pending = rep_vector(0, E);
   for (e in 1:E) {
     if (active[e]) {
       // Every recorded date is wrong, so each event gives its B coefficient.
       b[e] = cf[2, cfcol[ri, e]];
-      late[e] = cfcol[ri, e] <= E && e != entry;
+      pending[e] = cfcol[ri, e] <= E && e != entry;
     }
   }
-  vector[n] hr = epidisttree_far_root(
-    pmf, parent, pdelay, order, b, late, n, D
+  vector[n] hr = epidisttree_all_wrong_root(
+    pmf, parent, pdelay, order, b, pending, n, D
   );
   vector[win] lw = epidisttree_root_lw_back(win, pgrowth, root_prior, lq);
   out[1:n] = cumulative_sum(exp(lw[1:n]) .* hr);

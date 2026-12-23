@@ -2,7 +2,7 @@
 # keep their own column and a message names the covariate left out.
 
 # A line list with known pathways, whose covariates are named by `covs`.
-own_fit <- function(covs, ...) {
+own_fit <- function(covs, ..., primary = "uniform") {
   ll <- data.frame(onset = as.Date("2025-01-01") + 0:11)
   ll$report <- ll$onset + 2
   ll$death <- ll$onset + 6
@@ -15,7 +15,8 @@ own_fit <- function(covs, ...) {
   )
   model_data <- as_epidist_tree_model(
     ll, delays,
-    pathway = "path", obs_date = Inf, max_delay = 40
+    pathway = "path", obs_date = Inf, max_delay = 40,
+    primary = primary
   )
   mu <- stats::reformulate(covs, "mu")
   return(suppressWarnings(suppressMessages(epidist::epidist(
@@ -132,6 +133,26 @@ test_that("pathway draws keep their own columns", {
   )
   sums <- tapply(got$out$prob, paste(got$out$.row, got$out$.draw), sum)
   expect_equal(as.vector(sums), rep(1, length(sums)), tolerance = 1e-12)
+})
+
+test_that("root draws keep their own columns", {
+  skip_on_cran()
+  local_own_draws()
+  curve <- function(covs) {
+    lroot <- stats::reformulate(c("root_day", covs), "lroot")
+    return(own_fit(covs, lroot, primary = "curve"))
+  }
+  fit <- curve(c("date", "kind"))
+  got <- draw_own(epidisttree_root_draws, fit)
+  expected <- draw_own(epidisttree_root_draws, curve(c("route", "kind")))
+  expect_length(got$said, 1)
+  expect_match(got$said, "date")
+  expect_no_match(got$said, "kind")
+  expect_named(
+    got$out, c("kind", ".row", ".chain", ".iteration", ".draw", "date", "prior")
+  )
+  expect_s3_class(got$out$date, "Date")
+  expect_identical(got$out, expected$out[names(got$out)])
 })
 
 test_that("the date summary keeps its own columns", {

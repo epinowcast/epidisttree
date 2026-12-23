@@ -1,11 +1,13 @@
 # The list .edt_index_rows() builds from data, for rows built by hand from the
-# pieces a test varies. `far`, `late` and `scoped` replace the values it finds.
-# Without `split` a row near its observation time sums every root itself, which
-# is the reference for looking the later roots up. Rows built by hand need not
-# have a root window that ends at their observation time, as the lookup assumes.
+# pieces a test varies. `all_occurred_key`, `all_wrong_key` and `within_day`
+# replace the values it finds. Without `split` a pending row sums every root
+# itself, which is the reference for looking the later roots up. Rows built by
+# hand need not have a root window that ends at their observation time, as the
+# lookup assumes.
 index_rows <- function(dates, g, tobs, st, D, n_k = max(st$pdelay),
-                       far = NULL, late = NULL, scoped = NULL, split = TRUE,
-                       stratum = 1L, curve = FALSE, kw = 0L, tref = 0L,
+                       all_occurred_key = NULL, all_wrong_key = NULL,
+                       within_day = NULL, split = TRUE, stratum = 1L,
+                       curve = FALSE, max_shift = 0L, tref = 0L,
                        ewin = .edt_inf_time, nodes = 1L, upper = dates) {
   out <- as.data.frame(unname(dates))
   names(out) <- paste0("edt_d", seq_along(st$events))
@@ -21,14 +23,16 @@ index_rows <- function(dates, g, tobs, st, D, n_k = max(st$pdelay),
   attr(out, "max_delay") <- D
   attr(out, "delays") <- data.frame(delay = seq_len(n_k))
   attr(out, "primary") <- if (curve) "curve" else "uniform"
-  attr(out, "error_reach") <- kw
+  attr(out, "error_reach") <- max_shift
   attr(out, "quad_nodes") <- nodes
   rows <- .edt_index_rows(out)
-  if (!is.null(far)) rows$far <- as.integer(far)
-  if (!is.null(scoped)) rows$scoped <- scoped
-  sums_all <- !split & rows$far == 0L & rows$scoped == 0L
-  rows$late[sums_all] <- 0L
-  if (!is.null(late)) rows$late <- late
+  if (!is.null(all_occurred_key)) {
+    rows$all_occurred_key <- as.integer(all_occurred_key)
+  }
+  if (!is.null(within_day)) rows$within_day <- within_day
+  sums_all <- !split & rows$all_occurred_key == 0L & rows$within_day == 0L
+  rows$all_wrong_key[sums_all] <- 0L
+  if (!is.null(all_wrong_key)) rows$all_wrong_key <- all_wrong_key
   return(rows)
 }
 
@@ -37,17 +41,21 @@ row_index <- function(...) {
   return(.edt_data_index(rows = index_rows(...)))
 }
 
-# The patterns and tables of rows built by hand, without looking up late roots.
-edt_test_patterns <- function(dates, g, tobs, far, st, D, ...) {
+# The patterns and tables of rows built by hand, without looking up all-wrong
+# roots.
+edt_test_patterns <- function(dates, g, tobs, all_occurred_key, st, D, ...) {
   return(.edt_row_patterns(index_rows(
     dates, g, tobs, st, D,
-    far = far, late = rep(0L, nrow(dates)), ...
+    all_occurred_key = all_occurred_key,
+    all_wrong_key = rep(0L, nrow(dates)), ...
   )))
 }
 
-edt_test_kid_tables <- function(dates, g, tobs, far, st, D, stratum, ...) {
-  return(.edt_row_kid_tables(index_rows(
+edt_test_root_child_tables <- function(dates, g, tobs, all_occurred_key, st, D,
+                                       stratum, ...) {
+  return(.edt_root_child_tables(index_rows(
     dates, g, tobs, st, D,
-    far = far, late = rep(0L, nrow(dates)), stratum = stratum, ...
+    all_occurred_key = all_occurred_key,
+    all_wrong_key = rep(0L, nrow(dates)), stratum = stratum, ...
   )))
 }

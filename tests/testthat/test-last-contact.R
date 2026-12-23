@@ -123,9 +123,9 @@ test_that("the Stan likelihood censors and limits wrong records as R does", {
     for (entry in c(0L, report)) {
       pars <- toy_pars(D, n = 1)
       pars$perror <- perror
-      # A window of 14 days runs past the observation time, so late roots, the
-      # ones the off-grid tails of a row without a last contact cover, are on
-      # the grid.
+      # A window of 14 days runs past the observation time, so all-wrong roots,
+      # the ones the off-grid tails of a row without a last contact cover, are
+      # on the grid.
       for (win in c(1L, 4L, 14L)) {
         for (case in names(toy_cases())) {
           x <- toy_cases()[[case]]

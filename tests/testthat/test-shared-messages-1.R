@@ -2,20 +2,20 @@ test_that("rows share a pattern only when their messages are the same", {
   toy <- toy_structure()
   st <- toy$st
   D <- 6L
-  # Rows 1 and 2 share relative dates and are far from their observation
-  # times, so they share a pattern though those differ. Row 3 is the same
-  # but near its observation time. Row 4 differs in its dates.
+  # Rows 1 and 2 share relative dates and their events have all occurred, so
+  # they share a pattern though their observation times differ. Row 3 is the
+  # same but pending. Row 4 differs in its dates.
   dates <- rbind(
     c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L),
     c(0L, 2L, 4L, 6L)
   )
   tobs <- c(40L, 60L, 8L, 40L)
-  far <- .edt_row_far(dates, rep(1L, 4), tobs, st, D)
-  m <- edt_test_patterns(dates, rep(1L, 4), tobs, far, st, D)
+  all_occurred_key <- .edt_all_occurred_key(dates, rep(1L, 4), tobs, st, D)
+  m <- edt_test_patterns(dates, rep(1L, 4), tobs, all_occurred_key, st, D)
   expect_identical(m[1, ], m[2, ])
   expect_length(unique(m[, 1]), 3L)
   # Another stratum is another pattern.
-  m2 <- edt_test_patterns(dates, rep(1L, 4), tobs, far, st, D,
+  m2 <- edt_test_patterns(dates, rep(1L, 4), tobs, all_occurred_key, st, D,
     stratum = c(1L, 2L, 1L, 1L)
   )
   expect_false(m2[1, 1] == m2[2, 1])
@@ -32,7 +32,7 @@ test_that("rows share a pattern only when their messages are the same", {
     onset = day(c(0, NA, 1, 0)), report = day(c(2, 5, 4, 2)),
     hosp = day(c(3, 6, 5, 4)), death = day(c(6, 9, 8, 6))
   )
-  # Rows with an unrecorded root are scoped under nodes and share by
+  # Rows with an unrecorded root are within-day rows under nodes and share by
   # their own patterns, so these rows use the day-level likelihood.
   ix <- .edt_data_index(suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
@@ -44,10 +44,10 @@ test_that("rows share a pattern only when their messages are the same", {
   # Grid rows ignore an observation time past their grid and every delay.
   deep <- .edt_delay_structure(deep_delays())
   dd <- rbind(c(0L, 2L, 3L, 5L, 9L), c(0L, 2L, 3L, 5L, 9L))
-  far_deep <- .edt_row_far(dd, c(1L, 1L), c(200L, 300L), deep, D)
-  md <- edt_test_patterns(dd, c(1L, 1L), c(200L, 300L), far_deep, deep, D)
+  key_deep <- .edt_all_occurred_key(dd, c(1L, 1L), c(200L, 300L), deep, D)
+  md <- edt_test_patterns(dd, c(1L, 1L), c(200L, 300L), key_deep, deep, D)
   expect_identical(md[1, ], md[2, ])
-  md <- edt_test_patterns(dd, c(1L, 1L), c(12L, 13L), far_deep, deep, D)
+  md <- edt_test_patterns(dd, c(1L, 1L), c(12L, 13L), key_deep, deep, D)
   expect_false(md[1, 1] == md[2, 1])
   # Grid rows also leave the root's own date out, as the root adds its
   # evidence row by row.
@@ -55,8 +55,8 @@ test_that("rows share a pattern only when their messages are the same", {
     c(0L, 2L, 3L, 5L, 9L), c(1L, 2L, 3L, 5L, 9L), c(NA, 2L, 3L, 5L, 9L),
     c(0L, 2L, 4L, 5L, 9L)
   )
-  far_r <- .edt_row_far(dr, rep(1L, 4), rep(300L, 4), deep, D)
-  mr <- edt_test_patterns(dr, rep(1L, 4), rep(300L, 4), far_r, deep, D)
+  key_r <- .edt_all_occurred_key(dr, rep(1L, 4), rep(300L, 4), deep, D)
+  mr <- edt_test_patterns(dr, rep(1L, 4), rep(300L, 4), key_r, deep, D)
   expect_identical(mr[1:3, 1], rep(mr[1, 1], 3))
   expect_false(mr[4, 1] == mr[1, 1])
   # Their observation time counts, relative to the earliest date below the
@@ -64,8 +64,8 @@ test_that("rows share a pattern only when their messages are the same", {
   cap <- 9L + (.edt_reach(deep, D) + deep$depth)[1] + D - 1L
   dc <- dr[c(1L, 2L, 1L, 2L), ]
   check_cap <- function(tobs) {
-    far_c <- .edt_row_far(dc, rep(1L, 4), tobs, deep, D)
-    return(edt_test_patterns(dc, rep(1L, 4), tobs, far_c, deep, D)[, 1])
+    key_c <- .edt_all_occurred_key(dc, rep(1L, 4), tobs, deep, D)
+    return(edt_test_patterns(dc, rep(1L, 4), tobs, key_c, deep, D)[, 1])
   }
   mc <- check_cap(c(cap - 1L, cap - 1L, cap - 2L, cap - 2L))
   expect_identical(mc[1], mc[2])
@@ -225,7 +225,7 @@ test_that("shared grid messages match brute force at depth three", {
   }
 })
 
-test_that("shared tables of scoped rows leave the lpmf unchanged", {
+test_that("shared tables of within-day rows leave the lpmf unchanged", {
   skip_if_no_cmdstan()
   delays <- deep_delays()
   D <- 8L
@@ -242,15 +242,15 @@ test_that("shared tables of scoped rows leave the lpmf unchanged", {
       dp <- deep_dpars(data)
       if (primary == "expgrowth") dp$pgrowth <- -0.03
       ix <- .edt_data_index(data)
-      expect_gt(sum(ix$scoped), 0)
+      expect_gt(sum(ix$within_day), 0)
       # Scoped rows share the root message of wrong records by pattern,
       # whatever their observation time.
-      late <- ix$late[ix$scoped > 0]
-      expect_true(all(late > 0))
-      expect_lt(length(unique(late)), length(late))
+      all_wrong_key <- ix$all_wrong_key[ix$within_day > 0]
+      expect_true(all(all_wrong_key > 0))
+      expect_lt(length(unique(all_wrong_key)), length(all_wrong_key))
       # Scoped rows share patterns and tables.
-      expect_lt(max(ix$mpat[ix$scoped > 0, 1]), nrow(data))
-      expect_gt(sum(ix$kmsg[ix$scoped > 0, c(1, 4)] > 0), 0)
+      expect_lt(max(ix$mpat[ix$within_day > 0, 1]), nrow(data))
+      expect_gt(sum(ix$kmsg[ix$within_day > 0, c(1, 4)] > 0), 0)
       out <- shared_lpmfs(data, dp, fns)
       label <- paste(primary, format(obs))
       expect_equal(out[["shared"]], out[["expected"]],
@@ -281,10 +281,13 @@ test_that("rows differing in whether the root is recorded share no pattern", {
   dates[is.na(dates)] <- .edt_missing_date
   g <- rep(1L, 2)
   tobs <- rep(Inf, 2)
-  far <- .edt_row_far(dates, g, tobs, deep, D)
-  scoped <- .edt_row_scope(dates, g, deep, 3L)
-  expect_identical(scoped, c(1L, 0L))
-  m <- edt_test_patterns(dates, g, tobs, far, deep, D, scoped = scoped)
+  all_occurred_key <- .edt_all_occurred_key(dates, g, tobs, deep, D)
+  within_day <- .edt_row_within_day(dates, g, deep, 3L)
+  expect_identical(within_day, c(1L, 0L))
+  m <- edt_test_patterns(
+    dates, g, tobs, all_occurred_key, deep, D,
+    within_day = within_day
+  )
   expect_false(m[1, 1] == m[2, 1])
 })
 

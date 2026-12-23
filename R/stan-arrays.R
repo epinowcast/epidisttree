@@ -21,7 +21,7 @@
   comp <- .edt_components(data)
   ix <- .edt_data_index(comp$data)
   tabs <- .edt_tables(
-    st, nrow(attr(data, "delays")), any(ix$far == 0L),
+    st, nrow(attr(data, "delays")), any(ix$all_occurred_key == 0L),
     seq_pairs
   )
   return(list(
@@ -60,18 +60,18 @@
 #' Each component's keys and each individual's components as one array
 #' @param comp The output of [.edt_components()].
 #' @param ix The output of [.edt_data_index()].
-#' @return An integer matrix with a row for each component and seven
-#'   columns. The columns are the pathway (1), whether it is possible (2),
-#'   its closed form index or 0 (3), the keys of its far and late messages
-#'   (4 and 5), the component of each individual in turn (6, the `unit`
-#'   array) and whether its closed form is scoped (7).
+#' @return An integer matrix with a row for each component and seven columns.
+#'   The columns are the pathway (1), whether it is possible (2), its closed
+#'   form index or 0 (3), its `all_occurred_key` and `all_wrong_key` (4 and 5),
+#'   the component of each individual in turn (6, the `unit` array) and whether
+#'   it is a within-day row (7).
 #' @keywords internal
 .edt_pack_crow <- function(comp, ix) {
   return(cbind(
     comp$crow,
-    .edt_scatter(cbind(ix$far, ix$late), comp$crow[, 3]),
+    .edt_scatter(cbind(ix$all_occurred_key, ix$all_wrong_key), comp$crow[, 3]),
     comp$unit,
-    .edt_scatter(cbind(ix$scoped), comp$crow[, 3])
+    .edt_scatter(cbind(ix$within_day), comp$crow[, 3])
   ))
 }
 

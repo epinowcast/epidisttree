@@ -201,13 +201,13 @@
   p_error <- vector("list", length(dates))
   # With `pars$nodes` the events whose time within the day is integrated
   # carry one message per node. Every other event has the one.
-  scoped <- if (is.null(pars$nodes)) {
+  within_day <- if (is.null(pars$nodes)) {
     rep(FALSE, length(dates))
   } else {
-    .edt_scoped_events(g, st, obs)
+    .edt_within_day_events(g, st, obs)
   }
   n_node <- function(e) {
-    return(if (scoped[e]) length(pars$nodes$u) else 1L)
+    return(if (within_day[e]) length(pars$nodes$u) else 1L)
   }
   incoming <- lapply(seq_along(dates), function(e) {
     return(replicate(n_node(e), matrix(1, n_s, n), simplify = FALSE))
@@ -220,7 +220,7 @@
     })
     k <- st$pdelay[g, e]
     p <- st$parent[g, e]
-    kern <- .edt_kernel_of(pars, k, scoped[p], scoped[e], limits[k])
+    kern <- .edt_kernel_of(pars, k, within_day[p], within_day[e], limits[k])
     msg <- .edt_lag_messages(kern, bel[[e]], n_node(p), limits[k], n_s, n)
     incoming[[p]] <- Map(function(a, b) {
       return(a * b)
@@ -236,7 +236,7 @@
   })
   root_total <- 0
   for (i in seq_len(n_node(r))) {
-    wi <- if (scoped[r]) pars$nodes$w[, i] else 1
+    wi <- if (within_day[r]) pars$nodes$w[, i] else 1
     root_total <- root_total + wi * rowSums(bel[[r]][[i]])
   }
   # Beliefs are one matrix for each event without nodes.
@@ -529,8 +529,8 @@
   # The root falls `0` to `win - 1` days before the end of its window.
   w <- .edt_root_weight(win - seq_len(win), 0L, win, pars)
   # Beyond the last computed day the root's h is constant.
-  w_late <- rowSums(w[, -seq_len(L), drop = FALSE])
-  return(rowSums(w[, seq_len(L), drop = FALSE] * hr) + w_late * hr[, L])
+  w_after <- rowSums(w[, -seq_len(L), drop = FALSE])
+  return(rowSums(w[, seq_len(L), drop = FALSE] * hr) + w_after * hr[, L])
 }
 
 #' Probability of entry with no date recorded, given the root's day
@@ -558,18 +558,18 @@
   events <- seq_len(n_e)
   limited <- events != entry & !(entry == 0L & events == root)
   thr <- ifelse(limited, delta, 0)
-  kids <- function(e) {
+  children <- function(e) {
     return(which(st$parent[g, ] == e & st$active[g, ] == 1L))
   }
   # Whether the entry event is not at or below an event.
   clear <- function(e) {
-    return((e != entry) * prod(vapply(kids(e), clear, numeric(1))))
+    return((e != entry) * prod(vapply(children(e), clear, numeric(1))))
   }
   h <- function(e, y) {
     out <- matrix(1, n_s, length(y))
     rec <- y >= thr[e]
     out[, rec] <- pm[, e]
-    for (k in kids(e)) {
+    for (k in children(e)) {
       out <- out * msg(k, y)
     }
     return(out)

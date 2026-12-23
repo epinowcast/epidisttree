@@ -18,19 +18,19 @@ between patterns, and those of a stratum's patterns are contiguous when
 rows are sorted by stratum.
 }
 \description{
-The messages to the root depend only on a row's stratum and pathway, on
-its dates below the root relative to the earliest of them, and on its
-observation time relative to that date where it is near enough to
-censor them. They do not depend on the root's own date or on where the
-row's root window falls. Rows of a closed-form pathway that share these
-form a \emph{pattern}, and the Stan likelihood builds each pattern's messages
-once per stratum (\code{epidisttree_closed_msgs()}). Each row then sums them
-over its own root window. A row far from its observation time ignores
-it. A range of days for the root's date does not enter its messages
-either, so only the row's own sum depends on that range. The messages do
-depend on the ranges of the events below the root, so rows share a pattern
-only when those ranges have the same widths. A row that has a range and
-does not use the closed form builds its own messages in Stan.
+The messages to the root depend only on a row's stratum and pathway, on its
+dates below the root relative to the earliest of them, and on its observation
+time relative to that date where the row is pending. They do not depend on
+the root's own date or on where the row's root window falls. Rows of a
+closed-form pathway that share these form a \emph{pattern}, and the Stan
+likelihood builds each pattern's messages once per stratum
+(\code{epidisttree_closed_msgs()}). Each row then sums them over its own root
+window. A row whose events have all occurred ignores its observation time. A
+range of days for the root's date does not enter its messages either, so only
+the row's own sum depends on that range. The messages do depend on the ranges
+of the events below the root, so rows share a pattern only when those ranges
+have the same widths. A row that has a range and does not use the closed form
+builds its own messages in Stan.
 }
 \details{
 Rows of other pathways share their grid of messages to the root in the

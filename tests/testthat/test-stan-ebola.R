@@ -166,7 +166,8 @@ test_that("the lpmf matches R with a limit per delay", {
     return(as.Date("2014-08-01") + x)
   }
   ll <- strata_linelist()
-  # Rows far before, without, and near their observation time.
+  # Rows whose events have all occurred, one with no observation time, and
+  # pending rows.
   ll$obs <- c(d(200), d(30), Inf, d(300), d(10))
   p <- strata_pars()
   s <- p$stratum
@@ -185,7 +186,7 @@ test_that("the lpmf matches R with a limit per delay", {
       pgrowth = if (growth) c(0.05, -0.1, 0.02)[s], stan_pmf = growth
     )
     fast <- do.call(strata_lpmf, args)
-    full <- do.call(strata_lpmf, c(args, list(near_only = TRUE)))
+    full <- do.call(strata_lpmf, c(args, list(pending_only = TRUE)))
     expect_equal(fast[["lp"]], fast[["expected"]], tolerance = 1e-8)
     expect_equal(fast[["lp"]], full[["lp"]], tolerance = 1e-8)
   }
@@ -331,13 +332,13 @@ test_that("the lpmf matches R with strata and exponential growth", {
   expect_equal(out[["lp"]], alone[["lp"]], tolerance = 1e-12)
 })
 
-test_that("far rows take a fast path with the same lpmf", {
+test_that("all-occurred rows take a fast path with the same lpmf", {
   d <- function(x) {
     return(as.Date("2014-08-01") + x)
   }
   ll <- strata_linelist()
-  # Two rows far before their observation time, one without one and two
-  # near it.
+  # Two rows whose events have all occurred, one with no observation time and
+  # two pending.
   ll$obs <- c(d(200), d(30), Inf, d(300), d(10))
   p <- strata_pars()
   s <- p$stratum
@@ -350,8 +351,10 @@ test_that("far rows take a fast path with the same lpmf", {
       date_min = if (primary == "late start") as.Date(first)
     )
     ix <- .edt_data_index(edt_data)
-    expect_identical(ix$far > 0L, c(TRUE, FALSE, TRUE, TRUE, FALSE))
-    expect_identical(ix$late > 0L, !.edt_is_inf(edt_data$edt_tobs))
+    expect_identical(
+      ix$all_occurred_key > 0L, c(TRUE, FALSE, TRUE, TRUE, FALSE)
+    )
+    expect_identical(ix$all_wrong_key > 0L, !.edt_is_inf(edt_data$edt_tobs))
     growth <- primary == "expgrowth"
     fns <- if (growth) ebola_growth_fns() else ebola_fns()
     pgrowth <- if (growth) c(0.05, -0.1, 0.02)[s]
@@ -362,7 +365,7 @@ test_that("far rows take a fast path with the same lpmf", {
       pgrowth = pgrowth, stan_pmf = growth
     )
     fast <- do.call(strata_lpmf, args)
-    full <- do.call(strata_lpmf, c(args, list(near_only = TRUE)))
+    full <- do.call(strata_lpmf, c(args, list(pending_only = TRUE)))
     expect_equal(fast[["lp"]], full[["lp"]], tolerance = 1e-8)
     expect_equal(fast[["lp"]], fast[["expected"]], tolerance = 1e-8)
   }

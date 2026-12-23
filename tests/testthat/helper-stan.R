@@ -185,7 +185,8 @@ slabs <- function(a) {
   }))
 }
 
-# Number of pathway and recorded-pattern keys of far rows.
+# Number of pathway and recorded-pattern keys of rows whose events have all
+# occurred.
 nf <- function(st) {
   return(as.integer(nrow(st$active) * 2^ncol(st$active)))
 }
@@ -196,42 +197,46 @@ stan_index <- function(ix, g = 0L) {
     cfcol = rows(ix$cfcol), root = rows(ix$root),
     basis = slabs(ix$basis), term_offset = slabs(ix$offset),
     crow = rows(cbind(
-      rep_len(g, length(ix$far)), 1L, seq_along(ix$far), ix$far, ix$late,
-      seq_along(ix$far), rep_len(ix$scoped, length(ix$far))
+      rep_len(g, length(ix$all_occurred_key)), 1L,
+      seq_along(ix$all_occurred_key), ix$all_occurred_key, ix$all_wrong_key,
+      seq_along(ix$all_occurred_key),
+      rep_len(ix$within_day, length(ix$all_occurred_key))
     )),
     mpat = rows(ix$mpat), kmsg = rows(ix$kmsg)
   ))
 }
 
-# Output of .edt_kids() as the lpmf's named arguments.
-stan_kids <- function(st) {
-  kids <- .edt_kids(st)
-  kb <- .edt_pack_kids(kids)
+# Output of .edt_root_children() as the lpmf's named arguments.
+stan_root_children <- function(st) {
+  below_root <- .edt_root_children(st)
+  kb <- .edt_pack_root_children(below_root)
   return(list(kb = lapply(seq_len(dim(kb)[1]), function(g) {
     return(list(kb[g, 1, ], kb[g, 2, ]))
   })))
 }
 
 # The row and pathway indices of a prepared data set, as the lpmf's named
-# arguments. With `near_only`, every row takes the full path, as if near
-# its observation time, and sums every root itself.
-data_idx_args <- function(data, near_only = FALSE) {
+# arguments. With `pending_only`, every row takes the full path, as if pending
+# at its observation time, and sums every root itself.
+data_idx_args <- function(data, pending_only = FALSE) {
   st <- attr(data, "structure")
   comp <- .edt_components(data)
   cdata <- comp$data
   ix <- .edt_data_index(cdata)
-  if (near_only) {
+  if (pending_only) {
     ix <- row_index(
       data_dates(cdata), cdata$edt_pathway, cdata$edt_tobs, st,
       attr(data, "max_delay"), nrow(attr(data, "delays")),
-      far = ifelse(.edt_is_inf(cdata$edt_tobs), ix$far, 0L),
+      all_occurred_key = ifelse(
+        .edt_is_inf(cdata$edt_tobs), ix$all_occurred_key, 0L
+      ),
       split = FALSE
     )
   }
-  out <- c(stan_index(ix, cdata$edt_pathway), stan_kids(st))
+  out <- c(stan_index(ix, cdata$edt_pathway), stan_root_children(st))
   out$crow <- rows(cbind(comp$crow, .edt_scatter(
-    cbind(ix$far, ix$late), comp$crow[, 3]
-  ), comp$unit, .edt_scatter(cbind(ix$scoped), comp$crow[, 3])))
+    cbind(ix$all_occurred_key, ix$all_wrong_key), comp$crow[, 3]
+  ), comp$unit, .edt_scatter(cbind(ix$within_day), comp$crow[, 3])))
   out$cmp <- rows(comp$cmp)
   return(out)
 }
