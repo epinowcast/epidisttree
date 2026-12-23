@@ -10,12 +10,14 @@ follow the rows it was fitted to. The new data are transformed as
 epidist::epidist() does, and the stanvars built from the result. A fit
 stores its data transformed and without attributes, so rows of fit$data,
 which is what brms::kfold() and brms::reloo() pass, take the settings
-of the fit."><meta property="og:description" content="update() keeps the stanvars of the original fit, whose index arrays
+of the fit. A new prior is joined to those of the fit (see
+.edt_keep_priors())."><meta property="og:description" content="update() keeps the stanvars of the original fit, whose index arrays
 follow the rows it was fitted to. The new data are transformed as
 epidist::epidist() does, and the stanvars built from the result. A fit
 stores its data transformed and without attributes, so rows of fit$data,
 which is what brms::kfold() and brms::reloo() pass, take the settings
-of the fit."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+of the fit. A new prior is joined to those of the fit (see
+.edt_keep_priors())."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -91,7 +93,8 @@ follow the rows it was fitted to. The new data are transformed as
 <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> does, and the <code>stanvars</code> built from the result. A fit
 stores its data transformed and without attributes, so rows of <code>fit$data</code>,
 which is what <code><a href="https://mc-stan.org/loo/reference/kfold-generic.html" class="external-link">brms::kfold()</a></code> and <code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> pass, take the settings
-of the fit.</p>
+of the fit. A new prior is joined to those of the fit (see
+<code><a href="dot-edt_keep_priors.html">.edt_keep_priors()</a></code>).</p>
     </div>
 
     <div class="section level2">
@@ -124,8 +127,9 @@ which are passed on to <code>fn</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>data</code>, the data to fit to, and <code>args</code>, with
-<code>newdata</code>, <code>stanvars</code> and <code>family</code> replaced. Both are as given when
-<code>args</code> has no <code>newdata</code>, or has <code>stanvars</code> from the user.</p>
+<code>newdata</code>, <code>stanvars</code>, <code>prior</code> and <code>family</code> replaced. Without <code>newdata</code>,
+or with <code>stanvars</code> from the user, only the prior and the family are
+replaced, and only when <code>args</code> has a prior.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

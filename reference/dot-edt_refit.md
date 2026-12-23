@@ -9,7 +9,9 @@ transformed and without attributes, so rows of `fit$data`, which is what
 [`brms::kfold()`](https://mc-stan.org/loo/reference/kfold-generic.html)
 and
 [`brms::reloo()`](https://paulbuerkner.com/brms/reference/reloo.brmsfit.html)
-pass, take the settings of the fit.
+pass, take the settings of the fit. A new prior is joined to those of
+the fit (see
+[`.edt_keep_priors()`](https://epidisttree.epinowcast.org/reference/dot-edt_keep_priors.md)).
 
 ## Usage
 
@@ -43,5 +45,6 @@ pass, take the settings of the fit.
 ## Value
 
 A list with `data`, the data to fit to, and `args`, with `newdata`,
-`stanvars` and `family` replaced. Both are as given when `args` has no
-`newdata`, or has `stanvars` from the user.
+`stanvars`, `prior` and `family` replaced. Without `newdata`, or with
+`stanvars` from the user, only the prior and the family are replaced,
+and only when `args` has a prior.
