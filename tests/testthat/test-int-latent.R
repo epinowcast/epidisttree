@@ -22,13 +22,11 @@ test_that("a latent time model fits through brms", {
   )))
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
-  # The time within each recorded day is a parameter of the model.
-  u <- draws[, startsWith(colnames(draws), "edt_u["), drop = FALSE]
-  expect_gt(ncol(u), 0)
-  expect_true(all(u >= 0 & u <= 1))
-  w <- draws[, startsWith(colnames(draws), "edt_w["), drop = FALSE]
+  # The logit of each event's time in its range is a parameter of the model.
+  u <- draws[, startsWith(colnames(draws), "edt_zu["), drop = FALSE]
+  expect_identical(ncol(u), 3L * sum(fit$data$n > 0))
+  w <- draws[, startsWith(colnames(draws), "edt_zw["), drop = FALSE]
   expect_identical(ncol(w), ncol(u))
-  expect_true(all(w >= 0 & w <= 1))
 })
 
 test_that("the latent time model passes each data column to its argument", {
@@ -184,9 +182,11 @@ test_that("a latent time model starts each time in the middle", {
   form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1))
   args <- epidist::epidist_fit_args(data, list(chains = 2), fam, form)
   expect_length(args$init, 2)
-  u <- args$init[[1]]$edt_u
+  # A logit of 0 is the middle.
+  u <- args$init[[1]]$edt_zu
   expect_identical(dim(u), c(nrow(data), 3L))
-  expect_true(all(u == 0.5))
+  expect_true(all(u == 0))
+  expect_identical(args$init[[1]]$edt_zw, u)
   # An init from the user is kept.
   kept <- epidist::epidist_fit_args(
     data, list(chains = 2, init = 0.1), fam, form
@@ -254,7 +254,7 @@ test_that("a latent time model fits with the default smooth root curve", {
   expect_identical(nrow(rows$spec_pars), 0L)
   expect_false("lroot_Intercept" %in% rownames(rows$fixed))
   # The rows that hold the days of the window have no times to sample.
-  u <- draws[, startsWith(colnames(draws), "edt_u["), drop = FALSE]
+  u <- draws[, startsWith(colnames(draws), "edt_zu["), drop = FALSE]
   expect_identical(ncol(u), 3L * sum(fit$data$n > 0))
 })
 
