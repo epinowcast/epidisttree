@@ -31,6 +31,7 @@
     family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
     family$edt_store$prior <- args$prior
     args$family <- family
+    formula$family <- family
   }
   if (!rebuild || !is.null(args$stanvars)) {
     return(list(data = data, args = args, formula = formula))
