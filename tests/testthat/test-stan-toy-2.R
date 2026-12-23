@@ -178,7 +178,7 @@ test_that("a recorded root far along a long run does not overflow", {
           pars$error_reach <- 4L
         }
         dates <- toy_dates(st, x)
-        up <- .edt_upward(dates, 1L, Inf, -5L, 380L, pars, st, D)
+        up <- upward_of(dates, 1L, Inf, -5L, 380L, pars, st, D)
         expected <- up$loglik + up$lnorm
         label <- paste(kernel, rho, x[1])
         expect_true(is.finite(expected), label = label)
