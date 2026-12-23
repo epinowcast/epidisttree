@@ -332,27 +332,53 @@ test_that("a covariate of a non-linear parameter gives a curve per value", {
   expect_identical(sdata$edt_C, 2L)
 })
 
-test_that("a non-linear root curve reads a column over a workspace number", {
+test_that("a column goes before a workspace number, but not in a setting", {
   data <- curve_data(primary = "curve")
   data$dose <- c(1, 2, 1)
-  build <- function(fn) {
-    # `n` is also a column, but one the model adds.
-    dose <- 3
-    n <- 4
-    return(suppressMessages(epidist::epidist(
-      data,
-      formula = brms::bf(
-        mu ~ 1, brms::nlf(lroot ~ a * root_day * dose / n), a ~ 1
-      ),
-      family = brms::lognormal(), fn = fn
-    )))
+  # `n` is also a column, but one the model adds.
+  dose <- 3
+  n <- 4
+  put_in <- function(...) {
+    formula <- epidist::epidist_formula_model(data, brms::bf(mu ~ 1, ...))
+    return(deparse1(utils::tail(formula$pforms, 1)[[1]][[3]]))
   }
-  expect_match(
-    build(brms::make_stancode),
-    "C_lroot_1[edt_rows[n]] * C_lroot_2[edt_rows[n]] / 4",
-    fixed = TRUE
+  same <- function(f) {
+    return(expect_identical(put_in(f), deparse1(f[[3]])))
+  }
+  same(lroot ~ I(root_day * dose))
+  same(lroot ~ dose * root_day)
+  same(lroot ~ s(root_day, by = dose))
+  same(lroot ~ t2(root_day, dose))
+  expect_identical(
+    put_in(lroot ~ s(root_day, by = dose, k = n)),
+    "s(root_day, by = dose, k = 4)"
   )
-  expect_identical(build(brms::make_standata)$edt_C, 2L)
+  expect_identical(
+    put_in(lroot ~ dose + gp(root_day, k = dose + n)),
+    "dose + gp(root_day, k = 3 + 4)"
+  )
+  expect_identical(
+    put_in(lroot ~ poly(root_day, n - 1)), "poly(root_day, 4 - 1)"
+  )
+  nl <- brms::nlf(lroot ~ a * root_day)
+  expect_identical(
+    put_in(nl, a ~ I(root_day * dose) + s(root_day, k = dose)),
+    "I(root_day * dose) + s(root_day, k = 3)"
+  )
+  # The curve then has one curve for each value of the column.
+  forms <- list(
+    list(lroot ~ I(root_day * dose)),
+    list(brms::nlf(lroot ~ a * root_day * dose / n), a ~ 1)
+  )
+  for (form in forms) {
+    sdata <- suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1, flist = form),
+      family = brms::lognormal(), fn = brms::make_standata
+    ))
+    expect_identical(sdata$edt_C, 2L)
+  }
+  expect_length(unique(sdata$C_lroot_2), 2L)
 })
 
 test_that("numbers named in a non-linear root curve are put in", {
