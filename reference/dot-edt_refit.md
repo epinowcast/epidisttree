@@ -1,8 +1,9 @@
-# Prepare new data for `update()` of a fit
+# Rebuild the model for `update()` of a fit
 
 [`update()`](https://rdrr.io/r/stats/update.html) keeps the `stanvars`
-of the original fit, whose index arrays follow the rows it was fitted
-to. The new data are transformed as
+of the original fit, which follow the rows it was fitted to, its formula
+and the reach of its error kernel. With new data, a new formula or a
+prior on an error kernel, the data are transformed as
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 does, and the `stanvars` built from the result. A fit stores its data
 transformed and without attributes, so rows of `fit$data`, which is what
@@ -44,7 +45,7 @@ the fit (see
 
 ## Value
 
-A list with `data`, the data to fit to, and `args`, with `newdata`,
-`stanvars`, `prior` and `family` replaced. Without `newdata`, or with
-`stanvars` from the user, only the prior and the family are replaced,
-and only when `args` has a prior.
+A list with `data`, the data to fit to, the `formula`, and `args`, with
+`newdata`, `stanvars`, `prior`, `formula.` and `family` replaced. When
+nothing needs a rebuild, or with `stanvars` from the user, only the
+prior and the family are replaced, and only when `args` has a prior.

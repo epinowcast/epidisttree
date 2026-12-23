@@ -2,7 +2,8 @@
 
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 passes the prior the fit will use, so the reach, which sizes Stan
-arrays, follows it. The family's store keeps both for a refit.
+arrays, follows it. The family's store keeps both, and the parameters
+the model fixes, for a refit.
 
 ## Usage
 

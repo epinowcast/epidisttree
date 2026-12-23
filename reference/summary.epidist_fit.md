@@ -5,9 +5,7 @@ an `epidisttree` model. A parameter that is fixed because the model
 formula does not name it has no line in the printed formula and no row
 in the tables. Nor does the intercept of the root curve, which is fixed
 at zero as the level of the curve has no effect. A value fixed in the
-model formula or by a prior is kept. After
-[`update()`](https://rdrr.io/r/stats/update.html) with a new formula
-every fixed parameter is shown.
+model formula or by a prior is kept.
 
 ## Usage
 

@@ -49,7 +49,9 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cache_sync.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_censor_time.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_chain_init.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_change_formula.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_after_contact.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_code_priors.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_covariates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_curve_day.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_delay_moments.html</loc></url>
@@ -87,6 +89,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_declared_dims.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_declared_size.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_adapt_delta.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_dpars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_lroot.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_max_delay.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_default_metric.html</loc></url>
@@ -214,6 +217,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_name_key.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_needed_values.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_new_delay_draws.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_new_term_priors.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_nlpars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_node_pars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_node_weights.html</loc></url>
