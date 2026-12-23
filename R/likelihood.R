@@ -56,17 +56,16 @@
   return(cbind(pmf, matrix(0, n, width - D)))
 }
 
-#' Upward pass of the `epidisttree` likelihood for one individual
+#' One row of the data under one pathway, as the likelihood reads it
 #'
-#' An R version of the Stan likelihood on a daily grid that spans the whole
-#' root window, vectorised over draws. Every node, leaves included, is
-#' convolved on the grid, which makes it an independent check of the closed
-#' forms used in Stan. The beliefs it returns are used to sample the true
-#' dates.
+#' Everything the likelihood of an individual depends on. [.edt_upward()] and
+#' the functions that use its beliefs take this list. The row of an individual
+#' with several possible pathways is repeated for each, with that pathway's
+#' index and parameters (see [.edt_row_pathways()]).
 #'
 #' @param dates Integer vector of recorded dates relative to the anchor,
 #'   `NA` where unrecorded.
-#' @param g Group index.
+#' @param g Index of the pathway.
 #' @param tobs,tref,win Observation time, first day of the root window and
 #'   number of days in it, as in the prepared data. `tobs` is `Inf`, or at
 #'   least `.edt_inf_time`, for no censoring.
@@ -108,18 +107,50 @@
 #'   `dates`. A date known only to a range of days has the range's last day
 #'   here and its first in `dates`. Its true date is a day of the range, or
 #'   the record is wrong. `dates` by default, a single day.
+#' @param n Number of individuals with these dates.
+#' @param row The row of the data that `pars` holds the parameters of.
+#' @return A list with an element for each argument.
+#' @keywords internal
+.edt_row <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
+                     ewin = win, tcens = tobs, upper = dates, n = 1,
+                     row = 1L) {
+  return(list(
+    dates = dates, g = g, tobs = tobs, tref = tref, win = win, pars = pars,
+    st = st, D = D, entry = entry, ewin = ewin, tcens = tcens, upper = upper,
+    n = n, row = row
+  ))
+}
+
+#' Upward pass of the `epidisttree` likelihood for one individual
+#'
+#' An R version of the Stan likelihood on a daily grid that spans the whole
+#' root window, vectorised over draws. Every node, leaves included, is
+#' convolved on the grid, which makes it an independent check of the closed
+#' forms used in Stan. The beliefs it returns are used to sample the true
+#' dates.
+#'
+#' @param rw A row, from [.edt_row()].
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.edt_cond_lnorm()]), the grid, the
 #'   beliefs and `p_error`. That holds, for each recorded event, a draw by
 #'   day matrix over the days of its record, with the probability that the
 #'   record is wrong when the true date is that day.
 #' @keywords internal
-.edt_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                        ewin = win, tcens = tobs, upper = dates) {
+.edt_upward <- function(rw) {
+  dates <- rw$dates
+  upper <- rw$upper
+  g <- rw$g
+  tobs <- rw$tobs
+  tref <- rw$tref
+  win <- rw$win
+  tcens <- rw$tcens
+  entry <- rw$entry
+  pars <- rw$pars
+  st <- rw$st
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
-  D <- .edt_limits(D, st)
-  span <- .edt_path_limit(st, D)[g]
+  limits <- .edt_limits(rw$D, st)
+  span <- .edt_path_limit(st, limits)[g]
   # The root can fall on any day of its window, up to the observation time.
   # A wrong date lets it fall far from every record.
   tc <- min(tref + win - 1L, tobs)
@@ -137,7 +168,7 @@
       # wrong date can be any day of the window.
       limited <- !(e == entry || (entry == 0L && e == ord[1]))
       seen <- if (limited) tcens else tobs
-      ew <- .edt_wrong_window(ewin, tref, tobs, tcens, limited)
+      ew <- .edt_wrong_window(rw$ewin, tref, tobs, tcens, limited)
       # A wrong record of a range is a wrong record of its mean day.
       wrong <- .edt_wrong(dates[e], days, tref, ew, pars)
       if (upper[e] > dates[e]) {
@@ -189,8 +220,8 @@
     })
     k <- st$pdelay[g, e]
     p <- st$parent[g, e]
-    kern <- .edt_kernel_of(pars, k, scoped[p], scoped[e], D[k])
-    msg <- .edt_lag_messages(kern, bel[[e]], n_node(p), D[k], n_s, n)
+    kern <- .edt_kernel_of(pars, k, scoped[p], scoped[e], limits[k])
+    msg <- .edt_lag_messages(kern, bel[[e]], n_node(p), limits[k], n_s, n)
     incoming[[p]] <- Map(function(a, b) {
       return(a * b)
     }, incoming[[p]], msg)
@@ -212,7 +243,7 @@
   bel <- lapply(bel, function(b) {
     return(if (length(b) == 1L) b[[1]] else b)
   })
-  lnorm <- .edt_cond_lnorm(pars, g, entry, st, D, win, tobs)
+  lnorm <- .edt_cond_lnorm(pars, g, entry, st, limits, win, tobs)
   return(list(
     loglik = log(root_total) - lnorm, lnorm = lnorm,
     grid = days, bel = bel, order = ord,
@@ -311,7 +342,7 @@
 #' kernel is [.edt_kernel()] with shifts of up to `pars$error_reach` days,
 #' capped at `win - 1`.
 #'
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @param y The recorded date.
 #' @param u True dates.
 #' @return A draw by true date matrix.
@@ -341,7 +372,7 @@
 #' person in the line list, so its wrong date can fall on any day of the
 #' window. A row without a last contact keeps the whole window.
 #'
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @param limited Whether the event is one the last contact limits, that is
 #'   any event except the entry event.
 #' @return The number of days from `tref`.
@@ -354,7 +385,7 @@
 }
 
 #' The error families of a draw list
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @return `pars$error_kinds`, or `"uniform"` without it.
 #' @keywords internal
 .edt_error_parts <- function(pars) {
@@ -362,7 +393,7 @@
 }
 
 #' Mixing weights of the error families
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @param n_s Number of draws.
 #' @return A draw by family matrix of weights that sum to one.
 #' @keywords internal
@@ -377,7 +408,7 @@
 }
 
 #' Log weights of an error kernel
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @param kind `"laplace"` or `"normal"`.
 #' @param n_s Number of draws.
 #' @return A function of the shifts `k` giving a draw by shift matrix of log
@@ -425,7 +456,7 @@
 #' towards its last day, or follows the root curve `lroot`, the log prior of
 #' each day of the window. It is zero outside the window.
 #'
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @param t Days relative to the anchor.
 #' @return A draw by day matrix of prior probabilities.
 #' @keywords internal
@@ -459,7 +490,7 @@
 #' and pathway. Without censoring every event has happened, so the
 #' probability is that of at least one recorded date.
 #'
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @return The log probability for each draw.
 #' @keywords internal
 .edt_cond_lnorm <- function(pars, g, entry, st, D, win, tobs) {
@@ -487,7 +518,7 @@
 #' maximum delays less one day every event has happened, and `h` at the root
 #' no longer changes.
 #'
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @return The probability for each draw, averaged over the root falling
 #'   `0` to `win - 1` days before the observation time.
 #' @keywords internal
@@ -511,7 +542,7 @@
 #' time. The days are any integers, so an infinite observation time is a
 #' large day.
 #'
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @param D Maximum delay of each delay, from [.edt_limits()].
 #' @param ys Days before the observation time the root falls, sorted, at
 #'   least `0`.
@@ -572,7 +603,7 @@
 #' to it. It depends on the delays and the growth rate only, so it is the
 #' same for every individual in a stratum and pathway.
 #'
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @return The log probability for each draw, `0` when `entry` is `0` or the
 #'   root.
 #' @keywords internal
@@ -613,7 +644,7 @@
 }
 
 #' Delays on the path from the root to the entry event
-#' @inheritParams .edt_upward
+#' @inheritParams .edt_row
 #' @return Delay indices, from the entry event up to the root.
 #' @keywords internal
 .edt_entry_path <- function(g, entry, st) {
@@ -646,7 +677,11 @@
 #'   `NA` for events outside the pathway) and `error` (logical, `NA` where no
 #'   date was recorded).
 #' @keywords internal
-.edt_sample <- function(dates, g, pars, st, up) {
+.edt_sample <- function(rw, up) {
+  dates <- rw$dates
+  g <- rw$g
+  pars <- rw$pars
+  st <- rw$st
   n_s <- NROW(pars$perror)
   n_e <- length(dates)
   days <- up$grid
@@ -696,28 +731,25 @@
 #' line list, averaged over every pathway, so the pathway is a categorical
 #' outcome of the model.
 #'
-#' @inheritParams .edt_upward
-#' @param set Indices in `st$pathways` of the row's possible pathways.
-#' @param lpp Log probability of each pathway, one per pathway in
-#'   `st$pathways`, or a draw by pathway matrix.
-#' @param pars A list with one parameter list per pathway, each as in
-#'   [.edt_upward()].
+#' @param rows The individual's row under each pathway of the model, each
+#'   from [.edt_row()].
+#' @param set Indices of the individual's possible pathways.
+#' @param lpp Log probability of each pathway, one per pathway of the model,
+#'   or a draw by pathway matrix.
 #' @return The log-likelihood per draw.
 #' @keywords internal
-.edt_mix_loglik <- function(dates, set, lpp, tobs, tref, win, pars, st, D,
-                            entry = 0L, ewin = win, tcens = tobs,
-                            upper = dates) {
-  n_g <- length(st$pathways)
+.edt_mix_loglik <- function(rows, set, lpp) {
+  n_g <- length(rows)
   lpp <- matrix(lpp, ncol = n_g)
   lnum <- vapply(set, function(k) {
-    up <- .edt_upward(
-      dates, k, tobs, tref, win, pars[[k]], st, D,
-      entry = entry, ewin = ewin, tcens = tcens, upper = upper
-    )
+    up <- .edt_upward(rows[[k]])
     return(lpp[, k] + up$loglik + up$lnorm)
   }, numeric(nrow(lpp)))
   lden <- vapply(seq_len(n_g), function(k) {
-    return(lpp[, k] + .edt_cond_lnorm(pars[[k]], k, entry, st, D, win, tobs))
+    rw <- rows[[k]]
+    return(lpp[, k] + .edt_cond_lnorm(
+      rw$pars, k, rw$entry, rw$st, rw$D, rw$win, rw$tobs
+    ))
   }, numeric(nrow(lpp)))
   lnum <- matrix(lnum, nrow = nrow(lpp))
   lden <- matrix(lden, nrow = nrow(lpp))

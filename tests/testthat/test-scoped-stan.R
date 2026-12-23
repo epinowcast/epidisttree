@@ -118,7 +118,7 @@ test_that("the Stan messages with nodes match the R reference", {
           dates <- x$dates[match(toy$st$events, ev)]
           tobs <- if (tobs_inf) .edt_inf_time else x$tobs
           for (tc in unique(c(tobs, 2L))) {
-            up <- .edt_upward(
+            up <- upward_of(
               dates, 1L, tobs, tref, win, pars, toy$st, D,
               tcens = tc
             )
@@ -186,7 +186,7 @@ test_that("the generated lpmf integrates a scoped event over its time", {
     for (case in c("hosp_missing", "all_observed", "onset_missing")) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+      up <- upward_of(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
       # Stan reads a missing date as a date far in the past.
       sd <- dates
       sd[is.na(sd)] <- .edt_missing_date

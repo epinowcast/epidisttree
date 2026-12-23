@@ -18,7 +18,7 @@ test_that("the R likelihood with a root curve matches brute force", {
         ]
         win <- x$tobs - tref + 1L
         tobs <- if (rt) x$tobs else Inf
-        up <- .edt_upward(
+        up <- upward_of(
           dates, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
@@ -45,9 +45,9 @@ test_that("a flat root curve gives the flat prior", {
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
   tref <- -40L
   win <- x$tobs - tref + 1L
-  flat <- .edt_upward(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
+  flat <- upward_of(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
   pars$lroot <- matrix(-log(win), 2, win)
-  curve <- .edt_upward(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
+  curve <- upward_of(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
   expect_equal(curve$loglik, flat$loglik, tolerance = 1e-12)
 })
 
@@ -58,7 +58,7 @@ test_that("the root curve gives no mass before its window", {
   pars$lroot <- toy_lroot(8L)
   x <- toy_cases()$only_report
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- .edt_upward(dates, 1L, x$tobs, -2L, x$tobs + 3L, pars, toy$st, D)
+  up <- upward_of(dates, 1L, x$tobs, -2L, x$tobs + 3L, pars, toy$st, D)
   root <- up$bel[[up$order[1]]]
   expect_true(all(root[, up$grid < -2L] == 0))
   expect_true(all(root[, up$grid >= -2L & up$grid <= 0L] > 0))
@@ -407,10 +407,7 @@ test_that("log_lik reads the smooth root curve from the window rows", {
   pars <- .edt_row_pars(prep, 1L)
   expect_equal(pars$lroot, lq, tolerance = 1e-12)
   rw <- .edt_prep_row(1L, prep)
-  up <- .edt_upward(
-    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
-    5L
-  )
+  up <- .edt_upward(rw)
   expect_equal(ll[, 1], up$loglik * rw$n, tolerance = 1e-12)
 })
 
@@ -426,10 +423,7 @@ test_that("log_lik uses a fixed root curve", {
   )
   ll <- .edt_log_lik(1L, prep)
   rw <- .edt_prep_row(1L, prep)
-  up <- .edt_upward(
-    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
-    5L
-  )
+  up <- .edt_upward(rw)
   expect_equal(ll, up$loglik, tolerance = 1e-12)
 })
 

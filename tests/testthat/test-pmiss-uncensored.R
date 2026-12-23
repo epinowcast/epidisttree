@@ -70,7 +70,7 @@ test_that("without censoring pmiss only scales the likelihood", {
       ),
       perror = dp$perror, pmiss = pmiss
     )
-    return(.edt_upward(
+    return(upward_of(
       dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
       data$edt_win[1], pars, st, D,
       ewin = data$edt_ewin[1]
@@ -168,7 +168,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   for (i in seq_len(nrow(data))) {
     dates <- as.integer(unlist(as.data.frame(data)[i, dcols]))
     dates[dates == .edt_missing_date] <- NA
-    rep_dates <- .edt_replicate(
+    rep_dates <- replicate_of(
       dates, data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
       data$edt_win[i], pars, st, D,
       ewin = data$edt_ewin[i]
@@ -182,7 +182,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   pars$pmiss_fixed <- FALSE
   dates <- as.integer(unlist(as.data.frame(data)[1, dcols]))
   dates[dates == .edt_missing_date] <- NA
-  rep_dates <- .edt_replicate(
+  rep_dates <- replicate_of(
     dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
     data$edt_win[1], pars, st, D,
     ewin = data$edt_ewin[1]

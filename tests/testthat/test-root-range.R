@@ -178,7 +178,7 @@ test_that("a range for the root across a cut or the window's ends matches R", {
             dates[root] <- range[1]
             upper <- dates
             upper[root] <- range[2]
-            want <- .edt_upward(
+            want <- upward_of(
               dates, 1L, tobs, -40L, win, pars, st, D,
               upper = upper
             )
