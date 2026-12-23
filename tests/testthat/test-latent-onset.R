@@ -12,7 +12,7 @@ onset_delays <- function() {
 }
 
 onset_pars <- list(
-  mu = 0.8, sigma = 0.5, muoh = 1.2, shapeoh = 2, perror = 0.1, pmiss = 0.2
+  mu = 0.8, sigma = 0.5, muoh = 3, shapeoh = 2, perror = 0.1, pmiss = 0.2
 )
 onset_win <- 30L
 onset_D <- 12L
@@ -57,7 +57,7 @@ onset_direct <- function(dates, last, root, tend) {
   p <- onset_pars
   cdf <- list(
     report = function(x) stats::plnorm(x, p$mu, p$sigma),
-    hosp = function(x) stats::pgamma(x, p$shapeoh, p$shapeoh / exp(p$muoh))
+    hosp = function(x) stats::pgamma(x, p$shapeoh, p$shapeoh / p$muoh)
   )
   child <- function(e, from) {
     before <- function(x) {
