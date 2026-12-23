@@ -107,13 +107,15 @@
 #' Parameters of a fit that the model fixed, not the user
 #'
 #' `update()` with a formula drops the `edt_defaults` attribute of
-#' [.edt_fix_dpars()], so they are read from the family's store.
+#' [.edt_fix_dpars()], so they are then read from the family's store.
 #' @param object A fit, or a list with its `formula` and `family`.
 #' @return The names of the parameters, or `NULL`.
 #' @keywords internal
 .edt_default_dpars <- function(object) {
+  # The attribute is this formula's own. The store is that of the last model
+  # built with the family.
   return(
-    object$family$edt_store$defaults %||% attr(object$formula, "edt_defaults")
+    attr(object$formula, "edt_defaults") %||% object$family$edt_store$defaults
   )
 }
 
