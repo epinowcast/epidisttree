@@ -20,6 +20,7 @@ knitr::opts_chunk$set(
   error = FALSE,
   fig.width = 8
 )
+source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 # Introduction
@@ -371,32 +372,16 @@ On day 40 the defaults are `r sim_max_delay(40, "real-time, adjusted")` in the a
 In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 
 ```{r sim-sampling, include = FALSE}
-# Sampling diagnostics of each fit, written to the log of the knit.
-log_sampling <- function(fit, label) {
-  # The unadjusted fit is a table with one `epidist` fit per delay.
+# Stop the knit if a fit has not converged. The unadjusted fit is a table
+# with one `epidist` fit per delay.
+check_fits <- function(fit, label) {
   if (is.data.frame(fit)) {
-    walk2(fit$fit_obj, paste(label, fit$delay), log_sampling)
-    return(invisible(NULL))
+    return(walk2(fit$fit_obj, paste(label, fit$delay), check_fit))
   }
-  summ <- posterior::summarise_draws(
-    posterior::as_draws_array(fit), "rhat", "ess_bulk", "ess_tail"
-  )
-  divergences <- nuts_params(fit, pars = "divergent__")
-  cat(
-    sprintf(
-      paste(
-        "[sampling] %s: rhat %.3f, ess_bulk %.0f, ess_tail %.0f,",
-        "divergences %d\n"
-      ),
-      label, max(summ$rhat, na.rm = TRUE), min(summ$ess_bulk, na.rm = TRUE),
-      min(summ$ess_tail, na.rm = TRUE), as.integer(sum(divergences$Value))
-    ),
-    file = stderr()
-  )
-  return(invisible(NULL))
+  return(check_fit(fit, label))
 }
 walk2(
-  sim_fits$fit_obj, paste("day", sim_fits$day, sim_fits$fit), log_sampling
+  sim_fits$fit_obj, paste("day", sim_fits$day, sim_fits$fit), check_fits
 )
 ```
 
@@ -552,7 +537,7 @@ p_sim_other <- ggplot(sim_other, aes(x = day, y = value, colour = fit)) +
 p_sim_other
 ```
 
-The adjusted and retrospective fits agree on all three probabilities, and both are close to the true values (Figure \@ref(fig:sim-other)).
+The adjusted and retrospective fits agree on all three probabilities, and both are close to the true values on days 70 and 100 (Figure \@ref(fig:sim-other)).
 The adjusted fit is least certain on day 40, when the pathway of many people is not yet known.
 
 # Leaving out the last contact date {#contact}
@@ -585,7 +570,7 @@ contact_fits <- tibble(
 ```
 
 ```{r contact-sampling, include = FALSE}
-log_sampling(contact_omitted, "day 70 last contact omitted")
+check_fit(contact_omitted, "day 70 last contact omitted")
 ```
 
 ## Estimates {#contact-estimates}
