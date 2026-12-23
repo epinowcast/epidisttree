@@ -40,23 +40,26 @@ We simulate three settings.
 In the *flat* setting onsets are equally likely on every day, as `chronofix` assumes.
 In the *finished* setting onsets rise and then fall, and the line list is extracted once every event has happened.
 In the *growing* setting the same outbreak is extracted before its peak, so recent cases still have events to come.
-We fit both packages to every line list, and the latent model of `epidisttree` to all but the largest.
+We fit both packages to every line list.
+We also fit the latent model of `epidisttree` to the *flat* lists of 100 and 300 people, and to 10 lists of each other setting to check that it agrees with the default model there.
 The latent model samples a time for every event, where the default model sums over the dates.
 The fits take too long to run in this article, so it reads their saved results (see [Reproducing the results](#reproduce)).
 
 ## What are we going to do in this article
 
 1. Simulate 30 line lists of each kind, with gamma delays and wrong and missing dates. The *flat* lists have 100, 300 or 1000 people, and the *finished* and *growing* lists have 300.
-2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the lists of 100 and 300 people.
+2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the *flat* lists of 100 and 300 people and the first 10 lists of each other setting.
 3. Compare the bias and the 90% interval coverage of the delays by size of line list, and then by setting.
-4. Compare the onset dates each model gives to people with no recorded onset.
-5. Compare how many effective samples each fit gives per second.
+4. Check that the latent and default models agree when onsets rise and fall.
+5. Compare the onset dates `epidisttree` and `chronofix` give to people with no recorded onset.
+6. Compare how many effective samples each fit gives per second.
 
 ## What will you learn from this article
 
 - With flat onsets all three models recover the delays, and their 90% intervals cover the truth about 90% of the time.
-- How well each model recovers the delays when onsets rise and fall, and when the outbreak is still growing.
-- How close each model's onset dates are for people with no recorded onset.
+- How well `epidisttree` and `chronofix` recover the delays when onsets rise and fall, and when the outbreak is still growing.
+- Whether the latent model still agrees with the default model in those settings.
+- How close the onset dates from `epidisttree` and `chronofix` are for people with no recorded onset.
 - `epidisttree` with its defaults gives more effective samples per second than `chronofix` at every size.
 - The latent model gives almost the same estimates as the default model, with the fewest effective samples per second of the three.
 - Some `epidisttree` fits end with a few divergent transitions.
@@ -126,6 +129,7 @@ We keep the default, as in the other settings.
 `chronofix` is built for line lists where every event has happened and onsets are equally likely on every day, so it has no setting for either.
 The study says nothing about missingness that is not random.
 Every model fits the same list in each replicate.
+The 10 *finished* and 10 *growing* lists for the latent model are the first 10 simulated.
 
 The results are one row per fit and parameter, and one row per fit for the onsets of people with no recorded onset.
 
@@ -368,6 +372,7 @@ Refitting that line list with two other seeds gave at most 3 divergences and an 
 # Onsets that rise and fall
 
 The *finished* and *growing* line lists have 300 people, so we compare them with the *flat* lists of that size.
+The comparisons of bias, coverage and onset dates are between *epidisttree, defaults* and *chronofix*, which we fit to all 30 lists of each setting.
 
 ## Delays
 
@@ -375,7 +380,7 @@ The *finished* and *growing* line lists have 300 people, so we compare them with
 
 ```{r bias-setting-prep}
 p_bias_setting <- all_errors |>
-  filter(size == 300) |>
+  filter(size == 300, tool != "epidisttree, latent") |>
   ggplot(aes(x = setting, y = error, colour = tool)) +
   geom_hline(yintercept = 0, linetype = "dashed") +
   geom_boxplot(
@@ -396,13 +401,13 @@ p_bias_setting <- all_errors |>
 p_bias_setting
 ```
 
-**TO WRITE from the results: what Figure \@ref(fig:bias-setting-plot) shows for each model in the *finished* setting, then in the *growing* setting, and why.**
+**TO WRITE from the results: what Figure \@ref(fig:bias-setting-plot) shows for the two models in the *finished* setting, then in the *growing* setting, and why.**
 
 <details><summary>Click to expand for code to plot the coverage by setting</summary>
 
 ```{r coverage-setting-prep}
 p_coverage_setting <- all_coverage |>
-  filter(size == 300) |>
+  filter(size == 300, tool != "epidisttree, latent") |>
   ggplot(aes(x = setting, y = coverage, colour = tool)) +
   geom_hline(yintercept = 0.9, linetype = "dashed") +
   geom_pointrange(
@@ -429,6 +434,47 @@ p_coverage_setting
 
 **TO WRITE from the results: what Figure \@ref(fig:coverage-setting-plot) shows for each model.**
 
+## Agreement of the latent and default models
+
+We compare the latent and default models list by list, on the first 10 line lists of each setting.
+Ten lists are enough to see whether the two agree, as both fit the same lists.
+They are too few to measure how often the intervals of the latent model hold the truth.
+
+<details><summary>Click to expand for code to plot the agreement</summary>
+
+```{r agreement-prep}
+p_agreement <- all_errors |>
+  filter(size == 300, rep <= 10, tool != "chronofix") |>
+  mutate(tool = if_else(tool == "epidisttree, latent", "latent", "default")) |>
+  select(tool, setting, rep, parameter, median, lower, upper) |>
+  pivot_wider(names_from = tool, values_from = c(median, lower, upper)) |>
+  ggplot(aes(x = median_default, y = median_latent, colour = setting)) +
+  geom_abline(linetype = "dashed") +
+  geom_linerange(
+    aes(ymin = lower_latent, ymax = upper_latent),
+    alpha = 0.4
+  ) +
+  geom_linerange(
+    aes(xmin = lower_default, xmax = upper_default),
+    alpha = 0.4
+  ) +
+  geom_point(size = 1) +
+  facet_wrap(vars(parameter), scales = "free") +
+  labs(
+    x = "Default model (days)", y = "Latent model (days)", colour = NULL
+  ) +
+  scale_colour_epidist() +
+  theme_epidist()
+```
+
+</details>
+
+```{r agreement-plot, fig.height = 4, fig.cap = "Mean of each delay from the latent and default models of *epidisttree*, for the first 10 line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
+p_agreement
+```
+
+**TO WRITE from the results: whether the two models agree in each setting of Figure \@ref(fig:agreement-plot).**
+
 ## Onset dates of people with no recorded onset
 
 Each model gives a distribution for the onset date of a person whose onset is missing.
@@ -438,7 +484,7 @@ We compare it with the true date, and count how often its 90% interval holds the
 
 ```{r onsets-prep}
 p_onsets <- onsets |>
-  filter(size == 300) |>
+  filter(size == 300, tool != "epidisttree, latent") |>
   select(tool, setting, rep, mean_error, mean_absolute_error, coverage) |>
   pivot_longer(c(mean_error, mean_absolute_error, coverage)) |>
   mutate(
@@ -502,7 +548,7 @@ p_speed_setting <- all_speed |>
 
 </details>
 
-```{r speed-setting-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core in each setting, for line lists of 300 people. Each point is one line list and the bars mark the medians. The axis is on a log scale."}
+```{r speed-setting-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core in each setting, for line lists of 300 people. Each point is one line list and the bars mark the medians. The latent model has 10 line lists in the finished and growing settings. The axis is on a log scale."}
 p_speed_setting
 ```
 
