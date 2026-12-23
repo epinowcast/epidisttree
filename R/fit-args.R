@@ -11,7 +11,8 @@
 #' standard deviation and at most `0.5`. Every other parameter starts as
 #' `brms` sets it. So does a delay intercept whose prior is not a normal or
 #' Student t that R can evaluate, or whose starts would be out of bounds. An
-#' `init` given to [epidist::epidist()] is kept.
+#' `init` given to [epidist::epidist()] is kept. Variational inference and the
+#' Laplace method take a single start, which is left to `brms`.
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
@@ -87,7 +88,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     args$threads <- .edt_block_threading(args$threads, blocks)
   }
   args <- .edt_default_metric(data, args, family, formula)
-  if (!is.null(args$init)) {
+  if (!is.null(args$init) || !.edt_takes_starts(args)) {
     return(args)
   }
   means <- .edt_init_means(data, family, formula)
@@ -101,6 +102,25 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(as.list(c(means + x, delays$median + 2 * x * delays$spread)))
   })
   return(args)
+}
+
+#' The algorithm that fits the model
+#' @param args The arguments for [brms::brm()].
+#' @return Its name, as in the `algorithm` argument of [brms::brm()].
+#' @keywords internal
+.edt_algorithm <- function(args) {
+  return(args$algorithm %||% getOption("brms.algorithm", "sampling"))
+}
+
+#' Whether the algorithm takes starting values for each chain
+#'
+#' Pathfinder takes them for each path. Variational inference and the Laplace
+#' method take a single start, which is left to `brms`.
+#' @inheritParams .edt_algorithm
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.edt_takes_starts <- function(args) {
+  return(.edt_algorithm(args) %in% c("sampling", "pathfinder"))
 }
 
 #' The number of chains to give starting values for
@@ -154,7 +174,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #'   backend, set when the user gave none and the model is small enough.
 #' @keywords internal
 .edt_default_metric <- function(data, args, family, formula) {
-  if (!is.null(.edt_user_metric(args))) {
+  if (!is.null(.edt_user_metric(args)) || .edt_algorithm(args) != "sampling") {
     return(args)
   }
   n_pars <- .edt_n_sampled_pars(data, family, formula)

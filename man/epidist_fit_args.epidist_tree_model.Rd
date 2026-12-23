@@ -43,7 +43,8 @@ parameters start near the medians of the prior the fit uses, within half a
 standard deviation and at most \code{0.5}. Every other parameter starts as
 \code{brms} sets it. So does a delay intercept whose prior is not a normal or
 Student t that R can evaluate, or whose starts would be out of bounds. An
-\code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
+\code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept. Variational inference and the
+Laplace method take a single start, which is left to \code{brms}.
 }
 \details{
 When a parameter uses a covariate derived from the pathway, each
