@@ -80,13 +80,15 @@ range_pars <- function(D, growth, error) {
 # own or are split over slices.
 expect_ranges_match <- function(ll, obs, primary = "uniform",
                                 error = NULL) {
-  data <- range_model(ll, obs, primary, error)
+  model <- range_model(ll, obs, primary, error)
   lq <- NULL
   if (primary == "curve") {
     withr::local_seed(21)
-    lq <- as.vector(toy_lroot(attr(data, "edt_W"), n = 1))
+    lq <- as.vector(toy_lroot(attr(model, "edt_W"), n = 1))
   }
-  out <- shared_lpmfs(data, range_dpars(data), compile_edt_functions(data), lq)
+  out <- shared_lpmfs(
+    model, range_dpars(model), compile_edt_functions(model), lq
+  )
   label <- paste(primary, toString(error), format(obs))
   expect_equal(out[["shared"]], out[["expected"]],
     tolerance = 1e-8, label = label

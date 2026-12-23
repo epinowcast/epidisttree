@@ -104,7 +104,7 @@ test_that("messages looked up from a row's runs match those day by day", {
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     reach <- st$depth[1] * (D - 1L)
-    span <- fns$epidisttree_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
+    span <- fns$epidisttree_kid_span(dates, dates, ix[[1]], 1L, st$order[1, 1])
     iv <- fns$epidisttree_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),

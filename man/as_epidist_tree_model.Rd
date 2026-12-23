@@ -143,7 +143,11 @@ has its first and last day in the two columns. \code{NA} in the last day
 column, or a last day equal to the first, is a single date. The last
 day is included in the interval, so it must be on or after the first.
 A last day after the row's \code{obs_date} is set to it, with a message.
-See Details.}
+A row with a range does not share its calculations with other rows when
+it is also censored by \code{last_contact} before its \code{obs_date}, when its
+pathway has more than two delays in sequence or an event after the first
+that starts two or more delays, or when \code{quad_nodes} applies to one of
+its events. Many such rows are slower to fit. See Details.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.

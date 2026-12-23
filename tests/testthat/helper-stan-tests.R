@@ -282,8 +282,7 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp,
 # with the delay CDFs, pair pmfs and tables built as the lpmf builds them.
 # An infinite `tobs` has no censoring. With `fast`, a row far from a finite
 # `tobs` takes the fast path the lpmf gives it. Otherwise it takes the full
-# path. `upper` holds the last day of each date, of which only the root's
-# can be after its first.
+# path. `upper` holds the last day of each date.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
                         entry = 0L, s = 1L, fast = FALSE,
                         tables = fast, ewin = win, msgs = numeric(0),
@@ -374,7 +373,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   # cut from the stratum's tables.
   kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
   return(fns$epidisttree_closed_ll(
-    stan_dates, last[st$order[g, 1]], g, t_ev, tcut, tref, win, ewin,
+    stan_dates, last, g, t_ev, tcut, tref, win, ewin,
     ix[[1]], ix[[2]], ix[[3]], ix[[4]], 1L, cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
     prior, lnorm, lq, as.array(wq),
