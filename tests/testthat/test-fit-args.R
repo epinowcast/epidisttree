@@ -335,3 +335,37 @@ test_that("the latent initial times cover individuals, not window rows", {
   u <- args$init[[1]]$edt_zu
   expect_identical(dim(u), c(sum(rows$n > 0), 3L))
 })
+
+test_that("latent times missing from a user's init start in the middle", {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    curve_rows(), delays,
+    obs_date = as.Date("2025-01-25"), max_delay = 10,
+    date_min = as.Date("2025-01-01")
+  ))
+  fam <- epidist::epidist_family(data, family = brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1))
+  rows <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  init_for <- function(init) {
+    args <- list(chains = 2, init = init)
+    return(epidist::epidist_fit_args(rows, args, fam, form)$init)
+  }
+  middle <- matrix(0, sum(rows$n > 0), 3)
+  own <- middle + 1
+  want <- list(Intercept = 1, edt_zu = middle, edt_zw = middle)
+
+  got <- init_for(list(list(Intercept = 1), list(edt_zw = own)))
+  expect_identical(got[[1]], want)
+  expect_identical(got[[2]], list(edt_zw = own, edt_zu = middle))
+
+  expect_identical(init_for(function() list(Intercept = 1))(2), want)
+  by_chain <- init_for(function(chain_id) list(Intercept = chain_id))
+  expect_identical(by_chain(2)$Intercept, 2)
+  expect_identical(by_chain(2)$edt_zu, middle)
+
+  for (init in list(0.1, "random", "start.json")) {
+    expect_identical(init_for(init), init)
+  }
+})
