@@ -558,7 +558,7 @@ p_perror
 Figure \@ref(fig:perror-plot) shows the probability that each event's date is wrong.
 
 - Where onset is wrong more often, the default puts every event at one probability, between that of onset and that of the other events.
-- `perroronset ~ 1` recovers the probability of each event.
+- `perroronset ~ 1` comes much closer to the probability of each event.
 - In the line list with dates near and far from the truth, the uniform default misses most of the errors.
 - The mixture and the Laplace kernel alone estimate more of them, and the mixture comes closest.
 
@@ -612,11 +612,8 @@ p_cost
 <p class="caption">(\#fig:cost-plot)Sampling time with two chains in parallel, by line list and fit. Each point is a single run.</p>
 </div>
 
-
-
-Richer models take longer, and error kernels most of all (Figure \@ref(fig:cost-plot)).
-On the same line list the mixture of a uniform and a Laplace kernel took 12.6 times as long as the default.
-The Laplace kernel alone took longest, 16.7 times as long, as its wide scale makes it sum over many days.
+Fits with an error kernel take much longer than the default, and the other fits take a similar time to it (Figure \@ref(fig:cost-plot)).
+The Laplace kernel alone takes longest, as its wide scale makes it sum over many days.
 It also ran on four cores where the other fits used two, so it needed still more computing time than that.
 Each fit is a single run, so small differences may be chance.
 
