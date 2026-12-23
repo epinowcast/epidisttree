@@ -180,6 +180,26 @@ test_that("summary() warns once when a chain treats every date as wrong", {
     expect_identical(caught(at(4)), 1L)
     expect_identical(caught(at(-3)), 0L)
   }
-  # A fit without draws has nothing to check.
-  expect_no_warning(summary(fit))
+})
+
+test_that("summary() does not check a fit without draws", {
+  local_mocked_bindings(
+    epidisttree_check_fit = function(object) stop("the check ran")
+  )
+  expect_no_warning(summary(summary_fit()))
+})
+
+test_that("summary() still returns when the check fails", {
+  fit <- summary_fit()
+  local_mocked_bindings(
+    epidisttree_check_fit = function(object) stop("no such draws")
+  )
+  estimated <- c(
+    "b_Intercept", "b_sigma_Intercept", "b_muonsethosp_Intercept",
+    "b_sigmaonsethosp_Intercept", "b_pmiss_Intercept"
+  )
+  zero <- stats::setNames(as.list(rep(0, 6)), offset_names)
+  drawn <- with_draws(fit, estimated, c(zero, b_perror_Intercept = -3))
+  expect_warning(out <- summary(drawn), "could not be checked")
+  expect_s3_class(out, "brmssummary")
 })
