@@ -295,15 +295,15 @@ pooled_prior <- function(pooling) {
 
 </details>
 
-Each fit runs two chains of 500 warmup and 500 sampling iterations.
+Each fit runs four chains of 1,000 warmup and 2,000 sampling iterations.
 
 ```{r fit-function, edtfit = TRUE}
 fit_pooled <- function(model_data, pooling) {
   return(epidist(
     model_data,
     formula = pooled_formula(pooling), family = Gamma(link = "log"),
-    prior = pooled_prior(pooling), backend = "cmdstanr", chains = 2,
-    cores = 2, warmup = 500, iter = 1000, seed = 101, refresh = 0, silent = 2
+    prior = pooled_prior(pooling), backend = "cmdstanr", chains = 4,
+    cores = 4, warmup = 1000, iter = 3000, seed = 101, refresh = 0, silent = 2
   ))
 }
 # The draws of the mean delays of hospitalised survivors in each district.
