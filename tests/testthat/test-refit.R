@@ -543,7 +543,12 @@ test_that("update() takes a formula and data together", {
   got <- refit(fit, new, formula. = . ~ age)
   expect_same_stan_data(got, want)
   expect_same_prior(got, want)
-  expect_error(refit(fit, NULL, formula. = . ~ age), "age")
+  for (change in list(
+    brms::bf(. ~ age), brms::bf(. ~ ., perror ~ age),
+    brms::bf(. ~ ., sigmadeath ~ (1 | age))
+  )) {
+    expect_error(refit(fit, NULL, formula. = change), "Give the data in")
+  }
   # A covariate that follows the pathway needs the individuals.
   got <- refit(fit, new, formula. = . ~ outcome)
   by_outcome <- quiet_fit(new, brms::bf(mu ~ outcome))
@@ -594,31 +599,91 @@ test_that("a parameter freed through another one is free after update()", {
 
 test_that("update() sets the reach of a kernel for its prior and formula", {
   skip_on_cran()
-  data <- sim(40, 3)
-  data$grp <- factor(data$grp)
-  family <- epidisttree_family(brms::lognormal(), error = "normal")
-  first <- function(...) {
-    return(suppressWarnings(suppressMessages(epidist::epidist(
-      data,
-      family = family, empty = TRUE, ...
-    ))))
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
   }
+  reach <- function(fit) brms::standata(fit)$edt_error_reach
   wide <- brms::set_prior(
-    "normal(2, 0.5)",
-    class = "Intercept", dpar = "errorsd"
+    "normal(1.5, 0.5)",
+    class = "Intercept", dpar = "errorscale"
+  )
+  effect <- brms::set_prior(
+    "normal(1, 0.5)",
+    class = "b", coef = "grpb", dpar = "errorscale"
   )
   old <- brms::bf(mu ~ 1, pmiss ~ grp)
-  fit <- first(formula = old)
-  want <- first(formula = old, prior = wide)
-  got <- refit(fit, NULL, prior = wide)
-  expect_gt(
-    brms::standata(want)$edt_error_reach, brms::standata(fit)$edt_error_reach
+  by_group <- brms::bf(. ~ ., errorscale ~ grp)
+  for (as_model in list(identity, latent)) {
+    data <- as_model(sim(40, 3))
+    data$grp <- factor(data$grp)
+    first <- function(...) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        data,
+        family = epidisttree_family(
+          brms::lognormal(),
+          error = c("uniform", "laplace")
+        ),
+        empty = TRUE, ...
+      ))))
+    }
+    fit <- first(formula = old)
+    want <- first(formula = old, prior = wide)
+    got <- refit(fit, NULL, prior = wide)
+    expect_false(reach(want) == reach(fit))
+    expect_same_stan_data(got, want)
+    expect_same_prior(got, want)
+    want <- first(formula = stats::update(old, by_group), prior = effect)
+    got <- refit(fit, NULL, formula. = by_group, prior = effect)
+    expect_false(reach(want) == reach(fit))
+    expect_same_stan_data(got, want)
+    expect_same_prior(got, want)
+  }
+})
+
+test_that("a covariate given to a delay by update() is in the likelihood", {
+  skip_if_no_cmdstan()
+  skip_if_not_installed("callr")
+  data <- sim(40, 3)
+  data$grp <- factor(data$grp)
+  fit <- quiet_fit(data, brms::bf(mu ~ 1, pmiss ~ grp))
+  got <- refit(fit, NULL, formula. = . ~ grp)
+  want <- quiet_fit(data, brms::bf(mu ~ grp, pmiss ~ grp))
+  # The effect has a flat prior, so only the likelihood can change with it.
+  p <- fit_prior(got)
+  expect_false(any(nzchar(p$prior[p$class == "b" & !nzchar(p$dpar)])))
+  # The log density with the effect at 0 and at 1, for each set of data.
+  lp <- callr::r(
+    function(code, data, path, cargs) {
+      cmdstanr::set_cmdstan_path(path)
+      mod <- do.call(cmdstanr::cmdstan_model, c(
+        list(cmdstanr::write_stan_file(code)), cargs,
+        list(force_recompile = TRUE, quiet = TRUE)
+      ))
+      return(vapply(data, function(d) {
+        fit <- suppressWarnings(mod$sample(
+          data = d, chains = 1, iter_warmup = 5, iter_sampling = 1,
+          refresh = 0, show_messages = FALSE, init = 0.1, seed = 1
+        ))
+        u <- fit$unconstrain_draws(format = "draws_matrix")[1, ] * 0 + 0.1
+        pars <- fit$constrain_variables(
+          as.numeric(u),
+          transformed_parameters = FALSE, generated_quantities = FALSE
+        )
+        return(vapply(c(0, 1), function(b) {
+          pars$b[] <- b
+          return(fit$log_prob(fit$unconstrain_variables(pars)))
+        }, numeric(1)))
+      }, numeric(2)))
+    },
+    args = list(
+      code = brms::stancode(got),
+      data = lapply(list(got = got, want = want), function(x) {
+        return(unclass(brms::standata(x)))
+      }),
+      path = cmdstanr::cmdstan_path(), cargs = cmdstan_compile_args(TRUE)
+    )
   )
-  expect_same_stan_data(got, want)
-  expect_same_prior(got, want)
-  by_group <- brms::bf(. ~ ., errorsd ~ grp)
-  want <- first(formula = stats::update(old, by_group))
-  got <- refit(fit, NULL, formula. = by_group)
-  expect_same_stan_data(got, want)
-  expect_same_prior(got, want)
+  expect_gt(abs(diff(lp[, "got"])), 0.1)
+  expect_equal(lp[, "got"], lp[, "want"], tolerance = 1e-8)
 })

@@ -36,7 +36,10 @@
     .edt_check_settings(data, family)
   }
   if (!is.null(change)) {
-    formula <- .edt_change_formula(formula, change, data, family)
+    formula <- .edt_change_formula(
+      formula, change, data, family,
+      kept = is.null(args$newdata)
+    )
     args[["formula."]] <- formula
   }
   data <- epidist::epidist_transform_data_model(data, family, formula)
@@ -71,15 +74,29 @@
 #' for the new formula, as in a first fit.
 #' @inheritParams .edt_refit
 #' @param change The formula given to `update()`.
+#' @param kept Whether `data` are the rows of the fit, which have only the
+#'   columns its formula uses.
 #' @return A `brmsformula`.
 #' @keywords internal
-.edt_change_formula <- function(formula, change, data, family) {
+.edt_change_formula <- function(formula, change, data, family, kept) {
   formula$pfix[attr(formula, "edt_defaults")] <- NULL
   if (!brms::is.brmsformula(change)) {
     change <- stats::as.formula(change)
   }
   formula <- stats::update(formula, change)
-  return(epidist::epidist_formula(data, family, formula))
+  out <- tryCatch(
+    epidist::epidist_formula(data, family, formula),
+    error = function(e) {
+      return(cli_abort(c(
+        "{.fn update} cannot build the model for the new {.arg formula.}.",
+        i = if (kept) {
+          "A fit keeps only the columns its formula uses. Give the data in
+          {.arg newdata} to use another."
+        }
+      ), parent = e))
+    }
+  )
+  return(out)
 }
 
 #' Join the model's priors for the terms a new formula adds

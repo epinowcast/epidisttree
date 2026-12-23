@@ -4,7 +4,7 @@
 \alias{.edt_change_formula}
 \title{The formula of a fit with the changes given to \code{update()}}
 \usage{
-.edt_change_formula(formula, change, data, family)
+.edt_change_formula(formula, change, data, family, kept)
 }
 \arguments{
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
@@ -15,6 +15,9 @@
 \code{\link[epidist:epidist_transform_data_model]{epidist_transform_data_model()}}.}
 
 \item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
+
+\item{kept}{Whether \code{data} are the rows of the fit, which have only the
+columns its formula uses.}
 }
 \value{
 A \code{brmsformula}.
