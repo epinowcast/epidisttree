@@ -158,10 +158,12 @@
 #' changes faster, use a smooth with more basis functions, for example
 #' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, and loosen the prior on its
 #' standard deviation if needed, with
-#' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
+#' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. When
+#' `update()` gives the fit a curve without a smooth, this prior is dropped,
+#' so give it again if a later `update()` brings the smooth back. The `lroot`
 #' formula takes any term `brms` allows for a distributional parameter, such
-#' as `t2()`, `gp(root_day, k = 10)` or a linear trend. It
-#' can also be non-linear, for example
+#' as `t2()`, `gp(root_day, k = 10)` or a linear trend. It can also be
+#' non-linear, for example
 #' `brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)`. Set a prior on
 #' each of its parameters, such as
 #' `brms::prior(normal(0, 0.25), nlpar = "a")`, as they have no default. It
