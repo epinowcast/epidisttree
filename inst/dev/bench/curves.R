@@ -21,21 +21,36 @@
 # - root_day + s(root_day, k = 4, bs = "ts") has the line twice (correlation
 #   1.00), so it is not fitted.
 # - A diagonal metric cannot undo a correlation of 0.97, so it is not fitted.
-# - A prior of 0.25 a day on an estimated sd was worse than normal(0, 1) on all
-#   six lists of issue 822, so it is not fitted again. A fixed sd of that size
-#   (V) has not been tried.
+# - A thin plate spline of any number of people has the same prior on growth, to
+#   rounding, once its sd is divided by the size of its basis (z below). This
+#   holds for k = 4, for m = c(2, 0) and for m = c(2, 0) with k = 10, for 30 to
+#   1000 people and windows of 24 to 269 days. For cr and ps it holds for 295
+#   to 303 people (to 0.002) but not from 30 to 1000 (up to 0.20 of the sd).
+# - With that prior, s(root_day, k) and root_day + s(root_day, k, m = c(2, 0))
+#   are the same model. The slope column is straight in both, and the prior
+#   covariance of growth agrees to 5e-13 for k of 4, 6 and 10. Only the scale of
+#   the slope and sd differ. So MG is not fitted, as SG is the same model.
+# - The marginal and latent models have the same prior on growth, to 8 digits,
+#   on a flat, a finished and a growing list (curves-prior.R).
 #
-# Versions, all with the growth prior on any slope and otherwise no prior set
-# here, unless it says so:
+# Tried before: the prior of SG on the same formula was worse than normal(0, 1)
+# in all six lists of issue 822, with divergences in every fit. SG is fitted
+# again as these are other lists, and to compare it with MG10, V and A.
+#
+# Versions, all with the growth prior on any slope. "Growth sd" is the prior
+# sds ~ normal(0, 0.25 / z), above 0. z is the largest sd of the smooth's growth
+# per day at an sd of 1. It is worked out from the data of the fit, so growth
+# has the scale of the prior of `pgrowth` whatever the window, rows or machine.
 # Thin plate
-# - V, S with the sd fixed at 0.25 / z. z is the largest growth per day of the
-#   bends at an sd of 1, so growth has the scale of the prior of `pgrowth`.
-#   It does not depend on the window or the number of people.
-# - M, root_day + s(root_day, k = 4, m = c(2, 0)).
-# - TS, s(root_day, k = 4, bs = "ts"). The slope shares the sd of the bends, so
-#   the growth prior does not reach it.
-# - K5, K6, K10, S with k of 5, 6 and 10.
-# - A, S with adapt_delta 0.99.
+# - SG, s(root_day, k = 4) with the growth sd.
+# - MG, root_day + s(root_day, k = 4, m = c(2, 0)) with the growth sd. Not
+#   fitted, see above.
+# - MG10, MG with k = 10. The same model as SG with k = 10.
+# - V, SG with the sd fixed at 0.25 / z. It shows if the estimated sd matters.
+# - A, SG with adapt_delta 0.99.
+# Not fitted: bs = "ts", as the growth prior does not reach its slope and its
+# shape changes with the rows; and more k or m = c(2, 0) with brms' own prior
+# on the sd, as that keeps the jumps of issue 915.
 # Gaussian process
 # - GA, gp() alone, with the priors of G on lscale and sdgp. They give its
 #   growth on a day an sd of 0.25. c = 5/2, as c = 3/4 loses most of the
@@ -43,11 +58,11 @@
 #   same rule as G.
 # - HA, gp() alone with k = 10, c = 5/4 and the priors of brms.
 # - G and H, the same with a line, are fitted elsewhere.
-# Other
+# Other, with the growth sd
 # - CR, s(root_day, k = 4, bs = "cr"). PS, s(root_day, k = 5, bs = "ps").
 #
 # Rules, set now:
-# - Round 1: day 70 used, seeds 201 and 202; day 70 omitted 201; list 18, 201
+# - Round 1 is SG, MG10, V, A, GA, HA, CR and PS on: day 70 used, seeds 201 and 202; day 70 omitted 201; list 18, 201
 #   and 202; two waves 201. 4 chains of 1000 + 1000, adapt_delta 0.8 except A.
 # - A fit is good if R-hat < 1.01, bulk and tail ESS >= 400 for every parameter
 #   and there are no divergences. S and P are not fitted again.
@@ -62,42 +77,47 @@
 #   is changed after a fit to make it pass.
 # - All fits of a round run on one node type.
 
+#' Largest sd of a smooth's growth per day at an sd of 1
+#' @param sdata Stan data of a curve with one smooth and one slope.
+growth_size <- function(sdata, W) {
+  line <- sdata$Xs_lroot
+  if (is.null(line) || ncol(line) == 0) {
+    line <- sdata$X_lroot[, "root_day", drop = FALSE]
+  }
+  day <- unique(cbind(line, sdata$Zs_lroot_1_1))
+  stopifnot(ncol(line) == 1, nrow(day) == W)
+  max(sqrt(rowSums(diff(day[order(day[, 1]), -1])^2)))
+}
+
 #' @param W Days in the window.
-#' @param sdata The Stan data of version S.
-more_curves <- function(W, sdata) {
+#' @param get_data A function of a curve's formula that gives its Stan data.
+more_curves <- function(W, get_data) {
   lp <- function(...) set_prior(..., dpar = "lroot")
-  day <- unique(cbind(sdata$Xs_lroot, sdata$Zs_lroot_1_1))
-  stopifnot(nrow(day) == W)
-  day <- day[order(day[, 1]), -1]
-  z <- max(sqrt(rowSums(diff(day)^2)))
   k <- max(4, ceiling(1.75 * 2.5 * (W - 1) / 14))
-  gp_alone <- eval(substitute(
+  curve <- list(
+    SG = lf(lroot ~ s(root_day, k = 4)),
+    MG = lf(lroot ~ root_day + s(root_day, k = 4, m = c(2, 0))),
+    MG10 = lf(lroot ~ root_day + s(root_day, k = 10, m = c(2, 0))),
+    V = lf(lroot ~ s(root_day, k = 4)),
+    A = lf(lroot ~ s(root_day, k = 4)),
+    CR = lf(lroot ~ s(root_day, k = 4, bs = "cr")),
+    PS = lf(lroot ~ s(root_day, k = 5, bs = "ps"))
+  )
+  own <- lapply(setNames(nm = names(curve)), function(v) {
+    x <- 0.25 / growth_size(get_data(curve[[v]]), W)
+    lp(
+      sprintf(if (v == "V") "constant(%.10g)" else "normal(0, %.10g)", x),
+      class = "sds"
+    )
+  })
+  curve$GA <- eval(substitute(
     lf(lroot ~ gp(root_day, k = K, c = 5 / 2, scale = FALSE)), list(K = k)
   ))
-  list(
-    curve = list(
-      V = lf(lroot ~ s(root_day, k = 4)),
-      M = lf(lroot ~ root_day + s(root_day, k = 4, m = c(2, 0))),
-      TS = lf(lroot ~ s(root_day, k = 4, bs = "ts")),
-      K5 = lf(lroot ~ s(root_day, k = 5)),
-      K6 = lf(lroot ~ s(root_day, k = 6)),
-      K10 = lf(lroot ~ s(root_day, k = 10)),
-      A = lf(lroot ~ s(root_day, k = 4)),
-      GA = gp_alone,
-      HA = lf(lroot ~ gp(root_day, k = 10, c = 5 / 4)),
-      CR = lf(lroot ~ s(root_day, k = 4, bs = "cr")),
-      PS = lf(lroot ~ s(root_day, k = 5, bs = "ps"))
-    ),
-    own = list(
-      V = lp(sprintf("constant(%.10g)", 0.25 / z), class = "sds"),
-      GA = c(
-        lp("inv_gamma(3.793, 118.358)", class = "lscale", coef = "gproot_day"),
-        lp("normal(0, 0.25 * lscale_lroot_1[1][1])", class = "sdgp")
-      )
-    ),
-    slopes = c(
-      V = 1, M = 1, TS = 0, K5 = 1, K6 = 1, K10 = 1, A = 1, GA = 0, HA = 0,
-      CR = 1, PS = 1
-    )
+  curve$HA <- lf(lroot ~ gp(root_day, k = 10, c = 5 / 4))
+  own$GA <- c(
+    lp("inv_gamma(3.793, 118.358)", class = "lscale", coef = "gproot_day"),
+    lp("normal(0, 0.25 * lscale_lroot_1[1][1])", class = "sdgp")
   )
+  slopes <- setNames(as.numeric(!names(curve) %in% c("GA", "HA")), names(curve))
+  list(curve = curve, own = own, slopes = slopes)
 }
