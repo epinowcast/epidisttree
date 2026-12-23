@@ -2358,12 +2358,13 @@ matrix epidisttree_cf_cens(vector perror, real pu, vector pmiss, int win,
 /**
   * Coefficients of the evidence each kind of record gives
   *
-  * The evidence about an event's true date `t` is `A 1(t = date) + B 1(t <= T)
-  * + C 1(t > T)`, with `T` the observation time, plus that of a kernel error
-  * near the record (epidisttree_kernel_ev()). Expanding it puts each true date
-  * at its record or leaves it free before or after `T`, which is what makes the
-  * closed form possible. The coefficients depend only on the parameters and on
-  * the kind of record, so they are built once per stratum.
+  * The evidence about an event's true date `t` is
+  * `A 1(t = date) + B 1(t <= T) + C 1(t > T)`, with `T` the observation time,
+  * plus that of a kernel error near the record (epidisttree_kernel_ev()).
+  * Expanding it puts each true date at its record or leaves it free before or
+  * after `T`, which is what makes the closed form possible. The coefficients
+  * depend only on the parameters and on the kind of record, so they are built
+  * once per stratum.
   *
   * @param perror Error probability of each event.
   * @param pu Mixing weight of the uniform error family.
