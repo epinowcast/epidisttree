@@ -4,7 +4,7 @@
 \alias{.edt_loo_people}
 \title{\code{loo()} or \code{waic()} of a fit by person}
 \usage{
-.edt_loo_people(x, what, ..., newdata = NULL)
+.edt_loo_people(x, what, ..., newdata = NULL, stored = TRUE)
 }
 \arguments{
 \item{x}{A fit of an \code{epidisttree} model.}
@@ -14,6 +14,9 @@
 \item{...}{Arguments for the method of \code{brms} fits.}
 
 \item{newdata}{Rows to use in place of those of the fit, or \code{NULL}.}
+
+\item{stored}{Whether to return the object that \code{\link[brms:add_criterion]{brms::add_criterion()}}
+kept with the fit, when there is one and no other arguments are given.}
 }
 \value{
 A \code{loo} object with a value for each person.

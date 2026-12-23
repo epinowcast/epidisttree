@@ -4,16 +4,17 @@
 \alias{.edt_loo_rows}
 \title{Give a \code{loo} object of people a value for each row}
 \usage{
-.edt_loo_rows(x, people)
+.edt_loo_rows(x, people, check = TRUE)
 }
 \arguments{
 \item{x}{A \code{loo} object with a value for each person.}
 
 \item{people}{Output of \code{\link[=.edt_fit_people]{.edt_fit_people()}}.}
+
+\item{check}{Whether to stop when \code{x} is not of these people.}
 }
 \value{
-\code{x} with a value for each row, or an error when it is not of these
-people.
+\code{x} with a value for each row.
 }
 \description{
 Give a \code{loo} object of people a value for each row
