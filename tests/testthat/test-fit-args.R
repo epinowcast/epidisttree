@@ -91,6 +91,57 @@ test_that("only the delay intercepts a start is known for are given one", {
   expect_identical(first_inits(init = 0), 0)
 })
 
+test_that("coefficients of a delay without an intercept start at their prior", {
+  prior <- brms::set_prior("normal(2, 1)", class = "b") +
+    brms::set_prior("normal(3, 0.4)", class = "b", coef = "grp2") +
+    brms::set_prior("normal(-1, 0.4)", class = "b", dpar = "sigma")
+  for (latent in c(FALSE, TRUE)) {
+    init <- first_inits(
+      brms::bf(mu ~ 0 + grp, sigma ~ 0 + grp, muonsethosp ~ 1 + grp),
+      latent = latent, prior = prior
+    )
+    # Each chain is a step of half a standard deviation from the next.
+    expect_equal(init[[1]]$b, array(c(1.5, 2.8, 1.5)), tolerance = 0.02)
+    expect_equal(init[[2]]$b, array(c(2, 3, 2)), tolerance = 0.02)
+    expect_equal(init[[3]]$b, array(c(2.5, 3.2, 2.5)), tolerance = 0.02)
+    expect_equal(init[[2]]$b_sigma, array(rep(-1, 3)), tolerance = 0.02)
+    # A covariate beside an intercept starts as brms sets it.
+    expect_null(init[[1]]$b_muonsethosp)
+    expect_false(is.null(init[[1]]$Intercept_muonsethosp))
+  }
+})
+
+test_that("coefficients are left to brms when one has no start", {
+  by_group <- brms::bf(mu ~ 0 + grp)
+  b <- function(...) {
+    return(suppressWarnings(first_inits(by_group, ...))[[1]]$b)
+  }
+  prior <- function(...) brms::set_prior(..., class = "b")
+  expect_null(b())
+  expect_null(b(prior = prior("normal(2, 1)", coef = "grp1")))
+  expect_null(b(
+    prior = prior("normal(2, 1)") + prior("gamma(2, 1)", coef = "grp1")
+  ))
+  expect_null(b(prior = prior("normal(2, 1)", lb = 2)))
+  expect_length(b(prior = prior("normal(2, 1)", lb = 0)), 3)
+})
+
+test_that("a non-linear delay starts its parameters at their prior", {
+  formula <- brms::bf(mu ~ base + shift, nl = TRUE) +
+    brms::lf(base ~ 1) + brms::lf(shift ~ 0 + grp)
+  prior <- brms::set_prior("normal(2, 1)", nlpar = "base") +
+    brms::set_prior("normal(0, 0.2)", nlpar = "shift")
+  init <- first_inits(formula, prior = prior)
+  expect_equal(init[[1]]$b_base, array(1.5), tolerance = 0.02)
+  expect_equal(init[[2]]$b_shift, array(rep(0, 3)), tolerance = 0.02)
+  init <- first_inits(
+    formula,
+    prior = brms::set_prior("normal(2, 1)", nlpar = "base")
+  )
+  expect_equal(init[[1]]$b_base, array(1.5), tolerance = 0.02)
+  expect_null(init[[1]]$b_shift)
+})
+
 test_that("a delay prior that R cannot evaluate leaves the start to brms", {
   for (prior in c("normal(logit(0.6), 1)", "normal(log(0), 1)")) {
     init <- first_inits(prior = brms::set_prior(prior, class = "Intercept"))
