@@ -409,10 +409,12 @@ changes faster, raise <code>k</code>, for example
 formula takes any term <code>brms</code> allows for a distributional parameter, such
 as <code>t2()</code>, <code>gp(root_day, k = 10)</code>, <code>poly(root_day, 2)</code> or a linear trend.
 It can also read covariates, for example <code>s(root_day, by = site)</code> or
-<code>(1 | site)</code>, which give one curve per value of <code>site</code>. A window of
-one to three days is too short for a curve, so the prior is then flat, as
-with <code>primary = "uniform"</code>. Each curve is normalised over the window, so
-only its shape is estimated. A fixed curve,
+<code>root_day + (root_day | site)</code>, which give one curve per value of <code>site</code>.
+The formula must use <code>root_day</code>, as the curve would otherwise be flat. For
+a flat curve, use <code>primary = "uniform"</code>. A window of one to three days is
+too short for a curve, so the prior is then flat, as with
+<code>primary = "uniform"</code>. Each curve is normalised over the window, so only
+its shape is estimated. A fixed curve,
 for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given instead with
 <code>root_curve</code>. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data <code>brms</code> sees. They add nothing to
