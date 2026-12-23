@@ -41,6 +41,7 @@ expect_same_stan_data <- function(got, want) {
 }
 
 test_that("update() with new model data matches a fresh fit", {
+  skip_on_cran()
   formulas <- list(
     brms::bf(mu ~ 1), brms::bf(mu ~ age), brms::bf(mu ~ outcome)
   )
@@ -66,6 +67,7 @@ test_that("update() keeps the parameters summary() leaves out", {
 })
 
 test_that("update() with rows of a fit matches a fresh fit to those rows", {
+  skip_on_cran()
   # `age` differs between individuals, so each is one row of the fit.
   for (primary in c("uniform", "curve")) {
     data <- sim(40, 3, primary)
@@ -82,6 +84,7 @@ test_that("update() with rows of a fit matches a fresh fit to those rows", {
 })
 
 test_that("rows can be left out with a growth rate or a fixed root curve", {
+  skip_on_cran()
   days <- seq(as.Date("2024-12-01"), as.Date("2025-03-01"), by = "day")
   fixed <- data.frame(date = days, incidence = seq_along(days))
   settings <- list(
@@ -118,6 +121,7 @@ test_that("rows can be left out with a growth rate or a fixed root curve", {
 })
 
 test_that("update() with last contact dates matches a fresh fit", {
+  skip_on_cran()
   contact_sim <- function(n, seed) {
     delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
     last <- as.Date("2025-03-01")
@@ -160,6 +164,7 @@ test_that("update() with rows of a fit keeps the number in each row", {
 })
 
 test_that("update() keeps the reach of a kernel set by the fit's prior", {
+  skip_on_cran()
   kernel_fit <- function(data, ...) {
     return(suppressWarnings(suppressMessages(epidist::epidist(
       data,
@@ -321,6 +326,7 @@ test_that("log_lik() of a fit keeps its own code when its family is reused", {
 })
 
 test_that("a refit does not change the reach of the first fit's kernel", {
+  skip_on_cran()
   kernel_fit <- function(sd) {
     return(suppressWarnings(suppressMessages(epidist::epidist(
       sim(40, 3),

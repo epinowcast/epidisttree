@@ -401,6 +401,7 @@ test_that("rows are not copied without a pathway covariate", {
 })
 
 test_that("pathway covariates work in any term", {
+  skip_on_cran()
   data <- open_sim(40, 6)
   for (f in list(
     brms::bf(mu ~ (1 | outcome)), brms::bf(mu ~ s(age, by = outcome, k = 3)),

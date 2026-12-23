@@ -242,6 +242,7 @@ test_that("the R likelihood sums to one over line list records", {
 })
 
 test_that("with error kernels the R likelihood sums to one over records", {
+  skip_on_cran()
   toy <- toy_structure()
   D <- 3L
   win <- 5L

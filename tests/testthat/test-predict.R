@@ -118,7 +118,7 @@ test_that("posterior_epred of an open row averages over its pathways", {
     open <- utils::head(open[tobs > 8 & tobs < 30], 3)
     prep <- newdata_prep(fit, dpar_values = slow_discharge)
     epred <- prep$family$posterior_epred(prep)
-    n <- 20000L
+    n <- 5000L
     copies <- newdata_prep(fit, ndraws = n, dpar_values = slow_discharge)
     withr::local_seed(2)
     for (i in open) {

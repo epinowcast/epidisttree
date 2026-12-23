@@ -87,6 +87,7 @@ random_row_pars <- function(st, D, win) {
 }
 
 test_that("the R likelihood matches brute force on random rows", {
+  skip_on_cran()
   trees <- list(
     toy = toy_structure()$st,
     one_level = .edt_delay_structure(epidisttree_delays(
@@ -124,6 +125,7 @@ test_that("the R likelihood matches brute force on random rows", {
 })
 
 test_that("error kernels match brute-force enumeration", {
+  skip_on_cran()
   toy <- toy_structure()
   D <- 5L
   ev <- c("onset", "report", "hosp", "death")

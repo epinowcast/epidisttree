@@ -528,8 +528,8 @@ p_estimates <- ggplot(est, aes(x = value, y = growth, colour = model)) +
 p_estimates
 ```
 
-Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
-A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
+Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little when they are short and more when they are long.
+In a decline with long delays a flat prior puts onsets too late, which shortens the delays from onset.
 With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
 # How well the fitted curve follows true onsets
