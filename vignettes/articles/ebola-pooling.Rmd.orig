@@ -336,12 +336,15 @@ fit_pooled_draws <- function(cut, pooling) {
 ```
 
 ```{r fit-check, edtfit = TRUE, include = FALSE}
-# As above, with the sampling diagnostics of the fit. They are checked when
-# the article reads the fit, so a fit outside the limits is still stored.
+# As above, with the sampling diagnostics of the fit. They are logged here and
+# checked when the article reads the fit, so a fit outside the limits is still
+# stored.
 source(file.path("..", "fits", "_check-fit.R"))
 fit_pooled_draws <- function(cut, pooling) {
   fit <- fit_cut(cut, pooling)
-  return(list(means = pooled_means(fit), sampling = fit_sampling(fit)))
+  sampling <- fit_sampling(fit)
+  log_sampling(sampling, paste(cut, pooling, sep = ", "))
+  return(list(means = pooled_means(fit), sampling = sampling))
 }
 ```
 
