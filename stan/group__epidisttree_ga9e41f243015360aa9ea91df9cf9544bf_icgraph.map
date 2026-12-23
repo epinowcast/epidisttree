@@ -1,0 +1,19 @@
+<map id="epidisttree_add_kernel_range" name="epidisttree_add_kernel_range">
+<area shape="rect" id="Node000001" title=" " alt="" coords="689,15,840,56"/>
+<area shape="rect" id="Node000002" href="$group__epidisttree.html#ga3672a654d9f669ec4e99e09a9f8aafa0" title=" " alt="" coords="302,23,425,49"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="673,18,640,13,565,8,490,13,420,25,419,20,489,8,565,3,641,8,674,12"/>
+<area shape="rect" id="Node000006" href="$group__epidisttree.html#ga9877d1e8ae2d1f7f37ef559fd19240d5" title=" " alt="" coords="491,23,639,49"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="673,38,640,38,640,33,673,33"/>
+<area shape="rect" id="Node000007" href="$group__epidisttree.html#gaca775965580f1691676d95004ac51cb8" title=" " alt="" coords="489,72,641,98"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="674,61,620,74,619,69,673,56"/>
+<area shape="rect" id="Node000003" href="$group__epidisttree.html#ga3ab91b2806288e36b14fae03c12fff9f" title=" " alt="" coords="132,48,238,74"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="288,49,239,56,238,51,287,44"/>
+<area shape="rect" id="Node000004" href="$group__epidisttree.html#ga2adc50f1bd6f6478baa3bb09ea7c9afd" title=" " alt="" coords="7,23,82,49"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="116,51,82,45,83,40,117,46"/>
+<area shape="rect" id="Node000005" href="$group__epidisttree.html#gaa144edc3e1efc246995cff69f83d45a1" title=" " alt="" coords="5,72,84,98"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="117,75,84,81,84,76,116,70"/>
+<area shape="poly" id="edge6_Node000006_Node000002" title=" " alt="" coords="475,38,425,38,425,33,475,33"/>
+<area shape="rect" id="Node000008" href="$group__epidisttree.html#ga3d296e417a631dbd04ad3934cd408dac" title=" " alt="" coords="286,72,441,98"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="474,88,442,88,442,82,474,82"/>
+<area shape="poly" id="edge9_Node000008_Node000003" title=" " alt="" coords="270,75,238,71,239,66,271,70"/>
+</map>

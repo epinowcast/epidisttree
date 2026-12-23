@@ -1,0 +1,10 @@
+<map id="epidisttree_all_wrong_tail_closed" name="epidisttree_all_wrong_tail_closed">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,47,149,88"/>
+<area shape="rect" id="Node000002" href="$group__epidisttree.html#ga86df8921b7126594c800952fc92ec205" title=" " alt="" coords="197,55,362,80"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="149,65,181,65,181,70,149,70"/>
+<area shape="rect" id="Node000003" href="$group__epidisttree.html#gadf677445aee49b18e0b3ae4e83cb2d24" title=" " alt="" coords="410,29,559,55"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="362,55,394,51,395,56,363,60"/>
+<area shape="rect" id="Node000004" href="$group__epidisttree.html#ga3aae4c20a1d2c94cd16df8ba8b04b9f0" title=" " alt="" coords="420,79,550,104"/>
+<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="363,75,404,79,404,85,362,80"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="450,31,444,21,448,11,462,5,485,3,510,5,523,12,520,17,508,10,485,8,463,10,451,15,449,20,455,27"/>
+</map>
