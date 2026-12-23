@@ -37,7 +37,24 @@ knitr::opts_chunk$set(
 ```
 
 ```{r fit-sampling, include = FALSE}
-# Stop the knit if a stored fit is outside the limits as they are now.
+# Checks every fit of the results before it stops, so that one knit reports
+# all the fits outside the limits.
+check_all <- function(results) {
+  problems <- map(results, \(x) {
+    return(imap(x$fits, \(fit, name) {
+      checked <- tryCatch(
+        check_sampling(fit$sampling, fit_label(name, x$n)),
+        error = conditionMessage
+      )
+      return(if (is.character(checked)) checked)
+    }))
+  }) |>
+    unlist()
+  if (length(problems) > 0) {
+    stop(paste(problems, collapse = "\n"), call. = FALSE)
+  }
+  return(invisible(results))
+}
 check_all(epidisttree_fits)
 ```
 
@@ -431,33 +448,26 @@ summarise_fit <- function(fit, main = FALSE) {
   out$sampling <- fit_sampling(fit)
   return(out)
 }
-# Checks every fit of the results of a job before it stops, so that one run
-# reports all the fits outside the limits.
-check_all <- function(results) {
-  problems <- map(results, \(x) {
-    return(imap(x$fits, \(fit, name) {
-      checked <- tryCatch(
-        check_sampling(fit$sampling, paste0(name, ", ", x$n, " cases")),
-        error = conditionMessage
-      )
-      return(if (is.character(checked)) checked)
-    }))
-  }) |>
-    unlist()
-  if (length(problems) > 0) {
-    stop(paste(problems, collapse = "\n"), call. = FALSE)
-  }
-  return(invisible(results))
+# The diagnostics are logged here and checked when the article reads the fits,
+# so a fit outside the limits is still stored.
+fit_label <- function(name, n) {
+  return(paste0(name, ", ", n, " cases"))
 }
-fit_job_checked <- function(job) {
-  return(check_all(fit_job(job)))
+fit_job_logged <- function(job) {
+  results <- fit_job(job)
+  walk(results, \(x) {
+    return(iwalk(x$fits, \(fit, name) {
+      return(log_sampling(fit$sampling, fit_label(name, x$n)))
+    }))
+  })
+  return(results)
 }
 ```
 
 ```{r fit-declaration, eval = FALSE, include = FALSE, edtfit = TRUE}
 jobs <- c("known pathways", names(epidisttree_settings))
 edt_fits <- list(
-  fn = fit_job_checked,
+  fn = fit_job_logged,
   dir = file.path("epidisttree-fits", "ebola"),
   args = map(jobs, \(job) list(job = job))
 )
