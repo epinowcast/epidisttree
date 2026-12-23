@@ -25,6 +25,7 @@ knitr::opts_chunk$set(
   error = FALSE,
   fig.path = file.path("figures", "epidisttree-")
 )
+source(file.path("fits", "_check-fit.R"))
 ```
 
 Line lists record several dates for each person, such as symptom onset, report, hospital admission and death.
@@ -153,13 +154,17 @@ fit <- epidist(
   data,
   formula = mu ~ 1,
   family = lognormal(),
-  chains = 2, cores = 2, iter = 1000, refresh = 0
+  chains = 2, cores = 2, refresh = 0
 )
 ```
 
+```{r check-fit, include = FALSE}
+check_fit(fit, "getting started")
+```
+
 We fit lognormal delays, with an intercept for each parameter (`mu ~ 1`).
-We run two short chains to keep this vignette quick.
-For an analysis, run more chains and iterations.
+We run two chains to keep this vignette quick.
+For an analysis, run more chains.
 
 To read more:
 
