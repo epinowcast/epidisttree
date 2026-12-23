@@ -42,6 +42,7 @@ Imports:
     checkmate,
     cli,
     epidist (>= 1.0.0.1000),
+    methods,
     primarycensored (>= 1.6.0.1000),
     rlang,
     stats,

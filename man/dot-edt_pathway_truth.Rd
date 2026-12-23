@@ -7,7 +7,7 @@
 .edt_pathway_truth(true_values, d, draws)
 }
 \arguments{
-\item{true_values}{\code{NULL} or a data frame, as in \code{\link[=.edt_delay_truth]{.edt_delay_truth()}}.}
+\item{true_values}{\code{NULL} or a data frame, as in \code{\link[=.edt_panel_truth]{.edt_panel_truth()}}.}
 
 \item{d}{Draws of the panel's delay.}
 

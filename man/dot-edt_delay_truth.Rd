@@ -4,19 +4,15 @@
 \alias{.edt_delay_truth}
 \title{True values of one delay}
 \usage{
-.edt_delay_truth(true_values, delay, family)
+.edt_delay_truth(mean, sd, family)
 }
 \arguments{
-\item{true_values}{\code{NULL} or a data frame with columns \code{delay}, \code{mean}
-and \code{sd}.}
-
-\item{delay}{Name of the delay.}
+\item{mean, sd}{Mean and standard deviation of the delay.}
 
 \item{family}{Family name.}
 }
 \value{
-A named numeric vector, or \code{NULL} when \code{true_values} does not
-give the delay.
+A named numeric vector.
 }
 \description{
 Gives the delay's mean and standard deviation and, for the families

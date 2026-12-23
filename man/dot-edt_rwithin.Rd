@@ -9,7 +9,8 @@
 \arguments{
 \item{n}{Number of draws.}
 
-\item{pgrowth}{Exponential growth rate of the root event within its day.}
+\item{pgrowth}{Exponential growth rate of the root event within its day,
+one or one for each draw.}
 }
 \value{
 Times from 0 to 1.
