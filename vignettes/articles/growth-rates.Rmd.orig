@@ -27,7 +27,7 @@ knitr::opts_chunk$set(
 ```{r run-setup, ref.label = c("packages", "delays", "simulate-setup", "simulate", "summarise-fit", "fit-epidisttree", "default-limits"), include = FALSE}
 ```
 
-```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-cubic", "fit-curve-gp", "fit-curve-k"), include = FALSE, cache = TRUE}
+```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-cubic", "fit-curve-ns", "fit-curve-gp", "fit-curve-k"), include = FALSE, cache = TRUE}
 ```
 
 ```{r run-summaries, ref.label = c("fit-all", "onset-prep", "onset-numbers", "estimates-prep", "curve-prep", "diagnostics"), include = FALSE}
@@ -52,13 +52,13 @@ So how much the root prior matters depends on the growth rate and on the length 
 ## What are we going to do in this article
 
 1. Simulate line lists that grow, decline, stay flat or peak.
-2. Fit each with five root priors, and the peaked one with a few variants.
+2. Fit each with six root priors, and the peaked one with a few variants.
 3. Compare imputed onsets and delays with the truth.
 4. Compare the fitted root curves with the true onsets, and how long each fit took.
 
 ## What you will learn
 
-- How to fit `epidisttree` with a smooth, cubic, Gaussian process, flat or exponential growth root prior.
+- How to fit `epidisttree` with a smooth, cubic, natural spline, Gaussian process, flat or exponential growth root prior.
 - How each root prior imputes onsets in growing, declining, flat and peaked line lists.
 - How the root prior changes the delay estimates.
 - How the fits compare in speed.
@@ -226,7 +226,7 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 
 # Fitting each root prior {#fits}
 
-We fit `epidisttree` with each root prior: the default curve (`"curve"`), a cubic curve, a Gaussian process, flat (`"uniform"`) and exponential growth (`"expgrowth"`).
+We fit `epidisttree` with each root prior: the default curve (`"curve"`), a cubic, a natural spline, a Gaussian process, flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 
 <details><summary>Click to expand for code to summarise each fit</summary>
 
@@ -373,6 +373,24 @@ fit_curve_cubic <- map(
 )
 ```
 
+A *natural spline* joins cubic pieces at days you choose, called knots, and is a straight line beyond the first and last.
+It suits you when you want to say where the curve can bend.
+Every person's row has `root_day` 0, so the knots have to be given.
+Here they split the 90 days into thirds.
+
+```{r fit-curve-ns, eval = FALSE}
+natural <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ splines::ns(
+    root_day, knots = c(89 / 3, 2 * 89 / 3), Boundary.knots = c(0, 89)
+  )
+)
+fit_curve_ns <- map(
+  sims, fit_epidisttree,
+  primary = "curve", formula = natural
+)
+```
+
 Another choice is a *Gaussian process*, which `brms` fits with `gp()`.
 It is a random curve that takes similar values on nearby days, and it estimates over how many days they stay similar.
 It can help when you do not know how quickly incidence changes.
@@ -401,7 +419,7 @@ fit_curve_gp <- map(
 )
 ```
 
-These five sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
+These six sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
 Each delay uses its default `max_delay`, set from the recorded delays, wrong dates included.
 With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
@@ -433,12 +451,12 @@ The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` f
 
 ```{r fit-all, eval = FALSE}
 models <- c(
-  "curve", "cubic", "Gaussian process", "uniform", "expgrowth",
-  "curve, k = 5", "curve, k = 15"
+  "curve", "cubic", "natural spline", "Gaussian process", "uniform",
+  "expgrowth", "curve, k = 5", "curve, k = 15"
 )
 by_model <- list(
-  fit_curve, fit_curve_cubic, fit_curve_gp, fit_uniform, fit_expgrowth,
-  fit_curve_k5, fit_curve_k
+  fit_curve, fit_curve_cubic, fit_curve_ns, fit_curve_gp, fit_uniform,
+  fit_expgrowth, fit_curve_k5, fit_curve_k
 ) |>
   set_names(models)
 # Stack one part of every fit, labelled by line list and model.
@@ -467,7 +485,8 @@ onset <- collect("onset") |>
   mutate(window = factor(window, windows))
 # The fits on every line list.
 main_models <- c(
-  "curve", "cubic", "Gaussian process", "uniform", "expgrowth"
+  "curve", "cubic", "natural spline", "Gaussian process", "uniform",
+  "expgrowth"
 )
 p_onset <- onset |>
   filter(window == "all", model %in% main_models) |>
