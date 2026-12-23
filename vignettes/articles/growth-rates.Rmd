@@ -452,7 +452,7 @@ Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over 
 
 Exponential growth assumes one growth rate over the whole root window.
 
-- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.051 (-0.057 to -0.046) with long delays.
+- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.051 (-0.057 to -0.045) with long delays.
 - In growth at 5% a day it is 0.049 (0.044 to 0.054) with long delays, against 0.05.
 
 The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
@@ -520,8 +520,8 @@ p_estimates
 <p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 95% credible intervals of each mean delay and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values.</p>
 </div>
 
-Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
-A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
+Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little when they are short and more when they are long.
+In a decline with long delays a flat prior puts onsets too late, which shortens the delays from onset.
 With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
 # How well the fitted curve follows true onsets
@@ -589,4 +589,4 @@ Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
 - The default curve takes 2.5 times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took 50 seconds with the default `k = 4` and 103 with `k = 15`.
+- On the peaked line list the curve took 27 seconds with the default `k = 4` and 58 with `k = 15`.

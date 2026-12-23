@@ -247,4 +247,3 @@ The fit with ranges has a slightly wider interval than the fit with exact onsets
   The probability that a record is wrong is the same for a range as for a single date.
 - The model puts no prior on where the true date falls in the range, other than the delays and the root prior.
 - The last day of a range after the observation date is set to the observation date.
-- A row with a range does not share its calculations with other rows, so a line list with many ranges fits more slowly than one with single dates.
