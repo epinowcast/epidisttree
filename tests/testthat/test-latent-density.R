@@ -541,3 +541,52 @@ test_that("the latent quantile inverts the delay's distribution function", {
     }
   }
 })
+
+test_that("the latent quantile has a gradient far into the upper tail", {
+  # The search for the quantile of a short delay with a small shape can step to
+  # a lag where the distribution function rounds to 1.
+  delays <- with_families(
+    epidisttree_delays(
+      c("onset", "onset"), c("report", "hosp"),
+      name = c("a", "oh")
+    ),
+    epidisttree_family("lognormal", oh = "gamma")
+  )
+  data <- latent_data(delays, Inf, 40L)
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  dp <- ifelse(fixed, "0.1", "[0.1]'")
+  dp[spec$dpars == "muoh"] <- "[exp(log_mean[j])]'"
+  dp[spec$dpars == "shapeoh"] <- "[exp(log_shape[j])]'"
+  points <- expand.grid(
+    mean = c(0.05, 0.1, 0.2, 2), shape = c(0.2, 0.35, 0.4, 2),
+    above = c(1e-12, 1e-6, 0.1)
+  )
+  code <- paste(
+    edt_functions_code(data),
+    "data { int n; vector[n] above; }",
+    "parameters { vector[n] log_mean; vector[n] log_shape; }",
+    "model { for (j in 1:n) { target += epidisttree_latent_quantile(",
+    "2, 1,", toString(dp), ", log1m(above[j]), 0, 40); } }",
+    sep = "\n"
+  )
+  model <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(code))
+  gradients <- model$diagnose(
+    data = list(n = nrow(points), above = points$above), seed = 1,
+    init = list(list(
+      log_mean = log(points$mean), log_shape = log(points$shape)
+    ))
+  )$gradients()
+  expect_identical(nrow(gradients), 2L * nrow(points))
+  expect_true(all(is.finite(gradients$model)))
+  # The mean only scales a gamma delay, so the derivative of the quantile with
+  # respect to the log of the mean is the quantile.
+  expect_equal(
+    gradients$model[seq_len(nrow(points))],
+    stats::qgamma(
+      points$above, points$shape, points$shape / points$mean,
+      lower.tail = FALSE
+    ),
+    tolerance = 1e-3
+  )
+})
