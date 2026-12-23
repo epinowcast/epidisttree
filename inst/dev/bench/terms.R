@@ -7,6 +7,15 @@
 # P poly(root_day, 3) as brms builds it on all rows, normal priors.
 # The trend has the flat prior it has now in every version.
 #
+# `slope` as a fourth argument adds a prior on the slope, normal(0, 0.25) on
+# growth per day, in every version, and allows C, the trend smooth itself.
+# - It is the prior of `pgrowth`, proposed in #822 before any of these fits: 95%
+#   of it is a doubling or halving every 1.4 days or slower, beyond any outbreak
+#   this package is meant for. For a column that changes by c a day its sd is
+#   0.25 / c. For poly() it is on the first term, the straight line.
+# - Each version is judged by the rule below, against C with the same prior.
+# - Stan's random starts are not changed.
+#
 # Set before any fit.
 # - Prior scales: the sd that the present default, s(root_day, k = 4) with
 #   sds ~ normal(0, 1), gives the quadratic and the cubic part of the log curve
@@ -35,13 +44,14 @@ if (what == "list18") { Sys.setenv(CC_SIZES = 300); source("inst/dev/chronofix-c
   x <- purrr::pluck(sim_cuts, "70", "real-time, adjusted"); args <- list(x$cases, sim_delays, pathway = "pathway", obs_date = x$obs_date, date_min = sim_start, entry = "report", id = "id"); if (what == "used") args$last_contact <- x$last_contact
   m <- do.call(as_epidist_tree_model, args); fam <- lognormal(); form <- function(l) bf(mu ~ 1, ppathhospital ~ 1) + l }
 cols <- lf(lroot ~ root_trend + root_bend + root_twist); curve <- list(N = cols, L = cols, P = lf(lroot ~ poly(root_day, 3)), now = lf(lroot ~ s(root_day, k = 4)))
-get <- function(ver, fn, ...) epidist(m, formula = form(curve[[ver]]), family = fam, backend = "cmdstanr", fn = fn, ...)
+suppressMessages(source("inst/dev/bench/oth.R")); curve$C <- lf(lroot ~ s(root_day, k = 4, bs = "oth")); get <- function(ver, fn, ...) epidist(m, formula = form(curve[[ver]]), family = fam, backend = "cmdstanr", fn = fn, ...)
 a <- unclass(get("now", brms::make_standata)); win <- a$vreal1 == 0; W <- sum(win); P <- unclass(poly(seq_len(W), 3))[, 1:3]; s <- sqrt(rowSums(crossprod(P[, 2:3], a$Zs_lroot_1_1[win, ])^2))
-X <- unclass(get(ver, brms::make_standata))$X_lroot[win, -1]; stopifnot(ncol(X) == 3); scale <- s / abs(colSums(P[, 2:3] * X[, 2:3])); coefs <- subset(as.data.frame(get(ver, brms::get_prior)), dpar == "lroot" & class == "b" & nzchar(coef))$coef; stopifnot(setequal(coefs, colnames(X))); dens <- if (ver == "L") sprintf("double_exponential(0, %.8g)", scale / sqrt(2)) else sprintf("normal(0, %.8g)", scale)
-cat("[data]", what, ver, "rows", a$N, "days", W, "| sd of the quadratic and cubic", signif(s, 4), "| priors", colnames(X)[2:3], dens, "| cor over the window", signif(cor(X)[upper.tri(diag(3))], 2), "\n"); dir.create("work", FALSE); if (v[3] == "dry") quit()
-seed <- as.integer(v[3]); pr <- prior_string(dens, class = "b", coef = colnames(X)[2:3], dpar = "lroot"); code <- get(ver, brms::make_stancode, prior = pr); stopifnot(length(gregexpr("b_lroot[", grep("lprior", strsplit(code, "\n")[[1]], value = TRUE), fixed = TRUE)) > 0)
+slope <- v[4] %in% "slope"; if (ver == "C") { X <- unclass(get("C", brms::make_standata))$Xs_lroot[win, , drop = FALSE]; colnames(X) <- "sroot_day_1"; s <- NA } else { X <- unclass(get(ver, brms::make_standata))$X_lroot[win, -1]; stopifnot(ncol(X) == 3); scale <- s / abs(colSums(P[, 2:3] * X[, 2:3])); coefs <- subset(as.data.frame(get(ver, brms::get_prior)), dpar == "lroot" & class == "b" & nzchar(coef))$coef; stopifnot(setequal(coefs, colnames(X))); dens <- if (ver == "L") sprintf("double_exponential(0, %.8g)", scale / sqrt(2)) else sprintf("normal(0, %.8g)", scale) }
+per_day <- abs(X[W, 1] - X[1, 1]) / (W - 1); stopifnot(isTRUE(all.equal(abs(diff(X[order(X[, 1]), 1])), rep(per_day, W - 1), tolerance = 1e-6, check.attributes = FALSE))); sp <- sprintf("normal(0, %.8g)", 0.25 / per_day); if (ver == "C") { stopifnot(slope); dens <- NULL }
+cat("[data]", what, ver, "rows", a$N, "days", W, "| sd of the quadratic and cubic", signif(s, 4), "| priors", colnames(X)[-1], dens, "| slope prior", if (slope) sp else "flat", "\n"); dir.create("work", FALSE); if (v[3] == "dry") quit()
+seed <- as.integer(v[3]); pr <- c(if (!is.null(dens)) prior_string(dens, class = "b", coef = colnames(X)[2:3], dpar = "lroot"), if (slope) prior_string(sp, class = "b", coef = colnames(X)[1], dpar = "lroot")); if (ver == "C") pr <- prior_string(sp, class = "b", coef = "sroot_day_1", dpar = "lroot"); code <- get(ver, brms::make_stancode, prior = pr); stopifnot(!slope || any(grepl(sub("normal(", "lroot[1] | ", sp, fixed = TRUE), code, fixed = TRUE)))
 fit <- get(ver, brms::brm, prior = pr, chains = 4, cores = 4, iter = 2000, seed = seed, refresh = 0, silent = 2, control = list(adapt_delta = 0.8)); print(subset(prior_summary(fit), dpar == "lroot"))
-id <- paste(what, ver, seed, sep = "-"); saveRDS(fit, file.path("work", paste0(id, ".rds"))); library(posterior); d <- as_draws_array(fit); s <- summarise_draws(d, "rhat", "ess_bulk", "ess_tail"); n <- nuts_params(fit); g <- function(p) n$Value[n$Parameter == p]; tm <- rstan::get_elapsed_time(fit$fit); L <- sum(g("n_leapfrog__")); w <- function(x, f) s$variable[f(x)]
-z <- as.matrix(as_draws_df(d)[, paste0("b_lroot_", colnames(X))])
-cat("RESULT", id, "rhat", round(max(s$rhat, na.rm = TRUE), 4), w(s$rhat, which.max), "| bulk", round(min(s$ess_bulk, na.rm = TRUE)), w(s$ess_bulk, which.min), "| tail", round(min(s$ess_tail, na.rm = TRUE)), w(s$ess_tail, which.min), "| divergences", sum(g("divergent__")), "| gradients", L, "| per 1000 gradients bulk", signif(1000 * min(s$ess_bulk, na.rm = TRUE) / L, 3), "tail", signif(1000 * min(s$ess_tail, na.rm = TRUE) / L, 3), "| slowest chain s: warm-up", round(max(tm[, 1])), "sampling", round(max(tm[, 2])), "| cor of terms", round(cor(z)[upper.tri(diag(3))], 2), "| steps", signif(tapply(g("stepsize__"), n$Chain[n$Parameter == "stepsize__"], mean), 2), "\n")
+id <- paste(c(what, ver, seed, if (slope) "slope"), collapse = "-"); saveRDS(fit, file.path("work", paste0(id, ".rds"))); library(posterior); d <- as_draws_array(fit); s <- summarise_draws(d, "rhat", "ess_bulk", "ess_tail"); n <- nuts_params(fit); g <- function(p) n$Value[n$Parameter == p]; tm <- rstan::get_elapsed_time(fit$fit); L <- sum(g("n_leapfrog__")); w <- function(x, f) s$variable[f(x)]
+k <- if (ver == "C") "bs_lroot_sroot_day_1" else paste0("b_lroot_", colnames(X)[1]); by_chain <- signif(colMeans(d[, , k]) * per_day * sign(X[which.max(X[, 1]), 1]), 3)
+cat("RESULT", id, "rhat", round(max(s$rhat, na.rm = TRUE), 4), w(s$rhat, which.max), "| bulk", round(min(s$ess_bulk, na.rm = TRUE)), w(s$ess_bulk, which.min), "| tail", round(min(s$ess_tail, na.rm = TRUE)), w(s$ess_tail, which.min), "| divergences", sum(g("divergent__")), "| gradients", L, "| per 1000 gradients bulk", signif(1000 * min(s$ess_bulk, na.rm = TRUE) / L, 3), "tail", signif(1000 * min(s$ess_tail, na.rm = TRUE) / L, 3), "| slowest chain s: warm-up", round(max(tm[, 1])), "sampling", round(max(tm[, 2])), "| slope a day by chain", by_chain, "| steps", signif(tapply(g("stepsize__"), n$Chain[n$Parameter == "stepsize__"], mean), 2), "\n")
 saveRDS(epidisttree_delay_summary_draws(fit), file.path("work", paste0(id, "-delays.rds")))

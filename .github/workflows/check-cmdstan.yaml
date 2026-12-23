@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 13
       matrix:
-        run: [N, P]
+        run: ['density', 'used N 201 slope', 'used N 202 slope', 'used N 203 slope', 'used N 204 slope', 'omitted N 201 slope', 'omitted N 202 slope', 'used P 201 slope', 'used P 202 slope', 'used P 203 slope', 'used P 204 slope', 'omitted P 201 slope', 'omitted P 202 slope', 'used C 201 slope', 'used C 202 slope', 'used C 203 slope', 'used C 204 slope', 'omitted C 201 slope', 'omitted C 202 slope', 'used L 201 slope', 'used L 202 slope', 'used L 203 slope', 'used L 204 slope', 'omitted L 201 slope', 'omitted L 202 slope']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
@@ -37,10 +37,14 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - run: gh run download 51333901034 -n "omitted ${{ matrix.run }} 202" -D fits
+      - if: matrix.run == 'density'
+        run: gh run download 51333901034 -n "used N 204" -D fits
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: Rscript inst/dev/bench/after.R ${{ matrix.run }}
+      - if: matrix.run == 'density'
+        run: Rscript inst/dev/bench/slope.R
+      - if: matrix.run != 'density'
+        run: Rscript inst/dev/bench/terms.R ${{ matrix.run }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
