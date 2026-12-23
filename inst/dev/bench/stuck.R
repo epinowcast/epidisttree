@@ -10,6 +10,8 @@
 #   smooth    the default curve, starts of the package
 #   starts, latentstarts, latentnow   uniform root, starts of the package
 #             installed, with the latent model for the last two
+#   coefnow, coefstarts   uniform root, starts of the package installed, with
+#             `0 + grp` for every delay parameter. The groups do not differ.
 # Set before the run: an arm fixes it if at most 1 of the 10 stuck lists has an
 # R-hat over 1.05 with the seed of the study, and no control does. The other
 # seeds show how often a list sticks by chance.
@@ -24,11 +26,24 @@ delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 events <- c("onset", "report", "hosp")
 start <- as.Date("2025-01-01")
 curve <- arm %in% c("poly", "polystart", "smooth")
-form <- if (arm %in% c("poly", "polystart")) {
+coefs <- arm %in% c("coefnow", "coefstarts")
+form <- if (coefs) {
+  brms::bf(
+    mu ~ 0 + grp, sigma ~ 0 + grp, muonsethosp ~ 0 + grp,
+    sigmaonsethosp ~ 0 + grp
+  )
+} else if (arm %in% c("poly", "polystart")) {
   brms::bf(mu ~ 1, lroot ~ poly(root_day, 3))
 } else {
   brms::bf(mu ~ 1)
 }
+
+# The default priors of the intercepts, for the coefficients.
+coef_prior <- Reduce(`+`, Map(
+  function(prior, dpar) brms::set_prior(prior, class = "b", dpar = dpar),
+  rep(c("normal(1, 1)", "normal(-0.7, 0.4)"), 2),
+  c("", "sigma", "muonsethosp", "sigmaonsethosp")
+))
 
 make_data <- function(list_seed) {
   set.seed(list_seed)
@@ -41,6 +56,7 @@ make_data <- function(list_seed) {
     pmiss = 0.2, perror = 0.02, pgrowth = 0, start = start,
     end = as.Date("2025-02-01"), obs_date = NULL, max_delay = 60L
   )
+  sim$observed$grp <- rep_len(c("a", "b"), nrow(sim$observed))
   data <- as_epidist_tree_model(
     sim$observed, delays,
     obs_date = NULL, max_delay = 60L,
@@ -92,6 +108,7 @@ fit_one <- function(list_seed, extra) {
     chains = 2, cores = 1, iter = 1000, refresh = 0, seed = list_seed + extra
   )
   args$init <- starts()
+  if (coefs) args$prior <- coef_prior
   fit <- do.call(epidist::epidist, args)
   draws <- posterior::as_draws_df(fit)
   pars <- c(
@@ -99,6 +116,15 @@ fit_one <- function(list_seed, extra) {
     "b_sigmaonsethosp_Intercept", "b_perror_Intercept", "b_pmiss_Intercept",
     "lp__"
   )
+  if (coefs) {
+    pars <- c(
+      paste0(
+        "b_", rep(c("", "sigma_", "muonsethosp_", "sigmaonsethosp_"), each = 2),
+        c("grpa", "grpb")
+      ),
+      "b_perror_Intercept", "b_pmiss_Intercept", "lp__"
+    )
+  }
   out <- lapply(1:2, function(chain) {
     x <- as.data.frame(draws)[draws$.chain == chain, ]
     return(cbind(
@@ -118,7 +144,7 @@ fit_one <- function(list_seed, extra) {
 if (!is.na(arm) && !interactive() && !nzchar(Sys.getenv("STUCK_CHECK"))) {
   dir.create("work", showWarnings = FALSE)
   jobs <- expand.grid(
-    list_seed = c(stuck, control), extra = c(0L, 1000L, 2000L, 3000L)
+    list_seed = c(stuck, control), extra = if (coefs) 0L else c(0L, 1000L, 2000L, 3000L)
   )
   run <- function(i) {
     name <- sprintf("%s-%d-%d.csv", arm, jobs$list_seed[i], jobs$extra[i])

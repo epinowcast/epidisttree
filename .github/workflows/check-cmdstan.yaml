@@ -12,9 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {arm: starts, ref: be2ac315b16e788c29f653dbe0b3bdeb2e666bb3}
-          - {arm: latentstarts, ref: be2ac315b16e788c29f653dbe0b3bdeb2e666bb3}
-          - {arm: latentnow, ref: 051a36ffb0ba9f351ded6684076cdec65a7b5eab}
+          - {arm: coefnow, ref: 34df8287ff0b26c88544f4047b5c3c8d0b9d1a7c}
+          - {arm: coefstarts, ref: a58c8d5b36d7b0bb29c30a10c2fb8f9acdc55c48}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
