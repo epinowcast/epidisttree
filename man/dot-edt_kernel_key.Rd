@@ -4,7 +4,16 @@
 \alias{.edt_kernel_key}
 \title{Key of the kernel cuts of the records of each row}
 \usage{
-.edt_kernel_key(dates, tref, ewin, tl, kw, skip, cols = NULL, upper = dates)
+.edt_kernel_key(
+  dates,
+  tref,
+  ewin,
+  tl,
+  max_shift,
+  skip,
+  cols = NULL,
+  upper = dates
+)
 }
 \arguments{
 \item{dates}{Matrix of dates, one column per event, \code{NA} where
@@ -15,7 +24,7 @@ a wrong date can fall on.}
 
 \item{tl}{Observation time, \code{NA} or infinite for none.}
 
-\item{kw}{Largest shift of the kernels.}
+\item{max_shift}{Largest shift of the kernels.}
 
 \item{skip}{Column of each row to leave out, \code{0} for none. The root's
 record has no kernel in the messages below it.}

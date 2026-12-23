@@ -4,7 +4,7 @@
 \alias{.edt_kernel_offsets}
 \title{Distances from a record to what cuts its error kernel}
 \usage{
-.edt_kernel_offsets(y, tref, ewin, tl, kw, last = y)
+.edt_kernel_offsets(y, tref, ewin, tl, max_shift, last = y)
 }
 \arguments{
 \item{y}{Recorded dates.}
@@ -14,7 +14,7 @@ a wrong date can fall on.}
 
 \item{tl}{Observation time, \code{NA} or infinite for none.}
 
-\item{kw}{Largest shift of the kernels.}
+\item{max_shift}{Largest shift of the kernels.}
 
 \item{last}{Last day of each record, \code{y} for a single day. The kernels of
 the days of a range are cut alike when its ends are, so the first day

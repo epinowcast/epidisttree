@@ -22,9 +22,10 @@
 #'   `delay_pathways` (the pathways the delay applies to), `family` and the
 #'   delay's distributional parameters in the family's own names (for
 #'   example `mu` and `sigma`). Parameters a delay's family does not have
-#'   are `NA`. With the default `newdata` the number of rows grows with the
-#'   fitted data, as there is one row per draw, fitted row and delay. It has
-#'   the `epidisttree_delay_draws` class, which `dplyr`
+#'   are `NA`. A variable with the name of another column is left out,
+#'   with a message. With the default `newdata` the number of rows grows
+#'   with the fitted data, as there is one row per draw, fitted row and
+#'   delay. It has the `epidisttree_delay_draws` class, which `dplyr`
 #'   verbs keep and which gives it [plot()][plot.epidisttree_delay_draws] and
 #'   `autoplot()` methods.
 #' @seealso [epidisttree_delay_summary_draws()] for each delay's mean,
@@ -214,18 +215,40 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' Draws vary fastest, then rows, as in `tidybayes`.
 #' @param index The `index` of [.edt_prepare()].
 #' @param rows Rows of `newdata`.
-#' @param strata `NULL` or the strata columns of `newdata`, put first.
-#' @return A data frame with the strata columns, `.row` and the columns of
-#'   `index`, one row per draw and row.
+#' @return A data frame with `.row` and the columns of `index`, one row per
+#'   draw and row.
 #' @keywords internal
-.edt_long_rows <- function(index, rows, strata = NULL) {
+.edt_long_rows <- function(index, rows) {
   n_s <- nrow(index)
   out <- data.frame(
     .row = rep(rows, each = n_s),
     index[rep(seq_len(n_s), length(rows)), , drop = FALSE]
   )
-  if (!is.null(strata)) {
-    out <- cbind(strata[rep(rows, each = n_s), , drop = FALSE], out)
+  rownames(out) <- NULL
+  return(out)
+}
+
+#' Put the strata columns before the columns of draws
+#'
+#' The draws keep their own columns. A strata column with the name of one of
+#' them is left out, and a message names it.
+#' @param out A data frame of draws.
+#' @param strata `NULL` or the strata columns, with a row for each row of the
+#'   data.
+#' @param at The row of `strata` for each row of `out`.
+#' @return `out` with the other strata columns first.
+#' @keywords internal
+.edt_add_strata <- function(out, strata, at = out$.row) {
+  clash <- intersect(names(strata), names(out))
+  if (length(clash) > 0) {
+    cli_inform(c(
+      i = "Left out the covariate{?s} {.val {clash}}, as the output has
+      {?a column/columns} of its own with {?that name/those names}."
+    ))
+  }
+  keep <- setdiff(names(strata), clash)
+  if (length(keep) > 0) {
+    out <- cbind(strata[at, keep, drop = FALSE], out)
   }
   rownames(out) <- NULL
   return(out)
@@ -261,7 +284,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
                              strata = NULL, summarise = TRUE, ...) {
   delays <- attr(data, "delays")
   spec <- .edt_dpar_spec(data)
-  long <- .edt_long_rows(index, rows, strata)
+  long <- .edt_long_rows(index, rows)
   delay_labels <- .edt_delay_labels(delays)
   out <- lapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
@@ -281,7 +304,8 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
     }
     return(.edt_add_summaries(d, fam, probs, ...))
   })
-  return(.edt_new_delay_draws(.edt_rbind_fill(out)))
+  out <- .edt_add_strata(.edt_rbind_fill(out), strata)
+  return(.edt_new_delay_draws(out))
 }
 
 #' Labels of the delays in draws and true values
@@ -538,15 +562,13 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
       when the formula names a {.code ppath} parameter."
     ))
   }
-  out <- .edt_long_rows(
-    pp$index, rows, .edt_strata_cols(object, newdata)
-  )
+  out <- .edt_long_rows(pp$index, rows)
   probs <- exp(do.call(rbind, lpp))
   n <- nrow(out)
   out <- out[rep(seq_len(n), length(pathways)), , drop = FALSE]
   out$pathway <- rep(pathways, each = n)
   out$prob <- as.vector(probs)
-  rownames(out) <- NULL
+  out <- .edt_add_strata(out, .edt_strata_cols(object, newdata))
   return(tibble::as_tibble(out))
 }
 
@@ -615,7 +637,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @keywords internal
 .edt_prob_draws <- function(prep, data, index, rows, strata = NULL,
                             dpars = c("perror", "pmiss")) {
-  out <- .edt_long_rows(index, rows, strata)
+  out <- .edt_long_rows(index, rows)
   # The error family's parameters are shared by every event, so they are
   # added before the rows are split by event.
   err <- .edt_error_draws(prep, data, rows)
@@ -638,8 +660,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
     out[[dp]] <- as.vector(x)
   }
   out[names(err)] <- lapply(err, rep, times = length(events))
-  rownames(out) <- NULL
-  return(tibble::as_tibble(out))
+  return(tibble::as_tibble(.edt_add_strata(out, strata)))
 }
 
 #' Long draws of the parameters of an error family
@@ -695,7 +716,8 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   [as_epidist_tree_model()], or the row), `pathway`, `event`,
 #'   the `recorded` date, the sampled true `date`
 #'   and `error`, whether the recorded date is wrong in that draw (`NA` if
-#'   it is unrecorded). A true date after the observation time means the
+#'   it is unrecorded). A variable with the name of another column is left
+#'   out, with a message. A true date after the observation time means the
 #'   event has not happened yet.
 #' @family postprocess
 #' @examples
@@ -784,14 +806,9 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       pars = lapply(paths$rows[set], `[[`, "pars"), pick = pick, ev = ev,
       n_events = length(st$events)
     ))
-    if (!is.null(strata)) {
-      at <- rep(i, nrow(out[[j]]))
-      out[[j]] <- cbind(strata[at, , drop = FALSE], out[[j]])
-    }
   }
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
-  return(out)
+  at <- rep(own, vapply(out, nrow, integer(1)))
+  return(.edt_add_strata(do.call(rbind, out), strata, at))
 }
 
 #' Posterior probability of each pathway of a row
@@ -880,7 +897,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   change neither the fit nor the draws.
 #' @return A `tibble` with one row per person and event, with columns
 #'   - any other columns of `draws` that have one value for each person and
-#'     event, such as covariates;
+#'     event, such as covariates, less any named as a column below;
 #'   - `.row`, `id`, `pathway`, `event` and `recorded`, as in the draws.
 #'     `pathway` is `NA` for a person whose pathway differs between draws;
 #'   - `p_error`, the probability that the recorded date is wrong, `NA` for
@@ -952,7 +969,8 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
   constant <- vapply(draws[other], function(x) {
     return(identical(x, x[first]))
   }, logical(1))
-  out <- out[c(other[constant], ids)]
+  covariates <- out[other[constant]]
+  out <- out[ids]
   paths <- unique(draws[c(".row", "pathway")])
   out$pathway[out$.row %in% paths$.row[duplicated(paths$.row)]] <- NA
   out$p_error <- over(function(i) {
@@ -967,6 +985,7 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
   out$mean <- dates(mean)
   out[paste0("q", 100 * probs)] <- lapply(probs, quantile_date)
   out$status <- .edt_status(out, thresholds)
+  out <- .edt_add_strata(out, covariates, seq_len(nrow(out)))
   return(tibble::as_tibble(out))
 }
 
@@ -1132,7 +1151,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
   strata <- as.data.frame(newdata)[strata_vars]
   out <- lapply(seq_len(nrow(newdata)), function(i) {
     lq <- .edt_row_pars(pp$prep, i)$lroot
-    long <- .edt_long_rows(pp$index, i, strata)
+    long <- .edt_long_rows(pp$index, i)
     n_days <- ncol(lq)
     draws <- long[rep(seq_len(nrow(lq)), n_days), , drop = FALSE]
     draws$date <- rep(
@@ -1142,8 +1161,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
     draws$prior <- as.vector(exp(lq))
     return(draws)
   })
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
+  out <- .edt_add_strata(do.call(rbind, out), strata)
   return(tibble::as_tibble(out))
 }
 

@@ -17,19 +17,19 @@ test_that("the root's last day does not enter a row's pattern", {
       upper = upper
     ))
   }
-  far <- index(Inf)
-  expect_identical(far$mpat[2, ], far$mpat[1, ])
-  expect_identical(far$mpat[3, ], far$mpat[1, ])
+  all_occurred <- index(Inf)
+  expect_identical(all_occurred$mpat[2, ], all_occurred$mpat[1, ])
+  expect_identical(all_occurred$mpat[3, ], all_occurred$mpat[1, ])
   # Near the observation time the roots are summed up to the latest day
   # recorded, so a range that ends after every other record moves the cut.
-  near <- index(13)
-  expect_identical(near$far, rep(0L, 3))
-  expect_identical(near$mpat[2, ], near$mpat[1, ])
-  expect_false(near$mpat[3, 1] == near$mpat[1, 1])
-  expect_identical(near$root[, 2], c(9L, 9L, 12L))
-  # A range's last day decides whether a row is far.
+  pending <- index(13)
+  expect_identical(pending$all_occurred, rep(0L, 3))
+  expect_identical(pending$mpat[2, ], pending$mpat[1, ])
+  expect_false(pending$mpat[3, 1] == pending$mpat[1, 1])
+  expect_identical(pending$root[, 2], c(9L, 9L, 12L))
+  # A range's last day decides whether a row's events have all occurred.
   reach <- .edt_reach(st, D)[1]
-  expect_identical(index(9 + reach)$far > 0L, c(TRUE, TRUE, FALSE))
+  expect_identical(index(9 + reach)$all_occurred > 0L, c(TRUE, TRUE, FALSE))
 })
 
 test_that("a row with only its root known to a range uses stored messages", {
@@ -81,13 +81,13 @@ test_that("a range for the root across a cut or the window's ends matches R", {
     c(-45L, -38L), c(-50L, -42L), c(-30L, -24L), c(-2L, 1L), c(0L, 0L),
     c(1L, 12L), c(9L, 20L), c(-45L, 20L)
   )
-  kids <- list(c(NA, 2L, 3L, 6L), c(NA, 2L, NA, NA), c(NA, NA, NA, NA))
+  below <- list(c(NA, 2L, 3L, 6L), c(NA, 2L, NA, NA), c(NA, NA, NA, NA))
   for (growth in c(FALSE, TRUE)) {
     for (error in list("uniform", c("uniform", "laplace"))) {
       pars <- range_pars(D, growth, error)
       for (tobs in c(20, Inf)) {
         win <- if (tobs == 20) 61L else 71L
-        for (x in kids) {
+        for (x in below) {
           for (range in ranges) {
             dates <- x[match(st$events, range_events())]
             dates[root] <- range[1]

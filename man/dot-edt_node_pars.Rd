@@ -18,6 +18,6 @@
 apply.
 }
 \description{
-Only rows with an event that \code{\link[=.edt_scoped_events]{.edt_scoped_events()}} integrates get them.
+Only rows with an event that \code{\link[=.edt_within_day_events]{.edt_within_day_events()}} integrates get them.
 }
 \keyword{internal}
