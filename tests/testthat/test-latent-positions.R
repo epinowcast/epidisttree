@@ -10,12 +10,15 @@ stan_log_prob <- function(code, sdata, pars) {
   )
   cmdstanr::write_stan_json(sdata, files[1])
   cmdstanr::write_stan_json(pars, files[2])
-  run <- processx::run(model$exe_file(), c(
-    "log_prob", paste0("constrained_params=", files[2]), "jacobian=0",
-    "data", paste0("file=", files[1]), "output", paste0("file=", files[3]),
-    "sig_figs=16"
-  ), error_on_status = FALSE)
-  if (run$status != 0) stop(run$stdout, run$stderr)
+  out <- suppressWarnings(system2(model$exe_file(), c(
+    "log_prob", paste0("constrained_params=", shQuote(files[2])), "jacobian=0",
+    "data", paste0("file=", shQuote(files[1])),
+    "output", paste0("file=", shQuote(files[3])), "sig_figs=16"
+  ), stdout = TRUE, stderr = TRUE))
+  # `system2()` gives a status only when the program fails.
+  if (!is.null(attr(out, "status"))) {
+    stop(paste(out, collapse = "\n"), call. = FALSE)
+  }
   return(utils::read.csv(files[3], comment.char = "#")[["lp__"]])
 }
 
