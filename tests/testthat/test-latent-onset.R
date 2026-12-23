@@ -51,16 +51,17 @@ onset_cases <- list(
 )
 
 # The probability of the dates worked out over the time of the onset, with
-# no code of the package. A date is right, or wrong and on any day.
-onset_direct <- function(dates, last, wq, tend) {
+# no code of the package. A date is right, or wrong and on any day. `root` is
+# the density of the time of the onset.
+onset_direct <- function(dates, last, root, tend) {
   p <- onset_pars
   cdf <- list(
     report = function(x) stats::plnorm(x, p$mu, p$sigma),
     hosp = function(x) stats::pgamma(x, p$shapeoh, p$shapeoh / exp(p$muoh))
   )
-  child <- function(e, t) {
+  child <- function(e, from) {
     before <- function(x) {
-      return(cdf[[e]](pmin(pmax(x - t, 0), onset_D)) / cdf[[e]](onset_D))
+      return(cdf[[e]](pmin(pmax(x - from, 0), onset_D)) / cdf[[e]](onset_D))
     }
     if (is.na(dates[[e]])) {
       return(1 - (1 - p$pmiss) * before(tend))
@@ -72,12 +73,14 @@ onset_direct <- function(dates, last, wq, tend) {
   quad <- latent_gauss(20L)
   days <- seq_len(onset_win) - 1L
   return(sum(vapply(days, function(day) {
-    t <- day + quad$x
+    at <- day + quad$x
     right <- day >= dates[["onset"]] && day <= last
     own <- (1 - p$pmiss) *
       ((1 - p$perror) * right + p$perror / onset_win)
     return(
-      wq[day + 1L] * own * sum(quad$w * child("report", t) * child("hosp", t))
+      own * sum(
+        quad$w * root(at) * child("report", at) * child("hosp", at)
+      )
     )
   }, numeric(1))))
 }
@@ -86,9 +89,20 @@ test_that("a recorded onset's density integrates to that of its times", {
   data <- onset_data()
   st <- .edt_delay_structure(onset_delays())
   pars <- stan_dpars(data, onset_pars)
-  # The last curve has less than 1e-12 of its weight on its first days.
-  for (rate in c(0, 0.1, -0.6, 0.6, 1.2)) {
-    wq <- onset_curve(rate)
+  # A curve that is level in each day, and growth at one rate. The steepest
+  # have less than 1e-12 of their weight on the first days.
+  roots <- expand.grid(
+    rate = c(0, 0.1, -0.6, 0.6, 1.2), by_day = c(TRUE, FALSE)
+  )
+  for (j in seq_len(nrow(roots))) {
+    rate <- roots$rate[j]
+    wq <- if (roots$by_day[j]) onset_curve(rate) else numeric(0)
+    root <- function(at) {
+      if (roots$by_day[j]) {
+        return(wq[floor(at) + 1])
+      }
+      return(latent_ref_root(at, onset_win, rate))
+    }
     for (name in names(onset_cases)) {
       case <- onset_cases[[name]]
       dates <- case$dates[st$events]
@@ -98,12 +112,13 @@ test_that("a recorded onset's density integrates to that of its times", {
       for (tend in c(onset_win + 3L * onset_D, onset_win + 4L)) {
         got <- latent_integrated(
           data, st, pars, unname(dates), onset_win, onset_D, tend,
-          q = 48L, wq = wq, last = unname(last)
+          q = 30L, wq = wq, last = unname(last),
+          growth = if (roots$by_day[j]) 0 else rate
         )
-        want <- log(onset_direct(dates, last[["onset"]], wq, tend))
+        want <- log(onset_direct(dates, last[["onset"]], root, tend))
         expect_lt(
           abs(got - want), 0.005,
-          label = paste(name, "at rate", rate, "seen to", tend)
+          label = paste(name, toString(roots[j, ]), "seen to", tend)
         )
       }
     }
@@ -118,14 +133,15 @@ test_that("a recorded onset's density has no jump at midnight", {
   # The largest change between positions next to each other shrinks with
   # their distance, unless the density jumps.
   largest <- function(n, ...) {
-    grid <- seq(0.02, 0.98, length.out = n)
-    lp <- latent_profile(data, st, pars, ..., grid = grid)
+    at <- seq(0.02, 0.98, length.out = n)
+    lp <- latent_profile(data, st, pars, ..., grid = at)
     expect_true(all(is.finite(lp)))
     return(max(abs(diff(lp))))
   }
+  weights <- rep_len(c(3, 1, 2), onset_win)
   curves <- list(
     rise = onset_curve(0.6), fall = onset_curve(-0.6),
-    uneven = rep_len(c(3, 1, 2), onset_win) / sum(rep_len(c(3, 1, 2), onset_win))
+    uneven = weights / sum(weights)
   )
   for (curve in names(curves)) {
     # Later dates are right, and leave the onset a range of several days.
