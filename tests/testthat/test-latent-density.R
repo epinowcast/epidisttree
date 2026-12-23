@@ -688,3 +688,94 @@ test_that("a lag near 0 has a gradient where its probability rounds to 0", {
     tolerance = 1e-6, label = "search, gamma"
   )
 })
+
+test_that("a narrow gamma delay has a gradient at every lag", {
+  # `z` is the lag in units of the gamma's scale. The gradient of Stan's
+  # `gamma_lcdf()` is not a number where it is above about 708, which a narrow
+  # delay reaches at its maximum or, for a shape of 800, at its mean.
+  points <- rbind(
+    expand.grid(shape = c(12, 60, 100), z = c(650, 720, 2000)),
+    expand.grid(shape = c(500, 800, 3000), z = c(690, 720, 850, 2950, 3100)),
+    expand.grid(shape = 1e5, z = c(9.9e4, 1.01e5))
+  )
+  n <- nrow(points)
+  delays <- with_families(
+    epidisttree_delays(
+      c("onset", "onset", "onset"), c("report", "hosp", "death"),
+      name = c("a", "oh", "od")
+    ),
+    epidisttree_family("lognormal", oh = "gamma", od = "gengamma")
+  )
+  data <- latent_data(delays, Inf, 60L)
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  dp <- stats::setNames(ifelse(fixed, "0.1", "[0.1]'"), spec$dpars)
+  dp[c("muoh", "shapeoh")] <- c("[exp(p[1, j])]'", "[exp(p[2, j])]'")
+  dp[c("muod", "sigmaod", "Qod")] <- c(
+    "[p[3, j]]'", "[exp(p[4, j])]'", "[exp(p[5, j])]'"
+  )
+  code <- paste(
+    edt_functions_code(data),
+    "data { int n; vector[n] lag; int m; vector[m] above; }",
+    "parameters { matrix[5, n] p; matrix[5, m] q; }",
+    "model {",
+    "for (j in 1:n) for (k in 2:3) {",
+    "target += epidisttree_delay_lcdf_k(k, 1,", toString(dp), ", lag[j]); }",
+    "for (j in 1:m) for (k in 2:3) {",
+    "target += epidisttree_latent_quantile(k, 1,",
+    gsub("p[", "q[", toString(dp), fixed = TRUE),
+    ", log1m(above[j]), 0, 60); }",
+    "}",
+    sep = "\n"
+  )
+  model <- compile_cmdstan_model(
+    code,
+    user_header = primarycensored::pcd_stan_header()
+  )
+  # Both delays are the same gamma at each point, with a mean of 5 days. The
+  # generalised gamma of location `mu`, scale `sigma` and shape `Q` has
+  # `1 / Q^2` as its gamma shape.
+  lag <- 5 * points$z / points$shape
+  pars <- function(shape) {
+    return(rbind(log(5), log(shape), log(5), -log(shape) / 2, -log(shape) / 2))
+  }
+  p <- pars(points$shape)
+  # The lags with little of the delay after them.
+  tail <- expand.grid(shape = c(800, 1000, 1e5), above = c(0.1, 1e-3, 1e-10))
+  gradients <- model$diagnose(
+    data = list(n = n, lag = lag, m = nrow(tail), above = tail$above),
+    init = list(list(p = p, q = pars(tail$shape))), seed = 1, error = 1e6
+  )$gradients()$model
+  exact <- function(p) {
+    k <- exp(-2 * p[5, ])
+    z <- k * exp(exp(p[5, ] - p[4, ]) * (log(lag) - p[3, ]))
+    return(
+      stats::pgamma(lag, exp(p[2, ]), exp(p[2, ] - p[1, ]), log.p = TRUE) +
+        stats::pgamma(z, k, log.p = TRUE)
+    )
+  }
+  slope <- t(vapply(1:5, function(i) {
+    at <- function(h) {
+      p[i, ] <- p[i, ] + h
+      return(exact(p))
+    }
+    h <- 1e-4
+    return((8 * (at(h) - at(-h)) - (at(2 * h) - at(-2 * h))) / (12 * h))
+  }, numeric(n)))
+  expect_length(gradients, 5L * (n + nrow(tail)))
+  expect_true(all(is.finite(gradients)))
+  # Each derivative is compared on its own. Those below 1e-6 have a relative
+  # error that is only rounding of the numerical derivative.
+  found <- gradients[seq_len(5L * n)]
+  expect_lt(max(abs(found - slope) / pmax(abs(slope), 1e-6)), 1e-5)
+  # The mean only scales the delay, so the derivative of the quantile with
+  # respect to the log of the mean is the quantile. The location of the
+  # generalised gamma scales it too.
+  found <- matrix(gradients[-seq_len(5L * n)], 5)
+  exact <- stats::qgamma(
+    tail$above, tail$shape, tail$shape / 5,
+    lower.tail = FALSE
+  )
+  expect_lt(max(abs(found[1, ] / exact - 1)), 1e-6)
+  expect_lt(max(abs(found[3, ] / exact - 1)), 1e-6)
+})
