@@ -27,98 +27,72 @@ real epidisttree_latent_root_logdens(real t, int win, real growth,
 }
 
 /**
-  * Distribution function of the root time over the window
-  *
-  * The probability that the root time is before `t`, for the density of
-  * epidisttree_latent_root_logdens(), which is constant within each day for
-  * a root curve.
-  *
-  * @param t Time from the start of the window.
-  * @param win Days of the window.
-  * @param growth,wq Growth rate or root curve, as in
-  *   epidisttree_latent_root_logdens().
-  * @return The probability, from 0 to 1.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_root_below(real t, int win, real growth, vector wq) {
-  if (t <= 0) {
-    return 0;
-  }
-  if (t >= win) {
-    return 1;
-  }
-  if (rows(wq) > 0) {
-    real cum = 0;
-    int day = 1;
-    while (t >= day) {
-      cum += wq[day];
-      day += 1;
-    }
-    return cum + (t - (day - 1)) * wq[day];
-  }
-  if (growth == 0) {
-    return t / win;
-  }
-  return expm1(growth * t) / expm1(growth * win);
-}
-
-/**
-  * Time of the root at a probability of the root distribution
-  *
-  * The inverse of epidisttree_latent_root_below().
-  *
-  * @param z Probability, from 0 to 1.
-  * @param win,growth,wq As in epidisttree_latent_root_below().
-  * @return The time from the start of the window.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_root_quantile(real z, int win, real growth,
-                                      vector wq) {
-  if (rows(wq) > 0) {
-    real cum = 0;
-    for (day in 1:win) {
-      if (z < cum + wq[day] || day == win) {
-        return (day - 1) + (z - cum) / wq[day];
-      }
-      cum += wq[day];
-    }
-  }
-  if (growth == 0) {
-    return z * win;
-  }
-  return log1p(z * expm1(growth * win)) / growth;
-}
-
-/**
-  * Place the time of an unrecorded root across the times it is allowed
+  * Place the time of the root across the times it is allowed
   *
   * The root's own density is that of the root distribution, so the root is
   * placed with the quantile of the distribution over the allowed times, and
   * the density of the root is the probability of those times. This is the
   * same density as placing it linearly and adding the density of the root
-  * at its time, which is a step function of the position with a root curve.
+  * at its time, which with a root curve jumps at each midnight. The sampler
+  * cannot see a jump in the gradient, and takes very short steps.
+  *
+  * The probability is worked out from the first allowed time, as a difference
+  * of the distribution function would round to 0 where the root is unlikely.
   *
   * @param pos Position in the allowed times, from 0 to 1.
   * @param tlo,thi The times the row allows.
-  * @param win,growth,wq As in epidisttree_latent_root_below().
+  * @param win,growth,wq As in epidisttree_latent_root_logdens().
   * @return The time, and the log of the probability of the allowed times,
   *   which is negative infinity when none is allowed.
   * @ingroup epidisttree
   */
 vector epidisttree_latent_root_place(real pos, real tlo, real thi, int win,
                                      real growth, vector wq) {
-  vector[2] out;
-  real fl = epidisttree_latent_root_below(tlo, win, growth, wq);
-  real fh = epidisttree_latent_root_below(thi, win, growth, wq);
-  if (fh - fl <= 1e-12) {
-    out[1] = 0;
-    out[2] = negative_infinity();
+  vector[2] out = [0, negative_infinity()]';
+  real lo = fmax(tlo, 0);
+  real hi = fmin(thi, win);
+  if (hi <= lo) {
     return out;
   }
-  out[1] = epidisttree_latent_root_quantile(
-    fl + (fh - fl) * pos, win, growth, wq
-  );
-  out[2] = log(fh - fl);
+  if (rows(wq) == 0 && growth == 0) {
+    out[1] = lo + (hi - lo) * pos;
+    out[2] = log(hi - lo) - log(win);
+    return out;
+  }
+  if (rows(wq) == 0) {
+    real rise = expm1(growth * (hi - lo));
+    out[1] = lo + log1p(pos * rise) / growth;
+    out[2] = growth * lo + log(abs(rise)) - log(abs(expm1(growth * win)));
+    return out;
+  }
+  // The days that hold the first and last allowed times, counted from 1.
+  int from = 1;
+  while (from < win && lo >= from) {
+    from += 1;
+  }
+  int to = from;
+  while (to < win && hi > to) {
+    to += 1;
+  }
+  vector[to - from + 1] mass = wq[from:to];
+  if (from == to) {
+    mass[1] *= hi - lo;
+  } else {
+    mass[1] *= from - lo;
+    mass[to - from + 1] *= hi - (to - 1);
+  }
+  real total = sum(mass);
+  if (total <= 0) {
+    return out;
+  }
+  real left = pos * total;
+  int day = from;
+  while (day < to && left >= mass[day - from + 1]) {
+    left -= mass[day - from + 1];
+    day += 1;
+  }
+  out[1] = (day == from ? lo : day - 1) + left / wq[day];
+  out[2] = log(total);
   return out;
 }
 
@@ -404,12 +378,15 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * event is placed from its parent through the quantile of its delay,
   * truncated to the range, at the probability `u` or `w` across it. The
   * delay's density cancels in the change of variables, so its term is the
-  * probability of the range. A wrong date, which the data say little about,
-  * and the root, which has no parent, are placed linearly across their
-  * ranges, with the range's width as the Jacobian. Each is given the delay's
-  * density at its lag, or for the root the root's density. A correct date
-  * is placed linearly in its recorded day and has the density of its delay
-  * at its lag. That density can be infinite at a lag of 0, so a correct date
+  * probability of the range. The root, which has no parent, is placed in the
+  * same way through the quantile of its own distribution, by
+  * epidisttree_latent_root_place(), when it is unrecorded, wrong or known to
+  * a range of days. A wrong date of any other event, which the data say
+  * little about, and that of a root with an error kernel, are placed
+  * linearly across their ranges, with the range's width as the Jacobian and
+  * the delay's or the root's density at the time. A correct date is placed
+  * linearly in its recorded days and has the density of its delay at its
+  * lag. That density can be infinite at a lag of 0, so a correct date
   * that can be at the same time as an earlier one, by
   * epidisttree_latent_meets(), is placed in its day from its parent, as an
   * unrecorded event is. The probability of being in the line list is a
@@ -456,6 +433,8 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   vector[E] first = rep_vector(0, E);
   vector[E] end = rep_vector(0, E);
   array[E] int meets = rep_array(0, E);
+  // The log density of a root with a correct date.
+  real root_lp = 0;
   for (e in order) {
     if (e == 0) {
       break;
@@ -465,9 +444,24 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       if (meets[e]) {
         first[e] = day[e];
         end[e] = min(last[e] + 1, tend);
+      } else if (parent[e] == 0 && last[e] > day[e]) {
+        vector[2] at = epidisttree_latent_root_place(
+          u[e], day[e], min(last[e] + 1, tend), win, growth, wq
+        );
+        if (is_inf(at[2])) {
+          return negative_infinity();
+        }
+        first[e] = at[1];
+        end[e] = first[e];
+        root_lp = at[2];
       } else {
         first[e] = day[e] + (last[e] + 1 - day[e]) * u[e];
         end[e] = first[e];
+        if (parent[e] == 0) {
+          root_lp = epidisttree_latent_root_logdens(
+            first[e], win, growth, wq
+          );
+        }
       }
     }
   }
@@ -506,7 +500,8 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       if (t[e] >= tend || t[e] < 0) {
         return negative_infinity();
       }
-      lp += log(last[e] + 1 - day[e]) + log1m(pe[e]) + log1m(pm[e]);
+      lp += p > 0 ? log(last[e] + 1 - day[e]) : root_lp;
+      lp += log1m(pe[e]) + log1m(pm[e]);
     } else {
       // The times that the branch and the recorded children allow.
       real tlo = p > 0 ? t[p] : 0;
@@ -559,7 +554,8 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
         if (thi <= tlo) {
           return negative_infinity();
         }
-        if (rec[e]) {
+        if (rec[e] && kwe > 0) {
+          // The weight of an error kernel changes with the day.
           vector[2] at = epidisttree_latent_place(
             pos, tlo, thi, day[e], last[e], pu, kwe
           );
@@ -621,9 +617,6 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       } else if (b[e] == 0) {
         lp += log(pm[e]);
       }
-    }
-    if (p == 0 && rec[e] && b[e] == 0) {
-      lp += epidisttree_latent_root_logdens(t[e], win, growth, wq);
     }
     if (p > 0 && rec[e] && b[e] == 0 && !meets[e]) {
       real x = t[e] - t[p];
