@@ -37,9 +37,10 @@ the model's formulas. It averages the probability over the rows and then
 over the draws of each chain. It warns, with class
 `epidisttree_wrong_mode`, when any chain averages above 0.9 for any
 event, whether or not the other chains agree. The same warning comes
+from [`summary()`](https://rdrr.io/r/base/summary.html) of a fit, and
 from
 [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md)
-and the other functions that return draws for a fit. Muffle it with
+and the other functions that return draws. Muffle it with
 [`suppressWarnings()`](https://rdrr.io/r/base/warning.html) using that
 class.
 
