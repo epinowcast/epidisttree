@@ -169,7 +169,10 @@ test_that("a non-linear delay starts its parameters at their prior", {
 })
 
 test_that("a centred non-linear parameter starts its own intercept", {
-  prior <- brms::set_prior("normal(-1, 0.4)", class = "Intercept", nlpar = "a") +
+  prior <- brms::set_prior(
+    "normal(-1, 0.4)",
+    class = "Intercept", nlpar = "a"
+  ) +
     brms::set_prior("normal(0, 1)", class = "b", nlpar = "a") +
     brms::set_prior("normal(2, 1)", class = "b")
   centred <- brms::lf(a ~ 1 + x, center = TRUE)
@@ -182,7 +185,10 @@ test_that("a centred non-linear parameter starts its own intercept", {
   init <- first_inits(brms::bf(mu ~ 0 + grp) + sigma + centred, prior = prior)
   expect_equal(init[[2]]$b, array(rep(2, 3)), tolerance = 0.02)
   expect_null(init[[2]]$Intercept)
-  init <- first_inits(brms::bf(mu ~ a, nl = TRUE) + centred, prior = prior[1:2, ])
+  init <- first_inits(
+    brms::bf(mu ~ a, nl = TRUE) + centred,
+    prior = prior[1:2, ]
+  )
   expect_equal(init[[2]]$Intercept_a, -1, tolerance = 0.02)
 })
 

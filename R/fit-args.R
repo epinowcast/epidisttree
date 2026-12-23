@@ -94,7 +94,10 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(args)
   }
   means <- .edt_init_means(data, family, formula)
-  delays <- .edt_init_delays(data, family, formula)
+  delays <- .edt_init_delays(
+    data, family, formula,
+    drop_unused_levels = args$drop_unused_levels %||% TRUE
+  )
   if (length(means) + length(delays) == 0) {
     return(args)
   }
@@ -366,17 +369,21 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(copies * each)
 }
 
-#' Distributional parameters with an intercept
+#' Parameters with an intercept
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @return Their names, `""` for the `mu` of the first delay.
+#' @return A list with the names `dpars` of the distributional parameters, with
+#'   `""` for the `mu` of the first delay, and `nlpars` of the non-linear ones.
 #' @keywords internal
-.edt_intercept_dpars <- function(data, family, formula) {
+.edt_with_intercept <- function(data, family, formula) {
   prior <- brms::default_prior(
     formula,
     data = as.data.frame(data), family = family
   )
-  at <- prior$class == "Intercept" & !nzchar(prior$coef)
-  return(unique(prior$dpar[at]))
+  prior <- prior[prior$class == "Intercept" & !nzchar(prior$coef), ]
+  return(list(
+    dpars = unique(prior$dpar[!nzchar(prior$nlpar)]),
+    nlpars = setdiff(prior$nlpar, "")
+  ))
 }
 
 #' Prior medians of the delay parameters that start a `epidisttree` fit
@@ -388,41 +395,91 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' coefficients of a parameter together, so they are left out when one of them
 #' has no start (see [.edt_start_range()]).
 #' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param ... Passed to [brms::make_standata()], such as `drop_unused_levels`.
 #' @return A list with an element for each start, named as in the Stan code.
 #'   Each has `median`, and `spread`, how far from it the first and last
 #'   chains start.
 #' @keywords internal
-.edt_init_delays <- function(data, family, formula) {
+.edt_init_delays <- function(data, family, formula, ...) {
   prior <- formula$family$edt_store$prior
   if (is.null(prior)) {
     return(list())
   }
   dpars <- c("", setdiff(unlist(.edt_family_info(family)$spec$delay), "mu"))
-  dpars <- setdiff(dpars, names(formula$pfix))
-  centred <- intersect(dpars, .edt_intercept_dpars(data, family, formula))
-  coefs <- .edt_start_coefs(setdiff(dpars, centred), data, family, formula)
-  out <- lapply(centred, function(dpar) {
-    rows <- prior[
-      prior$class == "Intercept" & !nzchar(prior$coef) & prior$dpar == dpar,
-    ]
-    return(.edt_start_range(rows, dpar, family))
-  })
-  names(out) <- .edt_stan_name("Intercept", centred)
-  out <- c(out, lapply(coefs, function(x) {
-    at <- prior$class == "b" & prior$dpar == x$dpar & prior$nlpar == x$nlpar
-    rows <- prior[at, ]
-    shared <- rows[!nzchar(rows$coef), ]
-    own <- rows[match(x$coef, rows$coef), ]
-    given <- ifelse(
-      is.na(own$prior) | !nzchar(own$prior), shared$prior[1], own$prior
+  pars <- .edt_start_pars(setdiff(dpars, names(formula$pfix)), formula)
+  centred <- .edt_with_intercept(data, family, formula)
+  data <- as.data.frame(data)
+  sdata <- brms::make_standata(formula, data = data, family = family, ...)
+  out <- lapply(pars, function(x) {
+    of <- paste0(x$dpar, x$nlpar)
+    # A non-linear parameter has no bounds of its own.
+    dpar <- if (!nzchar(x$nlpar)) x$dpar
+    rows <- prior[prior$dpar == x$dpar & prior$nlpar == x$nlpar, ]
+    has_intercept <- if (is.null(dpar)) {
+      of %in% centred$nlpars
+    } else {
+      of %in% centred$dpars
+    }
+    if (has_intercept) {
+      rows <- rows[rows$class == "Intercept" & !nzchar(rows$coef), ]
+      starts <- .edt_start_range(rows, dpar, family)
+      return(stats::setNames(list(starts), .edt_stan_name("Intercept", of)))
+    }
+    rows <- .edt_coef_priors(
+      rows[rows$class == "b", ], colnames(sdata[[.edt_stan_name("X", of)]])
     )
-    # The bounds are those of all the coefficients.
-    rows <- data.frame(prior = given, lb = shared$lb[1], ub = shared$ub[1])
-    starts <- .edt_start_range(rows, if (!nzchar(x$nlpar)) x$dpar, family)
     # Stan needs an array even for one coefficient.
-    return(lapply(starts, as.array))
-  }))
-  return(Filter(length, out))
+    starts <- lapply(.edt_start_range(rows, dpar, family), as.array)
+    return(stats::setNames(list(starts), .edt_stan_name("b", of)))
+  })
+  out <- Filter(length, do.call(c, out))
+  return(.edt_declared_starts(out, data, family, formula, sdata))
+}
+
+#' Prior and bounds of each coefficient
+#' @param rows The rows of the prior for the coefficients of a parameter.
+#' @param coefs Names of the coefficients, in the order of the Stan code.
+#' @return A data frame with `prior`, `lb` and `ub` for each of `coefs`.
+#' @keywords internal
+.edt_coef_priors <- function(rows, coefs) {
+  shared <- rows[!nzchar(rows$coef), ]
+  own <- rows$prior[match(coefs, rows$coef)]
+  none <- is.na(own) | !nzchar(own)
+  own[none] <- shared$prior[1]
+  # The bounds are those of all the coefficients.
+  n <- length(coefs)
+  return(data.frame(
+    prior = own, lb = rep(shared$lb[1], n), ub = rep(shared$ub[1], n)
+  ))
+}
+
+#' Keep the starts that the Stan code declares
+#' @param starts A list of starts, named as in the Stan code, each with a
+#'   `median`.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param sdata The Stan data of the model.
+#' @return The elements of `starts` for which the Stan code has a parameter
+#'   with that name and length. `brms` starts the others.
+#' @keywords internal
+.edt_declared_starts <- function(
+  starts, data, family, formula,
+  sdata = brms::make_standata(formula, data = data, family = family)
+) {
+  if (length(starts) == 0) {
+    return(starts)
+  }
+  declared <- .edt_parameter_declarations(brms::make_stancode(
+    formula,
+    data = as.data.frame(data), family = family
+  ))
+  names(declared) <- sub(".* ", "", declared)
+  same <- vapply(names(starts), function(name) {
+    return(
+      name %in% names(declared) && length(starts[[name]]$median) ==
+        .edt_declared_size(declared[[name]], sdata)
+    )
+  }, logical(1))
+  return(starts[same])
 }
 
 #' Name of a parameter in the Stan code of `brms`
@@ -434,20 +491,16 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(sprintf("%s%s%s", class, ifelse(nzchar(of), "_", ""), of))
 }
 
-#' Coefficients that start a delay parameter without an intercept
-#' @param dpars Names of the parameters, `""` for the `mu` of the first delay.
-#' @inheritParams epidist_fit_args.epidist_tree_model
-#' @return A list with an element for each vector of coefficients, named as in
-#'   the Stan code, with its `dpar`, its `nlpar` and the names `coef` of its
-#'   coefficients in the order of the Stan code.
+#' Parameters that give each delay parameter its starts
+#' @param dpars Names of the delay parameters, `""` for the `mu` of the first
+#'   delay.
+#' @param formula The model's formula.
+#' @return A list with a `dpar` and an `nlpar` for each parameter, one of them
+#'   `""`. A delay parameter with a non-linear formula is replaced by the
+#'   parameters in it, and in the formulas of those.
 #' @keywords internal
-.edt_start_coefs <- function(dpars, data, family, formula) {
-  if (length(dpars) == 0) {
-    return(list())
-  }
-  data <- as.data.frame(data)
+.edt_start_pars <- function(dpars, formula) {
   bterms <- brms::brmsterms(formula)
-  sdata <- brms::make_standata(formula, data = data, family = family)
   nlpars <- names(bterms$nlpars)
   out <- lapply(dpars, function(dpar) {
     term <- bterms$dpars[[if (nzchar(dpar)) dpar else "mu"]]
@@ -465,13 +518,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     }
     return(lapply(used, function(nlpar) list(dpar = "", nlpar = nlpar)))
   })
-  out <- unique(unlist(out, recursive = FALSE))
-  of <- vapply(out, function(x) paste0(x$dpar, x$nlpar), character(1))
-  out <- Map(function(x, design) {
-    return(c(x, list(coef = colnames(sdata[[design]]))))
-  }, out, .edt_stan_name("X", of))
-  names(out) <- .edt_stan_name("b", of)
-  return(Filter(function(x) length(x$coef) > 0, out))
+  return(unique(unlist(out, recursive = FALSE)))
 }
 
 #' Median and spread of the starts from priors
@@ -568,7 +615,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     )
   )
   free <- intersect(
-    .edt_intercept_dpars(data, family, formula), names(mean_of)
+    .edt_with_intercept(data, family, formula)$dpars, names(mean_of)
   )
   return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }
