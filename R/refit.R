@@ -15,6 +15,11 @@
 #'   prior and the family are replaced, and only when `args` has a prior.
 #' @keywords internal
 .edt_refit <- function(data, args, family, formula) {
+  # The latent model prepares its refit before the method for both models
+  # does, so the family may be that of the refit already.
+  if (is.environment(args$family$edt_store)) {
+    family <- args$family
+  }
   change <- args[["formula."]]
   # A prior on the scale of an error kernel changes its reach.
   error_dpars <- .edt_family_info(family)$spec$error$dpars
