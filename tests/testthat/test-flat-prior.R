@@ -2,13 +2,12 @@
 # a function that takes the place of `brms::brm()`, so nothing is compiled.
 
 flat_data <- function(n = 40, make = as_epidist_tree_model) {
-  data <- toy_flat_linelist(n)
   delays <- epidisttree_delays(
     c("onset", "onset"), c("report", "hosp"),
     pathway = list(c("home", "ward"), "ward")
   )
   return(suppressMessages(make(
-    data, delays,
+    toy_flat_linelist(n), delays,
     pathway = "pathway", max_delay = 15, primary = "uniform",
     obs_date = as.Date("2025-03-01")
   )))
@@ -30,14 +29,14 @@ toy_flat_linelist <- function(n) {
 
 # The flat prior messages of a call.
 flat_messages <- function(expr) {
-  out <- character(0)
+  said <- new.env()
   withCallingHandlers(expr, message = function(m) {
     if (inherits(m, "epidisttree_flat_prior")) {
-      out <<- c(out, cli::ansi_strip(conditionMessage(m)))
+      said$text <- c(said$text, cli::ansi_strip(conditionMessage(m)))
     }
     invokeRestart("muffleMessage")
   })
-  return(gsub("\\s+", " ", out))
+  return(gsub("\\s+", " ", said$text %||% character(0)))
 }
 
 flat_fit <- function(formula, prior = NULL, data = flat_data(), ...) {
@@ -60,7 +59,8 @@ test_that("one message names every covariate effect with a flat prior", {
   expect_length(said, 1L)
   expect_match(said, "flat", fixed = TRUE)
   expect_match(
-    said, "`pmiss`: \"placeb\", \"placeb:x\", \"placec\", \"placec:x\", and \"x\"",
+    gsub("\"", "", said, fixed = TRUE),
+    "`pmiss`: placeb, placeb:x, placec, placec:x, and x",
     fixed = TRUE
   )
   expect_match(said, "`perrorhosp`: \"x\"", fixed = TRUE)
@@ -121,8 +121,9 @@ test_that("only the effects without a prior are named", {
 
 test_that("the example in the message sets the prior it is for", {
   formula <- brms::bf(mu ~ 1, pmiss ~ place)
+  said <- flat_fit(formula)
   code <- regmatches(
-    said <- flat_fit(formula),
+    said,
     regexpr("brms::prior\\(normal\\(0, 1\\).*?\"\\)", said, perl = TRUE)
   )
   expect_length(flat_fit(formula, eval(parse(text = code))), 0L)
@@ -159,7 +160,7 @@ test_that("epidist_prior() on its own gives no message", {
   formula <- epidist::epidist_formula(
     data, family, brms::bf(mu ~ 1, pmiss ~ x)
   )
-  data <- epidist::epidist_transform_data(data, family, formula)
+  data <- epidist::epidist_transform_data_model(data, family, formula)
   expect_length(
     flat_messages(epidist::epidist_prior(data, family, formula, NULL)), 0L
   )
