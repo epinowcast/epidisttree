@@ -452,7 +452,9 @@ effects of a covariate on an offset, for example
 one the posterior can be improper when the data say little about a level.
 In real time this happens when every unrecorded outcome of a level could
 be still to come or belong to a pathway with no outcome. The estimates for
-that level then rest on the prior you set.</p>
+that level then rest on the prior you set.
+<code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> names the effects on <code>pmiss</code>, <code>perror</code> and <code>ppath</code>
+that have no prior in a message.</p>
 <p>See them with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them with the <code>prior</code>
 argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
 <p>A prior with no <code>dpar</code> applies only to <code>mu</code>. A random effect, such as

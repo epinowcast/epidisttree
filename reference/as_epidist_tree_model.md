@@ -417,6 +417,9 @@ one the posterior can be improper when the data say little about a
 level. In real time this happens when every unrecorded outcome of a
 level could be still to come or belong to a pathway with no outcome. The
 estimates for that level then rest on the prior you set.
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+names the effects on `pmiss`, `perror` and `ppath` that have no prior in
+a message.
 
 See them with
 [`epidist::epidist_prior()`](https://epidist.epinowcast.org/reference/epidist_prior.html)
