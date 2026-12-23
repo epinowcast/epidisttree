@@ -44,10 +44,10 @@ test_that("wrong-date and missingness intercepts start at their prior", {
 
 # The starting values of a first fit, as `brm()` is given them.
 first_inits <- function(formula = brms::bf(mu ~ 1), latent = FALSE, ...) {
-  data <- fit_args_setup(formula)$model
-  if (latent) class(data) <- c("epidist_tree_latent_model", class(data))
+  model <- fit_args_setup(formula)$model
+  if (latent) class(model) <- c("epidist_tree_latent_model", class(model))
   return(suppressWarnings(suppressMessages(epidist::epidist(
-    data,
+    model,
     formula = formula, family = brms::lognormal(), chains = 3,
     fn = function(..., init = NULL) list(init = init, chains = 3), ...
   )))$init)

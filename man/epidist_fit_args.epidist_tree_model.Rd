@@ -37,11 +37,12 @@ events can stay where every recorded date is wrong, or every event is
 missing, as \code{brms} starts each parameter uniformly between \code{-2} and \code{2}
 on the unconstrained scale. So the intercepts of \code{perror} and \code{pmiss}
 and of their per-event offsets start within \code{0.5} of their prior means,
-each chain at a different value. A chain can also get there from delays that
-start far too long or too short. So the intercepts of the delay parameters
-start near the medians of the prior the fit uses, within half a standard
-deviation and at most \code{0.5}. Every other parameter, and a delay intercept
-whose prior is not a normal or Student t, starts as \code{brms} sets it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
+each chain at a different value. A chain can also get there from delays
+that start far too long or too short. So the intercepts of the delay
+parameters start near the medians of the prior the fit uses, within half a
+standard deviation and at most \code{0.5}. Every other parameter, and a delay
+intercept whose prior is not a normal or Student t, starts as \code{brms} sets
+it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
 }
 \details{
 When a parameter uses a covariate derived from the pathway, each
