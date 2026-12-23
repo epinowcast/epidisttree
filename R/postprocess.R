@@ -39,7 +39,10 @@
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_tree_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(
+#'   sim$observed, delays,
+#'   obs_date = Inf, date_min = as.Date("2025-01-01")
+#' )
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
@@ -109,7 +112,10 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_tree_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(
+#'   sim$observed, delays,
+#'   obs_date = Inf, date_min = as.Date("2025-01-01")
+#' )
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
@@ -535,7 +541,8 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' )
 #' data <- as_epidist_tree_model(
 #'   obs, delays,
-#'   pathway = "pathway", obs_date = as.Date("2025-03-01")
+#'   pathway = "pathway", obs_date = as.Date("2025-03-01"),
+#'   date_min = as.Date("2025-01-01")
 #' )
 #' fit <- epidist::epidist(
 #'   data,
@@ -604,9 +611,13 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
-#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+#'   obs_date = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_tree_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(
+#'   sim$observed, delays,
+#'   obs_date = as.Date("2025-03-01"), date_min = as.Date("2025-01-01")
+#' )
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
@@ -728,7 +739,10 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_tree_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(
+#'   sim$observed, delays,
+#'   obs_date = Inf, date_min = as.Date("2025-01-01")
+#' )
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
@@ -1121,7 +1135,10 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_tree_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(
+#'   sim$observed, delays,
+#'   obs_date = Inf, date_min = as.Date("2025-01-01")
+#' )
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),

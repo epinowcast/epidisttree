@@ -41,11 +41,12 @@
 #' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
-#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+#'   obs_date = as.Date("2025-02-15")
 #' )
 #' data <- as_epidist_tree_model(
 #'   sim$observed, delays,
-#'   obs_date = as.Date("2025-02-15")
+#'   obs_date = as.Date("2025-02-15"), date_min = as.Date("2025-01-01")
 #' )
 #' fit <- epidist::epidist(
 #'   data,
