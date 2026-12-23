@@ -175,10 +175,9 @@ test_that("max_delay must be given when no delay is recorded", {
 })
 
 test_that("the default max_delay takes earlier rows off the censored path", {
-  # With delays of two to five days, a row whose latest date is three
-  # weeks before the observation time cannot be censored. It is near its
-  # observation time with a fixed max_delay of 30, but far with the
-  # default.
+  # With delays of two to five days, a row whose latest date is three weeks
+  # before the observation time cannot be censored. It is pending with a fixed
+  # max_delay of 30, but its events have all occurred with the default.
   delays <- epidisttree_delays("onset", "report")
   ll <- max_delay_linelist()
   obs <- as.Date("2025-03-01")

@@ -24,7 +24,7 @@
   * curve `lq`, the log prior of each day of the window
   * (epidisttree_root_lw()).
   *
-  * Some words have one meaning throughout:
+  * These words have a set meaning throughout:
   * - A root child is an event whose parent is the root.
   * - The events of a row have all occurred when its latest recorded date is at
   *   least its pathway's reach, and any kernel's largest shift, before its
@@ -1691,8 +1691,8 @@ vector epidisttree_grid_msgs(array[] int dates, array[] int uppers, int g,
   * if it has a parent and children, or is a root with two children. It is
   * integrated over its time within the day when it is unrecorded and has
   * recorded dates on two sides of it: outside its subtree and under each child.
-  * A recorded event is at its record, and an event with records on one side
-  * only keeps the daily messages.
+  * A recorded event, and one with records on one side only, keeps the daily
+  * messages.
   *
   * @param obs Output of epidisttree_recorded().
   * @param active,parent,order Pathway tree structure.
@@ -2392,7 +2392,7 @@ matrix epidisttree_cf_kinds(vector perror, real pu, vector pmiss, int win,
   *
   * @param u Parent date.
   * @param x Leaf event.
-  * @param dates Recorded dates.
+  * @param dates,uppers First and last day of each recorded date.
   * @param cfcol,ri Evidence coefficient column of each event by row, built
   *   in R, and the row.
   * @param cf Output of epidisttree_cf_kinds().
@@ -2451,7 +2451,7 @@ real epidisttree_leaf_at(int u, int x, array[] int dates, array[] int uppers,
   * @param s Parent date.
   * @param h The event.
   * @param x Its leaf.
-  * @param dates Recorded dates.
+  * @param dates,uppers First and last day of each recorded date.
   * @param cfcol,ri Evidence coefficient column of each event by row, built
   *   in R, and the row.
   * @param cf Output of epidisttree_cf_kinds().
@@ -2516,7 +2516,7 @@ real epidisttree_path_at(int s, int h, int x, array[] int dates,
   * @param g Pathway.
   * @param below,pdelay Leaf below each child of the root, and delay into
   *   each event, by pathway.
-  * @param dates Recorded dates.
+  * @param dates,uppers First and last day of each recorded date.
   * @param cfcol,ri Evidence coefficient column of each event by row, built
   *   in R, and the row.
   * @param cf Output of epidisttree_cf_kinds().
@@ -2555,7 +2555,7 @@ real epidisttree_m_at_record(int e, int g, array[,] int below,
   * @param pair Index into `conv` of each event with a leaf below it, by
   *   pathway.
   * @param pdelay Delay into each event by pathway.
-  * @param dates Recorded dates.
+  * @param dates,uppers First and last day of each recorded date.
   * @param cfcol,ri Evidence coefficient column of each event by row, built
   *   in R, and the row.
   * @param cf Output of epidisttree_cf_kinds().

@@ -3,7 +3,7 @@
   *
   * The messages to the root depend only on the dates below it.
   *
-  * @param dates Recorded dates.
+  * @param dates,uppers First and last day of each recorded date.
   * @param cfcol,ri Evidence coefficient column of each event by row, built
   *   in R, and the row. Above the number of events means recorded.
   * @param r The root.
@@ -32,9 +32,10 @@ array[] int epidisttree_below_root_span(array[] int dates, array[] int uppers,
   *
   * Further than the pathway's reach below every date recorded below the root,
   * or after them all, every message to the root is constant, unless the row is
-  * pending. Then it also varies over the reach before it. These runs move with
-  * the dates below the root and the observation time, so every row of a pattern
-  * has them at the same place relative to its earliest date below the root.
+  * pending. Then it also varies over the reach before its observation time.
+  * These runs move with the dates below the root and the observation time, so
+  * every row of a pattern has them at the same place relative to its earliest
+  * date below the root.
   *
   * @param kmin,kmax Output of epidisttree_below_root_span().
   * @param tlim Observation time.
@@ -114,8 +115,8 @@ int epidisttree_run_ref(int a, int b, real rho) {
   * when nothing is recorded and there is no observation time.
   *
   * @param e,x The child of the root and the leaf below it, 0 for none.
-  * @param dates,cfcol,ri The row's recorded dates and evidence coefficient
-  *   columns, as in epidisttree_root_msg().
+  * @param dates,uppers,cfcol,ri The row's recorded dates and evidence
+  *   coefficient columns, as in epidisttree_root_msg().
   * @param R The longest the delays into `e` and `x` can take together.
   * @param tlim The observation time, epidisttree_inf_time() for none.
   * @param max_shift Largest shift of an error kernel, 0 for none. A kernel
@@ -228,9 +229,9 @@ real epidisttree_pattern_msg(int s, array[,] int kt, vector store, int g,
   * epidisttree_msg_runs(), from epidisttree_root_msg_cached(), and its value on
   * the days before, between and after them, where it is constant. These depend
   * on the row's pathway, its dates relative to their earliest, its stratum and
-  * its observation time when it is pending. They do not depend on where the
-  * row's root window falls, so rows that differ only in their calendar position
-  * share them.
+  * its observation time when the row is pending. They do not depend on where
+  * the row's root window falls, so rows that differ only in their calendar
+  * position share them.
   *
   * A child of the root with a table in `kt` reads its message from the
   * table, which every pattern with the same child shares, rather than

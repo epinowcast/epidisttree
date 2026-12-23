@@ -166,7 +166,8 @@ test_that("the lpmf matches R with a limit per delay", {
     return(as.Date("2014-08-01") + x)
   }
   ll <- strata_linelist()
-  # Rows far before, without, and near their observation time.
+  # Rows whose events have all occurred, one with no observation time, and
+  # pending rows.
   ll$obs <- c(d(200), d(30), Inf, d(300), d(10))
   p <- strata_pars()
   s <- p$stratum
@@ -336,8 +337,8 @@ test_that("all-occurred rows take a fast path with the same lpmf", {
     return(as.Date("2014-08-01") + x)
   }
   ll <- strata_linelist()
-  # Two rows far before their observation time, one without one and two
-  # near it.
+  # Two rows whose events have all occurred, one with no observation time and
+  # two pending.
   ll$obs <- c(d(200), d(30), Inf, d(300), d(10))
   p <- strata_pars()
   s <- p$stratum

@@ -723,11 +723,13 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 )) {
               // The evidence near the pattern's records is built once for it.
               int row_max_shift = max_shift > 0
-                         ? epidisttree_row_max_shift(
-                           cfcol, ci, E, cf, kwt, ewin[i]
-                         )
-                         : 0;
-              int kwin = max_shift > 0 ? min(max_shift, ewin[i] - 1) : 0;
+                                    ? epidisttree_row_max_shift(
+                                      cfcol, ci, E, cf, kwt, ewin[i]
+                                    )
+                                    : 0;
+              int window_max_shift = max_shift > 0
+                                       ? min(max_shift, ewin[i] - 1)
+                                       : 0;
               matrix[row_max_shift, cols(kwt)] wk;
               int near_rec = row_max_shift > 0 || extra > 0;
               int n_near = near_rec ? 2 * D - 1 + extra + 2 * row_max_shift : 0;
@@ -775,7 +777,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 array[2] int win_k = epidisttree_root_child_window(
                   e, x, di, ui, cfcol, ci,
                   Dk[pdelay[gc, e]] + (x > 0 ? Dk[pdelay[gc, x]] : 0), t_ev,
-                  kwin
+                  window_max_shift
                 );
                 int len = mpat[ci, 6 + 3 * (q - 1)];
                 if (win_k[2] != len) {
@@ -909,12 +911,14 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
 
             int moff = mpat[ci, 2] - m_lo;
             // Local errors on the grid, as epidisttree_grid_msgs() finds them.
-            int kwg = max_shift > 0 ? epidisttree_error_max_shift(
-              pe, pu, kwt, ewin[i]
-            ) : 0;
+            int grid_max_shift = max_shift > 0
+                                   ? epidisttree_error_max_shift(
+                                     pe, pu, kwt, ewin[i]
+                                   )
+                                   : 0;
             if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
               int sz = epidisttree_grid_size(
-                di, gc, tobs[i], active, order, depth, reach, kwg
+                di, gc, tobs[i], active, order, depth, reach, grid_max_shift
               );
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
                 reject("epidisttree: too little room for a row's messages.");
@@ -959,14 +963,15 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                         = epidisttree_quad_root_child_table(
                           e, win_k[1], win_k[2], win_k[3], gc, di, t_g, pmf,
                           cdf, kern, pe, pu, pm, active, parent, pdelay,
-                          order, D, entry, ewin[i], kwt, kth, kwg, tref[i]
+                          order, D, entry, ewin[i], kwt, kth, grid_max_shift,
+                          tref[i]
                         );
                     } else {
                       kstore[(at_k + 1):(at_k + len)]
                         = epidisttree_grid_root_child_table(
                           e, win_k[1], len, win_k[3], gc, di, t_g, pmf, cdf,
                           pe, pu, pm, active, parent, pdelay, order, D,
-                          entry, ewin[i], kwt, kth, kwg, tref[i]
+                          entry, ewin[i], kwt, kth, grid_max_shift, tref[i]
                         );
                     }
                   }
@@ -978,12 +983,12 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 if (within_day) {
                   mstore[(moff + 1):(moff + sz)] = epidisttree_quad_msgs_shared(
                     di, gc, tobs[i], active, parent, order, depth, reach,
-                    wroot, kwg, kstore, gkt
+                    wroot, grid_max_shift, kstore, gkt
                   );
                 } else {
                   mstore[(moff + 1):(moff + sz)] = epidisttree_grid_msgs_shared(
                     di, gc, tobs[i], active, order, depth, reach, kstore, gkt,
-                    kwg
+                    grid_max_shift
                   );
                 }
               }

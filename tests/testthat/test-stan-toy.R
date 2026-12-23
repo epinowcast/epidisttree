@@ -25,16 +25,13 @@ test_that("the fast path of all-occurred and pending rows is exact", {
     if (prior == "curve") pars$lroot <- toy_lroot(win)
     entry <- sample(c(0L, seq_along(st$events)), 1)
     sd <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
-    all_occurred_key <- .edt_all_occurred_key(
-      matrix(sd, 1), 1L, tobs, st, D
-    ) > 0L
-    n_all_occurred <- n_all_occurred + all_occurred_key
+    key <- .edt_all_occurred_key(matrix(sd, 1), 1L, tobs, st, D)
+    all_occurred <- key > 0L
+    n_all_occurred <- n_all_occurred + all_occurred
     # A pending row with a record before its observation time has all-wrong
     # roots.
-    n_pending <- n_pending + (!all_occurred_key && max(
-      x$dates,
-      na.rm = TRUE
-    ) < tobs)
+    n_pending <- n_pending +
+      (!all_occurred && max(x$dates, na.rm = TRUE) < tobs)
     args <- list(
       fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry
     )

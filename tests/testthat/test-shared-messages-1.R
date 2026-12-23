@@ -2,9 +2,9 @@ test_that("rows share a pattern only when their messages are the same", {
   toy <- toy_structure()
   st <- toy$st
   D <- 6L
-  # Rows 1 and 2 share relative dates and are far from their observation
-  # times, so they share a pattern though those differ. Row 3 is the same
-  # but near its observation time. Row 4 differs in its dates.
+  # Rows 1 and 2 share relative dates and their events have all occurred, so
+  # they share a pattern though their observation times differ. Row 3 is the
+  # same but pending. Row 4 differs in its dates.
   dates <- rbind(
     c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L), c(0L, 2L, 3L, 6L),
     c(0L, 2L, 4L, 6L)
