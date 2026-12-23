@@ -1,6 +1,6 @@
 # After a fit: does a saved fit of each version reload, predict, give log_lik,
 # and update()? Does a curve for each region fit? Rscript after.R VERSION.
-ver <- commandArgs(TRUE)[1]; txt <- readLines("inst/dev/bench/terms.R"); i <- grep("^v <- commandArgs", txt); j <- grep("^get <- ", txt)
+ver <- commandArgs(TRUE)[1]; txt <- readLines("inst/dev/bench/terms.R"); i <- grep("^v <- commandArgs", txt); j <- grep("get <- function", txt)[1]
 txt[i] <- sub("commandArgs(TRUE)", sprintf('c("omitted", "%s", "202")', ver), txt[i], fixed = TRUE); eval(parse(text = txt[i:j]), globalenv())
 say <- function(...) cat("RESULT", ver, ..., "\n"); try1 <- function(what, e) tryCatch(e, error = function(x) say("FAILED", what, "|", conditionMessage(x)))
 fit <- readRDS(list.files("fits", "202\\.rds$", recursive = TRUE, full.names = TRUE)); w <- which(standata(fit)$vreal1 == 0)
