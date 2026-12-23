@@ -40,9 +40,10 @@ and of their per-event offsets start within \code{0.5} of their prior means,
 each chain at a different value. A chain can also get there from delays
 that start far too long or too short. So the intercepts of the delay
 parameters start near the medians of the prior the fit uses, within half a
-standard deviation and at most \code{0.5}. Every other parameter, and a delay
-intercept whose prior is not a normal or Student t, starts as \code{brms} sets
-it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
+standard deviation and at most \code{0.5}. Every other parameter starts as
+\code{brms} sets it. So does a delay intercept whose prior is not a normal or
+Student t that R can evaluate, or whose starts would be out of bounds. An
+\code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
 }
 \details{
 When a parameter uses a covariate derived from the pathway, each

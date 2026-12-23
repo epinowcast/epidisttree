@@ -8,9 +8,10 @@
 #' each chain at a different value. A chain can also get there from delays
 #' that start far too long or too short. So the intercepts of the delay
 #' parameters start near the medians of the prior the fit uses, within half a
-#' standard deviation and at most `0.5`. Every other parameter, and a delay
-#' intercept whose prior is not a normal or Student t, starts as `brms` sets
-#' it. An `init` given to [epidist::epidist()] is kept.
+#' standard deviation and at most `0.5`. Every other parameter starts as
+#' `brms` sets it. So does a delay intercept whose prior is not a normal or
+#' Student t that R can evaluate, or whose starts would be out of bounds. An
+#' `init` given to [epidist::epidist()] is kept.
 #'
 #' When a parameter uses a covariate derived from the pathway, each
 #' individual has a row for each pathway (see [.edt_pathway_rows()]). The
@@ -348,7 +349,8 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' Prior medians of the delay intercepts that start a `epidisttree` fit
 #'
 #' From the prior the fit uses, which the formula's family keeps. An intercept
-#' without a normal or Student t prior is left out.
+#' without a normal or Student t prior that R can evaluate is left out, as is
+#' one with a start out of bounds (see [.edt_start_bounds()]).
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return A list with the `median` of each intercept, named as in the Stan
 #'   code, and the `spread`, how far from it the first and last chains start.
@@ -364,13 +366,61 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     prior$class == "Intercept" & !nzchar(prior$coef), prior$dpar, NA
   ))
   known <- grepl("^(normal|student_t)\\(", prior$prior[at])
-  quantiles <- vapply(prior$prior[at[known]], .edt_prior_quantile, numeric(2),
-    p = stats::pnorm(c(0, 0.5))
+  if (!any(known)) {
+    return(list(median = numeric(0), spread = numeric(0)))
+  }
+  dpars <- dpars[known]
+  at <- at[known]
+  quantiles <- vapply(prior$prior[at], function(x) {
+    # The prior is Stan code, which R may not be able to evaluate.
+    return(tryCatch(
+      .edt_prior_quantile(x, stats::pnorm(c(0, 0.5))),
+      error = function(e) c(NA_real_, NA_real_)
+    ))
+  }, numeric(2))
+  centre <- quantiles[1, ]
+  spread <- pmin(quantiles[2, ] - centre, 0.5)
+  bounds <- .edt_start_bounds(dpars, prior[at, ], family)
+  # A comparison is `NA` for a prior or bound that R could not evaluate.
+  keep <- which(
+    is.finite(centre) & is.finite(spread) &
+      centre - spread > bounds$lb & centre + spread < bounds$ub
   )
-  name <- paste0("Intercept", ifelse(nzchar(dpars), "_", ""), dpars)[known]
+  name <- paste0("Intercept", ifelse(nzchar(dpars), "_", ""), dpars)
   return(list(
-    median = stats::setNames(quantiles[1, ], name),
-    spread = pmin(quantiles[2, ] - quantiles[1, ], 0.5)
+    median = stats::setNames(centre, name)[keep], spread = spread[keep]
+  ))
+}
+
+#' Bounds on the starting values of the delay intercepts
+#'
+#' The bounds of the prior, and those of the parameter itself when its link
+#' does not keep it within them.
+#' @param dpars Parameter names, `""` for the `mu` of the first delay.
+#' @param prior The row of the prior for each of `dpars`.
+#' @param family The model's family.
+#' @return A list with `lb` and `ub`, `NA` for a bound that R cannot evaluate.
+#' @keywords internal
+.edt_start_bounds <- function(dpars, prior, family) {
+  value <- function(bound, none) {
+    return(vapply(bound, function(x) {
+      if (is.na(x) || !nzchar(x)) {
+        return(none)
+      }
+      return(tryCatch(
+        as.numeric(eval(str2lang(x), envir = baseenv())),
+        error = function(e) NA_real_
+      ))
+    }, numeric(1), USE.NAMES = FALSE))
+  }
+  spec <- .edt_family_info(family)$spec
+  at <- match(ifelse(nzchar(dpars), dpars, "mu"), spec$dpars)
+  # The inverse of a parameter has its sign.
+  own <- spec$links[at] %in% c("identity", "inverse")
+  lb <- ifelse(own & !is.na(spec$lb[at]), spec$lb[at], -Inf)
+  ub <- ifelse(own & !is.na(spec$ub[at]), spec$ub[at], Inf)
+  return(list(
+    lb = pmax(value(prior$lb, -Inf), lb), ub = pmin(value(prior$ub, Inf), ub)
   ))
 }
 

@@ -21,6 +21,7 @@ It is half a standard deviation for a normal prior, and at most \code{0.5}.
 }
 \description{
 From the prior the fit uses, which the formula's family keeps. An intercept
-without a normal or Student t prior is left out.
+without a normal or Student t prior that R can evaluate is left out, as is
+one with a start out of bounds (see \code{\link[=.edt_start_bounds]{.edt_start_bounds()}}).
 }
 \keyword{internal}
