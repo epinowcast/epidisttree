@@ -159,7 +159,11 @@
 #' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
 #' formula takes any term `brms` allows for a distributional parameter, such
 #' as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear trend.
-#' It can also read covariates, for example `s(root_day, by = site)` or
+#' It can also be non-linear, for example
+#' `brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)`. Set a prior on
+#' each of its parameters, such as
+#' `brms::prior(normal(0, 0.25), nlpar = "a")`, as they have no default. It
+#' can also read covariates, for example `s(root_day, by = site)` or
 #' `(1 | site)`, which give one curve per value of `site`. A window of
 #' one to three days is too short for a curve, so the prior is then flat, as
 #' with `primary = "uniform"`. Each curve is normalised over the window, so

@@ -135,7 +135,7 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   covariates <- unlist(lapply(forms[c(dpars, nlpars)], function(f) {
     return(all.vars(f[[3]]))
   }))
-  if (length(covariates) == 0) {
+  if (length(covariates) == 0 && length(nlpars) == 0) {
     return(data.frame())
   }
   known <- as.data.frame(brms::default_prior(formula, data = data))
