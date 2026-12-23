@@ -397,3 +397,25 @@ test_that("a middle event has one time within its day", {
   # its time within the day, 1/4.
   expect_equal(stats::var(first), 0.25, tolerance = 0.05)
 })
+
+test_that("a seed gives the same line list", {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("report", "death"),
+    pathway = list(c("alive", "dead"), "dead")
+  )
+  withr::local_seed(7, .rng_kind = "Mersenne-Twister")
+  sim <- simulate_epidisttree(
+    6, delays,
+    mean = c(3, 8), sd = c(2, 4), pmiss = c(0.1, 0.2, 0.3), perror = 0.4,
+    error = c("uniform", "laplace"), pgrowth = 0.05,
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+  )
+  day <- function(...) as.Date("2025-01-01") + c(...)
+  expect_equal(sim$observed, data.frame(
+    id = 1:6, pathway = c("dead", "alive", "dead", "dead", "dead", "dead"),
+    onset = day(7, 23, 27, 30, 27, 12), report = day(NA, 25, 43, 39, 15, 20),
+    death = day(17, NA, 35, 36, NA, NA), stringsAsFactors = FALSE
+  ))
+  expect_identical(sim$error$onset, rep(c(TRUE, FALSE), each = 3))
+  expect_identical(sim$error$report, c(NA, FALSE, FALSE, FALSE, TRUE, FALSE))
+})
