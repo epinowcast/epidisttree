@@ -288,8 +288,8 @@ test_that("update() starts as many chains as the fit has", {
       expect_false(identical(args$init(1), args$init(2)))
       expect_identical(args$init(5), args$init(1))
       n_rows <- NROW(args$newdata %||% fit$data)
-      if (!is.null(args$init(1)$edt_u)) {
-        expect_identical(nrow(args$init(1)$edt_u), n_rows)
+      if (!is.null(args$init(1)$edt_zu)) {
+        expect_identical(nrow(args$init(1)$edt_zu), n_rows)
       }
     }
   }
