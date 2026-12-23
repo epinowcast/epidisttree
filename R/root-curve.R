@@ -64,7 +64,7 @@
 #' @keywords internal
 .edt_inline_curve_vars <- function(f) {
   env <- environment(f)
-  vars <- setdiff(all.vars(f), c("lroot", "root_day"))
+  vars <- setdiff(all.vars(f), c("lroot", .edt_day_vars))
   vals <- Filter(
     is.numeric,
     mget(vars, envir = env, inherits = TRUE, ifnotfound = list(NULL))
@@ -147,7 +147,7 @@
     in_window <- in_window & data[["edt_unit"]] == 0
   }
   rows <- which(in_window)
-  rows <- rows[order(data$edt_curve[rows], data$root_day[rows])]
+  rows <- rows[order(data$edt_curve[rows], -data$edt_tref[rows])]
   n_c <- length(unique(data$edt_curve[rows]))
   grid_rows <- matrix(rows, nrow = n_c, byrow = TRUE)
   lroot <- .edt_lroot_code(
@@ -290,6 +290,26 @@
   return(invisible(NULL))
 }
 
+#' Columns that describe the day of the root window
+#' @keywords internal
+.edt_day_vars <- c("root_day", "root_trend", "root_bend", "root_twist")
+
+#' The day of the root window and its uncorrelated trend and bends
+#'
+#' `root_trend` is the day less the middle of the window, so its coefficient
+#' is a growth rate per day. `root_bend` and `root_twist` are the quadratic and
+#' cubic with no trend, each with a root mean square of one.
+#' @param W Number of days in the root window.
+#' @return A data frame with a row per day and the columns `.edt_day_vars`.
+#' @keywords internal
+.edt_day_columns <- function(W) {
+  day <- seq_len(W) - 1L
+  bends <- stats::poly(day, 3)[, 2:3] * sqrt(W)
+  return(stats::setNames(
+    data.frame(day, day - mean(day), bends), .edt_day_vars
+  ))
+}
+
 #' Rows that hold the days of the root window
 #'
 #' One block of rows per root curve (`edt_curve`), each with one row per day
@@ -306,10 +326,13 @@
   curves <- sort(unique(data$edt_curve))
   first <- match(curves, data$edt_curve)
   out <- data[rep(first, each = W), , drop = FALSE]
-  out$root_day <- rep(seq_len(W) - 1L, length(curves))
+  days <- .edt_day_columns(W)[rep(seq_len(W), length(curves)), ]
+  # A fit keeps only the columns that its formula reads.
+  used <- intersect(.edt_day_vars, names(data))
+  out[used] <- days[used]
   out$n <- 0
   # A row stands for its day, so the window starts `root_day` days before it.
-  out$edt_tref <- -out$root_day
+  out$edt_tref <- -as.integer(days$root_day)
   if (!is.null(out[["edt_unit"]])) out$edt_unit <- 0L
   rownames(out) <- NULL
   return(out)
@@ -327,7 +350,7 @@
   if (is.null(f)) {
     return(character(0))
   }
-  vars <- setdiff(all.vars(f), c("lroot", "root_day"))
+  vars <- setdiff(all.vars(f), c("lroot", .edt_day_vars))
   return(intersect(vars, names(data)))
 }
 

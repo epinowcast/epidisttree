@@ -528,7 +528,7 @@ epidist_newdata.epidist_tree_model <- function(data, ...) {
   out <- tidyr::expand(as.data.frame(data), ...)
   own <- c(
     ".anchor", ".obs_date", .edt_vint_cols(attr(data, "structure")),
-    "edt_paths", "root_day", "y"
+    "edt_paths", .edt_day_vars, "y"
   )
   own <- setdiff(intersect(own, names(data)), names(out))
   for (col in own) {

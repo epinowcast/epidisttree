@@ -339,7 +339,7 @@
   out$edt_ewin <- as.integer(win$row_end - win$start + 1L)
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
-  if (smooth) out$root_day <- 0L
+  if (smooth) out[.edt_day_vars] <- 0L
   rel_upper <- upper_mat - anchor
   rel[is.na(rel)] <- .edt_missing_date
   rel_upper[is.na(rel_upper)] <- .edt_missing_date

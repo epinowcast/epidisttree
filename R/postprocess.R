@@ -161,7 +161,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   vars <- unique(unlist(lapply(dpars, function(x) {
     return(all.vars(x$allvars))
   })))
-  return(setdiff(intersect(vars, names(object$data)), "root_day"))
+  return(setdiff(intersect(vars, names(object$data)), .edt_day_vars))
 }
 
 #' Default rows to evaluate a fit at

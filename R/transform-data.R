@@ -23,7 +23,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   # Rows with different possible pathways stay apart.
   by_cols <- unique(c(
     "y", setdiff(vint, c("edt_stratum", "edt_curve", "edt_unit")), "edt_paths",
-    covs
+    covs, intersect(.edt_day_vars, names(data))
   ))
   agg <- .edt_aggregate(data, by_cols)
   agg <- .edt_pathway_rows(
@@ -35,7 +35,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   # slice of `reduce_sum` never splits them (see .edt_block_layout()).
   blocks <- if (length(derived) > 0) .edt_unit_blocks(agg)
   strata <- .edt_order_strata(
-    agg, data, formula, setdiff(covs, "root_day"), blocks$block
+    agg, data, formula, setdiff(covs, .edt_day_vars), blocks$block
   )
   agg <- strata$rows
   agg$edt_curve <- 1L
