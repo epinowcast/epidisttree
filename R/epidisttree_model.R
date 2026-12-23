@@ -203,8 +203,9 @@
 #' - Each term of the root curve that follows `root_day`: `normal(0, 0.25)`,
 #'   as for `pgrowth`, on the growth per day it adds where that is largest.
 #'   This covers the slope of a smooth, `root_day` itself and each term of
-#'   `poly()`. Name the term in `coef` to change its prior. Terms of a
-#'   non-linear `lroot` formula, `mo()` terms and those with
+#'   `poly()`. For a step, as in `cut(root_day, 4)`, it is on the size of the
+#'   step, which is tight. Name the term in `coef` to change its prior.
+#'   Terms of a non-linear `lroot` formula, `mo()` terms and those with
 #'   `decomp = "QR"` have no default.
 #'
 #' As in `brms`, the effect of a covariate has a flat prior unless you set

@@ -2,7 +2,7 @@
 % Please edit documentation in R/root-curve.R
 \name{.edt_inform_growth_prior}
 \alias{.edt_inform_growth_prior}
-\title{Say which root curve terms a prior on every term does not reach}
+\title{Say when the root curve's growth priors do not do what was asked}
 \usage{
 .edt_inform_growth_prior(args)
 }
@@ -12,11 +12,12 @@
 }
 \value{
 \code{NULL}, called for its message, which has the class
-\code{epidisttree_growth_prior}.
+\code{epidisttree_growth_prior}, or an error for a special prior.
 }
 \description{
 \code{brms} uses the prior of a term over one for the whole class, so the
 priors of \code{\link[=.edt_growth_priors]{.edt_growth_priors()}} stay when the user sets \code{class = "b"}
-for \code{lroot} without naming a term.
+for \code{lroot} without naming a term. A special prior for the whole class,
+such as \code{horseshoe()}, cannot be used with them.
 }
 \keyword{internal}

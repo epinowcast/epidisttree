@@ -490,35 +490,46 @@ test_that("epidist_stancode() takes epidist's family and formula defaults", {
   expect_identical(out, epidist::epidist_stancode(prepped, family, formula))
 })
 
+# The growth priors in a model's Stan code, and their scales in its data.
+growth_priors <- function(lroot, ...) {
+  code <- curve_build(lroot, fn = brms::make_stancode, ...)
+  sdata <- curve_build(lroot, fn = brms::make_standata, ...)
+  used <- regmatches(code, gregexpr("(?<=\\| 0, )edt_growth_sd_\\w+", code,
+    perl = TRUE
+  ))[[1]]
+  return(unlist(unclass(sdata)[used]))
+}
+
 test_that("each term of the root curve that follows the day has a prior", {
-  scale <- function(column) {
-    return(sprintf(
-      "normal(0, epidisttree_growth_scale(0.25, %s, edt_grid))", column
-    ))
-  }
-  expect_slopes <- function(lroot, want) {
-    code <- curve_build(lroot, fn = brms::make_stancode)
-    for (column in want) {
-      expect_match(code, substring(scale(column), 11), fixed = TRUE)
-    }
-    # Only these terms have one.
-    n_found <- lengths(gregexpr(
-      "| 0, epidisttree_growth_scale(", code,
-      fixed = TRUE
-    ))
-    return(expect_identical(n_found, length(want)))
-  }
-  expect_slopes(lroot ~ s(root_day, k = 4), "Xs_lroot[, 1]")
-  expect_slopes(
-    lroot ~ poly(root_day, 3),
-    c("X_lroot[, 2]", "X_lroot[, 3]", "X_lroot[, 4]")
+  # The day itself changes by one a day.
+  expect_identical(
+    growth_priors(lroot ~ 0 + root_day), c(edt_growth_sd_root_day = 0.25)
   )
-  expect_slopes(lroot ~ 0 + root_day, "X_lroot[, 1]")
   # The level of a site's curve does not follow the day.
-  expect_slopes(lroot ~ site * root_day, c("X_lroot[, 3]", "X_lroot[, 4]"))
-  expect_slopes(
-    lroot ~ s(root_day, by = site, k = 3), c("Xs_lroot[, 1]", "Xs_lroot[, 2]")
+  expect_identical(
+    growth_priors(lroot ~ site * root_day),
+    c(edt_growth_sd_root_day = 0.25, edt_growth_sd_siteb_root_day = 0.25)
   )
+  expect_named(
+    growth_priors(lroot ~ s(root_day, by = site, k = 3)),
+    c("edt_growth_sd_sroot_day_sitea_1", "edt_growth_sd_sroot_day_siteb_1")
+  )
+  expect_length(growth_priors(lroot ~ s(root_day, k = 4)), 1)
+  expect_length(growth_priors(lroot ~ gp(root_day, k = 5)), 0)
+  # The largest change of each column over a day of the window.
+  sdata <- curve_build(lroot ~ poly(root_day, 3), fn = brms::make_standata)
+  x <- sdata$X_lroot[sdata$edt_grid[1, ], -1]
+  expect_identical(
+    unname(growth_priors(lroot ~ poly(root_day, 3))),
+    unname(0.25 / apply(abs(diff(x)), 2, max))
+  )
+})
+
+test_that("a column that is level but for rounding has no growth prior", {
+  days <- rbind(1:3, 4:6)
+  x <- cbind(1e3 + c(0, 1e-12, 0, 0, 0, 0), c(0, 2, 3, 0, 0, 0), 0)
+  expect_identical(.edt_growth_change(x, days), c(0, 2, 0))
+  expect_identical(.edt_growth_change(x, matrix(1:2, 2)), c(0, 0, 0))
 })
 
 test_that("a user's prior on a term replaces the root curve's prior", {
@@ -530,7 +541,7 @@ test_that("a user's prior on a term replaces the root curve's prior", {
     )
   )
   expect_match(code, "normal_lpdf(b_lroot[1] | 0, 0.1)", fixed = TRUE)
-  expect_no_match(code, "| 0, epidisttree_growth_scale", fixed = TRUE)
+  expect_no_match(code, "| 0, edt_growth_sd", fixed = TRUE)
 })
 
 test_that("a prior on every term says which keep the growth prior", {
@@ -545,18 +556,66 @@ test_that("a prior on every term says which keep the growth prior", {
   )
 })
 
-test_that("the growth prior's scale is per day of the window", {
-  skip_on_cran()
-  data <- curve_data(primary = "curve")
-  fns <- compile_edt_functions(data)
-  # Two curves of three days, among other rows. Only days next to each other
-  # within a curve count.
-  x <- c(100, 0, 0.5, 0.2, -7, 10, 10.1, 12.1)
-  grid <- list(c(2L, 3L, 4L), c(6L, 7L, 8L))
-  expect_equal(fns$epidisttree_growth_scale(0.25, x, grid), 0.125)
-  expect_equal(fns$epidisttree_growth_scale(0.25, -x, grid), 0.125)
-  # A column that never changes, as for a site the new data lack, and a
-  # window of one day leave the scale finite.
-  expect_identical(fns$epidisttree_growth_scale(0.25, rep(3, 8), grid), 0.25)
-  expect_identical(fns$epidisttree_growth_scale(0.25, x, list(2L)), 0.25)
+test_that("a horseshoe on the root curve says how to drop the priors", {
+  shrink <- brms::set_prior("horseshoe(1)", class = "b", dpar = "lroot")
+  build <- function(prior) {
+    return(curve_build(lroot ~ site * root_day, prior = prior))
+  }
+  expect_error(build(shrink), "siteb:root_day", fixed = TRUE)
+  drop <- brms::set_prior(
+    "", class = "b", coef = c("root_day", "siteb:root_day"), dpar = "lroot"
+  )
+  code <- build(c(shrink, drop))
+  expect_match(code, "horseshoe", fixed = TRUE)
+  expect_no_match(code, "| 0, edt_growth_sd", fixed = TRUE)
+})
+
+test_that("update() keeps each growth prior with its own term", {
+  build <- function(sites) {
+    onset <- as.Date("2025-01-01") + 0:11
+    x <- data.frame(
+      onset = onset, report = onset + 1, site = rep_len(sites, 12)
+    )
+    return(suppressMessages(as_epidist_tree_model(
+      x, epidisttree_delays("onset", "report"),
+      obs_date = as.Date("2025-01-14"), date_min = as.Date("2025-01-01"),
+      max_delay = 8
+    )))
+  }
+  form <- brms::bf(mu ~ 1, lroot ~ site * root_day)
+  fit <- suppressMessages(epidist::epidist(
+    build(c("a", "b", "c")),
+    formula = form, family = brms::lognormal(), empty = TRUE
+  ))
+  refit <- function(sites) {
+    rows <- build(sites)
+    updated <- epidist::epidist_fit_args(
+      rows, list(newdata = rows, backend = "cmdstanr"),
+      family = fit$family, formula = fit$formula
+    )
+    prior <- fit$prior
+    attr(prior, "allow_invalid_prior") <- TRUE
+    return(list(
+      code = brms::make_stancode(
+        fit$formula,
+        data = updated$newdata, prior = prior, stanvars = updated$stanvars
+      ),
+      stanvars = names(updated$stanvars)
+    ))
+  }
+  # Site b has gone, so the columns of c move.
+  expect_no_message(
+    gone <- refit(c("a", "c")),
+    class = "epidisttree_growth_prior"
+  )
+  expect_match(
+    gone$code, "b_lroot\\[3\\] \\| 0, edt_growth_sd_sitec_root_day"
+  )
+  expect_no_match(gone$code, "siteb", fixed = TRUE)
+  expect_true("edt_growth_sd_sitec_root_day" %in% gone$stanvars)
+  # Site d is new, so its slope has no prior from the fit.
+  expect_message(
+    refit(c("a", "b", "d")), "sited:root_day",
+    class = "epidisttree_growth_prior"
+  )
 })

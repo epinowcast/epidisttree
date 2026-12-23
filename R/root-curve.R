@@ -119,72 +119,147 @@
 #' Priors on how fast each term of the root curve grows
 #'
 #' A term that follows the day gets the prior of `pgrowth` on the growth per
-#' day it adds to the log curve, where that is largest over the window. The
-#' columns of a smooth, of `poly()` and of `root_day` itself have different
-#' scales, so the scale is read from the column in Stan (see
-#' `epidisttree_growth_scale()`), and is that of the new data after
-#' `update()`. Without a prior the posterior is improper, as the likelihood
-#' does not fall to zero when every root is on the first day of the window.
+#' day it adds to the log curve, where that is largest over the window.
+#' Without a prior the posterior is improper when every root can be on the
+#' first day of the window, or on the last, as the likelihood then does not
+#' fall to zero as growth gets steeper.
+#'
+#' The columns of a smooth, of `poly()` and of `root_day` itself have
+#' different scales, so each prior reads its standard deviation from the Stan
+#' data by the name of the term (see [.edt_growth_sd()]). `update()` rebuilds
+#' those data, so the prior stays right when the columns change.
 #'
 #' A term that does not follow the day only moves the level of a curve,
 #' which normalising removes, so it gets no prior here. Nor do terms `brms`
 #' does not build as columns, such as `mo()` and non-linear formulas, or the
 #' columns of `decomp = "QR"`, whose coefficients are not those of the terms.
 #' @inheritParams .edt_stan_lq
-#' @param prior The prior of a growth rate per day, `normal(0, <sd>)`.
 #' @return A list of `brmsprior` objects, empty when `data` have no rows for
 #'   the days of the window.
 #' @keywords internal
-.edt_growth_priors <- function(data, formula, prior) {
+.edt_growth_priors <- function(data, formula) {
+  growth_sd <- .edt_growth_sd(data, formula)
+  coefs <- names(growth_sd)[attr(growth_sd, "follows")]
+  return(lapply(coefs, function(coef) {
+    return(brms::prior_string(
+      paste0("normal(0, ", .edt_growth_name(coef), ")"),
+      class = "b", coef = coef, dpar = "lroot"
+    ))
+  }))
+}
+
+#' Standard deviation of each root curve coefficient's growth prior
+#'
+#' A coefficient adds itself times its column to the log curve, so its growth
+#' per day is itself times the column's change in a day.
+#' @inheritParams .edt_stan_lq
+#' @return The standard deviation of the prior of `pgrowth` over the largest
+#'   change of each column in a day, named by coefficient. It is that of
+#'   `pgrowth` for a column that does not follow the day, which has no prior
+#'   unless it followed the day in the data of a fit being updated. The
+#'   attribute `follows` says which do.
+#' @keywords internal
+.edt_growth_sd <- function(data, formula) {
   f <- formula$pforms$lroot
   if (is.null(f) || is.null(data[["n"]]) || !any(data$n == 0) ||
     identical(attr(f, "decomp"), "QR")) {
-    return(list())
+    return(structure(numeric(0), follows = logical(0)))
   }
-  days <- .edt_window_grid(data)
   sdata <- brms::make_standata(formula, data = data)
-  growth_sd <- sub("normal(0, ", "", sub(")", "", prior, fixed = TRUE),
+  x <- cbind(sdata$X_lroot, sdata$Xs_lroot)
+  x <- x[, colnames(x) != "Intercept", drop = FALSE]
+  change <- .edt_growth_change(x, .edt_window_grid(data))
+  growth <- as.numeric(gsub("[^0-9.]", "", sub(
+    "normal(0,", "", .edt_priors()$pgrowth,
     fixed = TRUE
-  )
-  out <- lapply(c("X_lroot", "Xs_lroot"), function(name) {
-    x <- sdata[[name]]
-    follows <- vapply(seq_len(NCOL(x)), function(j) {
-      by_day <- matrix(x[days, j], nrow = nrow(days))
-      return(any(by_day != by_day[, 1]))
-    }, logical(1))
-    return(lapply(which(follows), function(j) {
-      return(brms::prior_string(
-        paste0(
-          "normal(0, epidisttree_growth_scale(", growth_sd, ", ", name, "[, ",
-          j, "], edt_grid))"
-        ),
-        class = "b", coef = colnames(x)[j], dpar = "lroot"
-      ))
-    }))
-  })
-  return(do.call(c, out))
+  )))
+  follows <- change > 0
+  return(structure(
+    growth / ifelse(follows, change, 1),
+    names = colnames(x), follows = follows
+  ))
 }
 
-#' Say which root curve terms a prior on every term does not reach
+#' Largest change in a day of each column over the root window
+#' @param x A matrix with a row for each row of the data.
+#' @param days Output of [.edt_window_grid()].
+#' @return The largest absolute change of each column between days next to
+#'   each other in a curve, and zero for one that only changes by rounding.
+#' @keywords internal
+.edt_growth_change <- function(x, days) {
+  return(vapply(seq_len(ncol(x)), function(j) {
+    by_day <- matrix(x[days, j], nrow = nrow(days))
+    change <- max(abs(by_day[, -1] - by_day[, -ncol(by_day)]), 0)
+    return(if (change > 1e-10 * max(abs(by_day))) change else 0)
+  }, numeric(1)))
+}
+
+#' Name of a growth prior's standard deviation in the Stan data
+#' @param coef Names of coefficients of `lroot`.
+#' @return A Stan name for each.
+#' @keywords internal
+.edt_growth_name <- function(coef) {
+  return(paste0("edt_growth_sd_", gsub("[^A-Za-z0-9]+", "_", coef)))
+}
+
+#' Say when the root curve's growth priors do not do what was asked
 #'
 #' `brms` uses the prior of a term over one for the whole class, so the
 #' priors of [.edt_growth_priors()] stay when the user sets `class = "b"`
-#' for `lroot` without naming a term.
+#' for `lroot` without naming a term. A special prior for the whole class,
+#' such as `horseshoe()`, cannot be used with them.
 #' @inheritParams .edt_inform_flat_prior
 #' @return `NULL`, called for its message, which has the class
-#'   `epidisttree_growth_prior`.
+#'   `epidisttree_growth_prior`, or an error for a special prior.
 #' @keywords internal
 .edt_inform_growth_prior <- function(args) {
   prior <- args$prior
   own <- prior[prior$dpar == "lroot" & prior$class == "b", ]
-  kept <- own$coef[grepl("epidisttree_growth_scale(", own$prior, fixed = TRUE)]
-  if (length(kept) == 0 || !any(own$source == "user" & !nzchar(own$coef))) {
+  kept <- own$coef[grepl("edt_growth_sd_", own$prior, fixed = TRUE)]
+  whole <- own$prior[own$source == "user" & !nzchar(own$coef)]
+  if (length(kept) == 0 || length(whole) == 0) {
     return(invisible(NULL))
+  }
+  if (any(grepl("^(horseshoe|R2D2|lasso)\\(", whole))) {
+    coefs <- paste0("\"", kept, "\"", collapse = ", ")
+    blank <- sprintf(
+      "set_prior(\"\", class = \"b\", coef = c(%s), dpar = \"lroot\")", coefs
+    )
+    cli_abort(c(
+      "{.code {whole}} on {.code lroot} cannot be used with the default priors
+      of its terms.",
+      i = "Remove those by adding {.code {blank}} to {.arg prior}."
+    ))
   }
   cli_inform(c(
     "The prior on {.code class = \"b\"} of {.code lroot} does not change the
     default prior of {.val {kept}}.",
     i = "Name each in {.arg coef} to change it."
+  ), class = "epidisttree_growth_prior")
+  return(invisible(NULL))
+}
+
+#' Say which root curve terms are new in the data given to `update()`
+#'
+#' `update()` keeps the priors of the fit, so a term for a level that the
+#' fit did not have has a flat prior.
+#' @param data The new rows, with the days of the window.
+#' @param formula The model formula.
+#' @param known Names of the terms of the fit.
+#' @return `NULL`, called for its message, which has the class
+#'   `epidisttree_growth_prior`.
+#' @keywords internal
+.edt_inform_new_growth <- function(data, formula, known) {
+  growth_sd <- .edt_growth_sd(data, formula)
+  added <- setdiff(names(growth_sd)[attr(growth_sd, "follows")], known)
+  if (is.null(known) || length(added) == 0) {
+    return(invisible(NULL))
+  }
+  cli_inform(c(
+    "The root curve has terms the fit did not have, so their prior is flat:
+    {.val {added}}.",
+    i = "Fit the new data with {.fn epidist::epidist} to give them the
+    default prior."
   ), class = "epidisttree_growth_prior")
   return(invisible(NULL))
 }
@@ -247,6 +322,14 @@
     "      );\n",
     "    }\n  }"
   )
+  growth_sd <- .edt_growth_sd(data, formula)
+  for (coef in names(growth_sd)) {
+    name <- .edt_growth_name(coef)
+    sv <- sv + brms::stanvar(
+      x = growth_sd[[coef]], name = name, scode = paste0("real ", name, ";")
+    )
+  }
+  family$edt_store$growth_terms <- names(growth_sd)
   return(sv +
     brms::stanvar(x = n_c, name = "edt_C", scode = "int edt_C;") +
     .edt_int_array_stanvar(
