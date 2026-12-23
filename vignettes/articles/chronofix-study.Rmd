@@ -121,6 +121,8 @@ p_settings
 In the *flat* and *finished* settings we fit `epidisttree` with `obs_date = Inf`, so neither package needs right censoring or truncation.
 Each missing date is then missing completely at random, and `epidisttree` drops `pmiss` from the model.
 In the *growing* setting we give `epidisttree` the day of extraction as `obs_date`, so it accounts for events that have not happened yet.
+`epidisttree` warns on each of these line lists that its default `max_delay` may be too short, because few people have been followed for long.
+We keep the default, as in the other settings.
 `chronofix` is built for line lists where every event has happened and onsets are equally likely on every day, so it has no setting for either.
 The study says nothing about missingness that is not random.
 Every model fits the same list in each replicate.
