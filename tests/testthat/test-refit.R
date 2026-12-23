@@ -454,3 +454,40 @@ test_that("update() with a prior and a formula drops priors without a term", {
   want <- fit_prior(quiet_fit(data, prior = sigma_prior))
   expect_identical(p, want)
 })
+
+test_that("update() with a prior keeps to a fit without our defaults", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  pmiss <- brms::set_prior(
+    "normal(0, 1)",
+    class = "Intercept", dpar = "pmiss"
+  )
+  fit <- quiet_fit(data, prior = pmiss, merge_priors = FALSE)
+  want <- quiet_fit(data, prior = pmiss + sigma_prior, merge_priors = FALSE)
+  expect_same_prior(refit(fit, NULL, prior = sigma_prior), want)
+  expect_same_prior(refit(fit, data, prior = sigma_prior), want)
+})
+
+test_that("update() keeps one prior written as Stan code, and no more", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  code <- function(sd) {
+    return(brms::set_prior(
+      sprintf("target += normal_lpdf(Intercept_pmiss | 0, %s)", sd),
+      check = FALSE
+    ))
+  }
+  fit <- quiet_fit(data, prior = code(1))
+  for (newdata in list(NULL, data)) {
+    got <- refit(fit, newdata, prior = sigma_prior)
+    expect_match(brms::stancode(got), "Intercept_pmiss | 0, 1)", fixed = TRUE)
+    expect_no_error(refit(fit, newdata, prior = code(1)))
+    expect_error(
+      refit(fit, newdata, prior = code(2)), "more than one prior written"
+    )
+  }
+  two <- quiet_fit(data, prior = code(1) + code(2))
+  expect_error(
+    refit(two, NULL, prior = sigma_prior), "more than one prior written"
+  )
+})
