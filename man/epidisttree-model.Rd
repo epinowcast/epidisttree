@@ -26,6 +26,7 @@ link, with \code{primary = "expgrowth"}) and \code{lroot}, the log root curve (w
 \code{brms::bf(mu ~ 1, muhd ~ age, perror ~ site)}. The \code{perror} and \code{pmiss}
 formulas apply to every event. An offset's formula adds terms for its
 event alone, for example \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)}.
+That age effect needs a prior from you (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}).
 An offset is fixed at \code{0} unless the formula names it.
 
 Every delay is discretised to daily dates with the double censored

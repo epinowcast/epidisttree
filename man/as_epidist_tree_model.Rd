@@ -232,7 +232,8 @@ event name (for example \code{pmissonset} and \code{perrordeath}). The probabili
 for an event is \verb{inv_logit(pmiss + pmiss<event>)}. The \code{perror} and
 \code{pmiss} formulas apply to every event. An offset's formula adds terms for
 its event alone. For example, \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)} gives the missingness of every event a site effect and
-adds an age effect for hospitalisation alone. Every offset is fixed at
+adds an age effect for hospitalisation alone. That age effect needs a
+prior from you (see the default priors below). Every offset is fixed at
 \code{0} unless the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}} names it. Events are
 often missing at different rates, and a shared \code{pmiss} then reads
 the extra unrecorded dates of the most often missing event as not yet

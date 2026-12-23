@@ -85,7 +85,8 @@
 #' `pmiss` formulas apply to every event. An offset's formula adds terms for
 #' its event alone. For example, `brms::bf(mu ~ 1, pmiss ~ site,
 #' pmisshosp ~ age)` gives the missingness of every event a site effect and
-#' adds an age effect for hospitalisation alone. Every offset is fixed at
+#' adds an age effect for hospitalisation alone. That age effect needs a
+#' prior from you (see the default priors below). Every offset is fixed at
 #' `0` unless the `formula` of [epidist::epidist()] names it. Events are
 #' often missing at different rates, and a shared `pmiss` then reads
 #' the extra unrecorded dates of the most often missing event as not yet
@@ -645,6 +646,7 @@ is_epidist_tree_model <- function(data) {
 #' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror` and `pmiss`
 #' formulas apply to every event. An offset's formula adds terms for its
 #' event alone, for example `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`.
+#' That age effect needs a prior from you (see [as_epidist_tree_model()]).
 #' An offset is fixed at `0` unless the formula names it.
 #'
 #' Every delay is discretised to daily dates with the double censored

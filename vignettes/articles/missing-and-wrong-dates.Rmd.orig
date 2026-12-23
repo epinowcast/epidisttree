@@ -482,9 +482,12 @@ Figure \@ref(fig:miss-delays-plot) shows the delays.
 A formula for `pmiss` applies to every event.
 A formula for an event's offset adds terms for that event alone.
 For example, this gives the missingness of every event a site effect and adds an age effect for hospitalisation alone.
+The effect of a covariate on an offset has a flat prior by default, so set one (see the [priors](model.html#priors)).
 
 ```{r offset-covariates, eval = FALSE}
 bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)
+# With age in decades.
+prior(normal(0, 1), class = "b", dpar = "pmisshosp")
 ```
 
 With open pathways, such as died and recovered, the missingness of an outcome that only some pathways have is confounded with the pathway probabilities.
