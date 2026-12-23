@@ -1,14 +1,15 @@
 # The message on covariate effects with a flat prior, from `epidist()` with
 # a function that takes the place of `brms::brm()`, so nothing is compiled.
 
-flat_data <- function(n = 40, make = as_epidist_tree_model) {
+flat_data <- function(n = 40, make = as_epidist_tree_model,
+                      primary = "uniform") {
   delays <- epidisttree_delays(
     c("onset", "onset"), c("report", "hosp"),
     pathway = list(c("home", "ward"), "ward")
   )
   return(suppressMessages(make(
     toy_flat_linelist(n), delays,
-    pathway = "pathway", max_delay = 15, primary = "uniform",
+    pathway = "pathway", max_delay = 15, primary = primary,
     obs_date = as.Date("2025-03-01")
   )))
 }
@@ -93,6 +94,23 @@ test_that("the message covers the parameters of a non-linear formula", {
   prior <- brms::set_prior("normal(0, 1)", class = "b", nlpar = "a") +
     brms::set_prior("normal(0, 1)", class = "b", nlpar = "slope")
   expect_length(flat_fit(formula, prior), 0L)
+})
+
+test_that("the message covers the parameters of a non-linear root curve", {
+  formula <- brms::bf(mu ~ 1) + brms::nlf(lroot ~ a + slope * root_day) +
+    brms::lf(a ~ 0 + place) + brms::lf(slope ~ 1)
+  data <- flat_data(primary = "curve")
+  said <- flat_fit(formula, data = data)
+  expect_match(said, "`slope`: \"Intercept\"", fixed = TRUE)
+  expect_match(said, "nlpar = \"a\"", fixed = TRUE)
+  expect_match(said, "root curve", fixed = TRUE)
+  prior <- brms::set_prior("normal(0, 1)", class = "b", nlpar = "a") +
+    brms::set_prior("normal(0, 1)", class = "b", nlpar = "slope")
+  expect_length(flat_fit(formula, prior, data = data), 0L)
+  # Also when none of its parameters has a covariate.
+  line <- brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)
+  said <- flat_fit(line, data = data)
+  expect_match(said, "`a`: \"Intercept\"", fixed = TRUE)
 })
 
 test_that("a prior on the class or on every coefficient stops the message", {
