@@ -4,70 +4,16 @@
 \alias{.edt_mix_loglik}
 \title{Mixture likelihood of an individual with several possible pathways}
 \usage{
-.edt_mix_loglik(
-  dates,
-  set,
-  lpp,
-  tobs,
-  tref,
-  win,
-  pars,
-  st,
-  D,
-  entry = 0L,
-  ewin = win,
-  tcens = tobs,
-  upper = dates
-)
+.edt_mix_loglik(rows, set, lpp)
 }
 \arguments{
-\item{dates}{Integer vector of recorded dates relative to the anchor,
-\code{NA} where unrecorded.}
+\item{rows}{The individual's row under each pathway of the model, each
+from \code{\link[=.edt_row]{.edt_row()}}.}
 
-\item{set}{Indices in \code{st$pathways} of the row's possible pathways.}
+\item{set}{Indices of the individual's possible pathways.}
 
-\item{lpp}{Log probability of each pathway, one per pathway in
-\code{st$pathways}, or a draw by pathway matrix.}
-
-\item{tobs, tref, win}{Observation time, first day of the root window and
-number of days in it, as in the prepared data. \code{tobs} is \code{Inf}, or at
-least \code{.edt_inf_time}, for no censoring.}
-
-\item{pars}{A list with one parameter list per pathway, each as in
-\code{\link[=.edt_upward]{.edt_upward()}}.}
-
-\item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
-
-\item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
-\code{pars} covers the largest.}
-
-\item{entry}{Index of the event that puts an individual in the line list,
-or \code{0} for the root. An unrecorded entry event must have happened by
-\code{tobs}. The likelihood is divided by the probability that it has and
-that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_lnorm()}}).}
-
-\item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
-\code{win} unless the row is not censored, when wrong dates can fall after
-the last possible root. With a last contact before \code{tobs}, the wrong
-date of every event but the entry event falls on a day up to \code{tcens}
-(see \code{\link[=.edt_wrong_window]{.edt_wrong_window()}}).}
-
-\item{tcens}{Last contact time, on or before \code{tobs}. It is the last day
-an event of the row can be recorded. Events can happen after it, but
-they are not recorded. An unrecorded event after it may or may not have
-happened, so it carries no evidence beyond having happened, or not yet,
-by \code{tobs}. This holds for the root and the entry event too. The entry
-event must still have happened by \code{tobs}. Every recorded date except the
-entry event's is on or before it, so a wrong record of any other event
-comes from an event that happened by \code{tcens}. The entry event puts the
-row in the line list, so its wrong record needs only to come from \code{tobs}.
-A correct record, the root window and the normalising constant use
-\code{tobs}.}
-
-\item{upper}{Integer vector of the last day of each recorded date, as
-\code{dates}. A date known only to a range of days has the range's last day
-here and its first in \code{dates}. Its true date is a day of the range, or
-the record is wrong. \code{dates} by default, a single day.}
+\item{lpp}{Log probability of each pathway, one per pathway of the model,
+or a draw by pathway matrix.}
 }
 \value{
 The log-likelihood per draw.

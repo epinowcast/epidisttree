@@ -11,14 +11,14 @@
   *   recorded.
   * @ingroup epidisttree
   */
-array[] int epidisttree_kid_span(array[] int dates, array[,] int cfcol,
-                                int ri, int r) {
+array[] int epidisttree_kid_span(array[] int dates, array[] int uppers,
+                                array[,] int cfcol, int ri, int r) {
   int E = size(dates);
   array[2] int out = {epidisttree_inf_time(), -epidisttree_inf_time()};
   for (e in 1:E) {
     if (e != r && cfcol[ri, e] > E) {
       out[1] = min(out[1], dates[e]);
-      out[2] = max(out[2], dates[e]);
+      out[2] = max(out[2], uppers[e]);
     }
   }
   if (out[1] > out[2]) {
@@ -126,6 +126,7 @@ int epidisttree_run_ref(int a, int b, real rho) {
   * @ingroup epidisttree
   */
 array[] int epidisttree_kid_window(int e, int x, array[] int dates,
+                                  array[] int uppers,
                                   array[,] int cfcol, int ri, int R,
                                   int tlim, int kw) {
   int E = size(dates);
@@ -136,14 +137,14 @@ array[] int epidisttree_kid_window(int e, int x, array[] int dates,
     return {0, 1};
   }
   int lo = near ? tlim : (rec_e ? dates[e] : dates[x]);
-  int hi = lo;
+  int hi = near ? tlim : (rec_e ? uppers[e] : uppers[x]);
   if (rec_e) {
     lo = min(lo, dates[e]);
-    hi = max(hi, dates[e]);
+    hi = max(hi, uppers[e]);
   }
   if (rec_x) {
     lo = min(lo, dates[x]);
-    hi = max(hi, dates[x]);
+    hi = max(hi, uppers[x]);
   }
   return {lo - R - 1 - kw, hi - lo + R + 3 + 2 * kw};
 }
@@ -189,7 +190,7 @@ vector epidisttree_kid_run(vector store, int pos, int len, int i0, int n) {
   * @param kt The table of each child of the root by position in `kids`, as
   *   in epidisttree_closed_msgs(). A child without a table is built here.
   * @param store Vector holding the tables.
-  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
+  * @param g,kids,below,pair,pdelay,dates,uppers,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
   *   As in epidisttree_root_msg().
   * @return The product of the messages.
   * @ingroup epidisttree
@@ -197,7 +198,8 @@ vector epidisttree_kid_run(vector store, int pos, int len, int i0, int n) {
 real epidisttree_pattern_msg(int s, array[,] int kt, vector store, int g,
                             array[,] int kids, array[,] int below,
                             array[,] int pair, array[,] int pdelay,
-                            array[] int dates, array[,] int cfcol, int ri,
+                            array[] int dates, array[] int uppers,
+                            array[,] int cfcol, int ri,
                             matrix cf, array[] vector pmf, array[] vector cdf,
                             array[] vector conv, array[] vector cconv, int D,
                             int tlim, array[] vector ks, array[] vector ks2,
@@ -212,8 +214,8 @@ real epidisttree_pattern_msg(int s, array[,] int kt, vector store, int g,
     }
   }
   return out * epidisttree_root_msg(
-    s, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
-    cconv, D, tlim, ks, ks2, kw, own
+    s, g, kids, below, pair, pdelay, dates, uppers, cfcol, ri, cf, pmf, cdf,
+    conv, cconv, D, tlim, ks, ks2, kw, own
   );
 }
 
@@ -239,7 +241,7 @@ real epidisttree_pattern_msg(int s, array[,] int kt, vector store, int g,
   * growing prior over a run with one lookup.
   *
   * @param iv Output of epidisttree_msg_runs().
-  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  * @param g,kids,below,pair,pdelay,dates,uppers,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
   *   As in epidisttree_root_msg().
   * @param kfree As in epidisttree_root_msg_cached().
   * @param rho Growth rate of the root prior, 0 unless it grows.
@@ -256,6 +258,7 @@ real epidisttree_pattern_msg(int s, array[,] int kt, vector store, int g,
 vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
                               array[,] int below, array[,] int pair,
                               array[,] int pdelay, array[] int dates,
+                              array[] int uppers,
                               array[,] int cfcol, int ri, matrix cf,
                               array[] vector pmf, array[] vector cdf,
                               array[] vector conv, array[] vector cconv,
@@ -292,8 +295,8 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
     int has = 0;
     if (n_own > 0) {
       m = epidisttree_root_msg_cached(
-        iv[j, 1], n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-        cdf, conv, cconv, D, tlim, kfree, ks, ks2, kw, own
+        iv[j, 1], n, g, kids, below, pair, pdelay, dates, uppers, cfcol, ri,
+        cf, pmf, cdf, conv, cconv, D, tlim, kfree, ks, ks2, kw, own
       );
       has = 1;
     }
@@ -327,19 +330,19 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
     last = iv[j, 2];
   }
   out[sz - 2] = epidisttree_pattern_msg(
-    iv[1, 1] - 1, kt, store, g, kids, below, pair, pdelay, dates, cfcol, ri,
-    cf, pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
+    iv[1, 1] - 1, kt, store, g, kids, below, pair, pdelay, dates, uppers,
+    cfcol, ri, cf, pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
   );
   out[sz - 1] = iv[2, 1] > iv[2, 2]
                   ? 0
                   : epidisttree_pattern_msg(
                     iv[1, 2] + 1, kt, store, g, kids, below, pair, pdelay,
-                    dates, cfcol, ri, cf, pmf, cdf, conv, cconv, D, tlim, ks,
-                    ks2, kw
+                    dates, uppers, cfcol, ri, cf, pmf, cdf, conv, cconv, D,
+                    tlim, ks, ks2, kw
                   );
   out[sz] = epidisttree_pattern_msg(
-    last + 1, kt, store, g, kids, below, pair, pdelay, dates, cfcol, ri, cf,
-    pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
+    last + 1, kt, store, g, kids, below, pair, pdelay, dates, uppers, cfcol,
+    ri, cf, pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
   );
   return out;
 }
@@ -356,7 +359,7 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
   *
   * @param q Position of the child in `kids`.
   * @param start,len First day of the table and its length.
-  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
+  * @param g,kids,below,pair,pdelay,dates,uppers,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
   *   As in epidisttree_root_msg().
   * @return The message on each day.
   * @ingroup epidisttree
@@ -364,7 +367,8 @@ vector epidisttree_closed_msgs(array[,] int iv, int g, array[,] int kids,
 vector epidisttree_kid_table(int q, int start, int len, int g,
                             array[,] int kids, array[,] int below,
                             array[,] int pair, array[,] int pdelay,
-                            array[] int dates, array[,] int cfcol, int ri,
+                            array[] int dates, array[] int uppers,
+                            array[,] int cfcol, int ri,
                             matrix cf, array[] vector pmf, array[] vector cdf,
                             array[] vector conv, array[] vector cconv, int D,
                             int tlim, array[] vector ks,
@@ -374,8 +378,8 @@ vector epidisttree_kid_table(int q, int start, int len, int g,
   only[q] = 1;
   array[0] vector[1] none;
   return epidisttree_root_msg_cached(
-    start, len, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-    conv, cconv, D, tlim, none, ks, ks2, kw, only
+    start, len, g, kids, below, pair, pdelay, dates, uppers, cfcol, ri, cf,
+    pmf, cdf, conv, cconv, D, tlim, none, ks, ks2, kw, only
   );
 }
 
@@ -516,24 +520,25 @@ real epidisttree_weighted_msg(int u, array[,] int iv, vector msgs, int off,
 }
 
 /**
-  * Whether a recorded date other than one event's is a range of days
+  * Days after the first of the longest range among a row's recorded dates
   *
   * @param dates,uppers First and last day of each recorded date.
   * @param cfcol,ri As in epidisttree_kid_span().
   * @param skip Event to leave out, 0 for none.
-  * @return 1 if a recorded date of another event of the row's pathway covers
-  *   more than one day, 0 otherwise.
+  * @return The number of days, 0 when every other recorded date of the row's
+  *   pathway is a single day.
   * @ingroup epidisttree
   */
-int epidisttree_ranged(array[] int dates, array[] int uppers,
-                      array[,] int cfcol, int ri, int skip) {
+int epidisttree_range_days(array[] int dates, array[] int uppers,
+                          array[,] int cfcol, int ri, int skip) {
   int E = size(dates);
+  int out = 0;
   for (e in 1:E) {
-    if (e != skip && cfcol[ri, e] > E && uppers[e] > dates[e]) {
-      return 1;
+    if (e != skip && cfcol[ri, e] > E) {
+      out = max(out, uppers[e] - dates[e]);
     }
   }
-  return 0;
+  return out;
 }
 
 /**
@@ -553,19 +558,18 @@ int epidisttree_ranged(array[] int dates, array[] int uppers,
   * @param root_prior The root prior, as in the group description.
   * @param kw Largest shift of an error kernel. The tables hold delay pmfs
   *   and CDFs only, so a row with a kernel is summed day by day.
-  * @param root_ranged Whether the root's recorded date is a range of more
-  *   than one day. The row sums its messages over those days, so it needs
-  *   them day by day.
+  * @param ranged Whether a recorded date is a range of more than one day. The
+  *   tables hold single dates, so the row is summed day by day.
   * @return 1 to sum day by day with epidisttree_free_shared(), 0 to use the
   *   tables.
   * @ingroup epidisttree
   */
 int epidisttree_closed_window(int tref, int win, int tcut, int min_obs,
                              int max_obs, int reach, int depth, int n_kids,
-                             int root_prior, int kw, int root_ranged) {
+                             int root_prior, int kw, int ranged) {
   int tc = min(tref + win - 1, tcut);
   return root_prior == 2 || n_kids > 2 || tref > min_obs - reach - depth
-         || tc < max_obs || kw > 0 || root_ranged;
+         || tc < max_obs || kw > 0 || ranged;
 }
 
 /**

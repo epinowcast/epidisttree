@@ -54,7 +54,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     tref <- x$tobs - sample(0:3, 1)
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -104,12 +104,12 @@ test_that("messages looked up from a row's runs match those day by day", {
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     reach <- st$depth[1] * (D - 1L)
-    span <- fns$epidisttree_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
+    span <- fns$epidisttree_kid_span(dates, dates, ix[[1]], 1L, st$order[1, 1])
     iv <- fns$epidisttree_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     lo <- min(unlist(iv)) - 4L
@@ -179,8 +179,8 @@ test_that("root messages on a run of days match those day by day", {
     )
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     a <- x$tobs - sample(-3:(3 * D), 1)
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
@@ -227,7 +227,7 @@ test_that("the closed-form Stan likelihood matches brute force with a curve", {
     win <- x$tobs - tref + 1L
     pars$lroot <- toy_lroot(win + sample(0:3, 1))
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -387,7 +387,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             # A window of 9 days up to `end`: `tref` is its first day.
             tref <- end - 8L
             tobs <- if (rt) end else Inf
-            up <- .edt_upward(dates, 1L, tobs, tref, 9L, pars, st, D)
+            up <- upward_of(dates, 1L, tobs, tref, 9L, pars, st, D)
             ll_stan <- stan_closed(
               fns, dates, 1L, tobs, tref, 9L, pars, st, D
             )

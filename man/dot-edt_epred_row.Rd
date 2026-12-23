@@ -4,10 +4,12 @@
 \alias{.edt_epred_row}
 \title{Expected number of recorded dates of one row under its pathway}
 \usage{
-.edt_epred_row(rw)
+.edt_epred_row(rw, up = .edt_upward(rw))
 }
 \arguments{
-\item{rw}{One row, from \code{\link[=.edt_prep_row]{.edt_prep_row()}}.}
+\item{rw}{A row, from \code{\link[=.edt_row]{.edt_row()}}.}
+
+\item{up}{Output of \code{\link[=.edt_upward]{.edt_upward()}}.}
 }
 \value{
 A vector with one value per draw.

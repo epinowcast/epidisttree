@@ -10,8 +10,7 @@ exact_error_prob <- function(prep, data, i, e) {
   loglik <- function(perror) {
     pars$perror <- matrix(perror, 1, n_e)
     return(brute_loglik(
-      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, rw$info$structure,
-      rw$info$max_delay,
+      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, rw$st, rw$D,
       entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
     ))
   }
@@ -26,8 +25,7 @@ exact_time <- function(prep, i, e) {
   rw <- .edt_prep_row(i, prep)
   loglik <- function(weight = NULL) {
     return(brute_loglik(
-      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars, rw$info$structure,
-      rw$info$max_delay,
+      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars, rw$st, rw$D,
       entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper,
       weight = weight
     ))
@@ -40,7 +38,7 @@ exact_time <- function(prep, i, e) {
 }
 
 sampled_dates <- function(prep, data, i) {
-  return(.edt_date_rows(prep, data[i, ], function(s) {
+  return(.edt_date_rows(prep_rows(prep, i), data[i, ], function(s) {
     return(.edt_row_draws(s, toy_index(prep$ndraws)))
   }))
 }

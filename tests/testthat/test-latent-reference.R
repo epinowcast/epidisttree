@@ -199,7 +199,7 @@ test_that("an unknown pathway is a mixture over the pathways", {
   for (case in names(cases)) {
     dates <- cases[[case]]
     set <- if (case == "onset_only") 1:2 else 1L
-    mix <- .edt_mix_loglik(
+    mix <- mix_loglik_of(
       dates[ev], set, lpp, tobs, 0L, win, pars, st, D
     )
     num <- vapply(set, function(k) {

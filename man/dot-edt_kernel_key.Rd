@@ -4,7 +4,17 @@
 \alias{.edt_kernel_key}
 \title{Key of the kernel cuts of the records of each row}
 \usage{
-.edt_kernel_key(dates, obs, tref, ewin, tl, kw, skip, cols = NULL)
+.edt_kernel_key(
+  dates,
+  obs,
+  tref,
+  ewin,
+  tl,
+  kw,
+  skip,
+  cols = NULL,
+  upper = dates
+)
 }
 \arguments{
 \item{dates}{Matrix of dates, one column per event.}
@@ -23,6 +33,8 @@ record has no kernel in the messages below it.}
 
 \item{cols}{Optionally a matrix with the columns to use for each row,
 \code{0} for none. Otherwise every column but \code{skip}.}
+
+\item{upper}{Matrix of the last day of each date, as \code{dates}.}
 }
 \value{
 A character vector, one key per row.

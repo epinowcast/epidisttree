@@ -7,7 +7,7 @@
 .edt_entry_path(g, entry, st)
 }
 \arguments{
-\item{g}{Group index.}
+\item{g}{Index of the pathway.}
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by

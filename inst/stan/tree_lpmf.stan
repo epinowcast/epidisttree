@@ -656,14 +656,19 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
           int scoped = nq > 0 && crow[u, 7] > 0;
           int rt = order[gc, 1];
           int cl = closed[gc] && !scoped;
-          // Stored messages can be shared when they do not depend on the
-          // row's own ranges. The closed form's do not depend on the root's
-          // record, so a range for the root leaves them as they are. A row
-          // with any other range, or censored before its observation time,
-          // takes the grid with every root summed and builds its own.
+          // Stored messages can be shared by rows whose patterns hold every
+          // range they depend on. The closed form's depend on the ranges
+          // below the root, which are in its pattern, and not on the root's.
+          // A row that uses the grid and has a range, or that is censored
+          // before its observation time, has every root summed and builds its
+          // own.
           int cens = tcens[i] < tobs[i]
-                     || (ranged
-                         && epidisttree_ranged(di, ui, cfcol, ci, cl ? rt : 0));
+                     || (ranged && !cl
+                         && epidisttree_range_days(di, ui, cfcol, ci, 0) > 0);
+          // The longest range the closed form's messages hold.
+          int extra = ranged && cl
+                        ? epidisttree_range_days(di, ui, cfcol, ci, rt)
+                        : 0;
           if (cl && !cens) {
             // A far row sums its early roots with no observation time. A near
             // row sums its roots up to its latest record. Both look up the
@@ -709,31 +714,35 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 && epidisttree_closed_window(
                   tref[i], win[i], tcut, root[ci, 1], root[ci, 2], reach[gc],
                   depth[gc], nk, root_prior, kws,
-                  cfcol[ci, rt] > E && ui[rt] > di[rt]
+                  extra > 0 || ui[rt] > di[rt]
                 )) {
-              // A kernel error's evidence is built once for the pattern.
+              // The evidence near the pattern's records is built once for it.
               int kw = kws > 0
                          ? epidisttree_row_kw(cfcol, ci, E, cf, kwt, ewin[i])
                          : 0;
               int kwin = kws > 0 ? min(kws, ewin[i] - 1) : 0;
               matrix[kw, cols(kwt)] wk;
-              array[E] vector[kw > 0 ? D + 2 * kw : 0] pks;
-              array[E] vector[kw > 0 ? 2 * D - 1 + 2 * kw : 0] pks2;
+              int near_rec = kw > 0 || extra > 0;
+              int n_near = near_rec ? 2 * D - 1 + extra + 2 * kw : 0;
+              array[E] vector[n_near] pks;
+              array[E] vector[n_near] pks2;
               if (kw > 0) {
                 wk = kwt[1:kw];
-                array[2 * E] vector[2 * D - 1 + 2 * kw] kk
-                  = epidisttree_closed_kernel(
-                    gc, nk, kids, below, pair, pdelay, di, cfcol, ci, cf, pmf,
-                    cdf, conv, D, tref[i], tref[i] + ewin[i] - 1, t_ev, kw, wk,
-                    kth, wide ? k0 : nok0, sk, sk2
+              }
+              if (near_rec) {
+                array[2 * E] vector[n_near] kk
+                  = epidisttree_closed_near(
+                    gc, nk, kids, below, pair, pdelay, di, ui, cfcol, ci, cf,
+                    pmf, cdf, conv, D, tref[i], tref[i] + ewin[i] - 1, t_ev,
+                    kw, extra, wk, kth, wide ? k0 : nok0, sk, sk2
                   );
                 for (e in 1:E) {
-                  pks[e] = kk[e][1:(D + 2 * kw)];
+                  pks[e] = kk[e];
                   pks2[e] = kk[E + e];
                 }
               }
               array[2] int ks = epidisttree_kid_span(
-                di, cfcol, ci, order[gc, 1]
+                di, ui, cfcol, ci, order[gc, 1]
               );
               if (ks[1] <= ks[2]) {
                 ks = {ks[1] - kw, ks[2] + kw};
@@ -756,7 +765,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 int e = kids[gc, q];
                 int x = below[gc, e];
                 array[2] int win_k = epidisttree_kid_window(
-                  e, x, di, cfcol, ci,
+                  e, x, di, ui, cfcol, ci,
                   Dk[pdelay[gc, e]] + (x > 0 ? Dk[pdelay[gc, x]] : 0), t_ev,
                   kwin
                 );
@@ -768,7 +777,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                 if (!kbuilt[tid - t_lo + 1]) {
                   profile("edt_msgs") {
                     kstore[(at_k + 1):(at_k + len)] = epidisttree_kid_table(
-                      q, win_k[1], len, gc, kids, below, pair, pdelay, di,
+                      q, win_k[1], len, gc, kids, below, pair, pdelay, di, ui,
                       cfcol, ci, cf, pmf, cdf, conv, cconv, D, t_ev, pks, pks2,
                       kw
                     );
@@ -779,7 +788,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               }
               profile("edt_msgs") {
                 mstore[(moff + 1):(moff + sz)] = epidisttree_closed_msgs(
-                  iv, gc, kids, below, pair, pdelay, di, cfcol, ci, cf, pmf,
+                  iv, gc, kids, below, pair, pdelay, di, ui, cfcol, ci, cf, pmf,
                   cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,
                   root_prior, pks, pks2, kw, kstore, kt
                 );
@@ -787,8 +796,8 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               mbuilt[mp - p_lo + 1] = 1;
             }
             lp = epidisttree_closed_ll(
-              di, ui[rt], gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
-              basis,
+              di, ui, extra, gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol,
+              root, basis,
               term_offset, ci, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
               lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
               pair,
