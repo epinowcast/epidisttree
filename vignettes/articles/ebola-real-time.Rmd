@@ -404,3 +404,5 @@ The adjusted fit puts the probability that an outcome report is missing above th
 A community survivor has no outcome report and no admission date.
 At a cut it looks like a hospitalised case whose admission or outcome report has not come in yet.
 The fits cannot separate the two, so the probabilities of the community pathways are not recovered in real time.
+The probability of dying includes community deaths, so it is not recovered either.
+The adjusted fit's value for November can change from one run to the next.
