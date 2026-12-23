@@ -66,9 +66,9 @@ It does not change the model.
 
 The times start in the middle of their ranges, also when an \code{init} given
 as a list or a function leaves them out.
-With \code{init = "random"} or a number such as \code{2} they start at random too.
-With many individuals most then start near an end of their range, where
-the density may not be finite, so give a list or a small number.
+With \code{init = "random"} or a number, random starts for the times get more
+extreme with more individuals and can stop the fit, so use the default
+starts or a small number such as \code{0.1}.
 
 The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
 

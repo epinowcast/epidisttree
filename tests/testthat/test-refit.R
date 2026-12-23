@@ -288,11 +288,22 @@ test_that("update() starts as many chains as the fit has", {
       expect_false(identical(args$init(1), args$init(2)))
       expect_identical(args$init(5), args$init(1))
       n_rows <- NROW(args$newdata %||% fit$data)
-      if (!is.null(args$init(1)$edt_zu)) {
-        expect_identical(nrow(args$init(1)$edt_zu), n_rows)
+      if (inherits(data, "epidist_tree_latent_model")) {
+        middle <- matrix(0, n_rows, length(attr(s, "structure")$events))
+        expect_identical(args$init(1)$edt_zu, middle)
+        expect_identical(args$init(1)$edt_zw, middle)
       }
     }
   }
+  # A list from the user gets the times of the rows of the new data.
+  rows <- fit$data[-1, ]
+  class(rows) <- unique(c(class(latent), class(rows)))
+  args <- epidist::epidist_fit_args(
+    rows, list(newdata = fit$data[-1, ], init = list(list(Intercept = 1))),
+    family = fit$family, formula = fit$formula
+  )
+  expect_identical(args$init[[1]]$Intercept, 1)
+  expect_identical(args$init[[1]]$edt_zu, middle)
 })
 
 # The program `log_lik()` runs in Stan, without compiling it.
