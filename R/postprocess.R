@@ -1247,7 +1247,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
         i = "Wrong dates further from their true date than {reach} days
         were read as uniform. Refit with a wider prior on
         {.code {size[[kind]]}}."
-      ))
+      ), class = "epidisttree_error_reach")
     }
   }
   return(invisible(NULL))
