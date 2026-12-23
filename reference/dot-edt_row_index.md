@@ -15,14 +15,15 @@ in epidist's marginal model, Stan then only looks these up.
   D,
   n_k,
   pairs = .edt_pairs(st),
-  far = .edt_row_far(dates, g, tobs, st, D, kw),
+  far = .edt_row_far(upper, g, tobs, st, D, kw),
   split = TRUE,
   stratum = rep(1L, nrow(dates)),
   curve = FALSE,
   kw = 0L,
   tref = rep(0L, nrow(dates)),
   ewin = rep(.edt_inf_time, nrow(dates)),
-  nodes = 1L
+  nodes = 1L,
+  upper = dates
 )
 ```
 
@@ -99,6 +100,11 @@ in epidist's marginal model, Stan then only looks these up.
   whose cut at the window's ends makes messages depend on them (see
   [`.edt_kernel_offsets()`](https://epidisttree.epinowcast.org/reference/dot-edt_kernel_offsets.md)).
 
+- upper:
+
+  Last day of each recorded date, as `dates`. It is after the first day
+  of a date known only to a range of days.
+
 ## Value
 
 A list of integer arrays, each with one row per row of data:
@@ -108,7 +114,7 @@ A list of integer arrays, each with one row per row of data:
   (unrecorded), `1` (recorded by the observation time) or `2` (recorded
   after it), so above `E` means recorded;
 
-- `root`: the earliest and the latest recorded date;
+- `root`: the earliest and the latest recorded day;
 
 - `basis` and `offset`, by child of the root (up to two) and term
   (five): the basis function (`-1` for no term, `0` for a constant) and

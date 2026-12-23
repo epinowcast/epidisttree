@@ -13,7 +13,10 @@ row's root window falls. Rows of a closed-form pathway that share these
 form a pattern, and the Stan likelihood builds each pattern's messages
 once per stratum (epidisttree_closed_msgs()). Each row then sums them
 over its own root window. A row far from its observation time ignores
-it."><meta property="og:description" content="The messages to the root depend only on a row's stratum and pathway, on
+it. A range of days for the root's date does not enter its messages
+either, so a row with one shares them too, and only the row's own sum
+depends on the range. A row with a range for any other event builds its
+own messages in Stan."><meta property="og:description" content="The messages to the root depend only on a row's stratum and pathway, on
 its dates below the root relative to the earliest of them, and on its
 observation time relative to that date where it is near enough to
 censor them. They do not depend on the root's own date or on where the
@@ -21,7 +24,10 @@ row's root window falls. Rows of a closed-form pathway that share these
 form a pattern, and the Stan likelihood builds each pattern's messages
 once per stratum (epidisttree_closed_msgs()). Each row then sums them
 over its own root window. A row far from its observation time ignores
-it."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+it. A range of days for the root's date does not enter its messages
+either, so a row with one shares them too, and only the row's own sum
+depends on the range. A row with a range for any other event builds its
+own messages in Stan."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -100,7 +106,10 @@ row's root window falls. Rows of a closed-form pathway that share these
 form a <em>pattern</em>, and the Stan likelihood builds each pattern's messages
 once per stratum (<code>epidisttree_closed_msgs()</code>). Each row then sums them
 over its own root window. A row far from its observation time ignores
-it.</p>
+it. A range of days for the root's date does not enter its messages
+either, so a row with one shares them too, and only the row's own sum
+depends on the range. A row with a range for any other event builds its
+own messages in Stan.</p>
     </div>
 
     <div class="section level2">
@@ -114,7 +123,7 @@ it.</p>
 
 <dl><dt id="arg-ctx">ctx<a class="anchor" aria-label="anchor" href="#arg-ctx"></a></dt>
 <dd><p>The list <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code> builds for its helpers. Its
-<code>dates</code>, <code>g</code>, <code>tobs</code>, <code>far</code>, <code>stratum</code>, <code>late</code>, <code>tref</code>, <code>ewin</code> and
+<code>dates</code>, <code>upper</code>, <code>g</code>, <code>tobs</code>, <code>far</code>, <code>stratum</code>, <code>late</code>, <code>tref</code>, <code>ewin</code> and
 <code>scoped</code> have one entry or row for each row of data. <code>far</code> is the
 output of <code><a href="dot-edt_row_far.html">.edt_row_far()</a></code>, <code>late</code> the <code>late</code> index of
 <code><a href="dot-edt_row_index.html">.edt_row_index()</a></code>, <code>stratum</code> the stratum of each row, which rows of

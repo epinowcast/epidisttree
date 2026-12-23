@@ -95,14 +95,15 @@ in epidist's marginal model, Stan then only looks these up.</p>
 <span>  <span class="va">D</span>,</span>
 <span>  <span class="va">n_k</span>,</span>
 <span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-edt_pairs.html">.edt_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
-<span>  far <span class="op">=</span> <span class="fu"><a href="dot-edt_row_far.html">.edt_row_far</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">kw</span><span class="op">)</span>,</span>
+<span>  far <span class="op">=</span> <span class="fu"><a href="dot-edt_row_far.html">.edt_row_far</a></span><span class="op">(</span><span class="va">upper</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">kw</span><span class="op">)</span>,</span>
 <span>  split <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  stratum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  curve <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  kw <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  tref <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  ewin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">.edt_inf_time</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  nodes <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  nodes <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  upper <span class="op">=</span> <span class="va">dates</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -173,6 +174,11 @@ days from it a wrong date can fall on. They are only used with a
 kernel (<code>kw &gt; 0</code>), whose cut at the window's ends makes messages
 depend on them (see <code><a href="dot-edt_kernel_offsets.html">.edt_kernel_offsets()</a></code>).</p></dd>
 
+
+<dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
+<dd><p>Last day of each recorded date, as <code>dates</code>. It is after the
+first day of a date known only to a range of days.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -180,7 +186,7 @@ depend on them (see <code><a href="dot-edt_kernel_offsets.html">.edt_kernel_offs
 Stan, <code>kind * E + e</code> for event <code>e</code> of <code>E</code> with a record of kind <code>0</code>
 (unrecorded), <code>1</code> (recorded by the observation time) or <code>2</code> (recorded
 after it), so above <code>E</code> means recorded;</p></li>
-<li><p><code>root</code>: the earliest and the latest recorded date;</p></li>
+<li><p><code>root</code>: the earliest and the latest recorded day;</p></li>
 <li><p><code>basis</code> and <code>offset</code>, by child of the root (up to two) and term (five):
 the basis function (<code>-1</code> for no term, <code>0</code> for a constant) and offset
 of each term of the child's message to the root. Basis functions are
