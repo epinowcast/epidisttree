@@ -152,8 +152,11 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   max_delay[inf] <- 1
   max_delay <- as.numeric(.edt_check_max_delay(max_delay, delays$name))
   max_delay[delays$name %in% inf] <- Inf
-  pmiss <- .edt_per_event(pmiss, st$events, "pmiss")
-  perror <- .edt_per_event(perror, st$events, "perror")
+  event_pmiss <- .edt_per_event(pmiss, st$events, "pmiss")
+  event_perror <- .edt_per_event(perror, st$events, "perror")
+  # Each person has their own probability for each event.
+  pmiss <- matrix(event_pmiss, n, length(st$events), byrow = TRUE)
+  perror <- matrix(event_perror, n, length(st$events), byrow = TRUE)
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
   days <- start:end
@@ -192,12 +195,8 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   }
   date_min <- as.integer(as.Date(date_min))
   happened <- !is.na(true_day) & true_day <= obs_time
-  recorded <- happened &
-    matrix(
-      stats::runif(n * n_e) >= rep(pmiss, each = n), n, n_e
-    )
-  error <- recorded &
-    matrix(stats::runif(n * n_e) < rep(perror, each = n), n, n_e)
+  recorded <- happened & !.edt_rbern(pmiss)
+  error <- recorded & .edt_rbern(perror)
   observed <- ifelse(recorded, true_day, NA_real_)
   # A uniform wrong date can fall on the true day, as in the likelihood.
   wrong <- which(error)
@@ -236,7 +235,7 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
     error = to_df(error, as_date = FALSE),
     true_delays = .edt_true_delays(delays, mean, sd, dpars),
     true_probs = .edt_true_probs(
-      st$events, perror, pmiss, kinds, errorscale, errorsd, errortheta
+      st$events, event_perror, event_pmiss, kinds, errorscale, errorsd, errortheta
     ),
     true_pathways = data.frame(
       pathway = st$pathways, prob = pathway_probs / sum(pathway_probs),
@@ -291,6 +290,14 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
     out[paste0("errortheta", kinds)] <- as.list(unname(errortheta))
   }
   return(out)
+}
+
+#' Draw which cells of a matrix of probabilities happen
+#' @param p A matrix of probabilities.
+#' @return A logical matrix of the same shape.
+#' @keywords internal
+.edt_rbern <- function(p) {
+  return(matrix(stats::runif(length(p)) < p, nrow(p), ncol(p)))
 }
 
 #' Expand a per-event simulation setting
