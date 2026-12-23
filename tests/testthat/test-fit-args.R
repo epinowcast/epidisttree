@@ -349,8 +349,9 @@ test_that("latent times missing from a user's init start in the middle", {
     epidist::epidist_transform_data_model(data, fam, form)
   )
   init_for <- function(init) {
-    args <- list(chains = 2, init = init)
-    return(epidist::epidist_fit_args(rows, args, fam, form)$init)
+    return(epidist::epidist_fit_args(
+      rows, list(chains = 2, init = init), fam, form
+    )$init)
   }
   middle <- matrix(0, sum(rows$n > 0), 3)
   own <- middle + 1

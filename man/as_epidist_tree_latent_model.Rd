@@ -64,6 +64,12 @@ More individuals narrow the posterior of the delay parameters but not of
 the times, so this puts both on a similar scale and shortens warm-up.
 It does not change the model.
 
+The times start in the middle of their ranges, also when an \code{init} given
+as a list or a function leaves them out.
+With \code{init = "random"} or a number such as \code{2} they start at random too.
+With many individuals most then start near an end of their range, where
+the density may not be finite, so give a list or a small number.
+
 The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
 
 \code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal

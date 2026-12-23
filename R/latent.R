@@ -33,6 +33,12 @@
 #' the times, so this puts both on a similar scale and shortens warm-up.
 #' It does not change the model.
 #'
+#' The times start in the middle of their ranges, also when an `init` given
+#' as a list or a function leaves them out.
+#' With `init = "random"` or a number such as `2` they start at random too.
+#' With many individuals most then start near an end of their range, where
+#' the density may not be finite, so give a list or a small number.
+#'
 #' The model takes the arguments of [as_epidist_tree_model()].
 #'
 #' [brms::log_lik()] and [loo::loo()] of a fit use the 5-node marginal
@@ -154,13 +160,12 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   refit <- .edt_refit(data, args, family, formula)
   data <- refit$data
   args <- refit$args
-  start_given <- !is.null(args$init)
   # The latent times make a dense metric slow to estimate and to use.
   if (is.null(.edt_user_metric(args))) {
     args <- .edt_with_metric(args, "diag_e")
   }
   args <- NextMethod()
-  if (start_given || is.null(data[["edt_pathway"]])) {
+  if (is.null(data[["edt_pathway"]])) {
     return(args)
   }
   # The data of a fit have no attributes.
@@ -174,11 +179,21 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   middle <- matrix(
     0, sum(data$n > 0), length(attr(data, "structure")$events)
   )
-  means <- args$init
-  args$init <- .edt_chain_init(chains, function(chain, n) {
-    first <- if (is.function(means)) means(chain) else means[[chain]]
-    return(c(first, list(edt_zu = middle, edt_zw = middle)))
-  })
+  times <- list(edt_zu = middle, edt_zw = middle)
+  add_times <- function(given) {
+    return(c(given, times[setdiff(names(times), names(given))]))
+  }
+  init <- args$init
+  if (is.null(init)) {
+    args$init <- .edt_chain_init(chains, function(chain, n) times)
+  } else if (is.function(init)) {
+    args$init <- function(chain_id = 1L) {
+      given <- if (length(formals(init)) > 0) init(chain_id) else init()
+      return(add_times(given))
+    }
+  } else if (is.list(init) && all(vapply(init, is.list, logical(1)))) {
+    args$init <- lapply(init, add_times)
+  }
   return(args)
 }
 
