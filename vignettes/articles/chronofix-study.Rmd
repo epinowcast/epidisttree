@@ -36,23 +36,20 @@ The [Ebola article](ebola.html) fits both to one real line list, and the [`epidi
 This article checks that both recover the truth when `chronofix`'s assumptions hold, and how long each takes to do it.
 
 We simulate line lists of 100, 300 and 1000 people, 30 of each size, and fit both packages to each list.
-We also fit the latent model of `epidisttree` to the lists of 100 and 300 people.
-It samples a time for every event, where the default model sums over the dates.
 The fits take too long to run in this article, so it reads their saved results (see [Reproducing the results](#reproduce)).
 
 ## What are we going to do in this article
 
 1. Simulate 30 line lists at each of three sizes, with gamma delays and wrong and missing dates.
-2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the lists of 100 and 300 people.
+2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list.
 3. Compare the bias and the 90% interval coverage of the delay means.
 4. Compare how many effective samples each fit gives per second.
 
 ## What will you learn from this article
 
-- All three models recover the delays, and their 90% intervals cover the truth about 90% of the time.
-- `epidisttree` with its defaults gives more effective samples per second than `chronofix` at every size.
-- The latent model gives almost the same estimates as the default model, with the fewest effective samples per second of the three.
-- Some `epidisttree` fits end with a few divergent transitions.
+- Both packages recover the delays, and their 90% intervals cover the truth about 90% of the time.
+- `epidisttree` gives more effective samples per second at every size.
+- A minority of `epidisttree` fits end with a few divergent transitions.
 
 ## Packages used in this article
 
@@ -74,7 +71,7 @@ Every event has happened when the list is extracted.
 We take the line list with `obs_date = Inf`, so neither package needs right censoring or truncation.
 Each missing date is therefore missing completely at random, and `epidisttree` drops `pmiss` from the model.
 The comparison is like for like, and it says nothing about missingness that is not random.
-Every model fits the same list in each replicate.
+Both packages fit the same list in each replicate.
 
 The results are one row per fit and parameter.
 
@@ -95,14 +92,12 @@ read_asset <- function(name) {
   }
   return(as_tibble(read.csv(path)))
 }
-models <- c(
-  epidisttree = "epidisttree, defaults",
-  latent = "epidisttree, latent",
-  chronofix = "chronofix"
-)
-fits <- read_asset("fits-all.csv") |>
+fits <- read_asset("fits.csv") |>
   mutate(
-    tool = factor(models[tool], models),
+    tool = factor(
+      if_else(tool == "chronofix", "chronofix", "epidisttree, defaults"),
+      c("epidisttree, defaults", "chronofix")
+    ),
     covered = lower <= truth & truth <= upper
   )
 delay_means <- paste0("mean_", c("report", "hosp", "death"))
@@ -110,15 +105,13 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 
 </details>
 
-We fit three models.
+We fit two models.
 
 - *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
-- *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations, and its package defaults for sampling, which are a diagonal metric with `adapt_delta` 0.8 (see the [latent model page](latent-model.html)).
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
-Every fit runs on one core with its chains one after another, and the time of a fit is the time spent sampling.
-We did not fit *epidisttree, latent* to the lists of 1000 people, as each fit would take too long.
+Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
 We do not compare `pmiss`, as `chronofix` has no parameter for it.
 
 # Bias in the delay means
@@ -141,10 +134,7 @@ errors <- fits |>
 p_bias <- errors |>
   ggplot(aes(x = factor(size), y = error, colour = tool)) +
   geom_hline(yintercept = 0, linetype = "dashed") +
-  geom_boxplot(
-    position = position_dodge(width = 0.8, preserve = "single"),
-    outlier.size = 0.8
-  ) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.size = 0.8) +
   facet_wrap(vars(parameter), scales = "free_y") +
   labs(
     x = "People in the line list", y = "Posterior median minus truth (days)",
@@ -156,12 +146,11 @@ p_bias <- errors |>
 
 </details>
 
-```{r bias-plot, fig.height = 4, fig.cap = "Error of the posterior median of each delay mean, over 30 line lists of each size. The boxes mark the quartiles and the dashed line marks no error. The latent model was not fitted at 1000 people. Each panel has its own axis."}
+```{r bias-plot, fig.height = 4, fig.cap = "Error of the posterior median of each delay mean, over 30 line lists of each size. The boxes mark the quartiles and the dashed line marks no error. Each panel has its own axis."}
 p_bias
 ```
 
-The errors of all three models are centred on zero and narrow as the line list grows (Figure \@ref(fig:bias-plot)).
-The two `epidisttree` models give almost the same estimates, with posterior medians at most `r f(max_gap, 2)` days apart on any line list.
+The errors of both packages are centred on zero and narrow as the line list grows (Figure \@ref(fig:bias-plot)).
 
 # How often the intervals hold the truth
 
@@ -194,11 +183,11 @@ p_coverage <- coverage |>
 
 </details>
 
-```{r coverage-plot, fig.height = 5, fig.cap = "Coverage of the central 90% interval of each parameter, over 30 line lists of each size. The bars mark 1.96 Monte Carlo standard errors and the dashed line marks 90%. The latent model was not fitted at 1000 people."}
+```{r coverage-plot, fig.height = 5, fig.cap = "Coverage of the central 90% interval of each parameter, over 30 line lists of each size. The bars mark 1.96 Monte Carlo standard errors and the dashed line marks 90%."}
 p_coverage
 ```
 
-All three models cover the truth about as often as they should, at every size (Figure \@ref(fig:coverage-plot)).
+Both packages cover the truth about as often as they should, at every size (Figure \@ref(fig:coverage-plot)).
 With 30 line lists a single point can fall between 0.8 and 1 by chance.
 
 # Speed as the line list grows
@@ -242,12 +231,11 @@ p_speed <- speed |>
 
 </details>
 
-```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core, by size of line list. Each point is one line list and the bars mark the medians. The latent model was not fitted at 1000 people. The axis is on a log scale."}
+```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core, by size of line list. Each point is one line list and the bars mark the medians. The axis is on a log scale."}
 p_speed
 ```
 
-*epidisttree, defaults* is faster than *chronofix* at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
-*epidisttree, latent* is slower than *chronofix* at both sizes it was fitted to, because each fit takes longer although it gives more effective samples.
+*epidisttree, defaults* is faster at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
 
 ```{r speed-table, echo = FALSE}
 speed_medians |>
@@ -266,70 +254,72 @@ speed_medians |>
   )
 ```
 
-<details><summary>Click to expand for code to plot the divergent transitions</summary>
+<details><summary>Click to expand for code to count the divergent transitions</summary>
 
 ```{r divergence-prep}
-p_divergences <- fits |>
-  filter(tool != "chronofix") |>
-  distinct(tool, size, rep, divergences) |>
-  ggplot(aes(x = factor(size), y = divergences, colour = tool)) +
-  geom_point(
-    position = position_jitterdodge(
-      jitter.width = 0.3, jitter.height = 0, dodge.width = 0.8, seed = 1
-    ),
-    alpha = 0.6, size = 1.2
-  ) +
-  scale_y_continuous(
-    transform = "pseudo_log",
-    breaks = c(0, 1, 3, 10, 30, 100)
-  ) +
-  labs(
-    x = "People in the line list", y = "Divergent transitions of 4000",
-    colour = NULL
-  ) +
-  scale_colour_epidist() +
-  theme_epidist()
+divergences <- fits |>
+  filter(tool == "epidisttree, defaults") |>
+  group_by(size, rep) |>
+  summarise(
+    divergences = first(divergences), min_ess = min(ess),
+    max_rhat = max(rhat), .groups = "drop"
+  )
+divergence_table <- divergences |>
+  group_by(size) |>
+  summarise(
+    `Line lists with a divergence` = sum(divergences > 0),
+    `Most in one line list` = max(divergences),
+    `Largest R-hat` = max(max_rhat),
+    .groups = "drop"
+  ) |>
+  rename(People = size)
 ```
 
 </details>
 
-```{r divergence-plot, fig.height = 4, fig.cap = "Divergent transitions of each *epidisttree* fit out of 4000, by size of line list. Each point is one line list. The latent model was not fitted at 1000 people. The axis is on a log scale that includes 0."}
-p_divergences
+```{r divergence-table, echo = FALSE}
+knitr::kable(
+  divergence_table,
+  digits = c(0, 0, 0, 3),
+  caption = paste(
+    "Divergent transitions of the *epidisttree, defaults* fits out of 4000",
+    "per fit, over 30 line lists of each size."
+  )
+)
 ```
 
-Most `epidisttree` fits have no divergent transitions, and most of the others have a few of the 4000 (Figure \@ref(fig:divergence-plot)).
-One *epidisttree, defaults* fit to 100 people did not converge.
+A minority of *epidisttree, defaults* fits have divergent transitions, mostly a few of the 4000 (Table \@ref(tab:divergence-table)).
+One fit to 100 people did not converge.
 Refitting that line list with two other seeds gave at most 3 divergences and an R-hat of at most 1.003.
 `chronofix` is not a Hamiltonian sampler, so it has none.
 
 # Reproducing the results {#reproduce}
 
 The code is in `inst/dev/chronofix-comparison` of the repository, and its README describes it.
-These commands install the packages, fit the models and summarise the fits on a Slurm cluster.
-For the latent model, set `CC_TOOLS=latent CC_SIZES=100,300` before the last one.
+These commands run the study on a Slurm cluster and summarise the fits.
 
 ```sh
 # From the clone of epidisttree
 export CC_LIB=$HOME/R/chronofix-study CC_REPO=$HOME/chronofix-repo
 module load R/4.4.0
 Rscript inst/dev/chronofix-comparison/slurm/prepare-chronofix.R "$CC_LIB" "$CC_REPO"
-inst/dev/chronofix-comparison/slurm/submit.sh
+inst/dev/chronofix-comparison/slurm/submit.sh install
+inst/dev/chronofix-comparison/slurm/submit.sh n100
+inst/dev/chronofix-comparison/slurm/submit.sh n300
+inst/dev/chronofix-comparison/slurm/submit.sh n1000
+# When the jobs end
+CC_OUT=$HOME/chronofix-comparison/results \
+  Rscript inst/dev/chronofix-comparison/summarise.R
 ```
 
 ```{r numbers, include = FALSE}
 # Numbers for the text.
-f <- function(x, digits = 0) format(round(x, digits), nsmall = digits)
+f <- function(x) format(round(x), nsmall = 0)
 speed_ratio <- speed_medians |>
   group_by(size) |>
   summarise(
-    ratio = ess_per_second[tool == "epidisttree, defaults"] /
+    ratio = ess_per_second[tool != "chronofix"] /
       ess_per_second[tool == "chronofix"]
   ) |>
   pull(ratio)
-max_gap <- errors |>
-  filter(tool != "chronofix") |>
-  group_by(size, rep, parameter) |>
-  summarise(gap = diff(range(error)), .groups = "drop") |>
-  pull(gap) |>
-  max()
 ```
