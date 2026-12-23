@@ -225,6 +225,9 @@ summary(fit)
 
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
 Every R-hat is close to 1, so the chains agree.
+R-hat can also be close to 1 when every chain treats nearly every date as wrong, which puts `perror` near 1 and makes the delays too short.
+`summary()` warns when a chain does this, and [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html) gives the mean of `perror` for each chain.
+There is no warning here.
 The root curve usually has the lowest effective sample sizes, so check them there first.
 
 # Delays {#delay-estimates}

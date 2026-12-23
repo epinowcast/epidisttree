@@ -33,8 +33,8 @@ It averages the probability over the rows and then over the draws of
 each chain.
 It warns, with class \code{epidisttree_wrong_mode}, when any chain averages
 above 0.9 for any event, whether or not the other chains agree.
-The same warning comes from \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}} and the other
-functions that return draws for a fit.
+The same warning comes from \code{summary()} of a fit, and from
+\code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}} and the other functions that return draws.
 Muffle it with \code{\link[=suppressWarnings]{suppressWarnings()}} using that class.
 }
 \examples{

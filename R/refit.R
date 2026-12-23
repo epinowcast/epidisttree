@@ -70,11 +70,10 @@
   .edt_check_new_terms(data, formula, family$edt_store, args$prior)
   family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
   args$family <- family
-  if (!is.null(change)) {
-    # brms takes the family from a new formula that has one.
-    formula$family <- family
-    args[["formula."]] <- formula
-  }
+  # The Stan code writes the settings of the refit to the store of the
+  # formula's family. brms also takes the family from a new formula.
+  formula$family <- family
+  if (!is.null(change)) args[["formula."]] <- formula
   # The fit has already named its effects with a flat prior.
   args$stanvars <- suppressMessages(
     epidist::epidist_stancode(
