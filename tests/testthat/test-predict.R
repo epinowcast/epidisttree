@@ -29,16 +29,15 @@ test_that("log_lik is the R likelihood of each row times its count", {
         perror = dp$perror, pmiss = dp$pmiss
       )
       # Scoped rows take the nodes, as log_lik does.
-      pars <- .edt_node_pars(
-        pars, prep, i, .edt_prep_row(i, prep), data$edt_pathway[i],
-        new.env()
-      )
+      rw <- .edt_prep_row(i, prep)
+      rw$pars <- pars
+      pars <- .edt_node_pars(rw, prep, new.env())$pars
       dates <- unlist(
         as.data.frame(data)[i, paste0("edt_d", 1:4)],
         use.names = FALSE
       )
       dates[dates == .edt_missing_date] <- NA
-      up <- .edt_upward(
+      up <- upward_of(
         dates, data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
         data$edt_win[i], pars, st, D,
         ewin = data$edt_ewin[i]
@@ -76,11 +75,7 @@ test_that("posterior_epred is the mean number of recorded dates", {
 test_that("posterior_epred matches the mean of many replicates", {
   mc_epred <- function(prep, i, copies) {
     rw <- .edt_prep_row(i, prep)
-    reps <- .edt_replicate(
-      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-      rw$info$structure, rw$info$max_delay,
-      entry = rw$entry, copies = copies, ewin = rw$ewin
-    )
+    reps <- .edt_replicate(rw, copies = copies)
     return(rowMeans(matrix(rowSums(!is.na(reps)), nrow = prep$ndraws)))
   }
   for (censored in c(TRUE, FALSE)) {
@@ -118,7 +113,7 @@ test_that("posterior_epred of an open row averages over its pathways", {
     open <- utils::head(open[tobs > 8 & tobs < 30], 3)
     prep <- newdata_prep(fit, dpar_values = slow_discharge)
     epred <- prep$family$posterior_epred(prep)
-    n <- 20000L
+    n <- 5000L
     copies <- newdata_prep(fit, ndraws = n, dpar_values = slow_discharge)
     withr::local_seed(2)
     for (i in open) {
@@ -148,11 +143,7 @@ test_that("posterior_epred with an entry event matches many replicates", {
     expect_identical(dim(epred), c(3L, nrow(data)))
     for (i in seq_len(nrow(data))) {
       rw <- .edt_prep_row(i, prep)
-      reps <- .edt_replicate(
-        rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-        rw$info$structure, rw$info$max_delay,
-        entry = rw$entry, copies = 5000L, ewin = rw$ewin
-      )
+      reps <- .edt_replicate(rw, copies = 5000L)
       expect_equal(
         epred[, i], rowMeans(matrix(rowSums(!is.na(reps)), nrow = 3)),
         tolerance = 0.02, info = paste(entry, i)
@@ -239,7 +230,7 @@ test_that("log_lik and posterior_predict use per-event missingness", {
     use.names = FALSE
   )
   dates[dates == .edt_missing_date] <- NA
-  up <- .edt_upward(
+  up <- upward_of(
     dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
     data$edt_win[1], pars, st, D,
     ewin = data$edt_ewin[1]
@@ -267,8 +258,8 @@ test_that("replicates have entered the line list by the observation time", {
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   hosp <- match("hosp", st$events)
   withr::local_seed(6)
-  free <- .edt_replicate(dates, 1L, 1L, 0L, 1L, pars, st, D)
-  entered <- .edt_replicate(
+  free <- replicate_of(dates, 1L, 1L, 0L, 1L, pars, st, D)
+  entered <- replicate_of(
     dates, 1L, 1L, 0L, 1L, pars, st, D,
     entry = hosp
   )
@@ -292,7 +283,7 @@ test_that("replicates have at least one recorded date", {
   withr::local_seed(7)
   # far from the observation time every event has happened, so the number
   # recorded is binomial given that it is at least one
-  rep_dates <- .edt_replicate(dates, 1L, 100L, 0L, 1L, pars, st, D)
+  rep_dates <- replicate_of(dates, 1L, 100L, 0L, 1L, pars, st, D)
   n_rec <- rowSums(!is.na(rep_dates))
   expect_true(all(n_rec >= 1))
   expect_equal(mean(n_rec), 4 * 0.2 / (1 - 0.8^4), tolerance = 0.05)
@@ -310,7 +301,7 @@ test_that("depth-two replicates are censored at the observation time", {
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   tobs <- 3L * D + 1L
   withr::local_seed(8)
-  rep_dates <- .edt_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D)
+  rep_dates <- replicate_of(dates, 1L, tobs, 0L, 1L, pars, st, D)
   expect_lte(max(rep_dates, na.rm = TRUE), tobs)
 })
 

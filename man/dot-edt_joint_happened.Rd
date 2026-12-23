@@ -19,7 +19,7 @@ records is integrated over that time at the nodes, and its beliefs are
 a list with a matrix for each node. Only the log-likelihood is meant
 to use them.}
 
-\item{g}{Group index.}
+\item{g}{Index of the pathway.}
 
 \item{e}{The event.}
 

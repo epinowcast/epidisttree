@@ -4,7 +4,13 @@
 \alias{epidisttree_pathway_draws}
 \title{Posterior draws of the pathway probabilities}
 \usage{
-epidisttree_pathway_draws(object, newdata = NULL, ndraws = NULL, ...)
+epidisttree_pathway_draws(
+  object,
+  newdata = NULL,
+  ndraws = NULL,
+  vars = NULL,
+  ...
+)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
@@ -21,6 +27,10 @@ occur.}
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
 them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
 \code{tidybayes}.}
+
+\item{vars}{Variables to stratify by, passed to
+\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. Only used when \code{newdata} is \code{NULL}.
+Defaults to the variables in the model's formulas.}
 
 \item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
 \code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
@@ -79,6 +89,7 @@ Other postprocess:
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
 \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}

@@ -114,12 +114,12 @@ test_that("the error family weights match R", {
     as.numeric(fns$epidisttree_error_kth(eta, kind)), theta[2:3],
     tolerance = 1e-12
   )
-  kw <- 9L
-  kwt <- fns$epidisttree_error_kwt(kind, c(0, 2.5, 1.5), kw)
+  max_shift <- 9L
+  kwt <- fns$epidisttree_error_kwt(kind, c(0, 2.5, 1.5), max_shift)
   pars <- list(errorscale = 2.5, errorsd = 1.5)
   want <- cbind(
-    exp(.edt_kernel_lw(pars, "laplace", 1)(seq_len(kw))[1, ]),
-    exp(.edt_kernel_lw(pars, "normal", 1)(seq_len(kw))[1, ])
+    exp(.edt_kernel_lw(pars, "laplace", 1)(seq_len(max_shift))[1, ]),
+    exp(.edt_kernel_lw(pars, "normal", 1)(seq_len(max_shift))[1, ])
   )
   expect_equal(unname(kwt), want, tolerance = 1e-12)
 })
@@ -146,7 +146,7 @@ test_that("epidisttree_path_mix() matches the R pathway mixture", {
   tobs <- 12L
   set <- c(1L, 3L)
   lpc <- vapply(seq_len(n_g), function(k) {
-    up <- .edt_upward(dates, k, tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, k, tobs, 0L, 1L, pars, st, D)
     return(up$loglik + up$lnorm)
   }, numeric(1))
   lnc <- vapply(seq_len(n_g), function(k) {
@@ -155,7 +155,7 @@ test_that("epidisttree_path_mix() matches the R pathway mixture", {
   stan <- fns$epidisttree_path_mix(
     lpp, seq_len(n_g), as.integer(seq_len(n_g) %in% set), lpc, lnc
   )
-  want <- .edt_mix_loglik(
+  want <- mix_loglik_of(
     dates, set, lpp, tobs, 0L, 1L, rep(list(pars), n_g), st, D
   )
   expect_equal(stan, as.numeric(want), tolerance = 1e-8)
@@ -185,10 +185,10 @@ test_that("epidisttree_leaf_msg() matches its terms worked out in R", {
   pmiss <- 0.2
   log_kept <- log(0.8)
   log_err <- log(0.05)
-  msg <- function(date, obs, late, upper = date) {
+  msg <- function(date, obs, pending, upper = date) {
     return(as.numeric(fns$epidisttree_leaf_msg(
-      n, lo, date, upper, obs, late, pmf, cumsum(pmf), D, tlim, perror, pmiss,
-      log_kept, log_err, numeric(0), 0L, tlim
+      n, lo, date, upper, obs, pending, pmf, cumsum(pmf), D, tlim, perror,
+      pmiss, log_kept, log_err, numeric(0), 0L, tlim
     )))
   }
   # A recorded leaf: its delay, or a wrong date with it not yet past the
@@ -200,12 +200,12 @@ test_that("epidisttree_leaf_msg() matches its terms worked out in R", {
     ),
     tolerance = 1e-10
   )
-  # An unrecorded leaf: missing, or not yet happened where it may be late.
-  for (late in 0:1) {
+  # An unrecorded leaf: missing, or not yet happened where it may be pending.
+  for (pending in 0:1) {
     expect_equal(
-      msg(0L, 0L, late),
-      log(pmiss * dcdf(tlim - t) + late * (1 - dcdf(tlim - t))),
-      tolerance = 1e-10, label = paste("late", late)
+      msg(0L, 0L, pending),
+      log(pmiss * dcdf(tlim - t) + pending * (1 - dcdf(tlim - t))),
+      tolerance = 1e-10, label = paste("pending", pending)
     )
   }
 })
@@ -268,7 +268,7 @@ test_that("the grid likelihood is the same from its stored parts and R", {
         list(entry = 0L, msgs = msgs, moff = 0L, hr = hr, tcens = a$tcens)
       )))
     }
-    up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, 1L, x$tobs, 0L, 1L, pars, st, D)
     built <- grid(numeric(0), numeric(0))
     expect_equal(built, up$loglik + up$lnorm, tolerance = 1e-10, label = case)
     expect_equal(grid(msgs, hr), built, tolerance = 1e-12, label = case)
@@ -305,7 +305,7 @@ test_that("the parts give the R likelihood of a chain of eight events", {
       a$pmf, st$parent[1, ], st$pdelay[1, ], st$order[1, ], 0L, a$reach[1],
       1L, 0, 0L, numeric(1), a$pmiss, D
     )
-    up <- .edt_upward(dates, 1L, tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, 1L, tobs, 0L, 1L, pars, st, D)
     want <- up$loglik + up$lnorm -
       .edt_cond_lnorm(pars, 1L, 0L, st, D, 1L, tobs)
     expect_equal(ll - lnorm, as.numeric(want), tolerance = 1e-10, label = case)

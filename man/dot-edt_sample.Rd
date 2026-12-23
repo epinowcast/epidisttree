@@ -4,33 +4,16 @@
 \alias{.edt_sample}
 \title{Sample true dates and error indicators for one individual}
 \usage{
-.edt_sample(dates, g, pars, st, up)
+.edt_sample(rw, up)
 }
 \arguments{
-\item{dates}{Integer vector of recorded dates relative to the anchor,
-\code{NA} where unrecorded.}
-
-\item{g}{Group index.}
-
-\item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
-delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
-event matrix when they differ by event), \code{pgrowth}
-(\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
-curve; otherwise a draw by day matrix of the log root prior over the
-root window, normalised over it).
-With \code{nodes} (see \code{\link[=.edt_node_pars]{.edt_node_pars()}}) an event whose time within its
-day is shared by two or more delays and that is unrecorded between
-records is integrated over that time at the nodes, and its beliefs are
-a list with a matrix for each node. Only the log-likelihood is meant
-to use them.}
-
-\item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
+\item{rw}{A row, from \code{\link[=.edt_row]{.edt_row()}}.}
 
 \item{up}{Output of \code{\link[=.edt_upward]{.edt_upward()}}.}
 }
 \value{
 A list of draw by event matrices: \code{true} (relative true dates,
-\code{NA} for events outside the group) and \code{error} (logical, \code{NA} where no
+\code{NA} for events outside the pathway) and \code{error} (logical, \code{NA} where no
 date was recorded).
 }
 \description{

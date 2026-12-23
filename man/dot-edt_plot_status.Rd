@@ -2,18 +2,21 @@
 % Please edit documentation in R/plot.R
 \name{.edt_plot_status}
 \alias{.edt_plot_status}
-\title{Collapse date statuses for plotting}
+\title{How each date is drawn}
 \usage{
-.edt_plot_status(status)
+.edt_plot_status(dates, threshold)
 }
 \arguments{
-\item{status}{Statuses from \code{\link[=.edt_summarise_draws]{.edt_summarise_draws()}}.}
+\item{dates}{Output of \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.}
+
+\item{threshold}{The probability of error at or above which a recorded
+date is drawn as a likely error.}
 }
 \value{
 A character vector: \code{"Recorded"}, \code{"Likely error"}, \code{"Imputed"}
 or \code{"Not yet happened"}.
 }
 \description{
-Collapse date statuses for plotting
+How each date is drawn
 }
 \keyword{internal}

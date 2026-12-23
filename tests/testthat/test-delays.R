@@ -266,3 +266,19 @@ test_that("the mean and sd give back the brms parameters", {
   expect_identical(.edt_from_moments("exponential", 6, 6), list(mu = 6))
   expect_null(.edt_from_moments("gengamma", 6, 3))
 })
+
+test_that("a delay family must cover all positive times", {
+  refused <- expect_error(.edt_family("beta"), "all positive")
+  expect_error(.edt_family(brms::brmsfamily("beta")), "all positive")
+  # Positive, but without a Stan function in primarycensored.
+  expect_error(.edt_family("frechet"), "primarycensored")
+  # The error names the families that work.
+  works <- .edt_supported_families()
+  expect_in(
+    c("lognormal", "gamma", "weibull", "exponential", "gengamma"), works
+  )
+  for (family in works) {
+    expect_match(conditionMessage(refused), family, fixed = TRUE)
+    expect_true(.edt_positive_family(.edt_family(family)))
+  }
+})

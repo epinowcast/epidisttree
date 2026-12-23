@@ -99,8 +99,10 @@ Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 
 ``` r
 quantities <- c("onset to report", "onset to hosp", "error")
 delay_sets <- list(
-  short = list(mean = c(5, 8), sd = c(3, 4)),
-  long = list(mean = c(15, 20), sd = c(10, 12))
+  short = list(mean = c(report = 5, hosp = 8), sd = c(report = 3, hosp = 4)),
+  long = list(
+    mean = c(report = 15, hosp = 20), sd = c(report = 10, hosp = 12)
+  )
 )
 # The true value of each quantity with each set of delays.
 truth <- delay_sets |>
@@ -450,7 +452,7 @@ Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over 
 
 Exponential growth assumes one growth rate over the whole root window.
 
-- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.051 (-0.057 to -0.046) with long delays.
+- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at -0.051 (-0.057 to -0.045) with long delays.
 - In growth at 5% a day it is 0.049 (0.044 to 0.054) with long delays, against 0.05.
 
 The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
@@ -518,10 +520,8 @@ p_estimates
 <p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 95% credible intervals of each mean delay and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values.</p>
 </div>
 
-
-
-Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
-A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
+Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little when they are short and more when they are long.
+In a decline with long delays a flat prior puts onsets too late, which shortens the delays from onset.
 With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
 
 # How well the fitted curve follows true onsets
@@ -568,8 +568,6 @@ p_curve
 <p class="caption">(\#fig:curve-plot)Share of true onsets on each day (bars) and the fitted root curves with 90% credible intervals (lines), by line list.</p>
 </div>
 
-
-
 Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
 
 - The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
@@ -588,7 +586,7 @@ Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of t
 
 Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
 
-- The default curve takes 2.7 times as long as a flat prior.
+- The default curve takes 2.5 times as long as a flat prior.
 - Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took 47 seconds with the default `k = 4` and 102 with `k = 15`.
+- On the peaked line list the curve took 27 seconds with the default `k = 4` and 58 with `k = 15`.

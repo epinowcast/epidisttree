@@ -9,13 +9,12 @@ plot_epidisttree_dates(
   ids = NULL,
   n = 30,
   obs_date = NULL,
-  thresholds = c(0.05, 0.5, 0.95)
+  threshold = 0.5
 )
 }
 \arguments{
 \item{draws}{Output of \code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}}. The plot summarises
-the draws as the posterior probability that each recorded date is wrong
-and the posterior median and 95\% interval of each true date.}
+them with \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.}
 
 \item{ids}{Individuals to show. Defaults to those with a likely error.}
 
@@ -24,9 +23,8 @@ and the posterior median and 95\% interval of each true date.}
 \item{obs_date}{Optional observation time, drawn as a dashed line. An
 unrecorded event with a true date after it has not happened yet.}
 
-\item{thresholds}{Posterior error probabilities above which a recorded
-date is a possible, likely and highly likely error, as in \code{chronofix}.
-The plot marks likely and highly likely errors.}
+\item{threshold}{The probability of error at or above which a recorded
+date is drawn as a likely error.}
 }
 \value{
 A \code{ggplot} object.
@@ -35,10 +33,10 @@ A \code{ggplot} object.
 A timeline of the corrected line list, with one row per individual and
 points coloured by event. Recorded dates that are kept are filled
 circles. A likely error is a grey cross at its recorded date, with an
-arrow to the posterior median of its true date. Imputed dates are
-triangles. Medians have thin 95\% intervals. Events that have probably
-not happened yet are open triangles at the observation time, when it is
-given.
+arrow to a diamond at the posterior median of its true date. Imputed
+dates are triangles. Medians have thin 95\% intervals. Events that have
+probably not happened yet are open triangles at the observation time,
+when it is given.
 }
 \examples{
 \dontrun{

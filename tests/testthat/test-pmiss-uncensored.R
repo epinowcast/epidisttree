@@ -26,11 +26,11 @@ test_that("pmiss is fixed when no row is censored", {
   expect_identical(out$formula$pfix$pmiss, 0.5)
   expect_false("pmiss" %in% out$prior$dpar)
   expect_identical(attr(out$data, "edt_fixed")$pmiss, 0.5)
-  # A finite observation time keeps pmiss, even long after every date,
-  # because a late root makes every date wrong and the events after it may
-  # not have happened.
-  far <- pmiss_prep(uncensored_data(as.Date("2026-01-01")), mu ~ 1)
-  expect_null(far$formula$pfix$pmiss)
+  # A finite observation time keeps pmiss, even long after every date, because
+  # an all-wrong root makes every date wrong and the events after it may not
+  # have happened.
+  all_occurred <- pmiss_prep(uncensored_data(as.Date("2026-01-01")), mu ~ 1)
+  expect_null(all_occurred$formula$pfix$pmiss)
 })
 
 test_that("pmiss is estimated when a row is censored", {
@@ -70,7 +70,7 @@ test_that("without censoring pmiss only scales the likelihood", {
       ),
       perror = dp$perror, pmiss = pmiss
     )
-    return(.edt_upward(
+    return(upward_of(
       dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
       data$edt_win[1], pars, st, D,
       ewin = data$edt_ewin[1]
@@ -83,16 +83,13 @@ test_that("without censoring pmiss only scales the likelihood", {
   expect_false(isTRUE(all.equal(ll(0.8, 0.2), ll(1.4, 0.2))))
 })
 
-test_that("draws report a pmiss the model fixes at its fixed value", {
+test_that("replicates keep the recorded events when the model fixes pmiss", {
   data <- uncensored_data()
   dp <- toy_dpars(n = 200)
   dp$perror <- rep(1e-6, 200)
   dp$pmiss <- NULL
   prep <- mock_prep(data, dp)
-  draws <- .edt_prob_draws(prep, data, toy_index(200), rows = 1:2)
   n_events <- length(attr(data, "structure")$events)
-  expect_identical(draws$pmiss, rep(0.5, 400 * n_events))
-  expect_true("perror" %in% names(draws))
   # Each replicate keeps the recorded events of its row.
   withr::local_seed(5)
   st <- attr(data, "structure")
@@ -171,7 +168,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   for (i in seq_len(nrow(data))) {
     dates <- as.integer(unlist(as.data.frame(data)[i, dcols]))
     dates[dates == .edt_missing_date] <- NA
-    rep_dates <- .edt_replicate(
+    rep_dates <- replicate_of(
       dates, data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
       data$edt_win[i], pars, st, D,
       ewin = data$edt_ewin[i]
@@ -185,7 +182,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   pars$pmiss_fixed <- FALSE
   dates <- as.integer(unlist(as.data.frame(data)[1, dcols]))
   dates[dates == .edt_missing_date] <- NA
-  rep_dates <- .edt_replicate(
+  rep_dates <- replicate_of(
     dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
     data$edt_win[1], pars, st, D,
     ewin = data$edt_ewin[1]

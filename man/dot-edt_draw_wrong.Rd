@@ -4,7 +4,7 @@
 \alias{.edt_draw_wrong}
 \title{Draw wrong dates from an error family}
 \usage{
-.edt_draw_wrong(wrong, true, first, last, kinds, theta, errorscale, errorsd, W)
+.edt_draw_wrong(wrong, true, first, last, kinds, theta, sizes, W)
 }
 \arguments{
 \item{wrong}{Wrong dates drawn uniformly.}
@@ -17,8 +17,8 @@
 
 \item{theta}{A date by family matrix of mixing weights.}
 
-\item{errorscale, errorsd}{Kernel parameters, one per date. \code{NULL} when
-the kernel is not in \code{kinds}.}
+\item{sizes}{A list of the scale parameters of the kernels in \code{kinds}, by
+name, each with one value per date.}
 
 \item{W}{Largest shift of a kernel.}
 }

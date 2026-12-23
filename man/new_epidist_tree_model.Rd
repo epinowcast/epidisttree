@@ -39,9 +39,10 @@ Other epidisttree_model:
 \code{\link[=epidist_formula_model.epidist_tree_model]{epidist_formula_model.epidist_tree_model()}},
 \code{\link[=epidist_model_prior.epidist_tree_model]{epidist_model_prior.epidist_tree_model()}},
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
-\code{\link[=epidist_stancode.epidist_tree_model]{epidist_stancode.epidist_tree_model()}},
-\code{\link[=epidist_transform_data_model.epidist_tree_model]{epidist_transform_data_model.epidist_tree_model()}},
+\code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
+\code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
 \code{\link{epidisttree-model}},
-\code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}}
+\code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }
 \concept{epidisttree_model}

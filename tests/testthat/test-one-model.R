@@ -52,7 +52,7 @@ test_that("obs_date = Inf turns censoring off but keeps the error range", {
   expect_identical(mixed$edt_ewin[1:2], mixed$edt_win[1:2])
 })
 
-test_that("rows far from their observation time are flagged", {
+test_that("rows whose events have all occurred are flagged", {
   toy <- toy_structure()
   st <- toy$st
   D <- 4L
@@ -60,19 +60,19 @@ test_that("rows far from their observation time are flagged", {
   dates <- rbind(c(0L, 2L, NA, NA), c(0L, 2L, NA, NA), c(0L, 2L, 1L, NA))
   dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
   tobs <- c(2L + reach, 1L + reach, .edt_inf_time)
-  far <- .edt_row_far(dates, rep(1L, 3), tobs, st, D)
-  expect_gt(far[1], 0L)
-  expect_identical(far[2], 0L)
-  expect_gt(far[3], 0L)
+  all_occurred_key <- .edt_all_occurred_key(dates, rep(1L, 3), tobs, st, D)
+  expect_gt(all_occurred_key[1], 0L)
+  expect_identical(all_occurred_key[2], 0L)
+  expect_gt(all_occurred_key[3], 0L)
   # Rows with the same pathway and recorded events share a key.
-  expect_identical(far[1], .edt_row_far(
+  expect_identical(all_occurred_key[1], .edt_all_occurred_key(
     dates[2, , drop = FALSE], 1L,
     .edt_inf_time, st, D
   ))
-  expect_false(far[3] == far[1])
+  expect_false(all_occurred_key[3] == all_occurred_key[1])
 })
 
-test_that("late roots are looked up for far rows and split near rows", {
+test_that("all-wrong roots are looked up for all-occurred and split rows", {
   st <- toy_structure()$st
   D <- 4L
   reach <- max(st$depth) * (D - 1L)
@@ -82,32 +82,35 @@ test_that("late roots are looked up for far rows and split near rows", {
   )
   dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
   tobs <- c(2L + reach, 3L, 3L, .edt_inf_time)
-  ix <- .edt_row_index(
+  ix <- row_index(
     dates, rep(1L, 4), tobs, st, D, 3L,
     split = c(FALSE, TRUE, FALSE, TRUE)
   )
   key <- .edt_row_pattern(dates, rep(1L, 4), st)
-  expect_identical(ix$far > 0L, c(TRUE, FALSE, FALSE, TRUE))
-  # A far row with a finite observation time and a near row that is split
-  # look up their late roots. A row without censoring has none.
-  expect_identical(ix$late, c(key[1:2], 0L, 0L))
+  expect_identical(ix$all_occurred_key > 0L, c(TRUE, FALSE, FALSE, TRUE))
+  # A row with a finite observation time whose events have all occurred and a
+  # pending row that is split look up their all-wrong roots. A row without
+  # censoring has none.
+  expect_identical(ix$all_wrong_key, c(key[1:2], 0L, 0L))
 })
 
-test_that("every row with an observation time looks up its late roots", {
+test_that("a row with an observation time looks up its all-wrong roots", {
   toy <- toy_structure()
   ll <- toy_linelist()
-  late <- function(...) {
+  all_wrong <- function(...) {
     edt_data <- as_epidist_tree_model(
       ll, toy$delays,
       max_delay = 6L, ...
     )
     ix <- .edt_data_index(edt_data)
-    expect_true(any(ix$far == 0L))
-    expect_length(ix$late, nrow(edt_data))
-    return(ix$late > 0L)
+    expect_true(any(ix$all_occurred_key == 0L))
+    expect_length(ix$all_wrong_key, nrow(edt_data))
+    return(ix$all_wrong_key > 0L)
   }
   # The split does not depend on the root prior or its window.
-  expect_true(all(late()))
-  expect_true(all(late(primary = "uniform")))
-  expect_true(all(late(primary = "uniform", date_min = as.Date("2025-01-01"))))
+  expect_true(all(all_wrong()))
+  expect_true(all(all_wrong(primary = "uniform")))
+  expect_true(all(
+    all_wrong(primary = "uniform", date_min = as.Date("2025-01-01"))
+  ))
 })

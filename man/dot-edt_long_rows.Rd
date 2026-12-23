@@ -4,18 +4,16 @@
 \alias{.edt_long_rows}
 \title{The draw and row columns of long draws for several rows}
 \usage{
-.edt_long_rows(index, rows, strata = NULL)
+.edt_long_rows(index, rows)
 }
 \arguments{
 \item{index}{The \code{index} of \code{\link[=.edt_prepare]{.edt_prepare()}}.}
 
 \item{rows}{Rows of \code{newdata}.}
-
-\item{strata}{\code{NULL} or the strata columns of \code{newdata}, put first.}
 }
 \value{
-A data frame with the strata columns, \code{.row} and the columns of
-\code{index}, one row per draw and row.
+A data frame with \code{.row} and the columns of \code{index}, one row per
+draw and row.
 }
 \description{
 Draws vary fastest, then rows, as in \code{tidybayes}.

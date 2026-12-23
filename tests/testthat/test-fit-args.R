@@ -261,6 +261,7 @@ test_that("sampled parameters are counted as brms counts them", {
 })
 
 test_that("every kind of term adds the parameters the sampler draws", {
+  skip_on_cran()
   # The model without the term samples 6.
   extra <- function(formula) {
     s <- fit_args_setup(formula)

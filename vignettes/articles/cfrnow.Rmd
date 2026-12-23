@@ -50,6 +50,7 @@ Read the [getting started article](epidisttree.html) and the [real-time article]
 
 ## Packages used in this article
 
+
 ``` r
 library(epidisttree)
 library(cfrnow)
@@ -81,10 +82,6 @@ outcome_delays <- epidisttree_delays(
   to = c("death", "recovery"),
   pathway = list("died", "recovered")
 )
-truth <- tibble(
-  quantity = c("CFR", "onset to death", "onset to recovery"),
-  value = c(0.3, 10, 15)
-)
 sim_start <- as.Date("2025-01-01")
 cut_days <- c("day 40" = 40, "day 60" = 60, final = Inf)
 # The outbreak as recorded on one extraction date. The same seed gives the
@@ -94,9 +91,11 @@ simulate_outbreak <- function(cut, pmiss, perror) {
   obs_date <- if (is.finite(cut)) sim_start + cut else NULL
   sim <- simulate_epidisttree(
     1000, outcome_delays,
-    mean = c(10, 15), sd = c(5, 6),
+    mean = c(onsetdeath = 10, onsetrecovery = 15),
+    sd = c(onsetdeath = 5, onsetrecovery = 6),
     start = sim_start, end = sim_start + 60, pgrowth = 0.05,
-    pathway_probs = c(0.3, 0.7), pmiss = pmiss, perror = perror,
+    pathway_probs = c(died = 0.3, recovered = 0.7),
+    pmiss = pmiss, perror = perror,
     obs_date = obs_date, max_delay = Inf
   )
   return(sim)
@@ -129,6 +128,15 @@ scenarios <- bind_rows(
       return(simulate_outbreak(cut_days[[day]], pmiss, perror))
     })
   )
+# The true CFR and mean delays, which every line list shares.
+true_sim <- pluck(scenarios, "sim", 1)
+truth <- bind_rows(
+  pluck(true_sim, "true_pathways") |>
+    filter(pathway == "died") |>
+    transmute(quantity = "CFR", value = prob),
+  pluck(true_sim, "true_delays") |>
+    transmute(quantity = delay, value = mean)
+)
 # cfrnow's line list: a death or recovery date marks the outcome.
 cfrnow_linelist <- function(sim) {
   out <- transmute(

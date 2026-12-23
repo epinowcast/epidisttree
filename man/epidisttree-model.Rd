@@ -26,6 +26,7 @@ link, with \code{primary = "expgrowth"}) and \code{lroot}, the log root curve (w
 \code{brms::bf(mu ~ 1, muhd ~ age, perror ~ site)}. The \code{perror} and \code{pmiss}
 formulas apply to every event. An offset's formula adds terms for its
 event alone, for example \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)}.
+That age effect needs a prior from you (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}).
 An offset is fixed at \code{0} unless the formula names it.
 
 Every delay is discretised to daily dates with the double censored
@@ -43,9 +44,10 @@ Other epidisttree_model:
 \code{\link[=epidist_formula_model.epidist_tree_model]{epidist_formula_model.epidist_tree_model()}},
 \code{\link[=epidist_model_prior.epidist_tree_model]{epidist_model_prior.epidist_tree_model()}},
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
-\code{\link[=epidist_stancode.epidist_tree_model]{epidist_stancode.epidist_tree_model()}},
-\code{\link[=epidist_transform_data_model.epidist_tree_model]{epidist_transform_data_model.epidist_tree_model()}},
+\code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
+\code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
-\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}}
+\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
+\code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }
 \concept{epidisttree_model}

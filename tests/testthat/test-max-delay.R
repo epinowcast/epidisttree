@@ -175,20 +175,19 @@ test_that("max_delay must be given when no delay is recorded", {
 })
 
 test_that("the default max_delay takes earlier rows off the censored path", {
-  # With delays of two to five days, a row whose latest date is three
-  # weeks before the observation time cannot be censored. It is near its
-  # observation time with a fixed max_delay of 30, but far with the
-  # default.
+  # With delays of two to five days, a row whose latest date is three weeks
+  # before the observation time cannot be censored. It is pending with a fixed
+  # max_delay of 30, but its events have all occurred with the default.
   delays <- epidisttree_delays("onset", "report")
   ll <- max_delay_linelist()
   obs <- as.Date("2025-03-01")
   st <- .edt_delay_structure(delays)
-  n_far <- function(data) {
+  n_all_occurred <- function(data) {
     dates <- as.matrix(as.data.frame(data)[c("edt_d1", "edt_d2")])
-    far <- .edt_row_far(
+    all_occurred_key <- .edt_all_occurred_key(
       dates, data$edt_pathway, data$edt_tobs, st, attr(data, "max_delay")
     )
-    return(sum(far > 0L))
+    return(sum(all_occurred_key > 0L))
   }
   fixed <- as_epidist_tree_model(
     ll, delays,
@@ -197,12 +196,12 @@ test_that("the default max_delay takes earlier rows off the censored path", {
   default <- suppressMessages(
     as_epidist_tree_model(ll, delays, obs_date = obs)
   )
-  expect_gt(n_far(default), n_far(fixed))
+  expect_gt(n_all_occurred(default), n_all_occurred(fixed))
   # Rows within a tree's depth of max_delay of the observation time stay
   # on the censored path.
   latest <- as.integer(obs - ll$report)
   expect_identical(
-    n_far(default), sum(latest >= attr(default, "max_delay") - 1L)
+    n_all_occurred(default), sum(latest >= attr(default, "max_delay") - 1L)
   )
 })
 

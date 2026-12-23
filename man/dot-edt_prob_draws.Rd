@@ -4,7 +4,14 @@
 \alias{.edt_prob_draws}
 \title{Long draws of the error and missingness probabilities from a \code{brmsprep}}
 \usage{
-.edt_prob_draws(prep, data, index, rows, strata = NULL)
+.edt_prob_draws(
+  prep,
+  data,
+  index,
+  rows,
+  strata = NULL,
+  dpars = c("perror", "pmiss")
+)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
@@ -17,6 +24,8 @@
 
 \item{strata}{\code{NULL} or a data frame with the strata columns of each row
 of \code{prep}, put first.}
+
+\item{dpars}{The probabilities to return, \code{perror}, \code{pmiss} or both.}
 }
 \value{
 A data frame as returned by \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}}.

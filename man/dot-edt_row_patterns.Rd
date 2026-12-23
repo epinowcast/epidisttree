@@ -4,18 +4,11 @@
 \alias{.edt_row_patterns}
 \title{Rows that share their messages below the root}
 \usage{
-.edt_row_patterns(ctx)
+.edt_row_patterns(rows)
 }
 \arguments{
-\item{ctx}{The list \code{\link[=.edt_row_index]{.edt_row_index()}} builds for its helpers. Its
-\code{dates}, \code{g}, \code{tobs}, \code{far}, \code{stratum}, \code{late}, \code{tref}, \code{ewin} and
-\code{scoped} have one entry or row for each row of data. \code{far} is the
-output of \code{\link[=.edt_row_far]{.edt_row_far()}}, \code{late} the \code{late} index of
-\code{\link[=.edt_row_index]{.edt_row_index()}}, \code{stratum} the stratum of each row, which rows of
-different strata never share a pattern across, \code{curve} whether the
-root prior is a curve, which stores less per pattern, and \code{scoped} the
-output of \code{\link[=.edt_row_scope]{.edt_row_scope()}}. \code{st}, \code{D}, \code{pairs}, \code{kw} and \code{nodes} are
-as in \code{\link[=.edt_row_index]{.edt_row_index()}}.}
+\item{rows}{Output of \code{\link[=.edt_index_rows]{.edt_index_rows()}}. Rows of different strata never
+share a pattern. With a root curve less is stored per pattern.}
 }
 \value{
 An integer matrix with one row per row of data and three columns:
@@ -25,15 +18,19 @@ between patterns, and those of a stratum's patterns are contiguous when
 rows are sorted by stratum.
 }
 \description{
-The messages to the root depend only on a row's stratum and pathway, on
-its dates below the root relative to the earliest of them, and on its
-observation time relative to that date where it is near enough to
-censor them. They do not depend on the root's own date or on where the
-row's root window falls. Rows of a closed-form pathway that share these
-form a \emph{pattern}, and the Stan likelihood builds each pattern's messages
-once per stratum (\code{epidisttree_closed_msgs()}). Each row then sums them
-over its own root window. A row far from its observation time ignores
-it.
+The messages to the root depend only on a row's stratum and pathway, on its
+dates below the root relative to the earliest of them, and on its observation
+time relative to that date where the row is pending. They do not depend on
+the root's own date or on where the row's root window falls. Rows of a
+closed-form pathway that share these form a \emph{pattern}, and the Stan
+likelihood builds each pattern's messages once per stratum
+(\code{epidisttree_closed_msgs()}). Each row then sums them over its own root
+window. A row whose events have all occurred ignores its observation time. A
+range of days for the root's date does not enter its messages either, so only
+the row's own sum depends on that range. The messages do depend on the ranges
+of the events below the root, so rows share a pattern only when those ranges
+have the same widths. A row that has a range and does not use the closed form
+builds its own messages in Stan.
 }
 \details{
 Rows of other pathways share their grid of messages to the root in the

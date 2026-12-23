@@ -33,7 +33,8 @@ and a count above one gives each of its individuals that \code{id}),
 \code{pathway}, \code{event},
 the \code{recorded} date, the replicated recorded
 date \code{.prediction} (\code{NA} where unrecorded) and \code{error}, whether the
-replicated date is wrong (\code{NA} where unrecorded).
+replicated date is wrong (\code{NA} where unrecorded). A variable with the
+name of another column is left out, with a message.
 }
 \description{
 Replicates the recorded dates of every individual in the line list, for
@@ -52,11 +53,12 @@ probability \code{1 - pmiss}. When no row is censored and the model fixes
 \code{pmiss} (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}), each replicate instead
 records the events the individual has recorded. A recorded date is
 wrong with probability
-\code{perror}, in which case it is uniform over the root window, from
-\code{date_min} to the observation time. As the likelihood is conditioned on
-at least one recorded date, so are the replicates. The model is fitted
-to unique patterns of recorded dates, so each row is expanded to one
-individual per count in \code{n}.
+\code{perror}, in which case it comes from the error family (see
+\code{\link[=epidisttree_family]{epidisttree_family()}}), by default uniform from \code{date_min} to the
+observation time or the last contact date. As the likelihood is conditioned
+on at least one recorded date, so are the replicates. The model is fitted to
+unique patterns of recorded dates, so each row is expanded to one individual
+per count in \code{n}.
 }
 \examples{
 \dontrun{
@@ -86,6 +88,7 @@ Other postprocess:
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
 \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}

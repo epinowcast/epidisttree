@@ -5,12 +5,12 @@ skip_if(
   "CmdStan not installed"
 )
 
-test_that("the fast path of far and near rows matches the full path", {
+test_that("the fast path of all-occurred and pending rows is exact", {
   st <- toy_structure()$st
   fns <- toy_fns()
   withr::local_seed(53)
-  n_far <- 0L
-  n_near <- 0L
+  n_all_occurred <- 0L
+  n_pending <- 0L
   for (i in 1:150) {
     D <- sample(3:6, 1)
     prior <- sample(c("uniform", "expgrowth", "curve"), 1)
@@ -25,10 +25,13 @@ test_that("the fast path of far and near rows matches the full path", {
     if (prior == "curve") pars$lroot <- toy_lroot(win)
     entry <- sample(c(0L, seq_along(st$events)), 1)
     sd <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
-    far <- .edt_row_far(matrix(sd, 1), 1L, tobs, st, D) > 0L
-    n_far <- n_far + far
-    # A near row with a record before its observation time has late roots.
-    n_near <- n_near + (!far && max(x$dates, na.rm = TRUE) < tobs)
+    key <- .edt_all_occurred_key(matrix(sd, 1), 1L, tobs, st, D)
+    all_occurred <- key > 0L
+    n_all_occurred <- n_all_occurred + all_occurred
+    # A pending row with a record before its observation time has all-wrong
+    # roots.
+    n_pending <- n_pending +
+      (!all_occurred && max(x$dates, na.rm = TRUE) < tobs)
     args <- list(
       fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry
     )
@@ -36,8 +39,8 @@ test_that("the fast path of far and near rows matches the full path", {
     fast <- do.call(stan_closed, c(args, list(fast = TRUE)))
     expect_equal(fast, full, tolerance = 1e-8, label = paste("case", i))
   }
-  expect_gt(n_far, 50L)
-  expect_gt(n_near, 30L)
+  expect_gt(n_all_occurred, 50L)
+  expect_gt(n_pending, 30L)
 })
 
 test_that("the closed-form Stan likelihood matches R on random cases", {
@@ -54,7 +57,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     tref <- x$tobs - sample(0:3, 1)
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -78,7 +81,7 @@ test_that("messages looked up from a row's runs match those day by day", {
   # weight.
   st <- toy_structure()$st
   fns <- toy_fns()
-  kids <- .edt_kids(st)
+  below_root <- .edt_root_children(st)
   pp <- .edt_pairs(st)
   withr::local_seed(346)
   for (i in 1:40) {
@@ -96,20 +99,22 @@ test_that("messages looked up from a row's runs match those day by day", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tlim <- if (rt) x$tobs else .edt_inf_time
-    ix <- stan_index(.edt_row_index(
-      matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
-      far = as.integer(!rt)
+    ix <- stan_index(row_index(
+      matrix(dates, 1), 1L, tlim, st, D, length(pmf),
+      all_occurred_key = as.integer(!rt)
     ))
     cf <- fns$epidisttree_cf_kinds(
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     reach <- st$depth[1] * (D - 1L)
-    span <- fns$epidisttree_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
+    span <- fns$epidisttree_below_root_span(
+      dates, dates, ix[[1]], 1L, st$order[1, 1]
+    )
     iv <- fns$epidisttree_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
     args <- list(
-      1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      1L, rows(below_root$root_children), rows(below_root$below),
+      rows(pp$index), rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     lo <- min(unlist(iv)) - 4L
@@ -131,11 +136,16 @@ test_that("messages looked up from a row's runs match those day by day", {
       # Padded on both sides, as the lpmf's store holds other patterns.
       off <- 3L
       padded <- c(rep(NA_real_, off), msgs, NA_real_)
+      n <- hi - lo + 1L
+      lnorm <- fns$epidisttree_root_lnorm(rho, n)
+      wq <- seq_len(n) / sum(seq_len(n))
       looked <- vapply(
-        lo:hi, fns$epidisttree_msg_at, numeric(1),
-        iv = iv, msgs = padded, off = off, rho = rho, root_prior = prior
+        lo:hi, fns$epidisttree_weighted_msg, numeric(1),
+        iv = iv, msgs = padded, off = off, tref = lo, win = n, rho = rho,
+        root_prior = prior, lnorm = lnorm, lq = log(wq), wq = wq
       )
-      expect_equal(pmax(looked, 0), by_day,
+      w <- if (prior == 2L) wq else exp(rho * (seq_len(n) - n) - lnorm)
+      expect_equal(looked / w, by_day,
         tolerance = 1e-12, label = paste(i, prior)
       )
     }
@@ -147,7 +157,7 @@ test_that("root messages on a run of days match those day by day", {
   # time, so CDF and pmf terms are constant on some and vary on others.
   st <- toy_structure()$st
   fns <- toy_fns()
-  kids <- .edt_kids(st)
+  below_root <- .edt_root_children(st)
   pp <- .edt_pairs(st)
   withr::local_seed(3)
   for (i in 1:40) {
@@ -165,23 +175,24 @@ test_that("root messages on a run of days match those day by day", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tlim <- if (rt) x$tobs else .edt_inf_time
-    ix <- stan_index(.edt_row_index(
-      matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
-      far = as.integer(!rt)
+    ix <- stan_index(row_index(
+      matrix(dates, 1), 1L, tlim, st, D, length(pmf),
+      all_occurred_key = as.integer(!rt)
     ))
     cf <- fns$epidisttree_cf_kinds(
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     args <- list(
-      1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      1L, rows(below_root$root_children), rows(below_root$below),
+      rows(pp$index), rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     a <- x$tobs - sample(-3:(3 * D), 1)
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     n <- sample.int(2 * D, 1)
     vec <- do.call(
-      fns$epidisttree_root_msg_vec, c(list(a, n), args, no_ks)
+      fns$epidisttree_root_msg_cached,
+      c(list(a, n), args, list(list()), no_ks, list(rep(1L, 4)))
     )
     by_day <- vapply(a + seq_len(n) - 1L, function(s) {
       return(do.call(
@@ -189,11 +200,12 @@ test_that("root messages on a run of days match those day by day", {
       ))
     }, numeric(1))
     expect_equal(pmax(vec, 0), by_day, tolerance = 1e-12, label = i)
-    # The terms that pin no recorded date, looked up by days before the
+    # The terms that are not at a record, looked up by days before the
     # observation time, give the same product.
-    kfree <- lapply(kids$kids[1, kids$kids[1, ] > 0L], function(e) {
-      return(fns$epidisttree_kid_free(
-        e, kids$below[1, e], 1L, rows(pp$index), rows(st$pdelay), ix[[1]],
+    root_children <- below_root$root_children[1, ]
+    kfree <- lapply(root_children[root_children > 0L], function(e) {
+      return(fns$epidisttree_root_child_free(
+        e, below_root$below[1, e], 1L, rows(pp$index), rows(st$pdelay), ix[[1]],
         1L, cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
       ))
     })
@@ -221,7 +233,7 @@ test_that("the closed-form Stan likelihood matches brute force with a curve", {
     win <- x$tobs - tref + 1L
     pars$lroot <- toy_lroot(win + sample(0:3, 1))
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -256,7 +268,7 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     dates <- x$dates
     dates[is.na(dates)] <- .edt_missing_date
     tobs <- if (rt) x$tobs else .edt_inf_time
-    ix <- .edt_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
+    ix <- row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
     obs <- fns$epidisttree_recorded(dates, st$active[1, ])
     grid <- fns$epidisttree_grid(
       dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L, 0L
@@ -284,8 +296,8 @@ test_that("closed-form indices hold across pathways and numbers of children", {
   ))
   fns <- toy_fns()
   D <- 3L
-  kids <- .edt_kids(st)
-  expect_identical(rowSums(kids$kids > 0), c(1, 2, 3))
+  below_root <- .edt_root_children(st)
+  expect_identical(rowSums(below_root$root_children > 0), c(1, 2, 3))
   withr::local_seed(41)
   for (i in 1:30) {
     g <- sample.int(3, 1)
@@ -303,7 +315,7 @@ test_that("closed-form indices hold across pathways and numbers of children", {
     tobs <- if (rt) max(dates, na.rm = TRUE) + sample(0:3, 1) else Inf
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
-    ix <- .edt_row_index(
+    ix <- row_index(
       matrix(sd, 1), g, min(tobs, .edt_inf_time), st, D, 4L
     )
     lab <- paste("case", i, "pathway", g)
@@ -381,7 +393,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             # A window of 9 days up to `end`: `tref` is its first day.
             tref <- end - 8L
             tobs <- if (rt) end else Inf
-            up <- .edt_upward(dates, 1L, tobs, tref, 9L, pars, st, D)
+            up <- upward_of(dates, 1L, tobs, tref, 9L, pars, st, D)
             ll_stan <- stan_closed(
               fns, dates, 1L, tobs, tref, 9L, pars, st, D
             )

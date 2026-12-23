@@ -24,7 +24,7 @@ test_that("the Stan likelihood matches the R likelihood", {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
       tobs <- if (rt) x$tobs else .edt_inf_time
-      up <- .edt_upward(
+      up <- upward_of(
         dates, 1L, tobs, 0L, 1L, pars, toy$st, D
       )
       sd <- dates
@@ -62,7 +62,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   pars <- toy_pars(D, n = 1)
   x <- toy_cases()$all_observed
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+  up <- upward_of(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
   two <- rbind(dates, dates)
   dp <- list(
     mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
@@ -83,7 +83,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   expect_equal(lp, up$loglik, tolerance = 1e-6)
   # with hospital admission as the entry event
   entry <- match("hosp", toy$st$events)
-  up <- .edt_upward(
+  up <- upward_of(
     dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D,
     entry = entry
   )
@@ -253,7 +253,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
           win <- tobs - start + 1L
           tref <- start
           t_ev <- if (rt) tobs else .edt_inf_time
-          up <- .edt_upward(dates, 1L, t_ev, tref, win, pars, st, D)
+          up <- upward_of(dates, 1L, t_ev, tref, win, pars, st, D)
           sd <- dates
           sd[is.na(sd)] <- .edt_missing_date
           ll_stan <- stan_ll(
@@ -295,7 +295,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    up <- .edt_upward(
+    up <- upward_of(
       dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
     )
     sd <- dates
@@ -343,7 +343,7 @@ test_that("the Stan likelihood matches R with an entry event", {
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
-        up <- .edt_upward(
+        up <- upward_of(
           dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D,
           entry = entry
         )
@@ -441,7 +441,7 @@ test_that("the Stan likelihood matches R with a root curve", {
         dates <- x$dates[match(toy$st$events, ev)]
         win <- x$tobs - tref + 1L
         tobs <- if (rt) x$tobs else .edt_inf_time
-        up <- .edt_upward(
+        up <- upward_of(
           dates, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
