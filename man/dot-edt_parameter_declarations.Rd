@@ -13,8 +13,8 @@
 }
 \value{
 A character vector with a declaration in each element, without
-comments and bounds. Blocks after the parameters also have statements.
-Lines inside loops are left out. It is empty without the block.
+comments and bounds. Blocks after the parameters also have statements,
+without the lines inside loops. It is empty without the block.
 }
 \description{
 The declarations in a block of a Stan program

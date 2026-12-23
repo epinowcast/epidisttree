@@ -254,8 +254,8 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' @param code The Stan code of a `brms` model.
 #' @param block Name of the block.
 #' @return A character vector with a declaration in each element, without
-#'   comments and bounds. Blocks after the parameters also have statements.
-#'   Lines inside loops are left out. It is empty without the block.
+#'   comments and bounds. Blocks after the parameters also have statements,
+#'   without the lines inside loops. It is empty without the block.
 #' @keywords internal
 .edt_parameter_declarations <- function(code, block = "parameters") {
   code_lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1]]
@@ -265,10 +265,13 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   }
   closes <- which(code_lines == "}")
   inside <- seq(opens + 1L, closes[closes > opens][1] - 1L)
-  top <- sub("//.*", "", grep("^ {3}", code_lines[inside],
-    value = TRUE, invert = TRUE
-  ))
-  out <- strsplit(paste(top, collapse = " "), "[;{}]")[[1]]
+  lines_in <- code_lines[inside]
+  # Loops and local variables are indented further than declarations.
+  if (block != "parameters") {
+    lines_in <- grep("^ {3}", lines_in, value = TRUE, invert = TRUE)
+  }
+  lines_in <- sub("//.*", "", lines_in)
+  out <- strsplit(paste(lines_in, collapse = " "), "[;{}]")[[1]]
   out <- trimws(gsub("<[^>]*>", "", out))
   return(out[nzchar(out)])
 }
