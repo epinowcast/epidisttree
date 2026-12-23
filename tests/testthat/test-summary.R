@@ -157,3 +157,34 @@ test_that("summary() of another epidist model is unchanged", {
   brms_summary <- utils::getS3method("summary", "brmsfit")
   expect_identical(summary(fit), brms_summary(fit))
 })
+
+test_that("summary() warns once when a chain treats every date as wrong", {
+  zero <- stats::setNames(as.list(rep(0, 6)), offset_names)
+  estimated <- c(
+    "b_Intercept", "b_sigma_Intercept", "b_muonsethosp_Intercept",
+    "b_sigmaonsethosp_Intercept", "b_pmiss_Intercept"
+  )
+  caught <- function(fit) {
+    seen <- 0L
+    withCallingHandlers(
+      out <- summary(fit),
+      epidisttree_wrong_mode = function(w) {
+        seen <<- seen + 1L
+        rlang::cnd_muffle(w)
+      },
+      warning = function(w) invokeRestart("muffleWarning")
+    )
+    expect_s3_class(out, "brmssummary")
+    return(seen)
+  }
+  for (as_model in list(as_epidist_tree_model, as_epidist_tree_latent_model)) {
+    fit <- summary_fit(as_model = as_model)
+    at <- function(perror) {
+      return(with_draws(fit, estimated, c(zero, b_perror_Intercept = perror)))
+    }
+    expect_identical(caught(at(4)), 1L)
+    expect_identical(caught(at(-3)), 0L)
+  }
+  # A fit without draws has nothing to check.
+  expect_no_warning(summary(fit))
+})
