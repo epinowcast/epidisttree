@@ -132,6 +132,63 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   expect_true(is.nan(ll))
 })
 
+test_that("a recorded root reads the messages its pattern shares", {
+  # With no wrong dates only the recorded root adds to the likelihood, so it
+  # is the root's weight times the shared message on its day.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  win <- 20L
+  dates <- toy_dates(st, c(5L, 7L, 8L, 11L))
+  for (curve in c(TRUE, FALSE)) {
+    pars <- toy_pars(D, n = 1)
+    pars$perror <- 0
+    if (curve) pars$lroot <- matrix(-log(win), 1, win)
+    ll <- function(message) {
+      return(stan_closed(
+        fns, dates, 1L, 100L, 0L, win, pars, st, D,
+        msgs = rep(message, 200)
+      ))
+    }
+    expected <- log(0.25) + log1p(-pars$pmiss) - log(win)
+    expect_equal(ll(0.25), expected, tolerance = 1e-12, label = curve)
+    # Rounding just below 0 is no weight, but a NaN is not hidden.
+    expect_identical(ll(-1e-18), -Inf, label = curve)
+    expect_true(is.nan(ll(NaN)), label = curve)
+  }
+})
+
+test_that("a recorded root far along a long run does not overflow", {
+  # A record a year from the others makes a run so long that its growth
+  # weights span more than a double can hold. The windows start near the
+  # first record, so the root is summed day by day.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  cases <- list(c(0L, 365L, 1L, 3L), c(365L, 366L, 0L, 368L))
+  for (kernel in c(FALSE, TRUE)) {
+    for (rho in c(-2, 2)) {
+      for (x in cases) {
+        pars <- toy_pars(D, growth = TRUE, n = 1)
+        pars$pgrowth <- rho
+        if (kernel) {
+          pars$error_kinds <- c("uniform", "laplace")
+          pars$errortheta <- matrix(c(0.4, 0.6), 1)
+          pars$errorscale <- 2
+          pars$error_reach <- 4L
+        }
+        dates <- toy_dates(st, x)
+        up <- upward_of(dates, 1L, Inf, -5L, 380L, pars, st, D)
+        expected <- up$loglik + up$lnorm
+        label <- paste(kernel, rho, x[1])
+        expect_true(is.finite(expected), label = label)
+        ll <- stan_closed(fns, dates, 1L, Inf, -5L, 380L, pars, st, D)
+        expect_equal(ll, expected, tolerance = 1e-10, label = label)
+      }
+    }
+  }
+})
+
 test_that("the growth root prior does not overflow on long runs", {
   fns <- toy_fns()
   # log(sum(exp(-r k))) for k from 0 to win - 1, computed stably.

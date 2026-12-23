@@ -282,10 +282,12 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp,
 # with the delay CDFs, pair pmfs and tables built as the lpmf builds them.
 # An infinite `tobs` has no censoring. With `fast`, a row far from a finite
 # `tobs` takes the fast path the lpmf gives it. Otherwise it takes the full
-# path.
+# path. `upper` holds the last day of each date, of which only the root's
+# can be after its first.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
                         entry = 0L, s = 1L, fast = FALSE,
-                        tables = fast, ewin = win) {
+                        tables = fast, ewin = win, msgs = numeric(0),
+                        upper = dates) {
   inf <- .edt_is_inf(tobs)
   if (inf) tobs <- .edt_inf_time
   growth <- !is.null(pars$pgrowth)
@@ -307,13 +309,15 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   }
   stan_dates <- dates
   stan_dates[is.na(stan_dates)] <- .edt_missing_date
+  last <- upper
+  last[is.na(last)] <- .edt_missing_date
   err <- stan_errors(fns, pars, s)
   shift <- if (err$pu < 1) pars$error_reach else 0L
-  far <- .edt_row_far(matrix(stan_dates, 1), g, tobs, st, D, shift)
+  far <- .edt_row_far(matrix(last, 1), g, tobs, st, D, shift)
   if (!fast && !inf) far <- 0L
   rix <- row_index(
     matrix(stan_dates, 1), g, tobs, st, D, length(pmf),
-    far = far, split = fast, kw = shift
+    far = far, split = fast, kw = shift, upper = matrix(last, 1)
   )
   ix <- stan_index(rix)
   kids <- .edt_kids(st)
@@ -370,15 +374,15 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   # cut from the stratum's tables.
   kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
   return(fns$epidisttree_closed_ll(
-    stan_dates, g, t_ev, tcut, tref, win, ewin, ix[[1]], ix[[2]], ix[[3]],
-    ix[[4]], 1L, cf, pmf,
+    stan_dates, last[st$order[g, 1]], g, t_ev, tcut, tref, win, ewin,
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], 1L, cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
     prior, lnorm, lq, as.array(wq),
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
     st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
     rows(st$pdelay),
     rows(tb$lagid), rows(tb$tailid), late_tail, kfree, err$kwt, err$kth,
-    kt$k0, kt$sk, kt$sk2, D, numeric(0), 0L
+    kt$k0, kt$sk, kt$sk2, D, as.array(msgs), 0L
   ))
 }
 

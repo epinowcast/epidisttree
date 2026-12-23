@@ -194,8 +194,10 @@
 #'
 #' @param data An `epidist_tree_model`.
 #' @return A list. These have one entry or row for each row of data:
-#'   - `dates`: the output of [.edt_pathway_dates()], and `first` and `last`
-#'     their range, from [.edt_row_range()];
+#'   - `dates` and `upper`: the first and last day of each recorded date, from
+#'     [.edt_pathway_dates()]. They differ for a date known only to a range of
+#'     days;
+#'   - `first` and `last`: the earliest and latest recorded day;
 #'   - `g`, `tobs`, `tref`, `ewin` and `stratum`: the row's pathway,
 #'     observation time, first day of the root window, days from it a wrong
 #'     date can fall on, and stratum;
@@ -218,6 +220,7 @@
   kw <- .edt_error_reach_of(data)
   nodes <- .edt_quad_of(data)
   dates <- .edt_pathway_dates(.edt_model_dates(data), g, st)
+  upper <- .edt_pathway_dates(.edt_model_dates(data, "edt_u"), g, st)
   scoped <- .edt_row_scope(dates, g, st, nodes)
   # The root message when every record is wrong is shared by the rows of a
   # stratum with the same recorded pattern. For a scoped row it does not
@@ -225,16 +228,14 @@
   late <- ifelse(
     !.edt_is_inf(tobs) | scoped > 0L, .edt_row_pattern(dates, g, st), 0L
   )
-  return(c(
-    list(dates = dates), .edt_row_range(dates),
-    list(
-      g = g, tobs = tobs, tref = data$edt_tref, ewin = data$edt_ewin,
-      stratum = data$edt_stratum,
-      far = .edt_row_far(dates, g, tobs, st, max_delay, kw), scoped = scoped,
-      late = as.integer(late), st = st, D = max_delay,
-      n_k = nrow(attr(data, "delays")), pairs = .edt_pairs(st),
-      curve = identical(attr(data, "primary"), "curve"), kw = kw, nodes = nodes
-    )
+  return(list(
+    dates = dates, upper = upper, first = .edt_row_range(dates)$first,
+    last = .edt_row_range(upper)$last, g = g, tobs = tobs,
+    tref = data$edt_tref, ewin = data$edt_ewin, stratum = data$edt_stratum,
+    far = .edt_row_far(upper, g, tobs, st, max_delay, kw), scoped = scoped,
+    late = as.integer(late), st = st, D = max_delay,
+    n_k = nrow(attr(data, "delays")), pairs = .edt_pairs(st),
+    curve = identical(attr(data, "primary"), "curve"), kw = kw, nodes = nodes
   ))
 }
 
@@ -257,7 +258,7 @@
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
 #'     (unrecorded), `1` (recorded by the observation time) or `2` (recorded
 #'     after it), so above `E` means recorded;
-#'   - `root`: the earliest and the latest recorded date;
+#'   - `root`: the earliest and the latest recorded day;
 #'   - `basis` and `offset`, by child of the root (up to two) and term (five):
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
@@ -342,7 +343,10 @@
 #' form a *pattern*, and the Stan likelihood builds each pattern's messages
 #' once per stratum (`epidisttree_closed_msgs()`). Each row then sums them
 #' over its own root window. A row far from its observation time ignores
-#' it.
+#' it. A range of days for the root's date does not enter its messages
+#' either, so a row with one shares them too, and only the row's own sum
+#' depends on the range. A row with a range for any other event builds its
+#' own messages in Stan.
 #'
 #' Rows of other pathways share their grid of messages to the root in the
 #' same way (`epidisttree_grid_msgs()`). The grid's messages stop changing

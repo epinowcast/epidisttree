@@ -12,8 +12,10 @@
 \value{
 A list. These have one entry or row for each row of data:
 \itemize{
-\item \code{dates}: the output of \code{\link[=.edt_pathway_dates]{.edt_pathway_dates()}}, and \code{first} and \code{last}
-their range, from \code{\link[=.edt_row_range]{.edt_row_range()}};
+\item \code{dates} and \code{upper}: the first and last day of each recorded date, from
+\code{\link[=.edt_pathway_dates]{.edt_pathway_dates()}}. They differ for a date known only to a range of
+days;
+\item \code{first} and \code{last}: the earliest and latest recorded day;
 \item \code{g}, \code{tobs}, \code{tref}, \code{ewin} and \code{stratum}: the row's pathway,
 observation time, first day of the root window, days from it a wrong
 date can fall on, and stratum;

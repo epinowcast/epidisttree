@@ -387,6 +387,7 @@ test_that("a model with ranges of days matches R and a one day range", {
 })
 
 test_that("the likelihood recovers a delay from dates known to a week", {
+  skip_on_cran()
   withr::local_seed(11)
   delays <- epidisttree_delays("onset", "report")
   obs_date <- as.Date("2025-04-01")

@@ -26,7 +26,10 @@ row's root window falls. Rows of a closed-form pathway that share these
 form a \emph{pattern}, and the Stan likelihood builds each pattern's messages
 once per stratum (\code{epidisttree_closed_msgs()}). Each row then sums them
 over its own root window. A row far from its observation time ignores
-it.
+it. A range of days for the root's date does not enter its messages
+either, so a row with one shares them too, and only the row's own sum
+depends on the range. A row with a range for any other event builds its
+own messages in Stan.
 }
 \details{
 Rows of other pathways share their grid of messages to the root in the

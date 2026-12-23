@@ -6,9 +6,11 @@
 index_rows <- function(dates, g, tobs, st, D, n_k = max(st$pdelay),
                        far = NULL, late = NULL, scoped = NULL, split = TRUE,
                        stratum = 1L, curve = FALSE, kw = 0L, tref = 0L,
-                       ewin = .edt_inf_time, nodes = 1L) {
+                       ewin = .edt_inf_time, nodes = 1L, upper = dates) {
   out <- as.data.frame(unname(dates))
   names(out) <- paste0("edt_d", seq_along(st$events))
+  out[paste0("edt_u", seq_along(st$events))] <-
+    as.data.frame(unname(upper))
   n <- nrow(out)
   out$edt_pathway <- g
   out$edt_tobs <- tobs
