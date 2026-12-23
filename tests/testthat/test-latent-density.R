@@ -465,7 +465,13 @@ test_that("an unrecorded root is placed through the root's distribution", {
   for (name in names(curves)) {
     cv <- curves[[name]]
     cdf <- function(t) {
-      return(fns$epidisttree_latent_root_below(t, win, cv$growth, cv$wq))
+      if (length(cv$wq) > 0) {
+        return(sum(cv$wq * pmin(pmax(t - seq_len(win) + 1, 0), 1)))
+      }
+      if (cv$growth == 0) {
+        return(t / win)
+      }
+      return(expm1(cv$growth * t) / expm1(cv$growth * win))
     }
     tlo <- 0.7
     thi <- 4.3
@@ -478,6 +484,48 @@ test_that("an unrecorded root is placed through the root's distribution", {
       expect_lte(at[1], thi)
       expect_equal(cdf(at[1]), cdf(tlo) + pos * mass, label = name)
       expect_equal(exp(at[2]), mass, label = name)
+    }
+  }
+})
+
+test_that("a root is placed on days that hold little of its distribution", {
+  # A range of a recorded root can be where the root is very unlikely. Its
+  # probability is under 1e-13 here, and is worked out on the log scale.
+  data <- suppressWarnings(
+    latent_data(latent_delays("star"), as.Date("2025-01-15"), 10L)
+  )
+  fns <- compile_edt_functions(data)
+  win <- 30L
+  day <- seq_len(win)
+  tlo <- 0.7
+  thi <- 2.3
+  # A root that falls is the mirror image of one that grows.
+  log_sum <- function(x) max(x) + log(sum(exp(x - max(x))))
+  held <- pmin(thi, day) - pmax(tlo, day - 1)
+  on <- held > 0
+  rate <- 1.2
+  want <- list(
+    curve = log_sum(rate * day[on] + log(held[on])) - log_sum(rate * day),
+    growth = rate * (thi - win) + log1p(-exp(-rate * (thi - tlo))) -
+      log1p(-exp(-rate * win))
+  )
+  for (name in names(want)) {
+    expect_lt(want[[name]], log(1e-13), label = name)
+    for (falls in c(FALSE, TRUE)) {
+      sign <- if (falls) -1 else 1
+      wq <- exp(sign * rate * day - max(sign * rate * day))
+      ends <- if (falls) win - c(thi, tlo) else c(tlo, thi)
+      for (pos in c(0.05, 0.5, 0.95)) {
+        at <- fns$epidisttree_latent_root_place(
+          pos, ends[1], ends[2], win,
+          if (name == "growth") sign * rate else 0,
+          if (name == "curve") wq / sum(wq) else numeric(0)
+        )
+        label <- paste(name, if (falls) "falls" else "grows", pos)
+        expect_equal(at[2], want[[name]], tolerance = 1e-10, label = label)
+        expect_gt(at[1], ends[1], label = label)
+        expect_lt(at[1], ends[2], label = label)
+      }
     }
   }
 })
