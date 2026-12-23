@@ -66,6 +66,10 @@
 #   and 202; two waves 201. 4 chains of 1000 + 1000, adapt_delta 0.8 except A.
 # - A fit is good if R-hat < 1.01, bulk and tail ESS >= 400 for every parameter
 #   and there are no divergences. S and P are not fitted again.
+# - A fit stopped by its time limit is "not finished". It is listed apart from
+#   the misses and does not count as good for round 2. Whether to run it again
+#   for longer is decided if the version could still pass. Set while round 1
+#   was in the queue.
 # - Round 2 is for versions with at most one miss in round 1: the other 10 of
 #   the 16 fits, with September and November. November is reported but not
 #   counted, as its community pathways are not identified (issue 840).
