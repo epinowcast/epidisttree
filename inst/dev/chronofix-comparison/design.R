@@ -57,6 +57,8 @@ design <- list(
   cf_steps = env_num("CC_CF_STEPS", 6000),
   cf_burnin = env_num("CC_CF_BURNIN", 2000),
   cf_thin = env_num("CC_CF_THIN", 8),
+  # Days after the latest recorded date that chronofix lets a date take in
+  # the `growing` setting (see `chronofix_date_range()`).
   cf_buffer = 15,
   # Draws of the parameters for which epidisttree draws the true dates.
   onset_draws = env_num("CC_ONSET_DRAWS", 1000),
@@ -106,6 +108,23 @@ tools <- env_chr("CC_TOOLS", c("epidisttree", "chronofix"))
 # The date a line list is extracted, `Inf` once every event has happened.
 setting_obs_date <- function(setting) {
   return(if (setting == "growing") design$start + design$cut_day - 1 else Inf)
+}
+
+# The range of dates chronofix allows, as arguments of its control function.
+# The first day is the true one, as for epidisttree. The last is the latest
+# recorded date once every event has happened, also as for epidisttree. In the
+# `growing` setting it is `cf_buffer` days later, as chronofix has no
+# censoring and needs room for the events that have not happened. Its
+# `date_buffer` only sets an end that is not given.
+chronofix_date_range <- function(observed, setting) {
+  recorded <- as.Date(unlist(lapply(observed[design$events], as.character)))
+  latest <- if (setting != "growing") {
+    as.character(max(recorded, na.rm = TRUE))
+  }
+  return(list(
+    earliest_possible_date = as.character(design$start),
+    latest_possible_date = latest, date_buffer = design$cf_buffer
+  ))
 }
 
 # `n` people of the study's delays, with onsets from `start` to `end` that grow

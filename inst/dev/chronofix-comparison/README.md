@@ -22,6 +22,8 @@ The peak of `finished` is sharp, so the smooth default curve of `epidisttree` is
 Each setting has its own seeds.
 `growing` gives `epidisttree` the extraction date as `obs_date`.
 The other two use `obs_date = Inf`.
+Both packages are told the first day a date can take, the first day of the simulation.
+The last day is the latest recorded date for both, except that `growing` leaves `chronofix` 15 days after it, as it has no censoring and needs room for events that have not happened.
 `design.R` holds every setting, and it was fixed before any fit was run.
 
 The `flat` setting has 30 replicates at each of 100, 300 and 1000 people (before missing dates), for each tool.

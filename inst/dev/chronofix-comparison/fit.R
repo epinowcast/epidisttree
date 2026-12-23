@@ -92,10 +92,14 @@ truth <- c(
   perror = design$perror
 )
 
-# The model data of a line list, for epidisttree's default or latent model.
+# The model data of a line list, for epidisttree's default or latent model. It
+# is told the first day a date can take, as chronofix is.
 prepare_data <- function(observed, obs_date, latent) {
   prepare <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
-  return(prepare(observed, delays, obs_date = obs_date, id = "id"))
+  return(prepare(
+    observed, delays,
+    obs_date = obs_date, date_min = design$start, id = "id"
+  ))
 }
 
 # epidisttree with its defaults, or its latent model with the same
@@ -148,8 +152,9 @@ summarise_epidisttree <- function(fit, model_data, sim) {
   return(out)
 }
 
-# chronofix with the settings of the Ebola article, on one core.
-fit_chronofix <- function(sim, seed) {
+# chronofix with the settings of the Ebola article and the range of dates of
+# `chronofix_date_range()`, on one core.
+fit_chronofix <- function(sim, seed, setting) {
   cf_data <- sim$observed |>
     transmute(id, group = "all", across(all_of(design$events), as.character)) |>
     chronofix::chronofix_prepare_data(id = "id")
@@ -157,11 +162,14 @@ fit_chronofix <- function(sim, seed) {
     from = c("onset", "onset", "hosp"), to = c("report", "hosp", "death"),
     group = "all", distribution = "gamma"
   )
-  control <- chronofix::chronofix_mcmc_control(
-    n_steps = design$cf_steps, burnin = design$cf_burnin,
-    thinning_factor = design$cf_thin, date_buffer = design$cf_buffer,
-    n_chains = design$cf_chains, parallel = FALSE
-  )
+  control <- do.call(chronofix::chronofix_mcmc_control, c(
+    list(
+      n_steps = design$cf_steps, burnin = design$cf_burnin,
+      thinning_factor = design$cf_thin,
+      n_chains = design$cf_chains, parallel = FALSE
+    ),
+    chronofix_date_range(sim$observed, setting)
+  ))
   hyper <- chronofix::chronofix_hyperparameters(
     gamma_shape_prior_shape = 1, gamma_shape_prior_rate = 0.1,
     gamma_mean_prior_shape = 2, gamma_mean_prior_scale = 10
@@ -256,7 +264,7 @@ save_result <- function(x, dir, name) {
 run_fit <- function(tool, run, sim, name) {
   res <- tryCatch(
     if (tool == "chronofix") {
-      fit_chronofix(sim, run$seed)
+      fit_chronofix(sim, run$seed, run$setting)
     } else {
       model_data <- prepare_data(
         sim$observed, setting_obs_date(run$setting),
