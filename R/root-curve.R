@@ -380,7 +380,9 @@
 #' @return `NULL`, invisibly, or an error naming the terms.
 #' @keywords internal
 .edt_check_new_terms <- function(data, formula, store, prior) {
-  if (is.null(store$growth_terms) || .edt_whole_prior(store$prior) ||
+  # Without our default priors the fit's own terms are flat too.
+  bare <- !"model" %in% store$prior$source
+  if (is.null(store$growth_terms) || bare || .edt_whole_prior(store$prior) ||
     .edt_whole_prior(prior)) {
     return(invisible(NULL))
   }
