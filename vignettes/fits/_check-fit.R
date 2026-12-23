@@ -34,7 +34,7 @@ worst_sampling <- function(summ, limits) {
     ess_bulk = summ$ess_bulk[worst[["ess_bulk"]]],
     ess_tail = summ$ess_tail[worst[["ess_tail"]]]
   )
-  within <- c(
+  passes <- c(
     value[["rhat"]] <= limits[["rhat"]],
     value[["ess_bulk"]] >= limits[["ess_bulk"]],
     value[["ess_tail"]] >= limits[["ess_tail"]]
@@ -45,7 +45,7 @@ worst_sampling <- function(summ, limits) {
     value[["ess_bulk"]], summ$variable[worst[["ess_bulk"]]],
     value[["ess_tail"]], summ$variable[worst[["ess_tail"]]]
   )
-  return(list(text = result, ok = isTRUE(all(within))))
+  return(list(text = result, ok = isTRUE(all(passes))))
 }
 
 # Writes the diagnostics of `fit` to the log of the knit and stops if one is
