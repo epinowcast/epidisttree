@@ -379,7 +379,7 @@ pooled_draws <- mutate(pooled_fits, draws = map(draws, "means"))
 ```{r fit-sampling, include = FALSE}
 # Stop the knit if a stored fit is outside the limits.
 pwalk(pooled_fits, \(cut, pooling, draws) {
-  check_sampling(draws$sampling, paste(cut, pooling, sep = ", "))
+  return(check_sampling(draws$sampling, paste(cut, pooling, sep = ", ")))
 })
 ```
 
