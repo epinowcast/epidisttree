@@ -19,8 +19,9 @@ real epidisttree_gengamma_logdens(real x, real shape, real scale, real k) {
   * Log distribution function of a Weibull delay
   *
   * As Stan's `weibull_lcdf()`, whose gradient is not a number in StanHeaders
-  * 2.32 where the probability is below about 1e-16. Here the probability is `1 - exp(-exp(lz))`, which is `exp(lz)`
-  * in double precision for an `lz` below -37, and 1 for an `lz` above 4.
+  * 2.32 where the probability is below about 1e-16. Here the probability is
+  * `1 - exp(-exp(lz))`, which is `exp(lz)` in double precision for an `lz`
+  * below -37, and 1 for an `lz` above 4.
   *
   * @param x Lag in days, above 0.
   * @param shape,scale Parameters of the Weibull.
