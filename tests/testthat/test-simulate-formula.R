@@ -456,3 +456,163 @@ test_that("growth can come from the formula, a fixed value or the argument", {
     "pgrowth"
   )
 })
+
+one_formula <- function(formula, values = NULL, data = form_people(), ...) {
+  call_args <- utils::modifyList(list(
+    data = data, delays = form_delays(), formula = formula, values = values,
+    mean = c(onsethosp = 5), sd = c(onsethosp = 3),
+    dpars = list(onsetreport = list(sigma = 0.5)),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+  ), list(...))
+  return(suppressMessages(do.call(simulate_epidisttree, call_args)))
+}
+
+test_that("a formula with the pathway needs each person's pathway", {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("report", "death"),
+    pathway = list(c("alive", "dead"), "dead")
+  )
+  sim <- function(data) {
+    return(simulate_epidisttree(
+      data = data, delays = delays, formula = mu ~ 0 + pathway,
+      values = c(b_pathwayalive = 0.5, b_pathwaydead = 2),
+      mean = c(onsetdeath = 8), sd = c(onsetdeath = 4),
+      dpars = list(onsetreport = list(sigma = 0.4)),
+      start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+    ))
+  }
+  expect_error(sim(data.frame(x = 1:4)), "pathway.*column")
+  expect_error(
+    sim(data.frame(pathway = c("alive", NA))), "Every person needs a pathway"
+  )
+})
+
+test_that("an argument cannot give what the formula fixes", {
+  skip_on_cran()
+  b <- c(b_Intercept = 1, b_ageyoung = -0.5)
+  expect_error(
+    one_formula(brms::bf(mu ~ age, pmiss = 0.1), b, pmiss = 0.3), "pmiss"
+  )
+  expect_error(
+    one_formula(brms::bf(mu ~ 1, pgrowth = 0.1), pgrowth = 0.2), "pgrowth"
+  )
+  out <- one_formula(brms::bf(mu ~ age, pmiss = 0.1), b)
+  expect_identical(unique(out$true_probs$pmiss), 0.1)
+  expect_error(
+    one_formula(mu ~ age, b, mean = c(3, 5), sd = c(2, 3), dpars = NULL),
+    "mu of onset to report"
+  )
+})
+
+test_that("true values have to be possible", {
+  skip_on_cran()
+  b <- c(b_Intercept = 1)
+  slopes <- c(b, sd_district__Intercept = 0.5, sd_district__x = 0.5)
+  cor <- "cor_district__Intercept__x"
+  expect_error(
+    one_formula(mu ~ 1 + (1 | district), c(b, sd_district__Intercept = -1)),
+    "sd_district__Intercept"
+  )
+  expect_error(
+    one_formula(
+      mu ~ 1 + (1 + x | district), c(slopes, stats::setNames(1.5, cor))
+    ),
+    cor
+  )
+  expect_error(
+    one_formula(mu ~ mo(dose), c(
+      b, bsp_modose = 0.2, "simo_modose1[1]" = 0.9, "simo_modose1[2]" = 0.9
+    )),
+    "simo_modose1"
+  )
+})
+
+test_that("names the model uses cannot be covariates", {
+  data <- cbind(form_people(), root_day = 1)
+  expect_error(one_formula(mu ~ 1, data = data), "root_day")
+})
+
+test_that("each value says which delay it is for", {
+  skip_on_cran()
+  expect_error(
+    one_formula(mu ~ age), "intercept for mu of onset to report"
+  )
+})
+
+test_that("true values raise no warnings about a fit", {
+  skip_on_cran()
+  b <- c(b_Intercept = 1, b_ageyoung = -0.5)
+  expect_no_warning(one_formula(mu ~ age, b, perror = 1))
+})
+
+test_that("wrong dates follow each person's probability, scale and weights", {
+  skip_on_cran()
+  set.seed(1)
+  n <- 20000
+  out <- one_formula(
+    brms::bf(
+      mu ~ 1, perror ~ age, errorsd ~ age, errortheta2 ~ age
+    ),
+    c(
+      b_Intercept = 1, b_perror_Intercept = 0, b_perror_ageyoung = -2,
+      b_errorsd_Intercept = log(1.5), b_errorsd_ageyoung = 1,
+      b_errortheta2_Intercept = -2, b_errortheta2_ageyoung = 4
+    ),
+    data = data.frame(age = rep(c("old", "young"), each = n / 2)),
+    error = c("uniform", "normal"), pmiss = 0
+  )
+  old <- out$true$age == "old"
+  wrong <- out$error$onset
+  expect_equal(mean(wrong[old]), 0.5, tolerance = 0.05)
+  expect_equal(mean(wrong[!old]), stats::plogis(-2), tolerance = 0.1)
+  # A uniform date is mostly far from the true date and a normal one is near.
+  # Dates in the middle of the window have both sides open.
+  day <- as.numeric(out$true$onset - as.Date("2025-01-01"))
+  shift <- as.numeric(out$observed$onset - out$true$onset)
+  middle <- wrong & day > 13 & day < 20
+  far <- function(at) mean(abs(shift[middle & at]) > 12)
+  expect_gt(far(old), 0.35)
+  expect_lt(far(!old), 0.15)
+  near <- function(at) {
+    return(stats::sd(shift[middle & at & abs(shift) <= 12]))
+  }
+  expect_gt(near(!old), 3)
+})
+
+test_that("student group effects and process weights have their spread", {
+  skip_on_cran()
+  n <- 4000
+  data <- data.frame(g = sprintf("g%04d", seq_len(n)), x = seq_len(n) %% 30)
+  fit <- .edt_unsampled_fit(
+    data, form_delays(), brms::bf(mu ~ (1 | gr(g, dist = "student"))),
+    family = brms::lognormal(),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+  )
+  withr::local_seed(1)
+  r <- .edt_draw_values(fit, c(sd_g__Intercept = 1, df_g = 3))
+  r <- r[startsWith(names(r), "r_")]
+  q <- c(0.75, 0.99)
+  expect_equal(
+    unname(stats::quantile(abs(r), q)), stats::qt((1 + q) / 2, 3),
+    tolerance = 0.1
+  )
+  gp <- .edt_unsampled_fit(
+    data[1:300, ], form_delays(), brms::bf(mu ~ gp(x)),
+    family = brms::lognormal(),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+  )
+  z <- replicate(50, {
+    v <- .edt_draw_values(gp, c(sdgp_gpx = 1, lscale_gpx = 0.1))
+    v[startsWith(names(v), "zgp_")]
+  })
+  expect_equal(stats::sd(z), 1, tolerance = 0.05)
+})
+
+test_that("an entry event works with a formula", {
+  skip_on_cran()
+  out <- one_formula(
+    mu ~ age, c(b_Intercept = 1, b_ageyoung = -0.5),
+    entry = "hosp", obs_date = as.Date("2025-01-20")
+  )
+  expect_true(all(out$true$hosp <= as.Date("2025-01-20")))
+})

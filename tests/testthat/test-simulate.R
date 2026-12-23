@@ -419,3 +419,14 @@ test_that("a seed gives the same line list", {
   expect_identical(sim$error$onset, rep(c(TRUE, FALSE), each = 3))
   expect_identical(sim$error$report, c(NA, FALSE, FALSE, FALSE, TRUE, FALSE))
 })
+
+test_that("the observation date cannot be before the first root date", {
+  expect_error(
+    simulate_epidisttree(
+      5, epidisttree_delays("onset", "report"),
+      mean = 3, sd = 2, obs_date = as.Date("2024-12-01"),
+      start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+    ),
+    "obs_date"
+  )
+})
