@@ -12,7 +12,7 @@ test_that("the root's last day does not enter a row's pattern", {
   upper[2, root] <- 2L
   upper[3, root] <- 12L
   index <- function(tobs) {
-    return(.edt_row_index(
+    return(row_index(
       dates, rep(1L, 3), rep(tobs, 3), st, D, 3L,
       upper = upper
     ))

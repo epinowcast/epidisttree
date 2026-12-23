@@ -270,7 +270,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' the grid likelihood `epidisttree_grid_ll()` otherwise, less that log
 #' probability, and weighted by how many individuals share them. What the
 #' closed form needs from each row's dates is built once in R
-#' ([.edt_row_index()]), so each row only looks it up.
+#' ([.edt_data_index()]), so each row only looks it up.
 #'
 #' The placeholders are:
 #' - `edt_delay_pmf_cases`, one case per delay in

@@ -15,7 +15,7 @@ test_that("the widths of later ranges are part of a row's pattern", {
   )[, ev]
   n <- nrow(add)
   dates <- matrix(row, n, 4L, byrow = TRUE)
-  ix <- .edt_row_index(
+  ix <- row_index(
     dates, rep(1L, n), rep(Inf, n), st, D, 3L,
     upper = dates + add
   )

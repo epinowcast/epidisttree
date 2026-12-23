@@ -57,7 +57,7 @@ stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
 # their observation time, which looking up the late roots assumes, so they
 # sum every root.
 idx_args <- function(dates, g, tobs, st, D, n_k) {
-  ix <- .edt_row_index(dates, g, tobs, st, D, n_k, split = FALSE)
+  ix <- row_index(dates, g, tobs, st, D, n_k, split = FALSE)
   return(c(stan_index(ix), stan_kids(st)))
 }
 
@@ -314,8 +314,8 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   shift <- if (err$pu < 1) pars$error_reach else 0L
   far <- .edt_row_far(matrix(last, 1), g, tobs, st, D, shift)
   if (!fast && !inf) far <- 0L
-  rix <- .edt_row_index(
-    matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
+  rix <- row_index(
+    matrix(stan_dates, 1), g, tobs, st, D, length(pmf),
     far = far, split = fast, kw = shift, upper = matrix(last, 1)
   )
   ix <- stan_index(rix)
@@ -456,8 +456,8 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
   }
   stan_dates <- dates
   stan_dates[is.na(stan_dates)] <- .edt_missing_date
-  rix <- .edt_row_index(
-    matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
+  rix <- row_index(
+    matrix(stan_dates, 1), g, tobs, st, D, length(pmf),
     far = 0L, split = FALSE
   )
   ix <- stan_index(rix)

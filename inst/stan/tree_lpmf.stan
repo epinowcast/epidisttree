@@ -304,7 +304,7 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   * @param crow Each component's pathway, whether it is a possible pathway
   *   of its individual, its position in the index arrays (0 if not
   *   possible), its far and late keys (`far` and `late` of
-  *   .edt_row_index()), a column passed as `unit`, and whether it is scoped.
+  *   .edt_data_index()), a column passed as `unit`, and whether it is scoped.
   *   A component is one pathway of an individual, with the row whose
   *   parameters it takes.
   * @param cmp For each row, its first component and number of components,
