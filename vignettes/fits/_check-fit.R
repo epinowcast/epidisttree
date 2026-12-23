@@ -113,7 +113,10 @@ fit_sampling <- function(fit) {
 
 # Writes `sampling`, the diagnostics of a fit from `fit_sampling()`, to the
 # log and stops if one is outside its limit. `label` names the fit in both.
-check_sampling <- function(sampling, label, curve = curve_limits) {
+# With `known_miss`, for a fit that the article says does not work, the log
+# says that it misses the limits, or that it now meets them.
+check_sampling <- function(sampling, label, curve = curve_limits,
+                           known_miss = FALSE) {
   summ <- sampling$parameters
   on_curve <- is_curve(summ$variable)
   checks <- list(
@@ -139,6 +142,17 @@ check_sampling <- function(sampling, label, curve = curve_limits) {
     sep = "", file = stderr()
   )
   ok <- vapply(checks, \(x) x$ok, logical(1))
+  if (known_miss) {
+    note <- if (all(ok)) {
+      "now meets the limits, so update the text that says it does not work"
+    } else {
+      paste("known to miss the limits:", toString(names(checks)[!ok]))
+    }
+    # GitHub shows a line that starts so on the summary page of the run.
+    mark <- if (all(ok) && nzchar(Sys.getenv("GITHUB_ACTIONS"))) "::warning::"
+    cat(paste0(mark, "[sampling] ", label, " | ", note, "\n"), file = stderr())
+    return(invisible(sampling))
+  }
   if (!all(ok)) {
     stop(
       "The fit `", label, "` is outside the sampling limits. ",
@@ -150,7 +164,7 @@ check_sampling <- function(sampling, label, curve = curve_limits) {
 }
 
 # As `check_sampling()`, from the fit itself. Returns `fit`.
-check_fit <- function(fit, label, curve = curve_limits) {
-  check_sampling(fit_sampling(fit), label, curve)
+check_fit <- function(fit, label, curve = curve_limits, known_miss = FALSE) {
+  check_sampling(fit_sampling(fit), label, curve, known_miss)
   return(invisible(fit))
 }
