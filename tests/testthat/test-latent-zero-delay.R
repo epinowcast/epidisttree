@@ -374,4 +374,22 @@ test_that("the gradient of a model with same-day events is right", {
       max(abs(gradients$error) / pmax(1, abs(gradients$model))), 1e-3
     )
   }
+  # Short delays with a small shape. The search for the quantile can step to a
+  # lag where the distribution function rounds to 1.
+  values <- expand.grid(mean = c(0.05, 0.2, 1), shape = c(0.15, 0.35, 0.6))
+  for (i in seq_len(nrow(values))) {
+    init <- list(
+      Intercept_muhosp = log(values$mean[i]),
+      Intercept_shapehosp = log(values$shape[i])
+    )
+    at <- model$diagnose(
+      data = unclass(sdata), seed = 1, init = list(init)
+    )
+    gradients <- at$gradients()
+    expect_gt(nrow(gradients), 0)
+    expect_true(all(is.finite(gradients$model)))
+    expect_lt(
+      max(abs(gradients$error) / pmax(1, abs(gradients$model))), 1e-3
+    )
+  }
 })
