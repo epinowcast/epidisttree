@@ -89,8 +89,7 @@ test_that("a recorded onset's density integrates to that of its times", {
   data <- onset_data()
   st <- .edt_delay_structure(onset_delays())
   pars <- stan_dpars(data, onset_pars)
-  # A curve that is level in each day, and growth at one rate. The steepest
-  # have less than 1e-12 of their weight on the first days.
+  # A curve that is level in each day, and growth at one rate.
   roots <- expand.grid(
     rate = c(0, 0.1, -0.6, 0.6, 1.2), by_day = c(TRUE, FALSE)
   )
