@@ -116,3 +116,50 @@ test_that("fitted root curves of other brms terms match brms's", {
     )
   }
 })
+
+test_that("a fitted non-linear root curve is the curve brms predicts", {
+  withr::local_seed(4)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  observed <- sim$observed
+  observed$site <- rep_len(c("a", "b"), nrow(observed))
+  # `size` is also used by a delay, so brms computes it for every row.
+  formula <- brms::bf(
+    mu ~ 1, brms::nlf(lroot ~ slope * day + size),
+    brms::nlf(day ~ root_day * exp(size)), brms::nlf(sigma ~ size),
+    slope ~ site + (1 | site), size ~ 1
+  )
+  prior <- brms::set_prior("normal(0, 0.1)", nlpar = "slope") +
+    brms::set_prior("normal(0, 0.1)", nlpar = "size")
+  for (as_model in list(as_epidist_tree_model, as_epidist_tree_latent_model)) {
+    data <- suppressMessages(as_model(
+      observed, delays,
+      obs_date = as.Date("2025-02-20"), max_delay = 20
+    ))
+    fit <- suppressMessages(suppressWarnings(epidist::epidist(
+      data,
+      formula = formula, family = brms::lognormal(), prior = prior,
+      backend = "cmdstanr", chains = 1, iter = 20, refresh = 0, seed = 1,
+      init = 0.1, sig_figs = 18
+    )))
+    draws <- posterior::as_draws_matrix(fit$fit)
+    prep <- brms::prepare_predictions(fit)
+    W <- attr(data, "edt_W")
+    for (c in 1:2) {
+      i <- which(fit$data$edt_curve == c & fit$data$n > 0)[1]
+      stan <- draws[, sprintf("edt_lq[%d,%d]", seq_len(W), c), drop = FALSE]
+      stan <- matrix(as.numeric(stan), nrow(stan))
+      expect_equal(stan, unname(.edt_root_curve(prep, i = i)),
+        tolerance = 1e-10, label = paste("curve", c)
+      )
+    }
+    roots <- epidisttree_root_draws(fit, ndraws = 2)
+    expect_identical(sort(unique(roots$site)), c("a", "b"))
+    expect_true(all(is.finite(brms::log_lik(fit))))
+  }
+})
