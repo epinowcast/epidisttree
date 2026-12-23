@@ -508,11 +508,14 @@ test_that("each term of the root curve that follows the day has a prior", {
   # The level of a site's curve does not follow the day.
   expect_identical(
     growth_priors(lroot ~ site * root_day),
-    c(edt_growth_sd_root_day = 0.25, edt_growth_sd_siteb_root_day = 0.25)
+    c(edt_growth_sd_root_day = 0.25, edt_growth_sd_siteb_u3a_root_day = 0.25)
   )
   expect_named(
     growth_priors(lroot ~ s(root_day, by = site, k = 3)),
-    c("edt_growth_sd_sroot_day_sitea_1", "edt_growth_sd_sroot_day_siteb_1")
+    c(
+      "edt_growth_sd_sroot_day_u3a_sitea_1",
+      "edt_growth_sd_sroot_day_u3a_siteb_1"
+    )
   )
   expect_length(growth_priors(lroot ~ s(root_day, k = 4)), 1)
   expect_length(growth_priors(lroot ~ gp(root_day, k = 5)), 0)
@@ -569,6 +572,9 @@ test_that("a term that only moves a curve's level is fixed at zero", {
   expect_identical(fixed(lroot ~ site + s(root_day, k = 3)), "siteb")
   expect_setequal(fixed(lroot ~ 0 + site + root_day), c("sitea", "siteb"))
   expect_identical(fixed(lroot ~ s(root_day, k = 3)), character(0))
+  expect_identical(
+    fixed(lroot ~ s(root_day, by = site, k = 3)), character(0)
+  )
   own <- brms::set_prior(
     "normal(0, 2)", class = "b", coef = "siteb", dpar = "lroot"
   )
@@ -611,25 +617,67 @@ test_that("update() keeps each growth prior with its own term", {
     data = gone$newdata, prior = prior, stanvars = gone$stanvars
   )
   expect_match(
-    code, "b_lroot\\[3\\] \\| 0, edt_growth_sd_sitec_root_day"
+    code, "b_lroot\\[3\\] \\| 0, edt_growth_sd_sitec_u3a_root_day"
   )
   expect_no_match(code, "siteb", fixed = TRUE)
-  expect_true("edt_growth_sd_sitec_root_day" %in% names(gone$stanvars))
+  expect_true("edt_growth_sd_sitec_u3a_root_day" %in% names(gone$stanvars))
 
   # Site d is new, so the fit has no prior for its terms.
   new <- c("a", "b", "d")
-  expect_error(refit(new), "sited:root_day", fixed = TRUE)
+  flat <- "epidisttree_flat_prior"
+  expect_message(refit(new), "sited:root_day", class = flat, fixed = TRUE)
+  # The priors it gives are those of a first fit.
+  said <- tryCatch(refit(new), message = conditionMessage)
+  first <- suppressMessages(epidist::epidist(
+    build(new),
+    formula = brms::bf(mu ~ 1, lroot ~ site * root_day),
+    family = brms::lognormal(), empty = TRUE
+  ))$prior
+  for (coef in c("sited", "sited:root_day")) {
+    line <- sprintf(
+      "set_prior(\"%s\", class = \"b\", coef = \"%s\", dpar = \"lroot\")",
+      first$prior[first$coef == coef & first$dpar == "lroot"], coef
+    )
+    expect_match(gsub("\\s+", " ", said), line, fixed = TRUE)
+  }
   # Priors of the user cover it, given to update() or to the fit.
   whole <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "lroot")
   each <- brms::set_prior(
     "normal(0, 0.1)",
     class = "b", coef = c("sited", "sited:root_day"), dpar = "lroot"
   )
-  expect_no_error(refit(new, prior = whole))
-  expect_no_error(refit(new, prior = each))
-  expect_no_error(refit(new, fit = empty_fit(whole)))
+  expect_no_message(refit(new, prior = whole), class = flat)
+  expect_no_message(refit(new, prior = each), class = flat)
+  expect_no_message(refit(new, fit = empty_fit(whole)), class = flat)
   # Also when that fit has been updated before.
   again <- refit(c("a", "c"), fit = empty_fit(whole))$family
   expect_true(again$edt_store$growth_whole)
-  expect_error(refit(new, prior = each[1, ]), "sited:root_day", fixed = TRUE)
+})
+
+test_that("two terms of the root curve never share a name in Stan", {
+  sites <- c("a.b", "a_b", "a b", "a_u2e_b", "a_", "a.", "\u5317", "\u4e0a")
+  coefs <- c(paste0("site", sites), paste0("site", sites, ":root_day"))
+  stan_names <- .edt_growth_name(coefs)
+  expect_identical(anyDuplicated(stan_names), 0L)
+  expect_match(stan_names, "^[A-Za-z][A-Za-z0-9_]*$")
+  expect_no_match(stan_names, "__$")
+  expect_identical(.edt_growth_name("sroot_day_1"), "edt_growth_sd_sroot_day_1")
+
+  onset <- as.Date("2025-01-01") + 0:11
+  data <- suppressMessages(as_epidist_tree_model(
+    data.frame(
+      onset = onset, report = onset + 1,
+      site = rep_len(c("a", "a.b", "a_b", "\u5317", "\u4e0a"), 12)
+    ),
+    epidisttree_delays("onset", "report"),
+    obs_date = as.Date("2025-01-14"), date_min = as.Date("2025-01-01"),
+    max_delay = 8
+  ))
+  for (lroot in list(lroot ~ site * root_day, lroot ~ s(root_day, by = site))) {
+    expect_no_error(suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+      fn = brms::make_stancode
+    )))
+  }
 })

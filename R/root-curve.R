@@ -232,40 +232,69 @@
 }
 
 #' Name of a growth prior's standard deviation in the Stan data
+#'
+#' A Stan name can only have letters, digits and `_`, so any other character
+#' becomes its Unicode code point between `_u` and `_`. An underscore is kept
+#' unless it could be read as part of a code or ends the name, so two terms
+#' never share a name, and the name of a term depends on that term alone.
 #' @param coef Names of coefficients of `lroot`.
 #' @return A Stan name for each.
 #' @keywords internal
 .edt_growth_name <- function(coef) {
-  return(paste0("edt_growth_sd_", gsub("[^A-Za-z0-9]+", "_", coef)))
+  coef <- gsub("_(?=u|$)", "_u5f_", enc2utf8(coef), perl = TRUE)
+  return(vapply(coef, function(x) {
+    chars <- strsplit(x, "", fixed = TRUE)[[1]]
+    other <- !chars %in% c(letters, LETTERS, 0:9, "_")
+    chars[other] <- sprintf("_u%x_", utf8ToInt(paste(
+      chars[other],
+      collapse = ""
+    )))
+    return(paste0("edt_growth_sd_", paste(chars, collapse = "")))
+  }, character(1), USE.NAMES = FALSE))
 }
 
-#' Stop when new data give the root curve terms with no prior
+#' Say which root curve terms are new in the data given to `update()`
 #'
 #' `update()` keeps the priors of the fit, so a term for a level that the
-#' fit did not have would have a flat prior.
+#' fit did not have has a flat prior.
 #' @inheritParams .edt_stan_lq
 #' @param store The store of the fit's family, with the names of its terms in
 #'   `growth_terms` and whether a prior covers them all in `growth_whole`.
 #' @param prior The priors given to `update()`, or `NULL` for none.
-#' @return `NULL`, invisibly, or an error naming the terms.
+#' @return `NULL`, called for its message, which has the class
+#'   `epidisttree_flat_prior`.
 #' @keywords internal
-.edt_check_new_terms <- function(data, formula, store, prior) {
+.edt_inform_new_terms <- function(data, formula, store, prior) {
   if (is.null(store$growth_terms) || isTRUE(store$growth_whole) ||
     .edt_whole_prior(prior)) {
     return(invisible(NULL))
   }
   own <- prior$coef[prior$dpar == "lroot" & prior$class == "b"]
-  added <- setdiff(
-    names(.edt_growth_sd(data, formula)), c(store$growth_terms, own)
+  added <- Filter(
+    function(p) !p$coef %in% c(store$growth_terms, own),
+    .edt_growth_priors(data, formula)
   )
-  if (length(added) > 0) {
-    cli_abort(c(
-      "{.arg newdata} gives the root curve terms the fit did not have, so
-      they have no prior: {.val {added}}.",
-      i = "Fit the new data with {.fn epidist::epidist}, or give
-      {.fn update} a {.arg prior} for each."
-    ))
+  if (length(added) == 0) {
+    return(invisible(NULL))
   }
+  lines <- vapply(added, function(p) {
+    return(sprintf(
+      "set_prior(\"%s\", class = \"b\", coef = \"%s\", dpar = \"lroot\")",
+      p$prior, p$coef
+    ))
+  }, character(1))
+  coefs <- vapply(added, function(p) p$coef, character(1))
+  cli_inform(c(
+    "{.arg newdata} gives the root curve terms the fit did not have, so their
+    prior is flat: {.val {coefs}}.",
+    i = "Fit the new data with {.fn epidist::epidist} for the default priors,
+    or give {.fn update} these with those of the fit, as
+    {.code prior = c(fit$prior, ...)}.",
+    stats::setNames(
+      sprintf("{.code {lines[%d]}}", seq_along(lines)),
+      rep("*", length(lines))
+    )
+  ), class = "epidisttree_flat_prior")
   return(invisible(NULL))
 }
 

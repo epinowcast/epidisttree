@@ -13,6 +13,9 @@
 A Stan name for each.
 }
 \description{
-Name of a growth prior's standard deviation in the Stan data
+A Stan name can only have letters, digits and \verb{_}, so any other character
+becomes its Unicode code point between \verb{_u} and \verb{_}. An underscore is kept
+unless it could be read as part of a code or ends the name, so two terms
+never share a name, and the name of a term depends on that term alone.
 }
 \keyword{internal}
