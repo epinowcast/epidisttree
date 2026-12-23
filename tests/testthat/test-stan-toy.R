@@ -104,12 +104,12 @@ test_that("messages looked up from a row's runs match those day by day", {
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     reach <- st$depth[1] * (D - 1L)
-    span <- fns$epidisttree_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
+    span <- fns$epidisttree_kid_span(dates, dates, ix[[1]], 1L, st$order[1, 1])
     iv <- fns$epidisttree_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     lo <- min(unlist(iv)) - 4L
@@ -179,8 +179,8 @@ test_that("root messages on a run of days match those day by day", {
     )
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
-      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
-      conv, lapply(conv, cumsum), D, tlim
+      rows(st$pdelay), dates, dates, ix[[1]], 1L, cf, pmf,
+      lapply(pmf, cumsum), conv, lapply(conv, cumsum), D, tlim
     )
     a <- x$tobs - sample(-3:(3 * D), 1)
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)

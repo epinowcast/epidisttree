@@ -258,7 +258,11 @@
 #'   column, or a last day equal to the first, is a single date. The last
 #'   day is included in the interval, so it must be on or after the first.
 #'   A last day after the row's `obs_date` is set to it, with a message.
-#'   See Details.
+#'   A row with a range does not share its calculations with other rows when
+#'   it is also censored by `last_contact` before its `obs_date`, when its
+#'   pathway has more than two delays in sequence or an event after the first
+#'   that starts two or more delays, or when `quad_nodes` applies to one of
+#'   its events. Many such rows are slower to fit. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   day any row's root can fall on, or the earliest recorded date if that is
