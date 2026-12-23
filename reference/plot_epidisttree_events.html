@@ -148,27 +148,17 @@ plot can be faceted by it.</p>
 <span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 13, onsethosp = 25 days, set from the</span>
+<span class="r-in"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span></span>
+<span class="r-in"><span>  obs_date <span class="op">=</span> <span class="cn">Inf</span>, date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 11, onsethosp = 25 days, set from the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> recorded delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 3 of the longest recorded delays are left out, as negative delays show that</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   wrong dates likely give some of them.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Too few rows were followed long enough to set the default `max_delay` of</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">"onsethosp"</span> from delays the observation date cannot cut short, so it is set</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> from every recorded delay.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Delays still to be recorded may be longer. Give `max_delay` to set it</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   yourself.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Starting the root window and the range of wrong dates on <span style="color: #0000BB;">2024-12-24</span>, the</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> earliest day a root can fall on.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Give `date_min` to start it on another day.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Treating 72 rows as not censored, as their observation time is at least their</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   pathway's longest possible delay after their latest recorded date.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` to treat fewer rows this way.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Some recorded delays are at or over their `max_delay`, so the model takes at</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> least one of the two dates of each to be wrong.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="color: #0000BB;">"onsetreport"</span>: 2 of 60 recorded, longest 41 days, `max_delay` 13.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="color: #0000BB;">"onsetreport"</span>: 2 of 60 recorded, longest 41 days, `max_delay` 11.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="color: #0000BB;">"onsethosp"</span>: 1 of 65 recorded, longest 25 days, `max_delay` 25.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` for a delay that can truly be this long. Judge that from</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   what is known about the delay, as the longest recorded value may itself come</span>

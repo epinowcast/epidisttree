@@ -64,27 +64,17 @@ sim <- simulate_epidisttree(
   mean = c(3, 5), sd = c(2, 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 )
-data <- as_epidist_tree_model(sim$observed, delays)
-#> Using `max_delay` of onsetreport = 13, onsethosp = 25 days, set from the
+data <- as_epidist_tree_model(
+  sim$observed, delays,
+  obs_date = Inf, date_min = as.Date("2025-01-01")
+)
+#> Using `max_delay` of onsetreport = 11, onsethosp = 25 days, set from the
 #> recorded delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ 3 of the longest recorded delays are left out, as negative delays show that
 #>   wrong dates likely give some of them.
-#> Warning: Too few rows were followed long enough to set the default `max_delay` of
-#> "onsethosp" from delays the observation date cannot cut short, so it is set
-#> from every recorded delay.
-#> ℹ Delays still to be recorded may be longer. Give `max_delay` to set it
-#>   yourself.
-#> Starting the root window and the range of wrong dates on 2024-12-24, the
-#> earliest day a root can fall on.
-#> ℹ Give `date_min` to start it on another day.
-#> ℹ Treating 72 rows as not censored, as their observation time is at least their
-#>   pathway's longest possible delay after their latest recorded date.
-#> ℹ This does not change the likelihood, as no delay is longer than its
-#>   `max_delay`.
-#> ℹ Raise `max_delay` to treat fewer rows this way.
 #> Some recorded delays are at or over their `max_delay`, so the model takes at
 #> least one of the two dates of each to be wrong.
-#> • "onsetreport": 2 of 60 recorded, longest 41 days, `max_delay` 13.
+#> • "onsetreport": 2 of 60 recorded, longest 41 days, `max_delay` 11.
 #> • "onsethosp": 1 of 65 recorded, longest 25 days, `max_delay` 25.
 #> ℹ Raise `max_delay` for a delay that can truly be this long. Judge that from
 #>   what is known about the delay, as the longest recorded value may itself come

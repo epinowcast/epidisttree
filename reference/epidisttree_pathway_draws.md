@@ -100,7 +100,8 @@ obs$pathway <- ifelse(
 )
 data <- as_epidist_tree_model(
   obs, delays,
-  pathway = "pathway", obs_date = as.Date("2025-03-01")
+  pathway = "pathway", obs_date = as.Date("2025-03-01"),
+  date_min = as.Date("2025-01-01")
 )
 fit <- epidist::epidist(
   data,

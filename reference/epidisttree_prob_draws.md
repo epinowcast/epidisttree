@@ -86,9 +86,13 @@ delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
   mean = c(3, 5), sd = c(2, 3),
-  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+  obs_date = as.Date("2025-03-01")
 )
-data <- as_epidist_tree_model(sim$observed, delays)
+data <- as_epidist_tree_model(
+  sim$observed, delays,
+  obs_date = as.Date("2025-03-01"), date_min = as.Date("2025-01-01")
+)
 fit <- epidist::epidist(
   data,
   formula = mu ~ 1, family = brms::lognormal(),
