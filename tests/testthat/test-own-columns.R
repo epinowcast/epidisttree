@@ -13,13 +13,13 @@ own_fit <- function(covs) {
     c("onset", "onset"), c("report", "death"),
     pathway = list(c("alive", "dead"), "dead")
   )
-  data <- as_epidist_tree_model(
+  model_data <- as_epidist_tree_model(
     ll, delays,
     pathway = "path", obs_date = Inf, max_delay = 40
   )
   mu <- stats::reformulate(covs, "mu")
   return(suppressWarnings(suppressMessages(epidist::epidist(
-    data,
+    model_data,
     formula = brms::bf(mu), family = brms::lognormal(), empty = TRUE
   ))))
 }
@@ -39,9 +39,11 @@ local_own_draws <- function(ndraws = 3L, .env = parent.frame()) {
   return(invisible(NULL))
 }
 
-seeded <- function(draws, fit) {
+# The value of `draws(x)` and the messages it gives, from one seed.
+draw_own <- function(draws, x) {
   withr::local_seed(1)
-  return(draws(fit))
+  got <- evaluate_promise(draws(x))
+  return(list(out = got$result, said = got$messages))
 }
 
 test_that("draws for individuals keep their own columns", {
@@ -54,10 +56,13 @@ test_that("draws for individuals keep their own columns", {
     epidisttree_predicted_draws
   )
   for (draws in all_draws) {
-    expect_no_message(expected <- seeded(draws, plain))
-    expect_message(out <- seeded(draws, clash), "pathway.*event")
-    expect_identical(names(expected)[1:2], c("route", "kind"))
-    expect_identical(out, expected[-(1:2)])
+    expected <- draw_own(draws, plain)
+    got <- draw_own(draws, clash)
+    expect_length(expected$said, 0)
+    expect_length(got$said, 1)
+    expect_match(got$said, "pathway.*event")
+    expect_identical(names(expected$out)[1:2], c("route", "kind"))
+    expect_identical(got$out, expected$out[-(1:2)])
   }
 })
 
@@ -65,65 +70,67 @@ test_that("only the covariate that clashes is left out", {
   skip_on_cran()
   local_own_draws()
   fit <- own_fit(c("pathway", "kind"))
-  suppressMessages(out <- seeded(epidisttree_date_draws, fit))
-  expect_identical(names(out)[1:2], c("kind", ".row"))
+  got <- draw_own(epidisttree_date_draws, fit)
+  expect_match(got$said, "pathway")
+  expect_no_match(got$said, "kind")
+  expect_identical(names(got$out)[1:2], c("kind", ".row"))
   rows <- .edt_individual_rows(fit)
-  expect_identical(out$kind, rows$kind[out$.row])
-  expect_identical(sort(unique(out$pathway)), c("alive", "dead"))
+  expect_identical(got$out$kind, rows$kind[got$out$.row])
+  expect_setequal(got$out$pathway, c("alive", "dead"))
 })
 
 test_that("delay draws keep their own columns", {
   skip_on_cran()
   local_own_draws()
   clash <- own_fit(c("pathway", "mean"))
-  plain <- own_fit(c("route", "kind"))
-  expected <- seeded(epidisttree_delay_summary_draws, plain)
-  expect_message(
-    out <- seeded(epidisttree_delay_summary_draws, clash), "mean"
-  )
+  expected <- draw_own(
+    epidisttree_delay_summary_draws, own_fit(c("route", "kind"))
+  )$out
+  got <- draw_own(epidisttree_delay_summary_draws, clash)
+  expect_length(got$said, 1)
+  expect_match(got$said, "mean")
   # Delay draws have no `pathway` column of their own, so it is kept.
-  expect_identical(names(out)[1:2], c("pathway", ".row"))
-  expect_identical(out$pathway, expected$route)
+  expect_no_match(got$said, "pathway")
+  expect_identical(names(got$out)[1:2], c("pathway", ".row"))
+  expect_identical(got$out$pathway, expected$route)
   same <- setdiff(names(expected), c("route", "kind"))
-  expect_identical(as.data.frame(out[same]), as.data.frame(expected[same]))
-  # The parameters alone have no mean, so nothing clashes.
-  expect_no_message(
-    pars <- seeded(epidisttree_delay_parameter_draws, clash)
-  )
-  expect_identical(names(pars)[1:3], c("pathway", "mean", ".row"))
-  expect_message(
-    out <- seeded(epidisttree_delay_summary_draws, own_fit("delay")),
-    "delay"
-  )
   expect_identical(
-    sort(unique(out$delay)), c("onset to death", "onset to report")
+    as.data.frame(got$out[same]), as.data.frame(expected[same])
   )
-  expect_false("delay.1" %in% names(out))
+  # The parameters alone have no mean, so nothing clashes.
+  pars <- draw_own(epidisttree_delay_parameter_draws, clash)
+  expect_length(pars$said, 0)
+  expect_identical(names(pars$out)[1:3], c("pathway", "mean", ".row"))
+  fit <- own_fit("delay")
+  got <- draw_own(epidisttree_delay_summary_draws, fit)
+  expect_match(got$said, "delay")
+  expect_setequal(got$out$delay, c("onset to report", "onset to death"))
+  expect_false("delay.1" %in% names(got$out))
 })
 
 test_that("probability draws keep their own columns", {
   skip_on_cran()
   local_own_draws()
-  expect_message(
-    out <- seeded(epidisttree_prob_draws, own_fit("event")), "event"
-  )
+  fit <- own_fit("event")
+  got <- draw_own(epidisttree_prob_draws, fit)
+  expect_match(got$said, "event")
   expect_named(
-    out, c(".row", ".chain", ".iteration", ".draw", "event", "perror")
+    got$out, c(".row", ".chain", ".iteration", ".draw", "event", "perror")
   )
-  expect_setequal(out$event, c("onset", "report", "death"))
+  expect_setequal(got$out$event, c("onset", "report", "death"))
 })
 
 test_that("the date summary keeps its own columns", {
-  draws <- data.frame(
+  draws <- tibble::tibble(
     site = "x", status = "case", .row = 1, .draw = 1:4, id = "a",
     pathway = "all", event = "onset", recorded = as.Date("2025-01-20"),
     date = as.Date("2025-01-01") + c(1, 2, 2, 19),
     error = c(TRUE, TRUE, TRUE, FALSE)
   )
-  expect_message(out <- epidisttree_summarise_dates(draws), "status")
-  expect_no_message(
-    expected <- epidisttree_summarise_dates(draws[names(draws) != "status"])
-  )
-  expect_identical(out, expected)
-  expect_identical(names(out)[1:2], c("site", ".row"))
+  got <- draw_own(epidisttree_summarise_dates, draws)
+  expected <- draw_own(epidisttree_summarise_dates, draws[-2])
+  expect_match(got$said, "status")
+  expect_length(expected$said, 0)
+  expect_identical(got$out, expected$out)
+  expect_identical(names(got$out)[1:2], c("site", ".row"))
 })

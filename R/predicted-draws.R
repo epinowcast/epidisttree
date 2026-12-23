@@ -37,7 +37,8 @@
 #'   `pathway`, `event`,
 #'   the `recorded` date, the replicated recorded
 #'   date `.prediction` (`NA` where unrecorded) and `error`, whether the
-#'   replicated date is wrong (`NA` where unrecorded).
+#'   replicated date is wrong (`NA` where unrecorded). A variable with the
+#'   name of another column is left out, with a message.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -151,12 +152,9 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
     return(d)
   })
   out <- do.call(rbind, out)
-  if (!is.null(strata)) {
-    out <- cbind(strata[out$.data_row, , drop = FALSE], out)
-  }
+  at <- out$.data_row
   out$.data_row <- NULL
-  rownames(out) <- NULL
-  return(out)
+  return(.edt_add_strata(out, strata, at))
 }
 
 #' The number of individuals in each row

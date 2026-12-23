@@ -34,7 +34,8 @@ formulas, less any derived from the pathway, which follow the sampled
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, or the row), \code{pathway}, \code{event},
 the \code{recorded} date, the sampled true \code{date}
 and \code{error}, whether the recorded date is wrong in that draw (\code{NA} if
-it is unrecorded). A true date after the observation time means the
+it is unrecorded). A variable with the name of another column is left
+out, with a message. A true date after the observation time means the
 event has not happened yet.
 }
 \description{
