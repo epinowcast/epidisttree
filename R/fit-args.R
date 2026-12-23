@@ -127,14 +127,23 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(.edt_algorithm(args) %in% c("sampling", "pathfinder"))
 }
 
+#' Whether the arguments are those of `update()` and not of a first fit
+#'
+#' The data of a fit have no attributes.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.edt_updating <- function(data, args) {
+  return(!is.null(args$newdata) || is.null(attr(data, "structure")))
+}
+
 #' The number of chains to give starting values for
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return The number of chains, or `NULL` when `update()` keeps the number
 #'   of the original fit, which it does not pass on.
 #' @keywords internal
 .edt_init_chains <- function(data, args) {
-  updating <- !is.null(args$newdata) || is.null(attr(data, "structure"))
-  if (is.null(args$chains) && !updating) {
+  if (is.null(args$chains) && !.edt_updating(data, args)) {
     return(4L)
   }
   return(args$chains)
@@ -422,7 +431,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' @return The names.
 #' @keywords internal
 .edt_stan_name <- function(class, of) {
-  return(paste0(class, ifelse(nzchar(of), "_", ""), of))
+  return(sprintf("%s%s%s", class, ifelse(nzchar(of), "_", ""), of))
 }
 
 #' Coefficients that start a delay parameter without an intercept
