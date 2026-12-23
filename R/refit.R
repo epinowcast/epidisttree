@@ -5,13 +5,22 @@
 #' [epidist::epidist()] does, and the `stanvars` built from the result. A fit
 #' stores its data transformed and without attributes, so rows of `fit$data`,
 #' which is what [brms::kfold()] and [brms::reloo()] pass, take the settings
-#' of the fit.
+#' of the fit. A new prior is joined to those of the fit (see
+#' [.edt_keep_priors()]).
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return A list with `data`, the data to fit to, and `args`, with
-#'   `newdata`, `stanvars` and `family` replaced. Both are as given when
-#'   `args` has no `newdata`, or has `stanvars` from the user.
+#'   `newdata`, `stanvars`, `prior` and `family` replaced. Without `newdata`,
+#'   or with `stanvars` from the user, only the prior and the family are
+#'   replaced, and only when `args` has a prior.
 #' @keywords internal
 .edt_refit <- function(data, args, family, formula) {
+  if (!is.null(args$prior)) {
+    args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
+    # The refit has its own store, so the fit keeps its prior and reach.
+    family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
+    family$edt_store$prior <- args$prior
+    args$family <- family
+  }
   if (is.null(args$newdata) || !is.null(args$stanvars)) {
     return(list(data = data, args = args))
   }
@@ -34,9 +43,7 @@
     attr(data, "error_reach") <- reach
   }
   .edt_check_new_terms(data, formula, family$edt_store, args$prior)
-  whole <- isTRUE(family$edt_store$growth_whole)
-  # The refit has its own store, so the fit keeps its reach.
-  family$edt_store <- new.env(parent = emptyenv())
+  family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
   args$family <- family
   # The fit has already named its effects with a flat prior.
   args$stanvars <- suppressMessages(
@@ -46,9 +53,42 @@
     ),
     classes = "epidisttree_flat_prior"
   )
-  family$edt_store$growth_whole <- whole || .edt_whole_prior(args$prior)
   args$newdata <- data
   return(list(data = data, args = args))
+}
+
+#' Join a prior given to `update()` to the priors of the fit
+#'
+#' `brms` keeps only the priors the user has set, so without the others the
+#' model's defaults would be lost. `brms` leaves out the priors of terms that
+#' a new formula does not have. It also keeps only the first prior written as
+#' Stan code, so more than one is an error.
+#' @param prior The new `brmsprior`.
+#' @param old The prior of the fit, a `brmsprior`, or `NULL` when it is not
+#'   known.
+#' @return A `brmsprior` with `prior` and the rows of `old` for other
+#'   parameters.
+#' @keywords internal
+.edt_keep_priors <- function(prior, old) {
+  if (is.null(old) || !brms::is.brmsprior(prior)) {
+    return(prior)
+  }
+  key <- function(p) {
+    return(do.call(paste, c(
+      as.data.frame(p)[c("class", "coef", "group", "resp", "dpar", "nlpar")],
+      sep = "\r"
+    )))
+  }
+  # A prior written as Stan code has no class, so nothing says what it is for.
+  replaced <- nzchar(old$class) & key(old) %in% key(prior)
+  out <- c(prior, old[!replaced, ])
+  if (length(unique(out$prior[!nzchar(out$class)])) > 1) {
+    cli_abort(c(
+      "{.fn update} cannot keep more than one prior written as Stan code.",
+      i = "Give all the priors to {.fn epidist::epidist} in a new fit."
+    ))
+  }
+  return(out)
 }
 
 #' Rows of the data of a fit as model data

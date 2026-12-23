@@ -208,7 +208,7 @@
         so it cannot bound how far the error kernel extends.",
         i = "Give it a proper prior, such as
         {.code prior(normal(0, 1), class = \"b\", dpar = \"{dpar}\")}."
-      ))
+      ), class = "epidisttree_error_reach")
       next
     }
     size <- max(abs(.edt_prior_quantile(pr, c(1 - p_hi, p_hi))))
@@ -341,7 +341,7 @@
 #' Set the reach of the error kernels from the prior of the fit
 #'
 #' [epidist::epidist()] passes the prior the fit will use, so the reach,
-#' which sizes Stan arrays, follows it. The family's store keeps it for a
+#' which sizes Stan arrays, follows it. The family's store keeps both for a
 #' refit.
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
@@ -360,6 +360,7 @@
   .edt_check_kernel_reach(data, .edt_error_reach_of(data))
   if (is.environment(family$edt_store)) {
     family$edt_store$error_reach <- .edt_error_reach_of(data)
+    if (!is.null(prior)) family$edt_store$prior <- prior
   }
   return(data)
 }
