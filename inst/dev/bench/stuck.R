@@ -8,6 +8,8 @@
 #   poly      lroot ~ poly(root_day, 3), starts of the package
 #   polystart as poly, perror starts near -6
 #   smooth    the default curve, starts of the package
+#   starts, latentstarts, latentnow   uniform root, starts of the package
+#             installed, with the latent model for the last two
 # Set before the run: an arm fixes it if at most 1 of the 10 stuck lists has an
 # R-hat over 1.05 with the seed of the study, and no control does. The other
 # seeds show how often a list sticks by chance.
@@ -46,11 +48,14 @@ make_data <- function(list_seed) {
   )
   first <- min(do.call(c, unname(as.list(sim$observed[events]))), na.rm = TRUE)
   data$edt_ewin <- data$edt_ewin - as.integer(first - attr(data, "date_min"))
+  if (startsWith(arm, "latent")) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+  }
   return(data)
 }
 
 starts <- function() {
-  if (arm %in% c("now", "poly", "smooth")) {
+  if (!arm %in% c("perror", "delays", "polystart")) {
     return(NULL)
   }
   return(lapply(c(-0.5, 0.5), function(x) {
@@ -100,7 +105,8 @@ fit_one <- function(list_seed, extra) {
       data.frame(
         arm = arm, list = list_seed, stuck = list_seed %in% stuck,
         extra = extra, chain = chain, lp_max = max(x$lp__),
-        rhat = max(brms::rhat(fit), na.rm = TRUE)
+        # Not those of the latent times, of which there are many.
+        rhat = max(brms::rhat(fit)[pars], na.rm = TRUE)
       ),
       as.data.frame(as.list(colMeans(x[pars]))),
       as.data.frame(as.list(slopes(fit, chain)))

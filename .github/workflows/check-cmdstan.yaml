@@ -12,12 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {arm: now, ref: 28143ddc156ec7adeae5fa787ecd15295a123782}
-          - {arm: perror, ref: 28143ddc156ec7adeae5fa787ecd15295a123782}
-          - {arm: delays, ref: 28143ddc156ec7adeae5fa787ecd15295a123782}
-          - {arm: smooth, ref: 28143ddc156ec7adeae5fa787ecd15295a123782}
-          - {arm: poly, ref: c729e82ddc817be3ba90339a26ef75535f10d85b}
-          - {arm: polystart, ref: c729e82ddc817be3ba90339a26ef75535f10d85b}
+          - {arm: starts, ref: be2ac315b16e788c29f653dbe0b3bdeb2e666bb3}
+          - {arm: latentstarts, ref: be2ac315b16e788c29f653dbe0b3bdeb2e666bb3}
+          - {arm: latentnow, ref: 051a36ffb0ba9f351ded6684076cdec65a7b5eab}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
