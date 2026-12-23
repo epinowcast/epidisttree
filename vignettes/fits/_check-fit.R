@@ -10,12 +10,53 @@ reported_limits <- c(rhat = 1.01, ess_bulk = 400, ess_tail = 400)
 # which no article reports. An article that shows the curve should check it
 # with `reported_limits`.
 curve_limits <- c(rhat = 1.05, ess_bulk = 100, ess_tail = 100)
-# The largest share of the draws that may be divergent.
+# The knit stops when a larger share of the draws than this is divergent. The
+# number is our own choice, so any divergences below it are logged too.
 divergent_limit <- 0.01
 
 # Is each of `variable` a parameter of the root curve or the log posterior?
 is_curve <- function(variable) {
   return(grepl("lroot|^edt_lq|^lp__$|^lprior", variable))
+}
+
+# A pattern for the names in the draws of the parameters one row of a table of
+# priors is for. An empty group or coefficient stands for all of them, but not
+# for those of another of the distributional parameters `dpars`.
+prior_pattern <- function(class, coef, group, dpar, dpars) {
+  part <- function(x) {
+    return(if (nzchar(x)) paste0("\\Q", x, "\\E") else ".*")
+  }
+  prefix <- if (nzchar(dpar)) paste0(dpar, "_") else ""
+  suffix <- if (nzchar(dpar)) paste0("_", dpar) else ""
+  if (!nzchar(dpar) && length(dpars) > 0) {
+    prefix <- paste0("(?!(", paste(dpars, collapse = "|"), ")_)")
+  }
+  # The intercept has a class of its own.
+  if (class == "b" && !nzchar(coef)) prefix <- paste0(prefix, "(?!Intercept$)")
+  pattern <- switch(class,
+    Intercept = paste0("(b", suffix, "_Intercept|Intercept", suffix, ")"),
+    sd = paste0("sd_", part(group), "__", prefix, part(coef)),
+    b = ,
+    sds = paste0(class, "_", prefix, part(coef), "(_[0-9]+)?"),
+    class
+  )
+  return(paste0("^", pattern, "$"))
+}
+
+# Does the model of `fit` fix each of `variable` at a constant? It does so
+# through a `constant()` prior or a number given in the formula.
+is_fixed <- function(fit, variable) {
+  prior <- as.data.frame(brms::prior_summary(fit))
+  prior <- prior[startsWith(prior$prior, "constant("), ]
+  fixed <- variable %in% names(fit$formula$pfix)
+  for (i in seq_len(nrow(prior))) {
+    pattern <- prior_pattern(
+      prior$class[i], prior$coef[i], prior$group[i], prior$dpar[i],
+      dpars = names(fit$formula$pforms)
+    )
+    fixed <- fixed | grepl(pattern, variable, perl = TRUE)
+  }
+  return(fixed)
 }
 
 # The largest R-hat and the smallest effective sample sizes of the
@@ -52,9 +93,14 @@ worst_sampling <- function(summ, limits) {
 # outside its limit. `label` names the fit in both. Returns `fit`.
 check_fit <- function(fit, label, curve = curve_limits) {
   draws <- posterior::as_draws_array(fit)
-  # A fixed parameter does not vary, so it has no diagnostics.
-  varies <- apply(unclass(draws), 3, \(x) !isTRUE(all(x == x[1])))
-  draws <- posterior::subset_draws(draws, variable = names(which(varies)))
+  # A parameter the model fixes has no diagnostics. Any other whose draws are
+  # all the same is stuck, and fails below.
+  constant <- apply(unclass(draws), 3, \(x) isTRUE(all(x == x[1])))
+  variable <- posterior::variables(draws)
+  draws <- posterior::subset_draws(
+    draws,
+    variable = variable[!(constant & is_fixed(fit, variable))]
+  )
   summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
   on_curve <- is_curve(summ$variable)
   checks <- list(
@@ -72,9 +118,11 @@ check_fit <- function(fit, label, curve = curve_limits) {
     ok = mean(divergent) <= divergent_limit
   )
   result <- paste0(names(checks), ": ", vapply(checks, \(x) x$text, ""))
+  # Divergences have a line only when there are any, so that it stands out.
+  logged <- names(checks) != "divergences" | any(divergent > 0)
   # Written to stderr, as knitr would capture a message into the article.
   cat(
-    paste0("[sampling] ", label, " | ", result, "\n"),
+    paste0("[sampling] ", label, " | ", result[logged], "\n"),
     sep = "", file = stderr()
   )
   ok <- vapply(checks, \(x) x$ok, logical(1))
