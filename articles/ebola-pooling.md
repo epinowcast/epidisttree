@@ -436,8 +436,11 @@ Under no pooling the interval of a district with a few cases is very
 wide (Figure [4.1](#fig:estimates)). Partial pooling pulls these
 districts towards the complete pooling estimate and shortens their
 intervals. Under partial pooling the districts with 1 or 2 cases sit
-close to the dashed complete pooling line. Districts with many cases at
-a cut keep estimates close to their no pooling values. The estimates
+close to the dashed complete pooling line, except for onset to case
+report in August, where they sit a day or more above it. Kailahun has
+the most cases in August and short delays, so it pulls the complete
+pooling estimate below most other districts. Districts with many cases
+at a cut keep estimates close to their no pooling values. The estimates
 settle at the later cuts, as the districts gain cases and the intervals
 narrow.
 
