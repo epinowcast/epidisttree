@@ -105,7 +105,7 @@ covariate depends on the pathway. An \code{id} column names the people.}
 \item{formula}{Optional formula of the model, as in \code{\link[epidist:epidist]{epidist::epidist()}}.}
 
 \item{values}{Named vector of the true values of the parameters in
-\code{formula}.}
+\code{formula}. Leave it out to get an error that lists the names to copy.}
 }
 \value{
 A list of data frames. \code{observed}, \code{true} and \code{error} have one row
@@ -148,6 +148,11 @@ Events after \code{obs_date} have not happened yet and are not recorded.
 Individuals whose root event is after \code{obs_date}, or who have no recorded
 date, are not in the line list. With an \code{entry} event, only individuals
 whose entry event is on or before \code{obs_date} are in the line list.
+}
+\details{
+To recover the true values, give the fit the same \code{date_min} and \code{obs_date}
+in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, as wrong dates fall between them. Otherwise
+the model finds its own range, and \code{perror} is a little too low.
 }
 \section{Simulating from a formula}{
 

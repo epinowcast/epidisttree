@@ -222,10 +222,13 @@ test_that("a fit recovers the values its formula simulated", {
     dpars = list(
       onsetreport = list(sigma = 0.5), onsethosp = list(sigma = 0.4)
     ),
-    start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
+    obs_date = as.Date("2025-02-20")
   ))
+  # The wrong dates fall between these dates.
   data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
+    date_min = as.Date("2025-01-01"), obs_date = as.Date("2025-02-20"),
     max_delay = 30, primary = "uniform"
   ))
   fit <- suppressMessages(suppressWarnings(epidist::epidist(

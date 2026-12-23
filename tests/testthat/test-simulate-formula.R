@@ -483,7 +483,8 @@ test_that("a formula with the pathway needs each person's pathway", {
   }
   expect_error(sim(data.frame(x = 1:4)), "pathway.*column")
   expect_error(
-    sim(data.frame(pathway = c("alive", NA))), "Every person needs a pathway"
+    sim(data.frame(pathway = c("alive", NA), stringsAsFactors = FALSE)),
+    "Every person needs a pathway"
   )
 })
 
@@ -494,7 +495,10 @@ test_that("an argument cannot give what the formula fixes", {
     one_formula(brms::bf(mu ~ age, pmiss = 0.1), b, pmiss = 0.3), "pmiss"
   )
   expect_error(
-    one_formula(brms::bf(mu ~ 1, pgrowth = 0.1), pgrowth = 0.2), "pgrowth"
+    one_formula(
+      brms::bf(mu ~ 1, pgrowth = 0.1), c(b_Intercept = 1),
+      pgrowth = 0.2
+    ), "pgrowth"
   )
   out <- one_formula(brms::bf(mu ~ age, pmiss = 0.1), b)
   expect_identical(unique(out$true_probs$pmiss), 0.1)
@@ -521,7 +525,8 @@ test_that("true values have to be possible", {
   )
   expect_error(
     one_formula(mu ~ mo(dose), c(
-      b, bsp_modose = 0.2, "simo_modose1[1]" = 0.9, "simo_modose1[2]" = 0.9
+      b,
+      bsp_modose = 0.2, "simo_modose1[1]" = 0.9, "simo_modose1[2]" = 0.9
     )),
     "simo_modose1"
   )
@@ -529,7 +534,9 @@ test_that("true values have to be possible", {
 
 test_that("names the model uses cannot be covariates", {
   data <- cbind(form_people(), root_day = 1)
-  expect_error(one_formula(mu ~ 1, data = data), "root_day")
+  expect_error(
+    one_formula(mu ~ 1, c(b_Intercept = 1), data = data), "root_day"
+  )
 })
 
 test_that("each value says which delay it is for", {
@@ -551,14 +558,16 @@ test_that("wrong dates follow each person's probability, scale and weights", {
   n <- 20000
   out <- one_formula(
     brms::bf(
-      mu ~ 1, perror ~ age, errorsd ~ age, errortheta2 ~ age
+      mu ~ 1, perror ~ age, errorsd ~ age, errorthetanormal ~ age
     ),
     c(
       b_Intercept = 1, b_perror_Intercept = 0, b_perror_ageyoung = -2,
       b_errorsd_Intercept = log(1.5), b_errorsd_ageyoung = 1,
-      b_errortheta2_Intercept = -2, b_errortheta2_ageyoung = 4
+      b_errorthetanormal_Intercept = -2, b_errorthetanormal_ageyoung = 4
     ),
-    data = data.frame(age = rep(c("old", "young"), each = n / 2)),
+    data = data.frame(
+      age = rep(c("old", "young"), each = n / 2), stringsAsFactors = FALSE
+    ),
     error = c("uniform", "normal"), pmiss = 0
   )
   old <- out$true$age == "old"
@@ -582,7 +591,10 @@ test_that("wrong dates follow each person's probability, scale and weights", {
 test_that("student group effects and process weights have their spread", {
   skip_on_cran()
   n <- 4000
-  data <- data.frame(g = sprintf("g%04d", seq_len(n)), x = seq_len(n) %% 30)
+  data <- data.frame(
+    g = sprintf("g%04d", seq_len(n)), x = seq_len(n) %% 30,
+    stringsAsFactors = FALSE
+  )
   fit <- .edt_unsampled_fit(
     data, form_delays(), brms::bf(mu ~ (1 | gr(g, dist = "student"))),
     family = brms::lognormal(),

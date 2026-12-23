@@ -18,6 +18,10 @@
 #' date, are not in the line list. With an `entry` event, only individuals
 #' whose entry event is on or before `obs_date` are in the line list.
 #'
+#' To recover the true values, give the fit the same `date_min` and `obs_date`
+#' in [as_epidist_tree_model()], as wrong dates fall between them. Otherwise
+#' the model finds its own range, and `perror` is a little too low.
+#'
 #' @section Simulating from a formula:
 #' `formula` takes the formula of a fit and `values` the true value of each of
 #' its parameters, by the names a fit gives them. A call without `values`
@@ -91,7 +95,7 @@
 #'   covariate depends on the pathway. An `id` column names the people.
 #' @param formula Optional formula of the model, as in [epidist::epidist()].
 #' @param values Named vector of the true values of the parameters in
-#'   `formula`.
+#'   `formula`. Leave it out to get an error that lists the names to copy.
 #' @return A list of data frames. `observed`, `true` and `error` have one row
 #'   per individual in the line list, with columns `id`, `pathway` and one per
 #'   event, and the covariates of `data`. The others hold the true values
@@ -230,15 +234,19 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   )
   start <- as.Date(start)
   end <- as.Date(end)
+  if (!is.null(obs_date) && as.Date(obs_date) < start) {
+    cli_abort("{.arg obs_date} must be on or after {.arg start}.")
+  }
   truth <- if (is.null(formula)) {
     if (!is.null(values)) cli_abort("{.arg values} needs {.arg formula}.")
-    .edt_simple_truth(simple, delays, moments, st, kinds, n, people$g)
+    .edt_simple_truth(simple, delays, moments, st, kinds, n)
   } else {
     .edt_formula_truth(
       people$data, delays, formula, values, family, error, simple,
       start, end, max_delay
     )
   }
+  if (!is.null(people$g)) truth$true["true_pathways"] <- list(NULL)
   days <- as.integer(start):as.integer(end)
   growth <- truth$pgrowth %||% pgrowth
   root_day <- days[if (is.null(truth$lroot)) {
@@ -346,9 +354,20 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     cli_abort("{.arg n} must be the number of rows of {.arg data}.")
   }
   data <- as.data.frame(data)
-  assert_names(names(data), disjunct.from = st$events, .var.name = "data")
+  # The model makes columns with these names.
+  assert_names(
+    names(data),
+    disjunct.from = c(st$events, "root_day"), .var.name = "names(data)"
+  )
   if (!is.null(data[["pathway"]])) {
     data$pathway <- as.character(data$pathway)
+    if (anyNA(data$pathway)) {
+      cli_abort(c(
+        "Every person needs a pathway in {.arg data}.",
+        i = "Set some to {.val {NA}} in {.field observed} afterwards for
+        pathways that are not known."
+      ))
+    }
     assert_subset(data$pathway, st$pathways, .var.name = "data$pathway")
   }
   return(list(
@@ -381,11 +400,9 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
 #' @param st The delay structure.
 #' @param kinds The error families.
 #' @param n Number of people.
-#' @param g Each person's pathway, when the data give it.
 #' @return As [.edt_formula_truth()], with one value where people share it.
 #' @keywords internal
-.edt_simple_truth <- function(simple, delays, moments, st, kinds, n,
-                              g = NULL) {
+.edt_simple_truth <- function(simple, delays, moments, st, kinds, n) {
   events <- st$events
   pmiss <- .edt_per_event(simple$pmiss, events, "pmiss")
   perror <- .edt_per_event(simple$perror, events, "perror")
@@ -404,12 +421,10 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
         events, perror, pmiss, kinds, simple$sizes[["errorscale"]],
         simple$sizes[["errorsd"]], simple$theta
       ),
-      true_pathways = if (is.null(g)) {
-        data.frame(
-          pathway = st$pathways, prob = probs / sum(probs),
-          stringsAsFactors = FALSE
-        )
-      }
+      true_pathways = data.frame(
+        pathway = st$pathways, prob = probs / sum(probs),
+        stringsAsFactors = FALSE
+      )
     )
   ))
 }

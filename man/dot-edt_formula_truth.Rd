@@ -25,7 +25,7 @@
 \item{formula}{Optional formula of the model, as in \code{\link[epidist:epidist]{epidist::epidist()}}.}
 
 \item{values}{Named vector of the true values of the parameters in
-\code{formula}.}
+\code{formula}. Leave it out to get an error that lists the names to copy.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
 the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own.}

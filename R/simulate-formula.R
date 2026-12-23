@@ -20,9 +20,14 @@
   family <- .edt_brmsfamily(family)
   family$error <- error
   if (!inherits(formula, "brmsformula")) formula <- brms::bf(formula)
-  simple <- .edt_simple_values(
-    simple, delays, .edt_delay_structure(delays), error
-  )
+  st <- .edt_delay_structure(delays)
+  used <- unlist(lapply(c(list(formula$formula), formula$pforms), all.vars))
+  if ("pathway" %in% used && length(st$pathways) > 1L &&
+    is.null(data[["pathway"]])) {
+    cli_abort("{.arg formula} uses the pathway, so {.arg data} needs a
+              {.field pathway} column.")
+  }
+  simple <- .edt_simple_values(simple, delays, st, error)
   if ("lroot" %in% names(formula$pforms) && "pgrowth" %in% simple$given) {
     cli_abort(
       "{.arg formula} gives the root curve, so leave out {.arg pgrowth}."
@@ -36,7 +41,7 @@
   )
   values <- .edt_fill_values(fit, values, simple)
   object <- .edt_one_draw(fit$object, .edt_draw_values(fit, values))
-  # The maximum the model was built with has no effect on the true values.
+  # These warnings are about a posterior.
   return(suppressWarnings(
     c(
       .edt_person_pars(
@@ -45,7 +50,10 @@
       ),
       list(true = .edt_formula_true(object))
     ),
-    classes = c("epidisttree_delay_tail", "epidisttree_error_reach")
+    classes = c(
+      "epidisttree_delay_tail", "epidisttree_error_reach",
+      "epidisttree_wrong_mode"
+    )
   ))
 }
 
@@ -80,10 +88,10 @@
       "uniform"
     }
   ))
-  object <- suppressMessages(epidist::epidist(
+  object <- suppressWarnings(suppressMessages(epidist::epidist(
     rows,
     formula = formula, family = family, empty = TRUE
-  ))
+  )), classes = "epidisttree_error_reach")
   return(list(
     object = object, rows = rows, variables = .edt_fit_variables(object)
   ))
@@ -100,40 +108,22 @@
   # `brms::default_prior()` lists the parameters without their sizes, or the
   # names of correlations and smooth slopes in a fit. `brms::rename_pars()`
   # gives those, but only from the variables of the Stan code.
-  code <- strsplit(object$model, "\n", fixed = TRUE)[[1]]
-  code <- trimws(sub("//.*", "", code), "right") # nolint
-  from <- match(
-    c("parameters {", "transformed parameters {", "generated quantities {"),
-    code
-  )
-  ends <- which(code == "}")
-  decl <- unlist(lapply(from[!is.na(from)], function(i) {
-    return(code[seq(i + 1L, min(ends[ends > i]) - 1L)])
-  }))
-  # Declarations at the top of a block are indented by two spaces.
-  types <- c(
-    "array", "real", "vector", "matrix", "simplex", "corr_matrix",
-    "cholesky_factor_corr"
-  )
-  decl <- grep(
-    paste0("^  (", paste(types, collapse = "|"), ")\\b"), decl,
+  sdata <- brms::standata(object)
+  decl <- unlist(lapply(
+    c("parameters", "transformed parameters", "generated quantities"),
+    .edt_parameter_declarations,
+    code = object$model
+  ))
+  decl <- trimws(sub("=.*$", "", grep(
+    "^(array|real|vector|matrix|simplex|(cholesky_factor_)?corr)", decl,
     value = TRUE
-  )
-  # Bounds and assigned values are not part of the size.
-  decl <- sub("(=.*)?;.*$", "", gsub("<[^>]*>", "", decl))
-  decl <- trimws(decl)
-  sizes <- brms::standata(object)
-  name <- sub("^.*[^A-Za-z_0-9]", "", decl)
-  size <- regmatches(
-    decl, gregexpr("\\[([^][]|\\[[^][]*\\])*\\]", decl) # nolint
-  )
-  dims <- lapply(size, function(x) {
-    x <- sub("^\\[(.*)\\]$", "c(\\1)", x) # nolint
-    return(as.integer(unlist(lapply(x, function(d) {
-      return(eval(str2lang(d), sizes, baseenv()))
-    }))))
+  )))
+  dims <- lapply(decl, function(x) {
+    return(as.integer(unlist(
+      .edt_declared_dims(x, sdata)
+    )))
   })
-  return(stats::setNames(dims, name))
+  return(stats::setNames(dims, sub("^.*[^A-Za-z_0-9]", "", decl)))
 }
 
 #' Give an unsampled fit one draw
@@ -242,9 +232,56 @@
   on[of %in% unlist(spec$offsets)] <- ", added to the log-odds"
   on[prefix %in% c("simo", "cor", "df", "lscale")] <- ""
   return(data.frame(
-    variable = variable, description = paste0(what, " for ", of, on),
+    variable = variable,
+    description = paste0(what, " for ", .edt_dpar_label(fit$object, of), on),
     stringsAsFactors = FALSE
   ))
+}
+
+#' Names of parameters with the delay each is for
+#' @param object An unsampled fit.
+#' @param dpars Names of distributional parameters.
+#' @return Labels such as `"mu of onset to report"`, and the names of the
+#'   parameters that are not of a delay.
+#' @keywords internal
+.edt_dpar_label <- function(object, dpars) {
+  delays <- object$family$epidisttree$delays
+  of <- .edt_delay_dpars(delays)
+  k <- rep(seq_along(of), lengths(of))[match(dpars, unlist(of))]
+  base <- unlist(lapply(delays$family, `[[`, "dpars"))[
+    match(dpars, unlist(of))
+  ]
+  label <- .edt_delay_labels(delays)
+  # Delays between the same events are told apart by their pathways.
+  repeated <- label$delay %in% label$delay[duplicated(label$delay)]
+  name <- ifelse(repeated, .edt_delay_label(label), label$delay)
+  return(ifelse(is.na(k), dpars, paste(base, "of", name[k])))
+}
+
+#' Check that true values are possible
+#' @param values The values given, by name.
+#' @return `NULL`, or an error naming a value that is not possible.
+#' @keywords internal
+.edt_check_values <- function(values) {
+  prefix <- sub("[_[].*$", "", names(values))
+  limits <- list(
+    sd = c(0, Inf), sds = c(0, Inf), sdgp = c(0, Inf), lscale = c(1e-8, Inf),
+    df = c(1, Inf), cor = c(-1, 1), simo = c(0, 1)
+  )
+  for (i in which(prefix %in% names(limits))) {
+    lim <- limits[[prefix[i]]]
+    assert_number(
+      values[[i]],
+      lower = lim[1], upper = lim[2], .var.name = names(values)[i]
+    )
+  }
+  shares <- values[prefix == "simo"]
+  total <- tapply(shares, sub("\\[.*$", "", names(shares)), sum)
+  wrong <- names(total)[abs(total - 1) > 1e-6]
+  if (length(wrong) > 0) {
+    cli_abort("The values of {.val {wrong}} must sum to one.")
+  }
+  return(invisible(NULL))
 }
 
 #' Fill in and check the true values of a formula
@@ -267,18 +304,20 @@
   # An argument gives a parameter that is only an intercept.
   spec <- fit$object$family$epidisttree$spec
   bterms <- brms::brmsterms(fit$object$formula)$dpars
+  fixed <- names(fit$object$formula$pfix)
   constant <- vapply(spec$dpars, function(dp) {
-    return(length(all.vars(bterms[[dp]]$formula[[2]])) == 0)
+    return(!dp %in% fixed && length(all.vars(bterms[[dp]]$formula[[2]])) == 0)
   }, logical(1))
   constant <- constant & !.edt_intercepts(spec$dpars) %in% names(values)
   taken <- setdiff(simple$given, spec$dpars[constant])
-  taken <- intersect(taken, spec$dpars)
+  taken <- intersect(taken, c(spec$dpars, fixed))
   if (length(taken) > 0) {
     cli_abort(c(
       "{.arg formula} gives a parameter that another argument also gives.",
-      x = "{.val {taken}} {?is/are} given twice.",
-      i = "Give a parameter with a formula by {.arg values} alone. With a
-      formula {.arg dpars} can give some of a delay's parameters."
+      x = "Given twice: {.val {(.edt_dpar_label(fit$object, taken))}}.",
+      i = "Leave the parameter out of the other argument, or a delay out of
+      {.arg mean} and {.arg sd}. {.arg dpars} can give a delay's other
+      parameters."
     ))
   }
   filled <- simple$values[intersect(
@@ -306,6 +345,7 @@
       )
     ))
   }
+  .edt_check_values(values)
   return(values)
 }
 
@@ -390,8 +430,16 @@
         return(values[paste0("cor_", group, "__", x, "__", y)])
       })
       rho[is.na(rho)] <- 0
-      z[at, ] <- z[at, , drop = FALSE] %*%
-        chol(rho + t(rho) + diag(nrow(re))) %*%
+      root <- tryCatch(
+        chol(rho + t(rho) + diag(nrow(re))),
+        error = function(e) {
+          return(cli_abort(
+            "The correlations of {.val {group}} in {.arg values} are not
+            possible together."
+          ))
+        }
+      )
+      z[at, ] <- z[at, , drop = FALSE] %*% root %*%
         diag(values[paste0("sd_", group, "__", term)], nrow(re))
     }
     for (j in seq_len(nrow(re))) {

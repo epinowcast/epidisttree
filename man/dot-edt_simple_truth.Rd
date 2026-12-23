@@ -4,7 +4,7 @@
 \alias{.edt_simple_truth}
 \title{True values without a formula, for each person}
 \usage{
-.edt_simple_truth(simple, delays, moments, st, kinds, n, g = NULL)
+.edt_simple_truth(simple, delays, moments, st, kinds, n)
 }
 \arguments{
 \item{simple}{The values of the arguments, as built by
@@ -19,8 +19,6 @@
 \item{kinds}{The error families.}
 
 \item{n}{Number of people.}
-
-\item{g}{Each person's pathway, when the data give it.}
 }
 \value{
 As \code{\link[=.edt_formula_truth]{.edt_formula_truth()}}, with one value where people share it.

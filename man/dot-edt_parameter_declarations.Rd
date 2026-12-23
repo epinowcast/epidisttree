@@ -2,18 +2,21 @@
 % Please edit documentation in R/fit-args.R
 \name{.edt_parameter_declarations}
 \alias{.edt_parameter_declarations}
-\title{The declarations in the parameters block of a Stan program}
+\title{The declarations in a block of a Stan program}
 \usage{
-.edt_parameter_declarations(code)
+.edt_parameter_declarations(code, block = "parameters")
 }
 \arguments{
 \item{code}{The Stan code of a \code{brms} model.}
+
+\item{block}{Name of the block.}
 }
 \value{
 A character vector with a declaration in each element, without
-comments and bounds.
+comments and bounds. Blocks after the parameters also have statements.
+Lines inside loops are left out. It is empty without the block.
 }
 \description{
-The declarations in the parameters block of a Stan program
+The declarations in a block of a Stan program
 }
 \keyword{internal}
