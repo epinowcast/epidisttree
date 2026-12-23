@@ -43,12 +43,13 @@ test_that("wrong-date and missingness intercepts start at their prior", {
 })
 
 # The starting values of a first fit, as `brm()` is given them.
-first_inits <- function(formula = brms::bf(mu ~ 1), latent = FALSE, ...) {
+first_inits <- function(formula = brms::bf(mu ~ 1), latent = FALSE,
+                        family = brms::lognormal(), ...) {
   model <- fit_args_setup(formula)$model
   if (latent) class(model) <- c("epidist_tree_latent_model", class(model))
   return(suppressWarnings(suppressMessages(epidist::epidist(
     model,
-    formula = formula, family = brms::lognormal(), chains = 3,
+    formula = formula, family = family, chains = 3,
     fn = function(..., init = NULL) list(init = init, chains = 3), ...
   )))$init)
 }
@@ -84,6 +85,38 @@ test_that("only the delay intercepts a start is known for are given one", {
     ignore.order = TRUE
   )
   expect_identical(first_inits(init = 0), 0)
+})
+
+test_that("a delay prior that R cannot evaluate leaves the start to brms", {
+  for (prior in c("normal(logit(0.6), 1)", "normal(log(0), 1)")) {
+    init <- first_inits(prior = brms::set_prior(prior, class = "Intercept"))
+    expect_null(init[[1]]$Intercept)
+    expect_false(is.null(init[[1]]$Intercept_sigma))
+  }
+})
+
+test_that("delay starts stay within the bounds of the parameter", {
+  bounded <- function(...) {
+    prior <- brms::set_prior("normal(1, 1)", class = "Intercept", ...)
+    return(first_inits(prior = prior)[[1]]$Intercept)
+  }
+  # The chains would start from 0.5 to 1.5.
+  expect_equal(bounded(lb = 0), 0.5, tolerance = 0.02)
+  expect_equal(bounded(ub = 2), 0.5, tolerance = 0.02)
+  expect_null(bounded(lb = 1))
+  expect_null(bounded(ub = 1))
+  expect_null(bounded(lb = "logit(0.6)"))
+  # Without a log link sigma itself has to be positive.
+  identity <- brms::lognormal(link_sigma = "identity")
+  sigma <- function(prior = NULL) {
+    return(first_inits(family = identity, prior = prior)[[1]]$Intercept_sigma)
+  }
+  expect_null(sigma())
+  positive <- brms::set_prior(
+    "normal(2, 0.4)",
+    class = "Intercept", dpar = "sigma"
+  )
+  expect_equal(sigma(positive), 1.8, tolerance = 0.02)
 })
 
 test_that("no init is made when no intercept is estimated", {
