@@ -67,15 +67,20 @@
 #' The curve's basis is built away from the user's environment, so a
 #' variable such as `k` in `s(root_day, k = k)` would not be found there.
 #' Numeric variables found in a formula's environment are replaced by
-#' their values, other than those with the name of a parameter.
+#' their values, other than those with the name of a parameter. A non-linear
+#' formula reads a column of the data over a number of the same name, as in
+#' `brms`, other than the `y` and `n` the model adds.
 #' @param formula The model formula.
+#' @param data The `epidist_tree_model` the formula is for.
 #' @return The model formula with those variables replaced.
 #' @keywords internal
-.edt_inline_curve_vars <- function(formula) {
+.edt_inline_curve_vars <- function(formula, data) {
   used <- .edt_curve_forms(formula)
+  columns <- setdiff(names(data), c("y", "n"))
   formula$pforms[used] <- lapply(formula$pforms[used], function(f) {
+    kept <- c(used, "root_day", if (isTRUE(attr(f, "nl"))) columns)
     vals <- Filter(is.numeric, mget(
-      setdiff(all.vars(f), c(used, "root_day")),
+      setdiff(all.vars(f), kept),
       envir = environment(f), inherits = TRUE, ifnotfound = list(NULL)
     ))
     out <- stats::as.formula(do.call(substitute, list(f, vals)))

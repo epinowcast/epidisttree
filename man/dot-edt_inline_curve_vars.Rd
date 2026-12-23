@@ -4,10 +4,12 @@
 \alias{.edt_inline_curve_vars}
 \title{Put the values of variables into the formulas of a smooth root curve}
 \usage{
-.edt_inline_curve_vars(formula)
+.edt_inline_curve_vars(formula, data)
 }
 \arguments{
 \item{formula}{The model formula.}
+
+\item{data}{The \code{epidist_tree_model} the formula is for.}
 }
 \value{
 The model formula with those variables replaced.
@@ -16,6 +18,8 @@ The model formula with those variables replaced.
 The curve's basis is built away from the user's environment, so a
 variable such as \code{k} in \code{s(root_day, k = k)} would not be found there.
 Numeric variables found in a formula's environment are replaced by
-their values, other than those with the name of a parameter.
+their values, other than those with the name of a parameter. A non-linear
+formula reads a column of the data over a number of the same name, as in
+\code{brms}, other than the \code{y} and \code{n} the model adds.
 }
 \keyword{internal}

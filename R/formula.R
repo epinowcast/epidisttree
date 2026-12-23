@@ -160,7 +160,7 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
       formula <- formula + brms::lf(.edt_default_lroot())
     }
     .edt_check_curve_day(formula)
-    formula <- .edt_inline_curve_vars(formula)
+    formula <- .edt_inline_curve_vars(formula, data)
   }
   return(formula)
 }
