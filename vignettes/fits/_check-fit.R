@@ -2,65 +2,86 @@
 # built on it. An article sources this file in its setup and calls
 # `check_fit()` on each fit straight after fitting.
 
-# A fit fails if its largest R-hat or number of divergent transitions is over
-# the limit, or its smallest bulk or tail effective sample size is under it.
-# A limit of NA is not checked.
-fit_limits <- list(
-  rhat = NA, ess_bulk = NA, ess_tail = NA, divergences = NA
-)
+# The limits for every parameter an article reports: the largest R-hat and
+# the smallest bulk and tail effective sample size. A fit that misses them
+# needs more iterations or a better model, not a looser limit.
+reported_limits <- c(rhat = 1.01, ess_bulk = 400, ess_tail = 400)
+# The limits for the coefficients of the root curve and the log posterior,
+# which no article reports. An article that shows the curve should check it
+# with `reported_limits`.
+curve_limits <- c(rhat = 1.05, ess_bulk = 100, ess_tail = 100)
+# The largest share of the draws that may be divergent.
+divergent_limit <- 0.01
 
-# The largest R-hat, the smallest effective sample sizes and the number of
-# divergent transitions of a `brms` fit, with the parameter each belongs to.
-fit_sampling <- function(fit) {
-  draws <- posterior::as_draws_array(fit)
-  draws <- posterior::subset_draws(
-    draws,
-    variable = setdiff(posterior::variables(draws), "lprior")
-  )
-  summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
-  # A fixed parameter does not vary, so it has no diagnostics.
-  fixed <- apply(unclass(draws), 3, \(x) all(x == x[1]))
-  summ <- summ[!fixed[summ$variable], ]
-  divergent <- brms::nuts_params(fit, pars = "divergent__")
-  value <- c(
-    rhat = max(summ$rhat), ess_bulk = min(summ$ess_bulk),
-    ess_tail = min(summ$ess_tail), divergences = sum(divergent$Value)
-  )
-  # A parameter whose diagnostic is missing is the worst one.
-  first <- function(x) summ$variable[order(x, na.last = FALSE)[1]]
-  worst <- c(
-    rhat = first(-summ$rhat), ess_bulk = first(summ$ess_bulk),
-    ess_tail = first(summ$ess_tail)
-  )
-  return(list(value = value, worst = worst))
+# Is each of `variable` a parameter of the root curve or the log posterior?
+is_curve <- function(variable) {
+  return(grepl("lroot|^edt_lq|^lp__$|^lprior", variable))
 }
 
-# Writes the diagnostics of `fit` to the log of the knit and stops if they
-# are outside `limits`. `label` names the fit in both. Returns `fit`.
-check_fit <- function(fit, label, limits = fit_limits) {
-  sampling <- fit_sampling(fit)
-  value <- sampling$value
-  worst <- sampling$worst
-  result <- sprintf(
-    paste(
-      "%s: rhat %.3f (%s), ess_bulk %.0f (%s), ess_tail %.0f (%s),",
-      "divergences %.0f"
-    ),
-    label, value[["rhat"]], worst[["rhat"]],
-    value[["ess_bulk"]], worst[["ess_bulk"]],
-    value[["ess_tail"]], worst[["ess_tail"]], value[["divergences"]]
+# The largest R-hat and the smallest effective sample sizes of the
+# parameters `summ` summarises, whether each is within `limits`, and the text
+# for the log.
+worst_sampling <- function(summ, limits) {
+  # Turned round so that the worst is always the smallest. A diagnostic that
+  # cannot be computed, as when a chain is stuck, is the worst of all.
+  worst <- c(
+    rhat = order(-summ$rhat, na.last = FALSE)[1],
+    ess_bulk = order(summ$ess_bulk, na.last = FALSE)[1],
+    ess_tail = order(summ$ess_tail, na.last = FALSE)[1]
   )
+  value <- c(
+    rhat = summ$rhat[worst[["rhat"]]],
+    ess_bulk = summ$ess_bulk[worst[["ess_bulk"]]],
+    ess_tail = summ$ess_tail[worst[["ess_tail"]]]
+  )
+  within <- c(
+    value[["rhat"]] <= limits[["rhat"]],
+    value[["ess_bulk"]] >= limits[["ess_bulk"]],
+    value[["ess_tail"]] >= limits[["ess_tail"]]
+  )
+  result <- sprintf(
+    "rhat %.4f (%s), ess_bulk %.0f (%s), ess_tail %.0f (%s)",
+    value[["rhat"]], summ$variable[worst[["rhat"]]],
+    value[["ess_bulk"]], summ$variable[worst[["ess_bulk"]]],
+    value[["ess_tail"]], summ$variable[worst[["ess_tail"]]]
+  )
+  return(list(text = result, ok = isTRUE(all(within))))
+}
+
+# Writes the diagnostics of `fit` to the log of the knit and stops if one is
+# outside its limit. `label` names the fit in both. Returns `fit`.
+check_fit <- function(fit, label, curve = curve_limits) {
+  draws <- posterior::as_draws_array(fit)
+  # A fixed parameter does not vary, so it has no diagnostics.
+  varies <- apply(unclass(draws), 3, \(x) !isTRUE(all(x == x[1])))
+  draws <- posterior::subset_draws(draws, variable = names(which(varies)))
+  summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
+  on_curve <- is_curve(summ$variable)
+  checks <- list(
+    reported = worst_sampling(summ[!on_curve, ], reported_limits)
+  )
+  if (any(on_curve)) {
+    checks$curve <- worst_sampling(summ[on_curve, ], curve)
+  }
+  divergent <- brms::nuts_params(fit, pars = "divergent__")$Value
+  checks$divergences <- list(
+    text = sprintf(
+      "%.0f of %.0f draws (%.1f%%)",
+      sum(divergent), length(divergent), 100 * mean(divergent)
+    ),
+    ok = mean(divergent) <= divergent_limit
+  )
+  result <- paste0(names(checks), ": ", vapply(checks, \(x) x$text, ""))
   # Written to stderr, as knitr would capture a message into the article.
-  cat("[sampling] ", result, "\n", sep = "", file = stderr())
-  limit <- unlist(limits)[names(value)]
-  over <- names(value) %in% c("rhat", "divergences")
-  # A diagnostic that cannot be computed, as when a chain is stuck, fails.
-  passes <- ifelse(over, value <= limit, value >= limit)
-  failed <- !is.na(limit) & (is.na(value) | !passes)
-  if (any(failed)) {
+  cat(
+    paste0("[sampling] ", label, " | ", result, "\n"),
+    sep = "", file = stderr()
+  )
+  ok <- vapply(checks, \(x) x$ok, logical(1))
+  if (!all(ok)) {
     stop(
-      "The fit did not converge. ", result, ". Outside the limit for ",
-      toString(names(value)[failed]), ".",
+      "The fit `", label, "` is outside the sampling limits. ",
+      paste(result[!ok], collapse = "; "), ".",
       call. = FALSE
     )
   }
