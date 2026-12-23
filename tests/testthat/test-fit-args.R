@@ -180,6 +180,28 @@ test_that("delay starts stay within the bounds of the parameter", {
     class = "Intercept", dpar = "sigma"
   )
   expect_equal(sigma(positive), 1.8, tolerance = 0.02)
+  # A start on a bound is out of it, whatever the rounding.
+  half <- brms::set_prior("normal(0.5, 1)", class = "Intercept", lb = 0)
+  expect_null(first_inits(prior = half)[[1]]$Intercept)
+})
+
+test_that("a mean that has to be positive does not start below zero", {
+  mean_start <- function(family, prior) {
+    prior <- brms::set_prior(prior, class = "Intercept")
+    return(first_inits(family = family, prior = prior)[[1]]$Intercept)
+  }
+  gamma <- stats::Gamma(link = "identity")
+  expect_null(mean_start(gamma, "normal(0, 10)"))
+  by_group <- first_inits(
+    brms::bf(mu ~ 0 + grp),
+    family = gamma, prior = brms::set_prior("normal(0, 10)", class = "b")
+  )
+  expect_null(by_group[[1]]$b)
+  expect_equal(mean_start(gamma, "normal(5, 1)"), 4.5, tolerance = 0.02)
+  # The mean of the log can be negative, as can that of a log link.
+  for (family in list(brms::lognormal(), stats::Gamma(link = "log"))) {
+    expect_equal(mean_start(family, "normal(0, 10)"), -0.5)
+  }
 })
 
 test_that("an algorithm is given only the settings and starts it takes", {

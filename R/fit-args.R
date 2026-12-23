@@ -491,8 +491,9 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   spread <- pmin(quantiles[2, ] - centre, 0.5)
   bounds <- .edt_start_bounds(rows, dpar, family)
   inside <- is.finite(centre) & is.finite(spread) &
-    centre - spread > bounds$lb & centre + spread < bounds$ub
-  # A comparison is `NA` for a prior or bound that R could not evaluate.
+    centre - spread > bounds$lb + 0.01 & centre + spread < bounds$ub - 0.01
+  # A start next to a bound is a poor one. A comparison is `NA` for a prior or
+  # bound that R could not evaluate.
   if (!isTRUE(all(inside))) {
     return(list())
   }
@@ -522,7 +523,13 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   if (is.null(dpar)) {
     return(out)
   }
-  spec <- .edt_family_info(family)$spec
+  info <- .edt_family_info(family)
+  spec <- info$spec
+  # The family has no bound for a mean, which only some families let be
+  # negative.
+  means <- vapply(spec$delay, `[[`, character(1), 1L)
+  positive <- means[!info$delays$dist %in% c("lognormal", "gengamma")]
+  spec$lb[spec$dpars %in% positive] <- 0
   at <- match(if (nzchar(dpar)) dpar else "mu", spec$dpars)
   # The inverse of a parameter has its sign.
   if (spec$links[at] %in% c("identity", "inverse")) {
