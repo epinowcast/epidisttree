@@ -284,7 +284,8 @@ test_that("the root curve takes brms terms beyond smooths of the day", {
 nl_curves <- function() {
   return(list(
     line = list(brms::nlf(lroot ~ a * root_day), a ~ 1),
-    vector = list(brms::nlf(lroot ~ a + day, loop = FALSE), a ~ site,
+    vector = list(
+      brms::nlf(lroot ~ a + day, loop = FALSE), a ~ site,
       brms::nlf(day ~ b + root_day), b ~ 1
     ),
     terms = list(
