@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 13
       matrix:
-        run: ['list18 P 201', 'list18 P 202', 'list18 P 203', 'list18 P 204', 'September P 201', 'September P 202', 'September S 201', 'September S 202', 'November P 201', 'November P 202', 'November S 201', 'November S 202']
+        run: ['P3 201', 'P3 202', 'P5 201', 'P5 202', 'S 201', 'S 202']
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
@@ -37,7 +37,7 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - run: Rscript inst/dev/bench/more.R ${{ matrix.run }}
+      - run: Rscript inst/dev/bench/waves.R ${{ matrix.run }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
