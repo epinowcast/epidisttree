@@ -332,6 +332,29 @@ test_that("a covariate of a non-linear parameter gives a curve per value", {
   expect_identical(sdata$edt_C, 2L)
 })
 
+test_that("a non-linear root curve reads a column over a workspace number", {
+  data <- curve_data(primary = "curve")
+  data$dose <- c(1, 2, 1)
+  build <- function(fn) {
+    # `n` is also a column, but one the model adds.
+    dose <- 3
+    n <- 4
+    return(suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(
+        mu ~ 1, brms::nlf(lroot ~ a * root_day * dose / n), a ~ 1
+      ),
+      family = brms::lognormal(), fn = fn
+    )))
+  }
+  expect_match(
+    build(brms::make_stancode),
+    "C_lroot_1[edt_rows[n]] * C_lroot_2[edt_rows[n]] / 4",
+    fixed = TRUE
+  )
+  expect_identical(build(brms::make_standata)$edt_C, 2L)
+})
+
 test_that("numbers named in a non-linear root curve are put in", {
   build <- function() {
     # A number with the name of a parameter or a column is not used for it.
