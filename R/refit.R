@@ -86,8 +86,11 @@
   defaults <- .edt_default_dpars(list(formula = formula, family = family))
   formula$pfix[defaults] <- NULL
   # `brms::lf()` and `brms::nlf()` give a list of formulas.
-  one <- is.list(change) && !brms::is.brmsformula(change)
-  change <- if (one) brms::bf(. ~ .) + change else brms::bf(change)
+  if (is.list(change) && !brms::is.brmsformula(change)) {
+    change <- brms::bf(. ~ .) + change
+  } else {
+    change <- brms::bf(change)
+  }
   is_nl <- function(f) {
     return(isTRUE(attr(f, "nl")))
   }

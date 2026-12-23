@@ -554,6 +554,13 @@ test_that("update() takes a formula and data together", {
   )) {
     expect_error(refit(fit, NULL, formula. = change), "Give the data in")
   }
+  # With data given, the advice to give them would be wrong.
+  message <- tryCatch(
+    refit(fit, new, formula. = . ~ nowhere),
+    error = conditionMessage
+  )
+  expect_match(message, "cannot build the model", fixed = TRUE)
+  expect_no_match(message, "Give the data in", fixed = TRUE)
   # A covariate that follows the pathway needs the individuals.
   got <- refit(fit, new, formula. = . ~ outcome)
   by_outcome <- quiet_fit(new, brms::bf(mu ~ outcome))
@@ -643,6 +650,22 @@ test_that("a second update() works out the fixed parameters again", {
     return(utils::capture.output(print.epidisttree_formula(f)))
   }
   expect_false(any(grepl("pmiss", shown(first), fixed = TRUE)))
+})
+
+test_that("a family used again leaves the fixed parameters of a fit", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  fit <- quiet_fit(data)
+  fixed <- .edt_default_dpars(fit)
+  expect_true("perrorhosp" %in% fixed)
+  formula <- epidist::epidist_formula(
+    data, fit$family, brms::bf(mu ~ 1, perrorhosp ~ 1)
+  )
+  suppressMessages(epidist::epidist_stancode(
+    epidist::epidist_transform_data_model(data, fit$family, formula),
+    family = fit$family, formula = formula
+  ))
+  expect_identical(.edt_default_dpars(fit), fixed)
 })
 
 test_that("update() changes the formula of a fit with a non-linear one", {

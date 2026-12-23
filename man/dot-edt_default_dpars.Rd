@@ -14,6 +14,6 @@ The names of the parameters, or \code{NULL}.
 }
 \description{
 \code{update()} with a formula drops the \code{edt_defaults} attribute of
-\code{\link[=.edt_fix_dpars]{.edt_fix_dpars()}}, so they are read from the family's store.
+\code{\link[=.edt_fix_dpars]{.edt_fix_dpars()}}, so they are then read from the family's store.
 }
 \keyword{internal}
