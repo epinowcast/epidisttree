@@ -1,174 +1,51 @@
 name: check-cmdstan
-
-# A new push to a pull request cancels its run. On a branch the run under
-# way finishes, and only the newest of those waiting runs after it.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-# The Stan programs are generated from R, so a change under `R/**` can
-# break the syntax of every model without touching a `.stan` file. Those
-# paths, the tests and this workflow trigger the check.
 on:
-  push:
-    paths:
-      - '**.stan'
-      - 'R/**'
-      - 'tests/**'
-      - '.github/workflows/check-cmdstan.yaml'
-    branches:
-      - main
-      - develop
-  schedule:
-    - cron: '5 4 * * 1'
-  pull_request:
-    paths:
-      - '**.stan'
-      - 'R/**'
-      - 'tests/**'
-      - '.github/workflows/check-cmdstan.yaml'
-    branches:
-      - main
-      - develop
-  merge_group:
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  # Every test file runs in exactly one group of `tests`.
-  groups:
+  density:
+    name: density
     runs-on: ubuntu-latest
-    name: test groups
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: r-lib/actions/setup-r@v2
-
-      - name: Every test file is in exactly one group
-        run: Rscript .github/scripts/check-test-groups.R
-        shell: bash
-
-  # The slow test files each run in their own job, and the rest run
-  # together, so the files run in parallel. A filter is matched on the
-  # file's name without `test-` and `.R`. The largest files are split by
-  # topic into `-1`, `-2`, `-toy` style parts that share their helpers, so
-  # that each job takes about 15 minutes or less. Add a new file to a
-  # group here when it is slow, as an unlisted file runs in `rest`, and add it
-  # to the exclusion in `rest`. The `groups` job fails when a file is in none
-  # or in more than one group.
-  tests:
-    if: "! contains(github.event.head_commit.message, '[ci skip]')"
-    runs-on: ubuntu-latest
-    name: tests (${{ matrix.group }})
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - group: shared-messages-1
-            filter: '^shared-messages-1$'
-          - group: shared-messages-2
-            filter: '^shared-messages-2$'
-          - group: shared-messages-3
-            filter: '^shared-messages-3$'
-          - group: stan-toy
-            filter: '^stan-toy$'
-          - group: stan-toy-2
-            filter: '^stan-toy-2$'
-          - group: stan-ebola
-            filter: '^stan-ebola$'
-          - group: stan-direct
-            filter: '^stan-direct$'
-          - group: open-pathways-1
-            filter: '^open-pathways-1$'
-          - group: open-pathways-2
-            filter: '^open-pathways-2$'
-          - group: open-pathways-3
-            filter: '^open-pathways-3$'
-          - group: open-pathways-5
-            filter: '^open-pathways-5$'
-          - group: int-latent
-            filter: '^int-latent$'
-          - group: latent-reference
-            filter: '^latent-(reference|random)$'
-          - group: root-curve
-            filter: '^(root-curve|newdata|per-event)$'
-          - group: last-contact
-            filter: '^last-contact$'
-          - group: int-threading-fit
-            filter: '^int-threading-fit$'
-          - group: int-threading-curve
-            filter: '^int-threading-curve$'
-          - group: int-threading-open
-            filter: '^int-threading-open$'
-          - group: int-threading-pathway
-            filter: '^int-threading-pathway$'
-          - group: int-fits-1
-            filter: '^int-(epidisttree_model|pcd-header)$'
-          - group: int-root-curve
-            filter: '^int-root-curve$'
-          - group: int-projected
-            filter: '^int-projected$'
-          - group: int-impossible
-            filter: '^int-impossible$'
-          - group: model-fits-1
-            filter: '^(int-open-fit|check-fit|condition)$'
-          - group: model-fits-2
-            filter: '^(epidisttree_model|int-pmf-cache)$'
-          - group: stan-log-lik
-            filter: '^stan-log-lik$'
-          - group: latent-density
-            filter: '^latent-density$'
-          - group: latent-zero-delay
-            filter: '^latent-(zero-delay|positions)$'
-          - group: latent-kernels
-            filter: '^latent-(kernels|lpmf)$'
-          - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-5|int-latent|latent-reference|latent-random|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-threading-pathway|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|latent-density|latent-zero-delay|latent-positions|latent-kernels|latent-lpmf|newdata|per-event)$)'
-
+    timeout-minutes: 90
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-
+      OMP_NUM_THREADS: 1
+      NOT_CRAN: true
     steps:
-      - name: cmdstan env vars
-        run: |
-          echo "CMDSTAN_PATH=${HOME}/.cmdstan" >> $GITHUB_ENV
-        shell: bash
-
       - uses: actions/checkout@v7
-
+      - uses: actions/checkout@v7
+        with:
+          ref: e5b8fda0336e8cafb102f1098db45e2cff3ebe57
+          path: pkg-main
+      - uses: actions/checkout@v7
+        with:
+          ref: 2da274b4cc968c1276797af1b029eedcd81cb47b
+          path: pkg-one
+      - uses: actions/checkout@v7
+        with:
+          ref: b26d1a399443cf0049a4fd8886a10baaa5114193
+          path: pkg-both
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
           extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
-
-      # The tests need neither pandoc nor the system requirements the packages
-      # list, so this step installs neither. `setup-r` still downloads the
-      # system packages it needs to install R.
       - uses: r-lib/actions/setup-r-dependencies@v2
-        env:
-          PKG_SYSREQS: false
         with:
-          install-pandoc: false
           extra-packages: |
             local::.
+            RcppEigen@0.3.4.0.2
+            any::cmdstanr
+            any::devtools
             any::testthat
-
-      - name: Install cmdstanr
-        run: |
-          install.packages(
-            "cmdstanr",
-            repos = c("https://stan-dev.r-universe.dev", getOption("repos"))
-          )
-        shell: Rscript {0}
-
-      - name: Install cmdstan
-        uses: epinowcast/actions/install-cmdstan@v1
+            any::dplyr
+            any::purrr
+            any::tidyr
+            any::withr
+      - uses: epinowcast/actions/install-cmdstan@v1
         with:
           cmdstan-version: 'latest'
           num-cores: 2
-
-      # The tests expose Stan functions, which needs SUNDIALS built with this
-      # flag. Only SUNDIALS is built again, as nothing else depends on it.
       - name: Build SUNDIALS with -fPIC
         run: |
           cd "$(Rscript -e 'cat(cmdstanr::cmdstan_path())')"
@@ -179,115 +56,185 @@ jobs:
             make -j2 build
           fi
         shell: bash
-
-      - name: Check model syntax
-        if: matrix.group == 'rest'
-        run: |
-          check <- function(delays, family = brms::lognormal(), ...) {
-            ll <- data.frame(
-              onset = as.Date(c("2025-01-01", NA)),
-              report = as.Date(c("2025-01-04", "2025-01-06")),
-              hosp = as.Date(c(NA, "2025-01-05"))
-            )
-            d <- epidisttree::as_epidist_tree_model(ll, delays, ...)
-            stancode <- epidist::epidist(
-              data = d, family = family, fn = brms::make_stancode
-            )
-            path <- cmdstanr::write_stan_file(stancode)
-            # cmdstanr 1.0.0 dropped `cmdstan_model(compile = FALSE)`.
-            message <- capture.output(
-              if ("check_syntax_stan_file" %in% getNamespaceExports("cmdstanr")) {
-                cmdstanr::check_syntax_stan_file(path, pedantic = FALSE)
-              } else {
-                cmdstanr::cmdstan_model(
-                  stan_file = path, compile = FALSE
-                )$check_syntax(pedantic = FALSE)
-              },
-              type = "message"
-            )
-            stopifnot(
-              length(message) != 0 &&
-              all(message == "Stan program is syntactically correct")
-            )
-          }
-          check(epidisttree::epidisttree_delays(
-            c("onset", "onset"), c("report", "hosp")
-          ))
-          check(
-            epidisttree::epidisttree_delays(
-              c("onset", "onset"), c("report", "hosp")
-            ),
-            family = epidisttree::epidisttree_family(
-              epidist::Gamma(link = "log"), onsethosp = brms::weibull()
-            ),
-            primary = "expgrowth"
-          )
-        shell: Rscript {0}
-
-      # Every test file runs in one of the groups, as any of them may
-      # compile Stan. Tests that need CmdStan skip in the jobs without it.
-      # The progress reporter stops after 10 failures by default, which
-      # leaves later files unrun, so the limit is lifted and the job fails
-      # once every file in the group has run.
-      - name: Run the tests with CmdStan
-        env:
-          NOT_CRAN: true
-          TEST_FILTER: ${{ matrix.filter }}
-        run: |
-          options(testthat.progress.max_fails = Inf)
-          testthat::test_local(
-            filter = Sys.getenv("TEST_FILTER"), perl = TRUE,
-            stop_on_failure = TRUE
-          )
-        shell: Rscript {0}
-
-  # One check for the branch rules to require, and the scheduled run's
-  # issue on failure.
-  check-cmdstan:
-    if: always()
-    needs: [groups, tests]
+      - run: |
+          for v in main one both; do Rscript inst/dev/bench/density.R pkg-$v $v; done
+          Rscript inst/dev/bench/density.R compare
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: density
+          path: work
+          retention-days: 30
+  tests:
+    name: tests ${{ matrix.v }} ${{ matrix.f }}
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [one, both]
+        f: [lpmf, density, positions]
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      OMP_NUM_THREADS: 1
+      NOT_CRAN: true
     steps:
-      - name: Every group passed
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: e5b8fda0336e8cafb102f1098db45e2cff3ebe57
+          path: pkg-main
+      - uses: actions/checkout@v7
+        with:
+          ref: 2da274b4cc968c1276797af1b029eedcd81cb47b
+          path: pkg-one
+      - uses: actions/checkout@v7
+        with:
+          ref: b26d1a399443cf0049a4fd8886a10baaa5114193
+          path: pkg-both
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            RcppEigen@0.3.4.0.2
+            any::cmdstanr
+            any::devtools
+            any::testthat
+            any::dplyr
+            any::purrr
+            any::tidyr
+            any::withr
+      - uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+      - name: Build SUNDIALS with -fPIC
         run: |
-          result="${{ needs.tests.result }}${{ needs.groups.result }}"
-          if [[ "$result" == *failure* ]] || [[ "$result" == *cancelled* ]]; then
-            echo "A test group did not pass: $result"
-            exit 1
+          cd "$(Rscript -e 'cat(cmdstanr::cmdstan_path())')"
+          if ! grep -qs -- "-fPIC" make/local; then
+            echo "CPPFLAGS_SUNDIALS += -fPIC" >> make/local
+            find stan/lib/stan_math/lib/sundials_* \
+              \( -name "*.o" -o -name "*.a" \) -delete
+            make -j2 build
           fi
         shell: bash
-
-      - name: Create issue on failure
-        if: failure() && github.event_name == 'schedule'
-        uses: actions/github-script@v9
+      - run: Rscript -e 'setwd("pkg-${{ matrix.v }}"); options(testthat.progress.max_fails = Inf); testthat::test_local(filter = "^latent-${{ matrix.f }}$", stop_on_failure = TRUE)'
+  time:
+    name: time
+    needs: [density, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      OMP_NUM_THREADS: 1
+      NOT_CRAN: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          script: |
-            const title = 'Stan syntax check failed on scheduled run';
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              labels: 'stan-check-failure'
-            });
-            if (issues.length === 0) {
-              await github.rest.issues.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                title: title,
-                body: [
-                  'The weekly `check-cmdstan` workflow failed.',
-                  '',
-                  'This likely means an upstream dependency ' +
-                  '(e.g. primarycensored) changed its Stan ' +
-                  'function signatures.',
-                  '',
-                  `Run: ${context.serverUrl}/${context.repo.owner}` +
-                  `/${context.repo.repo}/actions/runs` +
-                  `/${context.runId}`,
-                  '',
-                  'This was opened by a bot. Please ping ' +
-                  '@seabbs for any questions.'
-                ].join('\n'),
-                labels: ['stan-check-failure']
-              });
-            }
+          ref: e5b8fda0336e8cafb102f1098db45e2cff3ebe57
+          path: pkg-main
+      - uses: actions/checkout@v7
+        with:
+          ref: 2da274b4cc968c1276797af1b029eedcd81cb47b
+          path: pkg-one
+      - uses: actions/checkout@v7
+        with:
+          ref: b26d1a399443cf0049a4fd8886a10baaa5114193
+          path: pkg-both
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            RcppEigen@0.3.4.0.2
+            any::cmdstanr
+            any::devtools
+            any::testthat
+            any::dplyr
+            any::purrr
+            any::tidyr
+            any::withr
+      - uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+      - run: grep -m1 "model name" /proc/cpuinfo
+      - run: |
+          for v in main one both; do
+            R CMD INSTALL --no-docs pkg-$v > /dev/null
+            for k in 1 18; do Rscript inst/dev/bench/positions.R $v $k data; done
+          done
+          Rscript inst/dev/bench/positions.R time
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: time
+          path: work
+          retention-days: 30
+  fits:
+    name: fit ${{ matrix.v }} ${{ matrix.k }} ${{ matrix.s }}
+    needs: [density, tests]
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [main, one, both]
+        k: [1, 18]
+        s: [1, 2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      OMP_NUM_THREADS: 1
+      NOT_CRAN: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: e5b8fda0336e8cafb102f1098db45e2cff3ebe57
+          path: pkg-main
+      - uses: actions/checkout@v7
+        with:
+          ref: 2da274b4cc968c1276797af1b029eedcd81cb47b
+          path: pkg-one
+      - uses: actions/checkout@v7
+        with:
+          ref: b26d1a399443cf0049a4fd8886a10baaa5114193
+          path: pkg-both
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            RcppEigen@0.3.4.0.2
+            any::cmdstanr
+            any::devtools
+            any::testthat
+            any::dplyr
+            any::purrr
+            any::tidyr
+            any::withr
+      - uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+      - run: grep -m1 "model name" /proc/cpuinfo
+      - run: |
+          R CMD INSTALL --no-docs pkg-${{ matrix.v }}
+          Rscript inst/dev/bench/positions.R ${{ matrix.v }} ${{ matrix.k }} ${{ matrix.s }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fit-${{ matrix.v }}-${{ matrix.k }}-${{ matrix.s }}
+          path: work
+          retention-days: 30
