@@ -53,7 +53,8 @@ or an individual numbered across rows after expanding each by `n`; a row
 with an `id` and a count above one gives each of its individuals that
 `id`), `pathway`, `event`, the `recorded` date, the replicated recorded
 date `.prediction` (`NA` where unrecorded) and `error`, whether the
-replicated date is wrong (`NA` where unrecorded).
+replicated date is wrong (`NA` where unrecorded). A variable with the
+name of another column is left out, with a message.
 
 ## Details
 

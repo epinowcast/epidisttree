@@ -54,8 +54,9 @@ less any derived from the pathway, which follow the sampled `pathway`),
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
 or the row), `pathway`, `event`, the `recorded` date, the sampled true
 `date` and `error`, whether the recorded date is wrong in that draw
-(`NA` if it is unrecorded). A true date after the observation time means
-the event has not happened yet.
+(`NA` if it is unrecorded). A variable with the name of another column
+is left out, with a message. A true date after the observation time
+means the event has not happened yet.
 
 ## See also
 

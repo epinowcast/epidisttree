@@ -81,7 +81,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_long_rows</span><span class="op">(</span><span class="va">index</span>, <span class="va">rows</span>, strata <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_long_rows</span><span class="op">(</span><span class="va">index</span>, <span class="va">rows</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -95,15 +95,11 @@
 <dt id="arg-rows">rows<a class="anchor" aria-label="anchor" href="#arg-rows"></a></dt>
 <dd><p>Rows of <code>newdata</code>.</p></dd>
 
-
-<dt id="arg-strata">strata<a class="anchor" aria-label="anchor" href="#arg-strata"></a></dt>
-<dd><p><code>NULL</code> or the strata columns of <code>newdata</code>, put first.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with the strata columns, <code>.row</code> and the columns of
-<code>index</code>, one row per draw and row.</p>
+    <p>A data frame with <code>.row</code> and the columns of <code>index</code>, one row per
+draw and row.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

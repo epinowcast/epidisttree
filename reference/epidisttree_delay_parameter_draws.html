@@ -118,9 +118,10 @@ in the model's formulas), then <code>.row</code> (the row of <code>newdata</code
 <code>delay_pathways</code> (the pathways the delay applies to), <code>family</code> and the
 delay's distributional parameters in the family's own names (for
 example <code>mu</code> and <code>sigma</code>). Parameters a delay's family does not have
-are <code>NA</code>. With the default <code>newdata</code> the number of rows grows with the
-fitted data, as there is one row per draw, fitted row and delay. It has
-the <code>epidisttree_delay_draws</code> class, which <code>dplyr</code>
+are <code>NA</code>. A variable with the name of another column is left out,
+with a message. With the default <code>newdata</code> the number of rows grows
+with the fitted data, as there is one row per draw, fitted row and
+delay. It has the <code>epidisttree_delay_draws</code> class, which <code>dplyr</code>
 verbs keep and which gives it <a href="plot.epidisttree_delay_draws.html">plot()</a> and
 <code>autoplot()</code> methods.</p>
     </div>

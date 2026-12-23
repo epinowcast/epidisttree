@@ -43,7 +43,8 @@ model's formulas), then `.row` (the row of `newdata`), `.chain`,
 `.iteration`, `.draw`, `delay`, `from`, `to`, `delay_pathways` (the
 pathways the delay applies to), `family` and the delay's distributional
 parameters in the family's own names (for example `mu` and `sigma`).
-Parameters a delay's family does not have are `NA`. With the default
+Parameters a delay's family does not have are `NA`. A variable with the
+name of another column is left out, with a message. With the default
 `newdata` the number of rows grows with the fitted data, as there is one
 row per draw, fitted row and delay. It has the `epidisttree_delay_draws`
 class, which `dplyr` verbs keep and which gives it

@@ -47,7 +47,7 @@ epidisttree_summarise_dates(
 A `tibble` with one row per person and event, with columns
 
 - any other columns of `draws` that have one value for each person and
-  event, such as covariates;
+  event, such as covariates, less any named as a column below;
 
 - `.row`, `id`, `pathway`, `event` and `recorded`, as in the draws.
   `pathway` is `NA` for a person whose pathway differs between draws;
