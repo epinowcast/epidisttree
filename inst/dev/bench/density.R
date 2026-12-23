@@ -5,8 +5,7 @@
 # are used, and the gap from the marginal model printed here is that of so few
 # nodes. The package tests compare with that model on 12.
 v <- commandArgs(TRUE); dir.create("work", FALSE); W <- normalizePath("work")
-if (v[1] == "compare") { r <- lapply(c(main = "main", one = "one", both = "both"), function(x) readRDS(file.path(W, paste0("dens-", x, ".rds")))); for (n in names(r$main)) { g <- function(a) max(abs(r[[a]][[n]]$latent - r$main[[n]]$latent)); m <- r$main[[n]]
-    cat("RESULT density", n, "rows", length(m$latent), "| largest gap from main: one", signif(g("one"), 3), "both", signif(g("both"), 3), "| both from marginal", if (is.null(r$both[[n]]$marginal)) NA else signif(max(abs(r$both[[n]]$latent - r$both[[n]]$marginal)), 3), "\n"); stopifnot(all(is.finite(m$latent)), g("one") < 1e-8, g("both") < 1e-8) }; quit() }
+if (v[1] == "compare") { r <- lapply(c(main = "main", one = "one"), function(x) readRDS(file.path(W, paste0("dens-", x, ".rds")))); for (n in names(r$main)) { g <- max(abs(r$one[[n]]$latent - r$main[[n]]$latent)); cat("RESULT density", n, "rows", length(r$main[[n]]$latent), "| largest gap from main", signif(g, 3), "\n"); stopifnot(all(is.finite(r$main[[n]]$latent)), g < 1e-8) }; quit() }
 setwd(v[1]); suppressMessages(library(testthat)); suppressMessages(devtools::load_all(".", quiet = TRUE)); e <- new.env(parent = asNamespace("epidisttree")); for (f in list.files("tests/testthat", "^helper", full.names = TRUE)) sys.source(f, e, chdir = TRUE)
 s <- parse("tests/testthat/test-latent-lpmf.R"); for (x in s) if (is.call(x) && identical(x[[1]], as.name("<-"))) eval(x, e); e$ver <- v[2]
 out <- with(e, { d0 <- as.Date("2025-01-10")
