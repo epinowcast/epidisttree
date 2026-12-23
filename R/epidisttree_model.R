@@ -279,9 +279,10 @@
 #'   one has its root on or after each recorded date less the longest sum of
 #'   maximum delays along the path to that event. Erroneous dates are
 #'   uniform over `date_min` to the row's observation time, or to the latest
-#'   recorded date when that is `Inf`. So the default range of wrong dates
-#'   depends on the maximum delays and on rows with an unrecorded root. Set
-#'   `date_min` to the outbreak start when it is known.
+#'   recorded date when that is `Inf`. So the default often starts well
+#'   before any wrong date could fall, which makes `perror` too low and can
+#'   make the delays look a little too variable. Set `date_min` to the
+#'   outbreak start when it is known.
 #' @param max_delay Maximum length of each delay in days. A delay is
 #'   truncated to `0` to `max_delay - 1` days. One number for every delay,
 #'   or a vector named by the delay names of `delays` with one for each.
