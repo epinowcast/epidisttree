@@ -2,7 +2,7 @@
 # keep their own column and a message names the covariate left out.
 
 # A line list with known pathways, whose covariates are named by `covs`.
-own_fit <- function(covs) {
+own_fit <- function(covs, ...) {
   ll <- data.frame(onset = as.Date("2025-01-01") + 0:11)
   ll$report <- ll$onset + 2
   ll$death <- ll$onset + 6
@@ -20,7 +20,7 @@ own_fit <- function(covs) {
   mu <- stats::reformulate(covs, "mu")
   return(suppressWarnings(suppressMessages(epidist::epidist(
     model_data,
-    formula = brms::bf(mu), family = brms::lognormal(), empty = TRUE
+    formula = brms::bf(mu, ...), family = brms::lognormal(), empty = TRUE
   ))))
 }
 
@@ -118,6 +118,20 @@ test_that("probability draws keep their own columns", {
     got$out, c(".row", ".chain", ".iteration", ".draw", "event", "perror")
   )
   expect_setequal(got$out$event, c("onset", "report", "death"))
+})
+
+test_that("pathway draws keep their own columns", {
+  skip_on_cran()
+  local_own_draws()
+  fit <- own_fit(c("pathway", "kind"), ppathdead ~ 1)
+  got <- draw_own(epidisttree_pathway_draws, fit)
+  expect_match(got$said, "pathway")
+  expect_named(
+    got$out,
+    c("kind", ".row", ".chain", ".iteration", ".draw", "pathway", "prob")
+  )
+  sums <- tapply(got$out$prob, paste(got$out$.row, got$out$.draw), sum)
+  expect_equal(as.vector(sums), rep(1, length(sums)), tolerance = 1e-12)
 })
 
 test_that("the date summary keeps its own columns", {
