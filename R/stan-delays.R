@@ -85,8 +85,14 @@
   cases <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    if (what == "lcdf") {
+      return(.edt_delay_lcdf_case(fam, refs))
+    }
     if (identical(.edt_family_name(fam), "gengamma")) {
-      return(.edt_gengamma_case(what, fam, refs))
+      return(sprintf(
+        "epidisttree_gengamma_logdens(x, %s)",
+        .edt_with_refs(fam$pcd_param, fam, refs)
+      ))
     }
     return(sprintf(
       "%s_%s(x | %s)", fam$family, what, .edt_with_refs(fam$param, fam, refs)
@@ -95,22 +101,21 @@
   return(.edt_stan_cases("k", cases))
 }
 
-#' Stan code of the density or distribution function of a gengamma delay
+#' Stan code of the distribution function of a delay
 #'
-#' Both are in the Stacy form that `primarycensored` takes, with the
-#' `pcd_param` of the family written in terms of the model's parameters on
-#' row `i`. The distribution function is `primarycensored`'s.
-#' @param what `"lpdf"` or `"lcdf"`.
+#' This is `primarycensored`'s, whose gradient is finite at a lag so short
+#' that the probability of a gamma, gengamma or lognormal delay rounds to 0. A
+#' Weibull delay has its own function, for the same reason.
 #' @param fam The delay's family.
 #' @param refs The Stan references of the delay's parameters on row `i`.
 #' @return Stan code as a string.
 #' @keywords internal
-.edt_gengamma_case <- function(what, fam, refs) {
-  native <- .edt_with_refs(fam$pcd_param, fam, refs)
-  if (what == "lpdf") {
-    return(sprintf("epidisttree_gengamma_logdens(x, %s)", native))
+.edt_delay_lcdf_case <- function(fam, refs) {
+  native <- .edt_with_refs(fam$pcd_param %||% fam$param, fam, refs)
+  if (identical(.edt_family_name(fam), "weibull")) {
+    return(sprintf("epidisttree_weibull_logcdf(x, %s)", native))
   }
-  return(sprintf("gengamma_lcdf(x | %s)", native))
+  return(sprintf("dist_lcdf(x | {%s}, %d)", native, fam$pcd_id))
 }
 
 #' The family's closed form quantile or starting point for it
@@ -137,7 +142,10 @@
         "%s + %s * std_normal_log_qf(lP)", pars[1], pars[2]
       ),
       weibull = sprintf(
-        "log(%s) + log(-log1m_exp(lP)) * inv(%s)", pars[2], pars[1]
+        paste0(
+          "log(%s) + (lP < -37 ? lP : log(-log1m_exp(lP))) * inv(%s)"
+        ),
+        pars[2], pars[1]
       ),
       gamma = sprintf(
         paste0(

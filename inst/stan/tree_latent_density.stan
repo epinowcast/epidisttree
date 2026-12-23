@@ -16,6 +16,28 @@ real epidisttree_gengamma_logdens(real x, real shape, real scale, real k) {
 }
 
 /**
+  * Log distribution function of a Weibull delay
+  *
+  * It is worked out from the log of the cumulative hazard, which is the log
+  * of the probability itself at a short lag. Stan's `weibull_lcdf()` rounds
+  * the complement of the probability to 1 there, and its gradient is not
+  * finite. At a long lag the probability is 1 to rounding, and is given as
+  * that before the hazard overflows.
+  *
+  * @param x Lag in days, above 0.
+  * @param shape,scale Parameters of the delay.
+  * @return The log probability the delay is at most `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_weibull_logcdf(real x, real shape, real scale) {
+  real lh = shape * (log(x) - log(scale));
+  if (lh > 4) {
+    return 0;
+  }
+  return lh < -37 ? lh : log1m_exp(-exp(lh));
+}
+
+/**
   * Log density of a delay at a lag
   *
   * Filled in by .edt_stan_lpmf() with one case per delay, from the
