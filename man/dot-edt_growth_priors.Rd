@@ -4,15 +4,13 @@
 \alias{.edt_growth_priors}
 \title{Priors on how fast each term of the root curve grows}
 \usage{
-.edt_growth_priors(data, formula, user = NULL)
+.edt_growth_priors(data, formula)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model} after
 \code{\link[epidist:epidist_transform_data]{epidist::epidist_transform_data()}}.}
 
 \item{formula}{The model formula.}
-
-\item{user}{The user's priors, a \code{brmsprior}, or \code{NULL} for none.}
 }
 \value{
 A list of \code{brmsprior} objects, empty when \code{data} have no rows for
@@ -35,10 +33,8 @@ A term that does not follow the day only moves the level of a curve,
 which normalising removes. It is fixed at zero, as the intercept is, since
 the likelihood says nothing about it.
 
-When the user gives a prior for the whole class, no term has one here, as
-\code{brms} would use it over the user's, and stops for a special prior such as
-\code{horseshoe()}. Terms \code{brms} does not build as columns, such as \code{mo()} and
-non-linear formulas, have none, nor have the columns of \code{decomp = "QR"},
-whose coefficients are not those of the terms.
+Terms \code{brms} does not build as columns, such as \code{mo()} and non-linear
+formulas, get no prior here, nor do the columns of \code{decomp = "QR"}, whose
+coefficients are not those of the terms.
 }
 \keyword{internal}

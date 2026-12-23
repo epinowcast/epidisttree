@@ -549,8 +549,11 @@ test_that("a user's prior on a term replaces the root curve's prior", {
 
 test_that("a prior on every term says which keep their own", {
   whole <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "lroot")
+  # brms warns of the same.
   build <- function() {
-    return(curve_build(lroot ~ site * root_day, prior = whole))
+    return(suppressWarnings(
+      curve_build(lroot ~ site * root_day, prior = whole)
+    ))
   }
   expect_message(build(), "siteb:root_day", class = "epidisttree_growth_prior")
   expect_message(build(), "\"siteb\"", class = "epidisttree_growth_prior")
@@ -644,7 +647,7 @@ test_that("update() keeps each growth prior with its own term", {
   expect_no_match(said, "prior =", fixed = TRUE)
   # A prior of the user on every term covers it.
   whole <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "lroot")
-  covered <- empty_fit(whole)
+  covered <- suppressWarnings(empty_fit(whole))
   expect_no_error(refit(new, fit = covered))
   # Also when that fit has been updated before.
   again <- refit(c("a", "c"), fit = covered)$family

@@ -133,20 +133,14 @@
 #' which normalising removes. It is fixed at zero, as the intercept is, since
 #' the likelihood says nothing about it.
 #'
-#' When the user gives a prior for the whole class, no term has one here, as
-#' `brms` would use it over the user's, and stops for a special prior such as
-#' `horseshoe()`. Terms `brms` does not build as columns, such as `mo()` and
-#' non-linear formulas, have none, nor have the columns of `decomp = "QR"`,
-#' whose coefficients are not those of the terms.
+#' Terms `brms` does not build as columns, such as `mo()` and non-linear
+#' formulas, get no prior here, nor do the columns of `decomp = "QR"`, whose
+#' coefficients are not those of the terms.
 #' @inheritParams .edt_stan_lq
-#' @param user The user's priors, a `brmsprior`, or `NULL` for none.
 #' @return A list of `brmsprior` objects, empty when `data` have no rows for
 #'   the days of the window.
 #' @keywords internal
-.edt_growth_priors <- function(data, formula, user = NULL) {
-  if (.edt_whole_prior(user)) {
-    return(list())
-  }
+.edt_growth_priors <- function(data, formula) {
   growth_sd <- .edt_growth_sd(data, formula)
   priors <- ifelse(
     attr(growth_sd, "follows"),
@@ -173,16 +167,41 @@
   ))
 }
 
-#' The priors the user gave to `epidist()`
+#' Say when a prior on every root curve term does not reach them all
 #'
-#' [epidist::epidist_prior()] merges them with the model's after it asks
-#' [epidist::epidist_model_prior()] for those, and does not pass them on.
-#' They are read from its call.
-#' @return A `brmsprior`, or `NULL` when there is none.
+#' `brms` uses the prior of a term over one for the whole class, so the
+#' priors of [.edt_growth_priors()] stay when the user sets `class = "b"`
+#' for `lroot` without naming a term. A special prior for the whole class,
+#' such as `horseshoe()`, cannot be used with them.
+#' @param prior The prior of the fit, or `NULL` when it is not known.
+#' @return `NULL`, called for its message, which has the class
+#'   `epidisttree_growth_prior`, or an error for a special prior.
 #' @keywords internal
-.edt_user_prior <- function() {
-  user <- dynGet("prior", ifnotfound = NULL)
-  return(if (brms::is.brmsprior(user)) user)
+.edt_inform_whole_prior <- function(prior) {
+  own <- prior[prior$dpar == "lroot" & prior$class == "b", ]
+  kept <- own$coef[own$source == "model" & nzchar(own$coef)]
+  whole <- own$prior[!nzchar(own$coef) & nzchar(own$prior)]
+  if (length(kept) == 0 || length(whole) == 0) {
+    return(invisible(NULL))
+  }
+  if (any(grepl("^(horseshoe|R2D2)\\(", whole))) {
+    blank <- sprintf(
+      "set_prior(\"\", class = \"b\", coef = c(%s), dpar = \"lroot\")",
+      paste0("\"", kept, "\"", collapse = ", ")
+    )
+    cli_abort(c(
+      "{.code {whole}} on {.code lroot} cannot be used with the default priors
+      of its terms.",
+      i = "Remove those by adding this to {.arg prior}:",
+      " " = "{.code {blank}}"
+    ))
+  }
+  cli_inform(c(
+    "The prior on {.code class = \"b\"} of {.code lroot} does not change the
+    default prior of {.val {kept}}.",
+    i = "Name each in {.arg coef} to change it."
+  ), class = "epidisttree_growth_prior")
+  return(invisible(NULL))
 }
 
 #' Standard deviation of each root curve coefficient's growth prior
@@ -253,48 +272,33 @@
   }, character(1), USE.NAMES = FALSE))
 }
 
-#' Say which root curve terms are new in the data given to `update()`
+#' Stop when new data give the root curve terms with no prior
 #'
 #' `update()` keeps the priors of the fit, so a term for a level that the
-#' fit did not have has a flat prior.
+#' fit did not have would have a flat prior. A prior given to `update()` is
+#' not suggested, as `brms` then drops the default priors of the fit.
 #' @inheritParams .edt_stan_lq
 #' @param store The store of the fit's family, with the names of its terms in
 #'   `growth_terms` and whether a prior covers them all in `growth_whole`.
 #' @param prior The priors given to `update()`, or `NULL` for none.
-#' @return `NULL`, called for its message, which has the class
-#'   `epidisttree_flat_prior`.
+#' @return `NULL`, invisibly, or an error naming the terms.
 #' @keywords internal
-.edt_inform_new_terms <- function(data, formula, store, prior) {
+.edt_check_new_terms <- function(data, formula, store, prior) {
   if (is.null(store$growth_terms) || isTRUE(store$growth_whole) ||
     .edt_whole_prior(prior)) {
     return(invisible(NULL))
   }
   own <- prior$coef[prior$dpar == "lroot" & prior$class == "b"]
-  added <- Filter(
-    function(p) !p$coef %in% c(store$growth_terms, own),
-    .edt_growth_priors(data, formula)
+  added <- setdiff(
+    names(.edt_growth_sd(data, formula)), c(store$growth_terms, own)
   )
-  if (length(added) == 0) {
-    return(invisible(NULL))
-  }
-  to_add <- vapply(added, function(p) {
-    return(sprintf(
-      "set_prior(\"%s\", class = \"b\", coef = \"%s\", dpar = \"lroot\")",
-      p$prior, p$coef
+  if (length(added) > 0) {
+    cli_abort(c(
+      "{.arg newdata} gives the root curve terms the fit did not have, so
+      they have no prior: {.val {added}}.",
+      i = "Fit the new data with {.fn epidist::epidist}."
     ))
-  }, character(1))
-  coefs <- vapply(added, function(p) p$coef, character(1))
-  cli_inform(c(
-    "{.arg newdata} gives the root curve terms the fit did not have, so their
-    prior is flat: {.val {coefs}}.",
-    i = "Fit the new data with {.fn epidist::epidist} for the default priors,
-    or give {.fn update} these with those of the fit, as
-    {.code prior = c(fit$prior, ...)}.",
-    stats::setNames(
-      sprintf("{.code {to_add[%d]}}", seq_along(to_add)),
-      rep("*", length(to_add))
-    )
-  ), class = "epidisttree_flat_prior")
+  }
   return(invisible(NULL))
 }
 

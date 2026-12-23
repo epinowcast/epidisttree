@@ -33,7 +33,7 @@
   if (!is.null(reach)) {
     attr(data, "error_reach") <- reach
   }
-  .edt_inform_new_terms(data, formula, family$edt_store, args$prior)
+  .edt_check_new_terms(data, formula, family$edt_store, args$prior)
   whole <- isTRUE(family$edt_store$growth_whole)
   # The refit has its own store, so the fit keeps its reach.
   family$edt_store <- new.env(parent = emptyenv())

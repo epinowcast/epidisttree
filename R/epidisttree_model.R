@@ -212,7 +212,9 @@
 #'   Each curve is normalised, so the data say nothing about its level.
 #'
 #' A prior you set for a term of the root curve replaces its default. One for
-#' `class = "b"` of `lroot` that names no term replaces those of all terms.
+#' `class = "b"` of `lroot` that names no term does not reach those with a
+#' default, and a message names them. A special prior such as `horseshoe()`
+#' needs those defaults removed, and the error says how.
 #'
 #' As in `brms`, the effect of a covariate has a flat prior unless you set
 #' one. This holds for every parameter, and for each level in a formula with
