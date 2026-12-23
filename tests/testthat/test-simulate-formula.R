@@ -46,8 +46,7 @@ formula_pars <- function(formula, values = NULL, ...) {
   return(list(
     need = need, values = truth$values, prep = prep,
     dpar = function(dpar) {
-      out <- brms::get_dpar(prep, dpar, i = seq_len(nrow(fit$rows)))
-      return(as.numeric(out))
+      return(.edt_get_dpar(prep, dpar, seq_len(nrow(fit$rows))))
     }
   ))
 }
@@ -272,8 +271,11 @@ test_that("each person's dates follow their own parameters", {
   )
   all_listed <- tapply(is.na(sim$observed$hosp), sim$observed$age, mean)
   probs <- sim$true_probs[sim$true_probs$event == "hosp", ]
+  # People with no recorded date are not in the line list.
+  p <- probs$pmiss
   expect_equal(
-    as.vector(all_listed[probs$age]), probs$pmiss, tolerance = 0.1
+    as.vector(all_listed[probs$age]), (p - p^3) / (1 - p^3),
+    tolerance = 0.05
   )
 })
 
@@ -327,6 +329,7 @@ test_that("pathways follow their formula or are given", {
     dpars = list(onsetreport = list(sigma = 0.2)), pmiss = 0
   )
   expect_identical(out$true$pathway, data$pathway)
+  expect_null(out$true_pathways)
   lag <- as.numeric(out$true$report - out$true$onset)
   expect_equal(
     as.vector(tapply(lag, out$true$pathway, mean)),
@@ -352,13 +355,13 @@ test_that("true_pars has the values given and drawn", {
     brms::bf(mu ~ 1 + (1 | district)),
     c(
       b_Intercept = 1, sd_district__Intercept = 0.5,
-      "r_district[north,Intercept]" = 7
+      "r_district[north,Intercept]" = 2
     ),
     mean = c(onsethosp = 5), sd = c(onsethosp = 3),
     dpars = list(onsetreport = list(sigma = 0.5))
   )$true_pars
   at <- given$variable == "r_district[north,Intercept]"
-  expect_identical(given$value[at], 7)
+  expect_identical(given$value[at], 2)
 })
 
 test_that("data without a formula keeps its covariates", {
@@ -383,5 +386,16 @@ test_that("data without a formula keeps its covariates", {
       start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
     ),
     "data"
+  )
+})
+
+test_that("a delay far longer than its maximum stops", {
+  expect_error(
+    simulate_epidisttree(
+      5, form_delays(),
+      mean = c(3, 1e5), sd = c(2, 1),
+      start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+    ),
+    "max_delay"
   )
 })

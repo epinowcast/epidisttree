@@ -153,6 +153,10 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   delays <- .edt_set_families(delays, .edt_delay_families(family, delays))
   if (!is.null(pathway_probs)) given[.edt_ppath_dpars(st$pathways)] <- TRUE
   people <- .edt_check_people(data, n, st)
+  if (!is.null(people$g) && !is.null(pathway_probs)) {
+    cli_abort("{.arg data} gives the pathways, so leave out
+              {.arg pathway_probs}.")
+  }
   moments <- .edt_check_delay_moments(
     delays, mean, sd, dpars,
     partial = !is.null(formula)
@@ -176,7 +180,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   end <- as.Date(end)
   truth <- if (is.null(formula)) {
     if (!is.null(values)) cli_abort("{.arg values} needs {.arg formula}.")
-    .edt_simple_truth(simple, delays, moments, st, kinds, n)
+    .edt_simple_truth(simple, delays, moments, st, kinds, n, people$g)
   } else {
     .edt_formula_truth(
       people$data, delays, formula, values, .edt_error_family(family, error),
@@ -325,9 +329,11 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
 #' @param st The delay structure.
 #' @param kinds The error families.
 #' @param n Number of people.
+#' @param g Each person's pathway, when the data give it.
 #' @return As [.edt_formula_truth()], with one value where people share it.
 #' @keywords internal
-.edt_simple_truth <- function(simple, delays, moments, st, kinds, n) {
+.edt_simple_truth <- function(simple, delays, moments, st, kinds, n,
+                              g = NULL) {
   events <- st$events
   pmiss <- .edt_per_event(simple$pmiss, events, "pmiss")
   perror <- .edt_per_event(simple$perror, events, "perror")
@@ -346,10 +352,12 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
         events, perror, pmiss, kinds, simple$sizes[["errorscale"]],
         simple$sizes[["errorsd"]], simple$theta
       ),
-      true_pathways = data.frame(
-        pathway = st$pathways, prob = probs / sum(probs),
-        stringsAsFactors = FALSE
-      )
+      true_pathways = if (is.null(g)) {
+        data.frame(
+          pathway = st$pathways, prob = probs / sum(probs),
+          stringsAsFactors = FALSE
+        )
+      }
     )
   ))
 }
@@ -499,7 +507,16 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   }
   child <- parent + draw(seq_along(parent))
   late <- which(floor(child) - floor(parent) >= max_delay)
+  tries <- 0L
   while (length(late) > 0) {
+    tries <- tries + 1L
+    if (tries > 1000L) {
+      cli_abort(c(
+        "A {.val {family}} delay is almost always longer than its
+        {.arg max_delay} of {max_delay} days for {length(late)} {?person/people}.",
+        i = "Raise {.arg max_delay} or give the delay a shorter mean."
+      ))
+    }
     child[late] <- parent[late] + draw(late)
     late <- late[floor(child[late]) - floor(parent[late]) >= max_delay]
   }

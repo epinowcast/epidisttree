@@ -53,6 +53,7 @@
   dpars <- names(formula$pforms)
   # A model needs a finite maximum, which no parameter depends on.
   max_delay[is.infinite(max_delay)] <- 30
+  if (length(max_delay) > 1L) names(max_delay) <- delays$name
   rows <- suppressMessages(as_epidist_tree_model(
     data, delays,
     pathway = if (several) "pathway", obs_date = end, date_min = start,
@@ -249,8 +250,8 @@
     cli_abort(c(
       "{.arg formula} gives a parameter that another argument also gives.",
       x = "{.val {taken}} {?is/are} given twice.",
-      i = "Leave {?it/them} out of {.arg mean}, {.arg sd}, {.arg dpars} and
-      the other arguments. {.arg dpars} takes some of a delay's parameters."
+      i = "Give a parameter with a formula by {.arg values} alone. With a
+      formula {.arg dpars} can give some of a delay's parameters."
     ))
   }
   filled <- simple$values[intersect(
@@ -303,7 +304,8 @@
   what[grepl("_Intercept$", names) & startsWith(names, "b_")] <- "intercept"
   plain <- names == make.names(names)
   shown <- ifelse(plain, names, paste0("\"", names, "\""))
-  return(paste0(shown, " = , # ", what, ", ", link))
+  comma <- rep(c(", #", " #"), c(length(names) - 1L, 1L))
+  return(paste0(shown, " = ", comma, " ", what, ", ", link))
 }
 
 #' Put a parameter on its link scale
@@ -482,7 +484,12 @@
   return(list(
     true_delays = bare(epidisttree_delay_summary_draws(object), extra),
     true_probs = bare(epidisttree_prob_draws(object)),
-    true_pathways = if (length(spec$ppath) > 0) {
+    true_pathways = if (length(spec$ppath) == 0) {
+      data.frame(
+        pathway = object$family$epidisttree$structure$pathways, prob = 1,
+        stringsAsFactors = FALSE
+      )
+    } else if (!all(spec$ppath %in% names(object$formula$pfix))) {
       bare(epidisttree_pathway_draws(object))
     },
     true_pars = data.frame(
@@ -506,6 +513,9 @@
   names_of <- .edt_delay_dpars(delays)
   values <- unlist(lapply(seq_len(nrow(delays)), function(k) {
     x <- unlist(simple$dpars[[k]])
+    if (is.null(x)) {
+      return(NULL)
+    }
     fam <- epidist::epidist_family_dist(delays$dist[k])$dpars
     return(stats::setNames(x, names_of[[k]][match(names(x), fam)]))
   }))
