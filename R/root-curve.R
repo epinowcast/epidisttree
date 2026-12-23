@@ -67,9 +67,10 @@
 #' The curve's basis is built away from the user's environment, so a
 #' variable such as `k` in `s(root_day, k = k)` would not be found there.
 #' Numeric variables found in a formula's environment are replaced by
-#' their values, other than those with the name of a parameter. A non-linear
-#' formula reads a column of the data over a number of the same name, as in
-#' `brms`, other than the `y` and `n` the model adds.
+#' their values, other than those with the name of a parameter. As in R's own
+#' formulas, a column of the data goes before a number of the same name,
+#' except in a setting of a smooth (see [.edt_put_settings()]). The `y` and
+#' `n` the model adds are not columns the user gave, so they do not.
 #' @param formula The model formula.
 #' @param data The `epidist_tree_model` the formula is for.
 #' @return The model formula with those variables replaced.
@@ -78,17 +79,41 @@
   used <- .edt_curve_forms(formula)
   columns <- setdiff(names(data), c("y", "n"))
   formula$pforms[used] <- lapply(formula$pforms[used], function(f) {
-    kept <- c(used, "root_day", if (isTRUE(attr(f, "nl"))) columns)
     vals <- Filter(is.numeric, mget(
-      setdiff(all.vars(f), kept),
+      setdiff(all.vars(f), c(used, "root_day")),
       envir = environment(f), inherits = TRUE, ifnotfound = list(NULL)
     ))
-    out <- stats::as.formula(do.call(substitute, list(f, vals)))
+    out <- .edt_put_settings(f, vals)
+    vals <- vals[setdiff(names(vals), columns)]
+    out <- stats::as.formula(do.call(substitute, list(out, vals)))
     # These say whether the formula is non-linear, among others.
     attributes(out) <- attributes(f)
     return(out)
   })
   return(formula)
+}
+
+#' Put values into the settings of the smooths of a formula
+#'
+#' The settings of `s()`, `t2()` and `gp()` are their named arguments other
+#' than `by`, such as `k` and `m`. They are never read from the data.
+#' @param expr A formula or a call in one.
+#' @param vals A named list of values.
+#' @return `expr` with the values in place of their names in the settings.
+#' @keywords internal
+.edt_put_settings <- function(expr, vals) {
+  settings <- character(0)
+  if (deparse1(expr[[1]]) %in% c("s", "t2", "gp")) {
+    settings <- setdiff(names(expr), c("", "by"))
+  }
+  for (i in seq_along(expr)[-1]) {
+    if (isTRUE(names(expr)[i] %in% settings)) {
+      expr[[i]] <- do.call(substitute, list(expr[[i]], vals))
+    } else if (is.call(expr[[i]])) {
+      expr[[i]] <- .edt_put_settings(expr[[i]], vals)
+    }
+  }
+  return(expr)
 }
 
 #' The default formula of the root curve

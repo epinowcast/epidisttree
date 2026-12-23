@@ -339,8 +339,8 @@ test_that("a column goes before a workspace number, but not in a setting", {
   dose <- 3
   n <- 4
   put_in <- function(...) {
-    formula <- epidist::epidist_formula_model(data, brms::bf(mu ~ 1, ...))
-    return(deparse1(utils::tail(formula$pforms, 1)[[1]][[3]]))
+    out <- epidist::epidist_formula_model(data, brms::bf(mu ~ 1, ...))
+    return(deparse1(utils::tail(out$pforms, 1)[[1]][[3]]))
   }
   same <- function(f) {
     return(expect_identical(put_in(f), deparse1(f[[3]])))
