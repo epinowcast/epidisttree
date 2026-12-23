@@ -66,3 +66,105 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   }
   return(Reduce(`+`, prior))
 }
+
+#' Say which covariate effects on the offsets have a flat prior
+#'
+#' `brms` gives a covariate effect a flat prior unless the user sets one.
+#' The effects of `pmiss`, `perror` and the pathway probabilities can then
+#' have an improper posterior, so a fit names them in one message.
+#' [epidist::epidist()] passes the prior the fit will use to
+#' [epidist::epidist_stancode()], whose methods call this.
+#' @param data An `epidist_tree_model` after
+#'   [epidist::epidist_transform_data()].
+#' @param formula The model formula.
+#' @param args The `...` of the method. Nothing is said when it has no
+#'   `prior`, as the prior of the fit is then not known.
+#' @return `NULL`, called for its message, which has the class
+#'   `epidisttree_flat_prior`.
+#' @keywords internal
+.edt_inform_flat_prior <- function(data, formula, args) {
+  if (!"prior" %in% names(args)) {
+    return(invisible(NULL))
+  }
+  flat <- .edt_flat_effects(data, formula, args$prior)
+  if (nrow(flat) == 0) {
+    return(invisible(NULL))
+  }
+  # A parameter of a non-linear formula is set by `nlpar`.
+  arg <- if (nzchar(flat$dpar[1])) "dpar" else "nlpar"
+  owner <- paste0(flat$dpar, flat$nlpar)
+  coefs <- split(flat$coef, factor(owner, unique(owner)))
+  items <- sprintf(
+    "{.code {names(coefs)[%1$d]}}: {.val {coefs[[%1$d]]}}",
+    seq_along(coefs)
+  )
+  cli_inform(c(
+    "Some covariate effects have no prior set, so their prior is flat.",
+    stats::setNames(items, rep("*", length(items))),
+    i = "Set one with the {.arg prior} argument, for example
+    {.code brms::prior(normal(0, 1), class = \"b\", {arg} = \"{owner[1]}\")}."
+  ), class = "epidisttree_flat_prior")
+  return(invisible(NULL))
+}
+
+#' The covariate effects on the offsets with a flat prior
+#'
+#' The effects are the `class = "b"` coefficients that `brms` lists for
+#' `pmiss`, `perror`, their offsets and the pathway probabilities, and for
+#' the parameters of their non-linear formulas. A prior on a coefficient or
+#' on every coefficient of its parameter counts.
+#' @inheritParams .edt_inform_flat_prior
+#' @param prior A `brmsprior`, or `NULL` for none.
+#' @return The rows of [brms::default_prior()] of the effects, as a data
+#'   frame.
+#' @keywords internal
+.edt_flat_effects <- function(data, formula, prior) {
+  spec <- .edt_dpar_spec(data)
+  forms <- formula$pforms
+  dpars <- intersect(
+    c("pmiss", "perror", unlist(spec$offsets), unlist(spec$ppath)),
+    names(forms)
+  )
+  nlpars <- .edt_nlpars(forms, dpars)
+  covariates <- unlist(lapply(forms[c(dpars, nlpars)], function(f) {
+    return(all.vars(f[[3]]))
+  }))
+  if (length(covariates) == 0) {
+    return(data.frame())
+  }
+  known <- as.data.frame(brms::default_prior(formula, data = data))
+  own <- known$dpar %in% dpars & known$coef != "Intercept"
+  found <- known[
+    known$class == "b" & nzchar(known$coef) & (own | known$nlpar %in% nlpars), ,
+    drop = FALSE
+  ]
+  set <- known
+  if (!is.null(prior)) {
+    set <- rbind(set, as.data.frame(prior)[names(known)])
+  }
+  set <- set[set$class == "b" & !set$prior %in% c("", NA), , drop = FALSE]
+  key <- function(p, coef = p$coef) {
+    return(paste(p$dpar, p$nlpar, coef, sep = "\r"))
+  }
+  has <- key(found) %in% key(set) | key(found, "") %in% key(set)
+  return(found[!has, , drop = FALSE])
+}
+
+#' The parameters of non-linear formulas
+#' @param forms The named formulas of a model, its `pforms`.
+#' @param from Names of the formulas to start from.
+#' @return The names of the formulas that those of `from` use, directly or
+#'   through another non-linear formula.
+#' @keywords internal
+.edt_nlpars <- function(forms, from) {
+  found <- character(0)
+  while (length(from) > 0) {
+    nl <- Filter(function(f) isTRUE(attr(f, "nl")), forms[from])
+    used <- unlist(lapply(nl, function(f) {
+      return(all.vars(f[[3]]))
+    }))
+    from <- setdiff(intersect(used, names(forms)), found)
+    found <- c(found, from)
+  }
+  return(found)
+}
