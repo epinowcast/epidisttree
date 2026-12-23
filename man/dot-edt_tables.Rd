@@ -4,14 +4,14 @@
 \alias{.edt_tables}
 \title{Tables the closed-form likelihood sums the root's date with}
 \usage{
-.edt_tables(st, n_k, near, pairs = .edt_pairs(st))
+.edt_tables(st, n_k, pending, pairs = .edt_pairs(st))
 }
 \arguments{
 \item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
 
 \item{n_k}{Number of delays.}
 
-\item{near}{Whether any row is near its observation time.}
+\item{pending}{Whether any row is pending.}
 
 \item{pairs}{Output of \code{\link[=.edt_pairs]{.edt_pairs()}}.}
 }
@@ -23,15 +23,14 @@ combination's position in the Stan tables, which hold the lag tables
 and then the tail tables.
 }
 \description{
-Each message to the root is a sum of terms, each a coefficient times a
-basis function of the root date: a delay pmf or CDF, or the pmf or CDF of
-a pair of delays in sequence. Basis functions are numbered pmfs
-\code{1:K}, CDFs \code{K + 1:K}, pair pmfs \verb{2K + 1:P} and pair CDFs \verb{2K + P + 1:P}.
-With two children of the root, the sum over the root's date of a product
-of two terms is a lag table when one term is a pmf (\code{lags}), and a tail
-sum of a CDF or of the product of two CDFs otherwise (\code{tails}, with \code{0}
-for a single CDF). Only the combinations some pathway needs are listed.
-For rows far from their observation time every CDF term is one, so
-without near rows no CDF tables are needed.
+Each message to the root is a sum of terms, each a coefficient times a basis
+function of the root date: a delay pmf or CDF, or the pmf or CDF of a pair of
+delays in sequence. Basis functions are numbered pmfs \code{1:K}, CDFs \code{K + 1:K}, pair pmfs \verb{2K + 1:P} and pair CDFs \verb{2K + P + 1:P}. With two children of
+the root, the sum over the root's date of a product of two terms is a lag
+table when one term is a pmf (\code{lags}), and a tail sum of a CDF or of the
+product of two CDFs otherwise (\code{tails}, with \code{0} for a single CDF). Only the
+combinations some pathway needs are listed. For rows whose events have all
+occurred every CDF term is one, so without pending rows no CDF tables are
+needed.
 }
 \keyword{internal}

@@ -1,4 +1,4 @@
-scoped_pars <- function(fam, dp, D, Q, pgrowth = NULL, pmiss = 0.2) {
+within_day_pars <- function(fam, dp, D, Q, pgrowth = NULL, pmiss = 0.2) {
   n <- length(dp[[1]][[1]])
   pars <- list(
     pmf = Map(function(f, d) .edt_pmf(f, d, D, D, pgrowth), fam, dp),
@@ -13,71 +13,74 @@ scoped_pars <- function(fam, dp, D, Q, pgrowth = NULL, pmiss = 0.2) {
   return(pars)
 }
 
-scoped_chain <- function() {
+within_day_chain <- function() {
   return(.edt_delay_structure(epidisttree_delays(
     from = c("a", "b"), to = c("b", "c"), name = c("ab", "bc")
   )))
 }
 
-scoped_cdfs <- function() {
+within_day_cdfs <- function() {
   return(list(
     F1 = function(x) stats::plnorm(pmax(x, 0), 0.2, 0.5),
     F2 = function(x) stats::pgamma(pmax(x, 0), shape = 1.5, rate = 1.5 / 2)
   ))
 }
 
-scoped_fam <- function() {
+within_day_fam <- function() {
   return(list(
     fam = c("lognormal", "gamma"), dp = list(list(0.2, 0.5), list(2, 1.5))
   ))
 }
 
 test_that("scoping covers an unrecorded shared event with two sides", {
-  st <- scoped_chain()
+  st <- within_day_chain()
   all <- c(TRUE, TRUE, TRUE)
-  expect_identical(.edt_scoped_events(1L, st, all), c(FALSE, FALSE, FALSE))
-  scoped <- function(obs) {
-    return(.edt_scoped_events(1L, st, obs))
+  expect_identical(.edt_within_day_events(1L, st, all), c(FALSE, FALSE, FALSE))
+  within_day <- function(obs) {
+    return(.edt_within_day_events(1L, st, obs))
   }
-  expect_identical(scoped(c(TRUE, FALSE, TRUE)), c(FALSE, TRUE, FALSE))
-  expect_identical(scoped(c(TRUE, FALSE, FALSE)), c(FALSE, FALSE, FALSE))
-  expect_identical(scoped(c(FALSE, FALSE, TRUE)), c(FALSE, FALSE, FALSE))
+  expect_identical(within_day(c(TRUE, FALSE, TRUE)), c(FALSE, TRUE, FALSE))
+  expect_identical(within_day(c(TRUE, FALSE, FALSE)), c(FALSE, FALSE, FALSE))
+  expect_identical(within_day(c(FALSE, FALSE, TRUE)), c(FALSE, FALSE, FALSE))
   star <- .edt_delay_structure(epidisttree_delays(
     from = c("a", "a"), to = c("b", "c"), name = c("ab", "ac")
   ))
   expect_identical(
-    .edt_scoped_events(1L, star, c(FALSE, TRUE, TRUE)), c(TRUE, FALSE, FALSE)
+    .edt_within_day_events(1L, star, c(FALSE, TRUE, TRUE)),
+    c(TRUE, FALSE, FALSE)
   )
   expect_identical(
-    .edt_scoped_events(1L, star, c(FALSE, TRUE, FALSE)), c(FALSE, FALSE, FALSE)
+    .edt_within_day_events(1L, star, c(FALSE, TRUE, FALSE)),
+    c(FALSE, FALSE, FALSE)
   )
   expect_identical(
-    .edt_scoped_events(1L, star, c(TRUE, TRUE, TRUE)), c(FALSE, FALSE, FALSE)
+    .edt_within_day_events(1L, star, c(TRUE, TRUE, TRUE)),
+    c(FALSE, FALSE, FALSE)
   )
 })
 
-test_that("rows without a scoped event are the daily likelihood", {
-  st <- scoped_chain()
-  sf <- scoped_fam()
+test_that("rows without a within-day event are the daily likelihood", {
+  st <- within_day_chain()
+  sf <- within_day_fam()
   cases <- list(
     c(0L, 1L, 3L), c(0L, NA, NA), c(NA, 1L, 3L), c(NA, NA, 2L),
     c(0L, 1L, NA)
   )
   for (dates in cases) {
     day <- upward_of(
-      dates, 1L, 20L, -2L, 8L, scoped_pars(sf$fam, sf$dp, 12L, 1L), st, 12L
+      dates, 1L, 20L, -2L, 8L, within_day_pars(sf$fam, sf$dp, 12L, 1L), st, 12L
     )$loglik
     node <- upward_of(
-      dates, 1L, 20L, -2L, 8L, scoped_pars(sf$fam, sf$dp, 12L, 5L), st, 12L
+      dates, 1L, 20L, -2L, 8L, within_day_pars(sf$fam, sf$dp, 12L, 5L), st, 12L
     )$loglik
     expect_identical(node, day)
   }
 })
 
 test_that("a missing middle event matches the integral over its time", {
-  st <- scoped_chain()
-  sf <- scoped_fam()
-  cd <- scoped_cdfs()
+  st <- within_day_chain()
+  sf <- within_day_fam()
+  cd <- within_day_cdfs()
   pm <- 0.2
   for (c_day in c(1L, 2L, 4L)) {
     p_days <- vapply(0:13, function(bd) {
@@ -90,7 +93,7 @@ test_that("a missing middle event matches the integral over its time", {
     run <- function(Q) {
       return(upward_of(
         c(0L, NA, c_day), 1L, Inf, 0L, 1L,
-        scoped_pars(sf$fam, sf$dp, 14L, Q, pmiss = pm), st, 14L
+        within_day_pars(sf$fam, sf$dp, 14L, Q, pmiss = pm), st, 14L
       )$loglik)
     }
     expect_equal(run(5L), exact, tolerance = 1e-3)
@@ -99,7 +102,7 @@ test_that("a missing middle event matches the integral over its time", {
 })
 
 test_that("a missing middle event matches the continuous-time likelihood", {
-  st <- scoped_chain()
+  st <- within_day_chain()
   fam <- c("lognormal", "lognormal")
   dp <- list(list(-0.2, 0.5), list(-0.2, 0.5))
   pm <- 0.2
@@ -120,7 +123,7 @@ test_that("a missing middle event matches the continuous-time likelihood", {
   run <- function(Q) {
     return(upward_of(
       c(2L, NA, 4L), 1L, Inf, 0L, win,
-      scoped_pars(fam, dp, 30L, Q, pmiss = pm), st, 30L
+      within_day_pars(fam, dp, 30L, Q, pmiss = pm), st, 30L
     )$loglik)
   }
   expect_equal(run(5L), exact, tolerance = 1e-3)
@@ -131,8 +134,8 @@ test_that("a missing root with two recorded children matches the integral", {
   st <- .edt_delay_structure(epidisttree_delays(
     from = c("a", "a"), to = c("b", "c"), name = c("ab", "ac")
   ))
-  sf <- scoped_fam()
-  cd <- scoped_cdfs()
+  sf <- within_day_fam()
+  cd <- within_day_cdfs()
   pm <- 0.2
   for (rho in list(NULL, 0.3)) {
     dens <- if (is.null(rho)) {
@@ -152,7 +155,7 @@ test_that("a missing root with two recorded children matches the integral", {
       exact <- log(p) + log(pm * (1 - pm)^2) - log1p(-pm^3)
       got <- upward_of(
         dates, 1L, Inf, 0L, 1L,
-        scoped_pars(sf$fam, sf$dp, 14L, 5L, pgrowth = rho), st, 14L
+        within_day_pars(sf$fam, sf$dp, 14L, 5L, pgrowth = rho), st, 14L
       )$loglik
       expect_equal(got, exact, tolerance = 1e-3)
     }
@@ -168,7 +171,7 @@ test_that("the toy tree converges with a missing hospitalisation", {
   )
   ev <- c("onset", "report", "hosp", "death")
   for (kinds in list("uniform", c("uniform", "normal"))) {
-    pars <- toy_errors(scoped_pars(fam, dp, 8L, 1L, pmiss = 0.2), kinds, 2L)
+    pars <- toy_errors(within_day_pars(fam, dp, 8L, 1L, pmiss = 0.2), kinds, 2L)
     pars$perror <- c(0.05, 0.1)
     x <- toy_cases()$hosp_missing
     dates <- x$dates[match(toy$st$events, ev)]

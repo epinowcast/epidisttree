@@ -33,7 +33,8 @@ and a count above one gives each of its individuals that \code{id}),
 \code{pathway}, \code{event},
 the \code{recorded} date, the replicated recorded
 date \code{.prediction} (\code{NA} where unrecorded) and \code{error}, whether the
-replicated date is wrong (\code{NA} where unrecorded).
+replicated date is wrong (\code{NA} where unrecorded). A variable with the
+name of another column is left out, with a message.
 }
 \description{
 Replicates the recorded dates of every individual in the line list, for

@@ -13,7 +13,8 @@
   * @param lnorm From epidisttree_latent_lnorm().
   * @return For each delay, the densities of the lags between the nodes, with
   *   the difference `dd` in columns `dd * nq + 1` to `(dd + 1) * nq`, up to
-  *   `lagmax`, each column times the quadrature weight of its node. A delay with a `lagmax` of -1 has no columns.
+  *   `lagmax`, each column times the quadrature weight of its node. A delay
+  *   with a `lagmax` of -1 has no columns.
   * @ingroup epidisttree
   */
 array[] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
@@ -119,13 +120,16 @@ vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
     }
     int len = hi - lo + 1;
     int first = max(1, lo - (nb - 1));
-    matrix[nq * nb, hi - first + 1] stack = rep_matrix(0, nq * nb, hi - first + 1);
+    matrix[nq * nb, hi - first + 1] stack = rep_matrix(
+      0, nq * nb, hi - first + 1
+    );
     matrix[nq, len] dev = ww[:, lo:hi] - rep_matrix(base, len);
     for (dd in 0:(nb - 1)) {
       int from = max(first, lo - dd);
       int to = hi - dd;
       if (from <= to) {
-        stack[(dd * nq + 1):((dd + 1) * nq), (from - first + 1):(to - first + 1)]
+        stack[(dd * nq + 1):((dd + 1) * nq),
+              (from - first + 1):(to - first + 1)]
           = dev[:, (from + dd - lo + 1):(to + dd - lo + 1)];
       }
     }
@@ -218,7 +222,7 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
   // Days on the grid. An event falls less than the delays' maxima after the
   // root window starts, so later days have no density.
   array[E] int span = rep_array(0, E);
-  array[E] int kids = rep_array(0, E);
+  array[E] int n_children = rep_array(0, E);
   int L = 0;
   int n_act = 0;
   for (e in 1:E) {
@@ -229,7 +233,7 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
       span[ee] = p > 0 ? span[p] + Dk[pdelay[ee]] : win;
       L = max(L, span[ee]);
       if (p > 0) {
-        kids[p] += 1;
+        n_children[p] += 1;
       }
     }
   }
@@ -239,11 +243,11 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
   array[E] vector[M] at_x = rep_array(rep_vector(1, M), E);
   // Whether an event can fall at or after the end of the record. The entry
   // event and the events before it cannot.
-  array[E] int late = rep_array(1, E);
+  array[E] int pending = rep_array(1, E);
   if (entry > 0 && parent[entry] > 0) {
     int up = entry;
     while (up > 0) {
-      late[up] = 0;
+      pending[up] = 0;
       up = parent[up];
     }
   }
@@ -257,7 +261,7 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
       int curve = num_elements(wq) > 0;
       real out = 0;
       // A root curve can go on past the end of a row's record.
-      if (late[ee] && tend < num_elements(wq)) {
+      if (pending[ee] && tend < num_elements(wq)) {
         out = 1 - sum(wq[1:tend]);
       }
       int nr = min(M, win * nq);
@@ -288,7 +292,7 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
     int k = pdelay[ee];
     int Dm = Dk[k];
     vector[M] val;
-    if (kids[ee] == 0) {
+    if (n_children[ee] == 0) {
       val = rep_vector(pm[ee], M);
     } else {
       profile("lat_conv") {
@@ -301,10 +305,10 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
     for (d in max(0, tend - Dm):(L - 1)) {
       for (a in 1:nq) {
         real cdf = tails[k, (tend - d - 1) * nq + a];
-        if (kids[ee] == 0) {
+        if (n_children[ee] == 0) {
           val[d * nq + a] *= cdf;
         }
-        if (late[ee]) {
+        if (pending[ee]) {
           val[d * nq + a] += 1 - cdf;
         }
       }

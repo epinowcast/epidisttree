@@ -1,6 +1,6 @@
 skip_if_no_cmdstan()
 
-scoped_fns <- function() {
+within_day_fns <- function() {
   toy <- as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
@@ -22,7 +22,7 @@ test_that("the nodes in Stan are one row per node with the weights", {
 })
 
 test_that("epidisttree_node_kernel() matches the R kernel", {
-  fns <- scoped_fns()
+  fns <- within_day_fns()
   D <- 7L
   nodes <- .edt_node_weights(3L)
   cases <- list(
@@ -51,8 +51,8 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
   }
 })
 
-# toy_pars() with Q nodes for the scoped events of the toy tree.
-scoped_pars_toy <- function(D, Q) {
+# toy_pars() with Q nodes for the within-day events of the toy tree.
+within_day_pars_toy <- function(D, Q) {
   pars <- toy_pars(D, n = 1)
   pars$nodes <- .edt_node_weights(Q)
   pars$qspec <- list(
@@ -67,7 +67,7 @@ scoped_pars_toy <- function(D, Q) {
 # epidisttree_quad_msgs() takes them: for a parent that is not at its
 # nodes the child's nodes, then each parent node to the child's day, then
 # to the child's nodes.
-scoped_kernels <- function(fns, D, nodes, specs) {
+within_day_kernels <- function(fns, D, nodes, specs) {
   Q <- length(nodes$u)
   return(lapply(specs, function(s) {
     id <- primarycensored::pcd_stan_dist_id(s$family)
@@ -105,9 +105,9 @@ test_that("the Stan messages with nodes match the R reference", {
   nok <- matrix(0, 0, 0)
   for (Q in 2:3) {
     nodes <- .edt_node_weights(Q)
-    kern <- scoped_kernels(fns, D, nodes, specs)
+    kern <- within_day_kernels(fns, D, nodes, specs)
     for (tobs_inf in c(TRUE, FALSE)) {
-      pars <- scoped_pars_toy(D, Q)
+      pars <- within_day_pars_toy(D, Q)
       # A wide root window leaves roots off the grid, whose message when
       # every date is wrong takes the nodes too.
       for (wt in list(c(0L, 1L), c(-20L, 40L))) {
@@ -159,7 +159,7 @@ test_that("the Stan messages with nodes match the R reference", {
   }
 })
 
-test_that("the generated lpmf integrates a scoped event over its time", {
+test_that("the generated lpmf integrates a within-day event over its time", {
   toy <- toy_structure()
   D <- 6L
   ev <- c("onset", "report", "hosp", "death")
@@ -206,7 +206,7 @@ test_that("the generated lpmf integrates a scoped event over its time", {
         strata = list(strata = list(
           c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))
         )),
-        index = c(stan_index(ix, 1L), stan_kids(toy$st)),
+        index = c(stan_index(ix, 1L), stan_root_children(toy$st)),
         y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2),
         tcens = rep(x$tobs, 2), tref = c(0L, 0L), win = c(1L, 1L),
         ewin = c(1L, 1L),
@@ -225,8 +225,8 @@ test_that("strata that share a delay's parameters keep its node kernels", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
   D <- 6L
-  # The hospitalisation is unrecorded between recorded onsets and deaths, so
-  # its time is scoped and its delays use the nodes.
+  # The hospitalisation is unrecorded between recorded onsets and deaths, so it
+  # is a within-day event and its delays use the nodes.
   ll <- data.frame(
     onset = as.Date("2025-01-01") + c(0, 1, 2, 3, 4, 5),
     report = as.Date("2025-01-03") + c(0, 1, NA, 3, 4, NA),
@@ -246,7 +246,7 @@ test_that("strata that share a delay's parameters keep its node kernels", {
     raw, fam, epidist::epidist_formula(raw, fam, f)
   ))
   expect_gt(length(unique(agg$edt_stratum)), 1L)
-  expect_true(any(.edt_data_index(agg)$scoped > 0))
+  expect_true(any(.edt_data_index(agg)$within_day > 0))
   # Each delay parameter at a value, a mean at 1 and a shape at 0.6.
   dps <- unlist(.edt_delay_dpars(attr(agg, "delays")))
   dp <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
@@ -275,7 +275,7 @@ test_that("strata that share a delay's parameters keep its node kernels", {
 })
 
 test_that("epidisttree_convolve_fwd() leaves out the trailing zeros of a pmf", {
-  fns <- scoped_fns()
+  fns <- within_day_fns()
   conv_ref <- function(a, pmf, L) {
     return(vapply(0:(L - 1), function(x) {
       d <- seq_along(pmf) - 1

@@ -28,9 +28,10 @@ in the model's formulas), then \code{.row} (the row of \code{newdata}),
 \code{delay_pathways} (the pathways the delay applies to), \code{family} and the
 delay's distributional parameters in the family's own names (for
 example \code{mu} and \code{sigma}). Parameters a delay's family does not have
-are \code{NA}. With the default \code{newdata} the number of rows grows with the
-fitted data, as there is one row per draw, fitted row and delay. It has
-the \code{epidisttree_delay_draws} class, which \code{dplyr}
+are \code{NA}. A variable with the name of another column is left out,
+with a message. With the default \code{newdata} the number of rows grows
+with the fitted data, as there is one row per draw, fitted row and
+delay. It has the \code{epidisttree_delay_draws} class, which \code{dplyr}
 verbs keep and which gives it \link[=plot.epidisttree_delay_draws]{plot()} and
 \code{autoplot()} methods.
 }

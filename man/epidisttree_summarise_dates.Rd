@@ -30,7 +30,7 @@ change neither the fit nor the draws.}
 A \code{tibble} with one row per person and event, with columns
 \itemize{
 \item any other columns of \code{draws} that have one value for each person and
-event, such as covariates;
+event, such as covariates, less any named as a column below;
 \item \code{.row}, \code{id}, \code{pathway}, \code{event} and \code{recorded}, as in the draws.
 \code{pathway} is \code{NA} for a person whose pathway differs between draws;
 \item \code{p_error}, the probability that the recorded date is wrong, \code{NA} for

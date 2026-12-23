@@ -19,15 +19,16 @@ days;
 \item \code{g}, \code{tobs}, \code{tref}, \code{ewin} and \code{stratum}: the row's pathway,
 observation time, first day of the root window, days from it a wrong
 date can fall on, and stratum;
-\item \code{far}: the output of \code{\link[=.edt_row_far]{.edt_row_far()}};
-\item \code{scoped}: the output of \code{\link[=.edt_row_scope]{.edt_row_scope()}};
-\item \code{late}: the pathway and recorded pattern of each row whose late roots
-are looked up, and \code{0} for every other row (see \code{\link[=.edt_data_index]{.edt_data_index()}}).
+\item \code{all_occurred_key}: the output of \code{\link[=.edt_all_occurred_key]{.edt_all_occurred_key()}};
+\item \code{within_day}: the output of \code{\link[=.edt_row_within_day]{.edt_row_within_day()}};
+\item \code{all_wrong_key}: the pathway and recorded pattern of each row whose
+all-wrong roots are looked up, and \code{0} for every other row (see
+\code{\link[=.edt_data_index]{.edt_data_index()}}).
 }
 
-The others describe the model: the tree structure \code{st}, the maximum
-delays \code{D}, the number of delays \code{n_k}, \code{pairs}, from \code{\link[=.edt_pairs]{.edt_pairs()}},
-\code{curve}, whether the root prior is a curve, \code{kw}, the largest shift of an
+The others describe the model: the tree structure \code{st}, the maximum delays
+\code{D}, the number of delays \code{n_k}, \code{pairs}, from \code{\link[=.edt_pairs]{.edt_pairs()}}, \code{curve},
+whether the root prior is a curve, \code{max_shift}, the largest shift of an
 error kernel (see \code{\link[=.edt_error_reach_of]{.edt_error_reach_of()}}), and \code{nodes}, the number of
 nodes of the time within the day.
 }

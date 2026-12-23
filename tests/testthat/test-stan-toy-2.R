@@ -283,7 +283,7 @@ test_that("an uncut kernel is the stratum's kernel times its probability", {
   pars$error_reach <- 3L
   err <- stan_errors(fns, pars)
   k0 <- fns$epidisttree_kernel_k0(err$kwt, err$kth)
-  kw <- 3L
+  max_shift <- 3L
   c <- 0.2
   # Each boundary of the cut condition, then one day across it.
   cases <- list(
@@ -297,7 +297,9 @@ test_that("an uncut kernel is the stratum's kernel times its probability", {
   for (case in cases) {
     label <- paste(unlist(case), collapse = " ")
     expect_identical(
-      fns$epidisttree_kernel_uncut(case$y, kw, case$tref, case$tend, case$tobs),
+      fns$epidisttree_kernel_uncut(
+        case$y, max_shift, case$tref, case$tend, case$tobs
+      ),
       as.integer(case$uncut),
       label = label
     )
@@ -317,22 +319,22 @@ test_that("the kernel evidence matches the direct sum over the window", {
   # The evidence of a record on each true date, summing every run of shifts
   # that keep a wrong date in the window directly.
   direct <- function(y, c, kwt, kth, tref, tend, tobs) {
-    kw <- nrow(kwt)
-    out <- numeric(2 * kw + 1L)
+    max_shift <- nrow(kwt)
+    out <- numeric(2 * max_shift + 1L)
     if (y < tref || y > tend) {
       return(out)
     }
-    for (j in setdiff(-kw:kw, 0L)) {
+    for (j in setdiff(-max_shift:max_shift, 0L)) {
       u <- y + j
       if (u > tobs) next
       a1 <- max(1L, u - tend)
-      b1 <- min(kw, u - tref)
+      b1 <- min(max_shift, u - tref)
       a2 <- max(1L, tref - u)
-      b2 <- min(kw, tend - u)
+      b2 <- min(max_shift, tend - u)
       for (m in seq_len(ncol(kwt))) {
         z <- (if (b1 >= a1) sum(kwt[a1:b1, m]) else 0) +
           (if (b2 >= a2) sum(kwt[a2:b2, m]) else 0)
-        out[j + kw + 1L] <- out[j + kw + 1L] +
+        out[j + max_shift + 1L] <- out[j + max_shift + 1L] +
           c * kth[m] * kwt[abs(j), m] / z
       }
     }
@@ -405,7 +407,7 @@ test_that("the closed form gives the same value with the kernel tables", {
     win <- x$tobs - tref + 1L
     uncut <- vapply(
       x$dates[!is.na(x$dates)], fns$epidisttree_kernel_uncut, integer(1),
-      kw = pars$error_reach, tref = tref, tend = tref + win - 1L,
+      max_shift = pars$error_reach, tref = tref, tend = tref + win - 1L,
       tobs = x$tobs
     )
     n_uncut <- n_uncut + sum(uncut)
