@@ -103,12 +103,14 @@ prepare_data <- function(observed, obs_date, latent) {
 # code, so fits whose code is the same share one compiled model. CmdStan
 # writes its output to `output_dir`, or to a temporary folder if it is `NULL`.
 fit_epidisttree <- function(model_data, seed, chains = design$edt_chains,
-                            iter = design$edt_iter, output_dir = NULL) {
+                            iter = design$edt_iter, output_dir = NULL,
+                            ...) {
   return(epidist(
     model_data,
     formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
     backend = "cmdstanr", chains = chains, cores = 1, iter = iter,
-    seed = seed, refresh = 0, silent = 1, output_dir = output_dir
+    seed = seed, refresh = 0, silent = 1, output_dir = output_dir,
+    ...
   ))
 }
 
@@ -216,7 +218,9 @@ check_package_defaults <- function(model_data, latent) {
 }
 
 # Compiles the model of each tool with a short fit to the first line list
-# picked of each setting, as the settings can have different code.
+# picked of each setting, as the settings can have different code. The trees
+# are kept shallow, as the first iterations of the latent model are otherwise
+# slow enough to pass the time limit of the install job.
 compile_models <- function() {
   picked <- distinct(selected_runs(), setting, .keep_all = TRUE)
   for (run in split(picked, picked$row)) {
@@ -227,7 +231,10 @@ compile_models <- function() {
       model_data <- prepare_data(sim, obs_date, latent)
       check_package_defaults(model_data, latent)
       started <- Sys.time()
-      fit_epidisttree(model_data, seed = 1, chains = 1, iter = 100)
+      fit_epidisttree(
+        model_data,
+        seed = 1, chains = 1, iter = 20, control = list(max_treedepth = 1)
+      )
       cat(
         "compiled the", tool, run$setting, "model in",
         format(Sys.time() - started), "\n"
