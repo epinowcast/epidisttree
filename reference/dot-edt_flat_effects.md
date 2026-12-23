@@ -2,8 +2,9 @@
 
 The effects are the `class = "b"` coefficients that `brms` lists for
 `pmiss`, `perror`, their offsets and the pathway probabilities, and for
-the parameters of their non-linear formulas. A prior on a coefficient or
-on every coefficient of its parameter counts.
+the parameters of their non-linear formulas and of a non-linear root
+curve. A prior on a coefficient or on every coefficient of its parameter
+counts.
 
 ## Usage
 

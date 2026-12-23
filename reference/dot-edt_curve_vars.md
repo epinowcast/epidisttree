@@ -20,5 +20,5 @@ Variables the root curve's formula reads other than the day
 
 ## Value
 
-The names of the columns of `data` that the `lroot` formula reads, other
-than `root_day`.
+The names of the columns of `data` that the `lroot` formula, or that of
+a parameter it uses, reads, other than `root_day`.

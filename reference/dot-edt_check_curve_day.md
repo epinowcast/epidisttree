@@ -7,14 +7,14 @@ nothing about them. `primary = "uniform"` is the same curve.
 ## Usage
 
 ``` r
-.edt_check_curve_day(forms)
+.edt_check_curve_day(formula)
 ```
 
 ## Arguments
 
-- forms:
+- formula:
 
-  The named formulas of a model, its `pforms`.
+  The model formula.
 
 ## Value
 
