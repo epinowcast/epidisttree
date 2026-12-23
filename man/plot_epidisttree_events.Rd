@@ -44,7 +44,10 @@ sim <- simulate_epidisttree(
   mean = c(3, 5), sd = c(2, 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 )
-data <- as_epidist_tree_model(sim$observed, delays)
+data <- as_epidist_tree_model(
+  sim$observed, delays,
+  obs_date = Inf, date_min = as.Date("2025-01-01")
+)
 plot_epidisttree_events(data, n = 50)
 \dontshow{\}) # examplesIf}
 }
