@@ -195,7 +195,8 @@
 #' derived from the pathway has a different value for each possible pathway
 #' of an open row. The row's likelihood then mixes these over its pathways,
 #' so the data inform only their weighted average, not each value, and the
-#' pathway probabilities can rest on the priors.
+#' pathway probabilities can rest on the priors when a pathway has no outcome
+#' event.
 #' @param data An `epidist_tree_model`.
 #' @param formula The model formula.
 #' @param derived Output of [.edt_used_pathway_covariates()].
@@ -227,8 +228,8 @@
           i = paste0(
             "Those rows mix the values of {.field {v}} over their possible ",
             "pathways, so the data inform only the average of the ",
-            "missingness over them. The pathway probabilities, and so a ",
-            "case fatality ratio, can rest on the priors."
+            "missingness over them. If a pathway has no outcome event, a ",
+            "case fatality ratio can rest on the priors."
           )
         ))
       }
