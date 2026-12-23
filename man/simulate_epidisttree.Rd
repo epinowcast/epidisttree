@@ -110,8 +110,9 @@ covariate depends on the pathway. An \code{id} column names the people.}
 \value{
 A list of data frames. \code{observed}, \code{true} and \code{error} have one row
 per individual in the line list, with columns \code{id}, \code{pathway} and one per
-event, and the covariates of \code{data}. The others hold the true values used, with the columns and
-labels of the matching draws, so they join to the draws:
+event, and the covariates of \code{data}. The others hold the true values
+used, with the columns and labels of the matching draws, so they join to
+the draws:
 \itemize{
 \item \code{true_delays} has one row per delay, with \code{delay}, \code{delay_pathways},
 \code{mean} and \code{sd}, as in \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}}. The mean

@@ -562,7 +562,6 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   rows <- unique(true_values[same, c("mean", "sd"), drop = FALSE])
   facet <- p$data$.facet[1]
   dpars <- .edt_family(family)$dpars
-  x <- sort(unique(p$data$delay))
   out <- lapply(seq_len(NROW(rows)), function(i) {
     truth <- .edt_delay_truth(rows$mean[i], rows$sd[i], family)
     if (identical(type, "parameters")) {
@@ -575,6 +574,7 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
     if (!all(dpars %in% names(truth))) {
       return(NULL)
     }
+    x <- sort(unique(p$data$delay))
     delay_dist <- epidist::epidist_family_dist(family)
     true_args <- delay_dist$args(as.list(truth[dpars]))
     return(data.frame(
@@ -602,15 +602,15 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   if (is.null(true_values)) {
     return(NULL)
   }
-  by <- setdiff(intersect(names(true_values), names(draws)), c(
+  shared <- setdiff(intersect(names(true_values), names(draws)), c(
     estimated, "delay", "event", "from", "to", "family"
   ))
-  by <- by[!startsWith(by, ".")]
-  if (length(by) == 0) {
+  shared <- shared[!startsWith(shared, ".")]
+  if (length(shared) == 0) {
     return(true_values)
   }
   key <- function(x) {
-    return(do.call(paste, c(lapply(by, function(b) {
+    return(do.call(paste, c(lapply(shared, function(b) {
       return(as.character(x[[b]]))
     }), sep = "\r")))
   }

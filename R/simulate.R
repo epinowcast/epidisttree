@@ -94,8 +94,9 @@
 #'   `formula`.
 #' @return A list of data frames. `observed`, `true` and `error` have one row
 #'   per individual in the line list, with columns `id`, `pathway` and one per
-#'   event, and the covariates of `data`. The others hold the true values used, with the columns and
-#'   labels of the matching draws, so they join to the draws:
+#'   event, and the covariates of `data`. The others hold the true values
+#'   used, with the columns and labels of the matching draws, so they join to
+#'   the draws:
 #'
 #'   * `true_delays` has one row per delay, with `delay`, `delay_pathways`,
 #'     `mean` and `sd`, as in [epidisttree_delay_summary_draws()]. The mean
@@ -169,7 +170,8 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   # The parameters the call itself gives, which a formula cannot also give.
   given <- c(
     pmiss = !missing(pmiss), perror = !missing(perror),
-    errorscale = !missing(errorscale), errorsd = !missing(errorsd)
+    errorscale = !missing(errorscale), errorsd = !missing(errorsd),
+    pgrowth = !missing(pgrowth)
   )
   assert_data_frame(data, null.ok = TRUE)
   assert_count(n, positive = TRUE)
@@ -222,7 +224,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     dpars = .edt_moment_dpars(delays, moments), pmiss = pmiss,
     perror = perror,
     sizes = c(errorscale = errorscale, errorsd = errorsd),
-    theta = errortheta,
+    theta = errortheta, pgrowth = pgrowth,
     pathway_probs = .edt_pathway_probs(pathway_probs, st$pathways),
     given = names(given)[given]
   )
@@ -291,12 +293,12 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   # A uniform wrong date can fall on the true day, as in the likelihood.
   wrong <- which(error)
   n_wrong <- length(wrong)
-  person <- row(error)[wrong]
+  who <- row(error)[wrong]
   observed[wrong] <- .edt_draw_wrong(
     date_min - 1 +
       sample.int(obs_time - date_min + 1, n_wrong, replace = TRUE),
     true_day[wrong], date_min, obs_time, kinds,
-    truth$theta[person, , drop = FALSE], lapply(truth$sizes, `[`, person),
+    truth$theta[who, , drop = FALSE], lapply(truth$sizes, `[`, who),
     min(.edt_error_reach(kinds), obs_time - date_min)
   )
   error[!recorded] <- NA
@@ -552,8 +554,8 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
                         dpars = NULL) {
   sim_dist <- .edt_sim_dist(family, mean, sd, dpars)
   draw <- function(at) {
-    args <- lapply(sim_dist$args, .edt_take, rows = at)
-    return(do.call(sim_dist$rdist, c(list(length(at)), args)))
+    dist_args <- lapply(sim_dist$args, .edt_take, rows = at)
+    return(do.call(sim_dist$rdist, c(list(length(at)), dist_args)))
   }
   child <- parent + draw(seq_along(parent))
   late <- which(floor(child) - floor(parent) >= max_delay)
@@ -563,7 +565,8 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     if (tries > 1000L) {
       cli_abort(c(
         "A {.val {family}} delay is almost always longer than its
-        {.arg max_delay} of {max_delay} days for {length(late)} {?person/people}.",
+        {.arg max_delay} of {max_delay} days for {length(late)}
+        {?person/people}.",
         i = "Raise {.arg max_delay} or give the delay a shorter mean."
       ))
     }

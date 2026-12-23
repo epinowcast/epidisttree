@@ -11,7 +11,7 @@ form_people <- function(n = 60) {
     second = rep_len(c("north", "west", "East End", "north"), n),
     x = seq(0, 1, length.out = n),
     z = rep_len(c(0.1, 0.9, 0.5, 0.3, 0.7), n),
-    dose = factor(rep_len(1:3, n), ordered = TRUE)
+    dose = factor(rep_len(1:3, n), ordered = TRUE), stringsAsFactors = FALSE
   ))
 }
 
@@ -31,13 +31,13 @@ both <- list(
 # The parameters of each person, from the values asked for and zero for the
 # rest, with any values drawn.
 formula_pars <- function(formula, values = NULL, ...) {
-  args <- list(
+  call_args <- list(
     data = form_people(), delays = form_delays(), formula = formula,
     family = brms::lognormal(), start = as.Date("2025-01-01"),
     end = as.Date("2025-02-01"), ...
   )
   withr::local_seed(2)
-  fit <- suppressWarnings(do.call(.edt_unsampled_fit, args))
+  fit <- suppressWarnings(do.call(.edt_unsampled_fit, call_args))
   need <- .edt_needed_values(.edt_fit_variables(fit$object))
   given <- stats::setNames(rep(0.5, length(need)), need)
   given[names(values)] <- values
@@ -74,17 +74,22 @@ test_that("covariates and group effects give each person their parameters", {
   }
   expect_equal(
     out$dpar("muonsethosp"),
-    1.5 - 0.5 * (p$age == "young") + r("Intercept") + r("x") * p$x
+    1.5 - 0.5 * (p$age == "young") + r("Intercept") + r("x") * p$x,
+    tolerance = 1e-8
   )
   expect_equal(
-    out$dpar("pmiss"), stats::plogis(0.5 + 0.5 * (p$age == "young"))
+    out$dpar("pmiss"), stats::plogis(0.5 + 0.5 * (p$age == "young")),
+    tolerance = 1e-8
   )
 })
 
 test_that("group effects have the standard deviations and correlation given", {
   skip_on_cran()
   n <- 4000
-  data <- data.frame(g = sprintf("g%04d", seq_len(n)), x = 0.5)
+  data <- data.frame(
+    g = sprintf("g%04d", seq_len(n)), x = 0.5,
+    stringsAsFactors = FALSE
+  )
   fit <- .edt_unsampled_fit(
     data, form_delays(), brms::bf(mu ~ x + (1 + x | g)),
     family = brms::lognormal(),
@@ -118,7 +123,10 @@ test_that("other group terms are drawn and used", {
   r <- mm$values[startsWith(names(mm$values), "r_mmdistrictsecond[")]
   names(r) <- sub(".*\\[(.*),.*", "\\1", names(r))
   at <- function(x) unname(r[sub(" ", ".", x, fixed = TRUE)])
-  expect_equal(mm$dpar("mu"), 0.5 + (at(p$district) + at(p$second)) / 2)
+  expect_equal(
+    mm$dpar("mu"), 0.5 + (at(p$district) + at(p$second)) / 2,
+    tolerance = 1e-8
+  )
   # A group whose effects vary more for some of its levels.
   by <- formula_pars(
     brms::bf(mu ~ (1 | gr(x, by = age))),
@@ -151,7 +159,8 @@ test_that("smooths, Gaussian processes and monotonic terms are drawn", {
     )
   )
   expect_equal(
-    mo$dpar("mu"), 1 + 0.4 * 2 * c(0, 0.25, 1)[as.integer(p$dose)]
+    mo$dpar("mu"), 1 + 0.4 * 2 * c(0, 0.25, 1)[as.integer(p$dose)],
+    tolerance = 1e-8
   )
 })
 
@@ -177,11 +186,17 @@ test_that("non-linear formulas and offsets are followed", {
     brms::bf(mu ~ a * exp(-b * x), a ~ age, b ~ 1, nl = TRUE),
     c(b_a_Intercept = 2, b_a_ageyoung = -1, b_b_Intercept = 0.7)
   )
-  expect_equal(nl$dpar("mu"), (2 - (p$age == "young")) * exp(-0.7 * p$x))
+  expect_equal(
+    nl$dpar("mu"), (2 - (p$age == "young")) * exp(-0.7 * p$x),
+    tolerance = 1e-8
+  )
   offset <- formula_pars(
     brms::bf(mu ~ 0 + offset(log(4 + 2 * (age == "old"))))
   )
-  expect_equal(offset$dpar("mu"), log(4 + 2 * (p$age == "old")))
+  expect_equal(
+    offset$dpar("mu"), log(4 + 2 * (p$age == "old")),
+    tolerance = 1e-8
+  )
 })
 
 test_that("a call without values lists every name needed", {
@@ -198,7 +213,8 @@ test_that("a call without values lists every name needed", {
   expect_no_match(text, "r_district")
   expect_no_match(text, "b_pmiss")
   expect_error(
-    sim_formula(brms::bf(mu ~ 1), c(b_muhosp_Intercept = 1), mean = both$mean,
+    sim_formula(brms::bf(mu ~ 1), c(b_muhosp_Intercept = 1),
+      mean = both$mean,
       sd = both$sd
     ),
     "b_muhosp_Intercept"
@@ -223,16 +239,16 @@ test_that("the other arguments give what the formula leaves out", {
     obs_date = as.Date("2025-02-15")
   )
   report <- sim$true_delays[sim$true_delays$delay == "onset to report", ]
-  expect_equal(report$mean, c(3, 3))
-  expect_equal(report$sd, c(2, 2))
+  expect_equal(report$mean, c(3, 3), tolerance = 1e-8)
+  expect_equal(report$sd, c(2, 2), tolerance = 1e-8)
   hosp <- sim$true_delays[sim$true_delays$delay == "onset to hosp", ]
   expect_named(
     sim$true_delays, c("age", "delay", "delay_pathways", "mean", "sd")
   )
   mu <- c(old = 1.5, young = 1)[hosp$age]
-  expect_equal(hosp$mean, unname(exp(mu + 0.4^2 / 2)))
+  expect_equal(hosp$mean, unname(exp(mu + 0.4^2 / 2)), tolerance = 1e-8)
   probs <- unique(sim$true_probs[c("event", "pmiss", "perror")])
-  expect_equal(probs$pmiss, c(0, 0.1, 0.3))
+  expect_equal(probs$pmiss, c(0, 0.1, 0.3), tolerance = 1e-8)
   expect_identical(probs$perror, c(0, 0, 0))
   expect_false(anyNA(sim$observed$onset))
   # Both ways for one parameter is an error.
@@ -249,7 +265,10 @@ test_that("the other arguments give what the formula leaves out", {
 test_that("each person's dates follow their own parameters", {
   skip_on_cran()
   n <- 6000
-  data <- data.frame(age = rep(c("old", "young"), n / 2), id = n:1)
+  data <- data.frame(
+    age = rep(c("old", "young"), n / 2), id = n:1,
+    stringsAsFactors = FALSE
+  )
   sim <- sim_formula(
     brms::bf(mu ~ age, pmiss ~ age),
     c(
@@ -267,7 +286,8 @@ test_that("each person's dates follow their own parameters", {
   lag <- tapply(as.numeric(true$report - true$onset), true$age, mean)
   report <- sim$true_delays[sim$true_delays$delay == "onset to report", ]
   expect_equal(
-    as.vector(lag[report$age]), report$mean, tolerance = 0.03
+    as.vector(lag[report$age]), report$mean,
+    tolerance = 0.03
   )
   all_listed <- tapply(is.na(sim$observed$hosp), sim$observed$age, mean)
   probs <- sim$true_probs[sim$true_probs$event == "hosp", ]
@@ -302,7 +322,10 @@ test_that("pathways follow their formula or are given", {
     c("onset", "onset"), c("report", "death"),
     pathway = list(c("alive", "dead"), "dead")
   )
-  data <- data.frame(age = rep(c("old", "young"), 2000))
+  data <- data.frame(
+    age = rep(c("old", "young"), 2000),
+    stringsAsFactors = FALSE
+  )
   sim <- function(...) {
     withr::local_seed(1)
     return(suppressMessages(simulate_epidisttree(
@@ -318,7 +341,7 @@ test_that("pathways follow their formula or are given", {
   dead <- out$true_pathways[out$true_pathways$pathway == "dead", ]
   expect_equal(dead$prob, unname(
     stats::plogis(c(old = 1, young = -1))[dead$age]
-  ))
+  ), tolerance = 1e-8)
   share <- tapply(out$true$pathway == "dead", out$true$age, mean)
   expect_equal(as.vector(share[dead$age]), dead$prob, tolerance = 0.06)
   # Delays that differ by the pathway need each person's pathway.
@@ -333,7 +356,8 @@ test_that("pathways follow their formula or are given", {
   lag <- as.numeric(out$true$report - out$true$onset)
   expect_equal(
     as.vector(tapply(lag, out$true$pathway, mean)),
-    exp(c(0.5, 2) + 0.2^2 / 2), tolerance = 0.03
+    exp(c(0.5, 2) + 0.2^2 / 2),
+    tolerance = 0.03
   )
 })
 
@@ -348,7 +372,10 @@ test_that("true_pars has the values given and drawn", {
   pars <- sim$true_pars
   expect_named(pars, c("variable", "value"))
   expect_identical(pars$value[pars$variable == "b_Intercept"], 1)
-  expect_equal(pars$value[pars$variable == "b_sigma_Intercept"], log(0.5))
+  expect_equal(
+    pars$value[pars$variable == "b_sigma_Intercept"], log(0.5),
+    tolerance = 1e-8
+  )
   expect_identical(sum(startsWith(pars$variable, "r_district[")), 3L)
   # Group effects can be given in place of drawn.
   given <- sim_formula(

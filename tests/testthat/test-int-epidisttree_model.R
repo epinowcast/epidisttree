@@ -207,7 +207,8 @@ test_that("a fit recovers the values its formula simulated", {
     mu ~ 1, muonsethosp ~ age + (1 | district), pmiss ~ age
   )
   people <- data.frame(
-    age = rep(c("old", "young"), 300), district = rep(letters[1:10], each = 60)
+    age = rep(c("old", "young"), 200), district = rep(letters[1:10], each = 40),
+    stringsAsFactors = FALSE
   )
   set.seed(1)
   sim <- suppressMessages(simulate_epidisttree(
@@ -225,21 +226,20 @@ test_that("a fit recovers the values its formula simulated", {
   ))
   data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
-    primary = "uniform"
+    max_delay = 30, primary = "uniform"
   ))
   fit <- suppressMessages(suppressWarnings(epidist::epidist(
     data,
     formula = formula, family = brms::lognormal(), backend = "cmdstanr",
-    chains = 2, cores = 2, iter = 800, refresh = 0, seed = 1
+    chains = 2, cores = 2, iter = 600, refresh = 0, seed = 1
   )))
   expect_lt(max(brms::rhat(fit), na.rm = TRUE), 1.05)
   truth <- sim$true_pars
   draws <- as.matrix(fit)
-  # The root curve is flat, so its intercept is fixed.
   expect_true(all(truth$variable %in% colnames(draws)))
   z <- vapply(seq_len(nrow(truth)), function(i) {
     x <- draws[, truth$variable[i]]
     return((truth$value[i] - mean(x)) / stats::sd(x))
   }, numeric(1))
-  expect_lt(max(abs(z), na.rm = TRUE), 3.5)
+  expect_lt(max(abs(z)), 3)
 })

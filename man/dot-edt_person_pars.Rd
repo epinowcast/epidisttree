@@ -4,12 +4,14 @@
 \alias{.edt_person_pars}
 \title{Parameters of each person from the one draw of a \code{brmsprep}}
 \usage{
-.edt_person_pars(prep, n)
+.edt_person_pars(prep, n, days)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object with one draw.}
 
 \item{n}{Number of people, whose rows come first.}
+
+\item{days}{Number of days the root event can fall on.}
 }
 \value{
 A list, see \code{\link[=.edt_formula_truth]{.edt_formula_truth()}}.

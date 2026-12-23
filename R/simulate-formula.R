@@ -19,6 +19,11 @@
   }
   st <- .edt_delay_structure(delays)
   simple <- .edt_simple_values(simple, delays, st, family$error)
+  if ("lroot" %in% names(formula$pforms) && "pgrowth" %in% simple$given) {
+    cli_abort(
+      "{.arg formula} gives the root curve, so leave out {.arg pgrowth}."
+    )
+  }
   if (!inherits(formula, "brmsformula")) formula <- brms::bf(formula)
   for (nm in setdiff(simple$events, names(formula$pforms))) {
     formula <- formula + brms::lf(stats::reformulate("1", nm))
@@ -30,7 +35,7 @@
   truth <- .edt_truth_fit(fit$object, .edt_draw_values(fit$object, values))
   prep <- .edt_quiet(.edt_prepare(truth$object, fit$rows))$prep
   return(c(
-    .edt_person_pars(prep, nrow(data)),
+    .edt_person_pars(prep, nrow(data), as.integer(end - start) + 1L),
     list(true = .edt_quiet(.edt_formula_true(truth)))
   ))
 }
@@ -50,7 +55,7 @@
   data[st$events] <- as.Date(NA)
   data[[st$events[st$order[1, 1]]]] <- start
   if (several && is.null(data[["pathway"]])) data$pathway <- NA_character_
-  dpars <- names(formula$pforms)
+  dpars <- c(names(formula$pforms), names(formula$pfix))
   # A model needs a finite maximum, which no parameter depends on.
   max_delay[is.infinite(max_delay)] <- 30
   if (length(max_delay) > 1L) names(max_delay) <- delays$name
@@ -78,10 +83,10 @@
 #'   extends beyond the maximum the model was fitted with.
 #' @keywords internal
 .edt_quiet <- function(expr) {
-  drop <- function(w) tryInvokeRestart("muffleWarning")
+  muffle <- function(w) tryInvokeRestart("muffleWarning")
   return(withCallingHandlers(
     expr,
-    epidisttree_delay_tail = drop, epidisttree_error_reach = drop
+    epidisttree_delay_tail = muffle, epidisttree_error_reach = muffle
   ))
 }
 
@@ -93,13 +98,14 @@
 #' @return A list named by variable of its dimensions, empty for a scalar.
 #' @keywords internal
 .edt_stan_dims <- function(object) {
-  code <- trimws(sub("//.*", "", strsplit(object$model, "\n")[[1]]), "right")
+  code <- strsplit(object$model, "\n", fixed = TRUE)[[1]]
+  code <- trimws(sub("//.*", "", code), "right") # nolint
   from <- match(
     c("parameters {", "transformed parameters {", "generated quantities {"),
     code
   )
   ends <- which(code == "}")
-  lines <- unlist(lapply(from[!is.na(from)], function(i) {
+  decl <- unlist(lapply(from[!is.na(from)], function(i) {
     return(code[seq(i + 1L, min(ends[ends > i]) - 1L)])
   }))
   # Declarations at the top of a block are indented by two spaces.
@@ -107,18 +113,20 @@
     "array", "real", "vector", "matrix", "simplex", "corr_matrix",
     "cholesky_factor_corr"
   )
-  lines <- grep(
-    paste0("^  (", paste(types, collapse = "|"), ")\\b"), lines,
+  decl <- grep(
+    paste0("^  (", paste(types, collapse = "|"), ")\\b"), decl,
     value = TRUE
   )
   # Bounds and assigned values are not part of the size.
-  lines <- sub("(=.*)?;.*$", "", gsub("<[^>]*>", "", lines))
-  lines <- trimws(lines)
+  decl <- sub("(=.*)?;.*$", "", gsub("<[^>]*>", "", decl))
+  decl <- trimws(decl)
   sizes <- brms::standata(object)
-  name <- sub("^.*[^A-Za-z_0-9]", "", lines)
-  size <- regmatches(lines, gregexpr("\\[([^][]|\\[[^][]*\\])*\\]", lines))
+  name <- sub("^.*[^A-Za-z_0-9]", "", decl)
+  size <- regmatches(
+    decl, gregexpr("\\[([^][]|\\[[^][]*\\])*\\]", decl) # nolint
+  )
   dims <- lapply(size, function(x) {
-    x <- sub("^\\[(.*)\\]$", "c(\\1)", x)
+    x <- sub("^\\[(.*)\\]$", "c(\\1)", x) # nolint
     return(as.integer(unlist(lapply(x, function(d) {
       return(eval(str2lang(d), sizes, baseenv()))
     }))))
@@ -239,9 +247,9 @@
   }
   # An argument gives a parameter that is only an intercept.
   spec <- object$family$epidisttree$spec
-  terms <- brms::brmsterms(object$formula)$dpars
+  bterms <- brms::brmsterms(object$formula)$dpars
   constant <- vapply(spec$dpars, function(dp) {
-    return(length(all.vars(terms[[dp]]$formula[[2]])) == 0)
+    return(length(all.vars(bterms[[dp]]$formula[[2]])) == 0)
   }, logical(1))
   constant <- constant & !.edt_intercepts(spec$dpars) %in% names(values)
   taken <- setdiff(simple$given, spec$dpars[constant])
@@ -301,7 +309,7 @@
     ))
   }, character(1))
   what <- unname(.edt_value_meanings()[sub("[_[].*$", "", names)])
-  what[grepl("_Intercept$", names) & startsWith(names, "b_")] <- "intercept"
+  what[endsWith(names, "_Intercept") & startsWith(names, "b_")] <- "intercept"
   plain <- names == make.names(names)
   shown <- ifelse(plain, names, paste0("\"", names, "\""))
   comma <- rep(c(", #", " #"), c(length(names) - 1L, 1L))
@@ -354,34 +362,34 @@
 #' @keywords internal
 .edt_draw_groups <- function(object, values, variables) {
   out <- stats::setNames(rep(NA_real_, length(variables)), variables)
-  frame <- object$ranef
-  for (id in unique(frame$id)) {
-    re <- as.data.frame(frame)[frame$id == id, ]
+  ranef <- object$ranef
+  for (id in unique(ranef$id)) {
+    re <- as.data.frame(ranef)[ranef$id == id, ]
     group <- re$group[1]
-    levels <- attr(frame, "levels")[[group]]
+    members <- attr(ranef, "levels")[[group]]
     of <- paste0(re$dpar, ifelse(nzchar(re$nlpar), "_", ""), re$nlpar)
     of <- sub("^_", "", of)
-    coef <- paste0(of, ifelse(nzchar(of), "_", ""), re$coef)
-    n <- length(levels)
+    coefs <- paste0(of, ifelse(nzchar(of), "_", ""), re$coef)
+    n <- length(members)
     z <- matrix(stats::rnorm(n * nrow(re)), n)
     if (re$dist[1] == "student") {
-      df <- values[[paste0("df_", group)]]
-      z <- z * sqrt(df / stats::rchisq(n, df))
+      nu <- values[[paste0("df_", group)]]
+      z <- z * sqrt(nu / stats::rchisq(n, nu))
     }
     # With `by`, each value of it has its own standard deviations.
-    by <- attr(levels, "by")
-    if (is.null(by)) by <- rep("", n)
-    for (b in unique(by)) {
+    strata <- attr(members, "by")
+    if (is.null(strata)) strata <- rep("", n)
+    for (b in unique(strata)) {
       suffix <- if (nzchar(b)) paste0(":", re$by[1], gsub("\\s", "", b)) else ""
-      term <- paste0(coef, suffix)
-      at <- which(by == b)
+      term <- paste0(coefs, suffix)
+      at <- which(strata == b)
       z[at, ] <- z[at, , drop = FALSE] %*%
         chol(.edt_group_cor(values, group, term)) %*%
         diag(values[paste0("sd_", group, "__", term)], nrow(re))
     }
     for (j in seq_len(nrow(re))) {
-      start <- paste0("r_", group, if (nzchar(of[j])) "__", of[j], "[")
-      out[startsWith(variables, start) &
+      prefix <- paste0("r_", group, if (nzchar(of[j])) "__", of[j], "[")
+      out[startsWith(variables, prefix) &
         endsWith(variables, paste0(",", re$coef[j], "]"))] <- z[, j]
     }
   }
@@ -420,9 +428,10 @@
 #' Parameters of each person from the one draw of a `brmsprep`
 #' @param prep A `brmsprep` object with one draw.
 #' @param n Number of people, whose rows come first.
+#' @param days Number of days the root event can fall on.
 #' @return A list, see [.edt_formula_truth()].
 #' @keywords internal
-.edt_person_pars <- function(prep, n) {
+.edt_person_pars <- function(prep, n, days) {
   info <- .edt_family_info(prep)
   spec <- info$spec
   rows <- seq_len(n)
@@ -442,7 +451,7 @@
   lroot <- if ("lroot" %in% spec$dpars) {
     do.call(rbind, lapply(rows, function(i) .edt_root_curve(prep, i = i)))
   } else if ("pgrowth" %in% spec$dpars) {
-    outer(read("pgrowth"), seq_len(info$edt_W) - 1)
+    outer(read("pgrowth"), seq_len(days) - 1)
   }
   return(list(
     dpars = lapply(seq_along(spec$delay), function(k) {
@@ -534,6 +543,7 @@
     values[nm] <- p
   }
   values[names(simple$sizes)] <- simple$sizes
+  values["pgrowth"] <- simple$pgrowth
   theta <- .edt_error_dpars(kinds)$theta[-1]
   values[theta] <- log(simple$theta[-1] / simple$theta[1])
   probs <- simple$pathway_probs

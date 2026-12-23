@@ -415,7 +415,7 @@ test_that("a seed gives the same line list", {
     id = 1:6, pathway = c("dead", "alive", "dead", "dead", "dead", "dead"),
     onset = day(7, 23, 27, 30, 27, 12), report = day(NA, 25, 43, 39, 15, 20),
     death = day(17, NA, 35, 36, NA, NA), stringsAsFactors = FALSE
-  ))
+  ), tolerance = 1e-8)
   expect_identical(sim$error$onset, rep(c(TRUE, FALSE), each = 3))
   expect_identical(sim$error$report, c(NA, FALSE, FALSE, FALSE, TRUE, FALSE))
 })
