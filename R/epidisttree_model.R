@@ -149,17 +149,19 @@
 #' root window. The log of the curve is the distributional parameter
 #' `lroot`, a function of `root_day`, the day of the window counted from zero.
 #' Its default formula is `lroot ~ poly(root_day, 3)`, a cubic. This lets the
-#' growth rate change over the window, but slowly, and keeps the fit fast. The
-#' whole formula can be replaced through the `formula` of
-#' [epidist::epidist()]. Fewer terms give a simpler curve, for example
-#' `brms::bf(mu ~ 1, lroot ~ poly(root_day, 2))`. For an outbreak that changes
-#' faster, use a smooth with more basis functions, for example
+#' growth rate change over the window, but slowly, and keeps the fit fast. A
+#' cubic has at most one peak and one trough. If cases came in several waves
+#' and you want to read the curve, raise the degree, for example
+#' `poly(root_day, 5)`. The whole formula can be replaced through the
+#' `formula` of [epidist::epidist()]. Fewer terms give a simpler curve, for
+#' example `brms::bf(mu ~ 1, lroot ~ poly(root_day, 2))`. For an outbreak that
+#' changes faster, use a smooth with more basis functions, for example
 #' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, and loosen the prior on its
 #' standard deviation if needed, with
 #' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
 #' formula takes any term `brms` allows for a distributional parameter, such
-#' as `t2()`, `gp(root_day, k = 10)` or a linear trend.
-#' It can also be non-linear, for example
+#' as `t2()`, `gp(root_day, k = 10)` or a linear trend. It
+#' can also be non-linear, for example
 #' `brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)`. Set a prior on
 #' each of its parameters, such as
 #' `brms::prior(normal(0, 0.25), nlpar = "a")`, as they have no default. It

@@ -301,17 +301,19 @@ By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a function of \code{root_day}, the day of the window counted from zero.
 Its default formula is \code{lroot ~ poly(root_day, 3)}, a cubic. This lets the
-growth rate change over the window, but slowly, and keeps the fit fast. The
-whole formula can be replaced through the \code{formula} of
-\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer terms give a simpler curve, for example
-\code{brms::bf(mu ~ 1, lroot ~ poly(root_day, 2))}. For an outbreak that changes
-faster, use a smooth with more basis functions, for example
+growth rate change over the window, but slowly, and keeps the fit fast. A
+cubic has at most one peak and one trough. If cases came in several waves
+and you want to read the curve, raise the degree, for example
+\code{poly(root_day, 5)}. The whole formula can be replaced through the
+\code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}}. Fewer terms give a simpler curve, for
+example \code{brms::bf(mu ~ 1, lroot ~ poly(root_day, 2))}. For an outbreak that
+changes faster, use a smooth with more basis functions, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, and loosen the prior on its
 standard deviation if needed, with
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
 formula takes any term \code{brms} allows for a distributional parameter, such
-as \code{t2()}, \code{gp(root_day, k = 10)} or a linear trend.
-It can also be non-linear, for example
+as \code{t2()}, \code{gp(root_day, k = 10)} or a linear trend. It
+can also be non-linear, for example
 \code{brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)}. Set a prior on
 each of its parameters, such as
 \code{brms::prior(normal(0, 0.25), nlpar = "a")}, as they have no default. It
