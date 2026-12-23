@@ -2,13 +2,13 @@
 
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 passes the prior the fit will use, so the reach, which sizes Stan
-arrays, follows it. The family's store keeps both, and the parameters
-the model fixes, for a refit.
+arrays, follows it. The store of the formula's family keeps both, and
+the parameters the model fixes, for a refit.
 
 ## Usage
 
 ``` r
-.edt_set_reach(data, family, formula, prior = NULL)
+.edt_set_reach(data, formula, prior = NULL)
 ```
 
 ## Arguments
@@ -17,10 +17,6 @@ the model fixes, for a refit.
 
   An `epidist_tree_model` after
   [`epidist::epidist_transform_data()`](https://epidist.epinowcast.org/reference/epidist_transform_data.html).
-
-- family:
-
-  The model's family.
 
 - formula:
 
