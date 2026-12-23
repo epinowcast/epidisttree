@@ -452,10 +452,9 @@
 #'   [epidist::epidist_transform_data()].
 #' @param formula The model formula.
 #' @param family The model family.
-#' @param prior The prior of the fit, or `NULL` when it is not known.
 #' @return A `stanvars` object.
 #' @keywords internal
-.edt_stan_lq <- function(data, formula, family, prior = NULL) {
+.edt_stan_lq <- function(data, formula, family) {
   W <- attr(data, "edt_W")
   sv <- brms::stanvar(x = W, name = "edt_W", scode = "int edt_W;")
   if (!.edt_smooth_curve(data)) {
@@ -488,8 +487,9 @@
       x = growth_sd[[coef]], name = name, scode = paste0("real ", name, ";")
     )
   }
-  if (is.environment(family$edt_store)) {
-    family$edt_store$growth_terms <- names(growth_sd)
+  store <- formula$family$edt_store
+  if (is.environment(store)) {
+    store$growth_terms <- names(growth_sd)
   }
   return(sv +
     brms::stanvar(x = n_c, name = "edt_C", scode = "int edt_C;") +
