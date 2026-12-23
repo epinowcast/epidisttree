@@ -177,6 +177,29 @@ test_that("users can change the root curve's basis size and sd prior", {
   expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 2)", fixed = TRUE)
 })
 
+test_that("a prior on a smooth the root curve lacks says how to add one", {
+  marginal <- curve_data(primary = "curve")
+  toy <- toy_structure()
+  latent <- suppressMessages(as_epidist_tree_latent_model(
+    toy_linelist(), toy$delays,
+    obs_date = as.Date("2025-01-10"), max_delay = 5
+  ))
+  sds <- brms::prior(normal(0, 2), class = "sds", dpar = "lroot")
+  build <- function(data, ...) {
+    return(suppressWarnings(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1, ...), family = brms::lognormal(),
+      prior = sds, fn = brms::make_stancode
+    )))
+  }
+  for (data in list(marginal, latent)) {
+    expect_error(build(data), "poly(root_day, 3)", fixed = TRUE)
+    expect_error(build(data), "lroot ~ s(root_day, k = 4)", fixed = TRUE)
+    expect_error(build(data, lroot ~ root_day), "has no smooth", fixed = TRUE)
+    expect_no_error(build(data, lroot ~ s(root_day, k = 4)))
+  }
+})
+
 test_that("the root curve's basis size can be a variable", {
   data <- curve_data(primary = "curve")
   fit_k <- function(k) {
