@@ -274,6 +274,30 @@
   return(invisible(NULL))
 }
 
+#' Whether the root curve has a smooth
+#' @inheritParams .edt_stan_lq
+#' @return `TRUE` or `FALSE`. The smooths of a non-linear curve are those of
+#'   its parameters, so it has none.
+#' @keywords internal
+.edt_has_smooth <- function(formula) {
+  lroot <- formula$pforms$lroot
+  return(!is.null(lroot) && !isTRUE(attr(lroot, "nl")) &&
+    "sm" %in% names(.edt_formula_parts(lroot)))
+}
+
+#' Drop the prior of a smooth that a new root curve does not have
+#' @param prior The `brmsprior` of the fit, or `NULL` when it is not known.
+#' @param formula The new formula.
+#' @return `prior`, without its rows with `class = "sds"` for `lroot` when
+#'   the curve of `formula` has no smooth.
+#' @keywords internal
+.edt_drop_smooth_prior <- function(prior, formula) {
+  if (is.null(prior) || .edt_has_smooth(formula)) {
+    return(prior)
+  }
+  return(prior[!(prior$dpar == "lroot" & prior$class == "sds"), ])
+}
+
 #' Check that a prior on the root curve's smooth has a smooth to act on
 #' @inheritParams .edt_stan_lq
 #' @param prior The prior of the fit, or `NULL` when it is not known.
@@ -285,11 +309,8 @@
   if (!.edt_smooth_curve(data) || !any(given)) {
     return(invisible(NULL))
   }
-  lroot <- formula$pforms$lroot
-  # The smooths of a non-linear curve are those of its parameters.
-  if (isTRUE(attr(lroot, "nl")) ||
-    !"sm" %in% names(.edt_formula_parts(lroot))) {
-    shown <- deparse1(lroot) # nolint: object_usage_linter
+  if (!.edt_has_smooth(formula)) {
+    shown <- deparse1(formula$pforms$lroot) # nolint: object_usage_linter
     cli_abort(c(
       "The prior on {.code class = \"sds\"} of {.code lroot} is for a smooth,
       but the root curve {.code {shown}} has no smooth.",

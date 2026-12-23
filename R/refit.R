@@ -25,8 +25,10 @@
   error_dpars <- .edt_family_info(family)$spec$error$dpars
   rebuild <- !is.null(args$newdata) || !is.null(change) ||
     any(args$prior$dpar %in% error_dpars)
-  if (!is.null(args$prior)) {
-    args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
+  given <- args$prior
+  old <- family$edt_store$prior
+  if (!is.null(given)) {
+    args$prior <- .edt_keep_priors(given, old)
     # The refit has its own store, so the fit keeps its prior and reach.
     family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
     family$edt_store$prior <- args$prior
@@ -48,8 +50,9 @@
   }
   data <- epidist::epidist_transform_data_model(data, family, formula)
   if (!is.null(change)) {
+    old <- .edt_drop_smooth_prior(old, formula)
     args$prior <- .edt_new_term_priors(
-      args$prior %||% family$edt_store$prior, data, formula
+      .edt_keep_priors(given, old) %||% old, data, formula
     )
   }
   if (is.null(change)) {
