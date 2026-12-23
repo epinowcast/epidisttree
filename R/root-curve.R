@@ -426,6 +426,9 @@
 #'   that of a parameter it uses, reads, other than `root_day`.
 #' @keywords internal
 .edt_curve_vars <- function(formula, data) {
+  if (is.null(formula$pforms$lroot)) {
+    return(character(0))
+  }
   used <- .edt_curve_forms(formula)
   vars <- unique(unlist(lapply(formula$pforms[used], all.vars)))
   return(intersect(setdiff(vars, c(used, "root_day")), names(data)))
