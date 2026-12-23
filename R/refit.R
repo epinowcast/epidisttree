@@ -40,7 +40,6 @@
       formula, change, data, family,
       kept = is.null(args$newdata)
     )
-    args[["formula."]] <- formula
   }
   data <- epidist::epidist_transform_data_model(data, family, formula)
   if (!is.null(change)) {
@@ -56,6 +55,11 @@
   }
   family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
   args$family <- family
+  if (!is.null(change)) {
+    # brms takes the family from a new formula that has one.
+    formula$family <- family
+    args[["formula."]] <- formula
+  }
   # The fit has already named its effects with a flat prior.
   args$stanvars <- suppressMessages(
     epidist::epidist_stancode(
@@ -79,17 +83,35 @@
 #' @return A `brmsformula`.
 #' @keywords internal
 .edt_change_formula <- function(formula, change, data, family, kept) {
-  formula$pfix[attr(formula, "edt_defaults")] <- NULL
-  if (!brms::is.brmsformula(change)) {
-    change <- stats::as.formula(change)
+  defaults <- .edt_default_dpars(list(formula = formula, family = family))
+  formula$pfix[defaults] <- NULL
+  change <- brms::bf(change)
+  is_nl <- function(f) {
+    return(isTRUE(attr(f$formula, "nl")))
   }
-  formula <- stats::update(formula, change)
+  if (is_nl(change) && !is_nl(formula)) {
+    cli_abort(c(
+      "{.fn update} cannot change a linear main formula to a non-linear one.",
+      i = "Fit the new formula with {.fn epidist::epidist}."
+    ))
+  }
+  # Updating a non-linear formula term by term would expand it. As in brms, it
+  # is kept when the new one is only dots, and replaced otherwise.
+  how <- "update"
+  if (is_nl(formula)) {
+    dots <- length(setdiff(all.vars(change$formula), ".")) == 0
+    how <- if (dots) "keep" else "replace"
+    attr(change$formula, "nl") <- TRUE
+  }
+  formula <- stats::update(formula, change, mode = how)
   out <- tryCatch(
     epidist::epidist_formula(data, family, formula),
     error = function(e) {
       return(cli_abort(c(
         "{.fn update} cannot build the model for the new {.arg formula.}.",
-        i = if (kept) {
+        i = if (
+          kept && grepl("not be found", conditionMessage(e), fixed = TRUE)
+        ) {
           "A fit keeps only the columns its formula uses. Give the data in
           {.arg newdata} to use another."
         }
@@ -107,8 +129,11 @@
 #'   is returned as it is for a fit that does not use the model's defaults.
 #' @keywords internal
 .edt_new_term_priors <- function(prior, data, formula) {
-  if (is.null(prior) || !"model" %in% prior$source) {
-    return(prior)
+  if (is.null(prior)) {
+    return(NULL)
+  }
+  if (!"model" %in% prior$source) {
+    return(.edt_check_code_priors(prior))
   }
   model <- epidist::epidist_model_prior(data, formula)
   model$source <- "model"
@@ -139,14 +164,21 @@
   }
   # A prior written as Stan code has no class, so nothing says what it is for.
   replaced <- nzchar(old$class) & key(old) %in% key(prior)
-  out <- c(prior, old[!replaced, ])
-  if (length(unique(out$prior[!nzchar(out$class)])) > 1) {
+  return(.edt_check_code_priors(c(prior, old[!replaced, ])))
+}
+
+#' Stop when `brms` would drop a prior written as Stan code
+#' @param prior A `brmsprior` for `update()`.
+#' @return `prior`, or an error when it has more than one such prior.
+#' @keywords internal
+.edt_check_code_priors <- function(prior) {
+  if (length(unique(prior$prior[!nzchar(prior$class)])) > 1) {
     cli_abort(c(
       "{.fn update} cannot keep more than one prior written as Stan code.",
       i = "Give all the priors to {.fn epidist::epidist} in a new fit."
     ))
   }
-  return(out)
+  return(prior)
 }
 
 #' Rows of the data of a fit as model data

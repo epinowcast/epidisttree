@@ -487,6 +487,11 @@ test_that("update() keeps one prior written as Stan code, and no more", {
   expect_error(
     refit(two, NULL, prior = sigma_prior), "cannot keep more than one prior"
   )
+  bare <- quiet_fit(data, prior = code(1) + code(2), merge_priors = FALSE)
+  expect_error(
+    refit(bare, NULL, formula. = brms::bf(. ~ ., perrorhosp ~ 1)),
+    "cannot keep more than one prior"
+  )
 })
 
 # The first fit has every covariate the changes use, through pmiss, as the data
@@ -572,6 +577,17 @@ test_that("update() with a formula and a prior matches a first fit", {
   )
   expect_same_stan_data(got, want)
   expect_same_prior(got, want)
+  # A later update() has the prior of this one, and the first fit its own.
+  expect_same_prior(refit(got, data), want)
+  pmiss <- brms::set_prior(
+    "normal(0, 1)",
+    class = "Intercept", dpar = "pmiss"
+  )
+  again <- quiet_fit(data, formula, prior = sigma_prior + pmiss)
+  expect_same_prior(refit(got, NULL, prior = pmiss), again)
+  expect_same_prior(
+    refit(fit, NULL, prior = pmiss), quiet_fit(data, prior = pmiss)
+  )
   # The fit has none of our defaults, so the refit gets none.
   bare <- quiet_fit(data, prior = sigma_prior, merge_priors = FALSE)
   want <- quiet_fit(data, formula, prior = sigma_prior, merge_priors = FALSE)
@@ -595,6 +611,73 @@ test_that("a parameter freed through another one is free after update()", {
   got <- refit(fit, NULL, formula. = brms::bf(. ~ ., pmissreport ~ 1))
   expect_same_stan_data(got, want)
   expect_same_prior(got, want)
+})
+
+test_that("a second update() works out the fixed parameters again", {
+  skip_on_cran()
+  days <- as.Date("2025-01-01") + rep(0:9, 4)
+  linelist <- data.frame(
+    onset = days, report = days + rep(1:4, 10),
+    site = rep(c("a", "b"), 20), stringsAsFactors = FALSE
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    linelist, epidisttree_delays("onset", "report"),
+    obs_date = Inf, max_delay = 10, primary = "uniform"
+  ))
+  fit <- quiet_fit(data, brms::bf(mu ~ site))
+  first <- refit(fit, NULL, formula. = brms::bf(. ~ ., sigma ~ site))
+  got <- refit(first, NULL, formula. = brms::bf(. ~ ., pmissreport ~ 1))
+  want <- quiet_fit(
+    data, brms::bf(mu ~ site, sigma ~ site, pmissreport ~ 1)
+  )
+  expect_same_stan_data(got, want)
+  expect_same_prior(got, want)
+  # The values we fix are still told from those of the user.
+  expect_setequal(.edt_default_dpars(first), .edt_default_dpars(fit))
+  expect_gt(length(.edt_default_dpars(fit)), 0)
+  expect_false("pmissreport" %in% .edt_default_dpars(got))
+  shown <- function(fit) {
+    f <- fit$formula
+    attr(f, "edt_defaults") <- .edt_default_dpars(fit)
+    return(utils::capture.output(print.epidisttree_formula(f)))
+  }
+  expect_false(any(grepl("pmiss", shown(first), fixed = TRUE)))
+})
+
+test_that("update() changes the formula of a fit with a non-linear one", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  data$x <- data$age / 80
+  curve <- function(...) {
+    return(brms::bf(mu ~ a - x * b, a ~ 1, b ~ 1, ..., nl = TRUE))
+  }
+  prior <- brms::set_prior("normal(0, 1)", nlpar = "a") +
+    brms::set_prior("normal(0, 1)", nlpar = "b")
+  fit <- quiet_fit(data, curve(), prior = prior)
+  # brms may give the parameters in another order.
+  lines <- function(fit) {
+    code <- brms::stancode(fit, version = FALSE)
+    code <- gsub("lprior_NA", "lprior", code, fixed = TRUE)
+    return(sort(strsplit(code, "\n", fixed = TRUE)[[1]]))
+  }
+  same <- function(change, formula) {
+    got <- refit(fit, NULL, formula. = change)
+    want <- quiet_fit(data, formula, prior = prior)
+    expect_same_stan_data(got, want)
+    expect_identical(fit_prior(got), fit_prior(want))
+    expect_identical(lines(got), lines(want))
+    return(invisible(NULL))
+  }
+  same(brms::bf(. ~ ., sigma ~ x), curve(sigma ~ x))
+  same(
+    brms::bf(. ~ ., a ~ x), brms::bf(mu ~ a - x * b, a ~ x, b ~ 1, nl = TRUE)
+  )
+  same(
+    brms::bf(mu ~ a + x * b, nl = TRUE),
+    brms::bf(mu ~ a + x * b, a ~ 1, b ~ 1, nl = TRUE)
+  )
+  linear <- quiet_fit(data, brms::bf(mu ~ x))
+  expect_error(refit(linear, NULL, formula. = curve()), "to a non-linear one")
 })
 
 test_that("update() sets the reach of a kernel for its prior and formula", {
@@ -638,6 +721,8 @@ test_that("update() sets the reach of a kernel for its prior and formula", {
     expect_false(reach(want) == reach(fit))
     expect_same_stan_data(got, want)
     expect_same_prior(got, want)
+    # A later update() keeps the reach of this one.
+    expect_identical(reach(refit(got, data)), reach(want))
   }
 })
 
