@@ -379,6 +379,7 @@ The comparisons of bias, coverage and onset dates are between *epidisttree, defa
 <details><summary>Click to expand for code to plot the errors by setting</summary>
 
 ```{r bias-setting-prep}
+two_models <- c("epidisttree, defaults", "chronofix")
 p_bias_setting <- all_errors |>
   filter(size == 300, tool != "epidisttree, latent") |>
   ggplot(aes(x = setting, y = error, colour = tool)) +
@@ -391,7 +392,7 @@ p_bias_setting <- all_errors |>
   labs(
     x = NULL, y = "Posterior median minus truth (days)", colour = NULL
   ) +
-  scale_colour_epidist() +
+  scale_colour_epidist(drop = FALSE, breaks = two_models) +
   theme_epidist()
 ```
 
@@ -422,7 +423,7 @@ p_coverage_setting <- all_coverage |>
     x = NULL, y = "Share of line lists with the truth in the 90% interval",
     colour = NULL
   ) +
-  scale_colour_epidist() +
+  scale_colour_epidist(drop = FALSE, breaks = two_models) +
   theme_epidist()
 ```
 
@@ -448,7 +449,7 @@ p_agreement <- all_errors |>
   mutate(tool = if_else(tool == "epidisttree, latent", "latent", "default")) |>
   select(tool, setting, rep, parameter, median, lower, upper) |>
   pivot_wider(names_from = tool, values_from = c(median, lower, upper)) |>
-  ggplot(aes(x = median_default, y = median_latent, colour = setting)) +
+  ggplot(aes(x = median_default, y = median_latent)) +
   geom_abline(linetype = "dashed") +
   geom_linerange(
     aes(ymin = lower_latent, ymax = upper_latent),
@@ -459,17 +460,14 @@ p_agreement <- all_errors |>
     alpha = 0.4
   ) +
   geom_point(size = 1) +
-  facet_wrap(vars(parameter), scales = "free") +
-  labs(
-    x = "Default model (days)", y = "Latent model (days)", colour = NULL
-  ) +
-  scale_colour_epidist() +
+  facet_wrap(vars(setting, parameter), scales = "free") +
+  labs(x = "Default model (days)", y = "Latent model (days)") +
   theme_epidist()
 ```
 
 </details>
 
-```{r agreement-plot, fig.height = 4, fig.cap = "Mean of each delay from the latent and default models of *epidisttree*, for the first 10 line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
+```{r agreement-plot, fig.height = 7, fig.cap = "Mean of each delay from the latent and default models of *epidisttree*, for the first 10 line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
 p_agreement
 ```
 
@@ -510,7 +508,7 @@ p_onsets <- onsets |>
   ) +
   facet_wrap(vars(name), scales = "free_y") +
   labs(x = NULL, y = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_colour_epidist(drop = FALSE, breaks = two_models) +
   theme_epidist()
 ```
 
