@@ -1,19 +1,25 @@
-#' Prepare new data for `update()` of a fit
+#' Rebuild the model for `update()` of a fit
 #'
-#' `update()` keeps the `stanvars` of the original fit, whose index arrays
-#' follow the rows it was fitted to. The new data are transformed as
-#' [epidist::epidist()] does, and the `stanvars` built from the result. A fit
-#' stores its data transformed and without attributes, so rows of `fit$data`,
-#' which is what [brms::kfold()] and [brms::reloo()] pass, take the settings
-#' of the fit. A new prior is joined to those of the fit (see
-#' [.edt_keep_priors()]).
+#' `update()` keeps the `stanvars` of the original fit, which follow the rows
+#' it was fitted to, its formula and the reach of its error kernel. With new
+#' data, a new formula or a prior on an error kernel, the data are
+#' transformed as [epidist::epidist()] does, and the `stanvars` built from
+#' the result. A fit stores its data transformed and without attributes, so
+#' rows of `fit$data`, which is what [brms::kfold()] and [brms::reloo()] pass,
+#' take the settings of the fit. A new prior is joined to those of the fit
+#' (see [.edt_keep_priors()]).
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @return A list with `data`, the data to fit to, and `args`, with
-#'   `newdata`, `stanvars`, `prior` and `family` replaced. Without `newdata`,
-#'   or with `stanvars` from the user, only the prior and the family are
-#'   replaced, and only when `args` has a prior.
+#' @return A list with `data`, the data to fit to, the `formula`, and `args`,
+#'   with `newdata`, `stanvars`, `prior`, `formula.` and `family` replaced.
+#'   When nothing needs a rebuild, or with `stanvars` from the user, only the
+#'   prior and the family are replaced, and only when `args` has a prior.
 #' @keywords internal
 .edt_refit <- function(data, args, family, formula) {
+  change <- args[["formula."]]
+  # A prior on the scale of an error kernel changes its reach.
+  error_dpars <- .edt_family_info(family)$spec$error$dpars
+  rebuild <- !is.null(args$newdata) || !is.null(change) ||
+    any(args$prior$dpar %in% error_dpars)
   if (!is.null(args$prior)) {
     args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
     # The refit has its own store, so the fit keeps its prior and reach.
@@ -21,21 +27,24 @@
     family$edt_store$prior <- args$prior
     args$family <- family
   }
-  if (is.null(args$newdata) || !is.null(args$stanvars)) {
-    return(list(data = data, args = args))
-  }
-  if (!is.null(args[["formula."]])) {
-    cli_abort(c(
-      "{.fn update} cannot change the formula and the data together.",
-      i = "Fit the new data with {.fn epidist::epidist}."
-    ))
+  if (!rebuild || !is.null(args$stanvars)) {
+    return(list(data = data, args = args, formula = formula))
   }
   if (is.null(attr(data, "structure"))) {
     data <- .edt_fit_rows(data, family, formula)
   } else {
     .edt_check_settings(data, family)
   }
+  if (!is.null(change)) {
+    formula <- .edt_change_formula(formula, change, data, family)
+    args[["formula."]] <- formula
+  }
   data <- epidist::epidist_transform_data_model(data, family, formula)
+  if (!is.null(change)) {
+    args$prior <- .edt_new_term_priors(
+      args$prior %||% family$edt_store$prior, data, formula
+    )
+  }
   # The prior sets the reach of an error kernel. It is the fit's unless a new
   # one is given.
   reach <- family$edt_store$error_reach
@@ -53,7 +62,40 @@
     classes = "epidisttree_flat_prior"
   )
   args$newdata <- data
-  return(list(data = data, args = args))
+  return(list(data = data, args = args, formula = formula))
+}
+
+#' The formula of a fit with the changes given to `update()`
+#'
+#' The parameters the model fixes unless a formula names them are fixed again
+#' for the new formula, as in a first fit.
+#' @inheritParams .edt_refit
+#' @param change The formula given to `update()`.
+#' @return A `brmsformula`.
+#' @keywords internal
+.edt_change_formula <- function(formula, change, data, family) {
+  formula$pfix[attr(formula, "edt_defaults")] <- NULL
+  if (!brms::is.brmsformula(change)) {
+    change <- stats::as.formula(change)
+  }
+  formula <- stats::update(formula, change)
+  return(epidist::epidist_formula(data, family, formula))
+}
+
+#' Join the model's priors for the terms a new formula adds
+#' @param prior The `brmsprior` of the fit, or `NULL` when it is not known.
+#' @param data The transformed data.
+#' @param formula The new formula.
+#' @return `prior`, with the model's default priors for other parameters. It
+#'   is returned as it is for a fit that does not use the model's defaults.
+#' @keywords internal
+.edt_new_term_priors <- function(prior, data, formula) {
+  if (is.null(prior) || !"model" %in% prior$source) {
+    return(prior)
+  }
+  model <- epidist::epidist_model_prior(data, formula)
+  model$source <- "model"
+  return(.edt_keep_priors(prior, model))
 }
 
 #' Join a prior given to `update()` to the priors of the fit

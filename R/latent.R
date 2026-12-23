@@ -160,6 +160,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   refit <- .edt_refit(data, args, family, formula)
   data <- refit$data
   args <- refit$args
+  formula <- refit$formula
   # The latent times make a dense metric slow to estimate and to use.
   if (is.null(.edt_user_metric(args))) {
     args <- .edt_with_metric(args, "diag_e")
