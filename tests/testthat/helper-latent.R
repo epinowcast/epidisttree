@@ -34,14 +34,14 @@ latent_ref_weight <- function(x, status, e, pe, pm, tend, ewin) {
 # `status[e]` is "fixed" (time in `fixed[e]`), "wrong" or "none".
 latent_ref_tree <- function(fixed, status, parent, dens, win, pe, pm, tend,
                             ewin, growth) {
-  kids <- function(e) which(parent == e)
+  children <- function(e) which(parent == e)
   own <- function(e, x) {
     return(latent_ref_weight(x, status[e], e, pe, pm, tend, ewin))
   }
   # The subtree below event `e` at time `s`, with its own record.
   below <- function(e, s) {
     out <- own(e, s)
-    for (cc in kids(e)) {
+    for (cc in children(e)) {
       out <- out * edge(cc, s)
     }
     return(out)
@@ -238,9 +238,10 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
   }
   tobs <- win - 1L
   t_arg <- if (inf) .edt_inf_time else tobs
-  ix <- .edt_row_index(
+  ix <- row_index(
     two, c(1L, 1L), rep(t_arg, 2), st, D, 3L,
-    split = FALSE, nodes = Q, kw = if (all(error == "uniform")) 0L else reach,
+    split = FALSE, nodes = Q,
+    max_shift = if (all(error == "uniform")) 0L else reach,
     ewin = rep(tobs + 1L, 2)
   )
   largs <- edt_lpmf_args(
@@ -249,7 +250,7 @@ latent_marginal_ll <- function(delays, dates, dp, Q = 5L, D = 20L,
     strata = list(strata = list(
       c(1L, 2L, 1L, rep(1L, nrow(st$active)), rep(1L, 3L))
     )),
-    index = c(stan_index(ix, 1L), stan_kids(st)),
+    index = c(stan_index(ix, 1L), stan_root_children(st)),
     y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(t_arg, 2),
     tcens = rep(tcens %||% t_arg, 2),
     tref = c(0L, 0L), win = c(win, win), ewin = rep(tobs + 1L, 2),
@@ -305,12 +306,14 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
                            array[] int Dk, vector lnorm, int win, int ewin,
                            real growth, vector wq, vector pe, vector pm,
                            int tend, int tcl, int entry, real pu,
-                           vector kth, matrix kwt, int kw) {
+                           vector kth, matrix kwt, int max_shift) {
   int E = size(parent);
   int na = size(act);
-  matrix[kw + 1, cols(kwt)] kcs = rep_matrix(0, kw + 1, cols(kwt));
+  matrix[max_shift + 1, cols(kwt)] kcs = rep_matrix(
+    0, max_shift + 1, cols(kwt)
+  );
   for (m in 1:cols(kwt)) {
-    for (j in 1:kw) {
+    for (j in 1:max_shift) {
       kcs[j + 1, m] = kcs[j, m] + kwt[j, m];
     }
   }
@@ -334,7 +337,7 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
       Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
-      kwt, kcs, kw
+      kwt, kcs, max_shift
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
@@ -514,7 +517,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
         pm = rep(dp$pmiss, E), tend = tend, tcl = as.integer(tcl),
         entry = as.integer(entry),
         pu = err$pu, kth = as.array(err$kth), kwt = err$kwt,
-        kw = as.integer(nrow(err$kwt))
+        max_shift = as.integer(nrow(err$kwt))
       )
     ))
   }
@@ -547,15 +550,13 @@ latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
   )))
 }
 
-# The log probability of being in the line list that the model with the times
-# summed out uses, from the same Stan function: one minus the probability of
-# a record with no dates.
-latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
-                              wq = numeric(0), entry = 0L) {
+# The probability that the first pathway leaves no record, from the latent
+# model's own Stan function. With `pmiss` at 1 it is the probability that
+# the entry event has happened.
+latent_no_record <- function(data, st, dp, win, D, tend, pmiss = dp$pmiss,
+                             growth = 0, wq = numeric(0), entry = 0L) {
   fns <- compile_edt_functions(data)
-  E <- length(st$events)
-  K <- nrow(attr(data, "delays"))
-  Dk <- rep(D, K)
+  Dk <- rep(D, nrow(attr(data, "delays")))
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
     list(i = 1L), dp, list(Dk = Dk)
   ))
@@ -565,44 +566,31 @@ latent_log_listed <- function(data, st, dp, win, D, tobs, tend,
   tails <- do.call(fns$epidisttree_latent_tails, c(
     list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = tend)
   ))
-  none <- do.call(fns$epidisttree_latent_ll, c(
-    list(
-      day = rep(0L, E), frac = rep(0, E), rec = rep(0L, E),
-      parent = as.integer(st$parent[1, ]),
-      pdelay = as.integer(st$pdelay[1, ]),
-      order = as.integer(st$order[1, ]), i = 1L
-    ),
-    dp,
-    list(
-      Dk = Dk, lnorm = lnorm, lag = lags, tails = tails, win = win,
-      ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
-      pm = rep(dp$pmiss, E), pu = 1, kth = numeric(0),
-      kwt = matrix(0, 0, 0), kw = 0L, wq = wq, tcens = tend - 1L,
-      entry = entry, tend = tend
+  return(exp(fns$epidisttree_latent_no_record(
+    parent = as.integer(st$parent[1, ]),
+    pdelay = as.integer(st$pdelay[1, ]),
+    order = as.integer(st$order[1, ]), Dk = Dk, lag = lags, tails = tails,
+    win = win, growth = growth, pm = rep_len(pmiss, length(st$events)),
+    wq = wq, entry = entry, tend = tend
+  )))
+}
+
+# The log probability of being in the line list that the latent model uses:
+# the entry event has happened, less a record with no dates.
+latent_log_listed <- function(data, st, dp, win, D, tend, wq = numeric(0),
+                              entry = 0L) {
+  happened <- if (entry > 0L) {
+    latent_no_record(
+      data, st, dp, win, D, tend,
+      pmiss = 1, wq = wq, entry = entry
     )
-  ))
-  if (entry > 0L) {
-    # In the line list is the entry event having happened and a date
-    # recorded.
-    happened <- do.call(fns$epidisttree_latent_ll, c(
-      list(
-        day = rep(0L, E), frac = rep(0, E), rec = rep(0L, E),
-        parent = as.integer(st$parent[1, ]),
-        pdelay = as.integer(st$pdelay[1, ]),
-        order = as.integer(st$order[1, ]), i = 1L
-      ),
-      dp,
-      list(
-        Dk = Dk, lnorm = lnorm, lag = lags, tails = tails, win = win,
-        ewin = tobs + 1L, growth = 0, pe = rep(dp$perror, E),
-        pm = rep(1, E), pu = 1, kth = numeric(0),
-        kwt = matrix(0, 0, 0), kw = 0L, wq = wq, tcens = tend - 1L,
-        entry = entry, tend = tend
-      )
-    ))
-    return(log(exp(happened) - exp(none)))
+  } else {
+    1
   }
-  return(log1p(-exp(none)))
+  return(log(happened - latent_no_record(
+    data, st, dp, win, D, tend,
+    wq = wq, entry = entry
+  )))
 }
 
 # The latent time density of a record with its times integrated out, over
@@ -649,7 +637,7 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
       q = q, entry = idx, tcl = min(tcens %||% tend, tend - 1L) + 1L,
       last = rel + wide, err = err
     ) - latent_log_listed(
-      fit_data, st, pars, win, D, tobs, tend,
+      fit_data, st, pars, win, D, tend,
       entry = idx
     )
   ))
@@ -692,4 +680,134 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
     })
   )
   return(do.call(fns$tree_lpmf, call_args))
+}
+
+# The likelihood of each row of `data` with its times integrated out of the
+# latent lpmf, on `q` nodes for each time. `time` gives the time that each
+# event takes, the root's and the one other event's of a pathway by default.
+# Events that are never on the same pathway can take the same time. Each branch
+# of the lpmf reads a time from `u` or from `wt`, so both hold the same value.
+latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
+  quad <- latent_gauss(q)
+  n_e <- length(attr(data, "structure")$events)
+  one <- data
+  one$n <- 1
+  if (is.null(time)) time <- c(1L, rep(2L, n_e - 1L))
+  nodes <- as.matrix(expand.grid(rep(list(seq_len(q)), max(time))))
+  wq <- apply(nodes, 1, function(k) prod(quad$w[k]))
+  return(vapply(seq_len(nrow(data)), function(i) {
+    dens <- vapply(seq_len(nrow(nodes)), function(j) {
+      at <- matrix(quad$x[nodes[j, time]], 1, n_e)
+      return(latent_lpmf(fns, one, pars, u = at, w = at, at = i, ...))
+    }, numeric(1))
+    return(log(sum(wq * exp(dens))))
+  }, numeric(1)))
+}
+
+# `data` with the distributional parameters `dpars` free rather than fixed.
+free_dpars <- function(data, dpars) {
+  fixed <- .edt_fixed(data)
+  attr(data, "edt_fixed") <- fixed[setdiff(names(fixed), dpars)]
+  return(data)
+}
+
+# The R log likelihood of one individual of each row.
+marginal_row_ll <- function(data, dpars) {
+  data$n <- 1
+  prep <- mock_prep(data, dpars)
+  return(vapply(seq_len(nrow(data)), .edt_log_lik, numeric(1), prep = prep))
+}
+
+# The log likelihood of row `i` of `data` in continuous time, worked out from
+# the definition of the model in plain R. It shares no code with either model.
+# The delays are lognormal, wrong dates are uniform and the root's time is
+# uniform over its window. Every event has one time, which the delays into and
+# out of it share. `par` has `mu` and `sigma` for each delay, `perror`, `pmiss`
+# and `path`, the probability of each pathway. `q` nodes are used on each day.
+direct_row_ll <- function(data, i, par, q = 10L) {
+  st <- attr(data, "structure")
+  most <- unname(attr(data, "max_delay"))
+  entry <- .edt_entry_index(attr(data, "entry"), st)
+  gauss <- latent_gauss(q)
+  events <- seq_along(st$events)
+  from <- data$edt_tref[i]
+  horizon <- data$edt_tobs[i] - from + 1
+  win <- data$edt_win[i]
+  first <- vapply(events, function(e) data[[paste0("edt_d", e)]][i], numeric(1))
+  last <- vapply(events, function(e) data[[paste0("edt_u", e)]][i], numeric(1))
+  first[first == .edt_missing_date] <- NA
+  dates <- list(first = first - from, last = last - from)
+  nothing <- list(first = NA * first, last = NA * last)
+
+  # The probability of `dates` on pathway `g`, when a time on or after `seen`
+  # is not recorded and `pmiss` is the probability that an earlier one is not.
+  pathway <- function(g, dates, seen, pmiss) {
+    children <- function(e) which(st$active[g, ] == 1L & st$parent[g, ] == e)
+    below <- function(e) c(e, unlist(lapply(children(e), below)))
+    recorded <- !is.na(dates$first)
+    root <- which(st$active[g, ] == 1L & st$parent[g, ] == 0L)
+    lists <- if (entry > 0L) entry else root
+    cdf <- function(x, k) {
+      x <- pmin(pmax(x, 0), most[k])
+      return(
+        stats::plnorm(x, par$mu[k], par$sigma[k]) /
+          stats::plnorm(most[k], par$mu[k], par$sigma[k])
+      )
+    }
+    # The probability of the event's own record given its day.
+    own <- function(e, day) {
+      if (!recorded[e]) {
+        return(ifelse(day < seen, pmiss, 1))
+      }
+      until <- if (e == lists) horizon else min(seen, horizon)
+      right <- day >= dates$first[e] & day <= dates$last[e]
+      wrong <- (day < until) / max(1, min(data$edt_ewin[i], until))
+      return((1 - pmiss) * ((1 - par$perror) * right + par$perror * wrong))
+    }
+    # The same for the event and all below it, given its time.
+    given <- function(e, t) {
+      out <- own(e, floor(t))
+      for (k in children(e)) out <- out * vapply(t, function(x) after(k, x), 1)
+      return(out)
+    }
+    # The same given the time of its parent, over the days it can fall on.
+    after <- function(e, t) {
+      k <- st$pdelay[g, e]
+      pending <- if (any(recorded[below(e)]) || lists %in% below(e)) 0 else 1
+      out <- pending * (1 - cdf(horizon - t, k))
+      for (day in seq_len(horizon - floor(t)) + floor(t) - 1) {
+        lo <- max(t, day)
+        if (length(children(e)) == 0L) {
+          out <- out + own(e, day) * (cdf(day + 1 - t, k) - cdf(lo - t, k))
+          next
+        }
+        s <- lo + (day + 1 - lo) * gauss$x
+        dens <- stats::dlnorm(s - t, par$mu[k], par$sigma[k]) *
+          (s - t < most[k]) / stats::plnorm(most[k], par$mu[k], par$sigma[k])
+        out <- out + (day + 1 - lo) * sum(gauss$w * dens * given(e, s))
+      }
+      return(out)
+    }
+    days <- seq_len(min(win, horizon)) - 1
+    return(sum(vapply(days, function(day) {
+      return(sum(gauss$w * given(root, day + gauss$x)) / win)
+    }, numeric(1))))
+  }
+
+  known <- bitwAnd(data$edt_paths[i], 2L^(seq_len(nrow(st$active)) - 1L)) > 0
+  on <- known & rowSums(
+    st$active[, !is.na(first), drop = FALSE] == 0L
+  ) == 0
+  paths <- seq_len(nrow(st$active))
+  record <- vapply(paths, function(g) {
+    seen <- min(data$edt_tcens[i] - from + 1, horizon)
+    return(if (on[g]) pathway(g, dates, seen, par$pmiss) else 0)
+  }, numeric(1))
+  # In the line list is the entry event having happened, less nothing being
+  # recorded. It does not depend on the last contact.
+  listed <- vapply(paths, function(g) {
+    entered <- pathway(g, nothing, horizon, 1)
+    return(entered - pathway(g, nothing, horizon, par$pmiss))
+  }, numeric(1))
+  return(log(sum(par$path * record)) - log(sum(par$path * listed)))
 }

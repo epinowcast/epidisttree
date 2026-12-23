@@ -26,7 +26,8 @@
 #'   Wrong dates fall between `date_min` and `obs_date`, or the latest true
 #'   date of the individual when `obs_date` is `Inf`.
 #' @return A `tibble` in the long format of `tidybayes`, with one row per
-#'   individual, event in their group and draw. Columns are `.row`,
+#'   individual, event in their pathway and draw. Columns are the strata
+#'   columns, as in [epidisttree_date_draws()], `.row`,
 #'   `.chain`, `.iteration`, `.draw`, `id`, `pathway`, `event`, the
 #'   `recorded` date now (`NA` if unrecorded), the sampled true `date`, the
 #'   `projected` date the event is recorded on by `obs_date` (`NA` if it is
@@ -69,7 +70,7 @@ epidisttree_projected_draws <- function(object, newdata = NULL,
   pp <- .edt_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {
     return(.edt_row_projection(s, pp$index, obs_date, attr(rows, "date_min")))
-  })))
+  }, strata = .edt_individual_strata(object, rows))))
 }
 
 #' Long projected draws of one row's reports
@@ -146,8 +147,7 @@ epidisttree_projected_draws <- function(object, newdata = NULL,
       last - sample.int(n_win, length(at), replace = TRUE) + 1, true[at],
       first, last, .edt_error_parts(pars),
       .edt_error_theta(pars, n_s)[ds, , drop = FALSE],
-      rep_len(pars$errorscale, n_s)[ds],
-      rep_len(pars$errorsd, n_s)[ds],
+      .edt_draw_sizes(pars, n_s, ds),
       min(pars$error_reach, n_win - 1)
     )
   }

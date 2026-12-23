@@ -207,7 +207,9 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
       sample.int(obs_time - date_min + 1, n_wrong, replace = TRUE),
     true_day[wrong], date_min, obs_time, kinds,
     matrix(errortheta, n_wrong, length(kinds), byrow = TRUE),
-    rep(errorscale, n_wrong), rep(errorsd, n_wrong),
+    list(
+      errorscale = rep(errorscale, n_wrong), errorsd = rep(errorsd, n_wrong)
+    ),
     min(.edt_error_reach(kinds), obs_time - date_min)
   )
   error[!recorded] <- NA

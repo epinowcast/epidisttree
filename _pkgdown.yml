@@ -8,6 +8,7 @@ development:
 
 redirects:
 - [articles/ecosystem.html, articles/epidist.html]
+- [articles/chronodist.html, articles/epidisttree.html]
 
 navbar:
   structure:

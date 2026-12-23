@@ -112,6 +112,12 @@ test_that("a fit with a root curve gives dates and the curve", {
   ))
   ll <- brms::log_lik(fit)
   expect_true(all(is.finite(ll)))
+  # The parameters the package fixes have draws, but no rows in the summary.
+  expect_true("perroronset" %in% brms::variables(fit))
+  rows <- suppressWarnings(summary(fit))
+  expect_identical(nrow(rows$spec_pars), 0L)
+  expect_false("lroot_Intercept" %in% rownames(rows$fixed))
+  expect_true("perror_Intercept" %in% rownames(rows$fixed))
   curve <- epidisttree_root_draws(fit, ndraws = 10)
   expect_identical(nrow(curve), 10L * attr(data, "edt_W"))
   expect_equal(
@@ -119,11 +125,19 @@ test_that("a fit with a root curve gives dates and the curve", {
     tolerance = 1e-8
   )
   expect_identical(min(curve$date), attr(data, "date_min"))
-  dates <- .edt_summarise_draws(
+  # The curve is the smooth on the days of the window, scaled to sum to one.
+  window <- fit$data[fit$data$edt_unit == 0, ]
+  lroot <- brms::posterior_linpred(fit, dpar = "lroot", newdata = window)
+  every <- epidisttree_root_draws(fit)
+  expect_equal(
+    every$prior, as.vector(exp(lroot) / rowSums(exp(lroot))),
+    tolerance = 1e-8
+  )
+  dates <- epidisttree_summarise_dates(
     epidisttree_date_draws(fit, data, ndraws = 10),
     obs_date = as.Date("2025-02-20")
   )
-  expect_true(all(dates$estimate <= as.Date("2025-02-20"), na.rm = TRUE))
+  expect_true(all(dates$median <= as.Date("2025-02-20"), na.rm = TRUE))
 })
 
 test_that("a fit starts away from the mode where every date is wrong", {

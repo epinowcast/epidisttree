@@ -1,5 +1,5 @@
 ---
-title: "The epidisttree model"
+title: "The marginal model"
 description: "The delay tree, the observation model and the likelihood behind epidisttree"
 output:
   bookdown::html_vignette2:
@@ -10,7 +10,7 @@ pkgdown:
   as_is: true
 link-citations: true
 vignette: >
-  %\VignetteIndexEntry{The epidisttree model}
+  %\VignetteIndexEntry{The marginal model}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 bibliography: references.bib
@@ -31,7 +31,7 @@ This page is for users who want to know what `epidisttree` assumes and how it co
 
 ## What are we going to do
 
-We set out the model `epidisttree` fits, one piece at a time.
+We set out the marginal model, which `epidisttree` fits to the output of `as_epidist_tree_model()`, one piece at a time.
 
 1. The delays between events, arranged as a tree.
 2. How true dates become recorded dates: errors, missing dates and the observation time.
@@ -72,7 +72,7 @@ A line list may also hold only people who have had one event, its *entry event*,
 The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
-`as_epidist_tree_latent_model()` instead samples a time for every event, and sums out only whether each date is wrong and whether each unrecorded event was missed or has not happened yet.
+The latent model, `as_epidist_tree_latent_model()`, samples a time for every event instead (see the [latent model page](https://epidisttree.epinowcast.org/articles/latent-model.html)).
 After the fit, the true dates can be drawn for each person, and so can the dates still to be reported for them (Section \@ref(nowcast)).
 The model is fitted through `epidist` [@epidist] and `brms` [@brms].
 
@@ -169,6 +169,10 @@ There are three error families.
   A wrong date falls $k$ days from $t$, for $1 \le |k| \le M$, with probability proportional to $\exp(-|k| / s)$.
   The scale $s$ is in days.
 - `"normal"`: as `"laplace"`, with weights $\exp\{-k^2 / (2 \sigma_e^2)\}$ and standard deviation $\sigma_e$.
+
+The error family does not depend on the root prior.
+When a record is wrong, the root prior and the delays set which true dates are likely.
+The days a root can fall on and the range of wrong dates both start at `date_min`, so changing it changes both.
 
 A kernel allows a wrong date to fall at most $M$ days from its true date, and only between `date_min` and $T$.
 Its weights are rescaled to sum to one over those days.
@@ -406,7 +410,8 @@ An individual whose pathway is known contributes $\pi_{g_i} L_{i,g_i}$.
 
 With a "died" and a "recovered" pathway, $\pi_{\text{died}}$ is the case fatality ratio (CFR).
 A case with no outcome yet counts towards each pathway in proportion to how likely it is, given the time since onset and the delay to each outcome.
-This corrects the CFR in real time (see the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
+This corrects the CFR in real time when deaths and recoveries both have dates (see the [cfrnow article](https://epidisttree.epinowcast.org/articles/cfrnow.html)).
+If recoveries are never recorded and deaths can go unreported, a case with no outcome could be either, and the CFR then depends on the prior for missing deaths.
 
 A covariate can be derived from the pathway, such as the outcome.
 For an individual with several possible pathways it takes a different value under each.
@@ -582,7 +587,7 @@ Table \@ref(tab:priors) gives them for the intercept of each parameter, on the s
 | Gamma and Weibull delays | `shape` | log | $\text{Normal}(0, 1)$ | shape | 1 (0.14 to 7.1) |
 | Error probability | `perror` | logit | $\text{Normal}(-3, 1)$ | probability | 0.047 (0.007 to 0.26) |
 | Missingness probability | `pmiss` | logit | $\text{Normal}(-2, 1.5)$ | probability | 0.12 (0.007 to 0.72) |
-| Offset for one event | `perror<event>`, `pmiss<event>` | logit | $\text{Normal}(0, 1)$ | multiplies the odds | 1 (0.14 to 7.1) |
+| Intercept of the offset for one event | `perror<event>`, `pmiss<event>` | logit | $\text{Normal}(0, 1)$ | multiplies the odds | 1 (0.14 to 7.1) |
 | Error kernel scale | `errorscale`, `errorsd` | log | $\text{Normal}(\log 3, 0.5)$ | days | 3 (1.1 to 8.0) |
 | Error mixture weight | `errortheta<family>` | log-odds | $\text{Logistic}(0, 1)$ | weight, with two families | 0.5 (0.025 to 0.975) |
 | Pathway probability | `ppath<pathway>` | log-odds | $\text{Logistic}(0, 1)$ | probability, with two pathways | 0.5 (0.025 to 0.975) |
@@ -593,6 +598,13 @@ Table: (\#tab:priors) The default priors. The first delay uses the parameter nam
 
 An offset is zero unless a formula names it.
 The curve's intercept is fixed at zero, as only its shape matters.
+
+As in `brms`, the effect of a covariate has a flat prior unless you set one.
+This includes each level in a formula with no intercept, such as `pmissoutcome ~ 0 + place`.
+Always set a prior on the effects of a covariate on an offset, for example `prior(normal(0, 1), class = "b", dpar = "pmissoutcome")`.
+Without one the posterior can be improper when the data say little about a level.
+In real time this happens when every unrecorded outcome of a level could be still to come or belong to a pathway with no outcome, as for community cases in the [Ebola real-time article](https://epidisttree.epinowcast.org/articles/ebola-real-time.html#ebola-other).
+The estimates for that level then rest on the prior you set.
 
 # Reconstructing the true dates {#postprocess}
 

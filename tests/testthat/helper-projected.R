@@ -1,37 +1,33 @@
-# The same simulation cut at `cut` and fully reported. The seed gives both
-# the same people and true dates, so the final records of the people in the
-# cut line list are matched on their true dates.
-sim_cut_final <- function(seed, n, delays, dpars, cut, ...) {
-  run <- function(obs_date) {
-    withr::local_seed(seed)
-    return(simulate_epidisttree(
-      n, delays,
-      dpars = dpars,
-      start = as.Date("2025-01-01"), end = as.Date("2025-02-15"),
-      pmiss = 0.2, perror = 0.05, obs_date = obs_date, pgrowth = 0.02, ...
-    ))
+# A fully reported line list, and the same people as they are known at `cut`:
+# later events are not yet recorded, and people with nothing recorded are not
+# yet in the list. `truth` counts the dates that those in the cut list end up
+# with. A share `perror` of the dates known at `cut` is replaced by a day
+# drawn uniformly from the window up to it.
+sim_cut_final <- function(seed, n, delays, dpars, cut, perror = 0.05) {
+  withr::local_seed(seed)
+  first <- as.Date("2025-01-01")
+  sim <- simulate_epidisttree(
+    n, delays,
+    dpars = dpars, start = first, end = as.Date("2025-02-15"),
+    pmiss = 0.2, perror = 0, obs_date = NULL, pgrowth = 0.02
+  )
+  final <- sim$observed
+  true <- sim$true[match(final$id, sim$true$id), ]
+  events <- setdiff(names(true), c("id", "pathway"))
+  early <- final
+  days <- seq(first, cut, by = "day")
+  for (e in events) {
+    early[[e]][true[[e]] > cut] <- NA
+    wrong <- which(!is.na(early[[e]]) & stats::runif(nrow(early)) < perror)
+    early[[e]][wrong] <- sample(days, length(wrong), replace = TRUE)
   }
-  early <- run(cut)
-  final <- run(NULL)
-  events <- setdiff(names(early$true), c("id", "pathway"))
-  key <- function(x) {
-    return(do.call(paste, c(unname(as.list(x[events])), sep = "|")))
-  }
-  # People with the same true dates cannot be told apart, so are left out.
-  dup <- function(x) {
-    return(duplicated(key(x)) | duplicated(key(x), fromLast = TRUE))
-  }
-  at <- match(key(early$true), key(final$true))
-  stopifnot(!anyNA(at))
-  keep <- !dup(early$true) & !dup(final$true)[at]
-  early$observed <- early$observed[keep, ]
-  at <- at[keep]
+  listed <- rowSums(!is.na(early[events])) > 0
   truth <- vapply(events, function(e) {
-    return(sum(!is.na(final$observed[[e]][at])))
+    return(sum(!is.na(final[[e]][listed])))
   }, numeric(1))
   return(list(
-    early = early$observed, truth = truth,
-    final_date = max(unlist(final$true[events]), na.rm = TRUE)
+    early = early[listed, ], truth = truth,
+    final_date = max(unlist(sim$true[events]), na.rm = TRUE)
   ))
 }
 

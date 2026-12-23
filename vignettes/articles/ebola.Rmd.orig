@@ -205,6 +205,9 @@ prior <- c(
   prior(normal(2, 1), class = "b", dpar = "muoutcome"),
   prior(normal(1, 1), class = "b", dpar = "shapeoutcome")
 )
+prior_open <- c(
+  prior, prior(normal(0, 1), class = "b", dpar = "pmissoutcomereport")
+)
 ```
 
 The three fits are:
@@ -319,7 +322,8 @@ place_of_care <- function(pathway) {
   return(if (length(places) == 1) places else NA_character_)
 }
 
-fit_epidisttree <- function(cases, formula = formula_known, ...) {
+fit_epidisttree <- function(cases, formula = formula_known,
+                            priors = prior, ...) {
   model_data <- as_epidist_tree_model(
     mutate(cases, place = map_chr(pathway, place_of_care)), delays,
     pathway = "pathway", obs_date = Inf, id = "row_id",
@@ -327,7 +331,7 @@ fit_epidisttree <- function(cases, formula = formula_known, ...) {
   )
   fit <- epidist(
     model_data,
-    formula = formula, family = Gamma(link = "log"), prior = prior,
+    formula = formula, family = Gamma(link = "log"), prior = priors,
     backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
     refresh = 0, silent = 2
   )
@@ -461,8 +465,7 @@ All three fits give nearly the same delays (Figure \@ref(fig:delay-plot)).
 The exception is the mean of the community-death delay from onset to outcome report, which rests on `r n_community` cases, `r n_long` of them with a delay of 100 days or more.
 The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
 The line list is retrospective, so every event has happened and right censoring does not apply.
-The fits differ mainly in where they impute missing onsets (Figure \@ref(fig:onset-plot)).
-`chronofix` also estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
+`chronofix` estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
 
@@ -473,8 +476,7 @@ cf_error <- fits$chronofix$p_error
 flags <- map(fits[1:2], \(f) {
   out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
     filter(!is.na(recorded)) |>
-    group_by(id, event) |>
-    summarise(p_error = mean(error), .groups = "drop") |>
+    epidisttree_summarise_dates() |>
     mutate(id = as.character(id)) |>
     inner_join(cf_error, by = c("id", "event")) |>
     select(event, p_error, p_error_cf)
@@ -529,19 +531,22 @@ no_onset <- cases |>
   mutate(first = first_recorded(cases, events[-1])) |>
   filter(is.na(onset)) |>
   select(row_id, first)
-# Draws of each imputed onset, as days since 1970-01-01.
-cf_draws <- semi_join(fits$chronofix$onset_draws, no_onset, by = "row_id")
-onset_draws <- c(
-  list(chronofix = cf_draws),
+# Mean of each imputed onset over the draws, as days since 1970-01-01.
+# chronofix draws a time within the day and epidisttree a whole day, so take
+# the day of each chronofix draw.
+cf_onset <- fits$chronofix$onset_draws |>
+  semi_join(no_onset, by = "row_id") |>
+  summarise(onset = mean(floor(onset)), .by = row_id)
+imputed <- c(
+  list(chronofix = cf_onset),
   map(fits[1:2], \(f) {
     out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
       filter(event == "onset", is.na(recorded)) |>
-      transmute(row_id = as.integer(id), .draw, onset = as.numeric(date))
+      epidisttree_summarise_dates() |>
+      transmute(row_id = as.integer(id), onset = as.numeric(mean))
     return(out)
   })
-)
-imputed <- onset_draws |>
-  map(\(d) summarise(d, onset = mean(onset), .by = row_id)) |>
+) |>
   bind_rows(.id = "model") |>
   inner_join(no_onset, by = "row_id") |>
   mutate(
@@ -578,8 +583,9 @@ p_onset <- p_gap / p_curve + plot_layout(heights = c(2, 1))
 p_onset
 ```
 
-The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)).
-The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the [model vignette](model.html#root-limitations)).
+For most cases with no onset date the three fits impute nearly the same onset (Figure \@ref(fig:onset-plot)).
+This holds both as cases rise and as they fall (lower panel), so the default curve and a flat prior on onset dates make little difference here.
+The largest gaps are mostly for cases with a single recorded date, which says least about when the onset was.
 
 # Speed as the line list grows {#speed}
 
@@ -608,9 +614,9 @@ scaling <- map(sizes, \(n) {
 full <- list(
   n = nrow(ebola),
   fits = list(
-    "epidisttree, defaults" = fit_epidisttree(ebola, formula_open),
+    "epidisttree, defaults" = fit_epidisttree(ebola, formula_open, prior_open),
     "epidisttree, chronofix settings" = fit_epidisttree(
-      ebola, formula_open,
+      ebola, formula_open, prior_open,
       primary = "uniform",
       date_min = min(first_recorded(ebola), na.rm = TRUE) - 15
     )

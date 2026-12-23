@@ -4,25 +4,20 @@
 \alias{.edt_node_pars}
 \title{Add the nodes of the time within the day to a row's parameters}
 \usage{
-.edt_node_pars(pars, prep, i, rw, g, cache = .edt_cache_of(prep))
+.edt_node_pars(rw, prep, cache = .edt_cache_of(prep))
 }
 \arguments{
-\item{pars}{Output of \code{\link[=.edt_row_pars]{.edt_row_pars()}}.}
+\item{rw}{A row, from \code{\link[=.edt_prep_row]{.edt_prep_row()}} or \code{\link[=.edt_row_pathways]{.edt_row_pathways()}}.}
 
 \item{prep}{A \code{brmsprep} object.}
-
-\item{i}{The row whose parameters \code{pars} holds.}
-
-\item{rw}{Output of \code{\link[=.edt_prep_row]{.edt_prep_row()}}, for the row's dates and pathway.}
-
-\item{g}{The pathway of \code{pars}.}
 
 \item{cache}{An environment of delay pmfs, as for \code{\link[=.edt_row_pars]{.edt_row_pars()}}.}
 }
 \value{
-\code{pars}, with \code{nodes} and \code{qspec} added where they apply.
+\code{rw}, with \code{nodes} and \code{qspec} added to its parameters where they
+apply.
 }
 \description{
-Only rows with an event that \code{\link[=.edt_scoped_events]{.edt_scoped_events()}} integrates get them.
+Only rows with an event that \code{\link[=.edt_within_day_events]{.edt_within_day_events()}} integrates get them.
 }
 \keyword{internal}

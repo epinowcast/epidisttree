@@ -1,0 +1,341 @@
+#' Default initial values for a `epidisttree` fit
+#'
+#' A chain that starts with a high probability of wrong dates or of missing
+#' events can stay where every recorded date is wrong, or every event is
+#' missing, as `brms` starts each parameter uniformly between `-2` and `2`
+#' on the unconstrained scale. So the intercepts of `perror` and `pmiss`
+#' and of their per-event offsets start within `0.5` of their prior means,
+#' each chain at a different value. Every other parameter starts as `brms`
+#' sets it. An `init` given to [epidist::epidist()] is kept.
+#'
+#' When a parameter uses a covariate derived from the pathway, each
+#' individual has a row for each pathway (see [.edt_pathway_rows()]). The
+#' likelihood of an individual then needs all of its rows, so the rows are
+#' in blocks of whole individuals and `threads` cuts whole blocks (see
+#' [.edt_block_layout()]). The data of a fit do not keep the blocks, so
+#' `update()` with `threads` drops them with a message.
+#'
+#' The sampler adapts a dense metric, `metric = "dense_e"`, rather than the
+#' diagonal one of `brms`. The parameters of the model are strongly
+#' correlated, for example the delay parameters and the root curve, and a
+#' dense metric takes the correlation into account, which cuts the steps per
+#' draw several times over. The metric is estimated from the draws of the
+#' last slow window of warm-up, which is 500 draws in the default warm-up of
+#' 1000 iterations. Estimating a covariance matrix needs many more draws
+#' than parameters, so the dense metric is only the default when the model
+#' has at most 50 sampled parameters, counted as `brms`
+#' counts them, with their random effects and spline coefficients. A larger
+#' model keeps the diagonal metric and says how to change it. Stan shrinks
+#' its dense estimate towards the diagonal, so 50 is a cautious line. A user
+#' with more parameters, such as a district random effect on every delay, can
+#' still pass `metric = "dense_e"` and check the divergences. A `metric` the
+#' user gives, or a `metric` in the `control` of the `rstan` backend, is
+#' always kept. The default applies to the model at any `quad_nodes`. The
+#' latent time model keeps the diagonal metric.
+#'
+#' When the dense metric is the default and no `adapt_delta` is given, the
+#' sampler uses `adapt_delta = 0.9` rather than the `0.8` of `brms`. The
+#' dense metric lets the sampler take longer steps, and the higher target
+#' acceptance rate keeps the steps small enough in the narrow parts of the
+#' posterior. An `adapt_delta` the user gives, as an argument or in
+#' `control`, is always kept. A fit with a `metric` the user gives, and the
+#' latent time model, keep the `adapt_delta` of `brms`.
+#'
+#' @inheritParams epidist::epidist_fit_args
+#' @param family The model's family, from [epidist::epidist_family()].
+#' @param formula The model's formula, from [epidist::epidist_formula()].
+#' @param ... Not used.
+#' @returns `args`, with `init` set to a list with the initial values of
+#'   each chain when the user gave none, with the sampler's metric, and
+#'   `adapt_delta` when the metric is the default dense one, set when the
+#'   user gave none, and with `threads` set to cut whole blocks of rows when
+#'   the model has rows per pathway. When `args` has `newdata`, as from
+#'   `update()`, it is transformed for the model and `stanvars` is set to
+#'   the Stan data for its rows.
+#' @family epidisttree_model
+#' @method epidist_fit_args epidist_tree_model
+#' @importFrom epidist epidist_fit_args
+#' @export
+epidist_fit_args.epidist_tree_model <- function(data, args, family,
+                                                formula, ...) {
+  chains <- .edt_init_chains(data, args)
+  refit <- .edt_refit(data, args, family, formula)
+  data <- refit$data
+  args <- refit$args
+  # A fit's data, as `update()` passes, hold the pathway of each row but
+  # not its individual, so the rows per pathway are found from the formula.
+  pathway_rows <- .edt_has_pathway_rows(data) ||
+    (is.null(data[["edt_unit"]]) && length(.edt_data_pathway_covariates(
+      data, formula, .edt_family_info(family)$structure$pathways
+    )) > 0)
+  if (!is.null(args$threads) && pathway_rows) {
+    blocks <- attr(data, "edt_blocks")
+    if (is.null(blocks)) {
+      cli_inform(c(
+        "Fitting without threading.",
+        i = "Each individual has a row for each pathway, and threading needs
+        the rows laid out in blocks of whole individuals, which the data of
+        a fit do not keep. Fit the model data again to thread."
+      ))
+    }
+    args$threads <- .edt_block_threading(args$threads, blocks)
+  }
+  args <- .edt_default_metric(data, args, family, formula)
+  if (!is.null(args$init)) {
+    return(args)
+  }
+  means <- .edt_init_means(data, family, formula)
+  if (length(means) == 0) {
+    return(args)
+  }
+  # Spread evenly over the half-unit around each mean.
+  args$init <- .edt_chain_init(chains, function(chain, n) {
+    x <- if (n > 1) (chain - 1) / (n - 1) - 0.5 else 0
+    return(as.list(means + x))
+  })
+  return(args)
+}
+
+#' The number of chains to give starting values for
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return The number of chains, or `NULL` when `update()` keeps the number
+#'   of the original fit, which it does not pass on.
+#' @keywords internal
+.edt_init_chains <- function(data, args) {
+  updating <- !is.null(args$newdata) || is.null(attr(data, "structure"))
+  if (is.null(args$chains) && !updating) {
+    return(4L)
+  }
+  return(args$chains)
+}
+
+#' Starting values for each chain
+#' @param chains Output of [.edt_init_chains()].
+#' @param values A function of the chain and the number of chains that
+#'   returns the chain's starting values as a named list.
+#' @return A list with an element for each chain. When `chains` is `NULL`, a
+#'   function of the chain, which Stan calls for as many chains as it runs.
+#'   It spreads the chains as four are, and starts again after the fourth.
+#' @keywords internal
+.edt_chain_init <- function(chains, values) {
+  if (is.null(chains)) {
+    return(function(chain_id = 1L) {
+      return(values((chain_id - 1L) %% 4L + 1L, 4L))
+    })
+  }
+  return(lapply(seq_len(chains), values, n = chains))
+}
+
+#' Most sampled parameters for which a dense metric is the default
+#'
+#' The sampler estimates a dense metric from the draws of the last slow
+#' window of warm-up, which is 500 draws in the default warm-up of 1000
+#' iterations. A covariance matrix of `d` parameters needs many more draws
+#' than `d`, so that its estimate is not dominated by noise. We ask for
+#' at least 10 draws for each parameter, which is 50 parameters.
+#' @keywords internal
+.edt_dense_max_pars <- 50L
+
+#' Set the sampler's metric when the user has not
+#'
+#' The metric is `"dense_e"` when the model has at most
+#' `.edt_dense_max_pars` sampled parameters, and the diagonal one of
+#' `brms` otherwise, with a message. The latent time model sets its own
+#' metric before this is called.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return `args`, with `metric`, or `control$metric` for the `rstan`
+#'   backend, set when the user gave none and the model is small enough.
+#' @keywords internal
+.edt_default_metric <- function(data, args, family, formula) {
+  if (!is.null(.edt_user_metric(args))) {
+    return(args)
+  }
+  n_pars <- .edt_n_sampled_pars(data, family, formula)
+  if (is.na(n_pars)) {
+    return(args)
+  }
+  max_pars <- .edt_dense_max_pars
+  if (n_pars > max_pars) {
+    cli_inform(c(
+      "Sampling with a diagonal metric.",
+      i = "The model has {n_pars} sampled parameters, more than the
+      {.val {max_pars}} that the default warm-up can estimate a
+      dense metric for.",
+      " " = "Pass {.code metric = \"dense_e\"}, or {.code control =
+      list(metric = \"dense_e\")} for the {.code rstan} backend, to
+      {.fn epidist::epidist} to use a dense metric."
+    ))
+    return(args)
+  }
+  args <- .edt_with_metric(args, "dense_e")
+  return(.edt_default_adapt_delta(args))
+}
+
+#' Set `adapt_delta` to 0.9 when the user has not
+#'
+#' Used with the default dense metric. The `cmdstanr` backend takes
+#' `adapt_delta` and the `rstan` backend takes it in `control`.
+#' @inheritParams .edt_user_metric
+#' @return `args` with `adapt_delta` set unless the user gave one.
+#' @keywords internal
+.edt_default_adapt_delta <- function(args) {
+  if (!is.null(args$adapt_delta %||% args$control$adapt_delta)) {
+    return(args)
+  }
+  backend <- args$backend %||% getOption("brms.backend", "rstan")
+  if (identical(backend, "cmdstanr")) {
+    args$adapt_delta <- 0.9
+  } else {
+    args$control <- c(args$control, list(adapt_delta = 0.9))
+  }
+  return(args)
+}
+
+#' The metric a user gave to the sampler, if any
+#' @param args The arguments for [brms::brm()].
+#' @return The metric as a string, or `NULL`.
+#' @keywords internal
+.edt_user_metric <- function(args) {
+  return(args$metric %||% args$control$metric)
+}
+
+#' Set the metric in the arguments for the sampler
+#'
+#' The `cmdstanr` backend takes `metric` and the `rstan` backend takes it in
+#' `control`.
+#' @inheritParams .edt_user_metric
+#' @param metric The metric, `"diag_e"`, `"dense_e"` or `"unit_e"`.
+#' @return `args` with the metric set.
+#' @keywords internal
+.edt_with_metric <- function(args, metric) {
+  backend <- args$backend %||% getOption("brms.backend", "rstan")
+  if (identical(backend, "cmdstanr")) {
+    args$metric <- metric
+  } else {
+    args$control <- c(args$control, list(metric = metric))
+  }
+  return(args)
+}
+
+#' Count the parameters the sampler draws
+#'
+#' Read from the parameters that the `brms` model declares in Stan, with
+#' their sizes from its Stan data, so every term of a formula counts. The
+#' priors are those of `brms`, as a method for [epidist::epidist_fit_args()]
+#' is not given the prior.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return The number of parameters, or `NA` with a warning if they could
+#'   not be counted.
+#' @keywords internal
+.edt_n_sampled_pars <- function(data, family, formula) {
+  return(tryCatch(
+    {
+      data <- as.data.frame(data)
+      code <- brms::make_stancode(formula, data = data, family = family)
+      sdata <- brms::make_standata(formula, data = data, family = family)
+      sizes <- vapply(
+        .edt_parameter_declarations(code), .edt_declared_size, numeric(1),
+        sdata = sdata
+      )
+      as.integer(sum(sizes))
+    },
+    error = function(e) {
+      cli::cli_warn(c(
+        "Sampling with a diagonal metric, as the sampled parameters could
+        not be counted.",
+        i = "Give {.arg metric} to {.fn epidist::epidist} to choose it."
+      ), parent = e)
+      return(NA_integer_)
+    }
+  ))
+}
+
+#' The declarations in the parameters block of a Stan program
+#' @param code The Stan code of a `brms` model.
+#' @return A character vector with a declaration in each element, without
+#'   comments and bounds.
+#' @keywords internal
+.edt_parameter_declarations <- function(code) {
+  code_lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1]]
+  opens <- grep("^parameters *\\{", code_lines)
+  closes <- which(code_lines == "}")
+  inside <- seq(opens + 1L, closes[closes > opens][1] - 1L)
+  block <- sub("//.*", "", code_lines[inside])
+  out <- strsplit(paste(block, collapse = " "), ";", fixed = TRUE)[[1]]
+  out <- trimws(gsub("<[^>]*>", "", out))
+  return(out[nzchar(out)])
+}
+
+#' Number of unconstrained values in a declared Stan parameter
+#'
+#' A simplex has one fewer than its length, as it sums to one, and a
+#' correlation matrix has one for each pair.
+#' @param declaration An element of [.edt_parameter_declarations()].
+#' @param sdata The Stan data, which hold the sizes.
+#' @return A number, or an error for a type that is not known.
+#' @keywords internal
+.edt_declared_size <- function(declaration, sdata) {
+  # Sizes can have an index of their own, as in `simplex[Jmo[1]]`.
+  sizes <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
+  found <- regmatches(declaration, gregexpr(sizes, declaration, perl = TRUE))
+  dims <- lapply(found[[1]], function(size) {
+    values <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
+    return(as.numeric(eval(str2lang(values), sdata, baseenv())))
+  })
+  copies <- 1
+  if (startsWith(declaration, "array")) {
+    copies <- prod(dims[[1]])
+    dims <- dims[-1]
+    declaration <- sub(paste0("^array", sizes, " *"), "", declaration,
+      perl = TRUE
+    )
+  }
+  type <- sub("[^a-z_].*", "", declaration)
+  n <- if (length(dims) > 0) dims[[1]] else 1
+  n_cor <- n[1] * (n[1] - 1) / 2
+  each <- switch(type,
+    real = 1,
+    vector = ,
+    row_vector = ,
+    ordered = ,
+    positive_ordered = ,
+    matrix = prod(n),
+    simplex = n - 1,
+    corr_matrix = ,
+    cholesky_factor_corr = n_cor,
+    cov_matrix = n_cor + n[1],
+    cli_abort("Unknown type of parameter {.val {type}}.")
+  )
+  return(copies * each)
+}
+
+#' Prior means of the intercepts that start a `epidisttree` fit
+#'
+#' The intercepts of `perror` and `pmiss` and of their per-event offsets,
+#' named as in the Stan code, for those the model estimates.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @return A named numeric vector.
+#' @keywords internal
+.edt_init_means <- function(data, family, formula) {
+  # From the family, as `update()` passes the fit's data without attributes.
+  offsets <- .edt_offset_dpars(.edt_family_info(family)$structure$events)
+  median_of <- function(dpar) {
+    return(.edt_prior_quantile(.edt_priors()[[dpar]], 0.5))
+  }
+  mean_of <- c(
+    perror = median_of("perror"), pmiss = median_of("pmiss"),
+    stats::setNames(
+      rep(median_of("offset"), length(unlist(offsets))), unlist(offsets)
+    )
+  )
+  prior <- brms::default_prior(
+    formula,
+    data = as.data.frame(data), family = family
+  )
+  free <- prior$dpar[
+    prior$class == "Intercept" & !nzchar(prior$coef) &
+      prior$dpar %in% names(mean_of)
+  ]
+  free <- unique(free)
+  return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
+}

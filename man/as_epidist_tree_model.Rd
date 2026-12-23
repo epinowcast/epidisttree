@@ -64,7 +64,10 @@ or a vector named by the delay names of \code{delays} with one for each.
 \code{NULL} (the default) sets each from its recorded delays, allowing for
 delays the observation date cuts short (see Details). Give it to set
 each maximum yourself. It also sets when a row is treated as not
-censored (see Details).}
+censored (see Details). A message counts the recorded delays of
+\code{max_delay} days or more. The model takes at least one of the two dates
+of each to be wrong. Raise \code{max_delay} if a delay can truly be that
+long, and leave it if such a delay must be a wrong date.}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
 to the 95th percentile of its recorded delays, where the argument of
@@ -140,7 +143,11 @@ has its first and last day in the two columns. \code{NA} in the last day
 column, or a last day equal to the first, is a single date. The last
 day is included in the interval, so it must be on or after the first.
 A last day after the row's \code{obs_date} is set to it, with a message.
-See Details.}
+A row with a range does not share its calculations with other rows when
+it is also censored by \code{last_contact} before its \code{obs_date}, when its
+pathway has more than two delays in sequence or an event after the first
+that starts two or more delays, or when \code{quad_nodes} applies to one of
+its events. Many such rows are slower to fit. See Details.}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
@@ -229,7 +236,8 @@ event name (for example \code{pmissonset} and \code{perrordeath}). The probabili
 for an event is \verb{inv_logit(pmiss + pmiss<event>)}. The \code{perror} and
 \code{pmiss} formulas apply to every event. An offset's formula adds terms for
 its event alone. For example, \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)} gives the missingness of every event a site effect and
-adds an age effect for hospitalisation alone. Every offset is fixed at
+adds an age effect for hospitalisation alone. That age effect needs a
+prior from you (see the default priors below). Every offset is fixed at
 \code{0} unless the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}} names it. Events are
 often missing at different rates, and a shared \code{pmiss} then reads
 the extra unrecorded dates of the most often missing event as not yet
@@ -280,10 +288,13 @@ model.
 
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 finite observation time, or to the latest recorded date if that is later.
-For a row with \code{obs_date = Inf} the root window instead ends at the 99th
-percentile of the first recorded dates of such rows, as a root falls on
-or before its row's first recorded date unless that date is wrong. Its
-wrong dates can still fall up to the latest recorded date.
+For a row with \code{obs_date = Inf} the root window instead ends at the latest
+first recorded date of such rows that another date of the same row
+supports, or at the latest first recorded date when no row has one. A
+date supports another when both can be right with every delay below its
+\code{max_delay}. Wrong dates can still fall up to the latest recorded date.
+A row whose only recorded date is after the end of the root window can
+have its date read as wrong when it is right.
 
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
@@ -307,7 +318,14 @@ only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
-the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
+the likelihood, and \code{loo()} and \code{pp_check()} leave them out.
+
+To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
+\code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with
+\code{primary = "uniform"} or \code{"expgrowth"}, or a curve given as \code{root_curve}.
+They stop with an error for a fit with an estimated root curve, the
+default, or with a covariate that follows the pathway in a formula other
+than those of the pathway probabilities.
 
 \code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
 the \code{lroot} formula, as \code{brms} has no interface for a distributional
@@ -316,7 +334,8 @@ parameter's predictor on chosen rows. The parser is tested with \code{brms}
 code it does not recognise stops with an error that names the \code{brms}
 version and the formula.
 
-The default priors are on the link scale of each parameter.
+The default priors are on the link scale of each parameter, and for its
+intercept unless the list says otherwise.
 \itemize{
 \item Delay parameters take \code{epidist}'s family priors. Any it leaves out take
 \code{normal(1.5, 1)} for the location and \code{normal(0, 1)} otherwise.
@@ -325,8 +344,9 @@ The default priors are on the link scale of each parameter.
 \item Each mixing weight of an error mixture: \code{logistic(0, 1)}, as in \code{brms}.
 \item \code{pmiss}, when some row is censored or the formula names it:
 \code{normal(-2, 1.5)}.
-\item Each \verb{perror<event>} and \verb{pmiss<event>} offset named by the formula:
-\code{normal(0, 1)}, which shrinks the event towards the shared value.
+\item The intercept of each \verb{perror<event>} and \verb{pmiss<event>} offset named by
+the formula: \code{normal(0, 1)}, which shrinks the event towards the shared
+value.
 \item Each \verb{ppath<pathway>} intercept, when the pathway probabilities are in
 the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
@@ -334,8 +354,24 @@ probability of the second.
 \item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
 }
 
+As in \code{brms}, the effect of a covariate has a flat prior unless you set
+one. This holds for every parameter, and for each level in a formula with
+no intercept, such as \code{pmissoutcome ~ 0 + place}. Always set a prior on the
+effects of a covariate on an offset, for example
+\code{brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")}. Without
+one the posterior can be improper when the data say little about a level.
+In real time this happens when every unrecorded outcome of a level could
+be still to come or belong to a pathway with no outcome. The estimates for
+that level then rest on the prior you set.
+
 See them with \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} and change them with the \code{prior}
 argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
+
+A prior with no \code{dpar} applies only to \code{mu}. A random effect, such as
+\code{(1 | district)}, has a standard deviation in each formula that uses it, so
+set a prior for each, for example \code{brms::prior(normal(0, 0.5), class = "sd", dpar = "shapehosp")}. Any you leave out keeps the \code{brms} default,
+which is very wide on the log scale. \code{\link[brms:prior_summary]{brms::prior_summary()}} shows the
+prior each one got.
 }
 \examples{
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
@@ -364,10 +400,11 @@ Other epidisttree_model:
 \code{\link[=epidist_formula_model.epidist_tree_model]{epidist_formula_model.epidist_tree_model()}},
 \code{\link[=epidist_model_prior.epidist_tree_model]{epidist_model_prior.epidist_tree_model()}},
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
-\code{\link[=epidist_stancode.epidist_tree_model]{epidist_stancode.epidist_tree_model()}},
-\code{\link[=epidist_transform_data_model.epidist_tree_model]{epidist_transform_data_model.epidist_tree_model()}},
+\code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
+\code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
-\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}}
+\code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
+\code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }
 \concept{epidisttree_model}

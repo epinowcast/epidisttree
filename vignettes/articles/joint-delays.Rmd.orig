@@ -86,19 +86,16 @@ chain_delays <- epidisttree_delays(
   to = c("hosp", "death")
 )
 one_delay <- epidisttree_delays("onset", "hosp")
-truth <- tibble(
-  delay = c("onset to hosp", "hosp to death"),
-  mean = c(5, 10),
-  sd = c(3, 5)
-)
 sim_start <- as.Date("2025-01-01")
 set.seed(303)
 sim <- simulate_epidisttree(
   600, chain_delays,
-  mean = pull(truth, mean), sd = pull(truth, sd),
+  mean = c(onsethosp = 5, hospdeath = 10),
+  sd = c(onsethosp = 3, hospdeath = 5),
   start = sim_start, end = sim_start + 60,
   pmiss = 0.3, perror = 0.05, max_delay = Inf
 )
+truth <- pluck(sim, "true_delays")
 line_lists <- list(
   "One delay" = select(sim$true, id, onset, hosp),
   Chain = sim$true,

@@ -24,7 +24,7 @@ test_that("the R likelihood matches brute force with a limit per delay", {
         ]
         tobs <- if (rt) x$tobs else Inf
         tref <- x$tobs - win + 1L
-        up <- .edt_upward(dates, 1L, tobs, tref, win, pars, toy$st, D)
+        up <- upward_of(dates, 1L, tobs, tref, win, pars, toy$st, D)
         for (s in 1:2) {
           expect_equal(
             up$loglik[s],
@@ -42,8 +42,8 @@ test_that("a single max_delay gives the same results as one per delay", {
   pars <- toy_pars(5L)
   x <- toy_cases()$hosp_missing
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  one <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, 5L)
-  each <- .edt_upward(
+  one <- upward_of(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, 5L)
+  each <- upward_of(
     dates, 1L, x$tobs, 0L, 1L, pars, toy$st, c(a = 5L, oh = 5L, hd = 5L)
   )
   expect_identical(one$loglik, each$loglik)

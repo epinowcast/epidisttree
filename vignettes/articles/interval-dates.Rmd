@@ -72,17 +72,17 @@ delays <- epidisttree_delays(
 
 
 ``` r
-delay_names <- c("onset to report", "onset to hosp")
-true_delays <- tibble(delay = delay_names, mean = c(4, 7), sd = c(2, 3))
 start <- as.Date("2025-01-01")
 end <- start + 89
 set.seed(1)
 sim <- simulate_epidisttree(
   800, delays,
-  mean = pull(true_delays, mean), sd = pull(true_delays, sd),
+  mean = c(report = 4, hosp = 7), sd = c(report = 2, hosp = 3),
   start = start, end = end, pgrowth = 0.02,
   pmiss = 0.1, perror = 0.02, obs_date = end, max_delay = 40
 )
+true_delays <- pluck(sim, "true_delays")
+delay_names <- pull(true_delays, delay)
 exact <- sim |>
   pluck("observed") |>
   mutate(id = row_number())
@@ -220,6 +220,7 @@ p_delays <- delay_est |>
 
 # Estimated delays with and without the ranges
 
+
 ``` r
 p_delays
 ```
@@ -246,4 +247,3 @@ The fit with ranges has a slightly wider interval than the fit with exact onsets
   The probability that a record is wrong is the same for a range as for a single date.
 - The model puts no prior on where the true date falls in the range, other than the delays and the root prior.
 - The last day of a range after the observation date is set to the observation date.
-- A row with a range does not share its calculations with other rows, so a line list with many ranges fits more slowly than one with single dates.

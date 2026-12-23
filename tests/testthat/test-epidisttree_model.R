@@ -502,7 +502,7 @@ test_that("the default date_min keeps the full root support", {
   dates <- unlist(as.data.frame(data)[1, paste0("edt_d", 1:4)])
   dates[dates == .edt_missing_date] <- NA
   pars <- toy_pars(D)
-  up <- .edt_upward(
+  up <- upward_of(
     dates, 1L, data$edt_tobs[1], data$edt_tref[1], data$edt_win[1], pars,
     toy$st, D,
     ewin = data$edt_ewin[1]
@@ -748,9 +748,9 @@ test_that("without censoring the root window ends near the last first date", {
     obs_date = as.Date("2025-06-10"), max_delay = 10, primary = "uniform"
   ))
   expect_identical(fin$edt_win, fin$edt_ewin)
-  # One row whose every date is wrong and late does not move the end.
+  # A wrong late date that is its row's only date does not move the end.
   late <- rbind(ll, data.frame(
-    onset = as.Date("2025-05-20"), report = as.Date("2025-05-22")
+    onset = as.Date("2025-05-20"), report = as.Date(NA)
   ))
   many <- do.call(rbind, rep(list(ll), 20))
   many <- rbind(many, late[nrow(late), ])
@@ -763,6 +763,29 @@ test_that("without censoring the root window ends near the last first date", {
       data_late$.anchor + data_late$edt_tref + data_late$edt_win - 1L
     )),
     day("2025-01-10")
+  )
+})
+
+test_that("without censoring a late case can have the right dates", {
+  # An ordinary case 40 days after 125 others, with a report 2 days on.
+  onset <- as.Date("2025-01-01") + c(rep(0:24, 5), 64)
+  data <- suppressMessages(as_epidist_tree_model(
+    data.frame(onset = onset, report = onset + 2),
+    with_families(epidisttree_delays("onset", "report")),
+    obs_date = Inf, max_delay = 10, primary = "uniform"
+  ))
+  late <- nrow(data)
+  loglik <- function(error, perror) {
+    attr(data, "error") <- error
+    dpars <- list(mu = 1, sigma = 0.5, perror = perror)
+    if (error == "laplace") dpars$errorscale <- 2
+    return(.edt_log_lik(late, mock_prep(data, dpars)))
+  }
+  expect_true(is.finite(loglik("laplace", 0.05)))
+  # A case that needs a wrong date is less likely in proportion to `perror`.
+  expect_equal(
+    loglik("uniform", 1e-6), loglik("uniform", 1e-4),
+    tolerance = 1e-3
   )
 })
 
@@ -824,6 +847,7 @@ fit_reach <- function(error = "laplace", prior = NULL,
 }
 
 test_that("the error kernel's reach follows the prior in use", {
+  skip_on_cran()
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   default <- fit_reach()
   # The default prior gives the reach of the family on its own.
@@ -852,6 +876,7 @@ test_that("the error kernel's reach follows the prior in use", {
 })
 
 test_that("a scale with predictors bounds the reach over the data", {
+  skip_on_cran()
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   ll <- data.frame(
@@ -863,6 +888,47 @@ test_that("a scale with predictors bounds the reach over the data", {
   expect_gt(fit_reach(formula = f, prior = b, ll = ll), fit_reach(ll = ll))
   # A flat prior on a coefficient cannot bound the scale.
   expect_warning(fit_reach(formula = f, ll = ll), "flat")
+})
+
+test_that("only the fixed effects of a kernel's scale bound the reach", {
+  data <- data.frame(n = 1, x = c(-1, 0, 1, 2), h = 1:4, g = c(1, 1, 2, 2))
+  prior <- c(
+    brms::set_prior(
+      "normal(1, 0.5)",
+      class = "Intercept", dpar = "errorscale"
+    ),
+    brms::set_prior("normal(0, 1)", class = "b", dpar = "errorscale")
+  )
+  bound <- function(formula) {
+    return(.edt_scale_bound("errorscale", prior, data, formula))
+  }
+  of_x <- bound(brms::bf(mu ~ 1, errorscale ~ x))
+  none <- bound(brms::bf(mu ~ 1, errorscale ~ 1))
+  expect_gt(of_x, none)
+  # An interaction with a monotonic effect is not a fixed effect, whichever
+  # comes first.
+  for (term in list(
+    errorscale ~ x + x:mo(h), errorscale ~ x + mo(h):x,
+    errorscale ~ x + (1 | g), errorscale ~ x + s(h), errorscale ~ x + gp(h)
+  )) {
+    expect_warning(
+      expect_identical(bound(brms::bf(mu ~ 1, term)), of_x),
+      "Only the fixed effects"
+    )
+  }
+  expect_warning(
+    expect_identical(bound(brms::bf(mu ~ 1, errorscale ~ x:mo(h))), none),
+    "Only the fixed effects"
+  )
+  # The parameters of a non-linear formula are not coefficients of the scale.
+  expect_warning(
+    expect_identical(
+      bound(brms::bf(mu ~ 1) + brms::nlf(errorscale ~ a * x) +
+        brms::lf(a ~ 1)),
+      none
+    ),
+    "non-linear"
+  )
 })
 
 test_that("a fixed or constant kernel scale gives its own reach", {
@@ -894,6 +960,7 @@ test_that("a Student t prior on the scale sets the reach", {
 })
 
 test_that("the Stan code does not depend on the data through the reach", {
+  skip_on_cran()
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   build <- function(x, fn) {
@@ -1039,4 +1106,127 @@ test_that("a delay name that ends a parameter name does not trip the check", {
 test_that("%||% is imported, as base R has it only from 4.4", {
   imports <- parent.env(asNamespace("epidisttree"))
   expect_true(exists("%||%", envir = imports, inherits = FALSE))
+})
+
+# The last day of each row's root window, in days since 2025-01-01.
+root_end <- function(ll, delays, obs_date = Inf, max_delay = 10,
+                     make = as_epidist_tree_model, ...) {
+  day <- as.Date("2025-01-01")
+  dates <- setdiff(names(ll), "pathway")
+  ll[dates] <- lapply(ll[dates], \(x) day + x)
+  model_data <- suppressWarnings(suppressMessages(make(
+    ll, delays,
+    obs_date = obs_date, max_delay = max_delay, primary = "uniform", ...
+  )))
+  return(
+    as.numeric(model_data$.anchor - day) + model_data$edt_tref +
+      model_data$edt_win - 1
+  )
+}
+
+test_that("a late first date needs a second date within the maximum delay", {
+  delays <- epidisttree_delays("onset", "report")
+  end <- function(onset, report) {
+    ll <- data.frame(onset = c(0:9, onset), report = c(0:9 + 2, report))
+    return(unique(root_end(ll, delays)))
+  }
+  # The longest delay is one day less than the maximum delay.
+  expect_identical(end(60, 69), 60)
+  expect_identical(end(60, 70), 9)
+  # A report before the onset is not a possible delay.
+  expect_identical(end(60, 59), 9)
+  expect_identical(end(60, NA), 9)
+  expect_identical(end(NA, 60), 9)
+})
+
+test_that("the root window ends at the latest first date when none agree", {
+  delays <- epidisttree_delays("onset", "report")
+  ll <- data.frame(onset = c(0, 5, 20, NA), report = c(NA, 40, NA, 30))
+  expect_identical(unique(root_end(ll, delays)), 30)
+})
+
+test_that("a date supports the first through the events between them", {
+  # Onset to report is only through hospital admission, so up to 18 days.
+  chain <- epidisttree_delays(c("onset", "hosp"), c("hosp", "report"))
+  end <- function(report) {
+    ll <- data.frame(
+      onset = c(0:9, 60), hosp = c(0:9 + 1, NA), report = c(0:9 + 2, report)
+    )
+    return(unique(root_end(ll, chain)))
+  }
+  expect_identical(end(78), 60)
+  expect_identical(end(79), 9)
+  # Two events that both follow onset can come in either order.
+  fork <- epidisttree_delays(c("onset", "onset"), c("hosp", "report"))
+  ll <- data.frame(
+    onset = c(0:9, NA), hosp = c(0:9 + 1, 69), report = c(0:9 + 2, 60)
+  )
+  expect_identical(unique(root_end(ll, fork)), 60)
+  ll$hosp[11] <- 70
+  expect_identical(unique(root_end(ll, fork)), 9)
+})
+
+test_that("a date supports the first on any possible pathway", {
+  # Report follows onset within 4 days, or admission within 39 days.
+  delays <- epidisttree_delays(
+    c("onset", "onset", "hosp"), c("report", "hosp", "report"),
+    pathway = list("c", "h", "h")
+  )
+  end <- function(pathway) {
+    ll <- data.frame(
+      onset = c(0:9, 60), report = c(0:9 + 2, 90), hosp = NA_real_
+    )
+    ll$pathway <- c(rep("c", 10), pathway)
+    return(unique(root_end(
+      ll, delays,
+      pathway = "pathway",
+      max_delay = c(onsetreport = 5, onsethosp = 5, hospreport = 40)
+    )))
+  }
+  expect_identical(end("c"), 9)
+  expect_identical(end("h"), 60)
+  expect_identical(end(NA), 60)
+})
+
+test_that("a range supports, and is supported, on any of its days", {
+  delays <- epidisttree_delays("onset", "report")
+  end <- function(onset, onset_last, report, report_last = report) {
+    ll <- data.frame(
+      onset = c(0:9, onset), report = c(0:9 + 2, report),
+      onset_last = c(0:9, onset_last), report_last = c(0:9 + 2, report_last)
+    )
+    return(unique(root_end(
+      ll, delays,
+      upper = c(onset = "onset_last", report = "report_last")
+    )))
+  }
+  # The root can fall on the last day of the range of the onset.
+  expect_identical(end(60, 64, 66), 64)
+  # Only the last days of the onset are within reach of the report.
+  expect_identical(end(60, 64, 73), 64)
+  expect_identical(end(60, 64, 74), 9)
+  # The report's range starts within reach of the onset.
+  expect_identical(end(60, 60, 69, 80), 60)
+  # A report inside the range of the onset is the latest the onset can be.
+  expect_identical(end(60, 64, 62), 62)
+})
+
+test_that("only rows without an observation date use the supported end", {
+  delays <- epidisttree_delays("onset", "report")
+  # The last row is supported but has an observation date.
+  ll <- data.frame(onset = c(0:9, 30, 60), report = c(0:9 + 2, 32, 62))
+  ll$obs <- c(rep(Inf, 11), 65)
+  expect_identical(
+    root_end(ll, delays, obs_date = "obs"), c(rep(30, 11), 65)
+  )
+})
+
+test_that("the latent model has the same root window", {
+  delays <- epidisttree_delays("onset", "report")
+  ll <- data.frame(onset = c(0:9, 60, 90), report = c(0:9 + 2, 65, NA))
+  expect_identical(
+    root_end(ll, delays, make = as_epidist_tree_latent_model),
+    root_end(ll, delays)
+  )
+  expect_identical(unique(root_end(ll, delays)), 60)
 })

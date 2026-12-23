@@ -53,6 +53,7 @@ The fits use the `cmdstanr` backend, so they need CmdStan, as the [README](https
 
 ## Packages used in this article
 
+
 ``` r
 library(epidisttree)
 library(epidist)
@@ -76,19 +77,16 @@ chain_delays <- epidisttree_delays(
   to = c("hosp", "death")
 )
 one_delay <- epidisttree_delays("onset", "hosp")
-truth <- tibble(
-  delay = c("onset to hosp", "hosp to death"),
-  mean = c(5, 10),
-  sd = c(3, 5)
-)
 sim_start <- as.Date("2025-01-01")
 set.seed(303)
 sim <- simulate_epidisttree(
   600, chain_delays,
-  mean = pull(truth, mean), sd = pull(truth, sd),
+  mean = c(onsethosp = 5, hospdeath = 10),
+  sd = c(onsethosp = 3, hospdeath = 5),
   start = sim_start, end = sim_start + 60,
   pmiss = 0.3, perror = 0.05, max_delay = Inf
 )
+truth <- pluck(sim, "true_delays")
 line_lists <- list(
   "One delay" = select(sim$true, id, onset, hosp),
   Chain = sim$true,
@@ -354,6 +352,8 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
 
 
 
+
+
 <div class="figure">
 <img src="figures/joint-delays-estimates-plot-1.png" alt="Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values."  />
 <p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.</p>
@@ -381,6 +381,16 @@ Table: (\#tab:cleaning)Pairs of dates of each delay that the cleaned `epidist` f
 |Chain, missing and wrong dates |onset to hosp |   303|       13|               4|           56|
 
 
+
+# How long each fit took {#speed}
+
+<div class="figure">
+<img src="figures/joint-delays-speed-plot-1.png" alt="Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale."  />
+<p class="caption">(\#fig:speed-plot)Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale.</p>
+</div>
+
+`epidist` per delay gets about 58 to 147 times as many effective samples per second as `epidisttree` (Figure \@ref(fig:speed-plot)).
+Each fit is a single run, so small differences may be chance.
 
 # Shared and per-delay parameters {#formulas}
 
@@ -418,8 +428,7 @@ Independent fits are often fine, and the simplest choice is to fit each delay wi
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
-- `epidist` is much faster, and it has more families, covariates and fitting backends to hand.
-  It gets about 72 to 396 times as many effective samples per second as `epidisttree` in these fits.
+- `epidist` is much faster (Figure \@ref(fig:speed-plot)), and it has more families, covariates and fitting backends to hand.
 
 ## Reasons to model delays jointly
 

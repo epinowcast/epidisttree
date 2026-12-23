@@ -7,7 +7,7 @@
 .edt_kernel_of(pars, k, parent, child, D)
 }
 \arguments{
-\item{pars}{Parameters as in \code{\link[=.edt_upward]{.edt_upward()}}, with \code{nodes} and \code{qspec}.}
+\item{pars}{Parameters as in \code{\link[=.edt_row]{.edt_row()}}, with \code{nodes} and \code{qspec}.}
 
 \item{k}{The delay.}
 

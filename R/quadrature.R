@@ -57,27 +57,26 @@
 
 #' Rows with an event integrated over its time within the day
 #'
-#' A row is scoped if an event of its pathway is unrecorded, shares its
-#' time between two or more delays (a parent and children, or a root with
-#' two children) and has recorded dates on two sides of it. The sides are
-#' the part of the tree outside its subtree and each child's subtree. This
-#' is `epidisttree_scoped()` in Stan.
+#' A row is a within-day row if an event of its pathway is unrecorded, shares
+#' its time between two or more delays (a parent and children, or a root with
+#' two children) and has recorded dates on two sides of it. The sides are the
+#' part of the tree outside its subtree and each child's subtree. This is
+#' `epidisttree_within_day()` in Stan.
 #'
-#' @inheritParams .edt_row_index
-#' @param nodes Number of nodes. With `1` no row is scoped.
-#' @return An integer vector, `1` for a scoped row and `0` otherwise.
+#' @inheritParams .edt_pathway_dates
+#' @param nodes Number of nodes. With `1` there are no within-day rows.
+#' @return An integer vector, `1` for a within-day row and `0` otherwise.
 #' @keywords internal
-.edt_row_scope <- function(dates, g, st, nodes) {
+.edt_row_within_day <- function(dates, g, st, nodes) {
   out <- rep(0L, nrow(dates))
   if (nodes < 2L || nrow(dates) == 0L) {
     return(out)
   }
-  obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .edt_missing_date
+  obs <- !is.na(.edt_pathway_dates(dates, g, st))
   key <- paste(g, apply(obs, 1, paste, collapse = ""))
   first <- !duplicated(key)
   flag <- vapply(which(first), function(i) {
-    return(as.integer(any(.edt_scoped_events(g[i], st, obs[i, ]))))
+    return(as.integer(any(.edt_within_day_events(g[i], st, obs[i, ]))))
   }, integer(1))
   out <- flag[match(key, key[first])]
   return(as.integer(out))
@@ -90,18 +89,18 @@
 #' @param obs Logical vector of the recorded events.
 #' @return A logical vector, with one value per event.
 #' @keywords internal
-.edt_scoped_events <- function(g, st, obs) {
+.edt_within_day_events <- function(g, st, obs) {
   on <- st$active[g, ] == 1L
   up <- st$parent[g, ]
-  kids <- function(e) {
+  children <- function(e) {
     return(which(on & up == e))
   }
   subtree <- function(e) {
-    return(c(e, unlist(lapply(kids(e), subtree))))
+    return(c(e, unlist(lapply(children(e), subtree))))
   }
   out <- rep(FALSE, length(obs))
   for (e in which(on & !obs)) {
-    ch <- kids(e)
+    ch <- children(e)
     shared <- if (up[e] == 0L) length(ch) >= 2L else length(ch) >= 1L
     if (!shared) {
       next
@@ -216,7 +215,7 @@
 #' delay, its `dpars`, `pgrowth` and a `cache` environment, which holds
 #' each kernel once.
 #'
-#' @param pars Parameters as in [.edt_upward()], with `nodes` and `qspec`.
+#' @param pars Parameters as in [.edt_row()], with `nodes` and `qspec`.
 #' @param k The delay.
 #' @param parent,child Whether the parent and child are at nodes.
 #' @param D Maximum delay of the delay.
@@ -243,35 +242,34 @@
 
 #' Add the nodes of the time within the day to a row's parameters
 #'
-#' Only rows with an event that [.edt_scoped_events()] integrates get them.
+#' Only rows with an event that [.edt_within_day_events()] integrates get them.
 #'
-#' @param pars Output of [.edt_row_pars()].
+#' @param rw A row, from [.edt_prep_row()] or [.edt_row_pathways()].
 #' @param prep A `brmsprep` object.
-#' @param i The row whose parameters `pars` holds.
-#' @param rw Output of [.edt_prep_row()], for the row's dates and pathway.
-#' @param g The pathway of `pars`.
 #' @param cache An environment of delay pmfs, as for [.edt_row_pars()].
-#' @return `pars`, with `nodes` and `qspec` added where they apply.
+#' @return `rw`, with `nodes` and `qspec` added to its parameters where they
+#'   apply.
 #' @keywords internal
-.edt_node_pars <- function(pars, prep, i, rw, g, cache = .edt_cache_of(prep)) {
-  info <- rw$info
+.edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep)) {
+  info <- .edt_family_info(prep)
   n <- if (is.null(info$quad_nodes)) 1L else as.integer(info$quad_nodes)
-  st <- info$structure
-  obs <- st$active[g, ] == 1L & !is.na(rw$dates)
-  if (n < 2L || !any(.edt_scoped_events(g, st, obs))) {
-    return(pars)
+  obs <- rw$st$active[rw$g, ] == 1L & !is.na(rw$dates)
+  if (n < 2L || !any(.edt_within_day_events(rw$g, rw$st, obs))) {
+    return(rw)
   }
   spec <- info$spec
+  pars <- rw$pars
   pars$nodes <- .edt_node_weights(n, pars$pgrowth)
   pars$qspec <- list(
     family = info$delays$dist,
     dpars = lapply(spec$delay, function(x) {
-      return(lapply(x, function(d) .edt_get_dpar(prep, d, i)))
+      return(lapply(x, function(d) .edt_get_dpar(prep, d, rw$row)))
     }),
     pgrowth = pars$pgrowth,
     cache = .edt_kernel_cache(cache)
   )
-  return(pars)
+  rw$pars <- pars
+  return(rw)
 }
 
 #' The environment that keeps the kernels of a call

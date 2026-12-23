@@ -15,11 +15,12 @@
 #' `pmiss` (see [as_epidist_tree_model()]), each replicate instead
 #' records the events the individual has recorded. A recorded date is
 #' wrong with probability
-#' `perror`, in which case it is uniform over the root window, from
-#' `date_min` to the observation time. As the likelihood is conditioned on
-#' at least one recorded date, so are the replicates. The model is fitted
-#' to unique patterns of recorded dates, so each row is expanded to one
-#' individual per count in `n`.
+#' `perror`, in which case it comes from the error family (see
+#' [epidisttree_family()]), by default uniform from `date_min` to the
+#' observation time or the last contact date. As the likelihood is conditioned
+#' on at least one recorded date, so are the replicates. The model is fitted to
+#' unique patterns of recorded dates, so each row is expanded to one individual
+#' per count in `n`.
 #'
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
@@ -36,7 +37,8 @@
 #'   `pathway`, `event`,
 #'   the `recorded` date, the replicated recorded
 #'   date `.prediction` (`NA` where unrecorded) and `error`, whether the
-#'   replicated date is wrong (`NA` where unrecorded).
+#'   replicated date is wrong (`NA` where unrecorded). A variable with the
+#'   name of another column is left out, with a message.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -71,15 +73,27 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   newdata <- .edt_set_attrs(newdata, .edt_info(object), overwrite = FALSE)
   newdata <- .edt_pathway_data(object, .edt_drop_window_rows(newdata))
   pp <- .edt_prepare(object, newdata, ndraws, ...)
-  # A covariate derived from the pathway follows the pathway each draw
-  # samples, given in its own column.
-  strata <- .edt_strata_cols(object, newdata)
-  strata <- strata[setdiff(names(strata), .edt_fit_pathway_covariates(object))]
-  if (length(strata) == 0) strata <- NULL
   return(tibble::as_tibble(.edt_predicted_draws(
     pp$prep, newdata, pp$index,
-    strata = strata
+    strata = .edt_individual_strata(object, newdata)
   )))
+}
+
+#' The strata columns of draws for individuals
+#'
+#' A covariate derived from the pathway is left out, as it follows the
+#' pathway each draw samples, which has its own column.
+#' @param object A fit.
+#' @param newdata The rows of the draws.
+#' @return A data frame of the other strata columns, or `NULL` without any.
+#' @keywords internal
+.edt_individual_strata <- function(object, newdata) {
+  strata <- .edt_strata_cols(object, newdata)
+  strata <- strata[setdiff(names(strata), .edt_fit_pathway_covariates(object))]
+  if (length(strata) == 0) {
+    return(NULL)
+  }
+  return(strata)
 }
 
 #' Long posterior predictive draws of the recorded dates from a `brmsprep`
@@ -95,40 +109,20 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   unit <- data[["edt_unit"]]
   out <- lapply(which(counts > 0), function(i) {
     rw <- .edt_prep_row(i, prep)
-    st <- rw$info$structure
-    lpp <- .edt_row_lpp(prep, i)
-    set <- if (is.null(lpp)) rw$g else .edt_paths_set(data, i)
-    # Each pathway's parameters, from the individual's row for it.
-    pars <- lapply(set, function(k) {
-      at <- i
-      if (!is.null(unit)) {
-        at <- which(unit == unit[i] & data$edt_pathway == k)[1]
-      }
-      if (is.na(at) || at == i) {
-        return(rw$pars)
-      }
-      return(.edt_row_pars(prep, at))
-    })
-    reps <- Map(function(k, p) {
-      return(.edt_replicate(
-        rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
-        entry = rw$entry, copies = counts[i], ewin = rw$ewin, tcens = rw$tcens,
-        upper = rw$upper
-      ))
-    }, set, pars)
+    st <- rw$st
+    paths <- .edt_row_pathways(rw, prep)
+    set <- paths$set
+    ups <- .edt_pathway_ups(paths)
+    reps <- Map(function(rw, up) {
+      return(.edt_replicate(rw, up, copies = counts[i]))
+    }, paths$rows[set], ups)
     rep_dates <- reps[[1]]
     err <- attr(rep_dates, "error")
     # Each replicate takes the pathway it samples from its posterior.
     pick <- rep(1L, nrow(rep_dates))
     if (length(set) > 1L) {
-      ups <- Map(function(k, p) {
-        return(.edt_upward(
-          rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
-          entry = rw$entry, ewin = rw$ewin, tcens = rw$tcens, upper = rw$upper
-        ))
-      }, set, pars)
       pick <- unlist(lapply(seq_len(counts[i]), function(cp) {
-        return(.edt_pick_pathway(set, ups, lpp))
+        return(.edt_pick_pathway(set, ups, paths$lpp))
       }))
       for (j in seq_along(set)[-1]) {
         at <- pick == j
@@ -158,12 +152,9 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
     return(d)
   })
   out <- do.call(rbind, out)
-  if (!is.null(strata)) {
-    out <- cbind(strata[out$.data_row, , drop = FALSE], out)
-  }
+  at <- out$.data_row
   out$.data_row <- NULL
-  rownames(out) <- NULL
-  return(out)
+  return(.edt_add_strata(out, strata, at))
 }
 
 #' The number of individuals in each row

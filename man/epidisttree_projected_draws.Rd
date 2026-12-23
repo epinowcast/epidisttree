@@ -38,7 +38,8 @@ smaller number for a large line list. With a subset, \code{.chain} and
 }
 \value{
 A \code{tibble} in the long format of \code{tidybayes}, with one row per
-individual, event in their group and draw. Columns are \code{.row},
+individual, event in their pathway and draw. Columns are the strata
+columns, as in \code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}}, \code{.row},
 \code{.chain}, \code{.iteration}, \code{.draw}, \code{id}, \code{pathway}, \code{event}, the
 \code{recorded} date now (\code{NA} if unrecorded), the sampled true \code{date}, the
 \code{projected} date the event is recorded on by \code{obs_date} (\code{NA} if it is
@@ -106,6 +107,7 @@ Other postprocess:
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}},
 \code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}},
 \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
-\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}}
+\code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}},
+\code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}
 }
 \concept{postprocess}

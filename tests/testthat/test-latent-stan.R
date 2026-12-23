@@ -1,9 +1,10 @@
 skip_if_no_cmdstan()
 
-latent_data <- function() {
+latent_data <- function(nodes = 5L) {
   return(as_epidist_tree_latent_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform",
+    quad_nodes = nodes
   ))
 }
 
@@ -57,62 +58,93 @@ test_that("the truncated delay density and cdf match R for each family", {
   }
 })
 
-# `latent_ref_given_u()` takes about half a minute a case, so its values
-# are kept here. They are for the toy tree with times within the day of
-# 0.3, 0.6, 0.2 and 0.8, errors of 0.1, missingness of 0.2, 0.3, 0.25 and
-# 0.15, a root window of 8 days, a record seen at day 9 and a maximum delay
-# of 20. Each row is the growth rate, the dates and the log-likelihood.
-latent_reference_values <- function() {
-  return(list(
-    list(0, c(2, 3, 4, 6), -7.24942662471),
-    list(0, c(2, NA, 4, 6), -6.91073972707),
-    list(0, c(2, 3, 4, NA), -6.9100621931),
-    list(0, c(NA, 3, 4, 6), -7.99613967207),
-    list(0, c(NA, NA, 4, NA), -6.51282689228),
-    list(0, c(2, NA, 4, NA), -6.56337615668),
-    list(0.15, c(2, 3, 4, 6), -7.56504678248),
-    list(0.15, c(2, NA, 4, 6), -7.22274191538)
-  ))
+# The probability that the toy tree leaves no record, in continuous time from
+# the definition of the model. `root` is the density of the root's time over
+# `win` days and `after` the probability that it is at or after `tend`.
+# `pending` is whether each event can fall at or after `tend`. `pm` and
+# `pending` are named by event.
+no_record_direct <- function(pm, pending, root, win, after, D, tend) {
+  dens <- latent_toy_dens(D)
+  cdfs <- list(
+    function(x) stats::plnorm(x, 0.8, 0.5),
+    function(x) stats::pgamma(x, 2, 1),
+    function(x) stats::pweibull(x, 1.5, 2.5 / gamma(1 + 1 / 1.5))
+  )
+  cdf <- function(k, x) cdfs[[k]](pmin(x, D)) / cdfs[[k]](D)
+  int <- function(f, lower, upper) {
+    return(stats::integrate(f, lower, upper, rel.tol = 1e-9)$value)
+  }
+  # An event with no children, given the time of its parent.
+  leaf <- function(e, k, t) {
+    before <- cdf(k, tend - t)
+    return(pm[[e]] * before + pending[[e]] * (1 - before))
+  }
+  hosp <- Vectorize(function(t) {
+    before <- int(
+      function(s) dens[[2]](s - t) * pm[["hosp"]] * leaf("death", 3, s),
+      t, tend
+    )
+    return(before + pending[["hosp"]] * (1 - cdf(2, tend - t)))
+  })
+  days <- vapply(seq_len(min(win, tend)), function(day) {
+    return(int(
+      function(t) root(t) * pm[["onset"]] * leaf("report", 1, t) * hosp(t),
+      day - 1, day
+    ))
+  }, numeric(1))
+  return(sum(days) + pending[["onset"]] * after)
 }
 
-test_that("epidisttree_latent_ll() matches the reference given the times", {
-  data <- latent_data()
-  fns <- compile_edt_functions(data)
+test_that("epidisttree_latent_no_record() matches the direct calculation", {
+  # The gap falls fourfold for each doubling of the nodes. It is up to 1e-2
+  # on 5 nodes and 9e-4 on 20.
+  data <- latent_data(nodes = 20L)
+  st <- attr(data, "structure")
   dp <- stan_dpars(data, toy_dpars(n = 1))
-  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
-    list(i = 1L), dp, list(Dk = rep(20L, 3))
-  ))
-  lags <- do.call(fns$epidisttree_latent_lags, c(
-    list(i = 1L), dp, list(
-      Dk = rep(20L, 3), lagmax = rep(20L, 3), lnorm = lnorm
+  D <- 8L
+  tend <- 6L
+  pm <- c(onset = 0.2, report = 0.3, hosp = 0.25, death = 0.15)
+  # The curve goes on for three days after the end of the record.
+  wq <- c(1, 3, 2, 5, 4, 2, 3, 6, 1) / 27
+  roots <- list(
+    flat = list(
+      args = list(win = 5L), dens = function(t) rep(1 / 5, length(t))
+    ),
+    growth = list(
+      args = list(win = 5L, growth = 0.15),
+      dens = function(t) 0.15 * exp(0.15 * t) / expm1(0.15 * 5)
+    ),
+    curve = list(
+      args = list(win = 9L, wq = wq), dens = function(t) wq[floor(t) + 1]
     )
-  ))
-  tails <- do.call(fns$epidisttree_latent_tails, c(
-    list(i = 1L), dp, list(Dk = rep(20L, 3), lnorm = lnorm, tend = 9L)
-  ))
-  for (cs in latent_reference_values()) {
-    dates <- cs[[2]]
-    got <- do.call(fns$epidisttree_latent_ll, c(
-      list(
-        day = as.integer(ifelse(is.na(dates), 0, dates)),
-        frac = c(0.3, 0.6, 0.2, 0.8),
-        rec = as.integer(!is.na(dates)), parent = c(0L, 1L, 1L, 3L),
-        pdelay = c(0L, 1L, 2L, 3L), order = 1:4, i = 1L
-      ),
-      dp,
-      list(
-        Dk = rep(20L, 3), lnorm = lnorm, lag = lags, tails = tails,
-        win = 8L, ewin = 8L, growth = cs[[1]], pe = rep(0.1, 4),
-        pm = c(0.2, 0.3, 0.25, 0.15), pu = 1, kth = numeric(0),
-        kwt = matrix(0, 0, 0), kw = 0L, wq = numeric(0), tcens = 8L,
-        entry = 0L, tend = 9L
+  )
+  # The entry event and the events before it have happened by `tend`. Report
+  # is one delay after the root and death is two.
+  before <- list(
+    none = character(0), report = c("onset", "report"),
+    death = c("onset", "hosp", "death")
+  )
+  for (entry in names(before)) {
+    pending <- stats::setNames(!names(pm) %in% before[[entry]], names(pm))
+    for (nm in names(roots)) {
+      root <- roots[[nm]]
+      got <- do.call(latent_no_record, c(
+        list(
+          data, st, dp,
+          D = D, tend = tend, pmiss = pm[st$events],
+          entry = match(entry, st$events, nomatch = 0L)
+        ),
+        root$args
+      ))
+      want <- no_record_direct(
+        pm, pending, root$dens, root$args$win,
+        if (nm == "curve") sum(wq[7:9]) else 0, D, tend
       )
-    ))
-    expect_equal(
-      got, cs[[3]],
-      tolerance = 1e-3,
-      label = paste(cs[[1]], paste(dates, collapse = ","))
-    )
+      expect_equal(
+        got / want, 1,
+        tolerance = 1e-3, label = paste(nm, "entry", entry)
+      )
+    }
   }
 })
 

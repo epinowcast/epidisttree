@@ -4,11 +4,9 @@
 \alias{.edt_pathway_ups}
 \title{The upward pass of an individual under each possible pathway}
 \usage{
-.edt_pathway_ups(rw, paths)
+.edt_pathway_ups(paths)
 }
 \arguments{
-\item{rw}{Output of \code{\link[=.edt_prep_row]{.edt_prep_row()}}.}
-
 \item{paths}{Output of \code{\link[=.edt_row_pathways]{.edt_row_pathways()}}.}
 }
 \value{

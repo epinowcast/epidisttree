@@ -2,7 +2,7 @@
 % Please edit documentation in R/predict.R
 \name{.edt_prep_row}
 \alias{.edt_prep_row}
-\title{The inputs of one row of a \code{brmsprep} for the \code{epidisttree} likelihood}
+\title{One row of a \code{brmsprep} for the \code{epidisttree} likelihood}
 \usage{
 .edt_prep_row(i, prep, cache = .edt_cache_of(prep))
 }
@@ -14,12 +14,10 @@
 \item{cache}{An environment of delay pmfs, as in \code{\link[=.edt_row_pars]{.edt_row_pars()}}.}
 }
 \value{
-A list with the recorded \code{dates} (relative to the anchor, \code{NA}
-where unrecorded), \code{g}, \code{tobs}, \code{tref}, \code{win}, the count \code{n}, the
-\code{entry} event index (\code{0} for the root), the
-parameters \code{pars} as used by \code{\link[=.edt_upward]{.edt_upward()}} and the model \code{info}.
+The row under its own pathway, from \code{\link[=.edt_row]{.edt_row()}}. Its dates are
+relative to the anchor.
 }
 \description{
-The inputs of one row of a \code{brmsprep} for the \code{epidisttree} likelihood
+One row of a \code{brmsprep} for the \code{epidisttree} likelihood
 }
 \keyword{internal}

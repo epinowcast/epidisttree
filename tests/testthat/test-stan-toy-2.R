@@ -68,7 +68,7 @@ test_that("impossible rows are -Inf in R, the grid and the closed form", {
   for (case in names(cases)) {
     dates <- toy_dates(st, cases[[case]]$dates)
     tobs <- cases[[case]]$tobs
-    up <- .edt_upward(dates, 1L, tobs, 0L, 1L, pars, st, D)
+    up <- upward_of(dates, 1L, tobs, 0L, 1L, pars, st, D)
     expect_identical(up$loglik[1], -Inf, label = case)
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
@@ -98,13 +98,15 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   cfcol <- list(c(1L, 2L))
   cdf <- c(0.5, up, up)
   msg <- fns$epidisttree_leaf_at(
-    0L, 1L, rep(.edt_missing_date, 2), cfcol, 1L, cf, c(0.5, 0.5, 0),
+    0L, 1L, rep(.edt_missing_date, 2), rep(.edt_missing_date, 2), cfcol, 1L,
+    cf, c(0.5, 0.5, 0),
     cdf, 3L, 1L, numeric(0), 0L
   )
   expect_gte(msg, 0)
   cf[2, 1] <- 0.2
   msg <- fns$epidisttree_path_at(
-    0L, 1L, 2L, rep(.edt_missing_date, 2), cfcol, 1L, cf,
+    0L, 1L, 2L, rep(.edt_missing_date, 2), rep(.edt_missing_date, 2),
+    cfcol, 1L, cf,
     c(0.5, 0.5, 0),
     c(0.5, 1, 1), c(0.25, 0.5, 0.25, 0, 0), c(0.25, 0.75, up, up, up), 0,
     3L, 2L, numeric(0), numeric(0), 0L
@@ -130,6 +132,63 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   pars$pmf[[1]][1, 2] <- NaN
   ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D)
   expect_true(is.nan(ll))
+})
+
+test_that("a recorded root reads the messages its pattern shares", {
+  # With no wrong dates only the recorded root adds to the likelihood, so it
+  # is the root's weight times the shared message on its day.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  win <- 20L
+  dates <- toy_dates(st, c(5L, 7L, 8L, 11L))
+  for (curve in c(TRUE, FALSE)) {
+    pars <- toy_pars(D, n = 1)
+    pars$perror <- 0
+    if (curve) pars$lroot <- matrix(-log(win), 1, win)
+    ll <- function(message) {
+      return(stan_closed(
+        fns, dates, 1L, 100L, 0L, win, pars, st, D,
+        msgs = rep(message, 200)
+      ))
+    }
+    expected <- log(0.25) + log1p(-pars$pmiss) - log(win)
+    expect_equal(ll(0.25), expected, tolerance = 1e-12, label = curve)
+    # Rounding just below 0 is no weight, but a NaN is not hidden.
+    expect_identical(ll(-1e-18), -Inf, label = curve)
+    expect_true(is.nan(ll(NaN)), label = curve)
+  }
+})
+
+test_that("a recorded root far along a long run does not overflow", {
+  # A record a year from the others makes a run so long that its growth
+  # weights span more than a double can hold. The windows start near the
+  # first record, so the root is summed day by day.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  cases <- list(c(0L, 365L, 1L, 3L), c(365L, 366L, 0L, 368L))
+  for (kernel in c(FALSE, TRUE)) {
+    for (rho in c(-2, 2)) {
+      for (x in cases) {
+        pars <- toy_pars(D, growth = TRUE, n = 1)
+        pars$pgrowth <- rho
+        if (kernel) {
+          pars$error_kinds <- c("uniform", "laplace")
+          pars$errortheta <- matrix(c(0.4, 0.6), 1)
+          pars$errorscale <- 2
+          pars$error_reach <- 4L
+        }
+        dates <- toy_dates(st, x)
+        up <- upward_of(dates, 1L, Inf, -5L, 380L, pars, st, D)
+        expected <- up$loglik + up$lnorm
+        label <- paste(kernel, rho, x[1])
+        expect_true(is.finite(expected), label = label)
+        ll <- stan_closed(fns, dates, 1L, Inf, -5L, 380L, pars, st, D)
+        expect_equal(ll, expected, tolerance = 1e-10, label = label)
+      }
+    }
+  }
 })
 
 test_that("the growth root prior does not overflow on long runs", {
@@ -171,7 +230,7 @@ test_that("the growth root prior does not overflow on long runs", {
     pars <- toy_pars(D, growth = TRUE, n = 1)
     pars$pgrowth <- -0.5
     tobs <- if (rt) 1500L else Inf
-    up <- .edt_upward(dates, 1L, tobs, 1500L, 2000L, pars, st, D)
+    up <- upward_of(dates, 1L, tobs, 1500L, 2000L, pars, st, D)
     expected <- up$loglik + up$lnorm
     expect_true(is.finite(expected))
     ll <- stan_closed(fns, dates, 1L, tobs, 1500L, 2000L, pars, st, D)
@@ -224,7 +283,7 @@ test_that("an uncut kernel is the stratum's kernel times its probability", {
   pars$error_reach <- 3L
   err <- stan_errors(fns, pars)
   k0 <- fns$epidisttree_kernel_k0(err$kwt, err$kth)
-  kw <- 3L
+  max_shift <- 3L
   c <- 0.2
   # Each boundary of the cut condition, then one day across it.
   cases <- list(
@@ -238,7 +297,9 @@ test_that("an uncut kernel is the stratum's kernel times its probability", {
   for (case in cases) {
     label <- paste(unlist(case), collapse = " ")
     expect_identical(
-      fns$epidisttree_kernel_uncut(case$y, kw, case$tref, case$tend, case$tobs),
+      fns$epidisttree_kernel_uncut(
+        case$y, max_shift, case$tref, case$tend, case$tobs
+      ),
       as.integer(case$uncut),
       label = label
     )
@@ -258,22 +319,22 @@ test_that("the kernel evidence matches the direct sum over the window", {
   # The evidence of a record on each true date, summing every run of shifts
   # that keep a wrong date in the window directly.
   direct <- function(y, c, kwt, kth, tref, tend, tobs) {
-    kw <- nrow(kwt)
-    out <- numeric(2 * kw + 1L)
+    max_shift <- nrow(kwt)
+    out <- numeric(2 * max_shift + 1L)
     if (y < tref || y > tend) {
       return(out)
     }
-    for (j in setdiff(-kw:kw, 0L)) {
+    for (j in setdiff(-max_shift:max_shift, 0L)) {
       u <- y + j
       if (u > tobs) next
       a1 <- max(1L, u - tend)
-      b1 <- min(kw, u - tref)
+      b1 <- min(max_shift, u - tref)
       a2 <- max(1L, tref - u)
-      b2 <- min(kw, tend - u)
+      b2 <- min(max_shift, tend - u)
       for (m in seq_len(ncol(kwt))) {
         z <- (if (b1 >= a1) sum(kwt[a1:b1, m]) else 0) +
           (if (b2 >= a2) sum(kwt[a2:b2, m]) else 0)
-        out[j + kw + 1L] <- out[j + kw + 1L] +
+        out[j + max_shift + 1L] <- out[j + max_shift + 1L] +
           c * kth[m] * kwt[abs(j), m] / z
       }
     }
@@ -346,7 +407,7 @@ test_that("the closed form gives the same value with the kernel tables", {
     win <- x$tobs - tref + 1L
     uncut <- vapply(
       x$dates[!is.na(x$dates)], fns$epidisttree_kernel_uncut, integer(1),
-      kw = pars$error_reach, tref = tref, tend = tref + win - 1L,
+      max_shift = pars$error_reach, tref = tref, tend = tref + win - 1L,
       tobs = x$tobs
     )
     n_uncut <- n_uncut + sum(uncut)
@@ -401,7 +462,7 @@ test_that("the Stan likelihoods match R with error kernels", {
     tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 30L), 1)
     win <- x$tobs - tref + 1L
     tobs <- if (rt) x$tobs else Inf
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -453,7 +514,7 @@ test_that("the Stan likelihoods match R with a short root window", {
     # wrong dates can fall later.
     win <- first - tref + 1L + sample(0:3, 1)
     ewin <- max(x$dates, na.rm = TRUE) - tref + 1L + sample(0:10, 1)
-    up <- .edt_upward(x$dates, 1L, Inf, tref, win, pars, st, D, ewin = ewin)
+    up <- upward_of(x$dates, 1L, Inf, tref, win, pars, st, D, ewin = ewin)
     expected <- up$loglik[1] + up$lnorm[1]
     label <- paste(D, i)
     args <- list(fns, x$dates, 1L, Inf, tref, win, pars, st, D)
@@ -495,7 +556,7 @@ test_that("the closed form with a last contact matches R on random cases", {
     # The root window ends at the observation time, as the data build it.
     tref <- tobs - win + 1L
     entry <- sample(c(0L, seq_along(st$events)), 1)
-    up <- .edt_upward(
+    up <- upward_of(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry, tcens = tcens
     )

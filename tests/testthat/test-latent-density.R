@@ -132,7 +132,7 @@ test_that("the latent time density with a root curve is the marginal", {
     sd <- dates
     sd[is.na(sd)] <- .edt_missing_date
     two <- rbind(sd, sd)
-    ix <- .edt_row_index(
+    ix <- row_index(
       two, c(1L, 1L), rep(tobs, 2), toy$st, D, 3L,
       split = FALSE, nodes = 5L
     )
@@ -142,7 +142,7 @@ test_that("the latent time density with a root curve is the marginal", {
       strata = list(strata = list(
         c(1L, 2L, 1L, rep(1L, nrow(toy$st$active)), rep(1L, 3L))
       )),
-      index = c(stan_index(ix, 1L), stan_kids(toy$st)),
+      index = c(stan_index(ix, 1L), stan_root_children(toy$st)),
       y = rep(sum(!is.na(dates)), 2), g = c(1L, 1L), tobs = rep(tobs, 2),
       tcens = rep(tobs, 2), tref = c(0L, 0L), win = c(win, win),
       ewin = rep(tobs + 1L, 2), stratum = c(1L, 1L), w = c(0.5, 0.5),
@@ -153,7 +153,7 @@ test_that("the latent time density with a root curve is the marginal", {
       latent, toy$st, pars, dates, win, D, tend,
       q = 14L, wq = exp(lq[, 1])
     ) - latent_log_listed(
-      latent, toy$st, pars, win, D, tobs, tend,
+      latent, toy$st, pars, win, D, tend,
       wq = exp(lq[, 1])
     )
     # Weights a day out change the log likelihood by 0.2 or more.
@@ -177,7 +177,7 @@ test_that("the latent time densities of every record are a distribution", {
     st <- .edt_delay_structure(case[[1]])
     pars <- stan_dpars(data, case[[2]])
     total <- latent_total(data, st, pars, win = 4L, D = 5L, tend = 4L, q = 20L)
-    listed <- exp(latent_log_listed(data, st, pars, 4L, 5L, 3L, 4L))
+    listed <- exp(latent_log_listed(data, st, pars, 4L, 5L, 4L))
     # The gap is the quadrature's, 1e-2 on 5 nodes, 8e-4 on 20 and 2e-4 on 40.
     expect_equal(total / listed, 1, tolerance = 1e-3)
   }
@@ -368,7 +368,7 @@ test_that("the latent time densities with an entry event are a distribution", { 
     win = 4L, D = 5L, tend = 4L, q = 20L, entry = entry
   )
   listed <- exp(latent_log_listed(
-    data, st, pars, 4L, 5L, 3L, 4L,
+    data, st, pars, 4L, 5L, 4L,
     entry = entry
   ))
   expect_equal(total / listed, 1, tolerance = 1e-3)
@@ -510,7 +510,8 @@ test_that("the latent quantile inverts the delay's distribution function", {
     code <- paste(
       "real latent_test_quantile(int k, int i, edt_dpars_decl, real p,",
       "real lnorm, int D) {",
-      "return epidisttree_latent_quantile(k, i, edt_dpars_pack, p, lnorm, D);",
+      "return epidisttree_latent_quantile(",
+      "k, i, edt_dpars_pack, log(p), lnorm, D);",
       "}"
     )
     code <- gsub(
@@ -525,15 +526,256 @@ test_that("the latent quantile inverts the delay's distribution function", {
       list(i = 1L), dp, list(Dk = c(40L, 40L))
     ))
     for (k in 1:2) {
-      for (p in c(1e-4, 0.01, 0.2, 0.5, 0.9, 0.999)) {
+      for (p in c(1e-30, 1e-12, 1e-4, 0.01, 0.2, 0.5, 0.9, 0.999)) {
         q <- do.call(fns$latent_test_quantile, c(
           list(k = k, i = 1L), dp, list(p = p, lnorm = lnorm[k], D = 40L)
         ))
-        cdf <- exp(do.call(fns$epidisttree_delay_lcdf_k, c(
+        lcdf <- do.call(fns$epidisttree_delay_lcdf_k, c(
           list(k = k, i = 1L), dp, list(x = q)
-        )) - lnorm[k])
-        expect_equal(cdf, p, tolerance = 1e-5)
+        )) - lnorm[k]
+        # The quantile stops at exp(-20) days.
+        if (q > exp(-19.9)) {
+          expect_equal(exp(lcdf - log(p)), 1, tolerance = 1e-5)
+        }
       }
     }
   }
+})
+
+test_that("the latent quantile has a gradient far into the upper tail", {
+  # The search for the quantile of a short delay with a small shape can step to
+  # a lag where the distribution function rounds to 1.
+  delays <- with_families(
+    epidisttree_delays(
+      c("onset", "onset"), c("report", "hosp"),
+      name = c("a", "oh")
+    ),
+    epidisttree_family("lognormal", oh = "gamma")
+  )
+  data <- latent_data(delays, Inf, 40L)
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  dp <- ifelse(fixed, "0.1", "[0.1]'")
+  dp[spec$dpars == "muoh"] <- "[exp(log_mean[j])]'"
+  dp[spec$dpars == "shapeoh"] <- "[exp(log_shape[j])]'"
+  points <- expand.grid(
+    mean = c(0.05, 0.1, 0.2), shape = c(0.2, 0.35, 0.4, 2),
+    above = c(1e-12, 1e-6, 0.1)
+  )
+  code <- paste(
+    edt_functions_code(data),
+    "data { int n; vector[n] above; }",
+    "parameters { vector[n] log_mean; vector[n] log_shape; }",
+    "model { for (j in 1:n) { target += epidisttree_latent_quantile(",
+    "2, 1,", toString(dp), ", log1m(above[j]), 0, 40); } }",
+    sep = "\n"
+  )
+  model <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(code))
+  # `diagnose()` stops when its own numerical gradient differs by `error`. That
+  # one is mostly rounding this far into the tail, so the gradient is checked
+  # against the exact one below.
+  gradients <- model$diagnose(
+    error = 1e6, data = list(n = nrow(points), above = points$above), seed = 1,
+    init = list(list(
+      log_mean = log(points$mean), log_shape = log(points$shape)
+    ))
+  )$gradients()
+  expect_identical(nrow(gradients), 2L * nrow(points))
+  expect_true(all(is.finite(gradients$model)))
+  # The mean only scales a gamma delay, so the derivative of the quantile with
+  # respect to the log of the mean is the quantile.
+  expect_equal(
+    gradients$model[seq_len(nrow(points))],
+    stats::qgamma(
+      points$above, points$shape, points$shape / points$mean,
+      lower.tail = FALSE
+    ),
+    tolerance = 1e-3
+  )
+})
+
+test_that("a lag near 0 has a gradient where its probability rounds to 0", {
+  # Each delay is narrow. The probability of a lag this short is below the
+  # smallest number a double can hold for the lognormal and the gamma, and its
+  # complement rounds to 1 for the Weibull.
+  delays <- with_families(
+    epidisttree_delays(
+      c("onset", "onset", "onset"), c("report", "hosp", "death"),
+      name = c("a", "oh", "od")
+    ),
+    epidisttree_family("lognormal", oh = "gamma", od = "weibull")
+  )
+  data <- latent_data(delays, Inf, 60L)
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  dp <- stats::setNames(ifelse(fixed, "0.1", "[0.1]'"), spec$dpars)
+  for (k in 1:3) {
+    dp[spec$delay[[k]]] <- c(
+      sprintf(if (k == 1) "[loc[%d]]'" else "[exp(loc[%d])]'", k),
+      sprintf("[exp(log_width[%d])]'", k)
+    )
+  }
+  at <- toString(dp)
+  code <- paste(
+    edt_functions_code(data),
+    "data { int what; int k; real lag; }",
+    "parameters { vector[3] loc; vector[3] log_width; }",
+    "model {",
+    "  if (what == 1) {",
+    "    target += epidisttree_latent_delay_place(",
+    "      k, 1,", at, ", 0.5, lag, 60, 60, 0)[1];",
+    "  } else if (what == 2) {",
+    "    target += log_sum_exp(0, epidisttree_latent_delay_place(",
+    "      k, 1,", at, ", 0.5, 0, lag, 60, 0)[2]);",
+    "  } else if (what == 3) {",
+    "    target += epidisttree_latent_cum(k, 1,", at, ", lag, 60, 0);",
+    "  } else {",
+    "    target += epidisttree_latent_quantile(k, 1,", at, ", -690, 0, 60);",
+    "  }",
+    "}",
+    sep = "\n"
+  )
+  # Built with the primarycensored header, as `epidist()` builds a fit.
+  model <- compile_cmdstan_model(
+    code,
+    user_header = primarycensored::pcd_stan_header()
+  )
+  # The derivatives with respect to the log of the scale and of the width. A
+  # start with a gradient that is not finite stops `diagnose()`.
+  gradient <- function(what, k, width) {
+    fit <- tryCatch(
+      model$diagnose(
+        data = list(what = what, k = k, lag = 1e-3), seed = 1,
+        init = list(list(loc = rep(log(5), 3), log_width = rep(log(width), 3))),
+        error = 1e6
+      ),
+      error = function(e) NULL
+    )
+    if (is.null(fit)) {
+      return(c(NA, NA))
+    }
+    return(fit$gradients()$model[c(k, k + 3)])
+  }
+  width <- c(lognormal = 0.15, gamma = 100, weibull = 6)
+  # The start of the range has no probability before it, so the lag is the
+  # median, whose derivative with respect to the log of the scale is itself.
+  median <- c(
+    5, stats::qgamma(0.5, width[2], width[2] / 5),
+    stats::qweibull(0.5, width[3], 5 / gamma(1 + 1 / width[3]))
+  )
+  for (k in 1:3) {
+    family <- names(width)[k]
+    placed <- gradient(1L, k, width[k])
+    expect_true(is.finite(placed[2]), label = paste("start,", family))
+    expect_equal(
+      placed[1], median[k],
+      tolerance = 1e-6, label = paste("start,", family)
+    )
+    # A range that ends there, and the distribution function, add nothing.
+    expect_equal(
+      gradient(2L, k, width[k]), c(0, 0),
+      tolerance = 1e-12, label = paste("end,", family)
+    )
+    expect_equal(
+      gradient(3L, k, width[k]), c(0, 0),
+      tolerance = 1e-12, label = paste("distribution function,", family)
+    )
+  }
+  # The search for a lag this far down, which only the gamma needs.
+  expect_equal(
+    gradient(4L, 2L, 500)[1],
+    stats::qgamma(-690, 500, 500 / 5, log.p = TRUE),
+    tolerance = 1e-6, label = "search, gamma"
+  )
+})
+
+test_that("a narrow gamma delay has a gradient at every lag", {
+  # `z` is the lag in units of the gamma's scale. The gradient of Stan's
+  # `gamma_lcdf()` is not a number where it is above about 708, which a narrow
+  # delay reaches at its maximum or, for a shape of 800, at its mean.
+  points <- rbind(
+    expand.grid(shape = c(12, 60, 100), z = c(650, 720, 2000)),
+    expand.grid(shape = c(500, 800, 3000), z = c(690, 720, 850, 2950, 3100)),
+    expand.grid(shape = 1e5, z = c(9.9e4, 1.01e5))
+  )
+  n <- nrow(points)
+  delays <- with_families(
+    epidisttree_delays(
+      c("onset", "onset", "onset"), c("report", "hosp", "death"),
+      name = c("a", "oh", "od")
+    ),
+    epidisttree_family("lognormal", oh = "gamma", od = "gengamma")
+  )
+  data <- latent_data(delays, Inf, 60L)
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  dp <- stats::setNames(ifelse(fixed, "0.1", "[0.1]'"), spec$dpars)
+  dp[c("muoh", "shapeoh")] <- c("[exp(p[1, j])]'", "[exp(p[2, j])]'")
+  dp[c("muod", "sigmaod", "Qod")] <- c(
+    "[p[3, j]]'", "[exp(p[4, j])]'", "[exp(p[5, j])]'"
+  )
+  code <- paste(
+    edt_functions_code(data),
+    "data { int n; vector[n] lag; int m; vector[m] above; }",
+    "parameters { matrix[5, n] p; matrix[5, m] q; }",
+    "model {",
+    "for (j in 1:n) for (k in 2:3) {",
+    "target += epidisttree_delay_lcdf_k(k, 1,", toString(dp), ", lag[j]); }",
+    "for (j in 1:m) for (k in 2:3) {",
+    "target += epidisttree_latent_quantile(k, 1,",
+    gsub("p[", "q[", toString(dp), fixed = TRUE),
+    ", log1m(above[j]), 0, 60); }",
+    "}",
+    sep = "\n"
+  )
+  model <- compile_cmdstan_model(
+    code,
+    user_header = primarycensored::pcd_stan_header()
+  )
+  # Both delays are the same gamma at each point, with a mean of 5 days. The
+  # generalised gamma of location `mu`, scale `sigma` and shape `Q` has
+  # `1 / Q^2` as its gamma shape.
+  lag <- 5 * points$z / points$shape
+  pars <- function(shape) {
+    return(rbind(log(5), log(shape), log(5), -log(shape) / 2, -log(shape) / 2))
+  }
+  p <- pars(points$shape)
+  # The lags with little of the delay after them.
+  tail <- expand.grid(shape = c(800, 1000, 1e5), above = c(0.1, 1e-3, 1e-10))
+  gradients <- model$diagnose(
+    data = list(n = n, lag = lag, m = nrow(tail), above = tail$above),
+    init = list(list(p = p, q = pars(tail$shape))), seed = 1, error = 1e6
+  )$gradients()$model
+  exact <- function(p) {
+    k <- exp(-2 * p[5, ])
+    z <- k * exp(exp(p[5, ] - p[4, ]) * (log(lag) - p[3, ]))
+    return(
+      stats::pgamma(lag, exp(p[2, ]), exp(p[2, ] - p[1, ]), log.p = TRUE) +
+        stats::pgamma(z, k, log.p = TRUE)
+    )
+  }
+  slope <- t(vapply(1:5, function(i) {
+    at <- function(h) {
+      p[i, ] <- p[i, ] + h
+      return(exact(p))
+    }
+    h <- 1e-4
+    return((8 * (at(h) - at(-h)) - (at(2 * h) - at(-2 * h))) / (12 * h))
+  }, numeric(n)))
+  expect_length(gradients, 5L * (n + nrow(tail)))
+  expect_true(all(is.finite(gradients)))
+  # Each derivative is compared on its own. Those below 1e-6 have a relative
+  # error that is only rounding of the numerical derivative.
+  found <- gradients[seq_len(5L * n)]
+  expect_lt(max(abs(found - slope) / pmax(abs(slope), 1e-6)), 1e-5)
+  # The mean only scales the delay, so the derivative of the quantile with
+  # respect to the log of the mean is the quantile. The location of the
+  # generalised gamma scales it too.
+  found <- matrix(gradients[-seq_len(5L * n)], 5)
+  exact <- stats::qgamma(
+    tail$above, tail$shape, tail$shape / 5,
+    lower.tail = FALSE
+  )
+  expect_lt(max(abs(found[1, ] / exact - 1)), 1e-6)
+  expect_lt(max(abs(found[3, ] / exact - 1)), 1e-6)
 })
