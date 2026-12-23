@@ -373,3 +373,121 @@ test_that("update() keeps the names of the parameters the model fixes", {
   again <- refit(fit, sim(50, 4))
   expect_identical(attr(again$formula, "edt_defaults"), fixed)
 })
+
+# The prior of a fit as a data frame, in a fixed order.
+fit_prior <- function(fit) {
+  p <- as.data.frame(brms::prior_summary(fit))
+  p <- p[c("class", "coef", "group", "dpar", "nlpar", "prior", "source")]
+  p <- p[do.call(order, p), ]
+  rownames(p) <- NULL
+  return(p)
+}
+
+expect_same_prior <- function(got, want) {
+  expect_identical(fit_prior(got), fit_prior(want))
+  # The priors add to totals that differ in name, by who set each.
+  code <- function(fit) {
+    return(gsub(
+      "lprior_NA", "lprior", brms::stancode(fit, version = FALSE),
+      fixed = TRUE
+    ))
+  }
+  expect_identical(code(got), code(want))
+  return(invisible(NULL))
+}
+
+sigma_prior <- brms::set_prior(
+  "normal(1, 0.5)",
+  class = "Intercept", dpar = "sigma"
+)
+
+test_that("update() with a prior keeps the other priors of the fit", {
+  skip_on_cran()
+  latent <- function(data) {
+    class(data) <- c("epidist_tree_latent_model", class(data))
+    return(data)
+  }
+  for (as_model in list(identity, latent)) {
+    data <- as_model(sim(40, 3, primary = "curve"))
+    fit <- quiet_fit(data)
+    # One parameter, and every smooth of the root curve.
+    curve <- brms::set_prior("normal(0, 3)", class = "sds", dpar = "lroot")
+    for (prior in list(sigma_prior, curve)) {
+      want <- quiet_fit(data, prior = prior)
+      expect_same_prior(refit(fit, NULL, prior = prior), want)
+      expect_same_prior(refit(fit, data, prior = prior), want)
+    }
+  }
+})
+
+test_that("update() keeps the priors the user has set, and new ones win", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  pmiss <- function(sd) {
+    return(brms::set_prior(
+      sprintf("normal(0, %s)", sd),
+      class = "Intercept", dpar = "pmiss"
+    ))
+  }
+  fit <- quiet_fit(data, prior = pmiss(1))
+  want <- quiet_fit(data, prior = pmiss(1) + sigma_prior)
+  once <- refit(fit, NULL, prior = sigma_prior)
+  expect_same_prior(once, want)
+  # Through a second update, with and without a new prior.
+  expect_same_prior(refit(once, data), want)
+  again <- quiet_fit(data, prior = pmiss(2) + sigma_prior)
+  expect_same_prior(refit(once, NULL, prior = pmiss(2)), again)
+  expect_same_prior(refit(once, data, prior = pmiss(2)), again)
+  # The first fit is as it was.
+  expect_same_prior(refit(fit, data), fit)
+})
+
+test_that("update() with a prior and a formula drops priors without a term", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  data$age <- rep_len(c("old", "young"), nrow(data))
+  age <- brms::set_prior("normal(0, 1)", class = "b", coef = "ageyoung")
+  fit <- quiet_fit(data, brms::bf(mu ~ age), prior = age)
+  got <- refit(fit, NULL, formula. = . ~ 1, prior = sigma_prior)
+  p <- fit_prior(got)
+  expect_false("ageyoung" %in% p$coef)
+  want <- fit_prior(quiet_fit(data, prior = sigma_prior))
+  expect_identical(p, want)
+})
+
+test_that("update() with a prior keeps to a fit without our defaults", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  pmiss <- brms::set_prior(
+    "normal(0, 1)",
+    class = "Intercept", dpar = "pmiss"
+  )
+  fit <- quiet_fit(data, prior = pmiss, merge_priors = FALSE)
+  want <- quiet_fit(data, prior = pmiss + sigma_prior, merge_priors = FALSE)
+  expect_same_prior(refit(fit, NULL, prior = sigma_prior), want)
+  expect_same_prior(refit(fit, data, prior = sigma_prior), want)
+})
+
+test_that("update() keeps one prior written as Stan code, and no more", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  code <- function(sd) {
+    return(brms::set_prior(
+      sprintf("target += normal_lpdf(Intercept_pmiss | 0, %s)", sd),
+      check = FALSE
+    ))
+  }
+  fit <- quiet_fit(data, prior = code(1))
+  for (newdata in list(NULL, data)) {
+    got <- refit(fit, newdata, prior = sigma_prior)
+    expect_match(brms::stancode(got), "Intercept_pmiss | 0, 1)", fixed = TRUE)
+    expect_no_error(refit(fit, newdata, prior = code(1)))
+    expect_error(
+      refit(fit, newdata, prior = code(2)), "cannot keep more than one prior"
+    )
+  }
+  two <- quiet_fit(data, prior = code(1) + code(2))
+  expect_error(
+    refit(two, NULL, prior = sigma_prior), "cannot keep more than one prior"
+  )
+})

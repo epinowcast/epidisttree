@@ -66,8 +66,8 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   fam$epidisttree <- c(.edt_info(data), list(spec = spec))
   # Shared by the rows of a `brms` call, see .edt_cache_of().
   fam$edt_cache <- new.env(parent = emptyenv())
-  # Holds the reach of an error kernel once the model is built, for a refit,
-  # see .edt_refit().
+  # Holds the prior and the reach of an error kernel once the model is built,
+  # for a refit, see .edt_refit().
   fam$edt_store <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("epidisttree_family", class(fam))
