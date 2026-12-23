@@ -107,6 +107,10 @@ test_that("the message covers the parameters of a non-linear root curve", {
   prior <- brms::set_prior("normal(0, 1)", class = "b", nlpar = "a") +
     brms::set_prior("normal(0, 1)", class = "b", nlpar = "slope")
   expect_length(flat_fit(formula, prior, data = data), 0L)
+  # Also when none of its parameters has a covariate.
+  line <- brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)
+  said <- flat_fit(line, data = data)
+  expect_match(said, "`a`: \"Intercept\"", fixed = TRUE)
 })
 
 test_that("a prior on the class or on every coefficient stops the message", {
