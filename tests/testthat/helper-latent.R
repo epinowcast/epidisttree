@@ -268,8 +268,7 @@ latent_vs_marginal_pars <- function() {
 }
 
 # Stan code that adds the densities of the branches of one row over a grid
-# of Gauss-Legendre nodes on each time the branches use, which for each
-# event is `u` or, on its second branch, `w`.
+# of Gauss-Legendre nodes on the position of each event.
 latent_integrator <- function(data) {
   spec <- .edt_dpar_spec(data)
   fixed <- spec$dpars %in% names(.edt_fixed(data))
@@ -287,9 +286,8 @@ real latent_test_finite(array[] int b, vector grid, int ev,
   for (g in 1:rows(grid)) {
     vector[E] u = rep_vector(0.5, E);
     u[ev] = grid[g];
-    vector[E] w = rep_vector(0.5, E);
     real lp = epidisttree_latent_branch(
-      b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
+      b, day, last, rec, u, parent, pdelay, order, i, edt_dpars_pack,
       Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 0, 1.0,
       rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
     );
@@ -321,21 +319,16 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
   real total = 0;
   for (g in 0:(to_int(q^na) - 1)) {
     vector[E] u = rep_vector(0.5, E);
-    vector[E] w = rep_vector(0.5, E);
     int rest = g;
     real wt = 1;
     for (j in 1:na) {
       int d = rest % q + 1;
       rest = rest %/% q;
       wt *= gw[d];
-      if (b[act[j]] == 0) {
-        u[act[j]] = nodes[d];
-      } else {
-        w[act[j]] = nodes[d];
-      }
+      u[act[j]] = nodes[d];
     }
     real lp = epidisttree_latent_branch(
-      b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
+      b, day, last, rec, u, parent, pdelay, order, i, edt_dpars_pack,
       Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
       kwt, kcs, max_shift
     );
@@ -646,7 +639,7 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
 # The latent lpmf of the rows `at` of `data`, with every event at the same
 # position in its range. `lq` holds the log root curves, a day by curve
 # matrix, for a model with one.
-latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
+latent_lpmf <- function(fns, data, pars, u = 0.4, reach = 0L,
                         uppers = .edt_model_dates(data, "edt_u"),
                         lq = NULL, at = seq_len(nrow(data))) {
   st <- attr(data, "structure")
@@ -672,7 +665,7 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
       error_reach = reach,
       entry = .edt_entry_index(attr(data, "entry"), st),
       uppers = rows(uppers[at, , drop = FALSE]), primary_params = numeric(0),
-      u = matrix(u, length(at), n_e), wt = matrix(w, length(at), n_e)
+      u = matrix(u, length(at), n_e)
     ),
     if (!is.null(lq)) list(lq = lq),
     lapply(pars, function(x) {
@@ -685,8 +678,7 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
 # The likelihood of each row of `data` with its times integrated out of the
 # latent lpmf, on `q` nodes for each time. `time` gives the time that each
 # event takes, the root's and the one other event's of a pathway by default.
-# Events that are never on the same pathway can take the same time. Each branch
-# of the lpmf reads a time from `u` or from `wt`, so both hold the same value.
+# Events that are never on the same pathway can take the same time.
 latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   quad <- latent_gauss(q)
   n_e <- length(attr(data, "structure")$events)
@@ -698,7 +690,7 @@ latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   return(vapply(seq_len(nrow(data)), function(i) {
     dens <- vapply(seq_len(nrow(nodes)), function(j) {
       at <- matrix(quad$x[nodes[j, time]], 1, n_e)
-      return(latent_lpmf(fns, one, pars, u = at, w = at, at = i, ...))
+      return(latent_lpmf(fns, one, pars, u = at, at = i, ...))
     }, numeric(1))
     return(log(sum(wq * exp(dens))))
   }, numeric(1)))

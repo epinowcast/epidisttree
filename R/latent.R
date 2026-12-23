@@ -8,9 +8,11 @@
 #' A date known to a range of days puts it in the range.
 #' An unrecorded event has a time after its parent, within the longest delay.
 #' It either happened before the observation date and was missed, or has not
-#' happened yet, and each case has its own time bounded to its range.
-#' A recorded date that may be wrong has a second time over the whole range
+#' happened yet, and each case bounds the time to its own range.
+#' A recorded date that may be wrong can also have a time anywhere in the range
 #' that its parent and the observation date allow.
+#' The cases of an event share one sampled position, which each turns into a
+#' time in its range.
 #' The right or wrong state of each date, and the missed or not yet happened
 #' state of each unrecorded event, is a discrete indicator.
 #' Stan cannot sample discrete parameters, so it is the only quantity that is
@@ -120,7 +122,7 @@ epidist_family_model.epidist_tree_latent_model <- function(
     "vreal1[start:end]", "edt_paths[start:end]", "edt_tree", "edt_Dk",
     "start", "edt_error_reach", "edt_entry", "edt_uppers",
     "primary_params",
-    "edt_u_all[start:end]", "edt_w_all[start:end]",
+    "edt_u_all[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
   fam$log_lik <- .edt_latent_log_lik
@@ -171,7 +173,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   means <- args$init
   args$init <- .edt_chain_init(chains, function(chain, n) {
     first <- if (is.function(means)) means(chain) else means[[chain]]
-    return(c(first, list(edt_zu = middle, edt_zw = middle)))
+    return(c(first, list(edt_z = middle)))
   })
   return(args)
 }
@@ -236,35 +238,26 @@ epidist_stancode.epidist_tree_latent_model <- function(
   }
   return(Reduce(`+`, list(
     sv, .edt_primary_params_stanvar(),
-    # The logit of the time within the day of each event. The time has a flat
-    # prior, as the likelihood is the density of the times, so its logit has
-    # a logistic prior.
+    # The logit of the position of each event in the range of times it could
+    # have, which every branch shares. The position has a flat prior, as the
+    # likelihood is the density of the times, so its logit has a logistic
+    # prior.
     # The posterior standard deviations of the delay parameters fall with the
-    # square root of the number of individuals, and those of the times do
-    # not. The multiplier makes the two alike, so the sampler's first metric,
+    # square root of the number of individuals, and those of the positions
+    # do not. The multiplier makes the two alike, so the sampler's first metric,
     # which is the same for every parameter, suits both.
     brms::stanvar(
       block = "parameters",
-      scode = "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_zu;",
-      pll_args = "matrix edt_zu"
-    ),
-    # The logit of the time of each event on its second branch, a wrong date
-    # or an event not yet happened, in its range.
-    brms::stanvar(
-      block = "parameters",
-      scode = "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_zw;",
-      pll_args = "matrix edt_zw"
+      scode = "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_z;",
+      pll_args = "matrix edt_z"
     ),
     brms::stanvar(
       block = "model", position = "start",
       scode = paste0(
         "int start = 1;\n  int end = N;\n",
         "  matrix[N, edt_E] edt_u_all = append_row(\n",
-        "    inv_logit(edt_zu), rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
-        "  matrix[N, edt_E] edt_w_all = append_row(\n",
-        "    inv_logit(edt_zw), rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
-        "  target += logistic_lpdf(to_vector(edt_zu) | 0, 1);\n",
-        "  target += logistic_lpdf(to_vector(edt_zw) | 0, 1);"
+        "    inv_logit(edt_z), rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
+        "  target += logistic_lpdf(to_vector(edt_z) | 0, 1);"
       )
     )
   )))

@@ -22,14 +22,10 @@ stan_log_prob <- function(code, sdata, pars) {
 # The same program with the positions themselves as parameters.
 plain_program <- function(code) {
   swap <- c(
-    "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_zu;" =
-      "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_zu;",
-    "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_zw;" =
-      "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_zw;",
-    "inv_logit(edt_zu)" = "edt_zu",
-    "inv_logit(edt_zw)" = "edt_zw",
-    "target += logistic_lpdf(to_vector(edt_zu) | 0, 1);" = "",
-    "target += logistic_lpdf(to_vector(edt_zw) | 0, 1);" = ""
+    "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_z;" =
+      "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_z;",
+    "inv_logit(edt_z)" = "edt_z",
+    "target += logistic_lpdf(to_vector(edt_z) | 0, 1);" = ""
   )
   for (from in names(swap)) {
     expect_match(code, from, fixed = TRUE)
@@ -51,20 +47,14 @@ expect_same_density <- function(data, formula, family, pars) {
   sdata <- unclass(build(brms::make_standata))
   attributes(sdata) <- attributes(sdata)["names"]
   dims <- c(sdata$edt_Nu, sdata$edt_E)
-  near_middle <- function(seed) {
-    return(withr::with_seed(
-      seed, matrix(stats::runif(prod(dims), 0.3, 0.7), dims[1])
-    ))
-  }
-  u <- near_middle(1)
-  w <- near_middle(2)
-  model <- stan_log_prob(code, sdata, c(pars, list(
-    edt_zu = stats::qlogis(u), edt_zw = stats::qlogis(w)
-  )))
-  plain <- stan_log_prob(
-    plain_program(code), sdata, c(pars, list(edt_zu = u, edt_zw = w))
+  u <- withr::with_seed(
+    1, matrix(stats::runif(prod(dims), 0.3, 0.7), dims[1])
   )
-  jacobian <- sum(log(u * (1 - u))) + sum(log(w * (1 - w)))
+  model <- stan_log_prob(
+    code, sdata, c(pars, list(edt_z = stats::qlogis(u)))
+  )
+  plain <- stan_log_prob(plain_program(code), sdata, c(pars, list(edt_z = u)))
+  jacobian <- sum(log(u * (1 - u)))
   expect_true(is.finite(plain))
   expect_equal(model, plain + jacobian, tolerance = 1e-10)
   return(invisible())
@@ -139,8 +129,8 @@ test_that("results of a fit do not depend on the saved positions", {
   # The same fit with other values of the positions.
   other <- fit
   samples <- other$fit@sim$samples[[1]]
-  saved <- grepl("^edt_z[uw]\\[", names(samples))
-  expect_identical(sum(saved), 2L * 3L * sum(fit$data$n > 0))
+  saved <- startsWith(names(samples), "edt_z[")
+  expect_identical(sum(saved), 3L * sum(fit$data$n > 0))
   samples[saved] <- lapply(samples[saved], function(x) 5 - 2 * x)
   other$fit@sim$samples[[1]] <- samples
   expect_false(identical(

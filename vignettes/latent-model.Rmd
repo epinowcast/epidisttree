@@ -81,9 +81,9 @@ This matters only if delays close to the maximum are likely.
 
 The model turns positions between 0 and 1 into times.
 Stan samples the logit of each position, which has a standard logistic prior so that the position has a flat one.
-Each event has two positions, $u_e$ and $w_e$, one for each of its two cases.
-A recorded event uses $u_e$ if its date is right and $w_e$ if it is wrong.
-An unrecorded event uses $u_e$ if it was missed and $w_e$ if it was too late.
+Each event has one position, $u_e$, which its two cases share.
+A recorded event is in one case if its date is right and the other if it is wrong.
+An unrecorded event is in one case if it was missed and the other if it was too late.
 
 Changing variables from a time to a position multiplies the density by the *Jacobian*, the rate at which the time changes with the position.
 Table \@ref(tab:placement) gives the time and the Jacobian in each case.
@@ -97,8 +97,8 @@ The range also ends before any later event whose recorded date is right, or at t
 | Right date $y$ | $y + u$ | $1$ |
 | Right range of days, $a$ to $b$ | $a + (b + 1 - a)\, u$ | $b + 1 - a$ |
 | Right date that can be at the same time as another | $t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}$ | $(P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})$ |
-| Wrong date | $l + (h - l)\, w$ | $h - l$ |
-| Unrecorded event | $t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}$, or with $w$ | $(P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})$ |
+| Wrong date | $l + (h - l)\, u$ | $h - l$ |
+| Unrecorded event | $t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}$ | $(P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})$ |
 
 Table: (\#tab:placement) The time of an event in each case. $\tilde{F}$ is the cumulative distribution function of $\tilde{f}$, and $P_l$ and $P_h$ are its values at the two ends of the range.
 
@@ -114,11 +114,11 @@ For example, an admission on the day of onset is placed from the onset, and if t
 
 The density of a person's positions is the sum over the cases of all their events:
 $$
-\sum_{c} L_{i,c}\!\left(t^*_c(u, w)\right) J_c(u, w),
+\sum_{c} L_{i,c}\!\left(t^*_c(u)\right) J_c(u),
 $$
 where $c$ gives the case of each event, $L_{i,c}$ is Equation \@ref(eq:latent) with only the terms of those cases in $\ell_e$, and $J_c$ is the product of the Jacobians.
-A position that a case does not use has a flat density between 0 and 1, so it integrates to one.
-The sum therefore has the same integral as Equation \@ref(eq:latent).
+Each case turns the positions into times of its own, so its term integrates over the positions to the integral of $L_{i,c}$ over the times.
+The sum therefore has the same integral as Equation \@ref(eq:latent), although the cases share the positions.
 
 # Who is in the line list {#entry}
 

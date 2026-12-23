@@ -38,9 +38,11 @@ unit interval.
 A date known to a range of days puts it in the range.
 An unrecorded event has a time after its parent, within the longest delay.
 It either happened before the observation date and was missed, or has not
-happened yet, and each case has its own time bounded to its range.
-A recorded date that may be wrong has a second time over the whole range
+happened yet, and each case bounds the time to its own range.
+A recorded date that may be wrong can also have a time anywhere in the range
 that its parent and the observation date allow.
+The cases of an event share one sampled position, which each turns into a
+time in its range.
 The right or wrong state of each date, and the missed or not yet happened
 state of each unrecorded event, is a discrete indicator.
 Stan cannot sample discrete parameters, so it is the only quantity that is

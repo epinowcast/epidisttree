@@ -402,7 +402,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * The range of a time that is not in a recorded day is cut by its parent, the
   * end of the record and the recorded days of its children. An unrecorded
   * event is placed from its parent through the quantile of its delay,
-  * truncated to the range, at the probability `u` or `w` across it. The
+  * truncated to the range, at the probability `u` across it. The
   * delay's density cancels in the change of variables, so its term is the
   * probability of the range. A wrong date, which the data say little about,
   * and the root, which has no parent, are placed linearly across their
@@ -420,7 +420,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   *   event, and 1 for a wrong date or an event not yet happened.
   * @param day,rec Recorded day of each event and whether it is recorded.
   * @param last Last day of each recorded date, `day` for a single day.
-  * @param u,w Position of each event across the range of its branch.
+  * @param u Position of each event across the range of its branch.
   * @param parent,pdelay,order Parent and delay of each event, and the
   *   events in an order with each parent first and 0 after the last.
   * @param Dk,lnorm Maximum delay of each delay and its log normaliser.
@@ -440,7 +440,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   */
 real epidisttree_latent_branch(array[] int b, array[] int day,
                                 array[] int last, array[] int rec,
-                                vector u, vector w,
+                                vector u,
                                 array[] int parent, array[] int pdelay,
                                 array[] int order, int i, edt_dpars_decl,
                                 array[] int Dk, vector lnorm, int win,
@@ -554,21 +554,20 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
           }
         }
       }
-      real pos = b[e] == 1 ? w[e] : u[e];
       if (p == 0) {
         if (thi <= tlo) {
           return negative_infinity();
         }
         if (rec[e]) {
           vector[2] at = epidisttree_latent_place(
-            pos, tlo, thi, day[e], last[e], pu, kwe
+            u[e], tlo, thi, day[e], last[e], pu, kwe
           );
           t[e] = at[1];
           lp += at[2];
           lp += epidisttree_latent_root_logdens(t[e], win, growth, wq);
         } else {
           vector[2] at = epidisttree_latent_root_place(
-            pos, tlo, thi, win, growth, wq
+            u[e], tlo, thi, win, growth, wq
           );
           t[e] = at[1];
           lp += at[2];
@@ -581,7 +580,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
             return negative_infinity();
           }
           vector[2] at = epidisttree_latent_place(
-            pos, tlo, thi, day[e], last[e], pu, kwe
+            u[e], tlo, thi, day[e], last[e], pu, kwe
           );
           t[e] = at[1];
           lp += at[2];
@@ -592,7 +591,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
           lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
         } else {
           vector[2] at = epidisttree_latent_delay_place(
-            k, i, edt_dpars_pack, pos, tlo - t[p], thi - t[p], Dk[k], lnorm[k]
+            k, i, edt_dpars_pack, u[e], tlo - t[p], thi - t[p], Dk[k], lnorm[k]
           );
           if (is_inf(at[2])) {
             return negative_infinity();
@@ -641,6 +640,11 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
 /**
   * Log density of one row, summed over the branch of each event
   *
+  * The branches share the position of each event. Each branch turns the
+  * positions into times of its own, with the Jacobian, so each integrates
+  * over the positions on its own and the sum has the integral of the density
+  * of the times.
+  *
   * @param active Whether each event is on the pathway.
   * @param entry The event that puts a row in the line list, 0 for the root.
   *   It and the events before it have happened by the end of the record, so
@@ -651,7 +655,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   * @ingroup epidisttree
   */
 real epidisttree_latent_row_ll(array[] int day, array[] int last,
-                            array[] int rec, vector u, vector w,
+                            array[] int rec, vector u,
                             array[] int active, array[] int parent,
                             array[] int pdelay, array[] int order, int i,
                             edt_dpars_decl, array[] int Dk, vector lnorm,
@@ -693,7 +697,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
     }
     lps[s + 1] = possible
       ? epidisttree_latent_branch(
-          b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
+          b, day, last, rec, u, parent, pdelay, order, i, edt_dpars_pack,
           Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
           kwt, kcs, max_shift
         )
@@ -705,7 +709,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
 /**
   * Log-likelihood of a slice of rows with a time for every event
   *
-  * Each row's events have times from the parameters `u` and `wt`. The
+  * Each row's events have times from the parameter `u`. The
   * density is that of the times and the row's record, from
   * epidisttree_latent_row_ll(), over the probability that the pathway is in the
   * line list, which does not depend on the times and is computed from
@@ -728,7 +732,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
   * @param error_reach Largest shift of an error kernel, 0 without one.
   * @param entry The event that puts a row in the line list, 0 for the root.
   * @param uppers Last day of each recorded date of every row.
-  * @param u,wt Each row's position of each event in the range of its branch.
+  * @param u Each row's position of each event in the range of its branch.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
   */
@@ -740,7 +744,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                data array[,,] int tree, array[] int Dk, int start,
                data int error_reach, data int entry,
                data array[,] int uppers, array[] real primary_params,
-               matrix u, matrix wt edt_lq_decl) {
+               matrix u edt_lq_decl) {
   int N = size(g);
   int E = dims(tree)[3];
   int G = dims(tree)[1];
@@ -891,7 +895,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       }
       if (possible) {
         lc[h] = epidisttree_latent_row_ll(
-          day, last, rec, u[n]', wt[n]', tree[h, 1], tree[h, 2], tree[h, 3],
+          day, last, rec, u[n]', tree[h, 1], tree[h, 2], tree[h, 3],
           tree[h, 4], i,
           edt_dpars_pack, Dk, lnorm, win[n], ewin[n], growth, wq, pe, pm,
           tend, min(tcens[n] - tref[n] + 1, tend), entry, pu, kth, kwt, kcs,
