@@ -555,4 +555,8 @@ test_that("the growth prior's scale is per day of the window", {
   grid <- list(c(2L, 3L, 4L), c(6L, 7L, 8L))
   expect_equal(fns$epidisttree_growth_scale(0.25, x, grid), 0.125)
   expect_equal(fns$epidisttree_growth_scale(0.25, -x, grid), 0.125)
+  # A column that never changes, as for a site the new data lack, and a
+  # window of one day leave the scale finite.
+  expect_identical(fns$epidisttree_growth_scale(0.25, rep(3, 8), grid), 0.25)
+  expect_identical(fns$epidisttree_growth_scale(0.25, x, list(2L)), 0.25)
 })

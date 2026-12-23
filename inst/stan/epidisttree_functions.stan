@@ -4386,17 +4386,18 @@ array[] vector epidisttree_pair_pmf(vector p1, vector p2, int L) {
   * @param growth_sd Standard deviation of growth per day.
   * @param x The coefficient's column, with a value for each row of the data.
   * @param grid The rows that hold the days of each curve, in order.
-  * @return `growth_sd` over the column's largest change in a day.
+  * @return `growth_sd` over the column's largest change in a day, or
+  *   `growth_sd` if it never changes, as the data then say nothing about
+  *   the coefficient and only its prior keeps it finite.
   * @ingroup epidisttree
   */
 real epidisttree_growth_scale(real growth_sd, vector x,
                               array[,] int grid) {
   real change = 0;
   for (c in 1:size(grid)) {
-    int W = size(grid[c]);
-    change = fmax(
-      change, max(abs(x[grid[c, 2:W]] - x[grid[c, 1:(W - 1)]]))
-    );
+    for (d in 2:size(grid[c])) {
+      change = fmax(change, abs(x[grid[c, d]] - x[grid[c, d - 1]]));
+    }
   }
-  return growth_sd / change;
+  return change > 0 ? growth_sd / change : growth_sd;
 }
