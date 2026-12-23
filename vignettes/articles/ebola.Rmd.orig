@@ -781,27 +781,36 @@ stopifnot(
 speed_models <- c(
   "epidisttree, defaults", "epidisttree, chronofix settings", "chronofix"
 )
+# Run time of each fit in seconds, with a column for each number of cases.
+run_times <- speed |>
+  arrange(n) |>
+  mutate(
+    n = paste("Seconds,", n, "cases"), seconds = sprintf("%.0f", seconds)
+  ) |>
+  pivot_wider(
+    id_cols = model, names_from = n, values_from = seconds,
+    values_fill = "Not fitted"
+  ) |>
+  rename(Fit = model)
 speed_table <- tibble(
   Fit = speed_models,
   `ESS per second relative to chronofix` = map_chr(speed_models, \(m) {
     if (m == "chronofix") return("1")
     return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
   }),
-  `Full line list, seconds` = map_chr(speed_models, \(m) {
-    if (m == "chronofix") return("Not fitted")
-    return(sprintf("%.0f", at(m, nrow(ebola), "seconds")))
-  }),
   `Full line list, ESS per second` = map_chr(speed_models, \(m) {
     if (m == "chronofix") return("Not fitted")
     return(sprintf("%.2f", at(m, nrow(ebola))))
   })
-)
+) |>
+  left_join(run_times, by = "Fit")
 knitr::kable(
   speed_table,
   caption = paste(
-    "Speed of each fit.",
+    "Speed of each fit, and its run time by the number of cases.",
     "The ESS per second ratio is the range over the", length(sizes),
-    "known-pathway sizes."
+    "known-pathway sizes.",
+    "The last column is the full line list."
   )
 )
 ```
