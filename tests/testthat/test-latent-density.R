@@ -571,10 +571,11 @@ test_that("the latent quantile has a gradient far into the upper tail", {
     sep = "\n"
   )
   model <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(code))
-  # `error` is the difference from its own numerical gradient at which
-  # `diagnose()` stops. The gradient is checked against the exact one below.
+  # `diagnose()` stops when its own numerical gradient differs by `error`. That
+  # one is mostly rounding this far into the tail, so the gradient is checked
+  # against the exact one below.
   gradients <- model$diagnose(
-    error = 10, data = list(n = nrow(points), above = points$above), seed = 1,
+    error = 1e6, data = list(n = nrow(points), above = points$above), seed = 1,
     init = list(list(
       log_mean = log(points$mean), log_shape = log(points$shape)
     ))
