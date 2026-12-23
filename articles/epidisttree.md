@@ -189,8 +189,7 @@ To read more:
 - [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html)
   to give each delay its own family;
 - the [README](https://epidisttree.epinowcast.org/#installation) for the
-  `cmdstanr` backend, which needs CmdStan and gives other algorithms
-  such as `algorithm = "pathfinder"`;
+  `cmdstanr` backend, which needs CmdStan;
 - [`brms::threading()`](https://paulbuerkner.com/brms/reference/threading.html)
   to run each chain on several cores. It helps for large line lists,
   about 1.3 times faster at 7000 cases in our runs, and slows small

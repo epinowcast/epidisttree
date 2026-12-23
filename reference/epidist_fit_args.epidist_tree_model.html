@@ -10,14 +10,26 @@ events can stay where every recorded date is wrong, or every event is
 missing, as brms starts each parameter uniformly between -2 and 2
 on the unconstrained scale. So the intercepts of perror and pmiss
 and of their per-event offsets start within 0.5 of their prior means,
-each chain at a different value. Every other parameter starts as brms
-sets it. An init given to epidist::epidist() is kept."><meta property="og:description" content="A chain that starts with a high probability of wrong dates or of missing
+each chain at a different value. A chain can also get there from delays
+that start far too long or too short. So the intercepts of the delay
+parameters start near the medians of the prior the fit uses, within half a
+standard deviation and at most 0.5. Every other parameter starts as
+brms sets it. So does a delay intercept whose prior is not a normal or
+Student t that R can evaluate, or whose starts would be out of bounds. An
+init given to epidist::epidist() is kept. Variational inference and the
+Laplace method take a single start, which is left to brms."><meta property="og:description" content="A chain that starts with a high probability of wrong dates or of missing
 events can stay where every recorded date is wrong, or every event is
 missing, as brms starts each parameter uniformly between -2 and 2
 on the unconstrained scale. So the intercepts of perror and pmiss
 and of their per-event offsets start within 0.5 of their prior means,
-each chain at a different value. Every other parameter starts as brms
-sets it. An init given to epidist::epidist() is kept."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+each chain at a different value. A chain can also get there from delays
+that start far too long or too short. So the intercepts of the delay
+parameters start near the medians of the prior the fit uses, within half a
+standard deviation and at most 0.5. Every other parameter starts as
+brms sets it. So does a delay intercept whose prior is not a normal or
+Student t that R can evaluate, or whose starts would be out of bounds. An
+init given to epidist::epidist() is kept. Variational inference and the
+Laplace method take a single start, which is left to brms."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -93,8 +105,14 @@ events can stay where every recorded date is wrong, or every event is
 missing, as <code>brms</code> starts each parameter uniformly between <code>-2</code> and <code>2</code>
 on the unconstrained scale. So the intercepts of <code>perror</code> and <code>pmiss</code>
 and of their per-event offsets start within <code>0.5</code> of their prior means,
-each chain at a different value. Every other parameter starts as <code>brms</code>
-sets it. An <code>init</code> given to <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> is kept.</p>
+each chain at a different value. A chain can also get there from delays
+that start far too long or too short. So the intercepts of the delay
+parameters start near the medians of the prior the fit uses, within half a
+standard deviation and at most <code>0.5</code>. Every other parameter starts as
+<code>brms</code> sets it. So does a delay intercept whose prior is not a normal or
+Student t that R can evaluate, or whose starts would be out of bounds. An
+<code>init</code> given to <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> is kept. Variational inference and the
+Laplace method take a single start, which is left to <code>brms</code>.</p>
     </div>
 
     <div class="section level2">
