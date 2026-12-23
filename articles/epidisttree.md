@@ -252,9 +252,9 @@ summary(fit)
 ```
 
 The parameters of the second and third delays are suffixed with their
-names, `onsethosp` and `hospdeath`. The largest R-hat is 1.02, so the
-chains agree. The root curve has the lowest effective sample sizes, so
-check them there first.
+names, `onsethosp` and `hospdeath`. Every R-hat is close to 1, so the
+chains agree. The root curve usually has the lowest effective sample
+sizes, so check them there first.
 
 ## 5 Delays
 
@@ -420,12 +420,12 @@ points per draw within each event. Crosses show the recorded dates.
 
 The recorded report does not fit this person’s other dates, so the draws
 move it (Figure [6.1](#fig:linelist)). The death has no recorded date,
-and nearly every draw puts it after 1 March, so it has probably not
-happened yet. The spread of the points shows how sure the model is of
-each date.
+and the draws put it after 1 March, so it has probably not happened yet.
+The spread of the points shows how sure the model is of each date.
 
 Here is the summary of their dates. The median and interval of an
-unrecorded event use only the draws in which it has happened by 1 March.
+unrecorded event use only the draws in which it has happened by 1 March,
+and are `NA` if there are none.
 
 Code
 
@@ -590,11 +590,11 @@ Figure 6.3: Onsets in each week, by the last day of the week. Points and
 lines show the median and 90% interval over the line lists. Crosses
 count the recorded onsets alone. The first week has four days.
 
-The recorded onsets fall short in all but the first week, as some are
-missing, and the line lists put them back (Figure
-[6.3](#fig:onsets-plot)). Both count only people in the line list.
-People with a recent onset may have no recorded date yet, so the last
-week is still too low as a count of everyone.
+The recorded onsets fall short in most weeks, as some are missing, and
+the line lists put them back (Figure [6.3](#fig:onsets-plot)). Both
+count only people in the line list. People with a recent onset may have
+no recorded date yet, so the last week is still too low as a count of
+everyone.
 
 There is no single corrected line list. Run your analysis on the line
 list from each draw and pool the results, as we did for the weekly

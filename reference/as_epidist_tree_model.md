@@ -271,7 +271,8 @@ probability for an event is `inv_logit(pmiss + pmiss<event>)`. The
 adds terms for its event alone. For example,
 `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)` gives the missingness
 of every event a site effect and adds an age effect for hospitalisation
-alone. Every offset is fixed at `0` unless the `formula` of
+alone. That age effect needs a prior from you (see the default priors
+below). Every offset is fixed at `0` unless the `formula` of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 names it. Events are often missing at different rates, and a shared
 `pmiss` then reads the extra unrecorded dates of the most often missing

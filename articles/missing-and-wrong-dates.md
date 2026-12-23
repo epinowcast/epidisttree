@@ -519,13 +519,17 @@ Figure [4.2](#fig:miss-delays-plot) shows the delays.
 A formula for `pmiss` applies to every event. A formula for an event’s
 offset adds terms for that event alone. For example, this gives the
 missingness of every event a site effect and adds an age effect for
-hospitalisation alone.
+hospitalisation alone. The effect of a covariate on an offset has a flat
+prior by default, so set one (see the
+[priors](https://epidisttree.epinowcast.org/articles/model.html#priors)).
 
 Code
 
 ``` r
 
 bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)
+# With age in decades.
+prior(normal(0, 1), class = "b", dpar = "pmisshosp")
 ```
 
 With open pathways, such as died and recovered, the missingness of an
@@ -613,7 +617,7 @@ date is wrong.
 
 - Where onset is wrong more often, the default puts every event at one
   probability, between that of onset and that of the other events.
-- `perroronset ~ 1` recovers the probability of each event.
+- `perroronset ~ 1` comes much closer to the probability of each event.
 - In the line list with dates near and far from the truth, the uniform
   default misses most of the errors.
 - The mixture and the Laplace kernel alone estimate more of them, and
@@ -681,13 +685,12 @@ point is a single run.](figures/missing-and-wrong-dates-cost-plot-1.png)
 Figure 6.1: Sampling time with two chains in parallel, by line list and
 fit. Each point is a single run.
 
-Richer models take longer, and error kernels most of all (Figure
-[6.1](#fig:cost-plot)). On the same line list the mixture of a uniform
-and a Laplace kernel took 12.6 times as long as the default. The Laplace
-kernel alone took longest, 16.7 times as long, as its wide scale makes
-it sum over many days. It also ran on four cores where the other fits
-used two, so it needed still more computing time than that. Each fit is
-a single run, so small differences may be chance.
+Fits with an error kernel take much longer than the default, and the
+other fits take a similar time to it (Figure [6.1](#fig:cost-plot)). The
+Laplace kernel alone takes longest, as its wide scale makes it sum over
+many days. It also ran on four cores where the other fits used two, so
+it needed still more computing time than that. Each fit is a single run,
+so small differences may be chance.
 
 ## 7 Which options to use
 

@@ -27,8 +27,10 @@ log root curve (with `primary = "curve"`). Each takes a `brms` formula,
 for example `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror`
 and `pmiss` formulas apply to every event. An offset's formula adds
 terms for its event alone, for example
-`brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`. An offset is fixed at
-`0` unless the formula names it.
+`brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`. That age effect needs
+a prior from you (see
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)).
+An offset is fixed at `0` unless the formula names it.
 
 Every delay is discretised to daily dates with the double censored
 distributions of `primarycensored`, truncated at `max_delay`. Chaining

@@ -335,7 +335,8 @@ event name (for example <code>pmissonset</code> and <code>perrordeath</code>). T
 for an event is <code>inv_logit(pmiss + pmiss&lt;event&gt;)</code>. The <code>perror</code> and
 <code>pmiss</code> formulas apply to every event. An offset's formula adds terms for
 its event alone. For example, <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code> gives the missingness of every event a site effect and
-adds an age effect for hospitalisation alone. Every offset is fixed at
+adds an age effect for hospitalisation alone. That age effect needs a
+prior from you (see the default priors below). Every offset is fixed at
 <code>0</code> unless the <code>formula</code> of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> names it. Events are
 often missing at different rates, and a shared <code>pmiss</code> then reads
 the extra unrecorded dates of the most often missing event as not yet

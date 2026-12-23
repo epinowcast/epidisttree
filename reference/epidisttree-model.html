@@ -117,6 +117,7 @@ link, with <code>primary = "expgrowth"</code>) and <code>lroot</code>, the log r
 <code>brms::bf(mu ~ 1, muhd ~ age, perror ~ site)</code>. The <code>perror</code> and <code>pmiss</code>
 formulas apply to every event. An offset's formula adds terms for its
 event alone, for example <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code>.
+That age effect needs a prior from you (see <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>).
 An offset is fixed at <code>0</code> unless the formula names it.</p>
 <p>Every delay is discretised to daily dates with the double censored
 distributions of <code>primarycensored</code>, truncated at <code>max_delay</code>. Chaining
