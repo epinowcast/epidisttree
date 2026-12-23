@@ -332,7 +332,8 @@ for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood, and \code{loo()} and \code{pp_check()} leave them out.
 
-To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
+To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model, with one value for
+each person (see \link{epidisttree-loo}). \code{\link[brms:kfold]{brms::kfold()}} and
 \code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with
 \code{primary = "uniform"} or \code{"expgrowth"}, or a curve given as \code{root_curve}.
 They stop with an error for a fit with an estimated root curve, the
@@ -416,6 +417,7 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},

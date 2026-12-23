@@ -9,8 +9,8 @@ made_up_fit <- function(data, formula = brms::bf(mu ~ 1), seed = 1,
   withr::local_seed(seed)
   at <- c(sigma = -0.7, perror = -3, pmiss = -1, mu = 1.5)
   draws <- lapply(stats::setNames(nm = .edt_fit_variables(fit)), function(v) {
-    mean <- at[vapply(names(at), grepl, logical(1), x = v)]
-    return(c(mean, 0)[[1]] + stats::rnorm(ndraws, 0, 0.15))
+    centre <- at[vapply(names(at), grepl, logical(1), x = v)]
+    return(c(centre, 0)[[1]] + stats::rnorm(ndraws, 0, 0.15))
   })
   dims <- lapply(draws, function(x) integer(0))
   fit$fit <- methods::new(

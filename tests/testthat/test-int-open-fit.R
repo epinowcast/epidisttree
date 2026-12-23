@@ -119,13 +119,19 @@ test_that("update() and kfold() of an open fit refit to other rows", {
 })
 
 test_that("reloo() of an open fit refits without a row and predicts it", {
-  of <- open_fit(FALSE)
-  first <- suppressWarnings(loo::loo(of$fit))
+  # One person in each row, as a row is left out whole.
+  rows <- open_fit(FALSE)$fit$data
+  rows$n <- 1
+  fit <- suppressWarnings(suppressMessages(stats::update(
+    open_fit(FALSE)$fit,
+    newdata = rows, refresh = 0
+  )))
+  first <- suppressWarnings(loo::loo(fit))
   # Refit for one row only. The fit has too few draws for its own values.
   first$diagnostics$pareto_k[] <- 0
   first$diagnostics$pareto_k[2] <- 1
   again <- suppressWarnings(suppressMessages(brms::reloo(
-    of$fit,
+    fit,
     loo = first
   )))
   before <- first$pointwise[, "elpd_loo"]

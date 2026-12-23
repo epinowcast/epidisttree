@@ -21,6 +21,7 @@ individuals cannot be explained within it.
 \description{
 \code{\link[epidist:epidist]{epidist::epidist()}} passes the prior the fit will use, so the reach,
 which sizes Stan arrays, follows it. The store of the formula's family
-keeps both, and the parameters the model fixes, for a refit.
+keeps both, and the parameters the model fixes, for a refit. It also keeps
+the row of each person for \link{epidisttree-loo}.
 }
 \keyword{internal}

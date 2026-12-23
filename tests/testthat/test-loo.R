@@ -11,10 +11,10 @@ quiet_loo <- function(fit, ...) {
 
 # Two people are the same as two others, so some models merge them.
 people_data <- function(primary = "uniform") {
-  data <- open_sim(25, 3, primary)
-  data <- data[c(seq_len(nrow(data)), 2, 5), ]
-  data$edt_unit <- seq_len(nrow(data))
-  return(data)
+  people <- open_sim(25, 3, primary)
+  people <- people[c(seq_len(nrow(people)), 2, 5), ]
+  people$edt_unit <- seq_len(nrow(people))
+  return(people)
 }
 
 latent_people <- function(data) {
@@ -36,21 +36,27 @@ by_dates <- function(fit, data) {
   return(unname(sweep(ll, 2, rows$n, "/")[, at]))
 }
 
+# The relative effective sample size of draws from one chain.
+one_chain_eff <- function(ll) {
+  return(suppressWarnings(
+    loo::relative_eff(exp(ll), chain_id = rep(1, nrow(ll)))
+  ))
+}
+
 test_that("loo() has a value for each person in the order of the line list", {
-  data <- people_data()
+  people <- people_data()
   fits <- list(
-    merged = made_up_fit(data),
-    pathway = made_up_fit(data, brms::bf(mu ~ outcome)),
+    merged = made_up_fit(people),
+    pathway = made_up_fit(people, brms::bf(mu ~ outcome)),
     curve = made_up_fit(people_data("curve")),
-    latent = made_up_fit(latent_people(data))
+    latent = made_up_fit(latent_people(people))
   )
-  expect_lt(sum(fits$merged$data$n > 0), nrow(data))
+  expect_lt(sum(fits$merged$data$n > 0), nrow(people))
   for (name in names(fits)) {
-    used <- if (name == "curve") people_data("curve") else data
+    used <- if (name == "curve") people_data("curve") else people
     ll <- by_dates(fits[[name]], used)
     got <- quiet_loo(fits[[name]])
-    # The effective sample size is of the draws as one chain.
-    r_eff <- loo::relative_eff(exp(ll), chain_id = rep(1, nrow(ll)))
+    r_eff <- one_chain_eff(ll)
     want <- suppressWarnings(loo::loo(ll, r_eff = r_eff))
     expect_equal(
       unname(got$pointwise), unname(want$pointwise),
@@ -66,30 +72,30 @@ test_that("loo() has a value for each person in the order of the line list", {
 })
 
 test_that("waic() has a value for each person too", {
-  data <- people_data()
-  fit <- made_up_fit(data)
+  people <- people_data()
+  fit <- made_up_fit(people)
   withr::local_options(epidisttree.stan_log_lik = FALSE)
   got <- suppressWarnings(loo::waic(fit))
-  want <- suppressWarnings(loo::waic(by_dates(fit, data)))
+  want <- suppressWarnings(loo::waic(by_dates(fit, people)))
   expect_equal(unname(got$pointwise), unname(want$pointwise), tolerance = 1e-8)
   expect_equal(got$estimates, want$estimates, tolerance = 1e-8)
 })
 
 test_that("the standard error of a comparison pairs each person's values", {
-  data <- people_data()
+  people <- people_data()
   fits <- list(
-    made_up_fit(data),
-    made_up_fit(data, brms::bf(mu ~ outcome), seed = 2),
-    made_up_fit(latent_people(data), seed = 3)
+    made_up_fit(people),
+    made_up_fit(people, brms::bf(mu ~ outcome), seed = 2),
+    made_up_fit(latent_people(people), seed = 3)
   )
   loos <- lapply(fits, quiet_loo)
   elpd <- vapply(fits, function(fit) {
-    ll <- by_dates(fit, data)
-    r_eff <- loo::relative_eff(exp(ll), chain_id = rep(1, nrow(ll)))
+    ll <- by_dates(fit, people)
+    r_eff <- one_chain_eff(ll)
     return(suppressWarnings(loo::loo(ll, r_eff = r_eff))$pointwise[, 1])
-  }, numeric(nrow(data)))
+  }, numeric(nrow(people)))
   for (pair in list(1:2, 2:3, c(1, 3))) {
-    expect_no_warning(got <- loo::loo_compare(loos[pair]))
+    got <- expect_no_warning(loo::loo_compare(loos[pair]))
     diff <- elpd[, pair[1]] - elpd[, pair[2]]
     expect_equal(min(got[, "elpd_diff"]), -abs(sum(diff)), tolerance = 1e-8)
     expect_equal(
@@ -100,15 +106,16 @@ test_that("the standard error of a comparison pairs each person's values", {
 })
 
 test_that("loo() of several fits compares them", {
-  data <- people_data()
-  a <- made_up_fit(data)
-  b <- made_up_fit(data, brms::bf(mu ~ outcome), seed = 2)
-  both <- quiet_loo(a, b)
+  people <- people_data()
+  a <- made_up_fit(people)
+  b <- made_up_fit(people, brms::bf(mu ~ outcome), seed = 2)
+  withr::local_options(epidisttree.stan_log_lik = FALSE)
+  both <- suppressWarnings(loo::loo(a, b))
   expect_s3_class(both, "loolist")
   expect_named(both$loos, c("a", "b"))
   apart <- list(a = quiet_loo(a), b = quiet_loo(b))
-  expect_equal(both$loos$a$pointwise, apart$a$pointwise)
-  expect_equal(
+  expect_identical(both$loos$a$pointwise, apart$a$pointwise)
+  expect_identical(
     unclass(both$diffs)[, "se_diff"],
     unclass(loo::loo_compare(apart))[, "se_diff"]
   )
@@ -119,9 +126,53 @@ test_that("loo() of several fits compares them", {
 })
 
 test_that("loo_compare() warns when the people are not the same", {
-  data <- people_data()
-  other <- data[rev(seq_len(nrow(data))), ]
-  first <- quiet_loo(made_up_fit(data))
+  people <- people_data()
+  other <- people[rev(seq_len(nrow(people))), ]
+  first <- quiet_loo(made_up_fit(people))
   second <- quiet_loo(made_up_fit(other))
   expect_warning(loo::loo_compare(first, second), "yhash")
+})
+
+test_that("loo() takes new rows, with a value for each person", {
+  people <- people_data()
+  fit <- made_up_fit(people)
+  rows <- fit$data[which(fit$data$n > 0)[c(4, 1, 3)], ]
+  rows$n <- c(1, 2, 1)
+  got <- quiet_loo(fit, newdata = rows)
+  all <- quiet_loo(fit)
+  at <- match(c(4, 1, 1, 3), .edt_fit_people(fit)$row)
+  expect_equal(got$pointwise, all$pointwise[at, ], tolerance = 1e-8)
+})
+
+test_that("loo() keeps the importance weights of each person", {
+  people <- people_data()
+  fit <- made_up_fit(people)
+  got <- quiet_loo(fit, save_psis = TRUE)
+  ll <- by_dates(fit, people)
+  want <- suppressWarnings(loo::loo(
+    ll,
+    r_eff = one_chain_eff(ll),
+    save_psis = TRUE
+  ))
+  expect_equal(
+    unname(stats::weights(got$psis_object)),
+    unname(stats::weights(want$psis_object)),
+    tolerance = 1e-8
+  )
+})
+
+test_that("a loo object goes from people to rows and back", {
+  fit <- made_up_fit(people_data(), brms::bf(mu ~ outcome))
+  at <- .edt_fit_people(fit)
+  by_person <- quiet_loo(fit)
+  rows <- .edt_loo_rows(by_person, at)
+  expect_identical(nrow(rows$pointwise), sum(fit$data$n > 0))
+  expect_equal(.edt_expand_loo(rows, at), by_person, tolerance = 1e-12)
+  other <- quiet_loo(made_up_fit(people_data()[-1, ]))
+  expect_error(.edt_loo_rows(other, at), "not of this fit")
+})
+
+test_that("reloo() stops for identical people in one row", {
+  fit <- made_up_fit(people_data())
+  expect_error(brms::reloo(fit), "identical people")
 })
