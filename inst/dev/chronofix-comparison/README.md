@@ -61,7 +61,9 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 
 - `design.R` holds the design, the table `runs` with one row per line list, and the simulator call.
 - `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit, one of the imputed onsets, and the times, step size and leapfrog steps of each Stan chain.
+  CmdStan writes the draws of each chain to `csv/` in the results folder as it runs, so finished chains are kept if the fit is stopped.
 - `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv`, `chains.csv` and `summary.pdf`.
+  It names the fits that are missing in `missing.csv`, in the summary tables and on the figure, and then ends with an error.
 - `slurm/` holds the scripts for a Slurm cluster.
 
 A row of `runs` has the setting, size, replicate and seed of a line list, and its number is its task in the Slurm array.
@@ -106,7 +108,8 @@ slurm/submit.sh
 
 The compute nodes may have no internet, so `prepare-chronofix.R` fetches the sources first.
 It collects `chronofix` at the commit the articles use, and the packages it needs that `CC_LIB` lacks.
-`submit.sh` then submits three jobs, each of which starts once the one before has succeeded.
+`submit.sh` then submits three jobs.
+The fits start once the install has succeeded, and the summary starts once every fit has ended.
 
 1. `install.sbatch` installs those packages and `epidisttree` into `CC_LIB`, copies CmdStan and compiles the Stan models once.
 2. `fit.sbatch` is an array with one task per line list, each on one core.
@@ -114,7 +117,9 @@ It collects `chronofix` at the commit the articles use, and the packages it need
    At most 16 tasks run at once, or 8 if the line lists of 1000 people are picked.
 3. `summarise.sbatch` runs `summarise.R`.
 
-If a task fails or reaches its time limit, the summary does not run.
+If a task fails or reaches its time limit, the summary still runs, and its job fails so that the gap is seen.
+Its log and `missing.csv` name each missing fit and how many of its chains finished.
+That count covers every attempt at the fit, as a new attempt leaves the earlier chains in place.
 Run `submit.sh` again, and the tasks whose fits are saved end at once.
 Do not run it while an earlier array still runs, as it installs the package again.
 

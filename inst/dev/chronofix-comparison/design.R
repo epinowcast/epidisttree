@@ -176,3 +176,10 @@ simulate_run <- function(run) {
     \(x) mutate(x[keep, ], id = row_number())
   ))
 }
+
+# The name of the saved fit of a tool to each row of `runs`, without the file
+# extension. The names of the flat fits have no setting.
+fit_name <- function(tool, runs) {
+  setting <- ifelse(runs$setting == "flat", "", paste0(runs$setting, "-"))
+  return(sprintf("%s-%s%d-%02d", tool, setting, runs$size, runs$rep))
+}

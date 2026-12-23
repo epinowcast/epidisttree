@@ -15,7 +15,8 @@ tasks <- map_chr(spans, \(x) paste(unique(range(x)), collapse = "-"))
 largest <- as.character(max(picked$size))
 hours <- c("100" = 1, "300" = 3, "1000" = 8)[[largest]]
 if ("latent" %in% tools) {
-  latent_hours <- c("100" = 4, "300" = 18)
+  # Room for one chain that is slow from start to end.
+  latent_hours <- c("100" = 9, "300" = 33)
   if (!largest %in% names(latent_hours)) {
     stop("the latent model is only fitted to 100 and 300 people, set CC_SIZES")
   }

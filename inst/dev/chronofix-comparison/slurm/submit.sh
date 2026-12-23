@@ -1,6 +1,7 @@
 #!/bin/bash
 # Submits the study: install, then an array with one task per line list, then
-# the summary. Each starts once the one before has succeeded.
+# the summary. The array starts once the install has succeeded. The summary
+# starts once every task has ended, and names the fits that are missing.
 #
 #   slurm/submit.sh [SBATCH OPTIONS]
 #
@@ -68,9 +69,9 @@ if [[ " $* " == *" --test-only "* ]]; then
   submit summarise.sbatch %x_%j --test-only
   exit
 fi
-after() { echo "--dependency=afterok:$1 --kill-on-invalid-dep=yes"; }
 install=$(submit install.sbatch %x_%j)
-fit=$(submit fit.sbatch %x_%A_%a $(after "$install") \
+fit=$(submit fit.sbatch %x_%A_%a --dependency="afterok:$install" \
+  --kill-on-invalid-dep=yes \
   --array="$array" --time="$limit" "$@")
-summarise=$(submit summarise.sbatch %x_%j $(after "$fit"))
+summarise=$(submit summarise.sbatch %x_%j --dependency="afterany:$fit")
 echo "install $install, fits $fit, summary $summarise"

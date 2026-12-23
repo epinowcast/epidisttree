@@ -4,6 +4,14 @@
 # parameter), `onsets.csv`, `chains.csv` (one row per Stan chain) and
 # `summary.pdf` to the results folder (`$CC_OUT`, default `results`).
 #
+# `missing.csv` names each fit that should be there and is not, with the
+# number of its Stan chains that finished. `summary.csv` and
+# `ess-per-second.csv` give the fits expected and the line lists missing from
+# each row, and the figure names the missing fits. The script then ends with
+# an error. The fits expected are those picked by the `CC_*` variables of
+# `design.R`, and every line list of any other tool, setting and size that has
+# a saved fit.
+#
 # Bias is the mean over replicates of the posterior median minus the truth.
 # Coverage is the share of replicates whose central 90% interval holds the
 # truth, with its Monte Carlo standard error. The minimum effective sample
@@ -16,21 +24,85 @@ library(dplyr)
 library(purrr)
 library(tidyr)
 library(ggplot2)
+source(file.path(here, "design.R"))
 
 out_dir <- Sys.getenv("CC_OUT", unset = file.path(here, "results"))
 fits <- list.files(file.path(out_dir, "fits"), "[.]rds$", full.names = TRUE) |>
   map(readRDS) |>
-  bind_rows()
-stopifnot(nrow(fits) > 0)
+  bind_rows(tibble(
+    tool = character(), setting = character(), size = numeric(),
+    rep = integer()
+  ))
 # Fits saved before the study had settings are of the flat one.
-if (!"setting" %in% names(fits)) fits$setting <- "flat"
 fits$setting <- coalesce(fits$setting, "flat")
+
+# The fits that should be there, and those that are not.
+groups <- selected_runs() |>
+  distinct(setting, size) |>
+  cross_join(tibble(tool = tools)) |>
+  bind_rows(distinct(fits, tool, setting, size)) |>
+  distinct()
+expected <- groups |>
+  inner_join(
+    filter(runs, rep <= env_num("CC_REPS", max(runs$rep))),
+    by = c("setting", "size"), relationship = "many-to-many"
+  )
+expected$name <- fit_name(expected$tool, expected)
+# CmdStan writes the time a chain took once it has finished.
+count_finished <- function(name) {
+  csv <- list.files(file.path(out_dir, "csv", name), "[.]csv$",
+    full.names = TRUE
+  )
+  return(sum(map_lgl(csv, \(x) any(grepl("Elapsed Time", readLines(x))))))
+}
+missing <- expected |>
+  anti_join(fits, by = c("tool", "setting", "size", "rep")) |>
+  mutate(chains_finished = map_int(name, count_finished)) |>
+  select(name, tool, setting, size, rep, row, seed, chains_finished)
+write.csv(missing, file.path(out_dir, "missing.csv"), row.names = FALSE)
+
+# Names the missing fits in the log and ends with an error if there are any.
+report_missing <- function() {
+  if (nrow(missing) == 0) {
+    cat("\nCOMPLETE: all", nrow(expected), "fits are there.\n")
+    return(invisible())
+  }
+  cat(
+    "\nINCOMPLETE:", nrow(missing), "of", nrow(expected),
+    "fits missing. No table or figure includes them.\n"
+  )
+  cat(
+    sprintf(
+      "MISSING %s, %d chains finished\n",
+      missing$name, missing$chains_finished
+    ),
+    sep = ""
+  )
+  quit(status = 1)
+}
+if (nrow(fits) == 0) report_missing()
 
 fits <- fits |>
   mutate(
     covered = lower <= truth & truth <= upper,
     tool = factor(tool, c("epidisttree", "latent", "chronofix"))
   )
+
+# Adds the number of fits expected and the line lists missing to a summary.
+add_missing <- function(x) {
+  counts <- expected |>
+    mutate(gone = name %in% missing$name) |>
+    group_by(tool, setting, size) |>
+    summarise(
+      expected = n(), missing = paste(rep[gone], collapse = " "),
+      .groups = "drop"
+    ) |>
+    mutate(tool = factor(tool, levels(fits$tool)))
+  return(x |>
+    right_join(counts, by = c("tool", "setting", "size")) |>
+    mutate(reps = coalesce(reps, 0L)) |>
+    relocate(expected, missing, .after = reps))
+}
 
 write.csv(
   select(fits, -covered),
@@ -50,7 +122,8 @@ summary_by <- fits |>
     width = mean(upper - lower),
     max_rhat = max(rhat),
     .groups = "drop"
-  )
+  ) |>
+  add_missing()
 write.csv(summary_by, file.path(out_dir, "summary.csv"), row.names = FALSE)
 
 ess_by <- fits |>
@@ -68,7 +141,8 @@ ess_by <- fits |>
     median_min_ess_per_second = median(min_ess_per_second),
     total_divergences = sum(divergences),
     .groups = "drop"
-  )
+  ) |>
+  add_missing()
 write.csv(ess_by, file.path(out_dir, "ess-per-second.csv"), row.names = FALSE)
 
 # The imputed onsets of people with no recorded onset, in days from the true
@@ -103,6 +177,7 @@ if (length(chain_files) > 0) {
 }
 
 p <- summary_by |>
+  filter(reps > 0) |>
   pivot_longer(
     c(relative_bias, coverage),
     names_to = "measure", values_to = "value"
@@ -122,10 +197,20 @@ p <- summary_by |>
     ),
     aes(yintercept = y), linetype = "dashed", inherit.aes = FALSE
   ) +
-  labs(x = "Line list size", y = NULL, colour = NULL) +
+  labs(
+    x = "Line list size", y = NULL, colour = NULL,
+    subtitle = if (nrow(missing) > 0) {
+      paste(strwrap(paste0(
+        "INCOMPLETE, ", nrow(missing), " of ", nrow(expected),
+        " fits missing: ", paste(missing$name, collapse = ", ")
+      ), 180), collapse = "\n")
+    }
+  ) +
   theme_minimal() +
   theme(legend.position = "bottom")
 ggsave(file.path(out_dir, "summary.pdf"), p, width = 14, height = 5)
 
 print(as.data.frame(ess_by), row.names = FALSE)
 print(as.data.frame(summary_by), row.names = FALSE, digits = 2)
+
+report_missing()

@@ -2,7 +2,9 @@
 # saves one summary per fit under `$CC_OUT/fits` (default `results/fits`), and
 # the imputed onsets of the people with no recorded onset under
 # `$CC_OUT/onsets`, and the sampling of each Stan chain under
-# `$CC_OUT/chains`. Fits already saved are skipped, so an interrupted run
+# `$CC_OUT/chains`. CmdStan writes the draws of each chain straight to
+# `$CC_OUT/csv`, in a folder per fit, so the chains that finished are kept if
+# the fit is stopped. Fits already saved are skipped, so an interrupted run
 # resumes where it stopped.
 #
 #   Rscript fit.R          every row of `runs` picked by the `CC_*` variables
@@ -27,6 +29,7 @@ dir.create(fit_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(onset_dir, showWarnings = FALSE, recursive = TRUE)
 chain_dir <- file.path(out_dir, "chains")
 dir.create(chain_dir, showWarnings = FALSE, recursive = TRUE)
+csv_dir <- file.path(out_dir, "csv")
 # brms writes its Stan files here, named by a hash of their code, and cmdstanr
 # compiles beside them. It writes nothing if the compiled model is there.
 model_dir <- Sys.getenv("CC_MODELS", unset = file.path(out_dir, "models"))
@@ -97,14 +100,15 @@ prepare_data <- function(observed, obs_date, latent) {
 
 # epidisttree with its defaults, or its latent model with the same
 # sampler settings. brms names the Stan file after a hash of its
-# code, so fits whose code is the same share one compiled model.
+# code, so fits whose code is the same share one compiled model. CmdStan
+# writes its output to `output_dir`, or to a temporary folder if it is `NULL`.
 fit_epidisttree <- function(model_data, seed, chains = design$edt_chains,
-                            iter = design$edt_iter) {
+                            iter = design$edt_iter, output_dir = NULL) {
   return(epidist(
     model_data,
     formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
     backend = "cmdstanr", chains = chains, cores = 1, iter = iter,
-    seed = seed, refresh = 0, silent = 1
+    seed = seed, refresh = 0, silent = 1, output_dir = output_dir
   ))
 }
 
@@ -232,6 +236,14 @@ compile_models <- function() {
   }
 }
 
+# Saves under a temporary name first, so a job stopped while it writes leaves
+# no broken file.
+save_result <- function(x, dir, name) {
+  part <- file.path(dir, paste0(name, ".part"))
+  saveRDS(x, part)
+  file.rename(part, file.path(dir, paste0(name, ".rds")))
+}
+
 # Fits one tool to one line list and saves the summary. Returns whether it
 # worked.
 run_fit <- function(tool, run, sim, name) {
@@ -243,7 +255,9 @@ run_fit <- function(tool, run, sim, name) {
         sim$observed, setting_obs_date(run$setting),
         latent = tool == "latent"
       )
-      fit_epidisttree(model_data, run$seed) |>
+      fit_csv_dir <- file.path(csv_dir, name)
+      dir.create(fit_csv_dir, showWarnings = FALSE, recursive = TRUE)
+      fit_epidisttree(model_data, run$seed, output_dir = fit_csv_dir) |>
         summarise_epidisttree(model_data, sim)
     },
     error = \(e) e
@@ -262,25 +276,23 @@ run_fit <- function(tool, run, sim, name) {
     attr(res, "onsets"),
     tool = tool, setting = run$setting, size = run$size, rep = run$rep
   )
-  saveRDS(onsets, file.path(onset_dir, name))
+  save_result(onsets, onset_dir, name)
   if (tool != "chronofix") {
     chains <- mutate(
       attr(res, "chains"),
       tool = tool, setting = run$setting, size = run$size, rep = run$rep
     )
-    saveRDS(chains, file.path(chain_dir, name))
+    save_result(chains, chain_dir, name)
   }
-  saveRDS(out, file.path(fit_dir, name))
+  save_result(out, fit_dir, name)
   cat("done", name, round(attr(res, "seconds")), "s\n")
   return(TRUE)
 }
 
 # Fits the tools that have no saved fit to one row of `runs`.
 run_row <- function(run) {
-  # The names of the flat fits have no setting.
-  setting <- if (run$setting == "flat") "" else paste0(run$setting, "-")
-  names <- sprintf("%s-%s%d-%02d.rds", tools, setting, run$size, run$rep)
-  todo <- !file.exists(file.path(fit_dir, names))
+  names <- fit_name(tools, run)
+  todo <- !file.exists(file.path(fit_dir, paste0(names, ".rds")))
   cat("row", run$row, ":", sum(todo), "fits to run\n")
   if (!any(todo)) {
     return(TRUE)
