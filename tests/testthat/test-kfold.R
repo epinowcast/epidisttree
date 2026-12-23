@@ -95,7 +95,7 @@ test_that("folds are made as the arguments say", {
   expect_setequal(random, 1:4)
   expect_lte(diff(range(table(random))), 1)
   by_site <- fold(group = "site")
-  expect_identical(length(unique(by_site)), 3L)
+  expect_length(unique(by_site), 3)
   expect_identical(nrow(unique(data.frame(by_site, site))), 3L)
   grouped <- fold(K = 2, folds = "grouped", group = "site")
   expect_identical(nrow(unique(data.frame(grouped, site))), 3L)
@@ -180,10 +180,10 @@ test_that("reloo() refits without one person and takes the new value", {
   at <- .edt_fit_people(fit)$row
   counted <- which(fit$data$n > 0)
   expect_length(out$n, 2)
-  expect_equal(fit$data$n[counted[at[1]]], 2)
+  expect_identical(fit$data$n[counted[at[1]]], 2)
   # One of the two people of the first row is left out.
-  expect_equal(sum(fit$data$n - out$n[[1]]), 1)
-  expect_equal(out$n[[1]][counted[at[1]]], 1)
+  expect_identical(sum(fit$data$n - out$n[[1]]), 1)
+  expect_identical(out$n[[1]][counted[at[1]]], 1)
   elpd <- first$pointwise[, "elpd_loo"]
   # The last but one is the same as the first, so takes the same value.
   same <- nrow(people) - 1L
@@ -192,7 +192,10 @@ test_that("reloo() refits without one person and takes the new value", {
   got <- out$value
   expect_equal(got$pointwise[, "elpd_loo"], elpd, tolerance = 1e-8)
   expect_equal(got$pointwise[, "looic"], -2 * elpd, tolerance = 1e-8)
-  expect_equal(got$estimates["elpd_loo", "Estimate"], sum(elpd))
+  expect_equal(
+    got$estimates["elpd_loo", "Estimate"], sum(elpd),
+    tolerance = 1e-8
+  )
   expect_true(all(loo::pareto_k_values(got) == 0))
   expect_s3_class(got, "loo")
   expect_no_warning(loo::loo_compare(got, first))
@@ -214,15 +217,15 @@ test_that("a fold that leaves a coefficient without data stops and names it", {
   with_prior <- flat
   with_prior$prior$prior[
     with_prior$prior$class == "b" & with_prior$prior$dpar == "perror" &
-      with_prior$prior$coef == ""
+      !nzchar(with_prior$prior$coef)
   ] <- "normal(0, 1)"
   out <- with_made_up_refits(brms::kfold(with_prior, folds = folds))
   expect_length(out$n, 2)
-  # Without the level that the others are compared with, the intercept has a
-  # prior but two effects have only their difference.
+  # Without the level that the others are compared with, neither effect has
+  # data of its own.
   first <- ifelse(people$site == "a", 1, 2)
-  expect_length(
-    with_made_up_refits(brms::kfold(flat, folds = first))$n, 2
+  expect_error(
+    with_made_up_refits(brms::kfold(flat, folds = first)), "perror_siteb"
   )
 })
 
@@ -262,5 +265,5 @@ test_that("only the counts of the Stan data change in a refit", {
   same <- vapply(names(parts[[1]]), function(name) {
     return(isTRUE(all.equal(parts[[1]][[name]], parts[[2]][[name]])))
   }, logical(1))
-  expect_identical(names(which(!same)), "vreal1")
+  expect_named(which(!same), "vreal1")
 })

@@ -17,18 +17,16 @@
 #' `fit$data` as its `newdata`, as those rows are not in the order of the line
 #' list.
 #'
-#' [brms::reloo()] leaves out a whole row, so it stops for a fit that has
-#' identical people in one row.
 #' [loo::loo_subsample()] is of the rows of the fit, so its results should not
 #' be compared between fits.
 #'
 #' @param x A fit from [epidist::epidist()].
-#' @param ... More fits, and arguments for the `loo()`, `waic()`, `reloo()`
-#'   or `loo_moment_match()` method of `brms` fits.
+#' @param ... More fits, and arguments for the `loo()`, `waic()` or
+#'   `loo_moment_match()` method of `brms` fits.
 #' @param compare Whether to compare the fits when there are several.
 #' @param reloo,k_threshold,reloo_args Whether to refit without the people
-#'   with a Pareto k over `k_threshold`, and the arguments for that, as in the
-#'   `loo()` method of `brms` fits.
+#'   with a Pareto k over `k_threshold`, and the arguments for
+#'   [`reloo()`][epidisttree-kfold].
 #' @param model_names Names for the fits, or `NULL` for those in the call.
 #' @param loo A `loo` object of the fit.
 #' @return As the method of `brms` fits: a `loo` or `waic` object, or a
@@ -75,24 +73,6 @@ waic.epidist_fit <- function(x, ..., compare = TRUE, model_names = NULL) {
   }
   calls <- vapply(substitute(list(x, ...))[-1], deparse1, character(1))
   return(.edt_each_fit(x, list(...), one, compare, model_names, calls))
-}
-
-#' @rdname epidisttree-loo
-#' @exportS3Method brms::reloo
-reloo.epidist_fit <- function(x, loo = NULL, ...) {
-  if (!.edt_is_tree_fit(x)) {
-    return(NextMethod())
-  }
-  if (any(x$data$n > 1)) {
-    cli_abort(c(
-      "{.fn reloo} cannot refit a fit that has identical people in one row.",
-      i = "It would leave out all of them, and {.fn loo} leaves out one."
-    ))
-  }
-  people <- .edt_fit_people(x)
-  rows <- .edt_loo_rows(loo %||% loo::loo(x), people)
-  method <- utils::getS3method("reloo", "brmsfit", envir = asNamespace("brms"))
-  return(.edt_expand_loo(method(x, loo = rows, ...), people))
 }
 
 #' @rdname epidisttree-loo
@@ -264,15 +244,37 @@ loo_moment_match.epidist_fit <- function(x, loo, ...) {
 #' @keywords internal
 .edt_loo_rows <- function(x, people) {
   if (!identical(attr(x, "yhash"), people$hash)) {
-    cli_abort(c(
-      "{.arg loo} is not of this fit.",
-      i = "Give the output of {.fn loo} for the fit."
-    ))
+    .edt_abort_other_loo()
   }
   row_hash <- attr(x, "edt_row_hash")
   x <- .edt_take_loo(x, match(seq_len(max(people$row)), people$row))
   attr(x, "yhash") <- row_hash
   attr(x, "edt_row_hash") <- NULL
+  return(x)
+}
+
+#' Stop for a `loo` object of another fit
+#' @return An error.
+#' @keywords internal
+.edt_abort_other_loo <- function() {
+  return(cli_abort(c(
+    "{.arg loo} is not of this fit.",
+    i = "Give the output of {.fn loo} for the fit."
+  )))
+}
+
+#' Work out the estimates of a `loo` object from its values
+#' @param x A `loo`, `waic` or `kfold` object.
+#' @return `x` with new estimates and standard errors.
+#' @keywords internal
+.edt_loo_estimates <- function(x) {
+  total <- rownames(x$estimates)
+  values <- x$pointwise[, total, drop = FALSE]
+  x$estimates[, "Estimate"] <- colSums(values)
+  x$estimates[, "SE"] <- sqrt(nrow(values) * apply(values, 2, stats::var))
+  # `loo` also keeps the estimates as elements of their own.
+  x[total] <- x$estimates[, "Estimate"]
+  x[paste0("se_", total)] <- x$estimates[, "SE"]
   return(x)
 }
 
@@ -283,13 +285,7 @@ loo_moment_match.epidist_fit <- function(x, loo, ...) {
 #' @keywords internal
 .edt_take_loo <- function(x, at) {
   x$pointwise <- x$pointwise[at, , drop = FALSE]
-  total <- rownames(x$estimates)
-  values <- x$pointwise[, total, drop = FALSE]
-  x$estimates[, "Estimate"] <- colSums(values)
-  x$estimates[, "SE"] <- sqrt(length(at) * apply(values, 2, stats::var))
-  # `loo` also keeps the estimates as elements of their own.
-  x[total] <- x$estimates[, "Estimate"]
-  x[paste0("se_", total)] <- x$estimates[, "SE"]
+  x <- .edt_loo_estimates(x)
   if (!is.null(x$diagnostics)) {
     x$diagnostics <- lapply(x$diagnostics, function(d) d[at])
   }

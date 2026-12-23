@@ -232,7 +232,9 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
   for (i in 1:N) {
     int ri = start + i - 1;
     int n_u = cmp[ri, 4];
-    if (n_u == 0) {
+    // A row that counts no one adds nothing, also when its record is
+    // impossible under the parameters.
+    if (n_u == 0 || w[i] == 0) {
       continue;
     }
     if (!edt_mix_id) {

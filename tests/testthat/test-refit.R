@@ -226,7 +226,7 @@ test_that("a covariate that differs by known pathway is an ordinary one", {
   data <- known_sim(40, 3)
   fit <- quiet_fit(known_model(data), formula)
   expect_length(unique(fit$data$edt_unit), nrow(fit$data))
-  # Rows can be left out, as kfold() does.
+  # Rows can be left out.
   dropped <- fit$data$age[1:4]
   expect_same_stan_data(
     refit(fit, fit$data[-(1:4), ]),

@@ -4,7 +4,6 @@
 \alias{epidisttree-loo}
 \alias{loo.epidist_fit}
 \alias{waic.epidist_fit}
-\alias{reloo.epidist_fit}
 \alias{loo_moment_match.epidist_fit}
 \title{Compare fits by leaving out one person at a time}
 \usage{
@@ -20,21 +19,19 @@
 
 \method{waic}{epidist_fit}(x, ..., compare = TRUE, model_names = NULL)
 
-\method{reloo}{epidist_fit}(x, loo = NULL, ...)
-
 \method{loo_moment_match}{epidist_fit}(x, loo, ...)
 }
 \arguments{
 \item{x}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}}.}
 
-\item{...}{More fits, and arguments for the \code{loo()}, \code{waic()}, \code{reloo()}
-or \code{loo_moment_match()} method of \code{brms} fits.}
+\item{...}{More fits, and arguments for the \code{loo()}, \code{waic()} or
+\code{loo_moment_match()} method of \code{brms} fits.}
 
 \item{compare}{Whether to compare the fits when there are several.}
 
 \item{reloo, k_threshold, reloo_args}{Whether to refit without the people
-with a Pareto k over \code{k_threshold}, and the arguments for that, as in the
-\code{loo()} method of \code{brms} fits.}
+with a Pareto k over \code{k_threshold}, and the arguments for
+\code{\link[=epidisttree-kfold]{reloo()}}.}
 
 \item{model_names}{Names for the fits, or \code{NULL} for those in the call.}
 
@@ -63,8 +60,6 @@ That is also the case for a fit from \code{\link[stats:update]{stats::update()}}
 \code{fit$data} as its \code{newdata}, as those rows are not in the order of the line
 list.
 
-\code{\link[brms:reloo]{brms::reloo()}} leaves out a whole row, so it stops for a fit that has
-identical people in one row.
 \code{\link[loo:loo_subsample]{loo::loo_subsample()}} is of the rows of the fit, so its results should not
 be compared between fits.
 }
@@ -80,6 +75,7 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-kfold}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},

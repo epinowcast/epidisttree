@@ -5,9 +5,9 @@
 #' data, a new formula or a prior on an error kernel, the data are
 #' transformed as [epidist::epidist()] does, and the `stanvars` built from
 #' the result. A fit stores its data transformed and without attributes, so
-#' rows of `fit$data`, which is what [brms::kfold()] and [brms::reloo()] pass,
-#' take the settings of the fit. A new prior is joined to those of the fit
-#' (see [.edt_keep_priors()]).
+#' rows of `fit$data` take the settings of the fit. A new prior is joined to
+#' those of the fit (see [.edt_keep_priors()]). `kfold()` and `reloo()` give
+#' the `stanvars` of the fit, as only the counts of its rows change.
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return A list with `data`, the data to fit to, the `formula`, and `args`,
 #'   with `newdata`, `stanvars`, `prior`, `formula.` and `family` replaced.
@@ -232,9 +232,7 @@
       "A fit with a covariate that follows the pathway cannot be refitted to
       rows of {.code fit$data}.",
       i = "Each individual has a row for each pathway. Give
-      {.arg newdata} from {.fn as_epidist_tree_model} instead.
-      {.fn brms::kfold} and {.fn brms::reloo} leave out rows, so they
-      cannot be used with this fit."
+      {.arg newdata} from {.fn as_epidist_tree_model} instead."
     ))
   }
   if (identical(info$primary, "curve") && is.null(info$root_lq)) {
@@ -244,9 +242,7 @@
       cli_abort(c(
         "{.arg newdata} leaves out rows for the days of the root window.",
         i = "Keep the rows of {.code fit$data} with an {.field edt_unit} of
-        0, or give {.arg newdata} from {.fn as_epidist_tree_model}.
-        {.fn brms::kfold} leaves out these rows, so it cannot be used
-        with a smooth root curve."
+        0, or give {.arg newdata} from {.fn as_epidist_tree_model}."
       ))
     }
   }

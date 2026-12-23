@@ -2,7 +2,8 @@
 "_PACKAGE"
 
 ## usethis namespace: start
-#' @importFrom checkmate assert_character assert_class assert_count
+#' @importFrom checkmate assert_character assert_choice assert_class
+#' @importFrom checkmate assert_count assert_int
 #' @importFrom checkmate assert_data_frame assert_integerish assert_list
 #' @importFrom checkmate assert_names assert_number assert_numeric
 #' @importFrom checkmate assert_scalar assert_set_equal assert_string

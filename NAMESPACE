@@ -25,6 +25,7 @@ S3method(epidist_stancode,epidist_tree_model)
 S3method(epidist_transform_data_model,epidist_tree_latent_model)
 S3method(epidist_transform_data_model,epidist_tree_model)
 S3method(ggplot2::autoplot,epidisttree_delay_draws)
+S3method(loo::kfold,epidist_fit)
 S3method(loo::loo,epidist_fit)
 S3method(loo::loo_moment_match,epidist_fit)
 S3method(loo::waic,epidist_fit)
@@ -55,9 +56,11 @@ export(plot_epidisttree_probs)
 export(simulate_epidisttree)
 importFrom(checkmate,
   assert_character,
+  assert_choice,
   assert_class,
   assert_count,
   assert_data_frame,
+  assert_int,
   assert_integerish,
   assert_list,
   assert_names,

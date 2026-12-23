@@ -605,3 +605,68 @@ test_that("the lpmf refuses data built for another root prior", {
     "compiled for primary = \"uniform\""
   )
 })
+
+test_that("rows with a count of 0 give the lpmf of data without them", {
+  sites <- list(
+    plain = list("uniform", brms::bf(mu ~ 1)),
+    pathway = list("uniform", brms::bf(mu ~ outcome)),
+    curve = list("curve", brms::bf(mu ~ outcome))
+  )
+  for (name in names(sites)) {
+    data <- open_sim(30, 3, sites[[name]][[1]])
+    lpmf <- function(rows, counts = rows$n) {
+      dpars <- names(.edt_fixed(rows))
+      free <- setdiff(.edt_dpar_spec(rows)$dpars, dpars)
+      given <- edt_lpmf_args(rows, lapply(
+        stats::setNames(nm = free),
+        function(par) rep_len(default_dpar_values(par, rows), nrow(rows))
+      ))
+      given$w <- counts
+      if (name == "curve") {
+        lq <- sin(seq_len(attr(rows, "edt_W")) / 4)
+        given$lq <- matrix(lq - log(sum(exp(lq))), ncol = 1L)
+      }
+      fns <- compile_edt_functions(rows)
+      return(do.call(fns$tree_lpmf, given))
+    }
+    whole <- suppressWarnings(transform_with(data, sites[[name]][[2]]))
+    out <- c(2, 5, 11, 12)
+    counts <- whole$n
+    people <- attr(whole, "edt_people")$row
+    counted <- which(whole$n > 0)
+    counts[counted] <- counts[counted] - tabulate(
+      people[out], length(counted)
+    )
+    by_hand <- suppressWarnings(
+      transform_with(data[-out, ], sites[[name]][[2]])
+    )
+    expect_lt(sum(counts), sum(whole$n))
+    expect_equal(
+      lpmf(whole, counts), lpmf(by_hand),
+      tolerance = 1e-10, label = name
+    )
+  }
+})
+
+test_that("an impossible record adds nothing with a count of 0", {
+  toy <- toy_structure()
+  data <- as_epidist_tree_model(
+    toy_linelist(), toy$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
+  )
+  fns <- compile_edt_functions(data)
+  # Without wrong dates the root is before the window it can fall in.
+  given <- edt_lpmf_args(data, toy_dpars(n = 1))
+  lpmf <- function(counts, first) {
+    given$w <- counts
+    given$tref[1] <- first
+    given$win[1] <- 1L
+    given$ewin[1] <- 1L
+    return(do.call(fns$tree_lpmf, given))
+  }
+  far <- given$tref[1] - 1000L
+  expect_identical(lpmf(c(1, 1, 1), far), -Inf)
+  expect_identical(
+    lpmf(c(0, 1, 1), far), lpmf(c(0, 1, 1), given$tref[1])
+  )
+})

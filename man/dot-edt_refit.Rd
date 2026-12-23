@@ -29,8 +29,8 @@ it was fitted to, its formula and the reach of its error kernel. With new
 data, a new formula or a prior on an error kernel, the data are
 transformed as \code{\link[epidist:epidist]{epidist::epidist()}} does, and the \code{stanvars} built from
 the result. A fit stores its data transformed and without attributes, so
-rows of \code{fit$data}, which is what \code{\link[brms:kfold]{brms::kfold()}} and \code{\link[brms:reloo]{brms::reloo()}} pass,
-take the settings of the fit. A new prior is joined to those of the fit
-(see \code{\link[=.edt_keep_priors]{.edt_keep_priors()}}).
+rows of \code{fit$data} take the settings of the fit. A new prior is joined to
+those of the fit (see \code{\link[=.edt_keep_priors]{.edt_keep_priors()}}). \code{kfold()} and \code{reloo()} give
+the \code{stanvars} of the fit, as only the counts of its rows change.
 }
 \keyword{internal}
