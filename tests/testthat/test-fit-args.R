@@ -19,7 +19,7 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
   tdata <- suppressMessages(
     epidist::epidist_transform_data_model(cd, fam, form)
   )
-  return(list(data = tdata, family = fam, formula = form))
+  return(list(data = tdata, family = fam, formula = form, model = cd))
 }
 
 test_that("wrong-date and missingness intercepts start at their prior", {
@@ -40,6 +40,127 @@ test_that("wrong-date and missingness intercepts start at their prior", {
   }
   # Chains start at different values.
   expect_false(identical(args$init[[1]], args$init[[2]]))
+})
+
+first_model <- function(formula = brms::bf(mu ~ 1), latent = FALSE) {
+  model <- fit_args_setup(formula)$model
+  if (latent) class(model) <- c("epidist_tree_latent_model", class(model))
+  return(model)
+}
+
+# The starting values of a first fit, as `brm()` is given them.
+first_inits <- function(formula = brms::bf(mu ~ 1), latent = FALSE,
+                        family = brms::lognormal(), ...) {
+  return(suppressWarnings(suppressMessages(epidist::epidist(
+    first_model(formula, latent),
+    formula = formula, family = family, chains = 3,
+    fn = function(..., init = NULL) list(init = init, chains = 3), ...
+  )))$init)
+}
+
+test_that("delays start near the medians of the prior in use", {
+  user <- brms::set_prior(
+    "student_t(3, 2, 10)",
+    class = "Intercept", dpar = "muonsethosp"
+  )
+  for (latent in c(FALSE, TRUE)) {
+    init <- first_inits(latent = latent, prior = user)
+    at <- function(name) vapply(init, `[[`, numeric(1), name)
+    # epidist's priors for the lognormal are normal(1, 1) and
+    # normal(-0.7, 0.4). Chains are up to half a standard deviation away.
+    expect_equal(at("Intercept"), c(0.5, 1, 1.5), tolerance = 0.02)
+    expect_equal(at("Intercept_sigma"), c(-0.9, -0.7, -0.5), tolerance = 0.02)
+    # A wide prior spreads them by no more than half a unit.
+    expect_equal(at("Intercept_muonsethosp"), c(1.5, 2, 2.5))
+    expect_equal(at("Intercept_perror"), c(-3.5, -3, -2.5))
+  }
+})
+
+test_that("only the delay intercepts a start is known for are given one", {
+  prior <- brms::set_prior("constant(0.5)", class = "Intercept") +
+    brms::set_prior(
+      "gamma(2, 1)",
+      class = "Intercept", dpar = "sigmaonsethosp"
+    )
+  init <- first_inits(brms::bf(mu ~ 1, sigma ~ 0 + grp), prior = prior)
+  expect_named(
+    init[[1]],
+    c("Intercept_perror", "Intercept_pmiss", "Intercept_muonsethosp"),
+    ignore.order = TRUE
+  )
+  expect_identical(first_inits(init = 0), 0)
+})
+
+test_that("a delay prior that R cannot evaluate leaves the start to brms", {
+  for (prior in c("normal(logit(0.6), 1)", "normal(log(0), 1)")) {
+    init <- first_inits(prior = brms::set_prior(prior, class = "Intercept"))
+    expect_null(init[[1]]$Intercept)
+    expect_false(is.null(init[[1]]$Intercept_sigma))
+  }
+})
+
+test_that("delay starts stay within the bounds of the parameter", {
+  bounded <- function(...) {
+    prior <- brms::set_prior("normal(1, 1)", class = "Intercept", ...)
+    return(first_inits(prior = prior)[[1]]$Intercept)
+  }
+  # The chains would start from 0.5 to 1.5.
+  expect_equal(bounded(lb = 0), 0.5, tolerance = 0.02)
+  expect_equal(bounded(ub = 2), 0.5, tolerance = 0.02)
+  expect_null(bounded(lb = 1))
+  expect_null(bounded(ub = 1))
+  expect_null(bounded(lb = "logit(0.6)"))
+  # Without a log link sigma itself has to be positive.
+  identity <- brms::lognormal(link_sigma = "identity")
+  sigma <- function(prior = NULL) {
+    return(first_inits(family = identity, prior = prior)[[1]]$Intercept_sigma)
+  }
+  expect_null(sigma())
+  positive <- brms::set_prior(
+    "normal(2, 0.4)",
+    class = "Intercept", dpar = "sigma"
+  )
+  expect_equal(sigma(positive), 1.8, tolerance = 0.02)
+  # A start on a bound is out of it, whatever the rounding.
+  half <- brms::set_prior("normal(0.5, 1)", class = "Intercept", lb = 0)
+  expect_null(first_inits(prior = half)[[1]]$Intercept)
+})
+
+test_that("a mean that has to be positive does not start below zero", {
+  mean_start <- function(family, prior) {
+    prior <- brms::set_prior(prior, class = "Intercept")
+    return(first_inits(family = family, prior = prior)[[1]]$Intercept)
+  }
+  gamma <- stats::Gamma(link = "identity")
+  expect_null(mean_start(gamma, "normal(0, 10)"))
+  expect_equal(mean_start(gamma, "normal(5, 1)"), 4.5, tolerance = 0.02)
+  # The mean of the log can be negative, as can that of a log link.
+  for (family in list(brms::lognormal(), stats::Gamma(link = "log"))) {
+    expect_equal(mean_start(family, "normal(0, 10)"), -0.5)
+  }
+})
+
+test_that("an algorithm is given only the settings and starts it takes", {
+  for (latent in c(FALSE, TRUE)) {
+    given <- function(algorithm) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        first_model(latent = latent),
+        formula = brms::bf(mu ~ 1), family = brms::lognormal(), chains = 3,
+        backend = "cmdstanr", algorithm = algorithm,
+        fn = function(...) list(...)
+      ))))
+    }
+    settings <- c("metric", "adapt_delta", "control")
+    expect_true("metric" %in% names(given("sampling")))
+    path <- given("pathfinder")
+    expect_length(path$init, 3)
+    expect_false(any(settings %in% names(path)))
+    for (algorithm in c("meanfield", "fullrank", "laplace")) {
+      args <- given(algorithm)
+      expect_null(args$init)
+      expect_false(any(settings %in% names(args)))
+    }
+  }
 })
 
 test_that("no init is made when no intercept is estimated", {
