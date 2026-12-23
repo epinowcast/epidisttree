@@ -547,19 +547,32 @@ test_that("a user's prior on a term replaces the root curve's prior", {
   expect_no_match(code, "| 0, edt_growth_sd", fixed = TRUE)
 })
 
-test_that("a user's prior on every term leaves out the default ones", {
-  build <- function(prior) {
-    return(curve_build(
-      lroot ~ site * root_day,
-      prior = brms::set_prior(prior, class = "b", dpar = "lroot")
-    ))
+test_that("a prior on every term says which keep their own", {
+  whole <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "lroot")
+  build <- function() {
+    return(curve_build(lroot ~ site * root_day, prior = whole))
   }
-  # brms takes a special prior only when no term has its own.
-  expect_match(build("horseshoe(1)"), "hs_local_lroot", fixed = TRUE)
-  expect_match(build("R2D2()"), "R2D2_phi_lroot", fixed = TRUE)
-  code <- build("normal(0, 0.1)")
-  expect_match(code, "normal_lpdf(b_lroot | 0, 0.1)", fixed = TRUE)
-  expect_no_match(code, "\\| 0, edt_growth_sd|b_lroot\\[1\\] = 0")
+  expect_message(build(), "siteb:root_day", class = "epidisttree_growth_prior")
+  expect_message(build(), "\"siteb\"", class = "epidisttree_growth_prior")
+})
+
+test_that("a special prior on the root curve says how to drop the others", {
+  build <- function(prior) {
+    return(curve_build(lroot ~ site * root_day, prior = prior))
+  }
+  for (special in c("horseshoe(1)", "R2D2()")) {
+    shrink <- brms::set_prior(special, class = "b", dpar = "lroot")
+    said <- tryCatch(build(shrink), error = conditionMessage)
+    line <- regmatches(said, regexpr("set_prior\\([^)]*\\)[^)]*\\)", said))
+    expect_match(line, "siteb:root_day", fixed = TRUE)
+    # The line it gives works.
+    blank <- eval(
+      parse(text = line, keep.source = FALSE), asNamespace("brms")
+    )
+    expect_no_match(
+      build(c(shrink, blank)), "\\| 0, edt_growth_sd|b_lroot\\[1\\] = 0"
+    )
+  }
 })
 
 test_that("a term that only moves a curve's level is fixed at zero", {
@@ -600,10 +613,10 @@ test_that("update() keeps each growth prior with its own term", {
       family = brms::lognormal(), prior = prior, empty = TRUE
     )))
   }
-  refit <- function(sites, fit = empty_fit(), prior = NULL) {
+  refit <- function(sites, fit = empty_fit()) {
     rows <- build(sites)
     return(epidist::epidist_fit_args(
-      rows, list(newdata = rows, backend = "cmdstanr", prior = prior),
+      rows, list(newdata = rows, backend = "cmdstanr"),
       family = fit$family, formula = fit$formula
     ))
   }
@@ -624,33 +637,17 @@ test_that("update() keeps each growth prior with its own term", {
 
   # Site d is new, so the fit has no prior for its terms.
   new <- c("a", "b", "d")
-  flat <- "epidisttree_flat_prior"
-  expect_message(refit(new), "sited:root_day", class = flat, fixed = TRUE)
-  # The priors it gives are those of a first fit.
-  said <- tryCatch(refit(new), message = conditionMessage)
-  first <- suppressMessages(epidist::epidist(
-    build(new),
-    formula = brms::bf(mu ~ 1, lroot ~ site * root_day),
-    family = brms::lognormal(), empty = TRUE
-  ))$prior
-  for (coef in c("sited", "sited:root_day")) {
-    line <- sprintf(
-      "set_prior(\"%s\", class = \"b\", coef = \"%s\", dpar = \"lroot\")",
-      first$prior[first$coef == coef & first$dpar == "lroot"], coef
-    )
-    expect_match(gsub("\\s+", " ", said), line, fixed = TRUE)
-  }
-  # Priors of the user cover it, given to update() or to the fit.
+  expect_error(refit(new), "sited:root_day", fixed = TRUE)
+  # brms drops the default priors of a fit whose update() is given a prior.
+  said <- tryCatch(refit(new), error = conditionMessage)
+  expect_match(said, "epidist::epidist", fixed = TRUE)
+  expect_no_match(said, "prior =", fixed = TRUE)
+  # A prior of the user on every term covers it.
   whole <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "lroot")
-  each <- brms::set_prior(
-    "normal(0, 0.1)",
-    class = "b", coef = c("sited", "sited:root_day"), dpar = "lroot"
-  )
-  expect_no_message(refit(new, prior = whole), class = flat)
-  expect_no_message(refit(new, prior = each), class = flat)
-  expect_no_message(refit(new, fit = empty_fit(whole)), class = flat)
+  covered <- empty_fit(whole)
+  expect_no_error(refit(new, fit = covered))
   # Also when that fit has been updated before.
-  again <- refit(c("a", "c"), fit = empty_fit(whole))$family
+  again <- refit(c("a", "c"), fit = covered)$family
   expect_true(again$edt_store$growth_whole)
 })
 
