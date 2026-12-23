@@ -344,23 +344,6 @@ fit_cut <- function(cut, fit) {
 }
 ```
 
-```{r ebola-check, edtfit = TRUE, include = FALSE}
-# Stop before any draws are saved if a fit has not converged. The unadjusted
-# fit is a table with one `epidist` fit per delay.
-source(file.path("..", "fits", "_check-fit.R"))
-fit_cut_unchecked <- fit_cut
-fit_cut <- function(cut, fit) {
-  out <- fit_cut_unchecked(cut, fit)
-  label <- paste(cut, fit)
-  if (is.data.frame(out)) {
-    walk2(out$fit_obj, paste(label, out$delay), check_fit)
-  } else {
-    check_fit(out, label)
-  }
-  return(out)
-}
-```
-
 We keep draws of the mean delays from every fit, and draws of the probabilities from the adjusted and retrospective fits.
 
 <details><summary>Click to expand for code to take the draws of a fit</summary>
@@ -423,18 +406,39 @@ ebola_other <- function(fit) {
     )
   return(bind_rows(paths, hospitalised, error, missing))
 }
-# One fit of one cut, as its draws.
-fit_cut_draws <- function(cut, fit) {
-  fit_obj <- fit_cut(cut, fit)
-  out <- list(means = ebola_means(fit_obj))
-  if (fit != "real-time, unadjusted") {
-    out$other <- ebola_other(fit_obj)
+ebola_fit_draws <- function(fit) {
+  out <- list(means = ebola_means(fit))
+  if (!is.data.frame(fit)) {
+    out$other <- ebola_other(fit)
   }
   return(out)
+}
+# One fit of one cut, as its draws.
+fit_cut_draws <- function(cut, fit) {
+  return(ebola_fit_draws(fit_cut(cut, fit)))
 }
 ```
 
 </details>
+
+```{r ebola-check, edtfit = TRUE, include = FALSE}
+# As above, but stops if a fit has not converged and stores its diagnostics
+# with its draws. The unadjusted fit is a table with one `epidist` fit per
+# delay.
+source(file.path("..", "fits", "_check-fit.R"))
+fit_cut_draws <- function(cut, fit) {
+  out <- fit_cut(cut, fit)
+  label <- paste(cut, fit)
+  fits <- if (is.data.frame(out)) {
+    set_names(out$fit_obj, paste(label, out$delay))
+  } else {
+    set_names(list(out), label)
+  }
+  sampling <- map(fits, fit_sampling)
+  iwalk(sampling, check_sampling)
+  return(c(ebola_fit_draws(out), list(sampling = sampling)))
+}
+```
 
 The nine fits take too long to run in this article, so it reads their saved draws.
 
@@ -460,6 +464,11 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   mutate(draws = map2(cut, fit, \(cut, fit) {
     return(fit_stored(cut = cut, fit = fit))
   }))
+```
+
+```{r ebola-sampling, include = FALSE}
+# Stop the knit if a stored fit is outside the limits as they are now.
+walk(ebola_fits$draws, \(x) iwalk(x$sampling, check_sampling))
 ```
 
 ## Estimates {#ebola-estimates}

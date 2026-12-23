@@ -1,6 +1,8 @@
 # Stops a knit when a fit has not converged, so that no figure or number is
 # built on it. An article sources this file in its setup and calls
-# `check_fit()` on each fit straight after fitting.
+# `check_fit()` on each fit straight after fitting. An article that reads
+# stored draws stores `fit_sampling()` of each fit with them, and calls
+# `check_sampling()` on it, so that new limits apply without a refit.
 
 # The limits for every parameter an article reports: the largest R-hat and
 # the smallest bulk and tail effective sample size. A fit that misses them
@@ -89,12 +91,12 @@ worst_sampling <- function(summ, limits) {
   return(list(text = result, ok = isTRUE(all(passes))))
 }
 
-# Writes the diagnostics of `fit` to the log of the knit and stops if one is
-# outside its limit. `label` names the fit in both. Returns `fit`.
-check_fit <- function(fit, label, curve = curve_limits) {
+# The diagnostics of `fit`: a table with those of each parameter that the
+# model does not fix, and the number of divergent draws and of all draws.
+fit_sampling <- function(fit) {
   draws <- posterior::as_draws_array(fit)
   # A parameter the model fixes has no diagnostics. Any other whose draws are
-  # all the same is stuck, and fails below.
+  # all the same is stuck, and fails the check.
   constant <- apply(unclass(draws), 3, \(x) isTRUE(all(x == x[1])))
   variable <- posterior::variables(draws)
   draws <- posterior::subset_draws(
@@ -102,6 +104,17 @@ check_fit <- function(fit, label, curve = curve_limits) {
     variable = variable[!(constant & is_fixed(fit, variable))]
   )
   summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
+  divergent <- brms::nuts_params(fit, pars = "divergent__")$Value
+  return(list(
+    parameters = as.data.frame(summ), divergent = sum(divergent),
+    draws = length(divergent)
+  ))
+}
+
+# Writes `sampling`, the diagnostics of a fit from `fit_sampling()`, to the
+# log and stops if one is outside its limit. `label` names the fit in both.
+check_sampling <- function(sampling, label, curve = curve_limits) {
+  summ <- sampling$parameters
   on_curve <- is_curve(summ$variable)
   checks <- list(
     reported = worst_sampling(summ[!on_curve, ], reported_limits)
@@ -109,17 +122,17 @@ check_fit <- function(fit, label, curve = curve_limits) {
   if (any(on_curve)) {
     checks$curve <- worst_sampling(summ[on_curve, ], curve)
   }
-  divergent <- brms::nuts_params(fit, pars = "divergent__")$Value
+  share <- sampling$divergent / sampling$draws
   checks$divergences <- list(
     text = sprintf(
       "%.0f of %.0f draws (%.1f%%)",
-      sum(divergent), length(divergent), 100 * mean(divergent)
+      sampling$divergent, sampling$draws, 100 * share
     ),
-    ok = mean(divergent) <= divergent_limit
+    ok = share <= divergent_limit
   )
   result <- paste0(names(checks), ": ", vapply(checks, \(x) x$text, ""))
   # Divergences have a line only when there are any, so that it stands out.
-  logged <- names(checks) != "divergences" | any(divergent > 0)
+  logged <- names(checks) != "divergences" | sampling$divergent > 0
   # Written to stderr, as knitr would capture a message into the article.
   cat(
     paste0("[sampling] ", label, " | ", result[logged], "\n"),
@@ -133,5 +146,11 @@ check_fit <- function(fit, label, curve = curve_limits) {
       call. = FALSE
     )
   }
+  return(invisible(sampling))
+}
+
+# As `check_sampling()`, from the fit itself. Returns `fit`.
+check_fit <- function(fit, label, curve = curve_limits) {
+  check_sampling(fit_sampling(fit), label, curve)
   return(invisible(fit))
 }
