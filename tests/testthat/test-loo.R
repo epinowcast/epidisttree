@@ -116,8 +116,8 @@ test_that("loo() of several fits compares them", {
   apart <- list(a = quiet_loo(a), b = quiet_loo(b))
   expect_identical(both$loos$a$pointwise, apart$a$pointwise)
   expect_identical(
-    unclass(both$diffs)[, "se_diff"],
-    unclass(loo::loo_compare(apart))[, "se_diff"]
+    both$diffs[, "se_diff"],
+    loo::loo_compare(apart)[, "se_diff"]
   )
   expect_output(print(both), "elpd_diff")
   expect_null(quiet_loo(a, b, compare = FALSE)$diffs)
