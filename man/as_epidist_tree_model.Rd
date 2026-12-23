@@ -276,6 +276,11 @@ such as \code{pmissdeath ~ 1}, and let the other share \code{pmiss} with the eve
 every pathway has. Where both outcomes may be missing at their own
 rates, give one offset an informative prior, or add a column that flags
 how the outcome was followed up and use it in the \code{pmiss} formula.
+In real time, the case fatality ratio of a group can rest on the prior for
+its missing outcomes, however narrow its interval, when one of its pathways
+has no outcome event, such as recovery outside hospital. Recording who has
+died and who has survived by the observation time, even without dates,
+separates them: give each of these people only the pathways that match.
 
 When every row has \code{obs_date = Inf}, an unrecorded event can only be
 missing. The \code{pmiss} terms then do not depend on the true dates, so
