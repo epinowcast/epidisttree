@@ -105,104 +105,24 @@ that every replicate is in the line list. Draws still outside it are kept.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_replicate</span><span class="op">(</span></span>
-<span>  <span class="va">dates</span>,</span>
-<span>  <span class="va">g</span>,</span>
-<span>  <span class="va">tobs</span>,</span>
-<span>  <span class="va">tref</span>,</span>
-<span>  <span class="va">win</span>,</span>
-<span>  <span class="va">pars</span>,</span>
-<span>  <span class="va">st</span>,</span>
-<span>  <span class="va">D</span>,</span>
-<span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  copies <span class="op">=</span> <span class="fl">1L</span>,</span>
-<span>  ewin <span class="op">=</span> <span class="va">win</span>,</span>
-<span>  tcens <span class="op">=</span> <span class="va">tobs</span>,</span>
-<span>  upper <span class="op">=</span> <span class="va">dates</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_replicate</span><span class="op">(</span><span class="va">rw</span>, up <span class="op">=</span> <span class="fu"><a href="dot-edt_upward.html">.edt_upward</a></span><span class="op">(</span><span class="va">rw</span><span class="op">)</span>, copies <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-dates">dates<a class="anchor" aria-label="anchor" href="#arg-dates"></a></dt>
-<dd><p>Integer vector of recorded dates relative to the anchor,
-<code>NA</code> where unrecorded.</p></dd>
+<dl><dt id="arg-rw">rw<a class="anchor" aria-label="anchor" href="#arg-rw"></a></dt>
+<dd><p>A row, from <code><a href="dot-edt_row.html">.edt_row()</a></code>.</p></dd>
 
 
-<dt id="arg-g">g<a class="anchor" aria-label="anchor" href="#arg-g"></a></dt>
-<dd><p>Group index.</p></dd>
-
-
-<dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
-<dd><p>Observation time, first day of the root window and
-number of days in it, as in the prepared data. <code>tobs</code> is <code>Inf</code>, or at
-least <code>.edt_inf_time</code>, for no censoring.</p></dd>
-
-
-<dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
-<dd><p>A list with <code>pmf</code> (a list of draw by day matrices, one per
-delay), <code>perror</code> and <code>pmiss</code> (each a vector of draws, or a draw by
-event matrix when they differ by event), <code>pgrowth</code>
-(<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
-curve; otherwise a draw by day matrix of the log root prior over the
-root window, normalised over it).
-With <code>nodes</code> (see <code><a href="dot-edt_node_pars.html">.edt_node_pars()</a></code>) an event whose time within its
-day is shared by two or more delays and that is unrecorded between
-records is integrated over that time at the nodes, and its beliefs are
-a list with a matrix for each node. Only the log-likelihood is meant
-to use them.</p></dd>
-
-
-<dt id="arg-st">st<a class="anchor" aria-label="anchor" href="#arg-st"></a></dt>
-<dd><p>The tree structure from <code><a href="dot-edt_delay_structure.html">.edt_delay_structure()</a></code>.</p></dd>
-
-
-<dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>Maximum delay, one for every delay or one per delay. Each pmf in
-<code>pars</code> covers the largest.</p></dd>
-
-
-<dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
-<dd><p>Index of the event that puts an individual in the line list,
-or <code>0</code> for the root. An unrecorded entry event must have happened by
-<code>tobs</code>. The likelihood is divided by the probability that it has and
-that at least one date is recorded (see <code><a href="dot-edt_cond_lnorm.html">.edt_cond_lnorm()</a></code>).</p></dd>
+<dt id="arg-up">up<a class="anchor" aria-label="anchor" href="#arg-up"></a></dt>
+<dd><p>Output of <code><a href="dot-edt_upward.html">.edt_upward()</a></code>.</p></dd>
 
 
 <dt id="arg-copies">copies<a class="anchor" aria-label="anchor" href="#arg-copies"></a></dt>
 <dd><p>Number of individuals with these recorded dates. Each is
 replicated independently for every draw.</p></dd>
-
-
-<dt id="arg-ewin">ewin<a class="anchor" aria-label="anchor" href="#arg-ewin"></a></dt>
-<dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
-<code>win</code> unless the row is not censored, when wrong dates can fall after
-the last possible root. With a last contact before <code>tobs</code>, the wrong
-date of every event but the entry event falls on a day up to <code>tcens</code>
-(see <code><a href="dot-edt_wrong_window.html">.edt_wrong_window()</a></code>).</p></dd>
-
-
-<dt id="arg-tcens">tcens<a class="anchor" aria-label="anchor" href="#arg-tcens"></a></dt>
-<dd><p>Last contact time, on or before <code>tobs</code>. It is the last day
-an event of the row can be recorded. Events can happen after it, but
-they are not recorded. An unrecorded event after it may or may not have
-happened, so it carries no evidence beyond having happened, or not yet,
-by <code>tobs</code>. This holds for the root and the entry event too. The entry
-event must still have happened by <code>tobs</code>. Every recorded date except the
-entry event's is on or before it, so a wrong record of any other event
-comes from an event that happened by <code>tcens</code>. The entry event puts the
-row in the line list, so its wrong record needs only to come from <code>tobs</code>.
-A correct record, the root window and the normalising constant use
-<code>tobs</code>.</p></dd>
-
-
-<dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
-<dd><p>Integer vector of the last day of each recorded date, as
-<code>dates</code>. A date known only to a range of days has the range's last day
-here and its first in <code>dates</code>. Its true date is a day of the range, or
-the record is wrong. <code>dates</code> by default, a single day.</p></dd>
 
 </dl></div>
     <div class="section level2">

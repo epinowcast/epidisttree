@@ -32,7 +32,7 @@ an infinite observation time is a large day.
 
 - g:
 
-  Group index.
+  Index of the pathway.
 
 - entry:
 

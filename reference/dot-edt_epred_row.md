@@ -13,15 +13,20 @@ likelihood takes the recorded events as given, so the count is theirs.
 ## Usage
 
 ``` r
-.edt_epred_row(rw)
+.edt_epred_row(rw, up = .edt_upward(rw))
 ```
 
 ## Arguments
 
 - rw:
 
-  One row, from
-  [`.edt_prep_row()`](https://epidisttree.epinowcast.org/reference/dot-edt_prep_row.md).
+  A row, from
+  [`.edt_row()`](https://epidisttree.epinowcast.org/reference/dot-edt_row.md).
+
+- up:
+
+  Output of
+  [`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md).
 
 ## Value
 

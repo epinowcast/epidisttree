@@ -35,7 +35,7 @@ event's cdf.
 
 - g:
 
-  Group index.
+  Index of the pathway.
 
 - e:
 

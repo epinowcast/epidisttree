@@ -16,7 +16,7 @@ from `pars$qspec`, a list with the `family` of each delay, its `dpars`,
 - pars:
 
   Parameters as in
-  [`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md),
+  [`.edt_row()`](https://epidisttree.epinowcast.org/reference/dot-edt_row.md),
   with `nodes` and `qspec`.
 
 - k:

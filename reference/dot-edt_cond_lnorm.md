@@ -36,7 +36,7 @@ happened, so the probability is that of at least one recorded date.
 
 - g:
 
-  Group index.
+  Index of the pathway.
 
 - entry:
 

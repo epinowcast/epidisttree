@@ -5,15 +5,10 @@ The upward pass of an individual under each possible pathway
 ## Usage
 
 ``` r
-.edt_pathway_ups(rw, paths)
+.edt_pathway_ups(paths)
 ```
 
 ## Arguments
-
-- rw:
-
-  Output of
-  [`.edt_prep_row()`](https://epidisttree.epinowcast.org/reference/dot-edt_prep_row.md).
 
 - paths:
 

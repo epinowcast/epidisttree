@@ -81,31 +81,19 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_node_pars</span><span class="op">(</span><span class="va">pars</span>, <span class="va">prep</span>, <span class="va">i</span>, <span class="va">rw</span>, <span class="va">g</span>, cache <span class="op">=</span> <span class="fu"><a href="dot-edt_cache_of.html">.edt_cache_of</a></span><span class="op">(</span><span class="va">prep</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_node_pars</span><span class="op">(</span><span class="va">rw</span>, <span class="va">prep</span>, cache <span class="op">=</span> <span class="fu"><a href="dot-edt_cache_of.html">.edt_cache_of</a></span><span class="op">(</span><span class="va">prep</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
-<dd><p>Output of <code><a href="dot-edt_row_pars.html">.edt_row_pars()</a></code>.</p></dd>
+<dl><dt id="arg-rw">rw<a class="anchor" aria-label="anchor" href="#arg-rw"></a></dt>
+<dd><p>A row, from <code><a href="dot-edt_prep_row.html">.edt_prep_row()</a></code> or <code><a href="dot-edt_row_pathways.html">.edt_row_pathways()</a></code>.</p></dd>
 
 
 <dt id="arg-prep">prep<a class="anchor" aria-label="anchor" href="#arg-prep"></a></dt>
 <dd><p>A <code>brmsprep</code> object.</p></dd>
-
-
-<dt id="arg-i">i<a class="anchor" aria-label="anchor" href="#arg-i"></a></dt>
-<dd><p>The row whose parameters <code>pars</code> holds.</p></dd>
-
-
-<dt id="arg-rw">rw<a class="anchor" aria-label="anchor" href="#arg-rw"></a></dt>
-<dd><p>Output of <code><a href="dot-edt_prep_row.html">.edt_prep_row()</a></code>, for the row's dates and pathway.</p></dd>
-
-
-<dt id="arg-g">g<a class="anchor" aria-label="anchor" href="#arg-g"></a></dt>
-<dd><p>The pathway of <code>pars</code>.</p></dd>
 
 
 <dt id="arg-cache">cache<a class="anchor" aria-label="anchor" href="#arg-cache"></a></dt>
@@ -114,7 +102,8 @@
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>pars</code>, with <code>nodes</code> and <code>qspec</code> added where they apply.</p>
+    <p><code>rw</code>, with <code>nodes</code> and <code>qspec</code> added to its parameters where they
+apply.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

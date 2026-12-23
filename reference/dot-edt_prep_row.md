@@ -1,6 +1,6 @@
-# The inputs of one row of a `brmsprep` for the `epidisttree` likelihood
+# One row of a `brmsprep` for the `epidisttree` likelihood
 
-The inputs of one row of a `brmsprep` for the `epidisttree` likelihood
+One row of a `brmsprep` for the `epidisttree` likelihood
 
 ## Usage
 
@@ -25,8 +25,6 @@ The inputs of one row of a `brmsprep` for the `epidisttree` likelihood
 
 ## Value
 
-A list with the recorded `dates` (relative to the anchor, `NA` where
-unrecorded), `g`, `tobs`, `tref`, `win`, the count `n`, the `entry`
-event index (`0` for the root), the parameters `pars` as used by
-[`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md)
-and the model `info`.
+The row under its own pathway, from
+[`.edt_row()`](https://epidisttree.epinowcast.org/reference/dot-edt_row.md).
+Its dates are relative to the anchor.

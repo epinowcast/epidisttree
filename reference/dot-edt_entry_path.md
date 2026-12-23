@@ -12,7 +12,7 @@ Delays on the path from the root to the entry event
 
 - g:
 
-  Group index.
+  Index of the pathway.
 
 - entry:
 

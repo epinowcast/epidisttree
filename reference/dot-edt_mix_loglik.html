@@ -99,95 +99,25 @@ outcome of the model.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_mix_loglik</span><span class="op">(</span></span>
-<span>  <span class="va">dates</span>,</span>
-<span>  <span class="va">set</span>,</span>
-<span>  <span class="va">lpp</span>,</span>
-<span>  <span class="va">tobs</span>,</span>
-<span>  <span class="va">tref</span>,</span>
-<span>  <span class="va">win</span>,</span>
-<span>  <span class="va">pars</span>,</span>
-<span>  <span class="va">st</span>,</span>
-<span>  <span class="va">D</span>,</span>
-<span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  ewin <span class="op">=</span> <span class="va">win</span>,</span>
-<span>  tcens <span class="op">=</span> <span class="va">tobs</span>,</span>
-<span>  upper <span class="op">=</span> <span class="va">dates</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_mix_loglik</span><span class="op">(</span><span class="va">rows</span>, <span class="va">set</span>, <span class="va">lpp</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-dates">dates<a class="anchor" aria-label="anchor" href="#arg-dates"></a></dt>
-<dd><p>Integer vector of recorded dates relative to the anchor,
-<code>NA</code> where unrecorded.</p></dd>
+<dl><dt id="arg-rows">rows<a class="anchor" aria-label="anchor" href="#arg-rows"></a></dt>
+<dd><p>The individual's row under each pathway of the model, each
+from <code><a href="dot-edt_row.html">.edt_row()</a></code>.</p></dd>
 
 
 <dt id="arg-set">set<a class="anchor" aria-label="anchor" href="#arg-set"></a></dt>
-<dd><p>Indices in <code>st$pathways</code> of the row's possible pathways.</p></dd>
+<dd><p>Indices of the individual's possible pathways.</p></dd>
 
 
 <dt id="arg-lpp">lpp<a class="anchor" aria-label="anchor" href="#arg-lpp"></a></dt>
-<dd><p>Log probability of each pathway, one per pathway in
-<code>st$pathways</code>, or a draw by pathway matrix.</p></dd>
-
-
-<dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
-<dd><p>Observation time, first day of the root window and
-number of days in it, as in the prepared data. <code>tobs</code> is <code>Inf</code>, or at
-least <code>.edt_inf_time</code>, for no censoring.</p></dd>
-
-
-<dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
-<dd><p>A list with one parameter list per pathway, each as in
-<code><a href="dot-edt_upward.html">.edt_upward()</a></code>.</p></dd>
-
-
-<dt id="arg-st">st<a class="anchor" aria-label="anchor" href="#arg-st"></a></dt>
-<dd><p>The tree structure from <code><a href="dot-edt_delay_structure.html">.edt_delay_structure()</a></code>.</p></dd>
-
-
-<dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>Maximum delay, one for every delay or one per delay. Each pmf in
-<code>pars</code> covers the largest.</p></dd>
-
-
-<dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
-<dd><p>Index of the event that puts an individual in the line list,
-or <code>0</code> for the root. An unrecorded entry event must have happened by
-<code>tobs</code>. The likelihood is divided by the probability that it has and
-that at least one date is recorded (see <code><a href="dot-edt_cond_lnorm.html">.edt_cond_lnorm()</a></code>).</p></dd>
-
-
-<dt id="arg-ewin">ewin<a class="anchor" aria-label="anchor" href="#arg-ewin"></a></dt>
-<dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
-<code>win</code> unless the row is not censored, when wrong dates can fall after
-the last possible root. With a last contact before <code>tobs</code>, the wrong
-date of every event but the entry event falls on a day up to <code>tcens</code>
-(see <code><a href="dot-edt_wrong_window.html">.edt_wrong_window()</a></code>).</p></dd>
-
-
-<dt id="arg-tcens">tcens<a class="anchor" aria-label="anchor" href="#arg-tcens"></a></dt>
-<dd><p>Last contact time, on or before <code>tobs</code>. It is the last day
-an event of the row can be recorded. Events can happen after it, but
-they are not recorded. An unrecorded event after it may or may not have
-happened, so it carries no evidence beyond having happened, or not yet,
-by <code>tobs</code>. This holds for the root and the entry event too. The entry
-event must still have happened by <code>tobs</code>. Every recorded date except the
-entry event's is on or before it, so a wrong record of any other event
-comes from an event that happened by <code>tcens</code>. The entry event puts the
-row in the line list, so its wrong record needs only to come from <code>tobs</code>.
-A correct record, the root window and the normalising constant use
-<code>tobs</code>.</p></dd>
-
-
-<dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
-<dd><p>Integer vector of the last day of each recorded date, as
-<code>dates</code>. A date known only to a range of days has the range's last day
-here and its first in <code>dates</code>. Its true date is a day of the range, or
-the record is wrong. <code>dates</code> by default, a single day.</p></dd>
+<dd><p>Log probability of each pathway, one per pathway of the model,
+or a draw by pathway matrix.</p></dd>
 
 </dl></div>
     <div class="section level2">

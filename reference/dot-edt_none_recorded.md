@@ -36,7 +36,7 @@ root no longer changes.
 
 - g:
 
-  Group index.
+  Index of the pathway.
 
 - entry:
 

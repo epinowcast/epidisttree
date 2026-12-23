@@ -32,7 +32,7 @@ the same for every individual in a stratum and pathway.
 
 - g:
 
-  Group index.
+  Index of the pathway.
 
 - entry:
 

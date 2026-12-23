@@ -81,38 +81,15 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_sample</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">pars</span>, <span class="va">st</span>, <span class="va">up</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_sample</span><span class="op">(</span><span class="va">rw</span>, <span class="va">up</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-dates">dates<a class="anchor" aria-label="anchor" href="#arg-dates"></a></dt>
-<dd><p>Integer vector of recorded dates relative to the anchor,
-<code>NA</code> where unrecorded.</p></dd>
-
-
-<dt id="arg-g">g<a class="anchor" aria-label="anchor" href="#arg-g"></a></dt>
-<dd><p>Group index.</p></dd>
-
-
-<dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
-<dd><p>A list with <code>pmf</code> (a list of draw by day matrices, one per
-delay), <code>perror</code> and <code>pmiss</code> (each a vector of draws, or a draw by
-event matrix when they differ by event), <code>pgrowth</code>
-(<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
-curve; otherwise a draw by day matrix of the log root prior over the
-root window, normalised over it).
-With <code>nodes</code> (see <code><a href="dot-edt_node_pars.html">.edt_node_pars()</a></code>) an event whose time within its
-day is shared by two or more delays and that is unrecorded between
-records is integrated over that time at the nodes, and its beliefs are
-a list with a matrix for each node. Only the log-likelihood is meant
-to use them.</p></dd>
-
-
-<dt id="arg-st">st<a class="anchor" aria-label="anchor" href="#arg-st"></a></dt>
-<dd><p>The tree structure from <code><a href="dot-edt_delay_structure.html">.edt_delay_structure()</a></code>.</p></dd>
+<dl><dt id="arg-rw">rw<a class="anchor" aria-label="anchor" href="#arg-rw"></a></dt>
+<dd><p>A row, from <code><a href="dot-edt_row.html">.edt_row()</a></code>.</p></dd>
 
 
 <dt id="arg-up">up<a class="anchor" aria-label="anchor" href="#arg-up"></a></dt>
