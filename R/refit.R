@@ -47,6 +47,12 @@
       args$prior %||% family$edt_store$prior, data, formula
     )
   }
+  if (is.null(change)) {
+    # An earlier update() with a formula dropped them from it.
+    attr(formula, "edt_defaults") <- .edt_default_dpars(
+      list(formula = formula, family = family)
+    )
+  }
   # The prior sets the reach of an error kernel. It is the fit's unless a new
   # one is given.
   reach <- family$edt_store$error_reach
