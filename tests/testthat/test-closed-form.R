@@ -23,7 +23,7 @@ test_that("each row's closed-form indices are built once in R", {
   st <- toy_structure()$st
   m <- .edt_missing_date
   dates <- rbind(c(0L, m, 2L, 5L), c(0L, 1L, m, m))
-  rt <- .edt_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, 3L)
+  rt <- row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, 3L)
   # The second row is far from its observation time.
   expect_identical(rt$far == 0L, c(TRUE, FALSE))
   # Each event's column of evidence coefficients, by whether it is recorded.

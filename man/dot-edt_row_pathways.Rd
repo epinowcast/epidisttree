@@ -2,24 +2,24 @@
 % Please edit documentation in R/predict.R
 \name{.edt_row_pathways}
 \alias{.edt_row_pathways}
-\title{The possible pathways of an individual and its parameters under each}
+\title{An individual's row under each pathway}
 \usage{
-.edt_row_pathways(prep, i, rw, cache = .edt_cache_of(prep))
+.edt_row_pathways(rw, prep, cache = .edt_cache_of(prep))
 }
 \arguments{
+\item{rw}{The individual's row, from \code{\link[=.edt_prep_row]{.edt_prep_row()}}.}
+
 \item{prep}{A \code{brmsprep} object.}
-
-\item{i}{Row of the fitted data.}
-
-\item{rw}{Output of \code{\link[=.edt_prep_row]{.edt_prep_row()}} for the individual's row.}
 
 \item{cache}{An environment from \code{\link[=.edt_cache_of]{.edt_cache_of()}}, or \code{NULL}.}
 }
 \value{
-A list with the possible pathways \code{set}, the parameters under each
-pathway of the model \code{pars}, and \code{lpp}, from \code{\link[=.edt_row_lpp]{.edt_row_lpp()}}.
+A list with \code{rows}, the individual's row under each pathway of the
+model, \code{set}, the indices of its possible pathways, and \code{lpp}, from
+\code{\link[=.edt_row_lpp]{.edt_row_lpp()}}. A pathway whose parameters are on another row of the
+data takes them from there. The others keep the parameters of \code{rw}.
 }
 \description{
-The possible pathways of an individual and its parameters under each
+An individual's row under each pathway
 }
 \keyword{internal}

@@ -9,7 +9,7 @@ test_that("a last contact before the observation time matches brute force", {
     dates <- x$dates[match(toy$st$events, ev)]
     for (tc in unique(pmax(0L, c(0L, 1L, 3L, x$tobs - 2L)))) {
       if (tc > x$tobs) next
-      up <- .edt_upward(
+      up <- upward_of(
         dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
         tcens = tc
       )
@@ -40,7 +40,7 @@ test_that("a last contact limits a wrong record of every event but the entry", {
     # days up to it for every event but the entry.
     for (ewin in c(1L, 12L)) {
       for (tc in c(2L, 5L)) {
-        up <- .edt_upward(
+        up <- upward_of(
           dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
           entry = entry, ewin = ewin, tcens = tc
         )
@@ -68,7 +68,7 @@ test_that("an unrecorded entry event is censored like any other", {
   x <- toy_cases()$hosp_missing
   dates <- x$dates[match(toy$st$events, ev)]
   dates[entry] <- NA
-  up <- .edt_upward(
+  up <- upward_of(
     dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
     entry = entry, tcens = 2L
   )
@@ -93,7 +93,7 @@ test_that("an earlier last contact leaves unrecorded events uninformative", {
   # wrong record.
   entry <- match("report", toy$st$events)
   up <- function(tc) {
-    return(.edt_upward(
+    return(upward_of(
       dates, 1L, 12L, 0L, 1L, pars, toy$st, D,
       entry = entry, tcens = tc
     )$loglik)
@@ -134,7 +134,7 @@ test_that("the Stan likelihood censors and limits wrong records as R does", {
           sd[is.na(sd)] <- .edt_missing_date
           for (tc in unique(c(0L, 2L, x$tobs - 1L, x$tobs))) {
             if (tc < 0L || tc > x$tobs) next
-            up <- .edt_upward(
+            up <- upward_of(
               dates, 1L, x$tobs, 0L, win, pars, toy$st, D,
               entry = entry, tcens = tc
             )
@@ -359,7 +359,7 @@ test_that("the Stan lpmf censors rows at their last contact dates", {
   dates <- data_dates(data)
   dates[dates == .edt_missing_date] <- NA
   expected <- sum(vapply(seq_len(nrow(data)), function(i) {
-    return(data$n[i] * .edt_upward(
+    return(data$n[i] * upward_of(
       dates[i, ], data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
       data$edt_win[i], pars, st, D,
       ewin = data$edt_ewin[i], tcens = data$edt_tcens[i]
@@ -387,11 +387,7 @@ test_that("a fixed pmiss does not keep the pattern of a censored row", {
   epred <- prep$family$posterior_epred(prep)
   mc <- function(i) {
     rw <- .edt_prep_row(i, prep)
-    reps <- .edt_replicate(
-      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-      rw$info$structure, rw$info$max_delay,
-      entry = rw$entry, copies = 4000L, ewin = rw$ewin, tcens = rw$tcens
-    )
+    reps <- .edt_replicate(rw, copies = 4000L)
     return(rowMeans(matrix(rowSums(!is.na(reps)), nrow = prep$ndraws)))
   }
   for (i in which(!.edt_is_inf(data$edt_tcens))) {
@@ -495,7 +491,7 @@ test_that("the lpmf with open rows censors them as the R mixture does", {
   dates[dates == .edt_missing_date] <- NA
   expected <- sum(vapply(seq_len(nrow(data)), function(i) {
     set <- which(bitwAnd(data$edt_paths[i], c(1L, 2L)) > 0)
-    return(data$n[i] * .edt_mix_loglik(
+    return(data$n[i] * mix_loglik_of(
       dates[i, ], set, lpp, data$edt_tobs[i], data$edt_tref[i],
       data$edt_win[i], list(pars, pars), st, D,
       ewin = data$edt_ewin[i], tcens = data$edt_tcens[i]

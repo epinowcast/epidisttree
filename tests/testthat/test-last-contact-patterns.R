@@ -49,7 +49,7 @@ last_contact_exact <- function(s, o, d, cc) {
 }
 
 last_contact_model <- function(s, o, d, cc, ...) {
-  up <- .edt_upward(
+  up <- upward_of(
     c(o, d), 1L, s$tobs, 0L, s$tobs + 1L, s$pars, s$st, s$D,
     entry = 0L, ewin = s$tobs + 1L, tcens = cc, ...
   )

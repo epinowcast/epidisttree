@@ -1,3 +1,9 @@
+# The indices of a row's possible pathways, a bit of `edt_paths` for each.
+paths_set <- function(data, i) {
+  n_g <- length(attr(data, "structure")$pathways)
+  return(which(bitwAnd(data$edt_paths[i], 2L^(seq_len(n_g) - 1L)) > 0L))
+}
+
 fit_paths_data <- function() {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
@@ -19,7 +25,7 @@ test_that("the data of a fit keep each open row's possible pathways", {
   expect_true("edt_paths" %in% names(fit_data))
   expect_setequal(fit_data$edt_paths, data$edt_paths)
   sets <- lapply(seq_len(nrow(fit_data)), function(i) {
-    return(.edt_paths_set(fit_data, i))
+    return(paths_set(fit_data, i))
   })
   # The two open rows have both pathways.
   expect_identical(sum(lengths(sets) > 1L), 2L)
@@ -47,11 +53,11 @@ test_that("an open row finds each pathway's own row in the data of a fit", {
   ))
   fd <- .edt_fit_data(fit)
   open <- which(fd$n > 0 & lengths(lapply(
-    seq_len(nrow(fd)), function(i) .edt_paths_set(fd, i)
+    seq_len(nrow(fd)), function(i) paths_set(fd, i)
   )) > 1L)
   expect_length(open, 2L)
   for (i in open) {
-    own <- vapply(.edt_paths_set(fd, i), function(k) {
+    own <- vapply(paths_set(fd, i), function(k) {
       at <- which(fd$edt_unit == fd$edt_unit[i] & fd$edt_pathway == k)[1]
       return(as.character(fd$outcome[at]))
     }, character(1))
