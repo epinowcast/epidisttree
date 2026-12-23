@@ -104,6 +104,19 @@
   return(formula)
 }
 
+#' Parameters of a fit that the model fixed, not the user
+#'
+#' `update()` with a formula drops the `edt_defaults` attribute of
+#' [.edt_fix_dpars()], so they are read from the family's store.
+#' @param object A fit, or a list with its `formula` and `family`.
+#' @return The names of the parameters, or `NULL`.
+#' @keywords internal
+.edt_default_dpars <- function(object) {
+  return(
+    object$family$edt_store$defaults %||% attr(object$formula, "edt_defaults")
+  )
+}
+
 #' Whether a fixed parameter value is zero
 #'
 #' The one test of whether an offset is fixed at zero, used by the Stan
