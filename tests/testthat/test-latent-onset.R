@@ -112,7 +112,7 @@ test_that("a recorded onset's density integrates to that of its times", {
       for (tend in c(onset_win + 3L * onset_D, onset_win + 4L)) {
         got <- latent_integrated(
           data, st, pars, unname(dates), onset_win, onset_D, tend,
-          q = 30L, wq = wq, last = unname(last),
+          q = 16L, wq = wq, last = unname(last),
           growth = if (roots$by_day[j]) 0 else rate
         )
         want <- log(onset_direct(dates, last[["onset"]], root, tend))
