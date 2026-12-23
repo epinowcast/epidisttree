@@ -163,14 +163,15 @@ epidist_fit_args.epidist_tree_latent_model <- function(
     data, info[intersect(.edt_attrs(), names(info))],
     overwrite = FALSE
   )
-  # Any position gives a time in the range that the other events leave.
+  # Any position gives a time in the range that the other events leave. A
+  # logit of 0 is the middle.
   middle <- matrix(
-    0.5, sum(data$n > 0), length(attr(data, "structure")$events)
+    0, sum(data$n > 0), length(attr(data, "structure")$events)
   )
   means <- args$init
   args$init <- .edt_chain_init(chains, function(chain, n) {
     first <- if (is.function(means)) means(chain) else means[[chain]]
-    return(c(first, list(edt_u = middle, edt_w = middle)))
+    return(c(first, list(edt_zu = middle, edt_zw = middle)))
   })
   return(args)
 }
@@ -235,28 +236,35 @@ epidist_stancode.epidist_tree_latent_model <- function(
   }
   return(Reduce(`+`, list(
     sv, .edt_primary_params_stanvar(),
-    # The time within the day of each event. Its prior is flat, as the
-    # likelihood is the density of the times.
+    # The logit of the time within the day of each event. The time has a flat
+    # prior, as the likelihood is the density of the times, so its logit has
+    # a logistic prior.
+    # The posterior standard deviations of the delay parameters fall with the
+    # square root of the number of individuals, and those of the times do
+    # not. The multiplier makes the two alike, so the sampler's first metric,
+    # which is the same for every parameter, suits both.
     brms::stanvar(
       block = "parameters",
-      scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_u;",
-      pll_args = "matrix edt_u"
+      scode = "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_zu;",
+      pll_args = "matrix edt_zu"
     ),
-    # The time of each event on its second branch, a wrong date or an
-    # event not yet happened, in its range.
+    # The logit of the time of each event on its second branch, a wrong date
+    # or an event not yet happened, in its range.
     brms::stanvar(
       block = "parameters",
-      scode = "matrix<lower=0, upper=1>[edt_Nu, edt_E] edt_w;",
-      pll_args = "matrix edt_w"
+      scode = "matrix<multiplier=sqrt(edt_Nu)>[edt_Nu, edt_E] edt_zw;",
+      pll_args = "matrix edt_zw"
     ),
     brms::stanvar(
       block = "model", position = "start",
       scode = paste0(
         "int start = 1;\n  int end = N;\n",
         "  matrix[N, edt_E] edt_u_all = append_row(\n",
-        "    edt_u, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
+        "    inv_logit(edt_zu), rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
         "  matrix[N, edt_E] edt_w_all = append_row(\n",
-        "    edt_w, rep_matrix(0.5, N - edt_Nu, edt_E)\n  );"
+        "    inv_logit(edt_zw), rep_matrix(0.5, N - edt_Nu, edt_E)\n  );\n",
+        "  target += logistic_lpdf(to_vector(edt_zu) | 0, 1);\n",
+        "  target += logistic_lpdf(to_vector(edt_zw) | 0, 1);"
       )
     )
   )))
