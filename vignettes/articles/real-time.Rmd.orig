@@ -454,12 +454,16 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
     position = position_dodge(width = 12), .width = c(0.66, 0.95)
   ) +
   geom_text(
-    data = sim_pairs, aes(y = -Inf, label = pairs),
-    position = position_dodge(width = 12), vjust = -0.5, size = 2.5,
-    show.legend = FALSE
+    data = sim_pairs,
+    # One row for each fit, so the counts do not overlap.
+    aes(
+      y = -Inf, label = pairs,
+      vjust = if_else(fit == "retrospective", -1.8, -0.5)
+    ),
+    size = 2.5, show.legend = FALSE
   ) +
   facet_wrap(vars(delay), scales = "free_y") +
-  scale_y_continuous(expand = expansion(mult = c(0.15, 0.05))) +
+  scale_y_continuous(expand = expansion(mult = c(0.2, 0.05))) +
   scale_x_continuous(breaks = sim_days) +
   scale_colour_epidist() +
   labs(x = "Cut (day)", y = "Mean delay (days)", colour = NULL) +
