@@ -18,6 +18,7 @@ A list of \code{brmsprior} objects.
 Each curve is normalised over its window, so its level has no effect and
 its intercept is fixed at zero. Smooths get the default prior on their
 standard deviation. \code{brms} rejects a prior on a class the model lacks,
-so each is set only when the \code{lroot} formula has it.
+so each is set only when the \code{lroot} formula has it. A non-linear curve
+has none, as only the user knows what its parameters are.
 }
 \keyword{internal}

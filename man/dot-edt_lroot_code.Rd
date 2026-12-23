@@ -4,11 +4,13 @@
 \alias{.edt_lroot_code}
 \title{The Stan code \code{brms} writes for the root curve's predictor}
 \usage{
-.edt_lroot_code(code)
+.edt_lroot_code(code, forms = "lroot")
 }
 \arguments{
 \item{code}{The model's Stan code, from \code{\link[brms:make_stancode]{brms::make_stancode()}} without
 threading.}
+
+\item{forms}{Output of \code{\link[=.edt_curve_forms]{.edt_curve_forms()}}.}
 }
 \value{
 Lines of Stan code that set \code{edt_lroot}, the predictor on the rows
@@ -20,7 +22,8 @@ where the likelihood cannot read it under \code{reduce_sum}. The statements
 that build it are taken from that block and run again on the rows that
 hold the days of the window, \code{edt_rows}. They are the predictor's
 declaration and its terms, the terms added row by row, and the Gaussian
-process predictions they use. Each data object with a row per row of the
+process predictions they use. A non-linear curve also takes these for each
+of its parameters, then the statements that combine them. Each data object with a row per row of the
 data is indexed by \code{edt_rows}, so the statements cost a row per day of
 each curve rather than a row per row of the data. Any other statement
 about the predictor stops with an error, so a form of \code{brms} code that

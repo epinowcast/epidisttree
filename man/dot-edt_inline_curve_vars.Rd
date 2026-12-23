@@ -2,20 +2,20 @@
 % Please edit documentation in R/root-curve.R
 \name{.edt_inline_curve_vars}
 \alias{.edt_inline_curve_vars}
-\title{Put the values of variables into the formula of a smooth root curve}
+\title{Put the values of variables into the formulas of a smooth root curve}
 \usage{
-.edt_inline_curve_vars(f)
+.edt_inline_curve_vars(formula)
 }
 \arguments{
-\item{f}{The \code{lroot} formula.}
+\item{formula}{The model formula.}
 }
 \value{
-The formula with those variables replaced.
+The model formula with those variables replaced.
 }
 \description{
 The curve's basis is built away from the user's environment, so a
 variable such as \code{k} in \code{s(root_day, k = k)} would not be found there.
-Numeric variables found in the formula's environment are replaced by
-their values.
+Numeric variables found in a formula's environment are replaced by
+their values, other than those with the name of a parameter.
 }
 \keyword{internal}

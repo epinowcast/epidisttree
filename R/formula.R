@@ -159,7 +159,7 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
     if (is.null(formula$pforms$lroot)) {
       formula <- formula + brms::lf(.edt_default_lroot())
     }
-    formula$pforms$lroot <- .edt_inline_curve_vars(formula$pforms$lroot)
+    formula <- .edt_inline_curve_vars(formula)
   }
   return(formula)
 }
