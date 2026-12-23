@@ -52,7 +52,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 ## What are we going to do in this article
 
 1. Simulate line lists that grow, decline, stay flat or peak.
-2. Fit each with six root priors, and the peaked one with a few variants.
+2. Fit each with five root priors, three of them with a Gaussian process as well, and the peaked one with a few variants.
 3. Compare imputed onsets and delays with the truth.
 4. Compare the fitted root curves with the true onsets, and how long each fit took.
 
@@ -395,6 +395,7 @@ Another choice is a *Gaussian process*, which `brms` fits with `gp()`.
 It is a random curve that takes similar values on nearby days, and it estimates over how many days they stay similar.
 It can help when you do not know how quickly incidence changes.
 We add a straight line in `root_day`, so the Gaussian process describes how onsets depart from steady growth or decline.
+We fit it to three of the eight line lists: flat, growing at 5% a day and peaked, each with short delays.
 
 ```{r fit-curve-gp, eval = FALSE}
 gp_curve <- bf(
@@ -413,8 +414,9 @@ gp_prior <- c(
     class = "sdgp", dpar = "lroot"
   )
 )
+gp_lists <- ll(c("flat", "growing 5%", "peaked"))
 fit_curve_gp <- map(
-  sims, fit_epidisttree,
+  sims[gp_lists], fit_epidisttree,
   primary = "curve", formula = gp_curve, prior = gp_prior
 )
 ```
