@@ -46,7 +46,7 @@ preferred-citation:
     orcid: https://orcid.org/0000-0001-8057-8037
   year: '2026'
   url: https://github.com/epinowcast/epidisttree
-repository: https://epinowcast.r-universe.dev/src/contrib/epidisttree_0.1.0.tar.gz?sha256=dbe0cd9bd985e855e05ffe32aec0826cedc63df522e4d40ddb51379e8a47b52e&file=
+repository: https://epinowcast.r-universe.dev/src/contrib/epidisttree_0.1.0.tar.gz?sha256=4d42d168067abab269724fd6fda1124ab809d2b056f5b29c9e9ba6bfc24a11bf&file=
 repository-code: https://github.com/epinowcast/epidisttree
 url: https://epidisttree.epinowcast.org/
 contact:

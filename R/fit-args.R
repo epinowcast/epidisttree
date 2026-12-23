@@ -250,20 +250,45 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   ))
 }
 
-#' The declarations in the parameters block of a Stan program
+#' The declarations in a block of a Stan program
 #' @param code The Stan code of a `brms` model.
+#' @param block Name of the block.
 #' @return A character vector with a declaration in each element, without
-#'   comments and bounds.
+#'   comments and bounds. Blocks after the parameters also have statements,
+#'   without the lines inside loops. It is empty without the block.
 #' @keywords internal
-.edt_parameter_declarations <- function(code) {
+.edt_parameter_declarations <- function(code, block = "parameters") {
   code_lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1]]
-  opens <- grep("^parameters *\\{", code_lines)
+  opens <- grep(paste0("^", block, " *\\{"), code_lines)
+  if (length(opens) == 0) {
+    return(character(0))
+  }
   closes <- which(code_lines == "}")
   inside <- seq(opens + 1L, closes[closes > opens][1] - 1L)
-  block <- sub("//.*", "", code_lines[inside])
-  out <- strsplit(paste(block, collapse = " "), ";", fixed = TRUE)[[1]]
+  lines_in <- code_lines[inside]
+  # Loops and local variables are indented further than declarations.
+  if (block != "parameters") {
+    lines_in <- grep("^ {3}", lines_in, value = TRUE, invert = TRUE)
+  }
+  lines_in <- sub("//.*", "", lines_in)
+  out <- strsplit(paste(lines_in, collapse = " "), "[;{}]")[[1]]
   out <- trimws(gsub("<[^>]*>", "", out))
   return(out[nzchar(out)])
+}
+
+#' The sizes in a Stan declaration
+#' @param declaration An element of [.edt_parameter_declarations()].
+#' @param sdata The Stan data, which hold the sizes.
+#' @return A list with the sizes in each pair of brackets.
+#' @keywords internal
+.edt_declared_dims <- function(declaration, sdata) {
+  # Sizes can have an index of their own, as in `simplex[Jmo[1]]`.
+  sizes <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
+  found <- regmatches(declaration, gregexpr(sizes, declaration, perl = TRUE))
+  return(lapply(found[[1]], function(size) {
+    values <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
+    return(as.numeric(eval(str2lang(values), sdata, baseenv())))
+  }))
 }
 
 #' Number of unconstrained values in a declared Stan parameter
@@ -275,20 +300,12 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' @return A number, or an error for a type that is not known.
 #' @keywords internal
 .edt_declared_size <- function(declaration, sdata) {
-  # Sizes can have an index of their own, as in `simplex[Jmo[1]]`.
-  sizes <- "\\[((?:[^\\[\\]]|\\[[^\\[\\]]*\\])*)\\]"
-  found <- regmatches(declaration, gregexpr(sizes, declaration, perl = TRUE))
-  dims <- lapply(found[[1]], function(size) {
-    values <- paste0("c(", substr(size, 2, nchar(size) - 1), ")")
-    return(as.numeric(eval(str2lang(values), sdata, baseenv())))
-  })
+  dims <- .edt_declared_dims(declaration, sdata)
   copies <- 1
   if (startsWith(declaration, "array")) {
     copies <- prod(dims[[1]])
     dims <- dims[-1]
-    declaration <- sub(paste0("^array", sizes, " *"), "", declaration,
-      perl = TRUE
-    )
+    declaration <- sub("^array.*?\\] +([a-z])", "\\1", declaration, perl = TRUE)
   }
   type <- sub("[^a-z_].*", "", declaration)
   n <- if (length(dims) > 0) dims[[1]] else 1

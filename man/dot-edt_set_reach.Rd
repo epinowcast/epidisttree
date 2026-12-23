@@ -22,7 +22,7 @@ individuals cannot be explained within it.
 }
 \description{
 \code{\link[epidist:epidist]{epidist::epidist()}} passes the prior the fit will use, so the reach,
-which sizes Stan arrays, follows it. The family's store keeps it for a
+which sizes Stan arrays, follows it. The family's store keeps both for a
 refit.
 }
 \keyword{internal}

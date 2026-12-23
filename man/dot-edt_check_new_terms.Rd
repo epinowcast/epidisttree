@@ -13,16 +13,16 @@
 \item{formula}{The model formula.}
 
 \item{store}{The store of the fit's family, with the names of its terms in
-\code{growth_terms} and whether a prior covers them all in \code{growth_whole}.}
+\code{growth_terms} and its prior in \code{prior}.}
 
-\item{prior}{The priors given to \code{update()}, or \code{NULL} for none.}
+\item{prior}{The prior given to \code{update()} joined to that of the fit (see
+\code{\link[=.edt_keep_priors]{.edt_keep_priors()}}), or \code{NULL} for none.}
 }
 \value{
 \code{NULL}, invisibly, or an error naming the terms.
 }
 \description{
 \code{update()} keeps the priors of the fit, so a term for a level that the
-fit did not have would have a flat prior. A prior given to \code{update()} is
-not suggested, as \code{brms} then drops the default priors of the fit.
+fit did not have would have a flat prior. A new fit gives it ours.
 }
 \keyword{internal}

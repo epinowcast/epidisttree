@@ -53,27 +53,68 @@
   )
 }
 
-#' Put the values of variables into the formula of a smooth root curve
+#' The formulas that make up the root curve
+#' @param formula The model formula.
+#' @return The names of the formulas in `pforms` that the curve uses. They
+#'   are `lroot` and the parameters of a non-linear `lroot`.
+#' @keywords internal
+.edt_curve_forms <- function(formula) {
+  return(c("lroot", .edt_nlpars(formula$pforms, "lroot")))
+}
+
+#' Put the values of variables into the formulas of a smooth root curve
 #'
 #' The curve's basis is built away from the user's environment, so a
 #' variable such as `k` in `s(root_day, k = k)` would not be found there.
-#' Numeric variables found in the formula's environment are replaced by
-#' their values.
-#' @param f The `lroot` formula.
-#' @return The formula with those variables replaced.
+#' Numeric variables found in a formula's environment are replaced by
+#' their values, other than those with the name of a parameter. As in R's own
+#' formulas, a column of the data goes before a number of the same name,
+#' except in a setting of a smooth (see [.edt_put_settings()]). The `y` and
+#' `n` the model adds are not columns the user gave, so they do not.
+#' @param formula The model formula.
+#' @param data The `epidist_tree_model` the formula is for.
+#' @return The model formula with those variables replaced.
 #' @keywords internal
-.edt_inline_curve_vars <- function(f) {
-  env <- environment(f)
-  vars <- setdiff(all.vars(f), c("lroot", "root_day"))
-  vals <- Filter(
-    is.numeric,
-    mget(vars, envir = env, inherits = TRUE, ifnotfound = list(NULL))
-  )
-  if (length(vals) == 0) {
-    return(f)
+.edt_inline_curve_vars <- function(formula, data) {
+  used <- .edt_curve_forms(formula)
+  columns <- setdiff(names(data), c("y", "n"))
+  formula$pforms[used] <- lapply(formula$pforms[used], function(f) {
+    vals <- Filter(is.numeric, mget(
+      setdiff(all.vars(f), c(used, "root_day")),
+      envir = environment(f), inherits = TRUE, ifnotfound = list(NULL)
+    ))
+    out <- .edt_put_settings(f, vals)
+    vals <- vals[setdiff(names(vals), columns)]
+    out <- stats::as.formula(do.call(substitute, list(out, vals)))
+    # These say whether the formula is non-linear, among others.
+    attributes(out) <- attributes(f)
+    return(out)
+  })
+  return(formula)
+}
+
+#' Put values into the settings of the smooths of a formula
+#'
+#' The settings of `s()`, `t2()` and `gp()` are their named arguments other
+#' than `by`, such as `k` and `m`. They are never read from the data.
+#' @param expr A formula or a call in one.
+#' @param vals A named list of values.
+#' @return `expr` with the values in place of their names in the settings.
+#' @keywords internal
+.edt_put_settings <- function(expr, vals) {
+  settings <- character(0)
+  if (deparse1(expr[[1]]) %in% c("s", "t2", "gp")) {
+    settings <- setdiff(names(expr), c("", "by"))
   }
-  out <- do.call(substitute, list(f, vals))
-  return(stats::as.formula(out, env = env))
+  for (i in seq_along(expr)[-1]) {
+    if (isTRUE(names(expr)[i] %in% settings)) {
+      # `[[<-` would drop a setting of NULL.
+      expr[i] <- list(do.call(substitute, list(expr[[i]], vals)))
+    } else if (is.call(expr[[i]])) {
+      expr[[i]] <- .edt_put_settings(expr[[i]], vals)
+    }
+  }
+  return(expr)
 }
 
 #' The default formula of the root curve
@@ -85,12 +126,38 @@
   return(lroot ~ s(root_day, k = 4))
 }
 
+#' Check that the root curve changes over its window
+#'
+#' Each curve is normalised over the window, so a formula that does not read
+#' the day gives a flat curve whatever its terms are, and the data say
+#' nothing about them. `primary = "uniform"` is the same curve.
+#' @param formula The model formula.
+#' @return `NULL`, invisibly, or an error when neither the `lroot` formula
+#'   nor one it uses reads `root_day`.
+#' @keywords internal
+.edt_check_curve_day <- function(formula) {
+  forms <- formula$pforms[.edt_curve_forms(formula)]
+  if (!"root_day" %in% unlist(lapply(forms, all.vars))) {
+    shown <- deparse1(forms$lroot) # nolint: object_usage_linter
+    cli_abort(c(
+      "The root curve formula {.code {shown}} does not use {.var root_day}, so
+      the curve is flat over the window.",
+      i = "Add the day, for example {.code lroot ~ s(root_day, k = 4)}, or
+      {.code lroot ~ s(root_day, k = 4, by = group)} for a curve per group.",
+      "*" = "For a flat curve, use {.code primary = \"uniform\"} in
+      {.fn as_epidist_tree_model} or {.fn as_epidist_tree_latent_model}."
+    ))
+  }
+  return(invisible(NULL))
+}
+
 #' Default priors of the root curve
 #'
 #' Each curve is normalised over its window, so its level has no effect and
 #' its intercept is fixed at zero. Smooths get the default prior on their
 #' standard deviation. `brms` rejects a prior on a class the model lacks,
-#' so each is set only when the `lroot` formula has it.
+#' so each is set only when the `lroot` formula has it. A non-linear curve
+#' has none, as only the user knows what its parameters are.
 #' @param formula The model formula.
 #' @param sds Prior on the smooths' standard deviation.
 #' @return A list of `brmsprior` objects.
@@ -103,6 +170,9 @@
     f <- .edt_default_lroot()
   }
   out <- list()
+  if (isTRUE(attr(f, "nl"))) {
+    return(out)
+  }
   if (attr(stats::terms(f), "intercept") == 1L) {
     out <- c(out, list(
       brms::prior_string("constant(0)", class = "Intercept", dpar = "lroot")
@@ -218,7 +288,7 @@
 .edt_growth_sd <- function(data, formula) {
   f <- formula$pforms$lroot
   if (is.null(f) || is.null(data[["n"]]) || !any(data$n == 0) ||
-    identical(attr(f, "decomp"), "QR")) {
+    identical(attr(f, "decomp"), "QR") || isTRUE(attr(f, "nl"))) {
     return(structure(numeric(0), follows = logical(0)))
   }
   sdata <- brms::make_standata(formula, data = data)
@@ -275,16 +345,16 @@
 #' Stop when new data give the root curve terms with no prior
 #'
 #' `update()` keeps the priors of the fit, so a term for a level that the
-#' fit did not have would have a flat prior. A prior given to `update()` is
-#' not suggested, as `brms` then drops the default priors of the fit.
+#' fit did not have would have a flat prior. A new fit gives it ours.
 #' @inheritParams .edt_stan_lq
 #' @param store The store of the fit's family, with the names of its terms in
-#'   `growth_terms` and whether a prior covers them all in `growth_whole`.
-#' @param prior The priors given to `update()`, or `NULL` for none.
+#'   `growth_terms` and its prior in `prior`.
+#' @param prior The prior given to `update()` joined to that of the fit (see
+#'   [.edt_keep_priors()]), or `NULL` for none.
 #' @return `NULL`, invisibly, or an error naming the terms.
 #' @keywords internal
 .edt_check_new_terms <- function(data, formula, store, prior) {
-  if (is.null(store$growth_terms) || isTRUE(store$growth_whole) ||
+  if (is.null(store$growth_terms) || .edt_whole_prior(store$prior) ||
     .edt_whole_prior(prior)) {
     return(invisible(NULL))
   }
@@ -348,7 +418,8 @@
   grid_rows <- .edt_window_grid(data)
   n_c <- nrow(grid_rows)
   lroot <- .edt_lroot_code(
-    brms::make_stancode(formula, data = data, family = family)
+    brms::make_stancode(formula, data = data, family = family),
+    .edt_curve_forms(formula)
   )
   code <- paste0(
     "  matrix[edt_W, edt_C] edt_lq;\n  {\n",
@@ -370,7 +441,6 @@
   }
   if (is.environment(family$edt_store)) {
     family$edt_store$growth_terms <- names(growth_sd)
-    family$edt_store$growth_whole <- .edt_whole_prior(prior)
   }
   return(sv +
     brms::stanvar(x = n_c, name = "edt_C", scode = "int edt_C;") +
@@ -390,36 +460,53 @@
 #' that build it are taken from that block and run again on the rows that
 #' hold the days of the window, `edt_rows`. They are the predictor's
 #' declaration and its terms, the terms added row by row, and the Gaussian
-#' process predictions they use. Each data object with a row per row of the
-#' data is indexed by `edt_rows`, so the statements cost a row per day of
-#' each curve rather than a row per row of the data. Any other statement
-#' about the predictor stops with an error, so a form of `brms` code that
-#' epidisttree does not know is never run wrongly.
+#' process predictions they use. A non-linear curve also takes these for each
+#' of its parameters, then the statements that combine them. Each data
+#' object with a row per row of the data is indexed by `edt_rows`, so the
+#' statements cost a row per day of each curve rather than a row per row of
+#' the data. Any other statement about the predictor stops with an error, so
+#' a form of `brms` code that epidisttree does not know is never run wrongly.
 #' @param code The model's Stan code, from [brms::make_stancode()] without
 #'   threading.
+#' @param forms Output of [.edt_curve_forms()].
 #' @return Lines of Stan code that set `edt_lroot`, the predictor on the rows
 #'   `edt_rows`, of which there are `edt_NW`.
 #' @keywords internal
-.edt_lroot_code <- function(code) {
+.edt_lroot_code <- function(code, forms = "lroot") {
   code_lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
   first <- grep("^model \\{", code_lines)
   last <- c(
     grep("^generated quantities \\{", code_lines), length(code_lines) + 1L
   )
   stmts <- trimws(code_lines[seq(first, last[last > first][1] - 1L)])
-  gp <- grepl("^vector\\[[^]]+\\] (rgp|gp_pred)_lroot_[0-9]+ =", stmts)
-  decl <- stmts == "vector[N] lroot = rep_vector(0.0, N);"
-  add <- startsWith(stmts, "lroot += ")
-  by_row <- startsWith(stmts, "lroot[n] += ")
-  used <- gp | decl | add | by_row
-  other <- grepl("\\blroot\\b|_lroot_", stmts, perl = TRUE) & !used &
-    !grepl("_lp[dm]f\\(", stmts) & !startsWith(stmts, "//")
-  if (!any(decl) || any(other)) {
+  # brms calls the predictor of a non-linear parameter `nlp_` and its name.
+  preds <- ifelse(forms == "lroot", "lroot", paste0("nlp_", forms))
+  # nolint start: nonportable_path_linter.
+  any_pred <- paste0("(", paste(preds, collapse = "|"), ")")
+  gp_name <- sprintf("(rgp|gp_pred)_(%s)_", paste(forms, collapse = "|"))
+  gp <- grepl(sprintf("^vector\\[[^]]+\\] %s[0-9]+ =", gp_name), stmts)
+  decl <- grepl(sprintf(
+    "^vector\\[N\\] %s( = rep_vector\\(0\\.0, N\\))?;$", any_pred
+  ), stmts)
+  add <- grepl(sprintf("^%s \\+= ", any_pred), stmts)
+  by_row <- grepl(sprintf("^%s\\[n\\] \\+= ", any_pred), stmts)
+  # The value of a non-linear predictor, set after those it uses.
+  nl <- length(forms) > 1L &
+    grepl(sprintf("^%s(\\[n\\])? = ", any_pred), stmts)
+  nl_row <- nl & grepl("^\\w+\\[n\\]", stmts)
+  # nolint end
+  used <- gp | decl | add | by_row | nl
+  # Other parameters may read those of a non-linear curve.
+  other <- !used & !grepl("_lp[dm]f\\(", stmts) & !startsWith(stmts, "//") &
+    (grepl("\\blroot\\b|_lroot_", stmts, perl = TRUE) |
+      grepl(sprintf("^%s\\b", any_pred), stmts, perl = TRUE))
+  if (sum(decl) != length(preds) || any(other)) {
     .edt_lroot_abort(c(i = "Its Stan code is {.code {stmts[other][1]}}."))
   }
   # Data with a row per row of the data, as brms declares it.
-  by_n <- regmatches(code_lines, regexec(
-    "^\\s*(matrix\\[N,|vector\\[N\\]|array\\[N\\])[^;]*\\s(\\w+);", code_lines
+  by_n <- regmatches(code_lines[seq_len(first)], regexec(
+    "^\\s*(matrix\\[N,|vector\\[N\\]|array\\[N\\])[^;]*\\s(\\w+);",
+    code_lines[seq_len(first)]
   ))
   by_n <- unique(vapply(Filter(length, by_n), `[`, character(1), 3L))
   sub_rows <- function(x, pattern, replacement) {
@@ -431,8 +518,17 @@
     }
     return(x)
   }
-  whole <- sub_rows(stmts[add], "\\b%s\\b(?!\\[)", "%s[edt_rows]")
-  rowwise <- sub_rows(stmts[by_row], "\\b%s\\[n\\]", "%s[edt_rows[n]]")
+  on_window <- stmts
+  is_whole <- add | (nl & !nl_row)
+  is_row <- by_row | nl_row
+  on_window[is_whole] <- sub_rows(
+    stmts[is_whole], "\\b%s\\b(?!\\[)", "%s[edt_rows]"
+  )
+  on_window[is_row] <- sub_rows(
+    stmts[is_row], "\\b%s\\[n\\]", "%s[edt_rows[n]]"
+  )
+  whole <- on_window[is_whole]
+  rowwise <- on_window[is_row]
   # A row-sized object indexed in any other way would not be on the window
   # rows.
   left <- vapply(by_n, function(name) {
@@ -452,15 +548,22 @@
            know."
     ))
   }
+  # Each row by row statement gets a loop, except the terms added to the
+  # predictors, which share one.
+  loop <- function(x) c("for (n in 1:edt_NW) {", paste0("  ", x), "}")
   out <- c(
-    stmts[gp], "vector[edt_NW] lroot = rep_vector(0.0, edt_NW);", whole,
-    if (any(by_row)) {
-      c("for (n in 1:edt_NW) {", paste0("  ", rowwise), "}")
-    }
+    stmts[gp], gsub("\\bN\\b", "edt_NW", stmts[decl], perl = TRUE),
+    on_window[add], if (any(by_row)) loop(on_window[by_row]),
+    unlist(lapply(which(nl), function(i) {
+      return(if (nl_row[i]) loop(on_window[i]) else on_window[i])
+    }))
   )
-  out <- gsub("\\blroot\\b", "edt_lroot", out, perl = TRUE)
+  out <- gsub(
+    sprintf("\\b%s\\b", any_pred), "edt_\\1", out,
+    perl = TRUE
+  )
   # nolint next: nonportable_path_linter.
-  out <- gsub("\\b(rgp|gp_pred)_lroot_", "edt_\\1_lroot_", out, perl = TRUE)
+  out <- gsub(sprintf("\\b%s", gp_name), "edt_\\1_\\2_", out, perl = TRUE)
   return(out)
 }
 
@@ -527,16 +630,16 @@
 #'
 #' @param formula The model formula.
 #' @param data The rows the variables are looked up in.
-#' @return The names of the columns of `data` that the `lroot` formula
-#'   reads, other than `root_day`.
+#' @return The names of the columns of `data` that the `lroot` formula, or
+#'   that of a parameter it uses, reads, other than `root_day`.
 #' @keywords internal
 .edt_curve_vars <- function(formula, data) {
-  f <- formula$pforms$lroot
-  if (is.null(f)) {
+  if (is.null(formula$pforms$lroot)) {
     return(character(0))
   }
-  vars <- setdiff(all.vars(f), c("lroot", "root_day"))
-  return(intersect(vars, names(data)))
+  used <- .edt_curve_forms(formula)
+  vars <- unique(unlist(lapply(formula$pforms[used], all.vars)))
+  return(intersect(setdiff(vars, c(used, "root_day")), names(data)))
 }
 
 #' The root curve of each row

@@ -136,7 +136,8 @@ test_that("summary() leaves out the root curve's level unless given a prior", {
 
 test_that("summary() leaves out terms fixed as they only move a level", {
   prior <- brms::set_prior(
-    "constant(0)", class = "b", coef = c("siteb", "sitec"), dpar = "lroot"
+    "constant(0)",
+    class = "b", coef = c("siteb", "sitec"), dpar = "lroot"
   )
   expect_identical(.edt_fixed_terms(prior), character(0))
   prior$source <- c("model", "user")

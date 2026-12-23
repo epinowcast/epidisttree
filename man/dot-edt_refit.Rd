@@ -19,8 +19,9 @@ which are passed on to \code{fn}.}
 }
 \value{
 A list with \code{data}, the data to fit to, and \code{args}, with
-\code{newdata}, \code{stanvars} and \code{family} replaced. Both are as given when
-\code{args} has no \code{newdata}, or has \code{stanvars} from the user.
+\code{newdata}, \code{stanvars}, \code{prior} and \code{family} replaced. Without \code{newdata},
+or with \code{stanvars} from the user, only the prior and the family are
+replaced, and only when \code{args} has a prior.
 }
 \description{
 \code{update()} keeps the \code{stanvars} of the original fit, whose index arrays
@@ -28,6 +29,7 @@ follow the rows it was fitted to. The new data are transformed as
 \code{\link[epidist:epidist]{epidist::epidist()}} does, and the \code{stanvars} built from the result. A fit
 stores its data transformed and without attributes, so rows of \code{fit$data},
 which is what \code{\link[brms:kfold]{brms::kfold()}} and \code{\link[brms:reloo]{brms::reloo()}} pass, take the settings
-of the fit.
+of the fit. A new prior is joined to those of the fit (see
+\code{\link[=.edt_keep_priors]{.edt_keep_priors()}}).
 }
 \keyword{internal}
