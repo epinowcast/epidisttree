@@ -239,8 +239,7 @@ test_that("a root curve formula with no day in it is an error", {
     }
   )
   build <- function(data, ...) {
-    formula <- brms::bf(mu ~ 1, ...)
-    return(epidist::epidist_formula_model(data, formula))
+    return(epidist::epidist_formula_model(data, brms::bf(mu ~ 1, ...)))
   }
   for (data in models) {
     for (flat in list(lroot ~ site, lroot ~ 1, lroot ~ (1 | site))) {
