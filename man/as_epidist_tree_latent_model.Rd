@@ -58,6 +58,12 @@ events of a row.
 The root time has the density of the root prior.
 }
 \details{
+Each time is sampled as the logit of its position in its range, divided by
+the square root of the number of individuals.
+More individuals narrow the posterior of the delay parameters but not of
+the times, so this puts both on a similar scale and shortens warm-up.
+It does not change the model.
+
 The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
 
 \code{\link[brms:log_lik]{brms::log_lik()}} and \code{\link[loo:loo]{loo::loo()}} of a fit use the 5-node marginal
