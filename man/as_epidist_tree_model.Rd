@@ -316,10 +316,12 @@ It can also be non-linear, for example
 each of its parameters, such as
 \code{brms::prior(normal(0, 0.25), nlpar = "a")}, as they have no default. It
 can also read covariates, for example \code{s(root_day, by = site)} or
-\code{(1 | site)}, which give one curve per value of \code{site}. A window of
-one to three days is too short for a curve, so the prior is then flat, as
-with \code{primary = "uniform"}. Each curve is normalised over the window, so
-only its shape is estimated. A fixed curve,
+\code{root_day + (root_day | site)}, which give one curve per value of \code{site}.
+The formula must use \code{root_day}, as the curve would otherwise be flat. For
+a flat curve, use \code{primary = "uniform"}. A window of one to three days is
+too short for a curve, so the prior is then flat, as with
+\code{primary = "uniform"}. Each curve is normalised over the window, so only
+its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
