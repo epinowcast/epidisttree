@@ -247,6 +247,7 @@ The three models differ only in how the district terms are tied together.
 
 - With **no pooling**, `(1 | district)` has its standard deviation fixed at 1, so each district's effect has an independent normal(0, 1) prior and districts do not inform one another.
 - With **partial pooling**, `(1 | district)` draws district effects from a normal distribution whose standard deviation is estimated, as in the epidist Ebola article.
+  Each standard deviation has a normal(0, 0.5) prior, truncated at zero, so where the typical mean delay is 5 days the prior puts 90% of district means between about 2.2 and 11 days.
 - With **complete pooling**, there is no district term, which is the formula of the [Ebola real-time article](ebola-real-time.html).
 
 <details><summary>Click to expand for code to build the three formulas and priors</summary>
@@ -270,18 +271,23 @@ pooled_formula <- function(pooling) {
   )
   return(do.call(bf, unname(c(delays, rest))))
 }
+# The same prior for the district standard deviation of every delay parameter.
+# A prior with no `dpar` would only reach `mu`.
+district_sd_prior <- function(prior) {
+  return(do.call(c, lapply(names(delay_params), \(par) {
+    return(prior_string(
+      prior, class = "sd", dpar = if (par == "mu") "" else par
+    ))
+  })))
+}
 pooled_prior <- function(pooling) {
   out <- ebola_prior
   if (pooling == "partial pooling") {
-    out <- c(out, prior(normal(0, 0.5), class = "sd"))
+    out <- c(out, district_sd_prior("normal(0, 0.5)"))
   }
   if (pooling == "no pooling") {
     # A fixed standard deviation keeps the districts independent.
-    out <- c(out, do.call(c, lapply(names(delay_params), \(par) {
-      return(prior_string(
-        "constant(1)", class = "sd", dpar = if (par == "mu") "" else par
-      ))
-    })))
+    out <- c(out, district_sd_prior("constant(1)"))
   }
   return(out)
 }
