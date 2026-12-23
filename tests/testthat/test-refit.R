@@ -387,7 +387,10 @@ expect_same_prior <- function(got, want) {
   expect_identical(fit_prior(got), fit_prior(want))
   # The priors add to totals that differ in name, by who set each.
   code <- function(fit) {
-    return(gsub("lprior_NA", "lprior", brms::stancode(fit, version = FALSE)))
+    return(gsub(
+      "lprior_NA", "lprior", brms::stancode(fit, version = FALSE),
+      fixed = TRUE
+    ))
   }
   expect_identical(code(got), code(want))
   return(invisible(NULL))
