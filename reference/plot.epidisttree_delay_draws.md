@@ -49,11 +49,11 @@ autoplot(
   Optional data frame with columns `delay`, `mean` and `sd`, such as the
   `true_delays` of
   [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md).
-  They are drawn as dashed lines in the panels of the delays they give.
-  When several delays run between the same events, a `delay_pathways`
-  column says which one each row is for. `epidist`'s plot takes a named
-  vector of parameters for its one delay, while this takes one row per
-  delay.
+  They are drawn as dashed lines in the panels of the delays they give,
+  one for each row that matches the covariates of the draws. When
+  several delays run between the same events, a `delay_pathways` column
+  says which one each row is for. `epidist`'s plot takes a named vector
+  of parameters for its one delay, while this takes one row per delay.
 
 - by:
 

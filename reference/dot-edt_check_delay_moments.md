@@ -7,7 +7,7 @@ ways is an error.
 ## Usage
 
 ``` r
-.edt_check_delay_moments(delays, mean, sd, dpars)
+.edt_check_delay_moments(delays, mean, sd, dpars, partial = FALSE)
 ```
 
 ## Arguments
@@ -24,6 +24,10 @@ ways is an error.
 - dpars:
 
   `NULL`, or a list named by delay of named lists of family parameters.
+
+- partial:
+
+  Whether a delay can lack parameters, as a formula can give them.
 
 ## Value
 

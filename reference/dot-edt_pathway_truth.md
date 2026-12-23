@@ -16,7 +16,7 @@ differ between the simulation and the fit.
 - true_values:
 
   `NULL` or a data frame, as in
-  [`.edt_delay_truth()`](https://epidisttree.epinowcast.org/reference/dot-edt_delay_truth.md).
+  [`.edt_panel_truth()`](https://epidisttree.epinowcast.org/reference/dot-edt_panel_truth.md).
 
 - d:
 

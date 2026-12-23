@@ -24,7 +24,7 @@ list.
 
 ``` r
 simulate_epidisttree(
-  n,
+  n = nrow(data),
   delays,
   mean = NULL,
   sd = NULL,
@@ -43,7 +43,10 @@ simulate_epidisttree(
   obs_date = NULL,
   date_min = start,
   entry = NULL,
-  max_delay = 30
+  max_delay = 30,
+  data = NULL,
+  formula = NULL,
+  values = NULL
 )
 ```
 
@@ -51,7 +54,8 @@ simulate_epidisttree(
 
 - n:
 
-  Number of individuals before truncation.
+  Number of individuals before truncation. Defaults to the rows of
+  `data`.
 
 - delays:
 
@@ -150,12 +154,30 @@ simulate_epidisttree(
   Delays are truncated to `0` to `max_delay - 1` days. `Inf` leaves a
   delay untruncated, for every delay or for some.
 
+- data:
+
+  Optional data frame with one row per person, holding the covariates of
+  `formula`. Its columns are kept in the line list. A `pathway` column
+  sets each person's pathway, and is needed when a covariate depends on
+  the pathway. An `id` column names the people.
+
+- formula:
+
+  Optional formula of the model, as in
+  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
+
+- values:
+
+  Named vector of the true values of the parameters in `formula`. Leave
+  it out to get an error that lists the names to copy.
+
 ## Value
 
 A list of data frames. `observed`, `true` and `error` have one row per
 individual in the line list, with columns `id`, `pathway` and one per
-event. The other three hold the true values used, with the columns and
-labels of the matching draws, so they join to the draws:
+event, and the covariates of `data`. The others hold the true values
+used, with the columns and labels of the matching draws, so they join to
+the draws:
 
 - `true_delays` has one row per delay, with `delay`, `delay_pathways`,
   `mean` and `sd`, as in
@@ -169,11 +191,44 @@ labels of the matching draws, so they join to the draws:
 - `true_pathways` has one row per pathway, with `pathway` and `prob`, as
   in
   [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md).
+  It is `NULL` when `data` gives the pathways.
 
+- `true_pars`, with a `formula`, has one row per parameter, with
+  `variable` and `value`, including the group effects drawn.
+
+With a `formula` they have a row for each combination of its covariates.
 [plot()](https://epidisttree.epinowcast.org/reference/plot.epidisttree_delay_draws.md)
 takes `true_delays` as its `true_values`, and
 [`plot_epidisttree_probs()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_probs.md)
 takes `true_probs`.
+
+## Details
+
+To recover the true values, give the fit the same `date_min` and
+`obs_date` in
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+as wrong dates fall between them. Otherwise the model finds its own
+range, and `perror` is a little too low.
+
+## Simulating from a formula
+
+`formula` takes the formula of a fit and `values` the true value of each
+of its parameters, by the names a fit gives them. A call without
+`values` stops and lists every name with its meaning. Values are on the
+scale of the linear predictor, so `b_pmiss_Intercept` is a log-odds.
+Group effects are drawn from their standard deviations and correlations,
+unless `values` gives them. Smooths and Gaussian processes are drawn in
+the same way. Their coefficients depend on the data and the basis, so
+compare their curves with a fit and not their coefficients.
+
+The other arguments, such as `mean` and `sd`, give the parameters that
+have no formula.
+
+A parameter can depend on any column of `data` and, for `lroot`, on the
+root date, as in the model. A delay cannot depend on a person's true
+root date, as the model cannot either. Terms with
+[`brms::me()`](https://paulbuerkner.com/brms/reference/me.html) and
+autocorrelation terms such as `brms::ar()` are not supported.
 
 ## Examples
 
@@ -212,4 +267,39 @@ sim <- simulate_epidisttree(
   family = epidisttree_family(onsethosp = epidist::gengamma()),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 )
+
+# A delay and missing dates that differ by age, and districts that differ
+people <- data.frame(
+  age = rep(c("old", "young"), 25), district = rep(letters[1:5], each = 10)
+)
+sim <- simulate_epidisttree(
+  data = people, delays = delays,
+  formula = brms::bf(
+    mu ~ 1, muonsethosp ~ age + (1 | district), pmiss ~ age
+  ),
+  values = c(
+    b_muonsethosp_Intercept = 1.5, b_muonsethosp_ageyoung = -0.5,
+    sd_district__muonsethosp_Intercept = 0.3,
+    b_pmiss_Intercept = -2, b_pmiss_ageyoung = 1
+  ),
+  mean = c(onsetreport = 3), sd = c(onsetreport = 2),
+  dpars = list(onsethosp = list(sigma = 0.5)),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+sim$true_pars
+#>                                variable       value
+#> 1               b_muonsethosp_Intercept  1.50000000
+#> 2                b_muonsethosp_ageyoung -0.50000000
+#> 3    sd_district__muonsethosp_Intercept  0.30000000
+#> 4                     b_pmiss_Intercept -2.00000000
+#> 5                      b_pmiss_ageyoung  1.00000000
+#> 6                           b_Intercept  0.91474990
+#> 7                     b_sigma_Intercept -0.50021025
+#> 8            b_sigmaonsethosp_Intercept -0.69314718
+#> 9                    b_perror_Intercept -2.94443898
+#> 10 r_district__muonsethosp[a,Intercept]  0.12476101
+#> 11 r_district__muonsethosp[b,Intercept]  0.28421028
+#> 12 r_district__muonsethosp[c,Intercept]  0.03082806
+#> 13 r_district__muonsethosp[d,Intercept] -0.16471800
+#> 14 r_district__muonsethosp[e,Intercept] -0.27665723
 ```

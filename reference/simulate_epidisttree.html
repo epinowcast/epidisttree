@@ -127,7 +127,7 @@ whose entry event is on or before <code>obs_date</code> are in the line list.</p
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">simulate_epidisttree</span><span class="op">(</span></span>
-<span>  <span class="va">n</span>,</span>
+<span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>,</span>
 <span>  <span class="va">delays</span>,</span>
 <span>  mean <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sd <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -146,7 +146,10 @@ whose entry event is on or before <code>obs_date</code> are in the line list.</p
 <span>  obs_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_min <span class="op">=</span> <span class="va">start</span>,</span>
 <span>  entry <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  max_delay <span class="op">=</span> <span class="fl">30</span></span>
+<span>  max_delay <span class="op">=</span> <span class="fl">30</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  values <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -155,7 +158,8 @@ whose entry event is on or before <code>obs_date</code> are in the line list.</p
 
 
 <dl><dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>Number of individuals before truncation.</p></dd>
+<dd><p>Number of individuals before truncation. Defaults to the rows of
+<code>data</code>.</p></dd>
 
 
 <dt id="arg-delays">delays<a class="anchor" aria-label="anchor" href="#arg-delays"></a></dt>
@@ -249,22 +253,68 @@ per delay named by delay, as in <code><a href="as_epidist_tree_model.html">as_ep
 are truncated to <code>0</code> to <code>max_delay - 1</code> days. <code>Inf</code> leaves a delay
 untruncated, for every delay or for some.</p></dd>
 
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>Optional data frame with one row per person, holding the
+covariates of <code>formula</code>. Its columns are kept in the line list. A
+<code>pathway</code> column sets each person's pathway, and is needed when a
+covariate depends on the pathway. An <code>id</code> column names the people.</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>Optional formula of the model, as in <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p></dd>
+
+
+<dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
+<dd><p>Named vector of the true values of the parameters in
+<code>formula</code>. Leave it out to get an error that lists the names to copy.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list of data frames. <code>observed</code>, <code>true</code> and <code>error</code> have one row
 per individual in the line list, with columns <code>id</code>, <code>pathway</code> and one per
-event. The other three hold the true values used, with the columns and
-labels of the matching draws, so they join to the draws:</p><ul><li><p><code>true_delays</code> has one row per delay, with <code>delay</code>, <code>delay_pathways</code>,
+event, and the covariates of <code>data</code>. The others hold the true values
+used, with the columns and labels of the matching draws, so they join to
+the draws:</p><ul><li><p><code>true_delays</code> has one row per delay, with <code>delay</code>, <code>delay_pathways</code>,
 <code>mean</code> and <code>sd</code>, as in <code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code>. The mean
 and standard deviation are of the untruncated delay.</p></li>
 <li><p><code>true_probs</code> has one row per event, with <code>event</code>, <code>perror</code>, <code>pmiss</code> and
 the parameters of an error kernel or mixture, as in
 <code><a href="epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code>.</p></li>
 <li><p><code>true_pathways</code> has one row per pathway, with <code>pathway</code> and <code>prob</code>, as
-in <code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code>.</p></li>
-</ul><p><a href="plot.epidisttree_delay_draws.html">plot()</a> takes <code>true_delays</code> as its
+in <code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code>. It is <code>NULL</code> when <code>data</code> gives the
+pathways.</p></li>
+<li><p><code>true_pars</code>, with a <code>formula</code>, has one row per parameter, with
+<code>variable</code> and <code>value</code>, including the group effects drawn.</p></li>
+</ul><p>With a <code>formula</code> they have a row for each combination of its covariates.
+<a href="plot.epidisttree_delay_draws.html">plot()</a> takes <code>true_delays</code> as its
 <code>true_values</code>, and <code><a href="plot_epidisttree_probs.html">plot_epidisttree_probs()</a></code> takes <code>true_probs</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>To recover the true values, give the fit the same <code>date_min</code> and <code>obs_date</code>
+in <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, as wrong dates fall between them. Otherwise
+the model finds its own range, and <code>perror</code> is a little too low.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="simulating-from-a-formula">Simulating from a formula<a class="anchor" aria-label="anchor" href="#simulating-from-a-formula"></a></h2>
+
+
+<p><code>formula</code> takes the formula of a fit and <code>values</code> the true value of each of
+its parameters, by the names a fit gives them. A call without <code>values</code>
+stops and lists every name with its meaning. Values are on the scale of the
+linear predictor, so <code>b_pmiss_Intercept</code> is a log-odds. Group effects are
+drawn from their standard deviations and correlations, unless <code>values</code>
+gives them. Smooths and Gaussian processes are drawn in the same way.
+Their coefficients depend on the data and the basis, so compare their
+curves with a fit and not their coefficients.</p>
+<p>The other arguments, such as <code>mean</code> and <code>sd</code>, give the parameters that have
+no formula.</p>
+<p>A parameter can depend on any column of <code>data</code> and, for <code>lroot</code>, on the
+root date, as in the model. A delay cannot depend on a person's true root
+date, as the model cannot either. Terms with <code><a href="https://paulbuerkner.com/brms/reference/me.html" class="external-link">brms::me()</a></code> and
+autocorrelation terms such as <code>brms::ar()</code> are not supported.</p>
     </div>
 
     <div class="section level2">
@@ -303,6 +353,41 @@ in <code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a
 <span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="epidisttree_family.html">epidisttree_family</a></span><span class="op">(</span>onsethosp <span class="op">=</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/gengamma.html" class="external-link">gengamma</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A delay and missing dates that differ by age, and districts that differ</span></span></span>
+<span class="r-in"><span><span class="va">people</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"old"</span>, <span class="st">"young"</span><span class="op">)</span>, <span class="fl">25</span><span class="op">)</span>, district <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">letters</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>, each <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">simulate_epidisttree</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  data <span class="op">=</span> <span class="va">people</span>, delays <span class="op">=</span> <span class="va">delays</span>,</span></span>
+<span class="r-in"><span>  formula <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">muonsethosp</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">district</span><span class="op">)</span>, <span class="va">pmiss</span> <span class="op">~</span> <span class="va">age</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>  values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    b_muonsethosp_Intercept <span class="op">=</span> <span class="fl">1.5</span>, b_muonsethosp_ageyoung <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>,</span></span>
+<span class="r-in"><span>    sd_district__muonsethosp_Intercept <span class="op">=</span> <span class="fl">0.3</span>,</span></span>
+<span class="r-in"><span>    b_pmiss_Intercept <span class="op">=</span> <span class="op">-</span><span class="fl">2</span>, b_pmiss_ageyoung <span class="op">=</span> <span class="fl">1</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  dpars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>onsethosp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sigma <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span><span class="op">$</span><span class="va">true_pars</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                variable       value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1               b_muonsethosp_Intercept  1.50000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                b_muonsethosp_ageyoung -0.50000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    sd_district__muonsethosp_Intercept  0.30000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                     b_pmiss_Intercept -2.00000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                      b_pmiss_ageyoung  1.00000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                           b_Intercept  0.91474990</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                     b_sigma_Intercept -0.50021025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8            b_sigmaonsethosp_Intercept -0.69314718</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                    b_perror_Intercept -2.94443898</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 r_district__muonsethosp[a,Intercept]  0.12476101</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 r_district__muonsethosp[b,Intercept]  0.28421028</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 r_district__muonsethosp[c,Intercept]  0.03082806</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 r_district__muonsethosp[d,Intercept] -0.16471800</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 r_district__muonsethosp[e,Intercept] -0.27665723</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

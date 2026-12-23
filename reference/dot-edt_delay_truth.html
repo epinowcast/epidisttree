@@ -87,20 +87,15 @@ names.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_delay_truth</span><span class="op">(</span><span class="va">true_values</span>, <span class="va">delay</span>, <span class="va">family</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_delay_truth</span><span class="op">(</span><span class="va">mean</span>, <span class="va">sd</span>, <span class="va">family</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-true-values">true_values<a class="anchor" aria-label="anchor" href="#arg-true-values"></a></dt>
-<dd><p><code>NULL</code> or a data frame with columns <code>delay</code>, <code>mean</code>
-and <code>sd</code>.</p></dd>
-
-
-<dt id="arg-delay">delay<a class="anchor" aria-label="anchor" href="#arg-delay"></a></dt>
-<dd><p>Name of the delay.</p></dd>
+<dl><dt id="arg-mean-sd">mean, sd<a class="anchor" aria-label="anchor" href="#arg-mean-sd"></a></dt>
+<dd><p>Mean and standard deviation of the delay.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
@@ -109,8 +104,7 @@ and <code>sd</code>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named numeric vector, or <code>NULL</code> when <code>true_values</code> does not
-give the delay.</p>
+    <p>A named numeric vector.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

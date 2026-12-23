@@ -32,7 +32,8 @@ as in the model, by drawing again any that fall outside.
 
   `NULL`, or a named list of the family's parameters in the names of
   [`epidist::epidist_family_dist()`](https://epidist.epinowcast.org/reference/epidist_family_dist.html),
-  which replaces `mean` and `sd`.
+  which replaces `mean` and `sd`. Each has one value or one for each
+  parent.
 
 ## Value
 

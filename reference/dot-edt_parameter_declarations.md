@@ -1,11 +1,11 @@
-# The declarations in the parameters block of a Stan program
+# The declarations in a block of a Stan program
 
-The declarations in the parameters block of a Stan program
+The declarations in a block of a Stan program
 
 ## Usage
 
 ``` r
-.edt_parameter_declarations(code)
+.edt_parameter_declarations(code, block = "parameters")
 ```
 
 ## Arguments
@@ -14,7 +14,12 @@ The declarations in the parameters block of a Stan program
 
   The Stan code of a `brms` model.
 
+- block:
+
+  Name of the block.
+
 ## Value
 
 A character vector with a declaration in each element, without comments
-and bounds.
+and bounds. Blocks after the parameters also have statements, without
+the lines inside loops. It is empty without the block.

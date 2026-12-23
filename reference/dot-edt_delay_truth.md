@@ -7,18 +7,14 @@ can invert, its distributional parameters in `brms` names.
 ## Usage
 
 ``` r
-.edt_delay_truth(true_values, delay, family)
+.edt_delay_truth(mean, sd, family)
 ```
 
 ## Arguments
 
-- true_values:
+- mean, sd:
 
-  `NULL` or a data frame with columns `delay`, `mean` and `sd`.
-
-- delay:
-
-  Name of the delay.
+  Mean and standard deviation of the delay.
 
 - family:
 
@@ -26,5 +22,4 @@ can invert, its distributional parameters in `brms` names.
 
 ## Value
 
-A named numeric vector, or `NULL` when `true_values` does not give the
-delay.
+A named numeric vector.

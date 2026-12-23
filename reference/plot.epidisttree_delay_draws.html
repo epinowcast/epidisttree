@@ -133,7 +133,8 @@ and <code>max_delay</code>.</p></dd>
 <dt id="arg-true-values">true_values<a class="anchor" aria-label="anchor" href="#arg-true-values"></a></dt>
 <dd><p>Optional data frame with columns <code>delay</code>, <code>mean</code> and
 <code>sd</code>, such as the <code>true_delays</code> of <code><a href="simulate_epidisttree.html">simulate_epidisttree()</a></code>. They are
-drawn as dashed lines in the panels of the delays they give. When several
+drawn as dashed lines in the panels of the delays they give, one for each
+row that matches the covariates of the draws. When several
 delays run between the same events, a <code>delay_pathways</code> column says which
 one each row is for. <code>epidist</code>'s plot
 takes a named vector of parameters for its one delay, while this takes

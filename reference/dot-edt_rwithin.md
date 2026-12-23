@@ -18,7 +18,8 @@ when `pgrowth` is not zero.
 
 - pgrowth:
 
-  Exponential growth rate of the root event within its day.
+  Exponential growth rate of the root event within its day, one or one
+  for each draw.
 
 ## Value
 
