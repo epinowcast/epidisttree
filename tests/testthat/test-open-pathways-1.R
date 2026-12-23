@@ -356,6 +356,10 @@ test_that("missingness by a covariate open rows do not know warns", {
     transform_with(data, brms::bf(mu ~ 1, pmisshosp ~ 0 + outcome)),
     "4 open rows"
   )
+  expect_warning(
+    transform_with(data, brms::bf(mu ~ 1, pmisshosp ~ 0 + outcome)),
+    "case fatality ratio, can rest on the priors"
+  )
   expect_no_warning(
     transform_with(data, brms::bf(mu ~ 1, pmisshosp ~ 1))
   )
