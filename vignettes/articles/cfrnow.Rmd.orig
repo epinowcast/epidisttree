@@ -249,7 +249,8 @@ fit_epidisttree <- function(sim, day) {
     mutate(pathway = NA_character_) |>
     as_epidist_tree_model(
       outcome_delays,
-      pathway = "pathway", obs_date = obs_date, id = "id"
+      pathway = "pathway", obs_date = obs_date, date_min = sim_start,
+      id = "id"
     )
   fast <- nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))
   fit <- epidist(

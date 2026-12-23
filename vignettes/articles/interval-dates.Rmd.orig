@@ -157,7 +157,8 @@ The recorded range is all the line list says about the onset.
 fit_epidisttree <- function(data, ...) {
   model_data <- as_epidist_tree_model(
     data, delays,
-    obs_date = end, id = "id", ...
+    # The first onset week starts before `start`.
+    obs_date = end, date_min = week_start(start), id = "id", ...
   )
   fit <- epidist(
     model_data,

@@ -188,7 +188,10 @@ clean_pairs <- function(line_list) {
 }
 epidisttree_data <- map(line_lists, \(x) {
   delays <- if ("death" %in% names(x)) chain_delays else one_delay
-  out <- as_epidist_tree_model(x, delays, obs_date = Inf, id = "id")
+  out <- as_epidist_tree_model(
+    x, delays,
+    obs_date = Inf, date_min = sim_start, id = "id"
+  )
   return(out)
 })
 as_marginal <- function(stacked) {
@@ -527,7 +530,7 @@ epidist(
 )
 epidisttree_age <- as_epidist_tree_model(
   left_join(sim$observed, ages, by = "id"), chain_delays,
-  obs_date = Inf, id = "id"
+  obs_date = Inf, date_min = sim_start, id = "id"
 )
 epidist(
   epidisttree_age,

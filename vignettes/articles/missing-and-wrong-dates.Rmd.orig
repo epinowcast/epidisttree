@@ -157,7 +157,7 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
                            threads = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
-    obs_date = obs, id = "id"
+    obs_date = obs, date_min = start, id = "id"
   )
   fit <- epidist(
     model_data,
