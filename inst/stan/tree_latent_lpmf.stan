@@ -129,10 +129,11 @@ vector epidisttree_latent_root_place(real pos, real tlo, real thi, int win,
   * with the delay's own density and distribution function, so that it works
   * for every family, by Newton steps on the log odds of the distribution
   * function against the log of the lag, where it changes slowly, from the
-  * family's starting point. The steps are limited in size. The result is
-  * differentiated through the steps, which end when they are below 1e-6, so
-  * the derivative is that of the solution. A lag below exp(-20) days is
-  * given as that.
+  * family's starting point. The steps are limited in size, and one that goes
+  * too far to tell the distribution function from 1 is halved. The result is
+  * differentiated through the steps, which end when they are below 1e-6 or
+  * after 60 of them, so the derivative is that of the solution. A lag below
+  * exp(-20) days is given as that.
   *
   * @param k,i Delay and row.
   * @param lP Log of the probability, below 0.
@@ -153,12 +154,21 @@ real epidisttree_latent_quantile(int k, int i, edt_dpars_decl, real lP,
   if (epidisttree_delay_logq_exact_k(k)) {
     return exp(y);
   }
+  // The last lag where the distribution function is below 1.
+  real last = -20;
   for (step in 1:60) {
     real lcdf = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, exp(y));
+    if (lcdf >= 0) {
+      // The step went to where the distribution function rounds to 1, and
+      // log1m_exp() has no finite derivative there. Go half of the way back,
+      // or by the longest step from a first guess that is too far.
+      y = fmax(y - 3, 0.5 * (y + last));
+      continue;
+    }
     real lccdf = log1m_exp(lcdf);
     real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
     real move = (lcdf - lccdf - odds) / exp(ldens + y - lcdf - lccdf);
-    real last = y;
+    last = y;
     y = fmin(ymax, fmax(-20, y - fmax(-3, fmin(3, move))));
     if (abs(y - last) < 1e-6) {
       break;
