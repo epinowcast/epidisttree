@@ -62,18 +62,18 @@ real epidisttree_gamma_logcdf_logx(real log_x, real a) {
     0.05096505990862024, 0.04163837078835238, 0.03133602416705452,
     0.02030071490019352, 0.008807003569576132
   ]';
-  int upper = x > a;
+  int above = x > a;
   // The log density falls by `slope * s + curve * s^2 / 2` at a distance `s`.
   real slope = abs(1 - (a - 1) / x);
   real curve = (a - 1) / square(x);
   real width = 74 / (slope + sqrt(square(slope) + 74 * curve));
-  if (!upper) {
+  if (!above) {
     width = fmin(width, x);
   }
-  vector[20] s = (upper ? width : -width) * node;
+  vector[20] s = (above ? width : -width) * node;
   real tail = (a - 1) * log_x - x - lgamma(a) + log(width)
               + log(dot_product(weight, exp((a - 1) * log1p(s / x) - s)));
-  return upper ? log1m_exp(tail) : tail;
+  return above ? log1m_exp(tail) : tail;
 }
 
 /**
