@@ -389,7 +389,7 @@ Table: (\#tab:cleaning)Pairs of dates of each delay that the cleaned `epidist` f
 <p class="caption">(\#fig:speed-plot)Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale.</p>
 </div>
 
-`epidist` per delay gets about 65 to 359 times as many effective samples per second as `epidisttree` (Figure \@ref(fig:speed-plot)).
+`epidist` per delay gets about 58 to 147 times as many effective samples per second as `epidisttree` (Figure \@ref(fig:speed-plot)).
 Each fit is a single run, so small differences may be chance.
 
 # Shared and per-delay parameters {#formulas}

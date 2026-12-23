@@ -235,7 +235,7 @@ p_cost
 
 
 
-Five nodes take 2.0 to 5.3 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+Five nodes take 2.1 to 5.2 times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Each fit is a single run, so small differences may be chance.
 
 # When to use five nodes
