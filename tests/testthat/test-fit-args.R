@@ -42,13 +42,17 @@ test_that("wrong-date and missingness intercepts start at their prior", {
   expect_false(identical(args$init[[1]], args$init[[2]]))
 })
 
+first_model <- function(formula = brms::bf(mu ~ 1), latent = FALSE) {
+  model <- fit_args_setup(formula)$model
+  if (latent) class(model) <- c("epidist_tree_latent_model", class(model))
+  return(model)
+}
+
 # The starting values of a first fit, as `brm()` is given them.
 first_inits <- function(formula = brms::bf(mu ~ 1), latent = FALSE,
                         family = brms::lognormal(), ...) {
-  model <- fit_args_setup(formula)$model
-  if (latent) class(model) <- c("epidist_tree_latent_model", class(model))
   return(suppressWarnings(suppressMessages(epidist::epidist(
-    model,
+    first_model(formula, latent),
     formula = formula, family = family, chains = 3,
     fn = function(..., init = NULL) list(init = init, chains = 3), ...
   )))$init)
@@ -117,6 +121,29 @@ test_that("delay starts stay within the bounds of the parameter", {
     class = "Intercept", dpar = "sigma"
   )
   expect_equal(sigma(positive), 1.8, tolerance = 0.02)
+})
+
+test_that("an algorithm is given only the settings and starts it takes", {
+  for (latent in c(FALSE, TRUE)) {
+    given <- function(algorithm) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        first_model(latent = latent),
+        formula = brms::bf(mu ~ 1), family = brms::lognormal(), chains = 3,
+        backend = "cmdstanr", algorithm = algorithm,
+        fn = function(...) list(...)
+      ))))
+    }
+    settings <- c("metric", "adapt_delta", "control")
+    expect_true("metric" %in% names(given("sampling")))
+    path <- given("pathfinder")
+    expect_length(path$init, 3)
+    expect_false(any(settings %in% names(path)))
+    for (algorithm in c("meanfield", "fullrank", "laplace")) {
+      args <- given(algorithm)
+      expect_null(args$init)
+      expect_false(any(settings %in% names(args)))
+    }
+  }
 })
 
 test_that("no init is made when no intercept is estimated", {
