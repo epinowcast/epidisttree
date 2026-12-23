@@ -731,20 +731,81 @@ test_that("chains of updates match a first fit", {
   }
 })
 
-test_that("a family used again leaves the fixed parameters of a fit", {
+test_that("a fit keeps its own settings when its family is used again", {
   skip_on_cran()
-  data <- sim(40, 3)
-  fit <- quiet_fit(data)
-  fixed <- .edt_default_dpars(fit)
-  expect_true("perrorhosp" %in% fixed)
-  formula <- epidist::epidist_formula(
-    data, fit$family, brms::bf(mu ~ 1, perrorhosp ~ 1)
+  scale <- function(mean) {
+    return(brms::set_prior(
+      sprintf("normal(%s, 0.1)", mean),
+      class = "Intercept", dpar = "errorscale"
+    ))
+  }
+  pmiss <- brms::set_prior(
+    "normal(0, 1)",
+    class = "Intercept", dpar = "pmiss"
   )
-  suppressMessages(epidist::epidist_stancode(
-    epidist::epidist_transform_data_model(data, fit$family, formula),
-    family = fit$family, formula = formula
-  ))
-  expect_identical(.edt_default_dpars(fit), fixed)
+  for (model in c("epidist_tree_model", "epidist_tree_latent_model")) {
+    data <- sim(40, 3)
+    class(data) <- unique(c(model, class(data)))
+    fit <- suppressWarnings(suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1), prior = scale(-1) + pmiss, empty = TRUE,
+      family = epidisttree_family(
+        brms::lognormal(),
+        error = c("uniform", "laplace")
+      )
+    )))
+    by_data <- refit(fit, data)
+    by_prior <- refit(fit, NULL, prior = sigma_prior)
+    fixed <- .edt_default_dpars(fit)
+    # Another model built by hand, with other parameters fixed.
+    formula <- epidist::epidist_formula(
+      data, fit$family, brms::bf(mu ~ 1, perrorhosp ~ 1)
+    )
+    built <- suppressMessages(
+      epidist::epidist_transform_data_model(data, fit$family, formula)
+    )
+    suppressMessages(epidist::epidist_stancode(
+      built,
+      family = fit$family, formula = formula,
+      prior = epidist::epidist_prior(built, fit$family, formula, scale(1.5))
+    ))
+    expect_identical(.edt_default_dpars(fit), fixed)
+    expect_same_stan_data(refit(fit, data), by_data)
+    expect_same_prior(refit(fit, NULL, prior = sigma_prior), by_prior)
+  }
+})
+
+test_that("chains of updates with a covariate of the pathway match", {
+  skip_on_cran()
+  first <- sim(40, 3)
+  new <- sim(50, 4)
+  by_outcome <- brms::bf(mu ~ outcome)
+  fit <- quiet_fit(first)
+  changed <- refit(fit, new, formula. = by_outcome)
+  same <- function(got, want) {
+    expect_same_stan_data(got, want)
+    expect_same_prior(got, want)
+    expect_setequal(.edt_default_dpars(got), .edt_default_dpars(want))
+    return(invisible(NULL))
+  }
+  same(changed, quiet_fit(new, by_outcome))
+  same(refit(changed, first), quiet_fit(first, by_outcome))
+  prior <- refit(changed, NULL, prior = sigma_prior)
+  same(prior, quiet_fit(new, by_outcome, prior = sigma_prior))
+  same(
+    refit(prior, first), quiet_fit(first, by_outcome, prior = sigma_prior)
+  )
+  same(
+    refit(prior, first, formula. = brms::bf(. ~ ., perrorhosp ~ outcome)),
+    quiet_fit(
+      first, brms::bf(mu ~ outcome, perrorhosp ~ outcome),
+      prior = sigma_prior
+    )
+  )
+  same(
+    refit(prior, first, formula. = . ~ 1),
+    quiet_fit(first, prior = sigma_prior)
+  )
 })
 
 test_that("update() changes the formula of a fit with a non-linear one", {

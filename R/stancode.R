@@ -18,7 +18,7 @@ epidist_stancode.epidist_tree_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
-  data <- .edt_set_reach(data, family, formula, list(...)$prior)
+  data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
   .edt_inform_whole_prior(list(...)$prior)
   st <- attr(data, "structure")
@@ -82,7 +82,7 @@ epidist_stancode.epidist_tree_model <- function(
       scode = "int start = 1;\n  int end = N;"
     )
   if (identical(attr(data, "primary"), "curve")) {
-    sv <- sv + .edt_stan_lq(data, formula, family, list(...)$prior)
+    sv <- sv + .edt_stan_lq(data, formula, family)
   }
   return(sv)
 }

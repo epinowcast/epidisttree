@@ -112,8 +112,7 @@
 #' @return The names of the parameters, or `NULL`.
 #' @keywords internal
 .edt_default_dpars <- function(object) {
-  # The attribute is this formula's own. The store is that of the last model
-  # built with the family.
+  # The attribute is this formula's own.
   return(
     attr(object$formula, "edt_defaults") %||% object$family$edt_store$defaults
   )
@@ -176,6 +175,11 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
     }
     .edt_check_curve_day(formula)
     formula <- .edt_inline_curve_vars(formula, data)
+  }
+  # The fit takes its family from here. Its own store keeps what the fit needs
+  # for a refit from other models built with the same family.
+  if (!is.null(formula$family)) {
+    formula$family$edt_store <- new.env(parent = emptyenv())
   }
   return(formula)
 }
