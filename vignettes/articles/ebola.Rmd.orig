@@ -716,12 +716,12 @@ growth <- function(m) {
   times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
   return(round(times, 1))
 }
-# Fail the knit if a epidisttree fit is not faster than chronofix at some
-# size.
+# Fail the knit if an epidisttree fit does not give more effective samples
+# per second than chronofix at some size.
 stopifnot(
-  "epidisttree defaults is not faster at every size" =
+  "epidisttree defaults has a lower ESS per second at some size" =
     ratio("epidisttree, defaults") > 1,
-  "epidisttree, chronofix settings is not faster at every size" =
+  "epidisttree, chronofix settings has a lower ESS per second at some size" =
     ratio("epidisttree, chronofix settings") > 1
 )
 ```
@@ -761,7 +761,7 @@ knitr::kable(
 
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) how they scale.
 Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-`epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
+`epidisttree` gives more effective samples per second than `chronofix` at every size, and its run time grows more slowly with the number of cases.
 It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
 # Related articles
