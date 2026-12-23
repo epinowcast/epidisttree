@@ -4,7 +4,7 @@
 \alias{.edt_check_delay_moments}
 \title{Check the parameters and moments of each simulated delay}
 \usage{
-.edt_check_delay_moments(delays, mean, sd, dpars)
+.edt_check_delay_moments(delays, mean, sd, dpars, partial = FALSE)
 }
 \arguments{
 \item{delays}{A \code{epidisttree_delays} object with families.}
@@ -14,6 +14,9 @@ per delay in order. A delay named in \code{dpars} is left out or \code{NA}.}
 
 \item{dpars}{\code{NULL}, or a list named by delay of named lists of family
 parameters.}
+
+\item{partial}{Whether a delay can lack parameters, as a formula can give
+them.}
 }
 \value{
 \code{dpars} as a list with one element per delay, \code{NULL} where the

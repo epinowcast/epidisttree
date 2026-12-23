@@ -389,8 +389,7 @@ NULL
     recorded <- if (keep_pattern) {
       happened & matrix(!is.na(dates), length(ss), n_e, byrow = TRUE)
     } else {
-      happened &
-        matrix(stats::runif(length(ss) * n_e) >= pmiss[ss, ], length(ss), n_e)
+      happened & !.edt_rbern(pmiss[ss, , drop = FALSE])
     }
     return(list(true = true, recorded = recorded))
   }
@@ -409,8 +408,7 @@ NULL
     x$recorded[redo, ] <- y$recorded
   }
   recorded <- x$recorded
-  error <- recorded &
-    matrix(stats::runif(n_s * n_e) < perror[draws, , drop = FALSE], n_s, n_e)
+  error <- recorded & .edt_rbern(perror[draws, , drop = FALSE])
   out <- ifelse(recorded, x$true, NA_integer_)
   n_err <- sum(error)
   if (n_err > 0) {

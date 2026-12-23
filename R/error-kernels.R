@@ -208,7 +208,7 @@
         so it cannot bound how far the error kernel extends.",
         i = "Give it a proper prior, such as
         {.code prior(normal(0, 1), class = \"b\", dpar = \"{dpar}\")}."
-      ))
+      ), class = "epidisttree_error_reach")
       next
     }
     size <- max(abs(.edt_prior_quantile(pr, c(1 - p_hi, p_hi))))

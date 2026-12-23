@@ -18,7 +18,30 @@
 #' date, are not in the line list. With an `entry` event, only individuals
 #' whose entry event is on or before `obs_date` are in the line list.
 #'
-#' @param n Number of individuals before truncation.
+#' To recover the true values, give the fit the same `date_min` and `obs_date`
+#' in [as_epidist_tree_model()], as wrong dates fall between them. Otherwise
+#' the model finds its own range, and `perror` is a little too low.
+#'
+#' @section Simulating from a formula:
+#' `formula` takes the formula of a fit and `values` the true value of each of
+#' its parameters, by the names a fit gives them. A call without `values`
+#' stops and lists every name with its meaning. Values are on the scale of the
+#' linear predictor, so `b_pmiss_Intercept` is a log-odds. Group effects are
+#' drawn from their standard deviations and correlations, unless `values`
+#' gives them. Smooths and Gaussian processes are drawn in the same way.
+#' Their coefficients depend on the data and the basis, so compare their
+#' curves with a fit and not their coefficients.
+#'
+#' The other arguments, such as `mean` and `sd`, give the parameters that have
+#' no formula.
+#'
+#' A parameter can depend on any column of `data` and, for `lroot`, on the
+#' root date, as in the model. A delay cannot depend on a person's true root
+#' date, as the model cannot either. Terms with [brms::me()] and
+#' autocorrelation terms such as [brms::ar()] are not supported.
+#'
+#' @param n Number of individuals before truncation. Defaults to the rows of
+#'   `data`.
 #' @param delays A [epidisttree_delays()] object.
 #' @param mean,sd Mean and standard deviation of each delay before
 #'   truncation, for the families they fix: lognormal, gamma, Weibull and
@@ -66,10 +89,18 @@
 #'   per delay named by delay, as in [as_epidist_tree_model()]. Delays
 #'   are truncated to `0` to `max_delay - 1` days. `Inf` leaves a delay
 #'   untruncated, for every delay or for some.
+#' @param data Optional data frame with one row per person, holding the
+#'   covariates of `formula`. Its columns are kept in the line list. A
+#'   `pathway` column sets each person's pathway, and is needed when a
+#'   covariate depends on the pathway. An `id` column names the people.
+#' @param formula Optional formula of the model, as in [epidist::epidist()].
+#' @param values Named vector of the true values of the parameters in
+#'   `formula`. Leave it out to get an error that lists the names to copy.
 #' @return A list of data frames. `observed`, `true` and `error` have one row
 #'   per individual in the line list, with columns `id`, `pathway` and one per
-#'   event. The other three hold the true values used, with the columns and
-#'   labels of the matching draws, so they join to the draws:
+#'   event, and the covariates of `data`. The others hold the true values
+#'   used, with the columns and labels of the matching draws, so they join to
+#'   the draws:
 #'
 #'   * `true_delays` has one row per delay, with `delay`, `delay_pathways`,
 #'     `mean` and `sd`, as in [epidisttree_delay_summary_draws()]. The mean
@@ -78,8 +109,12 @@
 #'     the parameters of an error kernel or mixture, as in
 #'     [epidisttree_prob_draws()].
 #'   * `true_pathways` has one row per pathway, with `pathway` and `prob`, as
-#'     in [epidisttree_pathway_draws()].
+#'     in [epidisttree_pathway_draws()]. It is `NULL` when `data` gives the
+#'     pathways.
+#'   * `true_pars`, with a `formula`, has one row per parameter, with
+#'     `variable` and `value`, including the group effects drawn.
 #'
+#'   With a `formula` they have a row for each combination of its covariates.
 #'   [plot()][plot.epidisttree_delay_draws()] takes `true_delays` as its
 #'   `true_values`, and [plot_epidisttree_probs()] takes `true_probs`.
 #' @family simulate
@@ -105,7 +140,27 @@
 #'   family = epidisttree_family(onsethosp = epidist::gengamma()),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
+#'
+#' # A delay and missing dates that differ by age, and districts that differ
+#' people <- data.frame(
+#'   age = rep(c("old", "young"), 25), district = rep(letters[1:5], each = 10)
+#' )
+#' sim <- simulate_epidisttree(
+#'   data = people, delays = delays,
+#'   formula = brms::bf(
+#'     mu ~ 1, muonsethosp ~ age + (1 | district), pmiss ~ age
+#'   ),
+#'   values = c(
+#'     b_muonsethosp_Intercept = 1.5, b_muonsethosp_ageyoung = -0.5,
+#'     sd_district__muonsethosp_Intercept = 0.3,
+#'     b_pmiss_Intercept = -2, b_pmiss_ageyoung = 1
+#'   ),
+#'   mean = c(onsetreport = 3), sd = c(onsetreport = 2),
+#'   dpars = list(onsethosp = list(sigma = 0.5)),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' sim$true_pars
+simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
                                  dpars = NULL, family = brms::lognormal(),
                                  start, end,
                                  pgrowth = 0, pathway_probs = NULL,
@@ -113,7 +168,16 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
                                  error = "uniform", errorscale = 3,
                                  errorsd = 3, errortheta = NULL,
                                  obs_date = NULL, date_min = start,
-                                 entry = NULL, max_delay = 30) {
+                                 entry = NULL, max_delay = 30,
+                                 data = NULL, formula = NULL,
+                                 values = NULL) {
+  # The parameters the call itself gives, which a formula cannot also give.
+  given <- c(
+    pmiss = !missing(pmiss), perror = !missing(perror),
+    errorscale = !missing(errorscale), errorsd = !missing(errorsd),
+    pgrowth = !missing(pgrowth)
+  )
+  assert_data_frame(data, null.ok = TRUE)
   assert_count(n, positive = TRUE)
   assert_numeric(max_delay, lower = 1, any.missing = FALSE)
   assert_class(delays, "epidisttree_delays")
@@ -131,6 +195,8 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   assert_number(errorsd, lower = .Machine$double.eps)
   if (is.null(errortheta)) {
     errortheta <- rep(1 / length(error), length(error))
+  } else {
+    given[.edt_error_dpars(kinds)$theta[-1]] <- TRUE
   }
   assert_numeric(
     errortheta,
@@ -141,10 +207,16 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   }
   st <- .edt_delay_structure(delays)
   delays <- .edt_set_families(delays, .edt_delay_families(family, delays))
-  moments <- .edt_check_delay_moments(delays, mean, sd, dpars)
-  mean <- moments$mean
-  sd <- moments$sd
-  dpars <- moments$dpars
+  if (!is.null(pathway_probs)) given[.edt_ppath_dpars(st$pathways)] <- TRUE
+  people <- .edt_check_people(data, n, st)
+  if (!is.null(people$g) && !is.null(pathway_probs)) {
+    cli_abort("{.arg data} gives the pathways, so leave out
+              {.arg pathway_probs}.")
+  }
+  moments <- .edt_check_delay_moments(
+    delays, mean, sd, dpars,
+    partial = !is.null(formula)
+  )
   if (length(max_delay) == 1L && is.null(names(max_delay))) {
     max_delay <- stats::setNames(rep(max_delay, nrow(delays)), delays$name)
   }
@@ -152,18 +224,47 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   max_delay[inf] <- 1
   max_delay <- as.numeric(.edt_check_max_delay(max_delay, delays$name))
   max_delay[delays$name %in% inf] <- Inf
-  pmiss <- .edt_per_event(pmiss, st$events, "pmiss")
-  perror <- .edt_per_event(perror, st$events, "perror")
-  start <- as.integer(as.Date(start))
-  end <- as.integer(as.Date(end))
-  days <- start:end
-  w <- exp(pgrowth * (days - start))
-  root_day <- days[sample.int(length(days), n, replace = TRUE, prob = w)]
-  pathway_probs <- .edt_pathway_probs(pathway_probs, st$pathways)
-  g <- sample.int(
-    length(st$pathways), n,
-    replace = TRUE, prob = pathway_probs
+  simple <- list(
+    dpars = .edt_moment_dpars(delays, moments), pmiss = pmiss,
+    perror = perror,
+    sizes = c(errorscale = errorscale, errorsd = errorsd),
+    theta = errortheta, pgrowth = pgrowth,
+    pathway_probs = .edt_pathway_probs(pathway_probs, st$pathways),
+    given = names(given)[given]
   )
+  start <- as.Date(start)
+  end <- as.Date(end)
+  if (!is.null(obs_date) && as.Date(obs_date) < start) {
+    cli_abort("{.arg obs_date} must be on or after {.arg start}.")
+  }
+  truth <- if (is.null(formula)) {
+    if (!is.null(values)) cli_abort("{.arg values} needs {.arg formula}.")
+    .edt_simple_truth(simple, delays, moments, st, kinds, n)
+  } else {
+    .edt_formula_truth(
+      people$data, delays, formula, values, family, error, simple,
+      start, end, max_delay
+    )
+  }
+  if (!is.null(people$g)) truth$true["true_pathways"] <- list(NULL)
+  days <- as.integer(start):as.integer(end)
+  growth <- truth$pgrowth %||% pgrowth
+  root_day <- days[if (is.null(truth$lroot)) {
+    sample.int(
+      length(days), n,
+      replace = TRUE, prob = exp(pgrowth * (days - days[1]))
+    )
+  } else {
+    .edt_rcat(truth$lroot)
+  }]
+  g <- people$g %||% if (is.null(truth$lpp)) {
+    sample.int(
+      length(st$pathways), n,
+      replace = TRUE, prob = simple$pathway_probs
+    )
+  } else {
+    .edt_rcat(truth$lpp)
+  }
   n_e <- length(st$events)
   true_day <- matrix(NA_real_, n, n_e, dimnames = list(NULL, st$events))
   # Each event has one continuous time, from which its date is the day it
@@ -174,12 +275,14 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
     rows <- which(g == gi)
     if (length(rows) == 0) next
     ord <- st$order[gi, st$order[gi, ] > 0]
-    cont[rows, ord[1]] <- root_day[rows] + .edt_rwithin(length(rows), pgrowth)
+    cont[rows, ord[1]] <- root_day[rows] +
+      .edt_rwithin(length(rows), .edt_take(growth, rows))
     for (e in ord[-1]) {
       k <- st$pdelay[gi, e]
       cont[rows, e] <- .edt_rchild(
-        cont[rows, st$parent[gi, e]], delays$dist[k], mean[k], sd[k],
-        max_delay[[k]], dpars[[k]]
+        cont[rows, st$parent[gi, e]], delays$dist[k],
+        max_delay = max_delay[[k]],
+        dpars = lapply(truth$dpars[[k]], .edt_take, rows = rows)
       )
     }
   }
@@ -192,24 +295,18 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   }
   date_min <- as.integer(as.Date(date_min))
   happened <- !is.na(true_day) & true_day <= obs_time
-  recorded <- happened &
-    matrix(
-      stats::runif(n * n_e) >= rep(pmiss, each = n), n, n_e
-    )
-  error <- recorded &
-    matrix(stats::runif(n * n_e) < rep(perror, each = n), n, n_e)
+  recorded <- happened & !.edt_rbern(truth$pmiss)
+  error <- recorded & .edt_rbern(truth$perror)
   observed <- ifelse(recorded, true_day, NA_real_)
   # A uniform wrong date can fall on the true day, as in the likelihood.
   wrong <- which(error)
   n_wrong <- length(wrong)
+  who <- row(error)[wrong]
   observed[wrong] <- .edt_draw_wrong(
     date_min - 1 +
       sample.int(obs_time - date_min + 1, n_wrong, replace = TRUE),
     true_day[wrong], date_min, obs_time, kinds,
-    matrix(errortheta, n_wrong, length(kinds), byrow = TRUE),
-    list(
-      errorscale = rep(errorscale, n_wrong), errorsd = rep(errorsd, n_wrong)
-    ),
+    truth$theta[who, , drop = FALSE], lapply(truth$sizes, `[`, who),
     min(.edt_error_reach(kinds), obs_time - date_min)
   )
   error[!recorded] <- NA
@@ -218,7 +315,8 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   keep <- entry_day <= obs_time & rowSums(recorded) > 0
   to_df <- function(m, as_date = TRUE) {
     out <- data.frame(
-      id = seq_len(sum(keep)), pathway = st$pathways[g[keep]],
+      id = people$id[keep] %||% seq_len(sum(keep)),
+      pathway = st$pathways[g[keep]],
       stringsAsFactors = FALSE
     )
     for (e in st$events) {
@@ -228,21 +326,125 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
         m[keep, e]
       }
     }
+    if (length(people$covariates) > 0) {
+      out[people$covariates] <- people$data[keep, people$covariates]
+    }
     return(out)
   }
-  return(list(
+  return(c(list(
     observed = to_df(observed),
     true = to_df(true_day),
-    error = to_df(error, as_date = FALSE),
-    true_delays = .edt_true_delays(delays, mean, sd, dpars),
-    true_probs = .edt_true_probs(
-      st$events, perror, pmiss, kinds, errorscale, errorsd, errortheta
-    ),
-    true_pathways = data.frame(
-      pathway = st$pathways, prob = pathway_probs / sum(pathway_probs),
-      stringsAsFactors = FALSE
+    error = to_df(error, as_date = FALSE)
+  ), truth$true))
+}
+
+#' Check the people to simulate
+#' @param data `NULL`, or a data frame with one row per person.
+#' @param n Number of people.
+#' @param st The delay structure.
+#' @return A list with `data`, `g`, the index of each person's pathway when
+#'   `data` gives it, `id`, when `data` has one, and `covariates`, the names
+#'   of its other columns.
+#' @keywords internal
+.edt_check_people <- function(data, n, st) {
+  if (is.null(data)) {
+    return(list(data = data.frame(row.names = seq_len(n))))
+  }
+  if (n != nrow(data)) {
+    cli_abort("{.arg n} must be the number of rows of {.arg data}.")
+  }
+  data <- as.data.frame(data)
+  # The model makes columns with these names.
+  assert_names(
+    names(data),
+    disjunct.from = c(st$events, "root_day"), .var.name = "names(data)"
+  )
+  if (!is.null(data[["pathway"]])) {
+    data$pathway <- as.character(data$pathway)
+    if (anyNA(data$pathway)) {
+      cli_abort(c(
+        "Every person needs a pathway in {.arg data}.",
+        i = "Set some to {.val {NA}} in {.field observed} afterwards for
+        pathways that are not known."
+      ))
+    }
+    assert_subset(data$pathway, st$pathways, .var.name = "data$pathway")
+  }
+  return(list(
+    data = data, id = data[["id"]],
+    g = if (!is.null(data[["pathway"]])) match(data$pathway, st$pathways),
+    covariates = setdiff(names(data), c("id", "pathway"))
+  ))
+}
+
+#' The parameters each delay's moments fix
+#' @param delays A `epidisttree_delays` object with families.
+#' @param moments Output of [.edt_check_delay_moments()].
+#' @return A list with the named parameters of each delay, those given or
+#'   those its mean and standard deviation fix.
+#' @keywords internal
+.edt_moment_dpars <- function(delays, moments) {
+  return(lapply(seq_len(nrow(delays)), function(k) {
+    if (!is.null(moments$dpars[[k]]) || is.na(moments$mean[k])) {
+      return(moments$dpars[[k]])
+    }
+    return(.edt_sim_dpars(delays$dist[k], moments$mean[k], moments$sd[k]))
+  }))
+}
+
+#' True values without a formula, for each person
+#' @param simple The values of the arguments, as built by
+#'   [simulate_epidisttree()].
+#' @param delays A `epidisttree_delays` object with families.
+#' @param moments Output of [.edt_check_delay_moments()].
+#' @param st The delay structure.
+#' @param kinds The error families.
+#' @param n Number of people.
+#' @return As [.edt_formula_truth()], with one value where people share it.
+#' @keywords internal
+.edt_simple_truth <- function(simple, delays, moments, st, kinds, n) {
+  events <- st$events
+  pmiss <- .edt_per_event(simple$pmiss, events, "pmiss")
+  perror <- .edt_per_event(simple$perror, events, "perror")
+  each <- function(x) {
+    return(matrix(x, n, length(x), byrow = TRUE))
+  }
+  probs <- simple$pathway_probs
+  return(list(
+    dpars = simple$dpars, pmiss = each(pmiss), perror = each(perror),
+    theta = each(simple$theta), sizes = lapply(simple$sizes, rep, n),
+    true = list(
+      true_delays = .edt_true_delays(
+        delays, moments$mean, moments$sd, moments$dpars
+      ),
+      true_probs = .edt_true_probs(
+        events, perror, pmiss, kinds, simple$sizes[["errorscale"]],
+        simple$sizes[["errorsd"]], simple$theta
+      ),
+      true_pathways = data.frame(
+        pathway = st$pathways, prob = probs / sum(probs),
+        stringsAsFactors = FALSE
+      )
     )
   ))
+}
+
+#' Take the values of some people
+#' @param x One value shared by everyone, or one for each person.
+#' @param rows The people.
+#' @return `x` when shared, and otherwise its values for `rows`.
+#' @keywords internal
+.edt_take <- function(x, rows) {
+  return(if (length(x) == 1L) x else x[rows])
+}
+
+#' Draw a category for each person
+#' @param lp A matrix of log weights, with a row for each person.
+#' @return The column drawn for each row.
+#' @keywords internal
+.edt_rcat <- function(lp) {
+  # The largest of the log weights plus Gumbel noise.
+  return(max.col(lp - log(stats::rexp(length(lp))), ties.method = "first"))
 }
 
 #' True mean and standard deviation of each simulated delay
@@ -293,6 +495,14 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
   return(out)
 }
 
+#' Draw which cells of a matrix of probabilities happen
+#' @param p A matrix of probabilities.
+#' @return A logical matrix of the same shape.
+#' @keywords internal
+.edt_rbern <- function(p) {
+  return(matrix(stats::runif(length(p)) < p, nrow(p), ncol(p)))
+}
+
 #' Expand a per-event simulation setting
 #' @param x A single value, or one per event (named, or in event order).
 #' @param events Event names.
@@ -316,10 +526,14 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 #' The time is uniform within the day, or follows
 #' [primarycensored::rexpgrowth()] when `pgrowth` is not zero.
 #' @param n Number of draws.
-#' @param pgrowth Exponential growth rate of the root event within its day.
+#' @param pgrowth Exponential growth rate of the root event within its day,
+#'   one or one for each draw.
 #' @return Times from 0 to 1.
 #' @keywords internal
 .edt_rwithin <- function(n, pgrowth = 0) {
+  if (length(pgrowth) > 1L) {
+    return(vapply(pgrowth, .edt_rwithin, numeric(1), n = 1L))
+  }
   primary <- .edt_primary(if (pgrowth != 0) pgrowth)
   return(do.call(
     primary$rdist, c(list(n = n, min = 0, max = 1), primary$values)
@@ -338,19 +552,30 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 #' @param max_delay Daily delays are truncated to `0` to `max_delay - 1`.
 #' @param dpars `NULL`, or a named list of the family's parameters in the
 #'   names of [epidist::epidist_family_dist()], which replaces `mean` and
-#'   `sd`.
+#'   `sd`. Each has one value or one for each parent.
 #' @return The continuous times of the child, in days.
 #' @keywords internal
 .edt_rchild <- function(parent, family, mean = NA, sd = NA, max_delay = Inf,
                         dpars = NULL) {
   sim_dist <- .edt_sim_dist(family, mean, sd, dpars)
-  draw <- function(n) {
-    return(do.call(sim_dist$rdist, c(list(n), sim_dist$args)))
+  draw <- function(at) {
+    dist_args <- lapply(sim_dist$args, .edt_take, rows = at)
+    return(do.call(sim_dist$rdist, c(list(length(at)), dist_args)))
   }
-  child <- parent + draw(length(parent))
+  child <- parent + draw(seq_along(parent))
   late <- which(floor(child) - floor(parent) >= max_delay)
+  tries <- 0L
   while (length(late) > 0) {
-    child[late] <- parent[late] + draw(length(late))
+    tries <- tries + 1L
+    if (tries > 1000L) {
+      cli_abort(c(
+        "A {.val {family}} delay is almost always longer than its
+        {.arg max_delay} of {max_delay} days for {length(late)}
+        {?person/people}.",
+        i = "Raise {.arg max_delay} or give the delay a shorter mean."
+      ))
+    }
+    child[late] <- parent[late] + draw(late)
     late <- late[floor(child[late]) - floor(parent[late]) >= max_delay]
   }
   return(child)
@@ -371,18 +596,26 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 #' @keywords internal
 .edt_sim_dist <- function(family, mean, sd, dpars = NULL) {
   delay_dist <- epidist::epidist_family_dist(family)
-  if (is.null(dpars)) {
-    dpars <- .edt_from_moments(family, mean, sd)
-  }
+  dpars <- dpars %||% .edt_sim_dpars(family, mean, sd)
+  assert_set_equal(names(dpars), delay_dist$dpars, .var.name = "dpars")
+  return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
+}
+
+#' The parameters a mean and standard deviation fix
+#' @inheritParams .edt_sim_dist
+#' @return A named list. It aborts for a family they do not fix.
+#' @keywords internal
+.edt_sim_dpars <- function(family, mean, sd) {
+  dpars <- .edt_from_moments(family, mean, sd)
   if (is.null(dpars)) {
     cli_abort(c(
       "A {.val {family}} delay needs {.arg dpars}.",
       i = "Its mean and standard deviation do not fix its parameters.",
-      "*" = "{.arg dpars} takes {.val {delay_dist$dpars}}."
+      "*" = "{.arg dpars} takes
+      {.val {epidist::epidist_family_dist(family)$dpars}}."
     ))
   }
-  assert_set_equal(names(dpars), delay_dist$dpars, .var.name = "dpars")
-  return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
+  return(dpars)
 }
 
 #' Check the values of one delay's parameters
@@ -418,11 +651,14 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 #'   per delay in order. A delay named in `dpars` is left out or `NA`.
 #' @param dpars `NULL`, or a list named by delay of named lists of family
 #'   parameters.
+#' @param partial Whether a delay can lack parameters, as a formula can give
+#'   them.
 #' @return `dpars` as a list with one element per delay, `NULL` where the
 #'   delay is given by moments, and `mean` and `sd` with one value per
 #'   delay.
 #' @keywords internal
-.edt_check_delay_moments <- function(delays, mean, sd, dpars) {
+.edt_check_delay_moments <- function(delays, mean, sd, dpars,
+                                     partial = FALSE) {
   n_d <- nrow(delays)
   if (!is.null(dpars)) {
     assert_list(dpars, names = "unique", types = "list")
@@ -439,6 +675,8 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
     ))
   }
   lacking <- !given & (is.na(mean) | is.na(sd))
+  # With a formula a delay can lack both.
+  if (partial) lacking <- lacking & !(is.na(mean) & is.na(sd))
   if (any(lacking)) {
     cli_abort(c(
       "{.arg mean} and {.arg sd} or {.arg dpars} must give every delay.",
@@ -452,7 +690,11 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
     fam <- epidist::epidist_family_dist(delays$dist[k])
     d <- dpars[[delays$name[k]]]
     assert_list(d, names = "unique", .var.name = "dpars")
-    assert_set_equal(names(d), fam$dpars, .var.name = "dpars")
+    if (partial) {
+      assert_subset(names(d), fam$dpars, .var.name = "dpars")
+    } else {
+      assert_set_equal(names(d), fam$dpars, .var.name = "dpars")
+    }
     .edt_check_dpar_values(d, delays$family[[k]], delays$name[k])
     return(d)
   })
