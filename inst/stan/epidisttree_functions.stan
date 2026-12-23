@@ -4376,3 +4376,27 @@ array[] vector epidisttree_pair_pmf(vector p1, vector p2, int L) {
   out[2] = cumulative_sum(out[1]);
   return out;
 }
+
+/**
+  * Scale of a root curve coefficient for a prior on growth per day
+  *
+  * A coefficient adds itself times its column to the log curve, so its
+  * growth per day is itself times the column's change in a day.
+  *
+  * @param growth_sd Standard deviation of growth per day.
+  * @param x The coefficient's column, with a value for each row of the data.
+  * @param grid The rows that hold the days of each curve, in order.
+  * @return `growth_sd` over the column's largest change in a day.
+  * @ingroup epidisttree
+  */
+real epidisttree_growth_scale(real growth_sd, vector x,
+                              array[,] int grid) {
+  real change = 0;
+  for (c in 1:size(grid)) {
+    int W = size(grid[c]);
+    change = fmax(
+      change, max(abs(x[grid[c, 2:W]] - x[grid[c, 1:(W - 1)]]))
+    );
+  }
+  return growth_sd / change;
+}

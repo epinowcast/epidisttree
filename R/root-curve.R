@@ -116,6 +116,96 @@
   return(out)
 }
 
+#' Priors on how fast each term of the root curve grows
+#'
+#' A term that follows the day gets the prior of `pgrowth` on the growth per
+#' day it adds to the log curve, where that is largest over the window. The
+#' columns of a smooth, of `poly()` and of `root_day` itself have different
+#' scales, so the scale is read from the column in Stan (see
+#' `epidisttree_growth_scale()`), and is that of the new data after
+#' `update()`. Without a prior the posterior is improper, as the likelihood
+#' does not fall to zero when every root is on the first day of the window.
+#'
+#' A term that does not follow the day only moves the level of a curve,
+#' which normalising removes, so it gets no prior here. Nor do terms `brms`
+#' does not build as columns, such as `mo()` and non-linear formulas, or the
+#' columns of `decomp = "QR"`, whose coefficients are not those of the terms.
+#' @inheritParams .edt_stan_lq
+#' @param prior The prior of a growth rate per day, `normal(0, <sd>)`.
+#' @return A list of `brmsprior` objects, empty when `data` have no rows for
+#'   the days of the window.
+#' @keywords internal
+.edt_growth_priors <- function(data, formula, prior) {
+  f <- formula$pforms$lroot
+  if (is.null(f) || is.null(data[["n"]]) || !any(data$n == 0) ||
+    identical(attr(f, "decomp"), "QR")) {
+    return(list())
+  }
+  days <- .edt_window_grid(data)
+  sdata <- brms::make_standata(formula, data = data)
+  growth_sd <- sub("normal(0, ", "", sub(")", "", prior, fixed = TRUE),
+    fixed = TRUE
+  )
+  out <- lapply(c("X_lroot", "Xs_lroot"), function(name) {
+    x <- sdata[[name]]
+    follows <- vapply(seq_len(NCOL(x)), function(j) {
+      by_day <- matrix(x[days, j], nrow = nrow(days))
+      return(any(by_day != by_day[, 1]))
+    }, logical(1))
+    return(lapply(which(follows), function(j) {
+      return(brms::prior_string(
+        paste0(
+          "normal(0, epidisttree_growth_scale(", growth_sd, ", ", name, "[, ",
+          j, "], edt_grid))"
+        ),
+        class = "b", coef = colnames(x)[j], dpar = "lroot"
+      ))
+    }))
+  })
+  return(do.call(c, out))
+}
+
+#' Say which root curve terms a prior on every term does not reach
+#'
+#' `brms` uses the prior of a term over one for the whole class, so the
+#' priors of [.edt_growth_priors()] stay when the user sets `class = "b"`
+#' for `lroot` without naming a term.
+#' @inheritParams .edt_inform_flat_prior
+#' @return `NULL`, called for its message, which has the class
+#'   `epidisttree_growth_prior`.
+#' @keywords internal
+.edt_inform_growth_prior <- function(args) {
+  prior <- args$prior
+  own <- prior[prior$dpar == "lroot" & prior$class == "b", ]
+  kept <- own$coef[grepl("epidisttree_growth_scale(", own$prior, fixed = TRUE)]
+  if (length(kept) == 0 || !any(own$source == "user" & !nzchar(own$coef))) {
+    return(invisible(NULL))
+  }
+  cli_inform(c(
+    "The prior on {.code class = \"b\"} of {.code lroot} does not change the
+    default prior of {.val {kept}}.",
+    i = "Name each in {.arg coef} to change it."
+  ), class = "epidisttree_growth_prior")
+  return(invisible(NULL))
+}
+
+#' The rows that hold the days of each root curve
+#' @param data The rows of a model with [.edt_window_rows()].
+#' @return A matrix of row numbers with a row for each curve and a column for
+#'   each day of the window, in order.
+#' @keywords internal
+.edt_window_grid <- function(data) {
+  # The window rows hold no individuals and belong to none.
+  in_window <- data$n == 0
+  if (!is.null(data[["edt_unit"]])) {
+    in_window <- in_window & data[["edt_unit"]] == 0
+  }
+  rows <- which(in_window)
+  rows <- rows[order(data$edt_curve[rows], data$root_day[rows])]
+  n_c <- length(unique(data$edt_curve[rows]))
+  return(matrix(rows, nrow = n_c, byrow = TRUE))
+}
+
 #' The root curve as Stan code
 #'
 #' The log root curves `edt_lq`, one column per curve, each normalised over
@@ -141,15 +231,8 @@
       scode = "matrix[edt_W, 1] edt_lq;", pll_args = "data matrix edt_lq"
     ))
   }
-  # The window rows hold no individuals and belong to none.
-  in_window <- data$n == 0
-  if (!is.null(data[["edt_unit"]])) {
-    in_window <- in_window & data[["edt_unit"]] == 0
-  }
-  rows <- which(in_window)
-  rows <- rows[order(data$edt_curve[rows], data$root_day[rows])]
-  n_c <- length(unique(data$edt_curve[rows]))
-  grid_rows <- matrix(rows, nrow = n_c, byrow = TRUE)
+  grid_rows <- .edt_window_grid(data)
+  n_c <- nrow(grid_rows)
   lroot <- .edt_lroot_code(
     brms::make_stancode(formula, data = data, family = family)
   )

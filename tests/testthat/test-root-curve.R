@@ -506,7 +506,7 @@ test_that("each term of the root curve that follows the day has a prior", {
       "| 0, epidisttree_growth_scale(", code,
       fixed = TRUE
     ))
-    expect_identical(n_found, length(want))
+    return(expect_identical(n_found, length(want)))
   }
   expect_slopes(lroot ~ s(root_day, k = 4), "Xs_lroot[, 1]")
   expect_slopes(

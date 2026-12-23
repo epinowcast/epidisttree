@@ -353,12 +353,21 @@ the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
 \item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
+\item Each term of the root curve that follows \code{root_day}: \code{normal(0, 0.25)},
+as for \code{pgrowth}, on the growth per day it adds where that is largest.
+This covers the slope of a smooth, \code{root_day} itself and each term of
+\code{poly()}. Name the term in \code{coef} to change its prior. Terms of a
+non-linear \code{lroot} formula, \code{mo()} terms and those with
+\code{decomp = "QR"} have no default.
 }
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set
 one. This holds for every parameter, and for each level in a formula with
-no intercept, such as \code{pmissoutcome ~ 0 + place}. Always set a prior on the
-effects of a covariate on an offset, for example
+no intercept, such as \code{pmissoutcome ~ 0 + place}. A covariate that only
+moves the level of the root curve, such as \code{site} in
+\code{lroot ~ site + s(root_day, by = site)}, has no effect on the likelihood,
+so leave it out or fix it with a \code{constant(0)} prior. Always set a prior
+on the effects of a covariate on an offset, for example
 \code{brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")}. Without
 one the posterior can be improper when the data say little about a level.
 In real time this happens when every unrecorded outcome of a level could

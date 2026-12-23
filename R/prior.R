@@ -5,8 +5,8 @@
 #' @return A named list of prior strings: `delay_mu`, `delay_other`,
 #'   `perror`, `errorscale`, `errorsd`, `errortheta` (each mixing weight),
 #'   `pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
-#'   `ppath` (each pathway probability parameter), `pgrowth` and
-#'   `lroot_sds`.
+#'   `ppath` (each pathway probability parameter), `pgrowth`, which the
+#'   terms of the root curve that follow the day share, and `lroot_sds`.
 #' @keywords internal
 .edt_priors <- function() {
   return(list(
@@ -62,7 +62,10 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
     prior <- c(prior, list(intercept("pgrowth")))
   }
   if ("lroot" %in% spec$dpars) {
-    prior <- c(prior, .edt_curve_priors(formula, defaults$lroot_sds))
+    prior <- c(
+      prior, .edt_curve_priors(formula, defaults$lroot_sds),
+      .edt_growth_priors(data, formula, defaults$pgrowth)
+    )
   }
   return(Reduce(`+`, prior))
 }

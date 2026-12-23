@@ -10,8 +10,8 @@
 A named list of prior strings: \code{delay_mu}, \code{delay_other},
 \code{perror}, \code{errorscale}, \code{errorsd}, \code{errortheta} (each mixing weight),
 \code{pmiss}, \code{offset} (each per-event offset of \code{perror} and \code{pmiss}),
-\code{ppath} (each pathway probability parameter), \code{pgrowth} and
-\code{lroot_sds}.
+\code{ppath} (each pathway probability parameter), \code{pgrowth}, which the
+terms of the root curve that follow the day share, and \code{lroot_sds}.
 }
 \description{
 The one place the model's default priors are set, on the link scale of
