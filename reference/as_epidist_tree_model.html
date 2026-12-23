@@ -455,6 +455,11 @@ be still to come or belong to a pathway with no outcome. The estimates for
 that level then rest on the prior you set.</p>
 <p>See them with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them with the <code>prior</code>
 argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
+<p>A prior with no <code>dpar</code> applies only to <code>mu</code>. A random effect, such as
+<code>(1 | district)</code>, has a standard deviation in each formula that uses it, so
+set a prior for each, for example <code>brms::prior(normal(0, 0.5), class = "sd", dpar = "shapehosp")</code>. Any you leave out keeps the <code>brms</code> default,
+which is very wide on the log scale. <code><a href="https://mc-stan.org/rstantools/reference/prior_summary.html" class="external-link">brms::prior_summary()</a></code> shows the
+prior each one got.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
