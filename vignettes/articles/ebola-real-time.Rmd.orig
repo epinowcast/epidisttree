@@ -285,6 +285,8 @@ p_ebola_curve <- ebola_raw |>
 p_ebola_curve
 ```
 
+Weekly case reports rise up to the September cut and stay high until the November one (Figure \@ref(fig:ebola-epicurve)).
+
 ## Fits {#ebola-fits}
 
 We fit the three models at each cut, which is nine fits.
@@ -527,6 +529,7 @@ p_ebola
 ```
 
 For hospitalisation to outcome report, the median of the real-time adjusted fit is nearer the retrospective fit than that of the unadjusted fit at every cut (Figure \@ref(fig:ebola-estimates)).
+In August the interval of the adjusted fit is much wider than those of the other two fits.
 The unadjusted fit makes this delay shorter than the retrospective fit does, and the gap closes as more outcomes are reported.
 For onset to hospitalisation the adjusted fit is nearer in September and November, but not in August.
 The intervals of all three fits overlap for every delay and cut, so this line list alone does not show that the adjustment works.
@@ -606,10 +609,13 @@ Gaps between the adjusted and retrospective fits show what the cut hides about e
 The adjusted fit puts the probabilities of being hospitalised and of a wrong date below the retrospective fit at every cut.
 At a cut, a person outside hospital with no outcome could have survived or died unreported, and the data cannot tell these apart.
 So the CFR of community cases cannot be estimated from these data at a cut, and the adjusted fit's estimate of it should not be used.
+In November the data fit both explanations about equally, so the adjusted fit's intervals for the CFR and the missing outcome reports of community cases are wide.
+In September the interval for this CFR is much narrower, but that comes from the prior on missing outcome reports, not from the data.
 The retrospective estimate is not the truth either, as it rests on the model for people whose place of care or outcome was never recorded.
 The crosses leave those people out, and they may differ from the people with both recorded.
 If you know by the cut who has died and who has survived, you can give the model this without a date, by limiting each person to the pathways that match.
 For example, a death with an unknown place of care gets `pathway = list(c("community-dead", "hospitalised-dead"))`.
 Give it both the deaths and the survivals, as the deaths alone can make the CFR too high.
 
-In September, missing outcome reports of hospitalised cases became more common shortly before the cut, and as those cases still look pending the adjusted fit gives too low a probability of a missing report.
+The adjusted fit puts the missingness of outcome reports of hospitalised cases above the retrospective fit in August and below it in September and November.
+In September these missing reports became more common shortly before the cut, and as those cases still look pending the adjusted fit gives too low a probability.
