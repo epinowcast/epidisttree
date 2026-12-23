@@ -225,6 +225,38 @@ curve_build <- function(lroot, fn = brms::make_stancode) {
   ))
 }
 
+test_that("a root curve formula with no day in it is an error", {
+  toy <- toy_structure()
+  linelist <- toy_linelist()
+  linelist$site <- c("a", "b", "a")
+  models <- lapply(
+    list(as_epidist_tree_model, as_epidist_tree_latent_model),
+    function(as_model) {
+      return(suppressMessages(as_model(
+        linelist, toy$delays,
+        obs_date = as.Date("2025-01-10"), max_delay = 5
+      )))
+    }
+  )
+  build <- function(data, ...) {
+    return(epidist::epidist_formula_model(data, brms::bf(mu ~ 1, ...)))
+  }
+  for (data in models) {
+    for (flat in list(lroot ~ site, lroot ~ 1, lroot ~ (1 | site))) {
+      expect_error(build(data, flat), "root_day", fixed = TRUE)
+      expect_error(build(data, flat), "primary = \"uniform\"", fixed = TRUE)
+    }
+    nl <- brms::nlf(lroot ~ a)
+    expect_error(build(data, nl, a ~ site), "root_day", fixed = TRUE)
+    # The day may be anywhere in the formula, or in one that it uses.
+    expect_no_error(build(data, lroot ~ offset(-0.1 * root_day)))
+    expect_no_error(build(data, nl, a ~ 0 + root_day))
+  }
+  # Without a curve to estimate there is nothing to check.
+  uniform <- curve_data(primary = "uniform")
+  expect_no_error(build(uniform))
+})
+
 test_that("the root curve takes brms terms beyond smooths of the day", {
   skip_on_cran()
   skip_if_not_installed("cmdstanr")

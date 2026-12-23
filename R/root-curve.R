@@ -85,6 +85,31 @@
   return(lroot ~ s(root_day, k = 4))
 }
 
+#' Check that the root curve changes over its window
+#'
+#' Each curve is normalised over the window, so a formula that does not read
+#' the day gives a flat curve whatever its terms are, and the data say
+#' nothing about them. `primary = "uniform"` is the same curve.
+#' @param forms The named formulas of a model, its `pforms`.
+#' @return `NULL`, invisibly, or an error when neither the `lroot` formula
+#'   nor one it uses reads `root_day`.
+#' @keywords internal
+.edt_check_curve_day <- function(forms) {
+  used <- c("lroot", .edt_nlpars(forms, "lroot"))
+  if (!"root_day" %in% unlist(lapply(forms[used], all.vars))) {
+    shown <- deparse1(forms$lroot) # nolint: object_usage_linter
+    cli_abort(c(
+      "The root curve formula {.code {shown}} does not use {.var root_day}, so
+      the curve is flat over the window.",
+      i = "Add the day, for example {.code lroot ~ s(root_day, k = 4)}, or
+      {.code lroot ~ s(root_day, k = 4, by = group)} for a curve per group.",
+      "*" = "For a flat curve, use {.code primary = \"uniform\"} in
+      {.fn as_epidist_tree_model} or {.fn as_epidist_tree_latent_model}."
+    ))
+  }
+  return(invisible(NULL))
+}
+
 #' Default priors of the root curve
 #'
 #' Each curve is normalised over its window, so its level has no effect and
