@@ -8,10 +8,14 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Warn about missingness that depends on a covariate open rows do not know — .edt_warn_unknown_missingness"><meta name="description" content="A missingness parameter (pmiss, pmiss&amp;lt;event&amp;gt;) that uses a covariate
 derived from the pathway has a different value for each possible pathway
 of an open row. The row's likelihood then mixes these over its pathways,
-so the data inform only their weighted average, not each value."><meta property="og:description" content="A missingness parameter (pmiss, pmiss&amp;lt;event&amp;gt;) that uses a covariate
+so the data inform only their weighted average, not each value, and the
+pathway probabilities can rest on the priors when a pathway has no outcome
+event."><meta property="og:description" content="A missingness parameter (pmiss, pmiss&amp;lt;event&amp;gt;) that uses a covariate
 derived from the pathway has a different value for each possible pathway
 of an open row. The row's likelihood then mixes these over its pathways,
-so the data inform only their weighted average, not each value."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+so the data inform only their weighted average, not each value, and the
+pathway probabilities can rest on the priors when a pathway has no outcome
+event."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -85,7 +89,9 @@ so the data inform only their weighted average, not each value."><meta property=
     <p>A missingness parameter (<code>pmiss</code>, <code>pmiss&lt;event&gt;</code>) that uses a covariate
 derived from the pathway has a different value for each possible pathway
 of an open row. The row's likelihood then mixes these over its pathways,
-so the data inform only their weighted average, not each value.</p>
+so the data inform only their weighted average, not each value, and the
+pathway probabilities can rest on the priors when a pathway has no outcome
+event.</p>
     </div>
 
     <div class="section level2">

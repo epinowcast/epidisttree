@@ -375,7 +375,12 @@ each outcome cannot all be estimated: free at most one outcome's offset,
 such as <code>pmissdeath ~ 1</code>, and let the other share <code>pmiss</code> with the events
 every pathway has. Where both outcomes may be missing at their own
 rates, give one offset an informative prior, or add a column that flags
-how the outcome was followed up and use it in the <code>pmiss</code> formula.</p>
+how the outcome was followed up and use it in the <code>pmiss</code> formula.
+In real time, the case fatality ratio of a group can rest on the prior for
+its missing outcomes when one of its pathways has no outcome event, such as
+recovery outside hospital. Recording who has died and who has survived by
+the observation time, even without dates, separates them. Give each of
+these people only the matching pathways in the <code>pathway</code> column.</p>
 <p>When every row has <code>obs_date = Inf</code>, an unrecorded event can only be
 missing. The <code>pmiss</code> terms then do not depend on the true dates, so
 <code>pmiss</code> cannot move the delays, <code>perror</code> or the imputed dates. It is then
