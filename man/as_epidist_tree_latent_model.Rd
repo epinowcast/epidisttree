@@ -67,6 +67,8 @@ the square root of the number of individuals.
 More individuals narrow the posterior of the delay parameters but not of
 the times, so this puts both on a similar scale and shortens warm-up.
 It does not change the model.
+Reading the time of a single event, from \code{edt_zu} or \code{edt_zw}, can need
+longer chains than the delay parameters do.
 
 The times start in the middle of their ranges, also when an \code{init} given
 as a list or a function leaves them out.
