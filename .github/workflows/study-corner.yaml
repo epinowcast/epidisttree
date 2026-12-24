@@ -1,0 +1,36 @@
+# Temporary, never merged. Where a chain sticks, with builds near the cluster's.
+on:
+  push:
+    branches: [bench/study-corner]
+name: study-corner
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    name: ${{ matrix.image }}
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:20.04', 'rockylinux:8', 'ubuntu:24.04']
+    steps:
+      - name: Tools
+        run: |
+          if command -v apt-get; then
+            apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq g++ make curl python3 ca-certificates
+          else
+            dnf install -y -q gcc-toolset-9 make python3 curl tar gzip diffutils which
+            echo /opt/rh/gcc-toolset-9/root/usr/bin >> "$GITHUB_PATH"
+          fi
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          g++ --version | head -1; ldd --version | head -1; grep -m1 "model name" /proc/cpuinfo
+          curl -sSfL https://github.com/stan-dev/cmdstan/releases/download/v2.40.0/cmdstan-2.40.0.tar.gz | tar xz -C /tmp
+          cp inst/dev/stuck/tf.stan /tmp/tf.stan
+          make -s -C /tmp/cmdstan-2.40.0 -j4 build > /dev/null 2>&1 || make -s -C /tmp/cmdstan-2.40.0 build
+          make -s -C /tmp/cmdstan-2.40.0 /tmp/tf
+      - run: python3 inst/dev/stuck/probe.py /tmp/tf
+      - run: bash inst/dev/stuck/replay.sh /tmp/tf
