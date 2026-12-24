@@ -91,7 +91,7 @@ test_that("the latent time model passes each data column to its argument", {
   expect_identical(utils::tail(args, length(given)), given)
 })
 
-test_that("a latent time model fit refuses what it cannot yet do", {
+test_that("a latent time model fit refuses what it cannot do", {
   delays <- epidisttree_delays(
     c("onset", "onset"), c("report", "hosp"),
     name = c("a", "b")
@@ -112,8 +112,8 @@ test_that("a latent time model fit refuses what it cannot yet do", {
     backend = "cmdstanr", empty = TRUE
   )))
   fam <- fit$family
-  expect_error(fam$posterior_predict(1, NULL), "not yet supported")
-  expect_error(fam$posterior_epred(NULL), "not yet supported")
+  expect_error(fam$posterior_predict(1, NULL), "not supported")
+  expect_error(fam$posterior_epred(NULL), "not supported")
 })
 
 latent_unsupported_data <- function() {

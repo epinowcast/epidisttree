@@ -16,11 +16,11 @@ With `epidisttree` you can:
 - get corrected dates for each person.
 - nowcast the line list, with the events still to be reported for each person already in it.
 - choose between a marginal model and a latent model.
+- compare fits with `loo()` and `kfold()`.
+- change a fit with `update()`.
+- simulate line lists from a model formula.
 
 On simulated line lists of 100 to 1000 people it samples faster than `chronofix`, as the [simulation study](https://epidisttree.epinowcast.org/articles/chronofix-study.html) shows.
 
 `epidisttree` is an [`epidist`](https://epidist.epinowcast.org/) model, so it follows `epidist` for priors, families, post-processing and plots.
-It builds on [`chronofix`](https://epic-ic.github.io/chronofix/), and the [comparison](https://epidisttree.epinowcast.org/articles/chronofix.html) sets out where each does better.
-
-Start with the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html) and the [model article](https://epidisttree.epinowcast.org/articles/model.html).
-The [real-time](https://epidisttree.epinowcast.org/articles/real-time.html) and [Ebola](https://epidisttree.epinowcast.org/articles/ebola.html) articles show fits to line lists cut during an outbreak and to real data.
+It builds on [`chronofix`](https://epic-ic.github.io/chronofix/) (see the [comparison](https://epidisttree.epinowcast.org/articles/chronofix.html)).
