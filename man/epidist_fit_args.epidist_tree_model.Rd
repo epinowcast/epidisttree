@@ -38,13 +38,14 @@ missing, as \code{brms} starts each parameter uniformly between \code{-2} and \c
 on the unconstrained scale. So the intercepts of \code{perror} and \code{pmiss}
 and of their per-event offsets start within \code{0.5} of their prior means,
 each chain at a different value. A chain can also get there from delays
-that start far too long or too short. So the intercepts of the delay
-parameters start near the medians of the prior the fit uses, within half a
-standard deviation and at most \code{0.5}. Every other parameter starts as
-\code{brms} sets it. So does a delay intercept whose prior is not a normal or
-Student t that R can evaluate, or whose starts would be out of bounds. An
-\code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept. Variational inference and the
-Laplace method take a single start, which is left to \code{brms}.
+that start far too long or too short. So the delay parameters start near
+the medians of the prior the fit uses, within half a standard deviation and
+at most \code{0.5}. For a parameter without an intercept, such as \code{mu ~ 0 + group}, these are its coefficients. For a non-linear one, they are those of
+the parameters in its formula. Every other parameter starts as \code{brms} sets
+it. So does a delay parameter whose prior is not a normal or Student t that
+R can evaluate, or whose starts would be out of bounds. An \code{init} given to
+\code{\link[epidist:epidist]{epidist::epidist()}} is kept. Variational inference and the Laplace method
+take a single start, which is left to \code{brms}.
 }
 \details{
 When a parameter uses a covariate derived from the pathway, each
