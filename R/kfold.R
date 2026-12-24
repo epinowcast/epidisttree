@@ -27,8 +27,6 @@
 #' Both stop before any refit when a fold leaves a coefficient with neither
 #' data nor a prior of its own, such as that of a covariate level only held by
 #' people who are left out.
-#' They also stop when a term such as [brms::me()], whose value is estimated,
-#' has a coefficient with a flat prior.
 #' Set a prior on the coefficient, or keep the level in every fold with
 #' `folds = "stratified"`.
 #' The check also needs data from people whose pathway is known, so it can
@@ -570,52 +568,37 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
 #' The Stan data do not have the terms of functions such as [brms::mo()] as
 #' columns. This is how much the linear predictor changes when 1 is added to
 #' the coefficient, with the other parameters at the first draw.
-#' The value of a term such as [brms::me()] is itself estimated, so it is not
-#' data and does not say whether the refit has any.
+#' `brms` draws the values of [brms::me()] in each call when the fit did not
+#' keep them, so both predictors use one seed.
 #' @param x A fit.
 #' @param coef The name of the coefficient in the prior of the fit.
 #' @param dpar,nlpar The parameter it is of, with `""` for the main one.
 #' @return A vector with a value for each row, or `NULL` when it cannot be
-#'   worked out from the data.
+#'   worked out.
 #' @keywords internal
 .edt_special_column <- function(x, coef, dpar, nlpar) {
   own <- c(dpar, nlpar)[nzchar(c(dpar, nlpar))]
   name <- paste(c("bsp", own, coef), collapse = "_")
-  drawn <- names(x$fit@sim$samples[[1]])
-  if (!name %in% drawn) {
+  if (!name %in% names(x$fit@sim$samples[[1]])) {
     return(NULL)
   }
-  add_one <- function(fit, to) {
-    fit$fit@sim$samples <- lapply(fit$fit@sim$samples, function(draws) {
-      draws[to] <- lapply(draws[to], function(draw) draw + 1)
-      return(draws)
-    })
-    return(fit)
-  }
-  # Estimated values of covariates that the fit did not keep are drawn in each
-  # call, with a warning. One seed gives both predictors the same values.
-  column <- function(fit, seed) {
-    at <- lapply(list(add_one(fit, name), fit), function(of) {
-      return(.edt_with_seed(seed, suppressWarnings(brms::posterior_linpred(
-        of,
+  more <- x
+  more$fit@sim$samples <- lapply(x$fit@sim$samples, function(draws) {
+    draws[[name]] <- draws[[name]] + 1
+    return(draws)
+  })
+  # `brms` warns about values that were not kept. The refits do so as well.
+  predictor <- function(fit) {
+    return(as.vector(.edt_with_seed(1, suppressWarnings(
+      brms::posterior_linpred(
+        fit,
         draw_ids = 1,
         dpar = if (nzchar(dpar)) dpar, nlpar = if (nzchar(nlpar)) nlpar
-      ))))
-    })
-    return(as.vector(at[[1]] - at[[2]]))
+      )
+    ))))
   }
-  # The estimated values that it did keep.
-  hidden <- grep("^(Xme|Ymi|Yl)_", drawn, value = TRUE)
-  return(tryCatch(
-    {
-      out <- column(x, seed = 1)
-      # The column of data is the same whatever the estimated values are.
-      known <- length(out) == nrow(x$data) &&
-        isTRUE(all.equal(out, column(add_one(x, hidden), seed = 2)))
-      if (known) out
-    },
-    error = function(e) NULL
-  ))
+  out <- tryCatch(predictor(more) - predictor(x), error = function(e) NULL)
+  return(if (length(out) == nrow(x$data)) out)
 }
 
 #' Run code with a seed and leave the user's random numbers as they were

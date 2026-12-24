@@ -235,7 +235,6 @@ test_that("a fold that leaves a special term without data stops", {
   people <- fold_people()
   people$ord <- match(people$site, c("a", "b", "c"))
   people$age <- people$edt_d1 %% 7 + 1
-  people$se <- 0.1
   people$sex <- rep_len(c("f", "f", "m", "m"), nrow(people))
   same <- nrow(people) - 1:0
   people$sex[same] <- people$sex[1:2]
@@ -258,63 +257,75 @@ test_that("a fold that leaves a special term without data stops", {
     expect_error(refits(fits[[coef]], lowest), coef, label = coef)
     expect_identical(refits(fits[[coef]], mixed), 2L, label = coef)
   }
-  # The value of a measured covariate is estimated, so whether a refit has
-  # data on it is not known. With a prior that does not matter.
-  formulas <- list(
-    meagese = brms::bf(mu ~ me(age, se)),
-    `meagese:sexm` = brms::bf(mu ~ me(age, se) * sex),
-    perror_meagese = brms::bf(mu ~ 1, perror ~ me(age, se)),
-    b_meagese = brms::bf(mu ~ a + b, a ~ 1, b ~ me(age, se), nl = TRUE)
+  # An effect whose part of the predictor cannot be worked out is named.
+  local_mocked_bindings(.edt_special_column = function(...) NULL)
+  expect_error(
+    refits(fits$perror_moord, mixed), "Cannot tell.*perror_moord"
   )
-  hidden <- lapply(formulas, function(f) made_up_fit(people, f))
-  for (coef in names(hidden)) {
-    expect_error(
-      refits(hidden[[coef]], mixed), paste0("Cannot tell.*", coef),
-      label = coef
-    )
-  }
-  for (fit in list(fits$moord, hidden$meagese)) {
-    fit$prior$prior[fit$prior$class == "b" & !nzchar(fit$prior$coef)] <-
-      "normal(0, 1)"
-    expect_identical(refits(fit, lowest), 2L)
-  }
+  # With a prior neither matters.
+  fit <- fits$moord
+  fit$prior$prior[fit$prior$class == "b" & !nzchar(fit$prior$coef)] <-
+    "normal(0, 1)"
+  expect_identical(refits(fit, lowest), 2L)
 })
 
-test_that("the check is right when the values of me() are not kept", {
+test_that("a term of me() needs data, whether its values are kept or not", {
   withr::local_package("brms", warn.conflicts = FALSE, verbose = FALSE)
   people <- fold_people()
   people$ord <- match(people$site, c("a", "b", "c"))
   people$age <- people$edt_d1 %% 7 + 1
   people$se <- 0.1
-  fit <- made_up_fit(people, brms::bf(mu ~ mo(ord) + me(age, se)))
-  # A fit does not keep them by default, and brms draws them for each call.
-  fit$fit@sim$samples <- lapply(fit$fit@sim$samples, function(draws) {
-    return(draws[!startsWith(names(draws), "Xme_")])
-  })
-  predict_one <- function() {
-    return(suppressWarnings(brms::posterior_linpred(fit, draw_ids = 1)))
+  people$sex <- rep_len(c("f", "f", "m", "m"), nrow(people))
+  same <- nrow(people) - 1:0
+  people$sex[same] <- people$sex[1:2]
+  mixed <- rep_len(rep(1:2, each = 12), nrow(people))
+  lowest <- ifelse(people$ord == 1, 1, 2)
+  women <- ifelse(people$sex == "f", 1, 2)
+  refits <- function(fit, folds) {
+    return(length(with_made_up_refits(brms::kfold(fit, folds = folds))$n))
   }
-  expect_false(identical(predict_one(), predict_one()))
+  # A fit does not keep the values by default, and brms draws them in each
+  # call.
+  forget <- function(fit) {
+    fit$fit@sim$samples <- lapply(fit$fit@sim$samples, function(draws) {
+      return(draws[!startsWith(names(draws), "Xme_")])
+    })
+    return(fit)
+  }
+  formulas <- list(
+    brms::bf(mu ~ me(age, se) * sex),
+    brms::bf(mu ~ 1, perror ~ me(age, se) * sex),
+    brms::bf(mu ~ a + b, a ~ 1, b ~ me(age, se) * sex, nl = TRUE)
+  )
+  names(formulas) <- paste0(c("", "perror_", "b_"), "meagese:sexm")
+  for (coef in names(formulas)) {
+    fit <- made_up_fit(people, formulas[[coef]])
+    for (one in list(fit, forget(fit))) {
+      expect_identical(refits(one, mixed), 2L, label = coef)
+      expect_error(refits(one, women), coef, label = coef)
+    }
+  }
+  fit <- made_up_fit(people, brms::bf(mu ~ mo(ord) + me(age, se)))
+  for (one in list(fit, forget(fit))) {
+    expect_identical(refits(one, mixed), 2L)
+    expect_error(refits(one, lowest), "moord")
+  }
+})
+
+test_that("the check leaves the user's random numbers as they were", {
+  people <- fold_people()
+  people$ord <- match(people$site, c("a", "b", "c"))
+  fit <- made_up_fit(people, brms::bf(mu ~ mo(ord)))
   withr::local_seed(3)
   before <- .Random.seed
   column <- .edt_special_column(fit, "moord", "", "")
   expect_identical(.Random.seed, before)
   expect_identical(unique(column[fit$data$ord == 1]), 0)
   expect_true(all(column[fit$data$ord > 1] != 0))
-  expect_null(.edt_special_column(fit, "meagese", "", ""))
   # A session that has not used random numbers yet stays that way.
   rm(".Random.seed", envir = globalenv())
   .edt_special_column(fit, "moord", "", "")
   expect_false(exists(".Random.seed", globalenv(), inherits = FALSE))
-  # Only the effect of `mo()` is left without data.
-  me_prior <- fit$prior$coef == "meagese"
-  fit$prior$prior[me_prior] <- "normal(0, 1)"
-  lowest <- ifelse(people$ord == 1, 1, 2)
-  expect_error(
-    with_made_up_refits(brms::kfold(fit, folds = lowest)), "moord"
-  )
-  mixed <- rep_len(rep(1:2, each = 12), nrow(people))
-  expect_length(with_made_up_refits(brms::kfold(fit, folds = mixed))$n, 2)
 })
 
 test_that("a fold that leaves a pathway without data stops and names it", {

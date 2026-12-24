@@ -95,8 +95,6 @@ of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
 Both stop before any refit when a fold leaves a coefficient with neither
 data nor a prior of its own, such as that of a covariate level only held by
 people who are left out.
-They also stop when a term such as \code{\link[brms:me]{brms::me()}}, whose value is estimated,
-has a coefficient with a flat prior.
 Set a prior on the coefficient, or keep the level in every fold with
 \code{folds = "stratified"}.
 The check also needs data from people whose pathway is known, so it can
