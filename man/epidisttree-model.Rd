@@ -10,8 +10,7 @@ linked by delays on a tree. A recorded
 date is wrong with probability \code{perror}, in which case its error family
 sets where it falls (see \code{\link[=epidisttree_family]{epidisttree_family()}}). Dates may be missing.
 Rather than sampling the true dates and error indicators, the likelihood
-sums over them, in closed form
-for trees of depth one or two and on a daily grid otherwise, so the model
+sums over them, so the model
 can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 }
 \details{
@@ -30,9 +29,9 @@ That age effect needs a prior from you (see \code{\link[=as_epidist_tree_model]{
 An offset is fixed at \code{0} unless the formula names it.
 
 Every delay is discretised to daily dates with the double censored
-distributions of \code{primarycensored}, truncated at \code{max_delay}. Chaining
-daily distributions through an unrecorded intermediate event ignores the
-time within that day, which is an approximation.
+distributions of \code{primarycensored}, truncated at \code{max_delay}. With
+\code{quad_nodes = 1}, the delays on either side of an unrecorded event each
+have their own time within its day.
 }
 \seealso{
 Other epidisttree_model:

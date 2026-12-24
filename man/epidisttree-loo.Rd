@@ -88,10 +88,29 @@ list.
 the fits, and stop when they are not the same people in the same order.
 
 Moment matching needs a fit with \code{save_pars = brms::save_pars(all = TRUE)}.
-It also leaves out one person at a time.
 
-\code{\link[loo:loo_subsample]{loo::loo_subsample()}} is of the rows of the fit, so its results should not
-be compared between fits.
+\code{\link[loo:loo_subsample]{loo::loo_subsample()}} works on the rows of the fit and not on people, so its
+results should not be compared between fits.
+}
+\examples{
+\dontrun{
+delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_epidisttree(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_tree_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal()
+)
+gamma_fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = stats::Gamma(link = "log")
+)
+loo::loo(fit, gamma_fit)
+}
 }
 \seealso{
 Other epidisttree_model:

@@ -8,8 +8,8 @@
 #' covariates, and `n` is the number of individuals sharing each pattern.
 #' As in `epidist`, the log-likelihood of a row is that of one individual
 #' times `n`, so the row log-likelihoods sum to the log-likelihood the model
-#' is fitted to. `loo` then leaves out one pattern at a time, which is the
-#' same as leaving out one individual only when every `n` is one. The
+#' is fitted to. [loo::loo()] of a fit has one value for each person (see
+#' [epidisttree-loo]). The
 #' log-likelihood comes from the Stan likelihood of the fit where it can be
 #' run (see [.edt_stan_log_lik()]), and otherwise from [.edt_upward()], the R
 #' version of it.
