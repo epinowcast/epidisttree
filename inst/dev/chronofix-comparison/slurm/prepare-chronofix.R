@@ -9,12 +9,10 @@
 # already holds are skipped. `REPO` is the folder to make the package
 # repository in. They are the `CC_LIB` and `CC_REPO` of `submit.sh`.
 #
-# chronofix is taken at the commit the Ebola article used (see the
-# chronofix-fits release), and monty at the commit its Remotes names
-# (mrc-ide/monty@mrc-6769), as the released monty lacks what chronofix calls.
-# Both are pinned, so the study is repeatable.
-chronofix_sha <- "18dfb87fc54517b46c1fb83b57c3a17f56a628fb"
-monty_sha <- "7950bd74416fc80c06b17cbbf777abdb8bcdbd16"
+# chronofix is taken at a pinned commit (version 0.1.0), so the study is
+# repeatable. monty is the version the mrc-ide r-universe serves, which
+# chronofix 0.1.0 works with.
+chronofix_sha <- "c6b8cdfa4a50935fbfe737632811d5fd89b45cea"
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 2)
 lib <- path.expand(args[1])
@@ -52,7 +50,6 @@ github_source <- function(owner, name, sha) {
   return(file.path(work, name, "DESCRIPTION"))
 }
 desc_path <- github_source("epic-ic", "chronofix", chronofix_sha)
-github_source("mrc-ide", "monty", monty_sha)
 
 ap <- available.packages(repos = repos, type = "source")
 # jpeg needs the libjpeg headers, which some compute nodes lack. It builds in
@@ -74,8 +71,16 @@ need <- unique(c(
   ))
 ))
 have <- rownames(installed.packages(c(lib, .Library)))
-# monty is the pinned source above.
-missing <- setdiff(need, c(have, "R", "monty"))
+missing <- setdiff(need, c(have, "R"))
+# litedown (needed by ggtext) requires xfun >= 0.63, and an older xfun in the
+# site library stops it installing, so a newer xfun goes in the library.
+installed <- installed.packages(c(lib, .Library))
+if (
+  !"xfun" %in% rownames(installed) ||
+    package_version(installed["xfun", "Version"]) < "0.63"
+) {
+  missing <- union(missing, "xfun")
+}
 cat("missing:", missing, "\n")
 if (length(missing) > 0) {
   download.packages(missing, contrib, repos = repos, type = "source")
