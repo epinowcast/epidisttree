@@ -171,6 +171,9 @@
     return(array(pmf, c(n_s, D, 1L, 1L)))
   }
   delay_dist <- epidist::epidist_family_dist(family)
+  # `dpcens()` knows the family by its distribution function, so it is given
+  # the original.
+  p_exact <- if (family == "gengamma") .edt_pgengamma else delay_dist$p
   primary <- .edt_primary(pgrowth)
   half <- nodes$glw / 8
   Qp <- if (parent) Q else 1L
@@ -180,29 +183,37 @@
   for (s in seq_len(n_s)) {
     ds <- lapply(dpars, function(x) x[s])
     pars_d <- delay_dist$args(stats::setNames(ds, delay_dist$dpars))
-    cdf <- function(x) {
-      x <- pmax(x, 0)
-      if (parent) {
-        return(do.call(delay_dist$p, c(list(x), pars_d)))
+    # Probability that the lag is from `x` to `x + width`.
+    mass <- function(x, width) {
+      if (!parent) {
+        return(do.call(primarycensored::dpcens, c(
+          list(
+            x = x, pdist = delay_dist$p, pwindow = 1, swindow = width,
+            L = 0, D = Inf, dprimary = primary$ddist,
+            primary_args = lapply(primary$values, function(v) v[s]),
+            check = FALSE
+          ), pars_d
+        )))
       }
-      return(do.call(primarycensored::ppcens, c(
-        list(
-          q = x, pdist = delay_dist$p, pwindow = 1, L = 0, D = Inf,
-          dprimary = primary$ddist,
-          primary_args = lapply(primary$values, function(v) v[s]),
-          check = FALSE
-        ), pars_d
-      )))
+      p <- function(q, ...) {
+        return(do.call(p_exact, c(list(pmax(q, 0)), pars_d, list(...))))
+      }
+      below <- p(x)
+      out <- p(x + width) - below
+      # A difference of values close to 1 loses the digits of a far tail.
+      far <- below > 1 - 1e-4
+      out[far] <- p(x[far], lower.tail = FALSE) -
+        p(x[far] + width, lower.tail = FALSE)
+      return(out)
     }
     for (i in seq_len(Qp)) {
       from <- if (parent) nodes$u[i] else 0
       for (j in seq_len(Qc)) {
         if (child) {
-          mid <- days + nodes$u[j] - from
-          mass <- cdf(mid + half[j]) - cdf(mid - half[j])
-          out[s, , i, j] <- nodes$glw[j] / (2 * half[j]) * mass
+          near <- mass(days + nodes$u[j] - from - half[j], 2 * half[j])
+          out[s, , i, j] <- nodes$glw[j] / (2 * half[j]) * near
         } else {
-          out[s, , i, j] <- cdf(days + 1 - from) - cdf(days - from)
+          out[s, , i, j] <- mass(days - from, 1)
         }
       }
       block <- out[s, , i, , drop = FALSE]
@@ -210,6 +221,24 @@
     }
   }
   return(out)
+}
+
+#' Distribution function of a generalised gamma delay
+#'
+#' In the Stacy form of `flexsurv::pgengamma.orig()`, whose upper tail is
+#' one minus the distribution function and so rounds to 0 at a long delay.
+#'
+#' @param q Delays, 0 or more.
+#' @param shape,scale,k Parameters of the Stacy form.
+#' @param lower.tail,log.p As in [stats::pgamma()].
+#' @return A numeric vector.
+#' @keywords internal
+.edt_pgengamma <- function(q, shape, scale = 1, k, lower.tail = TRUE,
+                           log.p = FALSE) {
+  return(stats::pgamma(
+    (pmax(q, 0) / scale)^shape, k,
+    lower.tail = lower.tail, log.p = log.p
+  ))
 }
 
 #' Delay probabilities for one delay of an upward pass
