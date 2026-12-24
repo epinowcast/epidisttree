@@ -170,3 +170,57 @@ test_that("a fitted non-linear root curve is the curve brms predicts", {
     expect_true(all(is.finite(brms::log_lik(fit))))
   }
 })
+
+test_that("a fitted Gaussian process per group is the curve brms predicts", {
+  withr::local_seed(5)
+  delays <- epidisttree_delays("onset", "report")
+  sim <- simulate_epidisttree(
+    45, delays,
+    mean = 3, sd = 2,
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
+    obs_date = as.Date("2025-01-25")
+  )
+  observed <- sim$observed
+  # Groups of different sizes, whose rows are not together.
+  observed$site <- rep_len(c("a", "b", "c", "a", "a"), nrow(observed))
+  # An exact process with a long length scale has a nearly singular covariance
+  # matrix, whose Cholesky factor in Stan and in R differs by rounding. These
+  # are short, and differ by group.
+  short <- brms::set_prior(
+    paste0("constant(", c(0.03, 0.04, 0.05), ")"),
+    class = "lscale", coef = paste0("gproot_daysite", c("a", "b", "c")),
+    dpar = "lroot"
+  )
+  curves <- list(
+    lroot ~ gp(root_day, by = site, k = 5),
+    lroot ~ gp(root_day, by = site),
+    lroot ~ site * root_day + gp(root_day, by = site, k = 5, gr = FALSE)
+  )
+  for (as_model in list(as_epidist_tree_model, as_epidist_tree_latent_model)) {
+    data <- suppressMessages(as_model(
+      observed, delays,
+      obs_date = as.Date("2025-01-25"), max_delay = 15
+    ))
+    W <- attr(data, "edt_W")
+    for (lroot in curves) {
+      fit <- suppressMessages(suppressWarnings(epidist::epidist(
+        data,
+        formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+        prior = short,
+        backend = "cmdstanr", chains = 1, iter = 20, refresh = 0, seed = 1,
+        init = 0.1, sig_figs = 18
+      )))
+      draws <- posterior::as_draws_matrix(fit$fit)
+      prep <- brms::prepare_predictions(fit)
+      expect_identical(sort(unique(fit$data$edt_curve)), 1:3)
+      for (c in 1:3) {
+        i <- which(fit$data$edt_curve == c & fit$data$n > 0)[1]
+        stan <- draws[, sprintf("edt_lq[%d,%d]", seq_len(W), c), drop = FALSE]
+        stan <- matrix(as.numeric(stan), nrow(stan))
+        expect_equal(stan, unname(.edt_root_curve(prep, i = i)),
+          tolerance = 1e-10, label = paste(deparse1(lroot), "curve", c)
+        )
+      }
+    }
+  }
+})
