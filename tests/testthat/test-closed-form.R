@@ -35,13 +35,12 @@ test_that("each row's closed-form indices are built once in R", {
   expect_identical(rt$offset[1, 1, ], c(2L, 8L, 0L, 0L, 0L))
   expect_identical(rt$basis[1, 2, ], c(-1L, 7L, 8L, 5L, 0L))
   expect_identical(rt$offset[1, 2, ], c(0L, 5L, 8L, 8L, 0L))
-  retro <- rt
-  expect_identical(retro$cfcol[2, ], c(5L, 6L, 3L, 4L))
-  expect_identical(retro$root[2, ], c(0L, 1L))
-  expect_identical(retro$basis[2, 1, ], c(-1L, -1L, 0L, -1L, -1L))
-  expect_identical(retro$offset[2, 1, ], rep(0L, 5))
-  expect_identical(retro$basis[2, 2, ], c(2L, -1L, -1L, -1L, 0L))
-  expect_identical(retro$offset[2, 2, ], c(1L, 0L, 0L, 0L, 0L))
+  expect_identical(rt$cfcol[2, ], c(5L, 6L, 3L, 4L))
+  expect_identical(rt$root[2, ], c(0L, 1L))
+  expect_identical(rt$basis[2, 1, ], c(-1L, -1L, 0L, -1L, -1L))
+  expect_identical(rt$offset[2, 1, ], rep(0L, 5))
+  expect_identical(rt$basis[2, 2, ], c(2L, -1L, -1L, -1L, 0L))
+  expect_identical(rt$offset[2, 2, ], c(1L, 0L, 0L, 0L, 0L))
 })
 
 test_that(".edt_pack_root_children() puts root children before those below", {

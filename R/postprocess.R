@@ -819,19 +819,19 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' Proportional to the pathway's probability times the row's unnormalised
 #' likelihood under it.
 #' @param set The row's possible pathways.
-#' @param ups The output of [.edt_upward()] for each pathway in `set`.
+#' @param ups The output of [.edt_messages()] for each pathway in `set`.
 #' @param lpp A draw by pathway matrix of log pathway probabilities, or
 #'   `NULL` with one pathway.
 #' @return A matrix with a row for each draw and a column for each pathway in
 #'   `set`.
 #' @keywords internal
 .edt_pathway_weights <- function(set, ups, lpp) {
-  n_s <- length(ups[[1]]$loglik)
+  n_s <- length(ups[[1]]$ltotal)
   if (length(set) == 1L) {
     return(matrix(1, n_s, 1))
   }
   lw <- vapply(seq_along(set), function(j) {
-    return(lpp[, set[j]] + ups[[j]]$loglik + ups[[j]]$lnorm)
+    return(lpp[, set[j]] + ups[[j]]$ltotal)
   }, numeric(n_s))
   return(exp(.edt_row_log_softmax(matrix(lw, nrow = n_s))))
 }
