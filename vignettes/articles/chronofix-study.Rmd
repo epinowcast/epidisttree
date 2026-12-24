@@ -1,6 +1,6 @@
 ---
-title: "epidisttree and chronofix on 30 simulated line lists per size"
-description: "Bias, interval coverage and speed of epidisttree and chronofix over repeated simulations of 100, 300 and 1000 people"
+title: "epidisttree and chronofix on simulated line lists"
+description: "Bias, interval coverage and speed of epidisttree and chronofix over repeated simulations of flat, finished and growing outbreaks"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -23,7 +23,7 @@ knitr::opts_chunk$set(
 
 <!-- Load the results before the overview, so its findings can cite them inline. The code is shown later where it belongs. -->
 
-```{r run-setup, ref.label = c("packages", "data"), include = FALSE}
+```{r run-setup, ref.label = c("packages", "settings-prep", "data"), include = FALSE}
 ```
 
 ```{r run-summaries, ref.label = c("bias-prep", "coverage-prep", "speed-prep", "numbers"), include = FALSE}
@@ -33,31 +33,45 @@ knitr::opts_chunk$set(
 
 This article is for users who want to know how `epidisttree` and [chronofix](https://epic-ic.github.io/chronofix/) compare over many simulated line lists, rather than one.
 The [Ebola article](ebola.html) fits both to one real line list, and the [`epidisttree` and `chronofix` page](chronofix.html) lists how the two differ.
-This article checks that both recover the truth when `chronofix`'s assumptions hold, and how long each takes to do it.
+This article checks that both recover the truth when `chronofix`'s assumptions hold, and how the estimates change when onsets follow an outbreak or the outbreak is still growing.
+It also compares how long each takes.
 
-We simulate line lists of 100, 300 and 1000 people, 30 of each size, and fit both packages to each list.
+We simulate three settings.
+In the *flat* setting onsets are equally likely on every day, as `chronofix` assumes.
+In the *finished* setting onsets rise and then fall, and the line list is extracted once every event has happened.
+In the *growing* setting the same outbreak is extracted before its peak, so recent cases still have events to come.
+We fit both packages to every line list.
+We also fit the latent model of `epidisttree` to the *flat* lists of 100 and 300 people, and to some lists of each other setting to check that it agrees with the marginal model there.
+The latent model samples a time for every event, where the marginal model sums over the dates.
 The fits take too long to run in this article, so it reads their saved results (see [Reproducing the results](#reproduce)).
 
 ## What are we going to do in this article
 
-1. Simulate 30 line lists at each of three sizes, with gamma delays and wrong and missing dates.
-2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list.
-3. Compare the bias and the 90% interval coverage of the delay means.
-4. Compare how many effective samples each fit gives per second.
+1. Simulate 30 line lists of each kind, with gamma delays and wrong and missing dates. The *flat* lists have 100, 300 or 1000 people, and the *finished* and *growing* lists have 300.
+2. Fit the marginal model of `epidisttree` and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the *flat* lists of 100 and 300 people and the first lists of each other setting.
+3. Compare the bias and the 90% interval coverage of the delays by size of line list, and then by setting.
+4. Check that the latent and marginal models agree when onsets rise and fall.
+5. Compare the onset dates `epidisttree` and `chronofix` give to people with no recorded onset.
+6. Compare how many effective samples each fit gives per second.
 
 ## What will you learn from this article
 
-- Both packages recover the delays, and their 90% intervals cover the truth about 90% of the time.
-- `epidisttree` gives more effective samples per second at every size.
-- A minority of `epidisttree` fits end with a few divergent transitions.
+- With flat onsets all three models recover the delays, and their 90% intervals cover the truth about 90% of the time.
+- How well `epidisttree` and `chronofix` recover the delays when onsets rise and fall, and when the outbreak is still growing.
+- Whether the latent model still agrees with the marginal model in those settings.
+- How close the onset dates from `epidisttree` and `chronofix` are for people with no recorded onset.
+- The marginal model of `epidisttree` gives more effective samples per second than `chronofix` at every size.
+- The latent model gives almost the same estimates as the marginal model, with the fewest effective samples per second of the three.
+- Some `epidisttree` fits end with a few divergent transitions.
 
 ## Packages used in this article
 
-This article only plots results, so it needs `epidist` for its plot theme, `dplyr`, `ggplot2` and an internet connection to read the results.
+This article only plots results, so it needs `epidist` for its plot theme, `dplyr`, `tidyr`, `ggplot2` and an internet connection to read the results.
 
 ```{r packages}
 library(epidist)
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 ```
 
@@ -65,15 +79,60 @@ library(ggplot2)
 
 Every line list has four events and three gamma delays.
 Onset to report has mean 4 days and standard deviation 2, onset to hospitalisation 6 and 3, and hospitalisation to death 10 and 5.
-Onsets are uniform over 90 days.
 Each date is missing with probability 0.2 and, if recorded, wrong with probability 0.05.
-Every event has happened when the list is extracted.
-We take the line list with `obs_date = Inf`, so neither package needs right censoring or truncation.
-Each missing date is therefore missing completely at random, and `epidisttree` drops `pmiss` from the model.
-The comparison is like for like, and it says nothing about missingness that is not random.
-Both packages fit the same list in each replicate.
+The settings differ in their onsets and in the day the list is extracted (Figure \@ref(fig:settings-plot)).
 
-The results are one row per fit and parameter.
+- *Flat*: onsets are uniform over 90 days, and every event has happened.
+- *Finished*: onsets grow at 0.1 a day up to day 45 and then fall at 0.1 a day, and every event has happened.
+- *Growing*: the same outbreak, extracted on day 40.
+
+<details><summary>Click to expand for code to plot the settings</summary>
+
+```{r settings-prep}
+settings <- c(flat = "Flat", finished = "Finished", growing = "Growing")
+onset_days <- expand_grid(
+  setting = factor(settings, settings), day = 1:90
+) |>
+  mutate(
+    rate = if_else(setting == "Flat", 1, exp(-0.1 * abs(day - 45))),
+    extracted = if_else(setting == "Growing" & day > 40, "After", "Before")
+  ) |>
+  group_by(setting) |>
+  mutate(rate = rate / max(rate)) |>
+  ungroup()
+p_settings <- onset_days |>
+  ggplot(aes(x = day, y = rate, fill = extracted)) +
+  geom_col(width = 1) +
+  geom_vline(
+    data = tibble(setting = factor("Growing", settings), day = 40.5),
+    aes(xintercept = day), linetype = "dashed"
+  ) +
+  facet_wrap(vars(setting)) +
+  scale_fill_manual(
+    values = c(Before = "grey40", After = "grey85"), guide = "none"
+  ) +
+  labs(x = "Day of onset", y = "Onsets relative to the highest day") +
+  theme_epidist()
+```
+
+</details>
+
+```{r settings-plot, fig.height = 3, fig.cap = "Expected onsets by day in each setting. The dashed line is the day the growing line list is extracted, and onsets after it (light grey) are not in the list."}
+p_settings
+```
+
+In the *flat* and *finished* settings we fit `epidisttree` with `obs_date = Inf`, so neither package needs right censoring or truncation.
+Each missing date is then missing completely at random, and `epidisttree` drops `pmiss` from the model.
+In the *growing* setting we give `epidisttree` the day of extraction as `obs_date`, so it accounts for events that have not happened yet.
+`epidisttree` warns on each of these line lists that its default `max_delay` may be too short, because few people have been followed for long.
+We keep the default, as in the other settings.
+`chronofix` is built for line lists where every event has happened and onsets are equally likely on every day, so it has no setting for either.
+The study says nothing about missingness that is not random.
+Every model fits the same list in each replicate.
+**TO WRITE from the job record: the number of *finished* and *growing* lists fitted with the latent model.** They are the first ones simulated.
+Their number was set by computing time, before any result was seen.
+
+The results are one row per fit and parameter, and one row per fit for the onsets of people with no recorded onset.
 
 <details><summary>Click to expand for code to read the results</summary>
 
@@ -92,34 +151,50 @@ read_asset <- function(name) {
   }
   return(as_tibble(read.csv(path)))
 }
-fits <- read_asset("fits.csv") |>
+models <- c(
+  epidisttree = "epidisttree, marginal",
+  latent = "epidisttree, latent",
+  chronofix = "chronofix"
+)
+fits <- read_asset("fits-all.csv") |>
   mutate(
-    tool = factor(
-      if_else(tool == "chronofix", "chronofix", "epidisttree, defaults"),
-      c("epidisttree, defaults", "chronofix")
-    ),
+    tool = factor(models[tool], models),
+    setting = factor(settings[setting], settings),
     covered = lower <= truth & truth <= upper
   )
+onsets <- read_asset("onsets-all.csv") |>
+  mutate(
+    tool = factor(models[tool], models),
+    setting = factor(settings[setting], settings)
+  )
+flat <- filter(fits, setting == "Flat")
 delay_means <- paste0("mean_", c("report", "hosp", "death"))
 ```
 
 </details>
 
-We fit two models.
+We fit three models.
 
-- *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
+- *epidisttree, marginal*: `as_epidist_tree_model()` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
+- *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations, and its package defaults for sampling, which are a diagonal metric with `adapt_delta` 0.8 (see the [latent model page](latent-model.html)).
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
+Both `epidisttree` models use the root curve `lroot ~ s(root_day, k = 4, fx = TRUE)`, where the package default has `k = 8`.
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
-Both fits run on one core with their chains one after another, and the time of a fit is the time spent sampling.
+Both packages are told the first day a date can take.
+In the *growing* setting `chronofix` can also place dates up to 15 days after the latest recorded one, as it has no censoring and needs room for events that have not happened.
+Every fit runs on one core with its chains one after another, and the time of a fit is the time spent sampling.
+We did not fit *epidisttree, latent* to the lists of 1000 people, as each fit would take too long.
 We do not compare `pmiss`, as `chronofix` has no parameter for it.
 
-# Bias in the delay means
+# Flat onsets, by size of line list
+
+## Bias in the delay means
 
 <details><summary>Click to expand for code to plot the errors</summary>
 
 ```{r bias-prep}
-errors <- fits |>
+all_errors <- fits |>
   filter(parameter %in% delay_means) |>
   mutate(
     error = median - truth,
@@ -131,10 +206,14 @@ errors <- fits |>
       )
     )
   )
+errors <- filter(all_errors, setting == "Flat")
 p_bias <- errors |>
   ggplot(aes(x = factor(size), y = error, colour = tool)) +
   geom_hline(yintercept = 0, linetype = "dashed") +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.size = 0.8) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8, preserve = "single"),
+    outlier.size = 0.8
+  ) +
   facet_wrap(vars(parameter), scales = "free_y") +
   labs(
     x = "People in the line list", y = "Posterior median minus truth (days)",
@@ -146,24 +225,26 @@ p_bias <- errors |>
 
 </details>
 
-```{r bias-plot, fig.height = 4, fig.cap = "Error of the posterior median of each delay mean, over 30 line lists of each size. The boxes mark the quartiles and the dashed line marks no error. Each panel has its own axis."}
+```{r bias-plot, fig.height = 4, fig.cap = "Error of the posterior median of each delay mean, over 30 flat line lists of each size. The boxes mark the quartiles and the dashed line marks no error. The latent model was not fitted at 1000 people. Each panel has its own axis."}
 p_bias
 ```
 
-The errors of both packages are centred on zero and narrow as the line list grows (Figure \@ref(fig:bias-plot)).
+The errors of all three models are centred on zero and narrow as the line list grows (Figure \@ref(fig:bias-plot)).
+The two `epidisttree` models give almost the same estimates, with posterior medians at most `r f(max_gap, 2)` days apart on any line list.
 
-# How often the intervals hold the truth
+## How often the intervals hold the truth
 
 <details><summary>Click to expand for code to plot the coverage</summary>
 
 ```{r coverage-prep}
-coverage <- fits |>
-  group_by(tool, size, parameter) |>
+all_coverage <- fits |>
+  group_by(tool, setting, size, parameter) |>
   summarise(coverage = mean(covered), reps = n(), .groups = "drop") |>
   mutate(
     se = sqrt(coverage * (1 - coverage) / reps),
     parameter = sub("_", " ", parameter, fixed = TRUE)
   )
+coverage <- filter(all_coverage, setting == "Flat")
 p_coverage <- coverage |>
   ggplot(aes(x = factor(size), y = coverage, colour = tool)) +
   geom_hline(yintercept = 0.9, linetype = "dashed") +
@@ -183,26 +264,27 @@ p_coverage <- coverage |>
 
 </details>
 
-```{r coverage-plot, fig.height = 5, fig.cap = "Coverage of the central 90% interval of each parameter, over 30 line lists of each size. The bars mark 1.96 Monte Carlo standard errors and the dashed line marks 90%."}
+```{r coverage-plot, fig.height = 5, fig.cap = "Coverage of the central 90% interval of each parameter, over 30 flat line lists of each size. The bars mark 1.96 Monte Carlo standard errors and the dashed line marks 90%. The latent model was not fitted at 1000 people."}
 p_coverage
 ```
 
-Both packages cover the truth about as often as they should, at every size (Figure \@ref(fig:coverage-plot)).
+All three models cover the truth about as often as they should, at every size (Figure \@ref(fig:coverage-plot)).
 With 30 line lists a single point can fall between 0.8 and 1 by chance.
 
-# Speed as the line list grows
+## Speed as the line list grows
 
 We measure speed as the effective sample size per second of the least well sampled parameter.
 
 <details><summary>Click to expand for code to plot the speed</summary>
 
 ```{r speed-prep}
-speed <- fits |>
-  group_by(tool, size, rep) |>
+all_speed <- fits |>
+  group_by(tool, setting, size, rep) |>
   summarise(
     min_ess = min(ess), seconds = first(seconds), .groups = "drop"
   ) |>
   mutate(ess_per_second = min_ess / seconds)
+speed <- filter(all_speed, setting == "Flat")
 speed_medians <- speed |>
   group_by(tool, size) |>
   summarise(
@@ -231,11 +313,12 @@ p_speed <- speed |>
 
 </details>
 
-```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core, by size of line list. Each point is one line list and the bars mark the medians. The axis is on a log scale."}
+```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit to flat onsets on one core, by size of line list. Each point is one line list and the bars mark the medians. The latent model was not fitted at 1000 people. The axis is on a log scale."}
 p_speed
 ```
 
-*epidisttree, defaults* is faster at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
+*epidisttree, marginal* is faster than *chronofix* at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
+*epidisttree, latent* is slower than *chronofix* at both sizes it was fitted to, because each fit takes longer although it gives more effective samples.
 
 ```{r speed-table, echo = FALSE}
 speed_medians |>
@@ -248,55 +331,234 @@ speed_medians |>
   knitr::kable(
     digits = c(0, 0, 0, 0, 2),
     caption = paste(
-      "Time and sampling of each fit on one core, as medians over 30 line",
-      "lists of each size."
+      "Time and sampling of each fit on one core, as medians over 30 flat",
+      "line lists of each size."
     )
   )
 ```
 
-<details><summary>Click to expand for code to count the divergent transitions</summary>
+<details><summary>Click to expand for code to plot the divergent transitions</summary>
 
 ```{r divergence-prep}
-divergences <- fits |>
-  filter(tool == "epidisttree, defaults") |>
-  group_by(size, rep) |>
-  summarise(
-    divergences = first(divergences), min_ess = min(ess),
-    max_rhat = max(rhat), .groups = "drop"
-  )
-divergence_table <- divergences |>
-  group_by(size) |>
-  summarise(
-    `Line lists with a divergence` = sum(divergences > 0),
-    `Most in one line list` = max(divergences),
-    `Largest R-hat` = max(max_rhat),
-    .groups = "drop"
-  ) |>
-  rename(People = size)
+p_divergences <- flat |>
+  filter(tool != "chronofix") |>
+  distinct(tool, size, rep, divergences) |>
+  ggplot(aes(x = factor(size), y = divergences, colour = tool)) +
+  geom_point(
+    position = position_jitterdodge(
+      jitter.width = 0.3, jitter.height = 0, dodge.width = 0.8, seed = 1
+    ),
+    alpha = 0.6, size = 1.2
+  ) +
+  scale_y_continuous(
+    transform = "pseudo_log",
+    breaks = c(0, 1, 3, 10, 30, 100)
+  ) +
+  labs(
+    x = "People in the line list", y = "Divergent transitions of 4000",
+    colour = NULL
+  ) +
+  scale_colour_epidist() +
+  theme_epidist()
 ```
 
 </details>
 
-```{r divergence-table, echo = FALSE}
-knitr::kable(
-  divergence_table,
-  digits = c(0, 0, 0, 3),
-  caption = paste(
-    "Divergent transitions of the *epidisttree, defaults* fits out of 4000",
-    "per fit, over 30 line lists of each size."
-  )
-)
+```{r divergence-plot, fig.height = 4, fig.cap = "Divergent transitions of each *epidisttree* fit out of 4000, by size of line list. Each point is one line list. The latent model was not fitted at 1000 people. The axis is on a log scale that includes 0."}
+p_divergences
 ```
 
-A minority of *epidisttree, defaults* fits have divergent transitions, mostly a few of the 4000 (Table \@ref(tab:divergence-table)).
-One fit to 100 people did not converge.
-Refitting that line list with two other seeds gave at most 3 divergences and an R-hat of at most 1.003.
+Most `epidisttree` fits have no divergent transitions, and most of the others have a few of the 4000 (Figure \@ref(fig:divergence-plot)).
 `chronofix` is not a Hamiltonian sampler, so it has none.
+
+# Onsets that rise and fall
+
+The *finished* and *growing* line lists have 300 people, so we compare them with the *flat* lists of that size.
+The comparisons of bias, coverage and onset dates are between *epidisttree, marginal* and *chronofix*, which we fit to all 30 lists of each setting.
+
+## Delays
+
+<details><summary>Click to expand for code to plot the errors by setting</summary>
+
+```{r bias-setting-prep}
+two_models <- c("epidisttree, marginal", "chronofix")
+p_bias_setting <- all_errors |>
+  filter(size == 300, tool != "epidisttree, latent") |>
+  ggplot(aes(x = setting, y = error, colour = tool)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_boxplot(
+    position = position_dodge(width = 0.8, preserve = "single"),
+    outlier.size = 0.8
+  ) +
+  facet_wrap(vars(parameter), scales = "free_y") +
+  labs(
+    x = NULL, y = "Posterior median minus truth (days)", colour = NULL
+  ) +
+  scale_colour_epidist(drop = FALSE, breaks = two_models) +
+  theme_epidist()
+```
+
+</details>
+
+```{r bias-setting-plot, fig.height = 4, fig.cap = "Error of the posterior median of each delay mean in each setting, over 30 line lists of 300 people. The boxes mark the quartiles and the dashed line marks no error. Each panel has its own axis."}
+p_bias_setting
+```
+
+**TO WRITE from the results: what Figure \@ref(fig:bias-setting-plot) shows for the two models in the *finished* setting, then in the *growing* setting, and why.**
+
+<details><summary>Click to expand for code to plot the coverage by setting</summary>
+
+```{r coverage-setting-prep}
+p_coverage_setting <- all_coverage |>
+  filter(size == 300, tool != "epidisttree, latent") |>
+  ggplot(aes(x = setting, y = coverage, colour = tool)) +
+  geom_hline(yintercept = 0.9, linetype = "dashed") +
+  geom_pointrange(
+    aes(
+      ymin = pmax(coverage - 1.96 * se, 0),
+      ymax = pmin(coverage + 1.96 * se, 1)
+    ),
+    position = position_dodge(width = 0.6), size = 0.3
+  ) +
+  facet_wrap(vars(parameter), nrow = 2) +
+  labs(
+    x = NULL, y = "Share of line lists with the truth in the 90% interval",
+    colour = NULL
+  ) +
+  scale_colour_epidist(drop = FALSE, breaks = two_models) +
+  theme_epidist()
+```
+
+</details>
+
+```{r coverage-setting-plot, fig.height = 5, fig.cap = "Coverage of the central 90% interval of each parameter in each setting, over 30 line lists of 300 people. The bars mark 1.96 Monte Carlo standard errors and the dashed line marks 90%."}
+p_coverage_setting
+```
+
+**TO WRITE from the results: what Figure \@ref(fig:coverage-setting-plot) shows for each model.**
+
+## Agreement of the latent and marginal models
+
+We compare the latent and marginal models list by list, on the first line lists of each setting that we fitted both to.
+A few lists are enough to see whether the two agree, as both fit the same lists.
+They are too few to measure how often the intervals of the latent model hold the truth.
+
+<details><summary>Click to expand for code to plot the agreement</summary>
+
+```{r agreement-prep}
+p_agreement <- all_errors |>
+  filter(size == 300, rep <= 10, tool != "chronofix") |>
+  mutate(tool = if_else(tool == "epidisttree, latent", "latent", "marginal")) |>
+  select(tool, setting, rep, parameter, median, lower, upper) |>
+  pivot_wider(names_from = tool, values_from = c(median, lower, upper)) |>
+  ggplot(aes(x = median_marginal, y = median_latent)) +
+  geom_abline(linetype = "dashed") +
+  geom_linerange(
+    aes(ymin = lower_latent, ymax = upper_latent),
+    alpha = 0.4
+  ) +
+  geom_linerange(
+    aes(xmin = lower_marginal, xmax = upper_marginal),
+    alpha = 0.4
+  ) +
+  geom_point(size = 1) +
+  facet_wrap(vars(setting, parameter), scales = "free") +
+  labs(x = "Marginal model (days)", y = "Latent model (days)") +
+  theme_epidist()
+```
+
+</details>
+
+```{r agreement-plot, fig.height = 7, fig.cap = "Mean of each delay from the latent and marginal models of *epidisttree*, for the first line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
+p_agreement
+```
+
+**TO WRITE from the results: whether the two models agree in each setting of Figure \@ref(fig:agreement-plot).**
+
+## Onset dates of people with no recorded onset
+
+Each model gives a distribution for the onset date of a person whose onset is missing.
+We compare it with the true date, and count how often its 90% interval holds the true date.
+
+<details><summary>Click to expand for code to plot the onset dates</summary>
+
+```{r onsets-prep}
+p_onsets <- onsets |>
+  filter(size == 300, tool != "epidisttree, latent") |>
+  select(tool, setting, rep, mean_error, mean_absolute_error, coverage) |>
+  pivot_longer(c(mean_error, mean_absolute_error, coverage)) |>
+  mutate(
+    name = factor(
+      name, c("mean_error", "mean_absolute_error", "coverage"),
+      c(
+        "Mean error (days)", "Mean absolute error (days)",
+        "Share in the 90% interval"
+      )
+    )
+  ) |>
+  ggplot(aes(x = setting, y = value, colour = tool)) +
+  geom_hline(
+    data = tibble(
+      name = factor(c("Mean error (days)", "Share in the 90% interval")),
+      value = c(0, 0.9)
+    ),
+    aes(yintercept = value), linetype = "dashed"
+  ) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8, preserve = "single"),
+    outlier.size = 0.8
+  ) +
+  facet_wrap(vars(name), scales = "free_y") +
+  labs(x = NULL, y = NULL, colour = NULL) +
+  scale_colour_epidist(drop = FALSE, breaks = two_models) +
+  theme_epidist()
+```
+
+</details>
+
+```{r onsets-plot, fig.height = 4, fig.cap = "Onset dates given to people with no recorded onset in each setting, over 30 line lists of 300 people. Each line list gives one value to each panel. The mean error is the posterior mean minus the true date, and the mean absolute error is that of the posterior median. The dashed lines mark no error and 90%. Each panel has its own axis."}
+p_onsets
+```
+
+**TO WRITE from the results: what Figure \@ref(fig:onsets-plot) shows. Onsets that follow an outbreak move the likely onset of a person towards the busier days, which flat onsets do not.**
+
+## Speed
+
+<details><summary>Click to expand for code to plot the speed by setting</summary>
+
+```{r speed-setting-prep}
+p_speed_setting <- all_speed |>
+  filter(size == 300) |>
+  ggplot(aes(x = setting, y = ess_per_second, colour = tool)) +
+  geom_point(
+    position = position_jitterdodge(jitter.width = 0.15, dodge.width = 0.8),
+    alpha = 0.5, size = 1
+  ) +
+  stat_summary(
+    fun = median, geom = "crossbar", width = 0.5,
+    position = position_dodge(width = 0.8)
+  ) +
+  scale_y_log10() +
+  labs(
+    x = NULL, y = "Minimum effective sample size per second", colour = NULL
+  ) +
+  scale_colour_epidist() +
+  theme_epidist()
+```
+
+</details>
+
+```{r speed-setting-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core in each setting, for line lists of 300 people. Each point is one line list and the bars mark the medians. The latent model has 10 line lists in the finished and growing settings. The axis is on a log scale."}
+p_speed_setting
+```
+
+**TO WRITE from the results: whether the order of the models in Figure \@ref(fig:speed-setting-plot) is the same in each setting.**
 
 # Reproducing the results {#reproduce}
 
 The code is in `inst/dev/chronofix-comparison` of the repository, and its README describes it.
 These commands install the packages, fit the models and summarise the fits on a Slurm cluster.
+For the latent model, set `CC_TOOLS=latent CC_SIZES=100,300` before the last one.
 
 ```sh
 # From the clone of epidisttree
@@ -308,12 +570,18 @@ inst/dev/chronofix-comparison/slurm/submit.sh
 
 ```{r numbers, include = FALSE}
 # Numbers for the text.
-f <- function(x) format(round(x), nsmall = 0)
+f <- function(x, digits = 0) format(round(x, digits), nsmall = digits)
 speed_ratio <- speed_medians |>
   group_by(size) |>
   summarise(
-    ratio = ess_per_second[tool != "chronofix"] /
+    ratio = ess_per_second[tool == "epidisttree, marginal"] /
       ess_per_second[tool == "chronofix"]
   ) |>
   pull(ratio)
+max_gap <- errors |>
+  filter(tool != "chronofix") |>
+  group_by(size, rep, parameter) |>
+  summarise(gap = diff(range(error)), .groups = "drop") |>
+  pull(gap) |>
+  max()
 ```
