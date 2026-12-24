@@ -110,8 +110,10 @@ test_that("the Stan messages with nodes match the R reference", {
     for (later in c(Inf, 0, 40)) {
       pars <- within_day_pars_toy(D, Q)
       # A wide root window leaves roots off the grid, whose message when
-      # every date is wrong takes the nodes too. They matter most for the
-      # roots just before an observation time long after the records.
+      # every date is wrong takes the nodes too. It matters most for the
+      # roots just before an observation time long after the records, when
+      # most dates are wrong.
+      if (later == 40) pars$perror <- 0.9
       for (wt in list(c(0L, 1L), c(-20L, 70L))) {
         tref <- wt[1]
         win <- wt[2]
