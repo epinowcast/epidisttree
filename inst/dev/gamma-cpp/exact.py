@@ -32,3 +32,8 @@ for k, f, nm in ((1, lcdf, "lcdf"), (2, lccdf, "lccdf")):
             e.sort(reverse=True); bad = [z for z in e if z[0] > 1e-6]
             print("EXACT", nm, v, what, "points", len(e), "relative error above 1e-6:", len(bad), "| largest", "%.2g" % e[0][0], "at x %.4g shape %.4g" % (math.exp(e[0][1][0]), e[0][1][1]), "| not finite", sum(math.isinf(z[0]) for z in e))
     print("SAME", nm, "largest gap in value between headers", max(abs(p[0] - q[0]) for p, q in zip(r["base"], r["both"])))
+    for v in r:
+        for j, what in enumerate(("value", "by log x", "by shape")):
+            for s, t, p in zip(r[v], ref, pts):
+                if abs(s[j] - t[j]) > 1e-6 * abs(t[j]) and abs(t[j]) > 0:
+                    print("OFF", nm, v, what, "x %.5g shape %.4g" % (math.exp(p[0]), p[1]), "exact %.4g" % t[j], "absolute error %.2g relative %.2g" % (abs(s[j] - t[j]), abs(s[j] / t[j] - 1)))

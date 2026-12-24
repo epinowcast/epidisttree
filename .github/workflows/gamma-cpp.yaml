@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [tests, pcd, pcd merged]
+        job: [tests, pcd, pcd merged, probe, draws finished, draws growing, marginal gamma, marginal gengamma]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -66,6 +66,10 @@ jobs:
           fi
           git apply --3way --index ../inst/dev/gamma-cpp/pcd.patch
           git diff --cached --stat; git commit -qm patched
+          cd ..; mkdir -p h/base h/both
+          git -C pc archive origin/main inst/include | tar x -C h/base --strip-components=2
+          git -C pc archive HEAD inst/include | tar x -C h/both --strip-components=2
+          ls h/base h/both/primarycensored
       - if: startsWith(matrix.job, 'pcd')
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -89,7 +93,15 @@ jobs:
           Rscript -e 'h <- primarycensored::pcd_stan_header(); stopifnot(file.exists(file.path(dirname(h), "primarycensored/gamma_lcdf.hpp"))); r <- as.data.frame(testthat::test_dir("tests/testthat", filter = "^(latent-density|latent-upper-tail|int-pcd-header|int-rstan)$", package = "epidisttree", load_package = "installed", reporter = "check", stop_on_failure = FALSE)); print(r[c("file", "test", "nb", "failed", "skipped", "error", "real")]); cat("TOTAL failed", sum(r$failed), "errors", sum(r$error), "skipped", sum(r$skipped), "\n")'
         env:
           NOT_CRAN: true
-      - if: startsWith(matrix.job, 'g')
+      - if: startsWith(matrix.job, 'draws')
         run: |
-          Rscript inst/dev/gamma-cpp/code.R ${{ matrix.job }} model.rds
-          Rscript inst/dev/gamma-cpp/time.R ${{ matrix.job }}
+          s=$(echo "${{ matrix.job }}" | cut -d' ' -f2)
+          Rscript inst/dev/gamma-cpp/code.R gamma $s model.rds
+          Rscript inst/dev/gamma-cpp/time-draws.R latent gamma $s
+      - if: startsWith(matrix.job, 'marginal')
+        run: |
+          f=$(echo "${{ matrix.job }}" | cut -d' ' -f2)
+          for s in finished growing; do
+            Rscript inst/dev/gamma-cpp/code.R $f $s model.rds marginal
+            Rscript inst/dev/gamma-cpp/time-draws.R marginal $f $s
+          done
