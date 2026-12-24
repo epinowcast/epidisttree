@@ -35,8 +35,9 @@ epidisttree_delay_summary_draws(
 
 - newdata:
 
-  Rows to evaluate the delays at. Defaults to one row per stratum of the
-  variables in the model's formulas, from
+  Rows to evaluate the delays at. They need only the covariates in the
+  model's formulas. Defaults to one row per stratum of the variables in
+  the model's formulas, from
   [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
   The day of the root curve, `root_day`, is left out, as the curve is
   shared by every row. When a parameter uses a covariate derived from

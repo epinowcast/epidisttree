@@ -23,8 +23,9 @@ add_epidisttree_delay_parameter_draws(newdata, object, ...)
 
 - newdata:
 
-  Rows to evaluate the parameters at. Defaults to the rows the model was
-  fitted to, as in
+  Rows to evaluate the parameters at. They need only the covariates in
+  the model's formulas. Defaults to the rows the model was fitted to, as
+  in
   [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
   [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
   defaults to one row per stratum.

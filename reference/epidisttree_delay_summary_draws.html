@@ -117,7 +117,8 @@ There is one row per draw, stratum and delay.</p>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Rows to evaluate the delays at. Defaults to one row per
+<dd><p>Rows to evaluate the delays at. They need only the
+covariates in the model's formulas. Defaults to one row per
 stratum of the variables in the model's formulas, from
 <code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist::epidist_strata()</a></code>. The day of the root curve, <code>root_day</code>, is
 left out, as the curve is shared by every row. When a parameter uses a

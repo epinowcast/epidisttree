@@ -112,7 +112,8 @@ as <code>lroot ~ s(root_day, by = site)</code>, is given for each of their value
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Rows to evaluate the curve at. Defaults to one row per
+<dd><p>Rows to evaluate the curve at. They need only the
+covariates in the model's formulas. Defaults to one row per
 stratum of the variables in the <code>lroot</code> formula, from
 <code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist::epidist_strata()</a></code>. The day, <code>root_day</code>, is left out, as every
 day of the root window is returned.</p></dd>

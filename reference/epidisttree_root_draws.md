@@ -26,8 +26,9 @@ epidisttree_root_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
 
 - newdata:
 
-  Rows to evaluate the curve at. Defaults to one row per stratum of the
-  variables in the `lroot` formula, from
+  Rows to evaluate the curve at. They need only the covariates in the
+  model's formulas. Defaults to one row per stratum of the variables in
+  the `lroot` formula, from
   [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
   The day, `root_day`, is left out, as every day of the root window is
   returned.
