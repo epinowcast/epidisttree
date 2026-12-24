@@ -26,20 +26,21 @@ for (n in names(x)) for (s in 1:4) {
   cat("AGREE", a[1], n, s, "finite", all(is.finite(unlist(g))), "| log density, relative gap", signif(abs(g[[2]][1] / g[[1]][1] - 1), 2),
     "| largest gradient gap", signif(max(abs(g[[2]][-1] - g[[1]][-1]) / pmax(abs(g[[1]][-1]), 1)), 2), "\n")
 }
-# Why a profile file may be missing: the statements in each model's code, and
-# one run with its messages and output.
-for (i in 1:4) {
-  cat("DIAG", v$k[i], "profile statements", length(gregexpr("profile(", x[[v$n[i]]]$prof, fixed = TRUE)[[1]]), "\n")
-  f <- p[[i]]$sample(data[[v$n[i]]], init = list(place(v$n[i], 1)), chains = 1, seed = 1, iter_warmup = 0, iter_sampling = 2, adapt_engaged = FALSE, step_size = 1e-7, max_treedepth = 5, metric = "diag_e")
-  cat("DIAG code", f$return_codes(), "files", tryCatch(f$profile_files(), error = conditionMessage), "\n"); if (any(f$return_codes() != 0)) f$output()
-}
+# The starts are drawn once. place() sets the seed, and cmdstanr draws its file
+# names from the same random numbers, so a run after place() reused the name of
+# an earlier one, whose files are deleted when R drops it.
+quick <- nzchar(Sys.getenv("QUICK")); rounds <- if (quick) 1 else 1:3; seeds <- if (quick) 1:2 else 1:4; draws <- if (quick) 1 else 6
+starts <- lapply(setNames(nm = names(x)), function(n) lapply(1:4, function(s) place(n, s)))
+place <- function(n, seed) starts[[n]][[seed]]
+set.seed(NULL)
 res <- pr <- NULL
-for (r in 1:4) for (s in 1:4) for (i in (1:4 + r + s) %% 4 + 1) {
-  f <- run(m[[i]], v$n[i], s, 10); g <- grads(f)
+for (r in rounds) for (s in seeds) for (i in (1:4 + r + s) %% 4 + 1) {
+  f <- run(m[[i]], v$n[i], s, draws); g <- grads(f)
   res <- rbind(res, data.frame(r, s, k = v$k[i], g, ms = 1000 * f$time()$chains$sampling / g))
-  if (r <= 2) {
-    f <- run(p[[i]], v$n[i], s, 10); q <- tryCatch(f$profiles()[[1]], error = function(e) NULL); if (!is.null(q)) q <- q[q$autodiff_calls > 0, ]
-    if (!is.null(q)) pr <- rbind(pr, data.frame(r, s, k = v$k[i], stage = q$name, calls = q$autodiff_calls / grads(f), ms = 1000 * q$total_time / grads(f)))
+  cat("ROUND", r, s, v$k[i], "ms", signif(tail(res$ms, 1), 4), "\n")
+  if (r == 1) {
+    f <- run(p[[i]], v$n[i], s, draws); q <- f$profiles()[[1]]; q <- q[q$autodiff_calls > 0, ]
+    pr <- rbind(pr, data.frame(r, s, k = v$k[i], stage = q$name, calls = q$autodiff_calls / grads(f), ms = 1000 * q$total_time / grads(f)))
   }
 }
 print(table(res$k, res$g))
@@ -48,7 +49,5 @@ ratio <- function(u, w, what) {q <- z[[paste0("ms.", u)]] / z[[paste0("ms.", w)]
 for (k in v$k) cat("RESULT", a[1], k, "ms", signif(median(z[[paste0("ms.", k)]]), 4), "\n")
 for (n in names(x)) ratio(paste(n, "both"), paste(n, "base"), paste(n, "both over base"))
 for (h in c("base", "both")) ratio(paste("age", h), paste("none", h), paste("age over none,", h))
-if (!is.null(pr)) {
 q <- aggregate(cbind(calls, ms) ~ stage + k, pr, median)
 cat(sprintf("STAGE %s %s %s: %.2f calls, %.3f ms a gradient\n", a[1], q$k, q$stage, q$calls, q$ms), sep = "")
-}
