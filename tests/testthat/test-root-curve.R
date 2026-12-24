@@ -531,10 +531,10 @@ test_that("an unknown form of the curve's code names the brms version", {
 test_that("a Gaussian process per group is read on the days of the window", {
   # brms adds each group's process to that group's rows of the data, so the
   # days of the window are read from the result.
-  for (lroot in list(
+  for (curve in list(
     lroot ~ gp(root_day, by = site, k = 5), lroot ~ gp(root_day, by = site)
   )) {
-    code <- curve_build(lroot)
+    code <- curve_build(curve)
     for (part in c(
       "vector[N] edt_by_lroot = rep_vector(0.0, N);",
       paste0(
