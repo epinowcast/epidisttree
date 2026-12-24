@@ -996,7 +996,7 @@ test_that("update() keeps to what the algorithm of the fit takes", {
       return(suppressWarnings(suppressMessages(epidist::epidist(
         model,
         formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-        backend = "cmdstanr", empty = TRUE, ...
+        backend = "rstan", empty = TRUE, ...
       ))))
     }
     given <- function(fit, ...) {
