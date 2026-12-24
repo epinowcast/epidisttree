@@ -356,9 +356,13 @@ The default curve can rise and fall once. It cannot follow an outbreak
 with two waves, and shows them as one. For more than one wave, raise
 `k`, for example
 `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))`. The prior on
-growth stays the same, so each term has a tighter one. Near the end of
-the window the data say less about the curve. Just after a peak it can
-still rise when cases have started to fall.
+growth stays the same, so each term has a tighter one.
+
+With `k = 4`, the direction of the curve in its last weeks is not
+reliable when an outbreak is turning over or declining. In our
+simulations of outbreaks turning over, a larger `k`, such as 8, followed
+it better with wider intervals, and the delays and filled in dates were
+about as good with either.
 
 The whole formula can be replaced through the `formula` of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).

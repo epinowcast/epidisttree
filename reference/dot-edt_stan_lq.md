@@ -7,8 +7,8 @@ threading. A fixed curve is data. A curve with a formula is the `lroot`
 predictor on the rows that hold the days of the window, computed by the
 code `brms` writes for it (see
 [`.edt_lroot_code()`](https://epidisttree.epinowcast.org/reference/dot-edt_lroot_code.md)),
-so any term `brms` allows there works. Its intercept is fixed at zero,
-as normalising removes it.
+so the `lroot` formula can use `brms` terms. Its intercept is fixed at
+zero, as normalising removes it.
 
 ## Usage
 

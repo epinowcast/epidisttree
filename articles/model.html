@@ -414,12 +414,12 @@ The prior matters most when the root date is missing, as the date is then worked
 A flat prior puts these dates too early while cases grow and too late while they fall.</p>
 <div class="figure">
 <span style="display:block;" id="fig:root-curve"></span>
-<img src="figures/model-root-curve.svg" alt="The root curve. A: the default curve over the root window, from `date_min` to $T$, against the flat prior, which puts $1/W$ on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by $q(s)$, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days." width="90%"><p class="caption">
-Figure 6.1: The root curve. A: the default curve over the root window, from <code>date_min</code> to <span class="math inline">\(T\)</span>, against the flat prior, which puts <span class="math inline">\(1/W\)</span> on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by <span class="math inline">\(q(s)\)</span>, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days.
+<img src="figures/model-root-curve.svg" alt="The root curve. A: the default curve over the root window, from `date_min` to $T$, against the flat prior, which puts $1/W$ on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by $q(s)$, which is rising here, so later days gain weight. C: a recorded root date informs the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days." width="90%"><p class="caption">
+Figure 6.1: The root curve. A: the default curve over the root window, from <code>date_min</code> to <span class="math inline">\(T\)</span>, against the flat prior, which puts <span class="math inline">\(1/W\)</span> on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by <span class="math inline">\(q(s)\)</span>, which is rising here, so later days gain weight. C: a recorded root date informs the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days.
 </p>
 </div>
 <p>The prior on the root date is <span class="math inline">\(q(t_r)\)</span> (Figure <a href="#fig:root-curve">6.1</a>).
-It takes one of three forms.</p>
+It is set with <code>primary</code>:</p>
 <ul>
 <li>
 <code>"curve"</code>, the default, is a smooth curve over calendar time, estimated with the delays.</li>
@@ -436,7 +436,7 @@ q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
 \]</span></p>
 <p>The bias of a flat prior comes from the direction of the delay.
 Looking back from a later event gives the backward delay, which differs from the forward delay of the model when incidence changes: it is shorter while cases grow and longer while they fall <span class="citation">(<a href="#ref-britton2019estimation">Britton and Scalia Tomba 2019</a>; <a href="#ref-park2021forward"><span class="nocase">Park et al.</span> 2021</a>, <a href="#ref-park2024estimating">2024</a>)</span>.
-A flat prior treats the two as the same, which biases the imputed root dates and the delays.</p>
+With a flat prior the two are the same, which biases the imputed root dates and the delays.</p>
 <p>Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
 The default curve can (Figure <a href="#fig:root-curve">6.1</a>A).
 It is shared by everyone,
@@ -450,7 +450,9 @@ Its bends are not penalised, so there is no standard deviation to estimate.
 Its three terms share a prior on growth per day (Table <a href="#tab:priors">11.1</a>).
 A window of one to three days is too short for a curve, so the prior is then flat.
 The default curve can rise and fall once.
-For an outbreak with more than one wave, use a larger <span class="math inline">\(k\)</span>, such as <code>s(root_day, k = 8, fx = TRUE)</code>.</p>
+For an outbreak with more than one wave, use a larger <span class="math inline">\(k\)</span>, such as <code>s(root_day, k = 8, fx = TRUE)</code>.
+With the default <span class="math inline">\(k = 4\)</span>, the direction of the curve in the last weeks is not reliable when an outbreak is turning over or declining.
+In our simulations of outbreaks turning over, a larger <span class="math inline">\(k\)</span>, such as 8, followed it better with wider intervals, and the delays and filled in dates were about as good with either.</p>
 <p>The curve needs no case counts.
 The expected number of root events on day <span class="math inline">\(t\)</span>, among people who would be in the line list, is proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
@@ -464,7 +466,6 @@ In the package, <a href="https://epidisttree.epinowcast.org/reference/as_epidist
 <p><strong>Limits</strong></p>
 <p>A fixed curve is treated as known.
 The estimated curve flattens sharp peaks, and is uncertain near the observation time and when many first dates are missing.
-Just after a peak it can still rise when cases have started to fall.
 With the default <span class="math inline">\(k = 4\)</span> it shows two waves as one.
 It is not a model of transmission, so use <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> or <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> for incidence.</p>
 </div>

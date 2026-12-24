@@ -393,8 +393,8 @@ every day. Recorded root dates inform its shape. B: one row with a
 missing root date and a recorded report date. Each possible root day is
 weighted by the delay to the report. With the curve it is also weighted
 by \$q(s)\$, which is rising here, so later days gain weight. C: a
-recorded root date pins the curve at its date. A missing root date takes
-its weights from the curve and spreads them over its possible
+recorded root date informs the curve at its date. A missing root date
+takes its weights from the curve and spreads them over its possible
 days.](figures/model-root-curve.svg)
 
 Figure 6.1: The root curve. A: the default curve over the root window,
@@ -403,11 +403,12 @@ every day. Recorded root dates inform its shape. B: one row with a
 missing root date and a recorded report date. Each possible root day is
 weighted by the delay to the report. With the curve it is also weighted
 by \\q(s)\\, which is rising here, so later days gain weight. C: a
-recorded root date pins the curve at its date. A missing root date takes
-its weights from the curve and spreads them over its possible days.
+recorded root date informs the curve at its date. A missing root date
+takes its weights from the curve and spreads them over its possible
+days.
 
 The prior on the root date is \\q(t_r)\\ (Figure
-[6.1](#fig:root-curve)). It takes one of three forms.
+[6.1](#fig:root-curve)). It is set with `primary`:
 
 - `"curve"`, the default, is a smooth curve over calendar time,
   estimated with the delays.
@@ -427,9 +428,9 @@ back from a later event gives the backward delay, which differs from the
 forward delay of the model when incidence changes: it is shorter while
 cases grow and longer while they fall ([Britton and Scalia Tomba
 2019](#ref-britton2019estimation); [Park et al.
-2021](#ref-park2021forward), [2024](#ref-park2024estimating)). A flat
-prior treats the two as the same, which biases the imputed root dates
-and the delays.
+2021](#ref-park2021forward), [2024](#ref-park2024estimating)). With a
+flat prior the two are the same, which biases the imputed root dates and
+the delays.
 
 Neither a flat nor a growth prior can follow an outbreak that rises and
 then falls. The default curve can (Figure [6.1](#fig:root-curve)A). It
@@ -442,7 +443,12 @@ is no standard deviation to estimate. Its three terms share a prior on
 growth per day (Table [11.1](#tab:priors)). A window of one to three
 days is too short for a curve, so the prior is then flat. The default
 curve can rise and fall once. For an outbreak with more than one wave,
-use a larger \\k\\, such as `s(root_day, k = 8, fx = TRUE)`.
+use a larger \\k\\, such as `s(root_day, k = 8, fx = TRUE)`. With the
+default \\k = 4\\, the direction of the curve in the last weeks is not
+reliable when an outbreak is turning over or declining. In our
+simulations of outbreaks turning over, a larger \\k\\, such as 8,
+followed it better with wider intervals, and the delays and filled in
+dates were about as good with either.
 
 The curve needs no case counts. The expected number of root events on
 day \\t\\, among people who would be in the line list, is proportional
@@ -464,8 +470,7 @@ article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 A fixed curve is treated as known. The estimated curve flattens sharp
 peaks, and is uncertain near the observation time and when many first
-dates are missing. Just after a peak it can still rise when cases have
-started to fall. With the default \\k = 4\\ it shows two waves as one.
+dates are missing. With the default \\k = 4\\ it shows two waves as one.
 It is not a model of transmission, so use
 [`EpiNow2`](https://epiforecasts.io/EpiNow2/) or
 [`epinowcast`](https://package.epinowcast.org) for incidence.
