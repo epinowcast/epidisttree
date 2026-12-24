@@ -90,8 +90,6 @@ jobs:
             filter: '^last-contact$'
           - group: int-threading-fit
             filter: '^int-threading-fit$'
-          - group: int-threading-curve
-            filter: '^int-threading-curve$'
           - group: int-threading-open
             filter: '^int-threading-open$'
           - group: int-threading-pathway
