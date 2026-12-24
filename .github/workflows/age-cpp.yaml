@@ -1,8 +1,9 @@
-# Temporary, never merged. What a covariate costs the latent model.
+# Temporary, never merged. Whether C++ gradients for primarycensored's gamma
+# functions help the latent model with age on every delay.
 on:
   push:
-    branches: [bench/covariate-cost]
-name: covariate-cost
+    branches: [bench/age-cpp]
+name: age-cpp
 permissions:
   contents: read
 env:
@@ -12,12 +13,7 @@ env:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
-    name: ${{ matrix.setting }}
-    strategy:
-      fail-fast: false
-      matrix:
-        setting: [finished, growing, flat]
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -37,5 +33,10 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - run: Rscript inst/dev/covariate-cost/code.R ${{ matrix.setting }}
-      - run: Rscript inst/dev/covariate-cost/time.R ${{ matrix.setting }}
+      - uses: actions/checkout@v7
+        with:
+          repository: epinowcast/primarycensored
+          path: pc
+      - run: git -C pc log -1 --format='primarycensored %h %s'; bash inst/dev/gamma-cpp/headers.sh
+      - run: Rscript inst/dev/covariate-cost/code.R growing
+      - run: Rscript inst/dev/gamma-cpp/time-age.R growing
