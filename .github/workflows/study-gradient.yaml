@@ -1,0 +1,55 @@
+# Temporary, never merged. Time per gradient of the new default curve and of
+# the latent model's row order, apart and together, against main.
+on:
+  push:
+    branches: [bench/study-gradient]
+name: study-gradient
+permissions:
+  contents: read
+env:
+  GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+  OMP_NUM_THREADS: 1
+  REPOS: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+jobs:
+  gradient:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    name: ${{ matrix.setting }}-${{ matrix.model }}-${{ matrix.cov }}
+    strategy:
+      fail-fast: false
+      matrix:
+        setting: [finished, growing, flat]
+        model: [latent, marginal]
+        cov: [none, group]
+        exclude:
+          - {setting: growing, model: marginal}
+          - {setting: flat, model: marginal}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: ${{ env.REPOS }}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            RcppEigen@0.3.4.0.2
+            any::dplyr
+            any::purrr
+            any::tidyr
+            any::ggplot2
+      - uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+      - run: grep -m1 "model name" /proc/cpuinfo
+      - {uses: actions/checkout@v7, with: {ref: 7b967e4d9f1cf8e431cb0172c74a3d410338f18a, path: main}}
+      - {uses: actions/checkout@v7, with: {ref: 66ebc24587c3bf2408dc84990239634b3924489c, path: curve}}
+      - {uses: actions/checkout@v7, with: {ref: d028d9fc58aa0f27fbf4466bb1c8d7e4c427560a, path: order}}
+      - run: |
+          for v in main curve order; do mkdir $v-lib; R CMD INSTALL --no-docs --no-test-load -l $v-lib $v; done
+          Rscript inst/dev/bench/study-lists.R ${{ matrix.setting }}
+          for v in main curve order; do Rscript inst/dev/bench/study-code.R $v-lib ${{ matrix.setting }} ${{ matrix.model }} code-$v-${{ matrix.model }}.rds ${{ matrix.cov }}; done
+          Rscript inst/dev/bench/study-code.R "" ${{ matrix.setting }} ${{ matrix.model }} code-both-${{ matrix.model }}.rds ${{ matrix.cov }}
+          Rscript inst/dev/bench/study-gradient.R ${{ matrix.setting }} ${{ matrix.model }} main curve order both
