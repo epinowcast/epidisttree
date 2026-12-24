@@ -14,7 +14,7 @@
 #' @keywords internal
 .edt_pathway_covariates <- function(
   data, vars, pathways = attr(data, "structure")$pathways,
-  known = bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+  known = !.edt_is_open(data$edt_paths)
 ) {
   values <- list()
   for (v in intersect(vars, names(data))) {
@@ -75,12 +75,11 @@
     "A covariate that follows the pathway is derived only if every pathway
     has a row with a known value."
   )
-  cli_abort(c(
+  return(cli_abort(c(
     "A formula covariate is missing for some individuals.",
     items,
     stats::setNames(advice, rep("i", length(advice)))
-  ))
-  return(invisible(NULL))
+  )))
 }
 
 #' Values of a pathway covariate for pathways with no known row
@@ -194,7 +193,9 @@
 #' A missingness parameter (`pmiss`, `pmiss<event>`) that uses a covariate
 #' derived from the pathway has a different value for each possible pathway
 #' of an open row. The row's likelihood then mixes these over its pathways,
-#' so the data inform only their weighted average, not each value.
+#' so the data inform only their weighted average, not each value, and the
+#' pathway probabilities can rest on the priors when a pathway has no outcome
+#' event.
 #' @param data An `epidist_tree_model`.
 #' @param formula The model formula.
 #' @param derived Output of [.edt_used_pathway_covariates()].
@@ -209,12 +210,12 @@
   parts <- parts[startsWith(names(parts), "pmiss")]
   values <- attr(derived, "values")
   paths <- data$edt_paths
-  open_rows <- which(bitwAnd(paths, paths - 1L) > 0L)
+  open_rows <- which(.edt_is_open(paths))
   for (nm in names(parts)) {
     used <- intersect(all.vars(parts[[nm]]$allvars), derived)
     for (v in used) {
       varies <- vapply(open_rows, function(i) {
-        set <- which(bitwAnd(paths[i], 2L^(seq_along(values[[v]]) - 1)) > 0L)
+        set <- which(.edt_may_take(paths[i], seq_along(values[[v]])))
         return(length(unique(values[[v]][set])) > 1L)
       }, logical(1))
       if (any(varies)) {
@@ -226,7 +227,8 @@
           i = paste0(
             "Those rows mix the values of {.field {v}} over their possible ",
             "pathways, so the data inform only the average of the ",
-            "missingness over them."
+            "missingness over them. If a pathway has no outcome event, a ",
+            "case fatality ratio can rest on the priors."
           )
         ))
       }
@@ -250,10 +252,21 @@
   if (!isTRUE(attr(data, "edt_open"))) {
     return(data)
   }
-  derived <- .edt_pathway_covariates(data, covs)
+  return(.edt_first_pathway_values(data, .edt_pathway_covariates(data, covs)))
+}
+
+#' Give rows their first possible pathway's value of each covariate
+#'
+#' Only rows with several possible pathways, or with no value, change.
+#' @param data An `epidist_tree_model`.
+#' @param derived The covariates derived from the pathway, from
+#'   [.edt_pathway_covariates()]. Those not in `data` are left out.
+#' @return `data` with these values.
+#' @keywords internal
+.edt_first_pathway_values <- function(data, derived) {
   values <- attr(derived, "values")
-  several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
-  for (v in derived) {
+  several <- .edt_is_open(data$edt_paths)
+  for (v in intersect(derived, names(data))) {
     set <- several | is.na(data[[v]])
     fill <- values[[v]][data$edt_pathway[set]]
     data[[v]][set] <- .edt_as_column(fill, data[[v]])
@@ -309,4 +322,23 @@
   })
   out <- do.call(rbind, out)
   return(out[order(out$edt_unit, out$n == 0), , drop = FALSE])
+}
+
+#' Whether each row has more than one possible pathway
+#' @param paths The `edt_paths` of each row, with a bit for each possible
+#'   pathway.
+#' @return A logical vector.
+#' @keywords internal
+.edt_is_open <- function(paths) {
+  return(bitwAnd(paths, paths - 1L) > 0L)
+}
+
+#' Whether a pathway is possible for each row
+#' @inheritParams .edt_is_open
+#' @param g Pathway, one for every row or one per row. With one row, it can be
+#'   several pathways.
+#' @return A logical vector.
+#' @keywords internal
+.edt_may_take <- function(paths, g) {
+  return(bitwAnd(paths, 2L^(g - 1L)) > 0L)
 }

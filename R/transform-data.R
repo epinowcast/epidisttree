@@ -20,10 +20,11 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   derived <- parts$derived
   vint <- .edt_vint_cols(attr(data, "structure"))
   .edt_warn_unknown_missingness(data, formula, derived)
-  # Rows with different possible pathways stay apart.
+  # Rows with different possible pathways stay apart. The day of the window is
+  # set once rows are merged.
   by_cols <- unique(c(
     "y", setdiff(vint, c("edt_stratum", "edt_curve", "edt_unit")), "edt_paths",
-    covs
+    setdiff(covs, "root_day")
   ))
   agg <- .edt_aggregate(data, by_cols)
   agg <- .edt_pathway_rows(
@@ -41,7 +42,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   agg$edt_curve <- 1L
   if (.edt_smooth_curve(data)) {
     agg$edt_curve <- .edt_curve_groups(agg, .edt_curve_vars(formula, agg))
-    agg <- rbind(agg, .edt_window_rows(agg, attr(data, "edt_W")))
+    agg <- .edt_add_window_rows(agg, attr(data, "edt_W"))
   }
   srow <- strata$srow
   if (!is.null(blocks)) {
@@ -53,6 +54,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   attr(agg, "edt_srow") <- srow
   attr(agg, "edt_spmf") <- strata$spmf
   agg <- .edt_set_attrs(agg, .edt_extra_attrs(data))
+  attr(agg, "edt_people") <- .edt_people(data, agg, by_cols)
   class(agg) <- class(data)
   n_agg <- sum(agg$n > 0)
   if (n_agg < nrow(data)) {
@@ -279,6 +281,6 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
 .edt_has_pathway_rows <- function(data) {
-  unit <- data[["edt_unit"]]
-  return(!is.null(unit) && anyDuplicated(unit[unit > 0]) > 0)
+  unit <- data$edt_unit
+  return(anyDuplicated(unit[unit > 0]) > 0)
 }

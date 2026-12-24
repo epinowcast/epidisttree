@@ -51,6 +51,12 @@ latent_ref_tree <- function(fixed, status, parent, dens, win, pe, pm, tend,
     if (status[cc] == "fixed") {
       return(f(fixed[cc] - s) * below(cc, fixed[cc]))
     }
+    if (length(children(cc)) == 0) {
+      # Nothing is below the event, so its weight is constant on each side of
+      # the observation time and the integral is the delay's cdf.
+      before <- attr(f, "cdf")(tend - s)
+      return(own(cc, -Inf) * before + own(cc, tend) * (1 - before))
+    }
     g <- Vectorize(function(x) f(x - s) * below(cc, x))
     return(latent_ref_integrate(g, s, s + attr(f, "D"), tend))
   }
@@ -86,29 +92,9 @@ latent_ref_root <- function(x, win, growth) {
   return(inside * growth * exp(growth * x) / (exp(growth * win) - 1))
 }
 
-# Likelihood of the record given every recorded event's within-day time.
-# Each recorded date is correct or wrong, and each term is as above.
-latent_ref_given_u <- function(dates, u, parent, dens, win, pe,
-                               ewin = win, pm = NULL, tend = Inf,
-                               growth = 0) {
-  rec <- which(!is.na(dates))
-  total <- 0
-  for (code in 0:(2^length(rec) - 1)) {
-    correct <- rec[bitwAnd(code, 2^(seq_along(rec) - 1)) > 0]
-    status <- rep("none", length(parent))
-    status[setdiff(rec, correct)] <- "wrong"
-    status[correct] <- "fixed"
-    fixed <- rep(NA_real_, length(parent))
-    fixed[correct] <- dates[correct] + u[correct]
-    total <- total + latent_ref_tree(
-      fixed, status, parent, dens, win, pe, pm, tend, ewin, growth
-    )
-  }
-  return(log(total))
-}
-
-# The same with each correct recorded event's time within its day
-# integrated out, by Gauss-Legendre with `q` nodes for each.
+# Likelihood of the record. Each recorded date is correct or wrong, and each
+# term is as above, with the time within its day of each correct recorded
+# event integrated out by Gauss-Legendre with `q` nodes.
 latent_ref_marginal_p <- function(dates, parent, dens, win, pe, ewin = win,
                                   pm = NULL, tend = Inf, growth = 0,
                                   q = 12L) {
@@ -178,13 +164,17 @@ latent_gauss <- function(q) {
   ))
 }
 
-# A lognormal delay truncated at `D` days, as a density with attribute `D`.
+# A lognormal delay truncated at `D` days, as a density with attributes `D`
+# and `cdf`, its distribution function.
 latent_lognormal <- function(mu, sigma, D) {
   z <- stats::plnorm(D, mu, sigma)
   f <- function(x) {
     return(ifelse(x > 0 & x < D, stats::dlnorm(x, mu, sigma) / z, 0))
   }
   attr(f, "D") <- D
+  attr(f, "cdf") <- function(x) {
+    return(stats::plnorm(pmin(x, D), mu, sigma) / z)
+  }
   return(f)
 }
 
@@ -195,6 +185,9 @@ latent_gamma <- function(shape, rate, D) {
     return(ifelse(x > 0 & x < D, stats::dgamma(x, shape, rate) / z, 0))
   }
   attr(f, "D") <- D
+  attr(f, "cdf") <- function(x) {
+    return(stats::pgamma(pmin(x, D), shape, rate) / z)
+  }
   return(f)
 }
 
@@ -274,28 +267,27 @@ latent_integrator <- function(data) {
   spec <- .edt_dpar_spec(data)
   fixed <- spec$dpars %in% names(.edt_fixed(data))
   code <- "
-real latent_test_finite(array[] int b, vector grid, int ev,
-                         array[] int day, array[] int last,
-                         array[] int rec, array[] int parent,
-                         array[] int pdelay, array[] int order, int i,
-                         edt_dpars_decl, array[] int Dk, vector lnorm,
-                         int win, int ewin, real growth, vector wq,
-                         vector pe, vector pm, int tend, int tcl) {
+vector latent_test_profile(array[] int b, vector grid, int ev,
+                           array[] int day, array[] int last,
+                           array[] int rec, array[] int parent,
+                           array[] int pdelay, array[] int order, int i,
+                           edt_dpars_decl, array[] int Dk, vector lnorm,
+                           int win, int ewin, real growth, vector wq,
+                           vector pe, vector pm, int tend, int tcl) {
   int E = size(parent);
   matrix[1, 0] kcs = rep_matrix(0, 1, 0);
-  int n_fin = 0;
+  vector[rows(grid)] lp;
   for (g in 1:rows(grid)) {
-    vector[E] u = rep_vector(0.5, E);
-    u[ev] = grid[g];
-    vector[E] w = rep_vector(0.5, E);
-    real lp = epidisttree_latent_branch(
-      b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
+    // A branch reads one of the two positions of an event.
+    vector[E] at = rep_vector(0.5, E);
+    at[ev] = grid[g];
+    lp[g] = epidisttree_latent_branch(
+      b, day, last, rec, at, at, parent, pdelay, order, i, edt_dpars_pack,
       Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 0, 1.0,
       rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
     );
-    n_fin += !is_inf(lp);
   }
-  return n_fin * 1.0 / rows(grid);
+  return lp;
 }
 
 real latent_test_integral(array[] int b, array[] int act, vector nodes,
@@ -416,36 +408,38 @@ latent_happened <- function(st, entry) {
   return(out)
 }
 
-# The log density of one row of the latent time model with its times
-# integrated out: the branches of the events are added, and each one's times
-# are integrated on `q` nodes. A branch that is not possible without an
-# observation date is skipped.
-# The share of positions of one event's time, the others fixed in the middle
-# of their ranges, that the density allows, for a branch `b` of the row.
-latent_finite_share <- function(data, st, dp, dates, win, D, tend, b, ev,
-                                n = 200L) {
+# The log density of a branch `b` of one row at each position in `grid` of the
+# time of event `ev`, the others fixed in the middle of their ranges.
+latent_profile <- function(data, st, dp, dates, win, D, tend, b, ev, grid,
+                           last = dates, wq = numeric(0)) {
   fns <- compile_edt_functions(data, extra = latent_integrator(data))
   rec <- !is.na(dates)
   E <- length(dates)
+  Dk <- rep(D, nrow(attr(data, "delays")))
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
-    list(i = 1L), dp, list(Dk = rep(D, nrow(attr(data, "delays"))))
+    list(i = 1L), dp, list(Dk = Dk)
   ))
-  return(do.call(fns$latent_test_finite, c(
+  return(do.call(fns$latent_test_profile, c(
     list(
-      b = as.integer(b), grid = (seq_len(n) - 0.5) / n, ev = as.integer(ev),
+      b = as.integer(b), grid = grid, ev = as.integer(ev),
       day = as.integer(ifelse(rec, dates, 0L)),
-      last = as.integer(ifelse(rec, dates, 0L)), rec = as.integer(rec),
+      last = as.integer(ifelse(rec, last, 0L)), rec = as.integer(rec),
       parent = as.integer(st$parent[1, ]),
       pdelay = as.integer(st$pdelay[1, ]),
       order = as.integer(st$order[1, ]), i = 1L
     ),
     dp,
     list(
-      Dk = rep(D, nrow(attr(data, "delays"))), lnorm = lnorm, win = win,
-      ewin = win, growth = 0, wq = numeric(0), pe = rep(dp$perror, E),
-      pm = rep(dp$pmiss, E), tend = tend, tcl = tend
+      Dk = Dk, lnorm = lnorm, win = win, ewin = win, growth = 0, wq = wq,
+      pe = rep(dp$perror, E), pm = rep(dp$pmiss, E), tend = tend, tcl = tend
     )
   )))
+}
+
+# The share of positions of one event's time, the others fixed in the middle
+# of their ranges, that the density allows, for a branch `b` of the row.
+latent_finite_share <- function(..., n = 200L) {
+  return(mean(is.finite(latent_profile(..., grid = (seq_len(n) - 0.5) / n))))
 }
 
 # No error kernel, as the integrator takes it.
@@ -482,6 +476,10 @@ latent_with_error <- function(data, error, reach = 12L) {
   return(data)
 }
 
+# The log density of one row of the latent time model with its times
+# integrated out: the branches of the events are added, and each one's times
+# are integrated on `q` nodes. A branch that is not possible without an
+# observation date is skipped.
 latent_integrated <- function(data, st, dp, dates, win, D, tend,
                               ewin = win, q = 6L, wq = numeric(0),
                               growth = 0, entry = 0L, tcl = tend,

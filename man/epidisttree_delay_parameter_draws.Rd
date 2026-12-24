@@ -13,8 +13,9 @@ add_epidisttree_delay_parameter_draws(newdata, object, ...)
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_tree_model}.}
 
-\item{newdata}{Rows to evaluate the parameters at. Defaults to the rows
-the model was fitted to, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.
+\item{newdata}{Rows to evaluate the parameters at. They need only the
+covariates in the model's formulas. Defaults to the rows the model was
+fitted to, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}} defaults to one row per stratum.}
 
 \item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as

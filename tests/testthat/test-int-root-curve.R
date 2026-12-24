@@ -73,8 +73,21 @@ test_that("a fit with the default root curve gives draws for its data rows", {
   # A window row's log-likelihood is the same in every draw, which gives it
   # an infinite Pareto k.
   loo_fit <- suppressWarnings(brms::loo(fit))
-  expect_identical(nrow(loo_fit$pointwise), n_rows)
+  # It has a value for each person, as a row can hold several.
+  expect_identical(nrow(loo_fit$pointwise), as.integer(sum(fit$data$n)))
   expect_true(all(is.finite(loo::pareto_k_values(loo_fit))))
+  # The days of the window stay in each refit.
+  cv <- suppressWarnings(suppressMessages(brms::kfold(
+    fit,
+    K = 2, refresh = 0, save_fits = TRUE
+  )))
+  expect_identical(dim(cv$pointwise), c(as.integer(sum(fit$data$n)), 3L))
+  expect_true(all(is.finite(cv$pointwise)))
+  refit <- brms::standata(cv$fits[[1, "fit"]])
+  whole <- brms::standata(fit)
+  expect_identical(ncol(whole$Xs_lroot), 3L)
+  expect_identical(refit$Xs_lroot, whole$Xs_lroot)
+  expect_lt(sum(refit$vreal1), sum(whole$vreal1))
   p <- brms::pp_check(fit, type = "bars", ndraws = 5)
   expect_s3_class(p, "ggplot")
   expect_identical(sum(p$data$y_obs), n_rows)
@@ -114,5 +127,52 @@ test_that("fitted root curves of other brms terms match brms's", {
     expect_equal(stan, unname(.edt_root_curve(prep, i = i)),
       tolerance = 1e-10, label = deparse(lroot)
     )
+  }
+})
+
+test_that("a fitted non-linear root curve is the curve brms predicts", {
+  withr::local_seed(4)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  observed <- sim$observed
+  observed$site <- rep_len(c("a", "b"), nrow(observed))
+  # `size` is also used by a delay, so brms computes it for every row.
+  formula <- brms::bf(
+    mu ~ 1, brms::nlf(lroot ~ slope * day + size),
+    brms::nlf(day ~ root_day * exp(size)), brms::nlf(sigma ~ size),
+    slope ~ site + (1 | site), size ~ 1
+  )
+  prior <- brms::set_prior("normal(0, 0.1)", nlpar = "slope") +
+    brms::set_prior("normal(0, 0.1)", nlpar = "size")
+  for (as_model in list(as_epidist_tree_model, as_epidist_tree_latent_model)) {
+    data <- suppressMessages(as_model(
+      observed, delays,
+      obs_date = as.Date("2025-02-20"), max_delay = 20
+    ))
+    fit <- suppressMessages(suppressWarnings(epidist::epidist(
+      data,
+      formula = formula, family = brms::lognormal(), prior = prior,
+      backend = "cmdstanr", chains = 1, iter = 20, refresh = 0, seed = 1,
+      init = 0.1, sig_figs = 18
+    )))
+    draws <- posterior::as_draws_matrix(fit$fit)
+    prep <- brms::prepare_predictions(fit)
+    W <- attr(data, "edt_W")
+    for (c in 1:2) {
+      i <- which(fit$data$edt_curve == c & fit$data$n > 0)[1]
+      stan <- draws[, sprintf("edt_lq[%d,%d]", seq_len(W), c), drop = FALSE]
+      stan <- matrix(as.numeric(stan), nrow(stan))
+      expect_equal(stan, unname(.edt_root_curve(prep, i = i)),
+        tolerance = 1e-10, label = paste("curve", c)
+      )
+    }
+    roots <- epidisttree_root_draws(fit, ndraws = 2)
+    expect_identical(sort(unique(roots$site)), c("a", "b"))
+    expect_true(all(is.finite(brms::log_lik(fit))))
   }
 })

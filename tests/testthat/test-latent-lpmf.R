@@ -57,18 +57,13 @@ test_that("rows on different root curves keep their own likelihood", {
     linelist, epidisttree_delays("onset", "report"),
     obs_date = d0 + 5, date_min = d0 - 4, max_delay = 8, primary = "curve"
   ))
-  # Curves that differ only after the first day of the window. The rows of
-  # individuals are on that day, so their parameters are the same.
   formula <- brms::bf(mu ~ 1, lroot ~ root_day:site)
-  sdata <- suppressMessages(epidist::epidist(
-    data,
-    formula = formula, family = brms::lognormal(), fn = brms::make_standata
-  ))
-  expect_length(unique(rows(unname(sdata$X_lroot[1:4, ]))), 1L)
   tdata <- transform_with(data, formula)
-  expect_identical(tdata$edt_curve[1:4], c(1L, 2L, 2L, 1L))
+  # In the order of the line list, so that a curve comes back after another.
+  tdata <- tdata[c(1, 3, 4, 2), ]
+  expect_identical(tdata$site, linelist$site)
+  expect_identical(tdata$edt_curve, c(1L, 2L, 2L, 1L))
 
-  tdata <- tdata[1:4, ]
   tdata$n <- c(1, 3, 2, 1)
   fns <- compile_edt_functions(tdata)
   pars <- stan_dpars(tdata, list(
@@ -83,6 +78,19 @@ test_that("rows on different root curves keep their own likelihood", {
   expect_true(all(is.finite(alone)))
   expect_equal(lpmf(1:4), sum(alone), tolerance = 1e-12)
   expect_equal(lpmf(4:1), sum(alone), tolerance = 1e-12)
+
+  # The days of individuals' rows do not matter, so `lroot` can differ and
+  # the rows still share the work on their delays.
+  same <- function(pars) {
+    return(do.call(
+      fns$epidisttree_same_dpars, c(list(i = 1L, j = 2L), pars)
+    ))
+  }
+  moved <- replace(pars, "lroot", list(c(0, 1, 2, 3)))
+  expect_identical(same(moved), 1L)
+  expect_identical(same(replace(pars, "mu", list(c(1, 2, 1, 1)))), 0L)
+  pars <- moved
+  expect_equal(lpmf(1:4), sum(alone), tolerance = 1e-12)
 })
 
 test_that("rows with no root curve keep their own likelihood", {
@@ -110,6 +118,14 @@ test_that("rows with no root curve keep their own likelihood", {
     return(latent_lpmf(fns, once, pars, at = i))
   }, numeric(1))
   expect_equal(alone, data$n * single, tolerance = 1e-12)
+  # And not at all when it has none.
+  some <- data
+  some$n <- c(1, 0, 2, 0)
+  expect_equal(
+    latent_lpmf(fns, some, pars, at = 1:4),
+    latent_lpmf(fns, some, pars, at = c(1L, 3L)),
+    tolerance = 1e-12
+  )
 })
 
 # With one delay in each pathway, no two delays share an event, so the model

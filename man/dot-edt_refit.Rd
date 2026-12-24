@@ -2,7 +2,7 @@
 % Please edit documentation in R/refit.R
 \name{.edt_refit}
 \alias{.edt_refit}
-\title{Prepare new data for \code{update()} of a fit}
+\title{Rebuild the model for \code{update()} of a fit}
 \usage{
 .edt_refit(data, args, family, formula)
 }
@@ -18,16 +18,20 @@ which are passed on to \code{fn}.}
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 }
 \value{
-A list with \code{data}, the data to fit to, and \code{args}, with
-\code{newdata}, \code{stanvars} and \code{family} replaced. Both are as given when
-\code{args} has no \code{newdata}, or has \code{stanvars} from the user.
+A list with \code{data}, the data to fit to, the \code{formula}, and \code{args},
+with \code{newdata}, \code{stanvars}, \code{prior}, \code{formula.} and \code{family} replaced.
+When nothing needs a rebuild, or with \code{stanvars} from the user, only the
+prior and the family are replaced, and only when \code{args} has a prior or
+another algorithm. \code{algorithm} is that of the fit when \code{args} has none.
 }
 \description{
-\code{update()} keeps the \code{stanvars} of the original fit, whose index arrays
-follow the rows it was fitted to. The new data are transformed as
-\code{\link[epidist:epidist]{epidist::epidist()}} does, and the \code{stanvars} built from the result. A fit
-stores its data transformed and without attributes, so rows of \code{fit$data},
-which is what \code{\link[brms:kfold]{brms::kfold()}} and \code{\link[brms:reloo]{brms::reloo()}} pass, take the settings
-of the fit.
+\code{update()} keeps the \code{stanvars} of the original fit, which follow the rows
+it was fitted to, its formula and the reach of its error kernel. With new
+data, a new formula or a prior on an error kernel, the data are
+transformed as \code{\link[epidist:epidist]{epidist::epidist()}} does, and the \code{stanvars} built from
+the result. A fit stores its data transformed and without attributes, so
+rows of \code{fit$data} take the settings of the fit. A new prior is joined to
+those of the fit (see \code{\link[=.edt_keep_priors]{.edt_keep_priors()}}). \code{kfold()} and \code{reloo()} give
+the \code{stanvars} of the fit, as only the counts of its rows change.
 }
 \keyword{internal}

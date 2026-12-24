@@ -56,6 +56,52 @@ test_that("a fit with the default rstan backend runs", {
   expect_equal(rstan_lp, unname(lp[idx]), tolerance = 1e-6)
 })
 
+test_that("moment matching leaves out one of the people in a row", {
+  withr::local_seed(1)
+  delays <- epidisttree_delays("a", "b", name = "ab")
+  sim <- simulate_epidisttree(
+    150, delays,
+    mean = 2, sd = 1,
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-08"),
+    max_delay = 10
+  )
+  data <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    obs_date = Inf
+  ))
+  fit <- suppressWarnings(suppressMessages(epidist::epidist(
+    data,
+    chains = 1, cores = 1, iter = 1000, refresh = 0, seed = 1,
+    save_pars = brms::save_pars(all = TRUE)
+  )))
+  rows <- fit$data[fit$data$n > 0, ]
+  expect_gt(mean(rows$n), 2)
+  expect_gt(sum(fit$data$n == 0), 0)
+  by_person <- suppressWarnings(loo::loo(fit))
+  # Every person is matched, whatever their Pareto k.
+  matched <- suppressWarnings(
+    loo::loo_moment_match(fit, by_person, k_threshold = -1)
+  )
+  expect_identical(as.integer(sum(fit$data$n)), nrow(data))
+  expect_identical(nrow(by_person$pointwise), nrow(data))
+  expect_identical(dim(matched$pointwise), dim(by_person$pointwise))
+  expect_false(identical(matched$pointwise, by_person$pointwise))
+  # With small Pareto k both are right, so they agree.
+  expect_lt(max(loo::pareto_k_values(by_person)), 0.7)
+  apart <- function(x) {
+    return(x$pointwise[, "elpd_loo"] - by_person$pointwise[, "elpd_loo"])
+  }
+  expect_lt(max(abs(apart(matched))), 0.05)
+  expect_lt(abs(sum(apart(matched))), 0.3)
+  # They do not agree with the posterior of one person in each row.
+  once <- fit
+  once$data$n <- pmin(once$data$n, 1)
+  wrong <- suppressWarnings(
+    loo::loo_moment_match(once, by_person, k_threshold = -1)
+  )
+  expect_gt(abs(sum(apart(wrong))), 0.3)
+})
+
 test_that("a Weibull delay has a gradient at a very short lag", {
   # The probability of these lags is below 1e-16, where the gradient of
   # Stan's `weibull_lcdf()` is not a number with StanHeaders 2.32.

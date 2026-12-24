@@ -104,6 +104,20 @@
   return(formula)
 }
 
+#' Parameters of a fit that the model fixed, not the user
+#'
+#' `update()` with a formula drops the `edt_defaults` attribute of
+#' [.edt_fix_dpars()], so they are then read from the family's store.
+#' @param object A fit, or a list with its `formula` and `family`.
+#' @return The names of the parameters, or `NULL`.
+#' @keywords internal
+.edt_default_dpars <- function(object) {
+  # The attribute is this formula's own.
+  return(
+    attr(object$formula, "edt_defaults") %||% object$family$edt_store$defaults
+  )
+}
+
 #' Whether a fixed parameter value is zero
 #'
 #' The one test of whether an offset is fixed at zero, used by the Stan
@@ -159,7 +173,13 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
     if (is.null(formula$pforms$lroot)) {
       formula <- formula + brms::lf(.edt_default_lroot())
     }
-    formula$pforms$lroot <- .edt_inline_curve_vars(formula$pforms$lroot)
+    .edt_check_curve_day(formula)
+    formula <- .edt_inline_curve_vars(formula, data)
+  }
+  # The fit takes its family from here. Its own store keeps what the fit needs
+  # for a refit from other models built with the same family.
+  if (!is.null(formula$family)) {
+    formula$family$edt_store <- new.env(parent = emptyenv())
   }
   return(formula)
 }

@@ -66,8 +66,9 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   fam$epidisttree <- c(.edt_info(data), list(spec = spec))
   # Shared by the rows of a `brms` call, see .edt_cache_of().
   fam$edt_cache <- new.env(parent = emptyenv())
-  # Holds the reach of an error kernel once the model is built, for a refit,
-  # see .edt_refit().
+  # Holds the prior, the reach of an error kernel, the names of the parameters
+  # the model fixes, the algorithm and `data2`, for a refit, see .edt_refit().
+  # It also holds the row of each person, see .edt_people().
   fam$edt_store <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("epidisttree_family", class(fam))
@@ -142,16 +143,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   if (length(pathways) < 2) {
     return(character(0))
   }
-  key <- .edt_name_key(pathways)
-  if (!all(nzchar(key)) || anyDuplicated(key)) {
-    cli_abort(c(
-      "Pathway names must give unique pathway probability parameter names.",
-      i = paste(
-        "They use only the lower case letters of each pathway name.",
-        "Rename the pathways."
-      )
-    ))
-  }
+  key <- .edt_unique_key(pathways, "pathway", "pathway probability")
   return(paste0("ppath", key[-1]))
 }
 
@@ -163,15 +155,26 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #'   followed by the lower case letters of each event name, in event order.
 #' @keywords internal
 .edt_offset_dpars <- function(events) {
-  key <- .edt_name_key(events)
+  key <- .edt_unique_key(events, "event", "offset")
+  return(list(perror = paste0("perror", key), pmiss = paste0("pmiss", key)))
+}
+
+#' Keys of names that parameters are named after
+#' @param x Names of events or pathways.
+#' @param what What `x` names, `"event"` or `"pathway"`.
+#' @param of What the parameters are, for the message.
+#' @return The keys, from [.edt_name_key()]. It stops when one is empty or
+#'   repeated.
+#' @keywords internal
+.edt_unique_key <- function(x, what, of) {
+  key <- .edt_name_key(x)
   if (!all(nzchar(key)) || anyDuplicated(key)) {
+    label <- paste0(toupper(substr(what, 1, 1)), substring(what, 2))
     cli_abort(c(
-      "Event names must give unique offset parameter names.",
-      i = paste(
-        "They use only the lower case letters of each event name.",
-        "Rename the events."
-      )
+      "{label} names must give unique {of} parameter names.",
+      i = "They use only the lower case letters of each {what} name.
+      Rename the {what}s."
     ))
   }
-  return(list(perror = paste0("perror", key), pmiss = paste0("pmiss", key)))
+  return(key)
 }

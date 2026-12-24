@@ -101,15 +101,17 @@ example from \code{epinowcast} or \code{EpiNow2}. It replaces the smooth curve o
 \item{id}{Optional name of an identifier column, carried through.}
 
 \item{quad_nodes}{Number of Gauss-Legendre nodes for the time within its
-day of an event whose time is shared by two or more delays. A recorded
-event is pinned to its day, so the nodes matter for an unrecorded event
+day of an event whose time is shared by two or more delays. The
+nodes matter for an unrecorded event
 with recorded dates on at least two sides of it. Its delays are then
 integrated over its time rather than over each delay's own. The
 default \code{1} keeps the daily delay pmfs for every event. Set \code{5} to
 remove the downward bias in the delay sds that independent daily
-delays give when such events are common. It is slower, as each
-gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
-data.}
+delays give when such events are common. It is slower. Each
+gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
+lists of 2000 people, and about 5 times as long on the Ebola line list.
+Giving every person in the Ebola line list a last contact date makes a
+gradient at 5 nodes take about 12 times as long again.}
 
 \item{last_contact}{Optional name of a column of per-row dates. The last
 contact date is the last day a person's events can be recorded. It is
@@ -210,11 +212,11 @@ recorded, or the estimate does not reach the 95th percentile, the
 percentile comes from the recorded delays alone, with a warning naming
 the delay. With an \code{entry} event after the root, the line list holds only
 those whose entry event has happened, so the delays up to it are cut
-short with no row waiting for them. The estimate cannot allow for that,
-and a warning says so.
+short with no row waiting for them. The estimate does not allow for that,
+and a warning is given.
 
-This default is a heuristic. Delays longer than their maximum less one
-day are read as wrong dates. So set \code{max_delay} for any delay you
+Delays longer than their maximum less one
+day are treated as wrong dates. So set \code{max_delay} for any delay you
 expect to be longer than the line list shows. A value for each delay lets
 you raise one delay without slowing the others. Lower a value to fit
 faster.
@@ -226,8 +228,8 @@ delay after its latest recorded date. That delay is the longest sum along
 a path of each delay's \code{max_delay} less one day. A message reports how
 many rows this applies to. Unlike \code{epidist}, \code{obs_time_threshold} scales each
 delay's 95th percentile rather than the longest delay, and each delay is
-also capped at its \code{max_delay} because the likelihood sums over a daily
-grid. So treating these rows as not censored does not change the
+also capped at its \code{max_delay} because the likelihood sums over days up
+to it. So treating these rows as not censored does not change the
 likelihood.
 
 Every event shares one error probability, \code{perror}, and one missingness
@@ -240,8 +242,8 @@ its event alone. For example, \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ a
 adds an age effect for hospitalisation alone. That age effect needs a
 prior from you (see the default priors below). Every offset is fixed at
 \code{0} unless the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}} names it. Events are
-often missing at different rates, and a shared \code{pmiss} then reads
-the extra unrecorded dates of the most often missing event as not yet
+often missing at different rates. With a shared \code{pmiss} the extra
+unrecorded dates of the most often missing event then count as not yet
 happened, which lengthens the delays into it. Free that event's offset
 when this is likely.
 A pathway with a single event cannot inform \code{pmiss}, so its prior alone
@@ -249,8 +251,8 @@ sets it there.
 
 A row whose pathway is not known, such as a case whose outcome is not yet
 recorded, has several possible pathways. Its likelihood mixes over them,
-each weighted by its probability. The pathway probabilities are a softmax
-with the first pathway as reference: each later pathway has a parameter,
+each weighted by its probability. The pathway probabilities sum to
+one. Each later pathway has a parameter for its log-odds against the first,
 \code{ppath} followed by the lower case letters of its name, with a
 \code{brms} formula, intercept-only by default. They are in the model when some
 row has several possible pathways, or when the formula names one, and
@@ -259,13 +261,9 @@ pathway, such as the outcome, is constant within each pathway among the
 rows whose pathway is known, and may enter any term of any parameter. Each
 individual then has a row for each pathway in the fit.
 
-An individual's likelihood sums over its rows, so a slice of \code{reduce_sum}
-must hold all of them.
-The rows are laid out in equal blocks of whole individuals, and \code{threads}
-sets the grainsize to the block size (a larger one is rounded up to whole
-blocks) with the static partitioner, so every slice is whole blocks.
-Threading helps line lists of several thousand patterns and slows small
-ones.
+With \code{threads}, the rows of an individual stay together, so the grainsize
+is rounded up to whole individuals.
+Threading helps line lists of several thousand rows and slows small ones.
 
 With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither
@@ -276,6 +274,11 @@ such as \code{pmissdeath ~ 1}, and let the other share \code{pmiss} with the eve
 every pathway has. Where both outcomes may be missing at their own
 rates, give one offset an informative prior, or add a column that flags
 how the outcome was followed up and use it in the \code{pmiss} formula.
+In real time, the case fatality ratio of a group can rest on the prior for
+its missing outcomes when one of its pathways has no outcome event, such as
+recovery outside hospital. Recording who has died and who has survived by
+the observation time, even without dates, separates them. Give each of
+these people only the matching pathways in the \code{pathway} column.
 
 When every row has \code{obs_date = Inf}, an unrecorded event can only be
 missing. The \code{pmiss} terms then do not depend on the true dates, so
@@ -300,38 +303,49 @@ have its date read as wrong when it is right.
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 4)}, with a
-\code{normal(0, 1)} prior on the smooth's standard deviation (\code{sds}). This lets
-the growth rate change over the window, but slowly, and keeps the fit
-fast. The whole formula can be replaced through the \code{formula} of
-\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer knots give a smoother curve, for example
-\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))}. For an outbreak that
-changes faster, raise \code{k}, for example
-\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
-\code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
-formula takes any term \code{brms} allows for a distributional parameter, such
-as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
-It can also read covariates, for example \code{s(root_day, by = site)} or
-\code{(1 | site)}, which give one curve per value of \code{site}. A window of
-one to three days is too short for a curve, so the prior is then flat, as
-with \code{primary = "uniform"}. Each curve is normalised over the window, so
-only its shape is estimated. A fixed curve,
+Its default formula is \code{lroot ~ s(root_day, k = 4, fx = TRUE)}, a thin
+plate spline with four basis functions. \code{fx = TRUE} means that its bends
+are not penalised, so there is no standard deviation to estimate. Its
+three terms share a prior on growth (see the priors below).
+
+The default curve can rise and fall once. It cannot follow an outbreak with
+two waves, and shows them as one. For more than one wave, raise \code{k}, for
+example \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))}. The
+prior on growth stays the same, so each term has a tighter one. Near the
+end of the window the data say less about the curve. Just after a peak it
+can still rise when cases have started to fall.
+
+The whole formula can be replaced through the \code{formula} of
+\code{\link[epidist:epidist]{epidist::epidist()}}. Without \code{fx = TRUE} a smooth has a standard
+deviation (\code{sds}) that sets how much it bends, which is estimated and can
+be slow to sample. The \code{lroot} formula takes any term \code{brms} allows for a
+distributional parameter, such as \code{t2()}, \code{gp(root_day, k = 10)},
+\code{poly(root_day, 2)} or a linear trend.
+It can also be non-linear, for example
+\code{brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)}. Set a prior on
+each of its parameters, such as
+\code{brms::prior(normal(0, 0.15), nlpar = "a")}, as they have no default. It
+can also read covariates, for example
+\code{s(root_day, k = 4, fx = TRUE, by = site)} or
+\code{root_day + (root_day | site)}, which give one curve per value of \code{site}.
+The formula must use \code{root_day}, as the curve would otherwise be flat. For
+a flat curve, use \code{primary = "uniform"}. A window of one to three days is
+too short for a curve, so the prior is then flat, as with
+\code{primary = "uniform"}. Each curve is normalised over the window, so only
+its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood, and \code{loo()} and \code{pp_check()} leave them out.
 
-To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
-\code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with
-\code{primary = "uniform"} or \code{"expgrowth"}, or a curve given as \code{root_curve}.
-They stop with an error for a fit with an estimated root curve, the
-default, or with a covariate that follows the pathway in a formula other
-than those of the pathway probabilities.
+To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model, with one value for
+each person (see \link{epidisttree-loo}). \code{\link[loo:kfold]{loo::kfold()}} and
+\code{\link[brms:reloo]{brms::reloo()}} refit the model without some people, and also work for
+every model (see \link{epidisttree-kfold}).
 
 \code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
 the \code{lroot} formula, as \code{brms} has no interface for a distributional
-parameter's predictor on chosen rows. The parser is tested with \code{brms}
-2.23.0 and checked weekly against its development version. A formula whose
+parameter's predictor on chosen rows. A formula whose
 code it does not recognise stops with an error that names the \code{brms}
 version and the formula.
 
@@ -352,8 +366,41 @@ value.
 the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
-\item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
+\item The standard deviation of a root curve smooth without \code{fx = TRUE}:
+\code{normal(0, 1)}.
+\item The growth per day of the root curve: \code{normal(0, 0.15)} on the day where
+the curve can be steepest, and tighter on the others. Growth of 0.15 a
+day doubles incidence every 4.6 days, and growth of 0.3, two standard
+deviations, every 2.3 days. For growth \code{r} the doubling time is
+\code{log(2) / r}. The prior is for the curve as a whole, whatever its basis
+or \code{k}. It is shared by \code{root_day}, \code{poly()}, the slope of a smooth and
+every term of a smooth with \code{fx = TRUE}. With more terms each has a
+tighter prior. With a curve per group from \code{by} it is for each curve.
+Terms that add up, as in \code{site * root_day}, share it, so it is for the
+curve with most terms and the others have less.
+It does not count the bends of a smooth without \code{fx = TRUE}, \code{gp()}
+terms or group effects, which have priors of their own and add growth.
+Terms of a non-linear \code{lroot} formula, \code{mo()} terms and those with
+\code{decomp = "QR"} have no default.
+\item A term that only moves the level of a root curve, such as \code{site} in
+\code{lroot ~ site * root_day}: fixed at zero, as is the curve's intercept.
+Each curve is normalised, so the data say nothing about its level.
 }
+
+A prior you set for a term of the root curve replaces its default. One for
+\code{class = "b"} of \code{lroot} that names no term does not reach those with a
+default, and a message names them. A special prior such as \code{horseshoe()}
+needs those defaults removed, and the error says how.
+
+If the outbreak could grow faster or slower than the default allows, set
+your own prior on each term of the curve. The coefficient of a smooth or of
+\code{poly()} is not growth per day, so its default prior reads its standard
+deviation from the Stan data, under a name that
+\code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. Doubling it for every term doubles the
+prior on growth. For the first of the three terms of the default curve that
+is \code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}, and \code{sroot_day_2} and
+\code{sroot_day_3} need the same. For \code{primary = "expgrowth"} use
+\code{brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")}.
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set
 one. This holds for every parameter, and for each level in a formula with
@@ -405,8 +452,12 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-kfold}},
+\code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
+\code{\link[=is_epidist_tree_latent_model]{is_epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=new_epidist_tree_latent_model]{new_epidist_tree_latent_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
 \code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }

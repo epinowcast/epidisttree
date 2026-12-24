@@ -350,7 +350,7 @@
   n_g <- nrow(st$active)
   out <- rep(TRUE, length(g))
   for (h in seq_len(n_g)) {
-    may_take <- bitwAnd(paths, 2L^(h - 1L)) > 0L
+    may_take <- .edt_may_take(paths, h)
     if (st$active[h, e] == 0L) {
       out[may_take] <- FALSE
       next

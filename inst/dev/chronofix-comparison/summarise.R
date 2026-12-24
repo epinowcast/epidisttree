@@ -4,6 +4,11 @@
 # parameter), `onsets.csv`, `chains.csv` (one row per Stan chain) and
 # `summary.pdf` to the results folder (`$CC_OUT`, default `results`).
 #
+# `paired-times.csv` compares the time and the effective sample size per second
+# of two tools fitted to a line list in the same task, one after the other on
+# one core. For the latent model, the default model's time is the mean of the
+# fits just before and just after it (`CC_TIME_DEFAULT`).
+#
 # `missing.csv` names each fit that should be there and is not, with the
 # number of its Stan chains that finished. `summary.csv` and
 # `ess-per-second.csv` give the fits expected and the line lists missing from
@@ -176,6 +181,64 @@ if (length(chain_files) > 0) {
   write.csv(chains, file.path(out_dir, "chains.csv"), row.names = FALSE)
 }
 
+# Two tools in the same task, so on one core of one node.
+speeds <- fits |>
+  group_by(tool, setting, size, rep) |>
+  summarise(
+    seconds = first(seconds), min_ess = min(ess), .groups = "drop"
+  )
+default_speed <- speeds |>
+  filter(tool == "epidisttree") |>
+  select(
+    setting, size, rep,
+    default_seconds = seconds, default_min_ess = min_ess
+  )
+timing <- list.files(
+  file.path(out_dir, "timing"), "[.]rds$",
+  full.names = TRUE
+) |>
+  map(readRDS) |>
+  bind_rows(tibble(
+    when = character(), setting = character(), size = numeric(),
+    rep = integer(), min_ess = numeric(), warmup_seconds = numeric(),
+    sampling_seconds = numeric(), leapfrogs = numeric()
+  )) |>
+  group_by(setting, size, rep, when) |>
+  summarise(
+    seconds = sum(warmup_seconds + sampling_seconds),
+    min_ess = first(min_ess), .groups = "drop"
+  ) |>
+  group_by(setting, size, rep) |>
+  summarise(
+    fits = n(), default_seconds = mean(seconds),
+    default_min_ess = first(min_ess),
+    after_over_before = seconds[match("after", when)] /
+      seconds[match("before", when)],
+    .groups = "drop"
+  )
+paired <- bind_rows(
+  speeds |>
+    filter(tool == "chronofix") |>
+    inner_join(default_speed, by = c("setting", "size", "rep")),
+  speeds |>
+    filter(tool == "latent") |>
+    inner_join(filter(timing, fits == 2), by = c("setting", "size", "rep")) |>
+    select(-fits)
+) |>
+  mutate(
+    time_ratio = seconds / default_seconds,
+    ess_per_second_ratio = (min_ess / seconds) /
+      (default_min_ess / default_seconds)
+  )
+write.csv(paired, file.path(out_dir, "paired-times.csv"), row.names = FALSE)
+half <- filter(timing, fits < 2)
+if (nrow(half) > 0) {
+  cat(
+    "TIMING of the default model is there on one side only for",
+    paste(fit_name("latent", half), collapse = ", "), "\n"
+  )
+}
+
 p <- summary_by |>
   filter(reps > 0) |>
   pivot_longer(
@@ -212,5 +275,14 @@ ggsave(file.path(out_dir, "summary.pdf"), p, width = 14, height = 5)
 
 print(as.data.frame(ess_by), row.names = FALSE)
 print(as.data.frame(summary_by), row.names = FALSE, digits = 2)
+paired |>
+  group_by(tool, setting, size) |>
+  summarise(
+    lists = n(), median_time_ratio = median(time_ratio),
+    median_ess_per_second_ratio = median(ess_per_second_ratio),
+    .groups = "drop"
+  ) |>
+  as.data.frame() |>
+  print(row.names = FALSE, digits = 3)
 
 report_missing()

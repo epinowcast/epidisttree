@@ -1,11 +1,11 @@
 #' Check a fit for a chain that treats every date as wrong
 #'
-#' The likelihood has a second mode in which every recorded date is wrong.
-#' A chain that lands there has an error probability, `perror`, near 1,
-#' the root curve collapses and the delays come out short.
-#' The default starting values make this rare, but a user's own `init`,
-#' a wider prior or a different data set can still reach it.
-#' R-hat does not catch it when every chain shares the mode.
+#' A chain can settle where every recorded date is treated as wrong.
+#' Its error probability, `perror`, is then near 1 and the delays are too
+#' short.
+#' The default starting values make this rare, but it can still happen with
+#' your own `init`, a wider prior or other data.
+#' R-hat does not show it when every chain does this.
 #'
 #' The check evaluates the error probability of each event, from the
 #' shared `perror` and the event's offset, at one row per stratum of the
@@ -14,8 +14,8 @@
 #' each chain.
 #' It warns, with class `epidisttree_wrong_mode`, when any chain averages
 #' above 0.9 for any event, whether or not the other chains agree.
-#' The same warning comes from [epidisttree_prob_draws()] and the other
-#' functions that return draws for a fit.
+#' The same warning comes from `summary()` of a fit, and from
+#' [epidisttree_prob_draws()] and the other functions that return draws.
 #' Muffle it with [suppressWarnings()] using that class.
 #'
 #' @param object A fit from [epidist::epidist()] with an

@@ -1,10 +1,5 @@
-skip_on_cran()
-skip_if_not_installed("cmdstanr")
+skip_if_no_cmdstan()
 skip_if_not_installed("loo")
-skip_if(
-  is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-  "CmdStan not installed"
-)
 
 test_that("a fit gives log_lik, posterior predictions and loo", {
   withr::local_seed(1)
@@ -170,6 +165,36 @@ test_that("a fit starts away from the mode where every date is wrong", {
   expect_true(all(perror < 0.05))
 })
 
+test_that("a delay without an intercept fits, by sampling and meanfield", {
+  delays <- epidisttree_delays("onset", "report")
+  sim <- withr::with_seed(1, simulate_epidisttree(
+    60, delays,
+    mean = 4, sd = 2,
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-10")
+  ))
+  sim$observed$grp <- rep_len(c("a", "b"), nrow(sim$observed))
+  data <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    obs_date = Inf, max_delay = 20, primary = "uniform"
+  ))
+  for (algorithm in c("sampling", "meanfield")) {
+    fit <- suppressMessages(suppressWarnings(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 0 + grp), family = brms::lognormal(),
+      prior = brms::set_prior("normal(1, 1)", class = "b"),
+      backend = "cmdstanr", algorithm = algorithm, chains = 1, iter = 1000,
+      refresh = 0, seed = 1
+    )))
+    draws <- as.matrix(fit, variable = c("b_grpa", "b_grpb"))
+    expect_true(all(is.finite(draws)))
+    # The mean of the log for a mean of 4 and a standard deviation of 2.
+    expect_equal(
+      unname(colMeans(draws)), rep(log(4) - log(1.25) / 2, 2),
+      tolerance = 0.25
+    )
+  }
+})
+
 test_that("loo moment matching works on a cmdstanr fit", {
   # brms compiles the model with rstan here, which fails on the CI runners.
   skip_on_ci()
@@ -200,8 +225,6 @@ test_that("loo moment matching works on a cmdstanr fit", {
 })
 
 test_that("a fit recovers the values its formula simulated", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   formula <- brms::bf(
     mu ~ 1, muonsethosp ~ age + (1 | district), pmiss ~ age

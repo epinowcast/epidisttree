@@ -64,7 +64,10 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 - `design.R` holds the design, the table `runs` with one row per line list, and the simulator call.
 - `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit, one of the imputed onsets, and the times, step size and leapfrog steps of each Stan chain.
   CmdStan writes the draws of each chain to `csv/` in the results folder as it runs, so finished chains are kept if the fit is stopped.
-- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv`, `chains.csv` and `summary.pdf`.
+- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `paired-times.csv`, `fits.csv`, `onsets.csv`, `chains.csv` and `summary.pdf`.
+  How busy a node is changes the time of a fit, so compare times with `paired-times.csv`.
+  Each of its rows compares two models fitted to one line list, one after the other on one core.
+  Compare sizes by the time per leapfrog step in `chains.csv` as well.
   It names the fits that are missing in `missing.csv`, in the summary tables and on the figure, and then ends with an error.
 - `slurm/` holds the scripts for a Slurm cluster.
 
@@ -80,6 +83,10 @@ These variables pick what to run.
 | `CC_SIZES` | Sizes, comma separated | all |
 | `CC_REPS` | The first so many line lists of each | all |
 | `CC_TOOLS` | Tools to fit, comma separated, from `epidisttree`, `chronofix` and `latent` | `epidisttree,chronofix` |
+
+With `CC_TIME_DEFAULT=yes`, a task that fits `latent` also fits the default model just before and just after it.
+Those two fits are only for timing.
+They go to `timing/` in the results folder, and no table of estimates uses them.
 
 A `latent` fit takes hours at 300 people, and the study has none at 1000.
 
@@ -116,14 +123,19 @@ The fits start once the install has succeeded, and the summary starts once every
 1. `install.sbatch` installs those packages and `epidisttree` into `CC_LIB`, copies CmdStan and compiles the Stan models once.
 2. `fit.sbatch` is an array with one task per line list, each on one core.
    A task fits every tool to its line list, so their times are from the same node.
-   At most 16 tasks run at once, or 8 if the line lists of 1000 people are picked.
+   At most 35 tasks run at once.
 3. `summarise.sbatch` runs `summarise.R`.
 
 If a task fails or reaches its time limit, the summary still runs, and its job fails so that the gap is seen.
 Its log and `missing.csv` name each missing fit and how many of its chains finished.
 That count covers every attempt at the fit, as a new attempt leaves the earlier chains in place.
 Run `submit.sh` again, and the tasks whose fits are saved end at once.
-Do not run it while an earlier array still runs, as it installs the package again.
+Do not run it while an earlier array still runs, as it installs the package again, unless `CC_JOBS=fits` leaves the install out.
+
+Several arrays can share one install.
+Submit the install once with `CC_JOBS=install` and every setting, size and tool they need.
+Then submit each array with `CC_JOBS=fits` and `CC_AFTER=afterok:` followed by the number of the install job.
+`CC_MAX_TASKS` is for each array, so arrays that run at the same time have to share it out.
 
 Options go to the array, such as `slurm/submit.sh --time=12:00:00`, and `--test-only` checks the jobs without submitting them.
 The time limit is otherwise set by the largest size picked.
@@ -134,7 +146,9 @@ The log of each task names its processor.
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `CC_MAX_TASKS` | Tasks that run at once | `16`, or `8` with 1000 people |
+| `CC_MAX_TASKS` | Tasks that run at once | `35` |
+| `CC_JOBS` | `install` for the install alone, `fits` for the array and summary without it | `all` |
+| `CC_AFTER` | Slurm dependency of the array with `CC_JOBS=fits` | none |
 | `CC_R_MODULE` | Module that provides R, empty for none | `R/4.4.0` |
 | `CC_LIB` | R library to install into and use | `$HOME/R/chronofix-study` |
 | `CC_EXTRA_LIB` | Second library, read after `CC_LIB`, for `epidisttree`'s dependencies | `$HOME/R/4.4` |

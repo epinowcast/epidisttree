@@ -18,12 +18,12 @@ otherwise the event's key as in its \verb{perror<event>} offset), \code{perror}
 \code{.chain} is \code{NA} when the draws are a subset.
 }
 \description{
-The likelihood has a second mode in which every recorded date is wrong.
-A chain that lands there has an error probability, \code{perror}, near 1,
-the root curve collapses and the delays come out short.
-The default starting values make this rare, but a user's own \code{init},
-a wider prior or a different data set can still reach it.
-R-hat does not catch it when every chain shares the mode.
+A chain can settle where every recorded date is treated as wrong.
+Its error probability, \code{perror}, is then near 1 and the delays are too
+short.
+The default starting values make this rare, but it can still happen with
+your own \code{init}, a wider prior or other data.
+R-hat does not show it when every chain does this.
 }
 \details{
 The check evaluates the error probability of each event, from the
@@ -33,8 +33,8 @@ It averages the probability over the rows and then over the draws of
 each chain.
 It warns, with class \code{epidisttree_wrong_mode}, when any chain averages
 above 0.9 for any event, whether or not the other chains agree.
-The same warning comes from \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}} and the other
-functions that return draws for a fit.
+The same warning comes from \code{summary()} of a fit, and from
+\code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}} and the other functions that return draws.
 Muffle it with \code{\link[=suppressWarnings]{suppressWarnings()}} using that class.
 }
 \examples{
