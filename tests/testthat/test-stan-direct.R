@@ -650,24 +650,30 @@ test_that("rows with a count of 0 give the lpmf of data without them", {
 
 test_that("an impossible record adds nothing with a count of 0", {
   toy <- toy_structure()
-  data <- as_epidist_tree_model(
-    toy_linelist(), toy$delays,
-    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
-  )
-  fns <- compile_edt_functions(data)
+  # The tables of the likelihood follow the dates, so each line list has its
+  # own data.
+  toy_data <- function(linelist) {
+    return(suppressWarnings(suppressMessages(as_epidist_tree_model(
+      linelist, toy$delays,
+      max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform",
+      date_min = as.Date("2024-12-20")
+    ))))
+  }
+  possible <- toy_data(toy_linelist())
   # An admission before the onset, when no date can be wrong.
+  linelist <- toy_linelist()
+  linelist$hosp[1] <- linelist$onset[1] - 2
+  impossible <- toy_data(linelist)
   dpars <- toy_dpars(n = 1)
   dpars$perror <- 0
-  given <- edt_lpmf_args(data, dpars)
-  lpmf <- function(counts, hosp) {
+  fns <- compile_edt_functions(possible)
+  lpmf <- function(data, counts) {
+    given <- edt_lpmf_args(data, dpars)
     given$w <- counts
-    given$d2[1] <- hosp
-    given$uppers[[1]][2] <- hosp
     return(do.call(fns$tree_lpmf, given))
   }
-  early <- given$d1[1] - 2L
-  possible <- lpmf(c(0, 1, 1), given$d2[1])
-  expect_true(is.finite(possible))
-  expect_identical(lpmf(c(1, 1, 1), early), -Inf)
-  expect_identical(lpmf(c(0, 1, 1), early), possible)
+  expect_identical(lpmf(impossible, c(1, 1, 1)), -Inf)
+  without <- lpmf(possible, c(0, 1, 1))
+  expect_true(is.finite(without))
+  expect_equal(lpmf(impossible, c(0, 1, 1)), without, tolerance = 1e-12)
 })
