@@ -119,12 +119,12 @@ test_that("a range in the upper tail has the exact value and gradient", {
       list(what = what, k = k, pos = pos, width = width), files[1]
     )
     cmdstanr::write_stan_json(list(params_r = matrix(x, 1)), files[2])
-    run <- processx::run(model$exe_file(), c(
+    status <- system2(model$exe_file(), shQuote(c(
       "log_prob", paste0("unconstrained_params=", files[2]), "data",
       paste0("file=", files[1]), "output", paste0("file=", files[3]),
       "sig_figs=17"
-    ), error_on_status = FALSE)
-    if (run$status != 0) {
+    )), stdout = FALSE, stderr = FALSE)
+    if (status != 0) {
       return(rep(NA_real_, 5))
     }
     return(unlist(
