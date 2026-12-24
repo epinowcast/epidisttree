@@ -2,7 +2,7 @@
 # header as well, as a package built with rstan has them.
 library(rstan); library(primarycensored)
 code <- function(name, cpp = FALSE) paste(
-  "functions {", pcd_load_stan_functions("gamma_lcdf_lccdf_logx", dependencies = TRUE, cpp = cpp), "}",
+  "functions {", pcd_load_stan_functions(c("gamma_lcdf_logx", "gamma_lcdf_lccdf_logx"), dependencies = TRUE, cpp = cpp), "}",
   "data { int N; vector[N] lx; vector[N] a; int kind; int which; }",
   "parameters { vector[N] u; vector[N] v; }",
   "model { for (i in 1:N) {",
