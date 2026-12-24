@@ -67,8 +67,8 @@
 #' The curve's basis is built away from the user's environment, so a
 #' variable such as `k` in `s(root_day, k = k)` would not be found there.
 #' Numeric variables found in a formula's environment are replaced by
-#' their values, other than those with the name of a parameter. A matrix is
-#' left as its name, as `brms` looks for it in `data2`. As in R's own
+#' their values, other than those with the name of a parameter and those
+#' `brms` looks up in `data2` (see [.edt_data2_names()]). As in R's own
 #' formulas, a column of the data goes before a number of the same name,
 #' except in a setting of a smooth (see [.edt_put_settings()]). The `y` and
 #' `n` the model adds are not columns the user gave, so they do not.
@@ -80,9 +80,8 @@
   used <- .edt_curve_forms(formula)
   columns <- setdiff(names(data), c("y", "n"))
   formula$pforms[used] <- lapply(formula$pforms[used], function(f) {
-    # `brms` looks for a matrix in `data2` by its name.
-    vals <- Filter(function(x) is.numeric(x) && !is.matrix(x), mget(
-      setdiff(all.vars(f), c(used, "root_day")),
+    vals <- Filter(is.numeric, mget(
+      setdiff(all.vars(f), c(used, "root_day", .edt_data2_names(f))),
       envir = environment(f), inherits = TRUE, ifnotfound = list(NULL)
     ))
     out <- .edt_put_settings(f, vals)
@@ -93,6 +92,28 @@
     return(out)
   })
   return(formula)
+}
+
+#' The names in a formula that `brms` looks up in `data2`
+#'
+#' They are in the `cov` of `gr()` and `mm()`, and the matrix `M` of `car()`,
+#' `sar()` and `fcor()`.
+#' @param expr A formula or a part of one.
+#' @return A character vector of names.
+#' @keywords internal
+.edt_data2_names <- function(expr) {
+  if (!is.call(expr)) {
+    return(character(0))
+  }
+  term <- deparse1(expr[[1]])
+  found <- character(0)
+  if (term %in% c("gr", "mm")) {
+    found <- all.vars(expr$cov)
+  } else if (term %in% c("car", "sar", "fcor")) {
+    found <- all.vars(match.call(getExportedValue("brms", term), expr)$M)
+  }
+  inner <- lapply(as.list(expr)[-1], .edt_data2_names)
+  return(unique(c(found, unlist(inner))))
 }
 
 #' Put values into the settings of the smooths of a formula

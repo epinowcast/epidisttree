@@ -131,8 +131,8 @@ test_that("other terms can use a matrix in data2", {
         got <- build(model, site_formula(on, term), prior, data2)
         fit <- unsampled(got, data2)
         # `brms` keeps the matrix of `car()` as a sparse one.
-        expect_equal(as.matrix(fit$data2$A), data2$A)
-        expect_equal(as.matrix(refit(fit, model)$data2$A), data2$A)
+        expect_identical(as.matrix(fit$data2$A), data2$A)
+        expect_identical(as.matrix(refit(fit, model)$data2$A), data2$A)
       }
     }
   }
