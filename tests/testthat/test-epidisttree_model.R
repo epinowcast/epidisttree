@@ -448,7 +448,8 @@ test_that("each model type has default priors for its parameters", {
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
   expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
-  expect_identical(prior$prior[prior$dpar == "pgrowth"], "normal(0, 0.15)")
+  # The growth rate prior matches epidist's meta model.
+  expect_identical(prior$prior[prior$dpar == "pgrowth"], "normal(0, 0.25)")
   retro <- as_epidist_tree_model(
     ll, delays,
     primary = "uniform", max_delay = 10

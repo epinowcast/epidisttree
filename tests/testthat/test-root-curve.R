@@ -667,10 +667,12 @@ test_that("each term of the root curve that follows the day has a prior", {
   expect_identical(
     growth_priors(lroot ~ 0 + root_day), c(edt_growth_sd_root_day = 0.15)
   )
-  # The level of a site's curve does not follow the day.
-  expect_identical(
+  # The level of a site's curve does not follow the day. Its slope adds to
+  # the one all sites share, so its curve is the steepest and is scaled.
+  expect_equal(
     growth_priors(lroot ~ site * root_day),
-    c(edt_growth_sd_root_day = 0.15, edt_growth_sd_siteb_u3a_root_day = 0.15)
+    c(edt_growth_sd_root_day = 0.15, edt_growth_sd_siteb_u3a_root_day = 0.15) /
+      sqrt(2)
   )
   expect_named(
     growth_priors(lroot ~ s(root_day, by = site, k = 3)),
@@ -681,13 +683,59 @@ test_that("each term of the root curve that follows the day has a prior", {
   )
   expect_length(growth_priors(lroot ~ s(root_day, k = 4)), 1)
   expect_length(growth_priors(lroot ~ gp(root_day, k = 5)), 0)
-  # The largest change of each column over a day of the window.
-  sdata <- curve_build(lroot ~ poly(root_day, 3), fn = brms::make_standata)
-  x <- sdata$X_lroot[sdata$edt_grid[1, ], -1]
-  expect_identical(
-    unname(growth_priors(lroot ~ poly(root_day, 3))),
-    unname(0.15 / apply(abs(diff(x)), 2, max))
+})
+
+test_that("the prior on growth is for the whole curve", {
+  delays <- epidisttree_delays("onset", "report")
+  start <- as.Date("2025-01-01")
+  onset <- start + round(seq(0, 70, length.out = 90))
+  model <- suppressMessages(as_epidist_tree_model(
+    data.frame(
+      onset,
+      report = onset + rep(1:5, 18), site = rep(c("a", "b", "c"), 30)
+    ), delays,
+    obs_date = Inf, date_min = start, max_delay = 10
+  ))
+  # The sd of growth on the steepest day of each curve, from prior draws.
+  steepest <- function(lroot) {
+    s <- unclass(suppressMessages(epidist::epidist(
+      model,
+      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+      fn = brms::make_standata
+    )))
+    x <- cbind(s$X_lroot, s$Xs_lroot)
+    x <- x[, colnames(x) != "Intercept", drop = FALSE]
+    sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
+    x <- x[, match(names(sds), .edt_growth_name(colnames(x))), drop = FALSE]
+    draws <- withr::with_seed(
+      1, matrix(stats::rnorm(4000 * length(sds)), length(sds))
+    )
+    return(apply(s$edt_grid, 1, function(rows) {
+      growth <- diff(x[rows, , drop = FALSE]) %*% (sds * draws)
+      return(max(apply(growth, 1, stats::sd)))
+    }))
+  }
+  curves <- list(
+    lroot ~ root_day,
+    lroot ~ s(root_day, k = 4, fx = TRUE),
+    lroot ~ s(root_day, k = 8, fx = TRUE),
+    lroot ~ s(root_day, k = 15, fx = TRUE),
+    lroot ~ s(root_day, k = 4, bs = "cr", fx = TRUE),
+    lroot ~ poly(root_day, 3),
+    lroot ~ splines::ns(root_day, knots = max(root_day) * 1:2 / 3),
+    lroot ~ cut(root_day, 4),
+    lroot ~ root_day + poly(root_day, 2)
   )
+  for (lroot in curves) {
+    expect_equal(steepest(lroot), 0.15, tolerance = 0.05)
+  }
+  # One curve per site gives each the same prior.
+  by_site <- steepest(lroot ~ s(root_day, k = 4, fx = TRUE, by = site))
+  expect_equal(by_site, rep(0.15, 3), tolerance = 0.05)
+  # A shared slope and one that sites add share it, so the first site, with
+  # the shared slope alone, has less.
+  added <- steepest(lroot ~ site * root_day)
+  expect_equal(added, 0.15 * c(1 / sqrt(2), 1, 1), tolerance = 0.05)
 })
 
 test_that("a user's prior can be a multiple of the default growth prior", {
