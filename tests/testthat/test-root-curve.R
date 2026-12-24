@@ -124,16 +124,16 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "matrix edt_lq", fixed = TRUE)
 })
 
-test_that("the default root curve has four basis functions", {
+test_that("the default root curve has eight basis functions", {
   data <- curve_data(primary = "curve")
-  expect_gt(attr(data, "edt_W"), 4L)
+  expect_gte(attr(data, "edt_W"), 8L)
   sdata <- epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   )
-  # Four basis functions, less the intercept, with no penalty.
-  expect_identical(ncol(sdata$Xs_lroot), 3L)
+  # Eight basis functions, less the intercept, with no penalty.
+  expect_identical(ncol(sdata$Xs_lroot), 7L)
   expect_false(any(startsWith(names(sdata), "Zs_lroot")))
 })
 
@@ -152,7 +152,7 @@ test_that("the default root curve has a growth prior on each term and no sd", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_stancode
   )
-  for (i in 1:3) {
+  for (i in 1:7) {
     expect_match(
       code, paste0("bs_lroot[", i, "] | 0, edt_growth_sd_sroot_day_", i),
       fixed = TRUE
