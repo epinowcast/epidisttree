@@ -146,13 +146,13 @@ NULL
   ))
 }
 
-#' The upward pass of an individual under each possible pathway
+#' The beliefs about an individual's dates under each possible pathway
 #' @param paths Output of [.edt_row_pathways()].
-#' @return A list of the output of [.edt_upward()] for each pathway in
+#' @return A list of the output of [.edt_messages()] for each pathway in
 #'   `paths$set`.
 #' @keywords internal
 .edt_pathway_ups <- function(paths) {
-  return(lapply(paths$rows[paths$set], .edt_upward))
+  return(lapply(paths$rows[paths$set], .edt_messages))
 }
 
 #' Expected number of recorded dates for `brms`
@@ -197,7 +197,7 @@ NULL
 #' @inheritParams .edt_sample
 #' @return A vector with one value per draw.
 #' @keywords internal
-.edt_epred_row <- function(rw, up = .edt_upward(rw)) {
+.edt_epred_row <- function(rw, up = .edt_messages(rw)) {
   st <- rw$st
   pars <- rw$pars
   g <- rw$g
@@ -341,7 +341,7 @@ NULL
 #'   fastest) and one column per event. Its `error` attribute is a logical
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
-.edt_replicate <- function(rw, up = .edt_upward(rw), copies = 1L) {
+.edt_replicate <- function(rw, up = .edt_messages(rw), copies = 1L) {
   dates <- rw$dates
   g <- rw$g
   tobs <- rw$tobs
