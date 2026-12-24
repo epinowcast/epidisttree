@@ -337,8 +337,7 @@
   # Days from the same start a wrong date can fall on. Without censoring
   # they run past the root window.
   out$edt_ewin <- as.integer(win$row_end - win$start + 1L)
-  # Rows of individuals take the first day of the window, so they add no
-  # new value of `root_day` to the smooth's basis.
+  # The day is set when the rows of the window are added.
   if (smooth) out$root_day <- 0L
   rel_upper <- upper_mat - anchor
   rel[is.na(rel)] <- .edt_missing_date
