@@ -2,11 +2,12 @@
 #'
 #' The one place the model's default priors are set, on the link scale of
 #' each parameter. They are listed in [as_epidist_tree_model()].
-#' @return A named list of prior strings: `delay_mu`, `delay_other`,
+#' @return A named list, of prior strings but for `lroot_growth`: `delay_mu`, `delay_other`,
 #'   `perror`, `errorscale`, `errorsd`, `errortheta` (each mixing weight),
 #'   `pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
-#'   `ppath` (each pathway probability parameter), `pgrowth`, which the
-#'   terms of the root curve that follow the day share, and `lroot_sds`.
+#'   `ppath` (each pathway probability parameter), `pgrowth`,
+#'   `lroot_growth`, the standard deviation of the root curve's growth in a
+#'   day (see [.edt_growth_sd()]), and `lroot_sds`.
 #' @keywords internal
 .edt_priors <- function() {
   return(list(
@@ -20,6 +21,7 @@
     offset = "normal(0, 1)",
     ppath = "logistic(0, 1)",
     pgrowth = "normal(0, 0.25)",
+    lroot_growth = 0.15,
     lroot_sds = "normal(0, 1)"
   ))
 }
@@ -89,7 +91,7 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   if (!"prior" %in% names(args)) {
     return(invisible(NULL))
   }
-  flat <- .edt_flat_effects(data, formula, args$prior)
+  flat <- .edt_flat_effects(data, formula, args$prior, args$data2)
   if (nrow(flat) == 0) {
     return(invisible(NULL))
   }
@@ -124,10 +126,11 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
 #' counts.
 #' @inheritParams .edt_inform_flat_prior
 #' @param prior A `brmsprior`, or `NULL` for none.
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @return The rows of [brms::default_prior()] of the effects, as a data
 #'   frame.
 #' @keywords internal
-.edt_flat_effects <- function(data, formula, prior) {
+.edt_flat_effects <- function(data, formula, prior, data2 = NULL) {
   spec <- .edt_dpar_spec(data)
   forms <- formula$pforms
   dpars <- intersect(
@@ -141,7 +144,9 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   if (length(covariates) == 0 && length(nlpars) == 0) {
     return(data.frame())
   }
-  known <- as.data.frame(brms::default_prior(formula, data = data))
+  known <- as.data.frame(
+    brms::default_prior(formula, data = data, data2 = data2)
+  )
   own <- known$dpar %in% dpars & known$coef != "Intercept"
   found <- known[
     known$class == "b" & nzchar(known$coef) & (own | known$nlpar %in% nlpars), ,

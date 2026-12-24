@@ -31,7 +31,7 @@ This page is for users who want to know what `epidisttree` assumes and how it co
 
 ## What are we going to do
 
-We set out the marginal model, which `epidisttree` fits to the output of `as_epidist_tree_model()`, one piece at a time.
+We describe the marginal model, which `epidisttree` fits to the output of `as_epidist_tree_model()`:
 
 1. The delays between events, arranged as a tree.
 2. How true dates become recorded dates: errors, missing dates and the observation time.
@@ -58,9 +58,7 @@ The page assumes you know what a delay distribution is and why censoring and tru
 knitr::include_graphics(file.path("figures", "model-schematic.svg"))
 ```
 
-Figure \@ref(fig:schematic) shows the pieces of the model.
-
-- The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays. The delays form a tree, in which every event after the first follows exactly one earlier event, its *parent*.
+- The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays (Figure \@ref(fig:schematic)). The delays form a tree, in which every event after the first follows exactly one earlier event, its *parent*.
 - Each event has a true date. A child's true date is its parent's true date plus a delay drawn from that delay's distribution.
 - The line list holds the recorded dates. A recorded date is either correct or wrong. A wrong date can fall on any day in a fixed range.
 - An event with no recorded date is missing, has not happened yet, or happened after the person's last contact.
@@ -69,8 +67,8 @@ Figure \@ref(fig:schematic) shows the pieces of the model.
 People may follow different pathways, such as dying or recovering, and the pathway may not be known.
 A line list may also hold only people who have had one event, its *entry event*, such as hospital admission.
 
-The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
-It adds up the probability of the recorded dates over every possible set of true dates.
+The delay distributions and the error and missingness probabilities are estimated from what was recorded for everyone in the line list.
+The likelihood adds up the probability of the recorded dates over every possible set of true dates.
 The true dates and error indicators are summed out rather than sampled, so only the model parameters are sampled.
 The latent model, `as_epidist_tree_latent_model()`, samples a time for every event instead (see the [latent model page](https://epidisttree.epinowcast.org/articles/latent-model.html)).
 After the fit, the true dates can be drawn for each person, and so can the dates still to be reported for them (Section \@ref(nowcast)).
@@ -102,8 +100,6 @@ In the package, [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/r
 
 # The delays between events {#delays}
 
-The delays are what most users want to estimate.
-
 Each delay $k$ has a continuous distribution with density $f_k$.
 Its family can be any that both `epidist` and `primarycensored` [@primarycensored] support.
 These are the lognormal, gamma, Weibull, exponential and generalised gamma.
@@ -134,9 +130,7 @@ A pathway with several delays chains them along the tree.
 In Figure \@ref(fig:schematic)A the onset to death time is the onset to hospital admission delay followed by the hospital admission to death delay.
 Each delay has its own distribution and parameters.
 
-The model never needs the distribution of the total time.
-It sums over the true date of every event in between.
-A missing or wrong hospital admission date is therefore handled by trying every day it could have been.
+The likelihood sums over the true date of every event in between, so a missing or wrong hospital admission date is handled by trying every day it could have been.
 
 Branches are independent given their parent's date.
 The report date and the hospital admission date both depend on the onset date, but not on each other.
@@ -152,8 +146,6 @@ Each row has an observation time $T$, and every piece below is set relative to i
 
 ## Wrong dates {#errors}
 
-Some recorded dates are wrong.
-
 A recorded date is correct with probability $1 - \epsilon$.
 Otherwise it is wrong, and an *error family* sets where it falls.
 Given a true date $t$ and that the event is recorded, the probability of the recorded date $y$ is
@@ -161,7 +153,7 @@ $$
 \Pr(y \mid t) = (1 - \epsilon)\, \mathbb{1}(y = t) + \epsilon\, f(y \mid t), (\#eq:error)
 $$
 where $f$ is the error family.
-There are three error families.
+The error families are:
 
 - `"uniform"`: $f(y \mid t) = 1 / N$ over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row.
   It applies whatever the true date is, so a wrong date can fall on it.
@@ -179,7 +171,7 @@ Its weights are rescaled to sum to one over those days.
 $M$ is where the kernel falls below 1% of its peak, with its scale at the 90th percentile of its prior.
 
 Several error families form a *mixture*.
-For example a uniform and a Laplace family read a wrong date as near its true date or as anywhere in the range.
+For example with a uniform and a Laplace family a wrong date can be near its true date or anywhere in the range.
 The weights of the families add up to one, and each family after the first has a parameter for its log-odds against the first.
 
 The default family is uniform (Figure \@ref(fig:errors)).
@@ -342,9 +334,12 @@ q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 $$
 where the sum runs over the root window.
 The log curve $\eta$ is a smooth of the day counted from `date_min`.
-By default it has $k = 4$ basis functions, which limits how often it can bend, and the standard deviation of the smooth has a $\text{Normal}(0, 1)$ prior.
+By default it is a thin plate spline with $k = 4$ basis functions, `s(root_day, k = 4, fx = TRUE)`.
+Its bends are not penalised, so there is no standard deviation to estimate.
+Its three terms share a prior on growth per day (Table \@ref(tab:priors)).
 A window of one to three days is too short for a curve, so the prior is then flat.
-The default lets the growth rate change over the window, but slowly.
+The default curve can rise and fall once.
+For an outbreak with more than one wave, use a larger $k$, such as `s(root_day, k = 8, fx = TRUE)`.
 
 The curve needs no case counts.
 The expected number of root events on day $t$, among people who would be in the line list, is proportional to $\exp\{\eta(t)\}$.
@@ -361,6 +356,8 @@ In the package, [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/r
 
 A fixed curve is treated as known.
 The estimated curve flattens sharp peaks, and is uncertain near the observation time and when many first dates are missing.
+Just after a peak it can still rise when cases have started to fall.
+With the default $k = 4$ it shows two waves as one.
 It is not a model of transmission, so use [`EpiNow2`](https://epiforecasts.io/EpiNow2/) or [`epinowcast`](https://package.epinowcast.org) for incidence.
 :::
 
@@ -427,7 +424,7 @@ At most one outcome can have its own missingness, and the other shares $\mu$ wit
 # The likelihood {#likelihood}
 
 The likelihood is the probability of what was recorded for a person, given the parameters.
-We build it for one individual in three steps.
+We build it for one individual.
 
 First, multiply the root prior, each delay and each event's evidence, and add over every set of true dates:
 $$
@@ -450,8 +447,7 @@ With $T = \infty$ it is one less the probability that every event is missing.
 # How the likelihood is computed {#computation}
 
 The likelihood is a sum over every combination of true dates, which is too many to add one by one.
-`epidisttree` gets the same sum faster, and you can use the package without reading how.
-It computes Equation \@ref(eq:lik) one event at a time, starting from the events that nothing follows and working back to the root (Figure \@ref(fig:messages)).
+`epidisttree` gets the same sum faster by computing Equation \@ref(eq:lik) one event at a time, starting from the events that nothing follows and working back to the root (Figure \@ref(fig:messages)).
 How much work an event takes depends on what follows it in the person's pathway.
 
 - If no other event follows from it, nothing recorded later depends on its true date.
@@ -485,7 +481,6 @@ This is known as the sum-product algorithm.
 []{#sharing}Each $m_e(s)$ depends only on the gaps between a person's dates, not on when in the outbreak they fall.
 So people with the same gaps, pathway and covariates share it, and only the sum over the root's date is done for each person.
 People whose dates are near their observation time share it only with others the same number of days from theirs.
-Two more things are done once.
 People with the same dates, pathway, covariates and observation time are combined into one row, whose log-likelihood is multiplied by their number.
 The probabilities of each delay (Equation \@ref(eq:pmf)) are computed once for each set of covariates.
 
@@ -546,10 +541,9 @@ Equation \@ref(eq:msg) then multiplies $b_e(t)$ by the probability of a delay of
 ## Events shared by several delays {#quadrature}
 
 An event that ends one delay and starts another, or starts several, has one time within its day, which those delays share.
-By default (`quad_nodes = 1`) the model does not use this, because the bias it causes is small for most delays.
-When the shared event was often unrecorded, the estimated standard deviation of a delay was about 2% too low for a true value of 2 days, 7% at 0.8 days and 13% at 0.2 days (see the [shared events article](https://epidisttree.epinowcast.org/articles/shared-events.html)).
-Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a shared event is often unrecorded.
-The fit then takes longer.
+By default (`quad_nodes = 1`) each delay has its own time within the day.
+The estimated standard deviations of short delays are then too low when the shared event is often unrecorded.
+Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a shared event is often unrecorded (see the [shared events article](https://epidisttree.epinowcast.org/articles/shared-events.html) for the size of the bias and how much longer the fit takes).
 
 The bias arises because each daily pmf averages over the time within the day on its own.
 If the shared event is unrecorded and dates on at least two sides of it are recorded, this adds variance to the total delay.
@@ -563,7 +557,7 @@ With `quad_nodes` set to $Q$, the sum for such an unrecorded event also runs ove
 These are the nodes of Gauss-Legendre quadrature, a rule for integrating with few points.
 The probability of a delay between two nodes is the difference of its cdf over a narrow cell around them.
 With an exponential growth prior, the weights of the root's nodes also follow the growth within the day.
-All other rows keep the daily likelihood.
+All other rows use the daily probabilities of Equation \@ref(eq:pmf).
 The latent model, `as_epidist_tree_latent_model()`, samples one time for each event, so its delays share it in every row.
 
 ::: {.alert .alert-warning}
@@ -592,11 +586,14 @@ Table \@ref(tab:priors) gives them for the intercept of each parameter, on the s
 | Error mixture weight | `errortheta<family>` | log-odds | $\text{Logistic}(0, 1)$ | weight, with two families | 0.5 (0.025 to 0.975) |
 | Pathway probability | `ppath<pathway>` | log-odds | $\text{Logistic}(0, 1)$ | probability, with two pathways | 0.5 (0.025 to 0.975) |
 | Growth rate | `pgrowth` | identity | $\text{Normal}(0, 0.25)$ | per day | 0 (-0.49 to 0.49) |
-| Growth added by each root curve term that follows the day | `b` of `lroot` | identity | $\text{Normal}(0, 0.25)$, where the term's growth is largest | per day | 0 (-0.49 to 0.49) |
-| Standard deviation of the root curve's smooth | `sds` of `lroot` | identity | $\text{Normal}(0, 1)$, above zero | log curve | 0.67 (0.031 to 2.2) |
+| Growth of the root curve | `b` of `lroot` | identity | $\text{Normal}(0, 0.15)$, on the day where the curve can be steepest | per day | 0 (-0.29 to 0.29) |
+| Standard deviation of a root curve smooth without `fx = TRUE` | `sds` of `lroot` | identity | $\text{Normal}(0, 1)$, above zero | log curve | 0.67 (0.031 to 2.2) |
 
 Table: (\#tab:priors) The default priors. The first delay uses the parameter names as shown, and each later delay adds its own name to them.
 
+For the root curve, growth of 0.15 a day, one standard deviation of its prior, doubles incidence every 4.6 days, and growth of 0.3 a day does so every 2.3 days.
+This prior is for the curve as a whole, whatever its basis or $k$, so its terms share it.
+It does not count the bends of a penalised smooth, Gaussian processes or group effects, which add to it.
 An offset is zero unless a formula names it.
 The curve's intercept, and any term that only moves its level, is fixed at zero, as only its shape matters.
 
@@ -647,7 +644,7 @@ t_e & \text{with probability } (1 - \mu)(1 - \epsilon) \text{ if } C < t_e \le T
 $$
 Here $C$ is the last contact date, which is $T$ for a person without one (Section \@ref(contact)).
 A wrong date is drawn from the error family over the days from `date_min` to $T'$.
-An event on or before $C$ stays unrecorded, because the model reads it as missing.
+An event on or before $C$ stays unrecorded, because it is then missing.
 
 Each draw gives one projected line list.
 Counting its dates by event and day gives a nowcast of the counts.

@@ -550,7 +550,7 @@ test_that("the default priors are pinned", {
   for (dp in c("pmissonset", "perrorreport", "pmisshosp")) {
     expect_identical(prior_of(prior, dp), "normal(0, 1)")
   }
-  expect_identical(prior_of(prior, "lroot", "sds"), "normal(0, 1)")
+  expect_length(prior_of(prior, "lroot", "sds"), 0)
   expect_identical(prior_of(prior, "lroot"), "constant(0)")
   flat <- suppressMessages(
     as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)

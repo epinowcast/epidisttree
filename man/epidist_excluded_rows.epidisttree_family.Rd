@@ -25,7 +25,6 @@ covariate derived from the pathway, each individual's rows for its other
 pathways (see \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}). Each individual's likelihood sits on
 its row with \code{n > 0}. \code{epidist} leaves the rows this method returns out
 of \code{\link[brms:log_lik]{brms::log_lik()}}, \code{\link[brms:posterior_predict]{brms::posterior_predict()}} and \code{\link[brms:pp_check]{brms::pp_check()}}
-on a fit, so \code{\link[loo:loo]{loo::loo()}} counts one row per pattern of recorded dates
-and covariates.
+on a fit.
 }
 \keyword{internal}

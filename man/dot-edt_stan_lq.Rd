@@ -4,7 +4,7 @@
 \alias{.edt_stan_lq}
 \title{The root curve as Stan code}
 \usage{
-.edt_stan_lq(data, formula, family)
+.edt_stan_lq(data, formula, family, data2 = NULL)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model} after
@@ -13,6 +13,8 @@
 \item{formula}{The model formula.}
 
 \item{family}{The model family.}
+
+\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
 }
 \value{
 A \code{stanvars} object.

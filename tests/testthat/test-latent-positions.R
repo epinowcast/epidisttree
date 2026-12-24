@@ -101,8 +101,7 @@ test_that("sampling the logit of the positions leaves their density as it is", {
       Intercept = 1.2, Intercept_shape = 0.8, Intercept_muonsethosp = 1.6,
       Intercept_shapeonsethosp = 1, Intercept_perror = -2,
       Intercept_pmiss = -2, Intercept_errorscale = 1,
-      Intercept_errorthetalaplace = 0.2, bs_lroot = array(1, 1),
-      zs_lroot_1_1 = c(0.3, -0.2), sds_lroot_1 = array(0.7, 1)
+      Intercept_errorthetalaplace = 0.2, bs_lroot = c(1, 0.3, -0.2)
     )
   )
 })
