@@ -1241,9 +1241,9 @@ test_that("the latent model has the rows that share covariates together", {
     obs_date = as.Date("2025-02-01"), max_delay = 15, primary = "uniform"
   )
   rows_for <- function(formula, rows = data) {
-    family <- epidist::epidist_family(rows)
+    fam <- epidist::epidist_fam(rows)
     return(epidist::epidist_transform_data_model(
-      rows, family, epidist::epidist_formula(rows, family, formula)
+      rows, fam, epidist::epidist_formula(rows, fam, formula)
     ))
   }
   rows <- rows_for(brms::bf(mu ~ age))
