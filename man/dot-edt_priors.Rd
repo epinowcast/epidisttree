@@ -7,12 +7,12 @@
 .edt_priors()
 }
 \value{
-A named list, of prior strings but for \code{lroot_growth}: \code{delay_mu}, \code{delay_other},
-\code{perror}, \code{errorscale}, \code{errorsd}, \code{errortheta} (each mixing weight),
-\code{pmiss}, \code{offset} (each per-event offset of \code{perror} and \code{pmiss}),
-\code{ppath} (each pathway probability parameter), \code{pgrowth},
-\code{lroot_growth}, the standard deviation of the root curve's growth in a
-day (see \code{\link[=.edt_growth_sd]{.edt_growth_sd()}}), and \code{lroot_sds}.
+A named list, of prior strings but for \code{lroot_growth}: \code{delay_mu},
+\code{delay_other}, \code{perror}, \code{errorscale}, \code{errorsd}, \code{errortheta} (each mixing
+weight), \code{pmiss}, \code{offset} (each per-event offset of \code{perror} and \code{pmiss}),
+\code{ppath} (each pathway probability parameter), \code{pgrowth}, \code{lroot_growth},
+the standard deviation of the root curve's growth in a day (see
+\code{\link[=.edt_growth_sd]{.edt_growth_sd()}}), and \code{lroot_sds}.
 }
 \description{
 The one place the model's default priors are set, on the link scale of
