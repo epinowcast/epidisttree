@@ -15,7 +15,17 @@
 #   CC_SIZES     sizes, comma separated (all)
 #   CC_REPS      the first so many line lists of each (all)
 #   CC_TOOLS     tools to fit, comma separated (epidisttree,chronofix)
-#   CC_MAX_TASKS tasks that run at once (16, or 8 with 1000 people)
+#   CC_TIME_DEFAULT  yes to time the default model just before and just after
+#                each latent fit, in the same task (no)
+#   CC_MAX_TASKS tasks that run at once (35)
+#   CC_JOBS      all (default), install for the install alone, or fits for
+#                the array and its summary with no install
+#   CC_AFTER     Slurm dependency of the array when CC_JOBS is fits, such as
+#                afterok:123,afterany:124
+#
+# Several arrays can share one install. Submit it with every setting, size and
+# tool they need, then each array with CC_JOBS=fits and CC_AFTER. The limit on
+# tasks is for each array, so arrays that overlap have to share it out.
 #
 # And these set the paths. The defaults are relative to $HOME and to the clone
 # that holds this script.
@@ -46,6 +56,16 @@ export CC_STUDY=$here/..
 export CC_BUILD=${CC_BUILD:-$base/build}
 export CC_OUT=${CC_OUT:-$base/results}
 CC_LOGS=${CC_LOGS:-$base/logs}
+jobs=${CC_JOBS:-all}
+case "$jobs" in all | install | fits) ;; *)
+  echo "CC_JOBS is all, install or fits" >&2
+  exit 1
+  ;;
+esac
+if [ -n "${CC_AFTER:-}" ] && [ "$jobs" != fits ]; then
+  echo "CC_AFTER is only for CC_JOBS=fits" >&2
+  exit 1
+fi
 mkdir -p "$CC_LOGS"
 
 if [ -n "$CC_R_MODULE" ]; then module load "$CC_R_MODULE"; fi
@@ -64,14 +84,27 @@ submit() {
     "$here/$script"
 }
 if [[ " $* " == *" --test-only "* ]]; then
-  submit install.sbatch %x_%j --test-only
+  if [ "$jobs" != fits ]; then submit install.sbatch %x_%j --test-only; fi
+  if [ "$jobs" = install ]; then exit; fi
   submit fit.sbatch %x_%A_%a --array="$array" --time="$limit" "$@"
   submit summarise.sbatch %x_%j --test-only
   exit
 fi
-install=$(submit install.sbatch %x_%j)
-fit=$(submit fit.sbatch %x_%A_%a --dependency="afterok:$install" \
-  --kill-on-invalid-dep=yes \
+after=${CC_AFTER:-}
+install=none
+if [ "$jobs" != fits ]; then
+  install=$(submit install.sbatch %x_%j)
+  after="afterok:$install"
+fi
+if [ "$jobs" = install ]; then
+  echo "install $install"
+  exit
+fi
+wait_for=()
+if [ -n "$after" ]; then
+  wait_for=(--dependency="$after" --kill-on-invalid-dep=yes)
+fi
+fit=$(submit fit.sbatch %x_%A_%a ${wait_for[@]+"${wait_for[@]}"} \
   --array="$array" --time="$limit" "$@")
 summarise=$(submit summarise.sbatch %x_%j --dependency="afterany:$fit")
 echo "install $install, fits $fit, summary $summarise"

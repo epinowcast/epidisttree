@@ -1,8 +1,7 @@
 # Prints the tasks of the array for the runs picked by the `CC_*` variables,
 # such as `31-60`, its time limit, and how many tasks run at once. A task is a
-# row of `runs` in `design.R`. The limits are those of the largest line list
-# picked. Fewer tasks run at once at 1000 people, as those fits slow down most
-# on a busy node.
+# row of `runs` in `design.R`. The time limit is that of the largest line list
+# picked.
 args <- commandArgs(FALSE)
 here <- dirname(sub("^--file=", "", args[grepl("^--file=", args)][1]))
 suppressPackageStartupMessages(source(file.path(here, "..", "design.R")))
@@ -22,5 +21,4 @@ if ("latent" %in% tools) {
   }
   hours <- hours + latent_hours[[largest]]
 }
-at_once <- c("100" = 16, "300" = 16, "1000" = 8)[[largest]]
-cat(paste(tasks, collapse = ","), sprintf("%02d:00:00", hours), at_once, "\n")
+cat(paste(tasks, collapse = ","), sprintf("%02d:00:00", hours), 35, "\n")

@@ -2,7 +2,8 @@
 # saves one summary per fit under `$CC_OUT/fits` (default `results/fits`), and
 # the imputed onsets of the people with no recorded onset under
 # `$CC_OUT/onsets`, and the sampling of each Stan chain under
-# `$CC_OUT/chains`. CmdStan writes the draws of each chain straight to
+# `$CC_OUT/chains`. With `CC_TIME_DEFAULT`, the fits of the default model that
+# only time the latent one go to `$CC_OUT/timing`. CmdStan writes the draws of each chain straight to
 # `$CC_OUT/csv`, in a folder per fit, so the chains that finished are kept if
 # the fit is stopped. Fits already saved are skipped, so an interrupted run
 # resumes where it stopped.
@@ -30,6 +31,8 @@ dir.create(onset_dir, showWarnings = FALSE, recursive = TRUE)
 chain_dir <- file.path(out_dir, "chains")
 dir.create(chain_dir, showWarnings = FALSE, recursive = TRUE)
 csv_dir <- file.path(out_dir, "csv")
+timing_dir <- file.path(out_dir, "timing")
+dir.create(timing_dir, showWarnings = FALSE, recursive = TRUE)
 # brms writes its Stan files here, named by a hash of their code, and cmdstanr
 # compiles beside them. It writes nothing if the compiled model is there.
 model_dir <- Sys.getenv("CC_MODELS", unset = file.path(out_dir, "models"))
@@ -234,7 +237,10 @@ compile_models <- function() {
   for (run in split(picked, picked$row)) {
     sim <- simulate_run(run)$observed
     obs_date <- setting_obs_date(run$setting)
-    for (tool in setdiff(tools, "chronofix")) {
+    compiled <- union(
+      setdiff(tools, "chronofix"), if (time_default) "epidisttree"
+    )
+    for (tool in compiled) {
       latent <- tool == "latent"
       model_data <- prepare_data(sim, obs_date, latent)
       check_package_defaults(model_data, latent)
@@ -304,6 +310,36 @@ run_fit <- function(tool, run, sim, name) {
   return(TRUE)
 }
 
+# Fits the default model to the line list of a latent fit and saves its times.
+# `when` is before or after the latent fit. It has the seed of the study's own
+# default fit, so its draws are the same and only its times are used.
+time_default_fit <- function(when, run, sim) {
+  name <- paste0(when, "-", fit_name("latent", run))
+  worked <- tryCatch(
+    {
+      model_data <- prepare_data(
+        sim$observed, setting_obs_date(run$setting),
+        latent = FALSE
+      )
+      res <- fit_epidisttree(model_data, run$seed) |>
+        summarise_epidisttree(model_data, sim)
+      out <- mutate(
+        attr(res, "chains"),
+        when = when, setting = run$setting, size = run$size, rep = run$rep,
+        min_ess = min(res$ess), .before = 1
+      )
+      save_result(out, timing_dir, name)
+      TRUE
+    },
+    error = \(e) {
+      cat("FAILED", name, conditionMessage(e), "\n")
+      FALSE
+    }
+  )
+  if (worked) cat("done", name, "\n")
+  return(worked)
+}
+
 # Fits the tools that have no saved fit to one row of `runs`.
 run_row <- function(run) {
   names <- fit_name(tools, run)
@@ -313,10 +349,14 @@ run_row <- function(run) {
     return(TRUE)
   }
   sim <- simulate_run(run)
-  return(all(map2_lgl(
-    tools[todo], names[todo],
-    \(tool, name) run_fit(tool, run, sim, name)
-  )))
+  return(all(map2_lgl(tools[todo], names[todo], \(tool, name) {
+    if (tool != "latent" || !time_default) {
+      return(run_fit(tool, run, sim, name))
+    }
+    before <- time_default_fit("before", run, sim)
+    fitted <- run_fit(tool, run, sim, name)
+    return(before && fitted && time_default_fit("after", run, sim))
+  })))
 }
 
 task <- commandArgs(TRUE)
