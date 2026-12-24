@@ -133,7 +133,7 @@ test_that("the default root curve has four basis functions", {
   )
   # Four basis functions, less the intercept, with no penalty.
   expect_identical(ncol(sdata$Xs_lroot), 3L)
-  expect_false(any(grepl("^Zs_lroot", names(sdata))))
+  expect_false(any(startsWith(names(sdata), "Zs_lroot")))
 })
 
 test_that("the default root curve has a growth prior on each term and no sd", {
@@ -189,7 +189,7 @@ test_that("people's rows are spread over the window once they are merged", {
 test_that("the growth prior hardly depends on the number of people", {
   delays <- epidisttree_delays("onset", "report")
   start <- as.Date("2025-01-01")
-  growth_sd <- function(n, lroot) {
+  growth_sd <- function(n, curve) {
     onset <- start + round(seq(0, 70, length.out = n))
     model <- suppressMessages(as_epidist_tree_model(
       data.frame(onset, report = onset + seq_len(n) %% 7), delays,
@@ -197,17 +197,17 @@ test_that("the growth prior hardly depends on the number of people", {
     ))
     s <- unclass(suppressMessages(epidist::epidist(
       model,
-      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+      formula = brms::bf(mu ~ 1, curve), family = brms::lognormal(),
       fn = brms::make_standata
     )))
     x <- cbind(s$X_lroot, s$Xs_lroot)[as.integer(s$edt_grid), -1]
     sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
     return(sqrt(as.numeric(diff(as.matrix(x))^2 %*% sds^2)))
   }
-  for (lroot in list(.edt_default_lroot(), lroot ~ poly(root_day, 3))) {
-    want <- growth_sd(300, lroot)
+  for (curve in list(.edt_default_lroot(), lroot ~ poly(root_day, 3))) {
+    want <- growth_sd(300, curve)
     for (n in c(20, 295, 303, 1000)) {
-      expect_lt(max(abs(growth_sd(n, lroot) - want)), 0.001)
+      expect_lt(max(abs(growth_sd(n, curve) - want)), 0.001)
     }
   }
 })
@@ -540,6 +540,12 @@ test_that("the root curve's default priors follow its terms", {
   expect_identical(priors(lroot ~ gp(root_day, k = 5)), "Intercept")
   expect_identical(priors(lroot ~ (1 | site)), "Intercept")
   expect_identical(priors(lroot ~ 0 + t2(root_day)), "sds")
+  # A smooth with no penalty has no standard deviation.
+  expect_identical(priors(lroot ~ s(root_day, k = 3, fx = TRUE)), "Intercept")
+  expect_identical(
+    priors(lroot ~ s(root_day, fx = TRUE) + s(site, bs = "re")),
+    c("Intercept", "sds")
+  )
 })
 
 test_that("a root curve with a covariate has one curve per value", {
@@ -688,8 +694,8 @@ test_that("the default root curve fits a short window", {
     fn = brms::make_standata
   ))
   # A curve needs at least four days, so the window holds the four basis
-  # functions, less the intercept and the linear term.
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 2L)
+  # functions, less the intercept.
+  expect_identical(ncol(sdata$Xs_lroot), 3L)
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {

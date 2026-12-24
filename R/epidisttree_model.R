@@ -153,22 +153,31 @@
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
 #' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
-#' Its default formula is `lroot ~ s(root_day, k = 4)`, with a
-#' `normal(0, 1)` prior on the smooth's standard deviation (`sds`). This lets
-#' the growth rate change over the window, but slowly, and keeps the fit
-#' fast. The whole formula can be replaced through the `formula` of
-#' [epidist::epidist()]. Fewer knots give a smoother curve, for example
-#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))`. For an outbreak that
-#' changes faster, raise `k`, for example
-#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen the prior with
-#' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
-#' formula takes any term `brms` allows for a distributional parameter, such
-#' as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear trend.
+#' Its default formula is `lroot ~ s(root_day, k = 4, fx = TRUE)`, a thin
+#' plate spline with four basis functions. `fx = TRUE` means that its bends
+#' are not penalised, so there is no standard deviation to estimate. Each of
+#' its three terms has a prior on growth (see the priors below).
+#'
+#' The default curve can rise and fall once. It cannot follow an outbreak with
+#' two waves, and shows them as one. For more than one wave, raise `k`, for
+#' example `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))`. Each
+#' basis function adds a term with its own prior on growth, so a larger `k`
+#' also allows faster growth. Near the end of the window the data say less
+#' about the curve. Just after a peak it can still rise when cases have
+#' started to fall.
+#'
+#' The whole formula can be replaced through the `formula` of
+#' [epidist::epidist()]. Without `fx = TRUE` a smooth has a standard
+#' deviation (`sds`) that sets how much it bends, which is estimated and can
+#' be slow to sample. The `lroot` formula takes any term `brms` allows for a
+#' distributional parameter, such as `t2()`, `gp(root_day, k = 10)`,
+#' `poly(root_day, 2)` or a linear trend.
 #' It can also be non-linear, for example
 #' `brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)`. Set a prior on
 #' each of its parameters, such as
 #' `brms::prior(normal(0, 0.15), nlpar = "a")`, as they have no default. It
-#' can also read covariates, for example `s(root_day, by = site)` or
+#' can also read covariates, for example
+#' `s(root_day, k = 4, fx = TRUE, by = site)` or
 #' `root_day + (root_day | site)`, which give one curve per value of `site`.
 #' The formula must use `root_day`, as the curve would otherwise be flat. For
 #' a flat curve, use `primary = "uniform"`. A window of one to three days is
@@ -210,16 +219,18 @@
 #' - `pgrowth`: `normal(0, 0.15)` per day. Growth of 0.15 a day doubles
 #'   incidence every 4.6 days, and growth of 0.3, two standard deviations,
 #'   every 2.3 days. For growth `r` the doubling time is `log(2) / r`.
-#' - The standard deviation of the root curve smooth: `normal(0, 1)`.
+#' - The standard deviation of a root curve smooth without `fx = TRUE`:
+#'   `normal(0, 1)`.
 #' - Each term of the root curve that follows `root_day`: `normal(0, 0.15)`,
 #'   as for `pgrowth`, on the growth per day it adds where that is largest.
-#'   This covers the slope of a smooth, `root_day` itself and each term of
-#'   `poly()`. For a step, as in `cut(root_day, 4)`, it is on the size of the
-#'   step, which is tight. Name the term in `coef` to change its prior.
+#'   This covers each term of a smooth with `fx = TRUE`, the slope of one
+#'   without, `root_day` itself and each term of `poly()`. For a step, as in
+#'   `cut(root_day, 4)`, it is on the size of the step, which is tight. Name the
+#'   term in `coef` to change its prior.
 #'   A curve with several such terms can grow faster, as each has its own
-#'   prior. With the three terms of `poly(root_day, 3)` or
-#'   `s(root_day, k = 4, fx = TRUE)` the standard deviation of growth on a day
-#'   is 0.16 to 0.26.
+#'   prior. With the three terms of the default curve the standard deviation
+#'   of growth on a day is about 0.2, and growth of 0.2 doubles incidence
+#'   every 3.5 days. With `k = 8` it is 0.19 to 0.32.
 #'   Terms of a non-linear `lroot` formula, `mo()` terms and those with
 #'   `decomp = "QR"` have no default.
 #' - A term that only moves the level of a root curve, such as `site` in
@@ -237,8 +248,8 @@
 #' coefficient of a smooth or of `poly()` is not growth per day, so its default
 #' prior reads its standard deviation from the Stan data, under a name that
 #' [epidist::epidist_prior()] shows. A multiple of it changes the prior on
-#' growth by as much. This doubles it to 0.3 a day for the slope of the
-#' default curve:
+#' growth by as much. This doubles it to 0.3 a day for the first term of the
+#' default curve, and `sroot_day_2` and `sroot_day_3` need the same:
 #' `brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b",
 #' coef = "sroot_day_1", dpar = "lroot")`.
 #'

@@ -109,7 +109,7 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   # A smooth root curve is computed on rows that hold the days of the
   # window, which carry no individuals and come last.
   data$edt_curve <- .edt_curve_groups(data, .edt_curve_vars(formula, data))
-  out <- rbind(data, .edt_window_rows(data, attr(data, "edt_W")))
+  out <- .edt_add_window_rows(data, attr(data, "edt_W"))
   out <- .edt_set_attrs(out, .edt_extra_attrs(data))
   class(out) <- class(data)
   return(out)

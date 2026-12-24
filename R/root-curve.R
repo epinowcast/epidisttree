@@ -142,11 +142,12 @@
 
 #' The default formula of the root curve
 #'
-#' Four basis functions, as a curve's window has at least four days.
+#' Four basis functions, as a curve's window has at least four days, and no
+#' penalty, so there is no standard deviation to estimate.
 #' @return The `lroot` formula.
 #' @keywords internal
 .edt_default_lroot <- function() {
-  return(lroot ~ s(root_day, k = 4))
+  return(lroot ~ s(root_day, k = 4, fx = TRUE))
 }
 
 #' Check that the root curve changes over its window
@@ -165,8 +166,9 @@
     cli_abort(c(
       "The root curve formula {.code {shown}} does not use {.var root_day}, so
       the curve is flat over the window.",
-      i = "Add the day, for example {.code lroot ~ s(root_day, k = 4)}, or
-      {.code lroot ~ s(root_day, k = 4, by = group)} for a curve per group.",
+      i = "Add the day, for example {.code lroot ~ s(root_day, k = 4, fx = TRUE)}, or
+      {.code lroot ~ s(root_day, k = 4, fx = TRUE, by = group)} for a curve per
+      group.",
       "*" = "For a flat curve, use {.code primary = \"uniform\"} in
       {.fn as_epidist_tree_model} or {.fn as_epidist_tree_latent_model}."
     ))
@@ -201,12 +203,29 @@
       brms::prior_string("constant(0)", class = "Intercept", dpar = "lroot")
     ))
   }
-  if ("sm" %in% names(.edt_formula_parts(f))) {
+  if (.edt_has_penalty(f)) {
     out <- c(out, list(
       brms::prior_string(sds, class = "sds", dpar = "lroot")
     ))
   }
   return(out)
+}
+
+#' Whether a root curve has a smooth whose standard deviation is estimated
+#' @param f The `lroot` formula.
+#' @return `FALSE` when it has no smooth, or when each has `fx = TRUE`.
+#' @keywords internal
+.edt_has_penalty <- function(f) {
+  sm <- .edt_formula_parts(f)$sm
+  if (is.null(sm)) {
+    return(FALSE)
+  }
+  smooths <- list(s = brms::s, t2 = brms::t2)
+  penalised <- vapply(attr(stats::terms(sm), "term.labels"), function(term) {
+    spec <- eval(str2lang(term), smooths, environment(f))
+    return(!isTRUE(spec$fixed))
+  }, logical(1))
+  return(any(penalised))
 }
 
 #' Priors on how fast each term of the root curve grows
@@ -672,6 +691,22 @@
   if (!is.null(out[["edt_unit"]])) out$edt_unit <- 0L
   rownames(out) <- NULL
   return(out)
+}
+
+#' Add the rows of the root window to those of individuals
+#'
+#' The day of an individual's row is not used in the likelihood, but `brms`
+#' builds the terms of the curve, and `mgcv` scales a smooth, from every row.
+#' So these days are spread evenly over the window. The terms, and with them
+#' the growth prior, then hardly depend on the number of individuals. The
+#' days are set once identical rows are merged, as they would keep them apart.
+#' @inheritParams .edt_window_rows
+#' @return `data` with `root_day` set and the rows of [.edt_window_rows()].
+#' @keywords internal
+.edt_add_window_rows <- function(data, W) {
+  n <- nrow(data)
+  data$root_day <- as.integer((seq_len(n) - 0.5) * W / n)
+  return(rbind(data, .edt_window_rows(data, W)))
 }
 
 #' Variables the root curve's formula reads other than the day
