@@ -97,6 +97,7 @@ test_that("naming a pathway probability estimates pmiss when nothing is censored
 
 test_that("date summaries of a fit with pathway covariates take each pathway's covariates", { # nolint: line_length_linter.
   skip_on_cran()
+  withr::local_seed(1)
   data <- open_sim(60, 5)
   fit <- made_up_fit(
     data, brms::bf(mu ~ 0 + outcome, pmisshosp ~ 0 + pathway)

@@ -52,6 +52,7 @@ test_that("a flat root curve gives the flat prior", {
 })
 
 test_that("the root curve gives no mass before its window", {
+  withr::local_seed(1)
   toy <- toy_structure()
   D <- 5L
   pars <- toy_pars(D)
@@ -263,9 +264,7 @@ test_that("a piecewise constant root curve has no linear term", {
 })
 
 test_that("the piecewise constant root curve model is valid Stan", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  skip_if_no_cmdstan()
   data <- curve_data(primary = "curve")
   code <- epidist::epidist(
     data,
@@ -329,9 +328,7 @@ test_that("a root curve formula with no day in it is an error", {
 })
 
 test_that("the root curve takes brms terms beyond smooths of the day", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  skip_if_no_cmdstan()
   terms <- list(
     lroot ~ root_day,
     lroot ~ poly(root_day, 2),
@@ -366,9 +363,7 @@ nl_curves <- function() {
 }
 
 test_that("a non-linear root curve is valid Stan", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  skip_if_no_cmdstan()
   curves <- nl_curves()
   for (name in names(curves)) {
     code <- suppressMessages(curve_build(curves[[name]]))
@@ -526,6 +521,34 @@ test_that("an unknown form of the curve's code names the brms version", {
     fixed = TRUE
   )
   expect_error(.edt_lroot_code("model {\n}"), .edt_brms_tested(), fixed = TRUE)
+})
+
+test_that("a Gaussian process per group is read on the days of the window", {
+  # brms adds each group's process to that group's rows of the data, so the
+  # days of the window are read from the result.
+  for (curve in list(
+    lroot ~ gp(root_day, by = site, k = 5), lroot ~ gp(root_day, by = site)
+  )) {
+    code <- curve_build(curve)
+    for (part in c(
+      "vector[N] edt_by_lroot = rep_vector(0.0, N);",
+      paste0(
+        "edt_by_lroot[Igp_lroot_1_", 1:2, "] += Cgp_lroot_1_", 1:2,
+        " .* edt_gp_pred_lroot_1_", 1:2, "[Jgp_lroot_1_", 1:2, "];"
+      ),
+      "edt_lroot += edt_by_lroot[edt_rows];"
+    )) {
+      expect_match(code, part, fixed = TRUE)
+    }
+  }
+})
+
+test_that("a Gaussian process with a value for each row is read by day", {
+  code <- curve_build(lroot ~ gp(root_day, k = 5, gr = FALSE))
+  expect_match(
+    code, "edt_lroot += Intercept_lroot + edt_gp_pred_lroot_1[edt_rows];",
+    fixed = TRUE
+  )
 })
 
 test_that("a sparse root curve is an error that says what to change", {

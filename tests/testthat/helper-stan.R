@@ -475,8 +475,9 @@ rstan_binary <- function(stanmodel) {
 
 # A simulated line list of `n` cases with two delays from onset, as a
 # `epidisttree` model, for tests that fit or compile a small model.
-two_delay_data <- function(n = 40) {
-  withr::local_seed(1)
+two_delay_data <- function(n = 40, seed = 1, max_delay = 15,
+                           primary = "curve") {
+  withr::local_seed(seed)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   obs <- as.Date("2025-02-20")
   sim <- simulate_epidisttree(
@@ -486,7 +487,7 @@ two_delay_data <- function(n = 40) {
   )
   return(suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
-    obs_date = obs, max_delay = 15
+    obs_date = obs, max_delay = max_delay, primary = primary
   )))
 }
 

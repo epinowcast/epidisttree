@@ -57,6 +57,7 @@ test_that("a delay takes its moments or its parameters, not both", {
 })
 
 test_that("true_delays gives each delay's mean and sd", {
+  withr::local_seed(1)
   out <- sim_truth(mean = truth_mean, sd = truth_sd)$true_delays
   expect_identical(
     out,
@@ -69,6 +70,7 @@ test_that("true_delays gives each delay's mean and sd", {
 })
 
 test_that("true_delays gives the moments that the parameters imply", {
+  withr::local_seed(1)
   delays <- truth_delays()
   dpars <- list(
     onsetreport = list(mu = 3),
@@ -82,7 +84,6 @@ test_that("true_delays gives the moments that the parameters imply", {
   out <- sim_truth(delays, dpars = dpars, family = family)$true_delays
   expect_equal(out$mean[c(1, 3)], c(3, 8), tolerance = 1e-12)
   expect_equal(out$sd[c(1, 3)], c(3, 4), tolerance = 1e-12)
-  withr::local_seed(1)
   dist <- epidist::epidist_family_dist("gengamma")
   x <- do.call(dist$r, c(list(1e6), dist$args(dpars$onsethosp)))
   expect_equal(out$mean[2], mean(x), tolerance = 0.01)
@@ -90,6 +91,7 @@ test_that("true_delays gives the moments that the parameters imply", {
 })
 
 test_that("true_delays gives the sd an exponential delay is drawn with", {
+  withr::local_seed(1)
   out <- sim_truth(
     epidisttree_delays("onset", "report"),
     mean = 3, sd = 1, family = brms::exponential()
@@ -98,6 +100,7 @@ test_that("true_delays gives the sd an exponential delay is drawn with", {
 })
 
 test_that("true_probs has each event's probabilities", {
+  withr::local_seed(1)
   pmiss <- c(death = 0.4, onset = 0.1, report = 0.2, hosp = 0.3)
   out <- sim_truth(
     mean = truth_mean, sd = truth_sd, pmiss = pmiss, perror = 0.05
@@ -109,6 +112,7 @@ test_that("true_probs has each event's probabilities", {
 })
 
 test_that("true_probs has the parameters of the error families used", {
+  withr::local_seed(1)
   probs_with <- function(...) {
     return(sim_truth(mean = truth_mean, sd = truth_sd, ...)$true_probs)
   }
@@ -125,6 +129,7 @@ test_that("true_probs has the parameters of the error families used", {
 })
 
 test_that("true_pathways has probabilities that sum to one", {
+  withr::local_seed(1)
   paths_with <- function(probs) {
     return(sim_truth(
       mean = truth_mean, sd = truth_sd, pathway_probs = probs
