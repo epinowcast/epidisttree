@@ -1093,44 +1093,23 @@ vector tree_rows(array[] int y, edt_dpars_decl,
                      data array[,] int uppers, int start,
                      array[] real primary_paramsedt_lq_decl) {
   int G = size(depth);
-  int K = size(Dk);
   int E = dims(tree)[3];
-  int S = dims(strata)[1];
-  int NC = dims(cix)[1];
-  int NU = dims(crow)[1];
-  // `cix` holds `mpat` and the tables of the children of the root, `root`
-  // and `cfcol` side by side. `nm` is the width of the tables.
+  // The width of the tables of the children of the root in `cix`.
   int nm = dims(cix)[2] - 5 - E;
-  // The packed arrays, each slice named as in tree_lpmf_impl().
-  // `tree`: active, parent, pdelay and order in the second dimension.
-  array[G, E] int active = tree[:, 1];
-  array[G, E] int parent = tree[:, 2];
-  array[G, E] int pdelay = tree[:, 3];
-  array[G, E] int order = tree[:, 4];
-  // `strata`: srange (3 columns), spaths (G) and spmf (K) side by side.
-  array[S, 3] int srange = strata[:, 1:3];
-  array[S, G] int spaths = strata[:, 4:(3 + G)];
-  array[S, K] int spmf = strata[:, (4 + G):(3 + G + K)];
-  // `cix`: mpat and the tables (3 + nm columns), root (2), then cfcol (E).
-  array[NC, 3 + nm] int mpat = cix[:, 1:(3 + nm)];
-  array[NC, 2] int root = cix[:, (4 + nm):(5 + nm)];
-  array[NC, E] int cfcol = cix[:, (6 + nm):(5 + nm + E)];
-  // `basis`: the closed form's basis then its offsets in the second
-  // dimension.
-  array[NC, 2, 5] int term_basis = basis[:, 1:2];
-  array[NC, 2, 5] int term_offset = basis[:, 3:4];
-  // `kb`: each pathway's root children, then the events below them.
-  array[G, E] int root_children = kb[:, 1];
-  array[G, E] int below = kb[:, 2];
-  // `crow`: columns 1 to 5 and 7 are read by tree_lpmf_impl() as they are.
-  // Column 6 is each individual's components in turn.
-  array[NU] int unit = crow[:, 6];
+  // The slices of the packed arrays go straight into the call, in the order
+  // of the arguments of tree_lpmf_impl(), as naming them here would copy each
+  // one again at every evaluation. They are `active`, `parent`, `pdelay` and
+  // `order` from `tree`, `srange`, `spaths` and `spmf` from `strata`, `cfcol`
+  // and `root` from `cix`, `basis` and its offsets from `basis`, `mpat` from
+  // `cix`, `root_children` and `below` from `kb`, and `unit` from `crow`.
   return tree_lpmf_impl(
     edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
-    w, active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D, Dk,
-    NF, entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid, cfcol,
-    root, term_basis, term_offset, crow, mpat, root_children, below, cmp,
-    uppers, unit, edt_ppath_dp, start, primary_params, edt_lq_pass,
+    w, tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,
+    strata[:, 1:3], strata[:, 4:(3 + G)], strata[:, (4 + G):(3 + G + size(Dk))],
+    D, Dk, NF, entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
+    cix[:, (6 + nm):(5 + nm + E)], cix[:, (4 + nm):(5 + nm)], basis[:, 1:2],
+    basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp, uppers,
+    crow[:, 6], edt_ppath_dp, start, primary_params, edt_lq_pass,
     edt_root_prior_id, edt_perror_dp, edt_pmiss_dp, {edt_perror_off},
     {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind}, {edt_error_size_dp},
     {edt_error_theta_dp}, entry_reach[2]
