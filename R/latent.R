@@ -180,8 +180,9 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   )
   # Any position gives a time in the range that the other events leave. A
   # logit of 0 is the middle.
+  # Everyone has times, also those that kfold() leaves out with a count of 0.
   middle <- matrix(
-    0, sum(data$n > 0), length(attr(data, "structure")$events)
+    0, sum(data$edt_unit > 0), length(attr(data, "structure")$events)
   )
   times <- list(edt_zu = middle, edt_zw = middle)
   add_times <- function(given) {

@@ -4,7 +4,6 @@
 \alias{epidisttree-loo}
 \alias{loo.epidist_fit}
 \alias{waic.epidist_fit}
-\alias{reloo.epidist_fit}
 \alias{loo_moment_match.epidist_fit}
 \alias{loo_model_weights.epidist_fit}
 \title{Compare fits by leaving out one person at a time}
@@ -22,8 +21,6 @@
 )
 
 \method{waic}{epidist_fit}(x, ..., compare = TRUE, model_names = NULL)
-
-\method{reloo}{epidist_fit}(x, loo = NULL, ...)
 
 \method{loo_moment_match}{epidist_fit}(
   x,
@@ -45,7 +42,8 @@
 \item{compare}{Whether to compare the fits when there are several.}
 
 \item{moment_match, reloo}{Whether to use moment matching for the people
-with a Pareto k over \code{k_threshold}, or to refit without them.}
+with a Pareto k over \code{k_threshold}, or to refit
+without them, as \code{\link[=epidisttree-kfold]{reloo()}} does.}
 
 \item{k_threshold}{The largest Pareto k to leave as it is.}
 
@@ -92,8 +90,6 @@ the fits, and stop when they are not the same people in the same order.
 Moment matching needs a fit with \code{save_pars = brms::save_pars(all = TRUE)}.
 It also leaves out one person at a time.
 
-\code{\link[brms:reloo]{brms::reloo()}} leaves out a whole row, so it stops for a fit that has
-identical people in one row.
 \code{\link[loo:loo_subsample]{loo::loo_subsample()}} is of the rows of the fit, so its results should not
 be compared between fits.
 }
@@ -109,6 +105,7 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-kfold}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},

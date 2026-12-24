@@ -6,6 +6,11 @@ made_up_fit <- function(data, formula = brms::bf(mu ~ 1), seed = 1,
     data,
     formula = formula, family = brms::lognormal(), empty = TRUE
   )))
+  return(add_made_up_draws(fit, seed, ndraws))
+}
+
+# Give a fit made-up draws in place of any it has.
+add_made_up_draws <- function(fit, seed, ndraws = 60L) {
   withr::local_seed(seed)
   at <- c(sigma = -0.7, perror = -3, pmiss = -1, mu = 1.5)
   draws <- lapply(stats::setNames(nm = .edt_fit_variables(fit)), function(v) {

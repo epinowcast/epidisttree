@@ -176,12 +176,6 @@ test_that("a loo object goes from people to rows and back", {
   other <- quiet_loo(made_up_fit(people_data()[-1, ]))
   expect_error(.edt_loo_rows(other, at), "not of this fit")
 })
-
-test_that("reloo() stops for identical people in one row", {
-  fit <- made_up_fit(people_data())
-  expect_error(brms::reloo(fit), "identical people")
-})
-
 test_that("a criterion kept with a fit has one value for each person", {
   people <- people_data()
   fit <- made_up_fit(people)

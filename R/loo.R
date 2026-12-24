@@ -24,8 +24,6 @@
 #' Moment matching needs a fit with `save_pars = brms::save_pars(all = TRUE)`.
 #' It also leaves out one person at a time.
 #'
-#' [brms::reloo()] leaves out a whole row, so it stops for a fit that has
-#' identical people in one row.
 #' [loo::loo_subsample()] is of the rows of the fit, so its results should not
 #' be compared between fits.
 #'
@@ -34,7 +32,8 @@
 #'   `loo_model_weights()` also takes those of [loo::loo_model_weights()].
 #' @param compare Whether to compare the fits when there are several.
 #' @param moment_match,reloo Whether to use moment matching for the people
-#'   with a Pareto k over `k_threshold`, or to refit without them.
+#'   with a Pareto k over `k_threshold`, or to refit
+#'   without them, as [`reloo()`][epidisttree-kfold] does.
 #' @param k_threshold The largest Pareto k to leave as it is.
 #' @param moment_match_args,reloo_args Lists of arguments for
 #'   `loo_moment_match()` and `reloo()`.
@@ -96,24 +95,6 @@ waic.epidist_fit <- function(x, ..., compare = TRUE, model_names = NULL) {
   }
   calls <- .edt_call_names(substitute(list(x, ...)))
   return(.edt_each_fit(x, list(...), one, compare, model_names, calls))
-}
-
-#' @rdname epidisttree-loo
-#' @exportS3Method brms::reloo
-reloo.epidist_fit <- function(x, loo = NULL, ...) {
-  if (!.edt_is_tree_fit(x)) {
-    return(NextMethod())
-  }
-  if (any(x$data$n > 1)) {
-    cli_abort(c(
-      "{.fn reloo} cannot refit a fit that has identical people in one row.",
-      i = "It would leave out all of them, and {.fn loo} leaves out one."
-    ))
-  }
-  people <- .edt_fit_people(x)
-  rows <- .edt_loo_rows(loo %||% loo::loo(x), people)
-  out <- .edt_brms_method("reloo")(x, loo = rows, ...)
-  return(.edt_expand_loo(out, people))
 }
 
 #' @rdname epidisttree-loo
@@ -374,15 +355,37 @@ loo_model_weights.epidist_fit <- function(x, ..., model_names = NULL) {
 #' @keywords internal
 .edt_loo_rows <- function(x, people, check = TRUE) {
   if (check && !identical(attr(x, "yhash"), people$hash)) {
-    cli_abort(c(
-      "{.arg loo} is not of this fit.",
-      i = "Give the output of {.fn loo} for the fit."
-    ))
+    .edt_abort_other_loo()
   }
   row_hash <- attr(x, "edt_row_hash")
   x <- .edt_take_loo(x, match(seq_len(max(people$row)), people$row))
   attr(x, "yhash") <- row_hash
   attr(x, "edt_row_hash") <- NULL
+  return(x)
+}
+
+#' Stop for a `loo` object of another fit
+#' @return An error.
+#' @keywords internal
+.edt_abort_other_loo <- function() {
+  return(cli_abort(c(
+    "{.arg loo} is not of this fit.",
+    i = "Give the output of {.fn loo} for the fit."
+  )))
+}
+
+#' Work out the estimates of a `loo` object from its values
+#' @param x A `loo`, `waic` or `kfold` object.
+#' @return `x` with new estimates and standard errors.
+#' @keywords internal
+.edt_loo_estimates <- function(x) {
+  total <- rownames(x$estimates)
+  values <- x$pointwise[, total, drop = FALSE]
+  x$estimates[, "Estimate"] <- colSums(values)
+  x$estimates[, "SE"] <- sqrt(nrow(values) * apply(values, 2, stats::var))
+  # `loo` also keeps the estimates as elements of their own.
+  x[total] <- x$estimates[, "Estimate"]
+  x[paste0("se_", total)] <- x$estimates[, "SE"]
   return(x)
 }
 
@@ -393,13 +396,7 @@ loo_model_weights.epidist_fit <- function(x, ..., model_names = NULL) {
 #' @keywords internal
 .edt_take_loo <- function(x, at) {
   x$pointwise <- x$pointwise[at, , drop = FALSE]
-  total <- rownames(x$estimates)
-  values <- x$pointwise[, total, drop = FALSE]
-  x$estimates[, "Estimate"] <- colSums(values)
-  x$estimates[, "SE"] <- sqrt(length(at) * apply(values, 2, stats::var))
-  # `loo` also keeps the estimates as elements of their own.
-  x[total] <- x$estimates[, "Estimate"]
-  x[paste0("se_", total)] <- x$estimates[, "SE"]
+  x <- .edt_loo_estimates(x)
   if (!is.null(x$diagnostics)) {
     x$diagnostics <- lapply(x$diagnostics, function(d) d[at])
   }

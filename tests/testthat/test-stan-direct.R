@@ -605,3 +605,75 @@ test_that("the lpmf refuses data built for another root prior", {
     "compiled for primary = \"uniform\""
   )
 })
+
+test_that("rows with a count of 0 give the lpmf of data without them", {
+  sites <- list(
+    plain = list("uniform", brms::bf(mu ~ 1)),
+    pathway = list("uniform", brms::bf(mu ~ outcome)),
+    curve = list("curve", brms::bf(mu ~ outcome))
+  )
+  for (name in names(sites)) {
+    data <- open_sim(30, 3, sites[[name]][[1]])
+    lpmf <- function(rows, counts = rows$n) {
+      dpars <- names(.edt_fixed(rows))
+      free <- setdiff(.edt_dpar_spec(rows)$dpars, dpars)
+      given <- edt_lpmf_args(rows, lapply(
+        stats::setNames(nm = free),
+        function(par) rep_len(default_dpar_values(par, rows), nrow(rows))
+      ))
+      given$w <- counts
+      if (name == "curve") {
+        lq <- sin(seq_len(attr(rows, "edt_W")) / 4)
+        given$lq <- matrix(lq - log(sum(exp(lq))), ncol = 1L)
+      }
+      fns <- compile_edt_functions(rows)
+      return(do.call(fns$tree_lpmf, given))
+    }
+    whole <- suppressWarnings(transform_with(data, sites[[name]][[2]]))
+    out <- c(2, 5, 11, 12)
+    counts <- whole$n
+    people <- attr(whole, "edt_people")$row
+    counted <- which(whole$n > 0)
+    counts[counted] <- counts[counted] - tabulate(
+      people[out], length(counted)
+    )
+    by_hand <- suppressWarnings(
+      transform_with(data[-out, ], sites[[name]][[2]])
+    )
+    expect_lt(sum(counts), sum(whole$n))
+    expect_equal(
+      lpmf(whole, counts), lpmf(by_hand),
+      tolerance = 1e-10, label = name
+    )
+  }
+})
+
+test_that("an impossible record adds nothing with a count of 0", {
+  toy <- toy_structure()
+  # The tables of the likelihood follow the dates, so each line list has its
+  # own data.
+  toy_data <- function(linelist) {
+    return(suppressWarnings(suppressMessages(as_epidist_tree_model(
+      linelist, toy$delays,
+      max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform",
+      date_min = as.Date("2024-12-20")
+    ))))
+  }
+  possible <- toy_data(toy_linelist())
+  # An admission before the onset, when no date can be wrong.
+  linelist <- toy_linelist()
+  linelist$hosp[1] <- linelist$onset[1] - 2
+  impossible <- toy_data(linelist)
+  dpars <- toy_dpars(n = 1)
+  dpars$perror <- 0
+  fns <- compile_edt_functions(possible)
+  lpmf <- function(data, counts) {
+    given <- edt_lpmf_args(data, dpars)
+    given$w <- counts
+    return(do.call(fns$tree_lpmf, given))
+  }
+  expect_identical(lpmf(impossible, c(1, 1, 1)), -Inf)
+  without <- lpmf(possible, c(0, 1, 1))
+  expect_true(is.finite(without))
+  expect_equal(lpmf(impossible, c(0, 1, 1)), without, tolerance = 1e-12)
+})

@@ -181,12 +181,9 @@
 #' the likelihood, and `loo()` and `pp_check()` leave them out.
 #'
 #' To compare fits, [loo::loo()] works for every model, with one value for
-#' each person (see [epidisttree-loo]). [brms::kfold()] and
-#' [brms::reloo()] refit the model without some rows. They work with
-#' `primary = "uniform"` or `"expgrowth"`, or a curve given as `root_curve`.
-#' They stop with an error for a fit with an estimated root curve, the
-#' default, or with a covariate that follows the pathway in a formula other
-#' than those of the pathway probabilities.
+#' each person (see [epidisttree-loo]). [loo::kfold()] and
+#' [brms::reloo()] refit the model without some people, and also work for
+#' every model (see [epidisttree-kfold]).
 #'
 #' `epidisttree` computes the curve in Stan from the code `brms` writes for
 #' the `lroot` formula, as `brms` has no interface for a distributional
