@@ -152,8 +152,8 @@
 #' small interval around each node, so a lag of nearly zero is a
 #' difference of the distribution function rather than a density. The nodes
 #' of a day share out its exact probability. Each parent's row is divided by
-#' its sum over the lags below `D`, which truncates the delay. This is `epidisttree_node_kernel()` and
-#' `epidisttree_share_days()` in Stan.
+#' its sum over the lags below `D`, which truncates the delay.
+#' This is `epidisttree_node_kernel()` and `epidisttree_share_days()` in Stan.
 #'
 #' @param family Name of the delay's family.
 #' @param dpars List of the delay's parameters, a vector of draws each.
