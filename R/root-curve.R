@@ -338,13 +338,13 @@
 #' @return A formula of those terms for the counts `n`.
 #' @keywords internal
 .edt_growth_formula <- function(formula) {
-  terms <- brms::brmsterms(formula)$dpars$lroot
+  bterms <- brms::brmsterms(formula)$dpars$lroot
   out <- stats::reformulate("1", response = "n")
-  out[[3]] <- terms$fe[[2]]
-  if (!is.null(terms$sm)) {
-    out[[3]] <- call("+", out[[3]], terms$sm[[2]])
+  out[[3]] <- bterms$fe[[2]]
+  if (!is.null(bterms$sm)) {
+    out[[3]] <- call("+", out[[3]], bterms$sm[[2]])
   }
-  environment(out) <- environment(terms$fe)
+  environment(out) <- environment(bterms$fe)
   return(brms::bf(out))
 }
 

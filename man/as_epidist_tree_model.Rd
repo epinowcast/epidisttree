@@ -319,7 +319,7 @@ as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linea
 It can also be non-linear, for example
 \code{brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)}. Set a prior on
 each of its parameters, such as
-\code{brms::prior(normal(0, 0.25), nlpar = "a")}, as they have no default. It
+\code{brms::prior(normal(0, 0.15), nlpar = "a")}, as they have no default. It
 can also read covariates, for example \code{s(root_day, by = site)} or
 \code{root_day + (root_day | site)}, which give one curve per value of \code{site}.
 The formula must use \code{root_day}, as the curve would otherwise be flat. For
@@ -360,13 +360,19 @@ value.
 \item Each \verb{ppath<pathway>} intercept, when the pathway probabilities are in
 the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
-\item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
+\item \code{pgrowth}: \code{normal(0, 0.15)} per day. Growth of 0.15 a day doubles
+incidence every 4.6 days, and growth of 0.3, two standard deviations,
+every 2.3 days. For growth \code{r} the doubling time is \code{log(2) / r}.
 \item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
-\item Each term of the root curve that follows \code{root_day}: \code{normal(0, 0.25)},
+\item Each term of the root curve that follows \code{root_day}: \code{normal(0, 0.15)},
 as for \code{pgrowth}, on the growth per day it adds where that is largest.
 This covers the slope of a smooth, \code{root_day} itself and each term of
 \code{poly()}. For a step, as in \code{cut(root_day, 4)}, it is on the size of the
 step, which is tight. Name the term in \code{coef} to change its prior.
+A curve with several such terms can grow faster, as each has its own
+prior. With the three terms of \code{poly(root_day, 3)} or
+\code{s(root_day, k = 4, fx = TRUE)} the standard deviation of growth on a day
+is 0.16 to 0.26.
 Terms of a non-linear \code{lroot} formula, \code{mo()} terms and those with
 \code{decomp = "QR"} have no default.
 \item A term that only moves the level of a root curve, such as \code{site} in
@@ -378,6 +384,16 @@ A prior you set for a term of the root curve replaces its default. One for
 \code{class = "b"} of \code{lroot} that names no term does not reach those with a
 default, and a message names them. A special prior such as \code{horseshoe()}
 needs those defaults removed, and the error says how.
+
+If the outbreak could grow faster or slower than the default allows, set
+your own prior on growth. For \code{primary = "expgrowth"} it is
+\code{brms::prior(normal(0, 0.3), class = "Intercept", dpar = "pgrowth")}. The
+coefficient of a smooth or of \code{poly()} is not growth per day, so its default
+prior reads its standard deviation from the Stan data, under a name that
+\code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. A multiple of it changes the prior on
+growth by as much. This doubles it to 0.3 a day for the slope of the
+default curve:
+\code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}.
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set
 one. This holds for every parameter, and for each level in a formula with

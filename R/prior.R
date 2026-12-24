@@ -19,7 +19,7 @@
     pmiss = "normal(-2, 1.5)",
     offset = "normal(0, 1)",
     ppath = "logistic(0, 1)",
-    pgrowth = "normal(0, 0.25)",
+    pgrowth = "normal(0, 0.15)",
     lroot_sds = "normal(0, 1)"
   ))
 }

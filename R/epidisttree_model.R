@@ -167,7 +167,7 @@
 #' It can also be non-linear, for example
 #' `brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)`. Set a prior on
 #' each of its parameters, such as
-#' `brms::prior(normal(0, 0.25), nlpar = "a")`, as they have no default. It
+#' `brms::prior(normal(0, 0.15), nlpar = "a")`, as they have no default. It
 #' can also read covariates, for example `s(root_day, by = site)` or
 #' `root_day + (root_day | site)`, which give one curve per value of `site`.
 #' The formula must use `root_day`, as the curve would otherwise be flat. For
@@ -207,13 +207,19 @@
 #' - Each `ppath<pathway>` intercept, when the pathway probabilities are in
 #'   the model: `logistic(0, 1)`, which with two pathways is uniform on the
 #'   probability of the second.
-#' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
+#' - `pgrowth`: `normal(0, 0.15)` per day. Growth of 0.15 a day doubles
+#'   incidence every 4.6 days, and growth of 0.3, two standard deviations,
+#'   every 2.3 days. For growth `r` the doubling time is `log(2) / r`.
 #' - The standard deviation of the root curve smooth: `normal(0, 1)`.
-#' - Each term of the root curve that follows `root_day`: `normal(0, 0.25)`,
+#' - Each term of the root curve that follows `root_day`: `normal(0, 0.15)`,
 #'   as for `pgrowth`, on the growth per day it adds where that is largest.
 #'   This covers the slope of a smooth, `root_day` itself and each term of
 #'   `poly()`. For a step, as in `cut(root_day, 4)`, it is on the size of the
 #'   step, which is tight. Name the term in `coef` to change its prior.
+#'   A curve with several such terms can grow faster, as each has its own
+#'   prior. With the three terms of `poly(root_day, 3)` or
+#'   `s(root_day, k = 4, fx = TRUE)` the standard deviation of growth on a day
+#'   is 0.16 to 0.26.
 #'   Terms of a non-linear `lroot` formula, `mo()` terms and those with
 #'   `decomp = "QR"` have no default.
 #' - A term that only moves the level of a root curve, such as `site` in
@@ -224,6 +230,17 @@
 #' `class = "b"` of `lroot` that names no term does not reach those with a
 #' default, and a message names them. A special prior such as `horseshoe()`
 #' needs those defaults removed, and the error says how.
+#'
+#' If the outbreak could grow faster or slower than the default allows, set
+#' your own prior on growth. For `primary = "expgrowth"` it is
+#' `brms::prior(normal(0, 0.3), class = "Intercept", dpar = "pgrowth")`. The
+#' coefficient of a smooth or of `poly()` is not growth per day, so its default
+#' prior reads its standard deviation from the Stan data, under a name that
+#' [epidist::epidist_prior()] shows. A multiple of it changes the prior on
+#' growth by as much. This doubles it to 0.3 a day for the slope of the
+#' default curve:
+#' `brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b",
+#' coef = "sroot_day_1", dpar = "lroot")`.
 #'
 #' As in `brms`, the effect of a covariate has a flat prior unless you set
 #' one. This holds for every parameter, and for each level in a formula with
