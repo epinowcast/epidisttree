@@ -117,8 +117,6 @@ fit_levels <- c(
 
 # The Ebola line list {#ebola}
 
-We cut the line list on three dates and compare the three fits at each.
-
 ## Data {#ebola-model}
 
 The line list, pathways, delays, formula and priors are those of the [Ebola article](ebola.html#data).
@@ -287,8 +285,7 @@ p_ebola_curve
 
 ## Fits {#ebola-fits}
 
-We fit the three models at each cut, which is nine fits.
-Each runs two chains of 500 warmup and 500 sampling iterations.
+We fit the three models at each cut, with two chains of 500 warmup and 500 sampling iterations.
 
 ```{r ebola-fit-function}
 fit_ebola <- function(model_data, formula = ebola_formula,
@@ -578,8 +575,7 @@ p_ebola_other
 
 At a cut a case's pathway is known only once its outcome is reported, or it is hospitalised if its admission is recorded.
 The fits average over the pathways still possible for each case, and the retrospective fit uses each case's final pathway where the final data hold it.
-Gaps between the adjusted and retrospective fits show what the cut hides about each probability (Figure \@ref(fig:ebola-other)).
-The adjusted fit puts the probabilities of being hospitalised and of a wrong date below the retrospective fit at every cut.
+The adjusted fit puts the probabilities of being hospitalised and of a wrong date below the retrospective fit at every cut (Figure \@ref(fig:ebola-other)).
 At a cut, a person outside hospital with no outcome could have survived or died unreported, and the data cannot tell these apart.
 So the CFR of community cases cannot be estimated from these data at a cut, and the adjusted fit's estimate of it should not be used.
 The retrospective estimate is not the truth either, as it rests on the model for people whose place of care or outcome was never recorded.

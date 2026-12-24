@@ -30,7 +30,6 @@ An event in the middle of a chain has one time within its day, shared by the del
 When that event is unrecorded and the person has records on both sides of it, the default `quad_nodes = 1` treats its time within the day as independent for each delay.
 That adds variance to the modelled delays, so the estimated standard deviations are too small when the delays are short.
 Setting `quad_nodes = 5` integrates over the shared time (see the [model article](model.html#quadrature)).
-Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and how long each fit took.
 
 ## What are we going to do in this article
 
@@ -171,8 +170,6 @@ stopifnot(
 )
 ```
 
-The ten fits run two at a time.
-
 # Bias in the standard deviations
 
 <details><summary>Click to expand for code to plot the standard deviations</summary>
@@ -245,4 +242,4 @@ Each fit is a single run, so small differences may be chance.
 # When to use five nodes
 
 - The default `quad_nodes = 1` is enough when delays have a standard deviation of a couple of days or more, or when shared events are rarely unrecorded between two records. The bias is then a small share of the spread.
-- Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded. Here the daily model understated the spread by 13% at 0.2 days, 7% at 0.8 days and 2% at 2 days.
+- Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded.

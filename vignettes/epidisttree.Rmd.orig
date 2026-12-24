@@ -94,6 +94,7 @@ We draw each wrong date uniformly over the outbreak.
 The line list is extracted on 1 March, so some events have not happened yet.
 We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
+Give `simulate_epidisttree()` a `formula` and the true `values` of its parameters to simulate from the model you want to fit.
 
 Some dates are missing and, in the hospital pathway, some later events have not happened by 1 March.
 The simulation also returns the true dates and which recorded dates are wrong.
@@ -133,7 +134,7 @@ max_delay_text <- paste(
 
 By default we assume that a wrong date is equally likely to fall on any day from `date_min` to `obs_date`.
 We also assume that the date of each person's first event follows a smooth curve over time, which is estimated with the delays.
-By default this curve can rise and fall once, so an outbreak with more than one wave needs a [more flexible curve](https://epidisttree.epinowcast.org/articles/model.html#root).
+By default this curve can follow two waves, and an outbreak with more may need a [more flexible curve](https://epidisttree.epinowcast.org/articles/model.html#root).
 Each delay has a longest possible value, `max_delay`, set by default from its recorded delays.
 Here these are `r max_delay_text`.
 
@@ -146,8 +147,7 @@ To read more:
 
 # Fit the model {#fit}
 
-We now fit the model.
-It estimates every delay, and the probabilities that a date is missing or wrong, at the same time.
+The fit estimates every delay, and the probabilities that a date is missing or wrong, at the same time.
 
 ```{r fit, results = "hide"}
 fit <- epidist(
@@ -167,7 +167,6 @@ To read more:
 - [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) to give each delay its own family;
 - the [README](https://epidisttree.epinowcast.org/#installation) for the `cmdstanr` backend, which needs CmdStan;
 - `brms::threading()` to run each chain on several cores.
-  It helps for large line lists, about 1.3 times faster at 7000 cases in our runs, and slows small ones, about 0.6 times as fast at 500 cases.
 
 We then check that the chains agree.
 
@@ -180,7 +179,6 @@ Every R-hat is close to 1, so the chains agree.
 R-hat can also be close to 1 when every chain treats nearly every date as wrong, which puts `perror` near 1 and makes the delays too short.
 `summary()` warns when a chain does this, and [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html) gives the mean of `perror` for each chain.
 There is no warning here.
-The root curve usually has the lowest effective sample sizes, so check them there first.
 
 # Delays {#delay-estimates}
 
@@ -510,6 +508,8 @@ The recorded share of every event is close to the replicates, so the model also 
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
 - Every event shares one error and one missingness probability by default.
   Name an event's offset in the formula to let it differ, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
+- Compare fits with `loo()`, or with `kfold()`, which refits the model without some of the people.
+- `update()` refits with a new formula, prior or data.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_tree_model()`.
 - See the [Ebola case study](https://epidisttree.epinowcast.org/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right censoring and truncation adjustment.
