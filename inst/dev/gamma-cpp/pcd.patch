@@ -1,13 +1,14 @@
 diff --git a/NEWS.md b/NEWS.md
-index 26c340ff..abd5da09 100644
+index 26c340ff..29395e4e 100644
 --- a/NEWS.md
 +++ b/NEWS.md
-@@ -111,6 +111,8 @@
+@@ -111,6 +111,9 @@
  - Exponential, generalised gamma, chi-square, inverse gamma, inverse chi-square, scaled inverse chi-square, normal and Pareto delays with a uniform primary also have C++ versions of their log CDFs.
    A gradient in `pcd_cmdstan_model()` is 1.6 times faster for exponential, normal and Pareto delays and 3.2 to 5.7 times faster for the others.
    See #431.
 +- The Stan functions `gamma_lcdf_logx()` and `gamma_lcdf_lccdf_logx()` have C++ versions with closed-form gradients.
 +  Models that call these functions, or `gengamma_lcdf()`, use them when compiled with the header from `pcd_stan_header()`.
++  They reject a gradient in the shape for a shape above 1e8, where it is not accurate.
  - The analytical `pcens_cdf()` methods for gamma, lognormal, Weibull and generalised gamma delays with a uniform primary are faster.
    They cost less per call and, for 64 or more points on a lattice such as the one used by `dprimarycensored()` and `fitdistdoublecens()`, evaluate the delay terms once per distinct point.
    They also return 1 for `q = Inf`, where they returned `NaN`, and are accurate far in the upper tail and for windows much narrower than the delay.
@@ -62,10 +63,10 @@ index d279dc60..16e8c601 100644
  #endif
 diff --git a/inst/include/primarycensored/gamma_lcdf.hpp b/inst/include/primarycensored/gamma_lcdf.hpp
 new file mode 100644
-index 00000000..231b9ab8
+index 00000000..1d542adb
 --- /dev/null
 +++ b/inst/include/primarycensored/gamma_lcdf.hpp
-@@ -0,0 +1,177 @@
+@@ -0,0 +1,231 @@
 +#ifndef PRIMARYCENSORED_GAMMA_LCDF_HPP
 +#define PRIMARYCENSORED_GAMMA_LCDF_HPP
 +
@@ -79,9 +80,8 @@ index 00000000..231b9ab8
 + * Values match the Stan code.
 + *
 + * With f the unit rate gamma density, the partials in log x of log P and
-+ * log Q are x f(x) / P and -x f(x) / Q. The partials in the shape are
-+ * dlogP_da() of uniform_lcdf.hpp and those of gamma_lcdf_lccdf_logx() of
-+ * exptilt.hpp. Each call is one autodiff node.
++ * log Q are x f(x) / P and -x f(x) / Q. The partials in the shape come from
++ * gamma_log_pq(). Each call is one autodiff node.
 + *
 + * The functions are put in stan::math, as in uniform_lcdf.hpp.
 + */
@@ -92,6 +92,7 @@ index 00000000..231b9ab8
 +#include <array>
 +#include <cmath>
 +#include <ostream>
++#include <stdexcept>
 +
 +namespace primarycensored {
 +namespace internal {
@@ -127,6 +128,54 @@ index 00000000..231b9ab8
 +}
 +
 +/**
++ * Largest shape with a gradient in the shape. The log CDF and log CCDF lose
++ * digits as the shape grows, and the partials with them. Near the mean the
++ * relative error of a partial is about 5e-7 at this shape and 1e-5 at 1e10.
++ */
++constexpr double max_grad_shape = 1e8;
++
++/**
++ * log P(a, x) and log Q(a, x) with their derivatives in the shape.
++ *
++ * Below x = a + 1 this differentiates the lower series of P in forward mode,
++ * and above it the continued fraction of Q. Neither stores its steps, of
++ * which there are most near x = a, about 70,000 at `max_grad_shape`.
++ *
++ * @param log_x Log of the argument.
++ * @param a Shape, positive and finite.
++ * @param da If not null, set to {d log P / da, d log Q / da}. A shape above
++ * `max_grad_shape` is then rejected.
++ * @return {log P(a, x), log Q(a, x)}.
++ */
++inline std::array<double, 2> gamma_log_pq(double log_x, double a,
++                                          std::array<double, 2>* da) {
++  if (da && a > max_grad_shape && !std::isinf(a)) {
++    throw std::domain_error(
++        "gamma log CDF: no accurate gradient for a shape above 1e8");
++  }
++  const double x = std::exp(log_x);
++  if (!da || x >= a + 1) {
++    return gamma_lcdf_lccdf_logx(log_x, a, da);
++  }
++  const std::array<double, 2> pq = gamma_lcdf_lccdf_logx(log_x, a, nullptr);
++  double term = 1, dterm = 0;
++  double total = 1, dtotal = 0;
++  double n = a;
++  while (term > 1e-16 * total) {
++    n += 1;
++    const double ratio = x / n;
++    dterm = (dterm - term / n) * ratio;
++    term *= ratio;
++    total += term;
++    dtotal += dterm;
++  }
++  (*da)[0] = log_x - stan::math::digamma(a + 1) + dtotal / total;
++  // d log1m_exp(u) / du = -1 / expm1(-u)
++  (*da)[1] = -(*da)[0] / std::expm1(-pq[0]);
++  return pq;
++}
++
++/**
 + * gamma_lcdf_logx() for arguments of which at least one is a var.
 + *
 + * @param log_x Log of the argument (var or double).
@@ -137,11 +186,17 @@ index 00000000..231b9ab8
 +inline stan::math::var gamma_lcdf_logx_var(const T_x& log_x, const T_a& a) {
 +  const double lx = stan::math::value_of(log_x);
 +  const double av = stan::math::value_of(a);
-+  const double log_p = gamma_lcdf_logx(lx, av);
++  std::array<double, 2> da_pq{{0, 0}};
++  double log_p = 0;
++  if (stan::is_var<T_a>::value) {
++    log_p = gamma_log_pq(lx, av, &da_pq)[0];
++  }
++  // As the Stan body, which does not use the continued fraction
++  if (!stan::is_var<T_a>::value || std::exp(lx) >= av + 1) {
++    log_p = gamma_lcdf_logx(lx, av);
++  }
 +  const double dx = dlogP_dlogx(lx, av, log_p);
-+  const double da = stan::is_var<T_a>::value && !std::isinf(std::exp(lx))
-+                        ? dlogP_da(av, lx, log_p)
-+                        : 0;
++  const double da = da_pq[0];
 +  return stan::math::make_callback_var(
 +      log_p, [log_x, a, dx, da](auto& vi) mutable {
 +        add_adjoint(log_x, vi.adj() * dx);
@@ -163,7 +218,7 @@ index 00000000..231b9ab8
 +  const double av = stan::math::value_of(a);
 +  std::array<double, 2> da{{0, 0}};
 +  const std::array<double, 2> pq
-+      = gamma_lcdf_lccdf_logx(lx, av, stan::is_var<T_a>::value ? &da : nullptr);
++      = gamma_log_pq(lx, av, stan::is_var<T_a>::value ? &da : nullptr);
 +  const std::array<double, 2> dx{
 +      {dlogP_dlogx(lx, av, pq[0]),
 +       pq[1] == neg_inf ? 0 : -std::exp(gamma_log_xf(lx, av) - pq[1])}};
@@ -192,7 +247,7 @@ index 00000000..231b9ab8
 + * which is not used. The overloads below take a var for either argument.
 + *
 + * @param log_x Log of the argument.
-+ * @param a Shape, positive and finite.
++ * @param a Shape, positive and finite. As a var, at most 1e8.
 + * @return log P(a, exp(log_x)).
 + */
 +inline double gamma_lcdf_logx(const double& log_x, const double& a,
@@ -204,7 +259,7 @@ index 00000000..231b9ab8
 + * Log CDF and log CCDF of a unit rate gamma from log(x).
 + *
 + * @param log_x Log of the argument.
-+ * @param a Shape, positive and finite.
++ * @param a Shape, positive and finite. As a var, at most 1e8.
 + * @return [log P(a, x), log Q(a, x)].
 + */
 +inline Eigen::VectorXd gamma_lcdf_lccdf_logx(const double& log_x,
@@ -245,10 +300,10 @@ index 00000000..231b9ab8
 +#endif
 diff --git a/tests/testthat/test-stan-gamma-cpp.R b/tests/testthat/test-stan-gamma-cpp.R
 new file mode 100644
-index 00000000..841589f0
+index 00000000..38275382
 --- /dev/null
 +++ b/tests/testthat/test-stan-gamma-cpp.R
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,226 @@
 +skip_on_cran()
 +
 +# The C++ gamma_lcdf_logx() and gamma_lcdf_lccdf_logx() must return the same
@@ -343,25 +398,55 @@ index 00000000..841589f0
 +  }
 +})
 +
-+# log P(a, x) and its derivatives in log x and a, from its lower series and
-+# central differences in 120 digit arithmetic with mpmath in Python
++# log P(a, x), or log Q(a, x) with `upper`, and its derivatives in log x and a.
++# From the lower series up to a shape of 500 and from integrals of the density
++# above it, in Python's mpmath with 70 or more digits.
 +gamma_exact <- matrix(
 +  c(
-+    4, 2, -1.9457743817619, 2.5259156604034, -0.91171239116792,
-+    4, 12, -0.0022944213805678, 0.021283174485262, -0.0030437461318369,
-+    64, 32, -14.696322940706, 32.920788272185, -0.71492174203706,
-+    64, 60, -1.1407890271137, 8.7541214300087, -0.14161283654517,
-+    64, 128, -1.4305824544005e-10, 9.4299078883803e-9, -1.0239221297035e-10,
-+    100, 90, -1.8437625574401, 14.739400597264, -0.1555540574644,
-+    100, 200, -1.8438936497116e-15, 1.8797475654901e-13, -1.3050818781984e-15,
-+    300, 210, -19.593813204366, 92.204132370507, -0.3656122447477,
-+    300, 300, -0.67790830648635, 13.606984579552, -0.045381821768118,
-+    300, 330, -0.045928996280305, 1.7712010291632, -0.0056302426033669,
-+    300, 450, -2.1783391685863e-14, 3.3308531581499e-12, -9.0086083057928e-15,
-+    500, 550, -0.014722250580851, 0.86763080219881, -0.00165443219727
++    4, 2, 0, -1.945774381762, 2.525915660403, -0.9117123911679,
++    4, 2, 1, -0.1541733095017, -0.4210526315789, 0.1519761358473,
++    4, 12, 0, -0.002294421380568, 0.02128317448526, -0.003043746131837,
++    4, 12, 1, -6.078421580356, -9.265415549598, 1.325064207808,
++    64, 32, 0, -14.69632294071, 32.92078827219, -0.7149217420371,
++    64, 60, 0, -1.140789027114, 8.754121430009, -0.1416128365452,
++    64, 128, 0, -1.430582454401e-10, 9.42990788838e-9, -1.023922129703e-10,
++    64, 128, 1, -22.6677692579, -65.91656327602, 0.7157379335114,
++    100, 90, 0, -1.84376255744, 14.73940059726, -0.1555540574644,
++    100, 200, 0, -1.843893649712e-15, 1.87974756549e-13, -1.305081878198e-15,
++    100, 200, 1, -33.92689694513, -101.9444676641, 0.7077858738776,
++    300, 210, 0, -19.59381320437, 92.20413237051, -0.3656122447477,
++    300, 300, 0, -0.6779083064863, 13.60698457955, -0.04538182176812,
++    300, 330, 0, -0.04592899628031, 1.771201029163, -0.005630242603367,
++    300, 330, 1, -3.103535239121, -37.68507422337, 0.1197922239825,
++    300, 450, 0, -2.178339168586e-14, 3.33085315815e-12, -9.008608305793e-15,
++    500, 550, 0, -0.01472225058085, 0.8676308021988, -0.00165443219727,
++    1e4, 9700, 0, -6.697352074749, 327.504091168, -0.03325227106686,
++    1e4, 9700, 1, -0.001234937806363, -0.4046970203147, 4.10898531724e-5,
++    1e4, 9999, 0, -0.698480807503, 80.21047550559, -0.008021582321823,
++    1e4, 9999, 1, -0.6878418503359, -79.36164304484, 0.007936693416497,
++    1e4, 10002, 0, -0.6747037943928, 78.31405904897, -0.007830753380395,
++    1e4, 10002, 1, -0.711937126973, -81.2849167154, 0.008127814393406,
++    1e4, 10300, 0, -0.001471577135087, 0.4846721054259, -4.77552189462e-5,
++    1e4, 10300, 1, -6.522156270642, -329.113279317, 0.03242785490631,
++    1e6, 997000, 0, -6.616501467307, 3282.293947045, -0.003287227804927,
++    1e6, 997000, 1, -0.001339000228133, -4.397936105519, 4.404546967334e-6,
++    1e6, 999999, 0, -0.6936792453198, 798.3087343374, -0.0007983092665436,
++    1e6, 999999, 1, -0.6926153987424, -797.4599079133, 0.0007974604395535,
++    1e6, 1000002, 0, -0.6912871835765, 796.4002180809, -0.000796399554415,
++    1e6, 1000002, 1, -0.6950106435799, -799.3711100058, 0.0007993704438642,
++    1e6, 1003000, 0, -0.001362668657581, 4.477922134544, -4.471219400158e-6,
++    1e6, 1003000, 1, -6.598991510667, -3283.903126769, 0.003278987648173,
++    1e8, 99970000, 0, -6.608601917207, 32830.18194768, -0.0003283510751483,
++    1e8, 99970000, 1, -0.001349626785808, -44.33840635979, 4.434505852511e-7,
++    1e8, 99999999, 0, -0.693200374279, 7979.269997243, -7.979270050438e-5,
++    1e8, 99999999, 1, -0.6930939896704, -7978.421170879, 7.978421224068e-5,
++    1e8, 100000002, 0, -0.6929610248266, 7977.360272219, -7.977360205741e-5,
++    1e8, 100000002, 1, -0.6933333709537, -7980.331164487, 7.980331097984e-5,
++    1e8, 100030000, 0, -0.001351993633251, 44.41839249833, -4.441173114572e-7,
++    1e8, 100030000, 1, -6.606850931161, -32831.79112732, 0.000328268673981
 +  ),
-+  ncol = 5, byrow = TRUE,
-+  dimnames = list(NULL, c("a", "x", "log_p", "by_log_x", "by_a"))
++  ncol = 6, byrow = TRUE,
++  dimnames = list(NULL, c("a", "x", "upper", "log", "by_log_x", "by_a"))
 +)
 +
 +test_that("C++ gamma log CDFs and gradients are exact, also for large
@@ -371,17 +456,37 @@ index 00000000..841589f0
 +  for (i in seq_len(nrow(gamma_exact))) {
 +    exact <- gamma_exact[i, ]
 +    data <- gamma_grid(exact[["a"]], exact[["x"]] / exact[["a"]])
++    data$log_x <- array(log(exact[["x"]]))
 +    # Element 2 of theta is the log of the shape
 +    grad <- c(exact[["by_log_x"]], exact[["by_a"]] * exact[["a"]])
-+    for (which in 0:1) {
++    tolerance <- if (exact[["a"]] > 1e5) 1e-6 else 1e-8
++    for (which in if (exact[["upper"]] == 1) 2 else 0:1) {
 +      data$which <- which
 +      cpp <- stan_log_prob(models$cpp, data, list(theta = c(0, 0)))
 +      info <- toString(c(exact[c("a", "x")], which))
 +      # Rounding is all that is left of a log CDF this close to 0
-+      gap <- abs(cpp$lp - exact[["log_p"]])
-+      expect_lt(gap, 1e-15 + 1e-12 * abs(exact[["log_p"]]), label = info)
-+      expect_lt(max(abs(cpp$grad / grad - 1)), 1e-8, label = info)
++      gap <- abs(cpp$lp - exact[["log"]])
++      expect_lt(gap, 1e-15 + tolerance * abs(exact[["log"]]), label = info)
++      expect_lt(max(abs(cpp$grad / grad - 1)), tolerance, label = info)
 +    }
++  }
++})
++
++test_that("C++ gamma log CDFs reject a gradient for a shape above 1e8", {
++  skip_if_no_log_prob()
++  models <- gamma_models()
++  data <- gamma_grid(1.01e8, 1)
++  upars <- list(theta = c(0, 0))
++  for (which in 0:2) {
++    data$which <- which
++    data$a_data <- 0L
++    expect_error(
++      stan_log_prob(models$cpp, data, upars), "shape above 1e8",
++      fixed = TRUE
++    )
++    # A shape that is data needs no gradient
++    data$a_data <- 1L
++    expect_true(is.finite(stan_log_prob(models$cpp, data, upars)$grad[1]))
 +  }
 +})
 +
