@@ -117,6 +117,26 @@ test_that("update() keeps or replaces the known covariance matrix", {
   }
 })
 
+test_that("update() gives an uncentred intercept its prior with data2", {
+  skip_on_cran()
+  by_site <- "(1 | gr(site, cov = A))"
+  for (latent in c(FALSE, TRUE)) {
+    model <- site_model(latent = latent)
+    plain <- build(model, site_formula("mu", "(1 | site)"))
+    fit <- unsampled(
+      build(model, site_formula("mu", by_site), plain$prior, list(A = known)),
+      list(A = known)
+    )
+    changed <- refit(
+      fit, model,
+      formula. = brms::lf(sigma ~ site, center = FALSE)
+    )
+    code <- brms::stancode(changed)
+    expect_match(code, "normal_lpdf(b_sigma[1] | -0.7, 0.4)", fixed = TRUE)
+    expect_no_match(code, "Intercept_sigma |", fixed = TRUE)
+  }
+})
+
 test_that("other terms can use a matrix in data2", {
   skip_on_cran()
   near <- 1 - diag(3)
