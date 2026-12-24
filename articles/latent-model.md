@@ -171,6 +171,8 @@ model](https://epidisttree.epinowcast.org/articles/model.html#entry).
 That probability does not depend on the person’s own times, so it is not
 sampled. It is computed at `quad_nodes` points within each day, 5 by
 default, while the marginal model computes it from the daily delay pmfs.
+For a person with no observation date every event has happened, so both
+models use the probabilities of a missing date only.
 
 A last contact date \\C\\ takes the place of \\T\\ in the evidence and
 in the ranges above, except for a wrong record of the entry event (see

@@ -19,7 +19,9 @@ individual is conditioned on being in the line list, as in
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 The probability of that is computed here at `quad_nodes` nodes within
 each day, and in that model from the daily delay pmfs, whatever its
-`quad_nodes`. The root time has the density of the root prior.
+`quad_nodes`. Without an observation date every event has happened, and
+both use the probabilities of a missing date only. The root time has the
+density of the root prior.
 
 ## Usage
 
