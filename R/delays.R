@@ -87,8 +87,8 @@ epidisttree_delays <- function(from, to, pathway = NULL, name = NULL) {
 #'
 #' Several error families form a mixture, as in [brms::mixture()], such as
 #' `error = c("uniform", "laplace")`. Each family but the first has a
-#' mixing weight named after it, such as `errorthetalaplace`, on the scale
-#' of a softmax with the first family as reference. The kernel parameters
+#' mixing weight named after it, such as `errorthetalaplace`, as its log-odds
+#' against the first family. The kernel parameters
 #' and mixing weights take formulas, such as
 #' `brms::bf(mu ~ 1, errorthetalaplace ~ site)`. Each error family can
 #' appear once.
@@ -529,6 +529,16 @@ as_epidisttree_delays <- function(delay_map) {
   ))
 }
 
+#' Events of a pathway, from the root down
+#'
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param g Pathway.
+#' @return Indices of the events, each after its parent.
+#' @keywords internal
+.edt_pathway_events <- function(st, g) {
+  return(st$order[g, st$order[g, ] > 0])
+}
+
 #' Maximum delay of each delay
 #'
 #' @param D One maximum delay for every delay, or one per delay.
@@ -550,7 +560,7 @@ as_epidisttree_delays <- function(delay_map) {
   x <- .edt_limits(x, st)
   since <- matrix(NA_real_, nrow(st$order), ncol(st$order))
   for (g in seq_len(nrow(st$order))) {
-    ord <- st$order[g, st$order[g, ] > 0]
+    ord <- .edt_pathway_events(st, g)
     since[g, ord[1]] <- 0
     for (e in ord[-1]) {
       since[g, e] <- since[g, st$parent[g, e]] + x[st$pdelay[g, e]]
@@ -592,7 +602,7 @@ as_epidisttree_delays <- function(delay_map) {
   since <- .edt_event_limit(st, max_delay)
   first <- rep(Inf, nrow(date_mat))
   for (g in seq_len(nrow(since))) {
-    possible <- bitwAnd(paths, 2L^(g - 1L)) > 0L
+    possible <- .edt_may_take(paths, g)
     at <- date_mat - rep(since[g, ], each = nrow(date_mat))
     at[, is.na(since[g, ])] <- NA
     root <- st$order[g, 1]

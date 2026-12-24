@@ -69,16 +69,12 @@ fits. \code{reloo()} returns \code{loo} with new values for the people it left o
 \description{
 \code{\link[loo:kfold]{loo::kfold()}} refits the model without some of the people and predicts
 them, for one fold of people at a time.
-\code{\link[brms:reloo]{brms::reloo()}} does so for each person that \code{\link[loo:loo]{loo::loo()}} could not
-approximate well.
+\code{\link[brms:reloo]{brms::reloo()}} does so for each person with a Pareto k over \code{k_threshold}.
 Both work for every \code{epidisttree} fit, with one value for each person in the
 order of the line list, as in \link{epidisttree-loo}.
 }
 \details{
-A person is left out by lowering the count \code{n} of their row, which stays in
-the data with a count of 0 when no one is left.
-A row with a count of 0 adds nothing to the likelihood.
-So the root window, \code{date_min}, \code{max_delay}, the basis of every smooth, the
+The root window, \code{date_min}, \code{max_delay}, the basis of every smooth, the
 priors and the levels of every factor are the same in each refit, and only
 the data differ.
 \code{\link[loo:loo]{loo::loo()}} approximates the same refits.
@@ -97,7 +93,7 @@ data nor a prior of its own, such as that of a covariate level only held by
 people who are left out.
 Set a prior on the coefficient, or keep the level in every fold with
 \code{folds = "stratified"}.
-The check also needs data from people whose pathway is known, so it can
+This check also needs data from people whose pathway is known, so it can
 refuse a fold that keeps only a few of them.
 For a non-linear parameter it looks at the parameter's own formula, and not
 at how the parameter enters the main one.
@@ -118,6 +114,23 @@ The refits cannot run in parallel through the \code{future} package, so
 \code{\link[brms:kfold_predict]{brms::kfold_predict()}} does not work with the result. Use the fits that
 \code{save_fits = TRUE} keeps.
 }
+\examples{
+\dontrun{
+delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_epidisttree(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_tree_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal()
+)
+loo::kfold(fit, K = 5)
+brms::reloo(fit)
+}
+}
 \seealso{
 Other epidisttree_model:
 \code{\link[=as_epidist_tree_latent_model]{as_epidist_tree_latent_model()}},
@@ -132,7 +145,9 @@ Other epidisttree_model:
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
 \code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
+\code{\link[=is_epidist_tree_latent_model]{is_epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=new_epidist_tree_latent_model]{new_epidist_tree_latent_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
 \code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }

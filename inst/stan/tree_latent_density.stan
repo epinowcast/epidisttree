@@ -252,14 +252,18 @@ real epidisttree_latent_cum(int k, int i, edt_dpars_decl, real x, int D,
 /**
   * Whether two rows have the same distributional parameters
   *
+  * The root curve is left out. It is read from the rows of the window, not
+  * from those of individuals, so theirs can differ.
+  *
   * @param i,j Rows.
-  * @return 1 if every distributional parameter is the same, 0 otherwise.
+  * @return 1 if every other distributional parameter is the same, 0 otherwise.
   * @ingroup epidisttree
   */
 int epidisttree_same_dpars(int i, int j, edt_dpars_decl) {
   for (k in 1:edt_dpar_count) {
-    if (epidisttree_dpar(k, i, edt_dpars_pack)
-        != epidisttree_dpar(k, j, edt_dpars_pack)) {
+    if (k != edt_lroot_dp
+        && epidisttree_dpar(k, i, edt_dpars_pack)
+           != epidisttree_dpar(k, j, edt_dpars_pack)) {
       return 0;
     }
   }

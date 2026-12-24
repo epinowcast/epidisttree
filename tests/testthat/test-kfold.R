@@ -366,3 +366,36 @@ test_that("only the counts of the Stan data change in a refit", {
   }, logical(1))
   expect_named(which(!same), "vreal1")
 })
+
+test_that("a fold can leave out every person of a root curve", {
+  marginal <- fold_people("curve")
+  latent <- structure(
+    marginal,
+    class = c("epidist_tree_latent_model", class(marginal))
+  )
+  curve <- brms::bf(mu ~ 1, lroot ~ site * root_day)
+  growth <- function(stanvars) {
+    found <- stanvars[startsWith(names(stanvars), "edt_growth_sd_")]
+    return(lapply(found, `[[`, "sdata"))
+  }
+  for (people in list(marginal, latent)) {
+    fit <- made_up_fit(people, curve)
+    rows <- fit$data
+    rows$n[rows$n > 0 & rows$site == "a"] <- 0
+    # The terms of the curve have the growth prior, so they need no data.
+    expect_no_error(.edt_check_informed(fit, list(rows$n)))
+    flat <- fit
+    flat$prior$prior[
+      flat$prior$dpar == "lroot" & flat$prior$class == "b"
+    ] <- ""
+    expect_error(.edt_check_informed(flat, list(rows$n)), "lroot_root_day")
+    # A refit is given the Stan data of the fit and does not rebuild them.
+    args <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+      structure(fit$data, class = class(people)),
+      list(newdata = rows, stanvars = fit$stanvars, chains = 2),
+      family = fit$family, formula = fit$formula
+    )))
+    expect_length(growth(fit$stanvars), 5)
+    expect_identical(growth(args$stanvars), growth(fit$stanvars))
+  }
+})

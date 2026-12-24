@@ -144,11 +144,7 @@
   n <- nrow(data)
   n_g <- length(attr(data, "structure")$pathways)
   paths <- data$edt_paths
-  if (is.null(paths)) {
-    paths <- 2L^(data$edt_pathway - 1L)
-  }
-  unit <- data[["edt_unit"]]
-  if (is.null(unit)) unit <- seq_len(n)
+  unit <- data$edt_unit
   home <- which(data$n > 0)
   mix <- .edt_mixing(data)
   comps <- do.call(rbind, lapply(home, function(h) {
@@ -160,7 +156,7 @@
       at <- own[data$edt_pathway[own] == k]
       return(if (length(at) == 0) h else at[1])
     }, integer(1))
-    possible <- as.integer(bitwAnd(paths[h], 2L^(seq_len(n_g) - 1L)) > 0L)
+    possible <- as.integer(.edt_may_take(paths[h], seq_len(n_g)))
     return(cbind(seq_len(n_g), rows, h, possible))
   }))
   if (is.null(comps)) comps <- matrix(0L, 0, 4)

@@ -16,7 +16,8 @@ epidisttree_pathway_draws(
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_tree_model}.}
 
-\item{newdata}{Rows to evaluate the delays at. Defaults to one row per
+\item{newdata}{Rows to evaluate the delays at. They need only the
+covariates in the model's formulas. Defaults to one row per
 stratum of the variables in the model's formulas, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
 left out, as the curve is shared by every row. When a parameter uses a
@@ -43,7 +44,7 @@ A \code{tibble} with the strata columns of \code{newdata}, then \code{.row},
 The probability of each pathway, from the \code{ppath} parameters, in the long
 format of \code{tidybayes}, with one row per draw, row of \code{newdata} and
 pathway. Each \code{ppath} parameter is the log-odds of its pathway against
-the first, so the probabilities are a softmax and sum to one. They are in
+the first, and the probabilities sum to one. They are in
 the model when some row has more than one possible pathway, or the
 formula names a \code{ppath} parameter (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}).
 Covariates of the \code{ppath} formulas are taken from \code{newdata}.

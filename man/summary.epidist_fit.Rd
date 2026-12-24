@@ -25,7 +25,7 @@ or by a prior is kept.
 \details{
 It warns when a chain treats nearly every date as wrong, as
 \code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}} does. R-hat does not show this when every chain
-treats them so.
+does so.
 
 The printed formula shows the variables the likelihood reads from the data
 as \code{vint(...)}. The formula and the draws in the fit are complete.
@@ -45,7 +45,9 @@ Other epidisttree_model:
 \code{\link{epidisttree-kfold}},
 \code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
+\code{\link[=is_epidist_tree_latent_model]{is_epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=new_epidist_tree_latent_model]{new_epidist_tree_latent_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}}
 }
 \concept{epidisttree_model}

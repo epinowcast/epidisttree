@@ -91,6 +91,7 @@
   if (!is.null(reach)) {
     attr(data, "error_reach") <- reach
   }
+  .edt_check_new_terms(data, formula, family$edt_store, args$prior)
   family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
   args$family <- family
   # The Stan code writes the settings of the refit to the store of the
