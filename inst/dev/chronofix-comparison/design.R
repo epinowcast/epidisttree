@@ -105,6 +105,12 @@ selected_runs <- function() {
 # at 300 people, so it is only fitted when `CC_TOOLS` names it.
 tools <- env_chr("CC_TOOLS", c("epidisttree", "chronofix"))
 
+# Whether a task that fits the latent model also fits epidisttree's default
+# model just before and just after it, only to time them on one core. The
+# latent model otherwise runs in its own array, on another node or at another
+# time, and how busy a node is changes the time of a fit.
+time_default <- nzchar(Sys.getenv("CC_TIME_DEFAULT"))
+
 # The date a line list is extracted, `Inf` once every event has happened.
 setting_obs_date <- function(setting) {
   return(if (setting == "growing") design$start + design$cut_day - 1 else Inf)

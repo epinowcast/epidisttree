@@ -64,7 +64,10 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 - `design.R` holds the design, the table `runs` with one row per line list, and the simulator call.
 - `fit.R` simulates a line list, fits every tool to it in turn on one core, and saves one small summary per fit, one of the imputed onsets, and the times, step size and leapfrog steps of each Stan chain.
   CmdStan writes the draws of each chain to `csv/` in the results folder as it runs, so finished chains are kept if the fit is stopped.
-- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `fits.csv`, `onsets.csv`, `chains.csv` and `summary.pdf`.
+- `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `paired-times.csv`, `fits.csv`, `onsets.csv`, `chains.csv` and `summary.pdf`.
+  How busy a node is changes the time of a fit, so compare times with `paired-times.csv`.
+  Each of its rows compares two models fitted to one line list, one after the other on one core.
+  Compare sizes by the time per leapfrog step in `chains.csv` as well.
   It names the fits that are missing in `missing.csv`, in the summary tables and on the figure, and then ends with an error.
 - `slurm/` holds the scripts for a Slurm cluster.
 
@@ -80,6 +83,10 @@ These variables pick what to run.
 | `CC_SIZES` | Sizes, comma separated | all |
 | `CC_REPS` | The first so many line lists of each | all |
 | `CC_TOOLS` | Tools to fit, comma separated, from `epidisttree`, `chronofix` and `latent` | `epidisttree,chronofix` |
+
+With `CC_TIME_DEFAULT=yes`, a task that fits `latent` also fits the default model just before and just after it.
+Those two fits are only for timing.
+They go to `timing/` in the results folder, and no table of estimates uses them.
 
 A `latent` fit takes hours at 300 people, and the study has none at 1000.
 

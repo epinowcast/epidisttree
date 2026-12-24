@@ -15,6 +15,8 @@
 #   CC_SIZES     sizes, comma separated (all)
 #   CC_REPS      the first so many line lists of each (all)
 #   CC_TOOLS     tools to fit, comma separated (epidisttree,chronofix)
+#   CC_TIME_DEFAULT  yes to time the default model just before and just after
+#                each latent fit, in the same task (no)
 #   CC_MAX_TASKS tasks that run at once (35)
 #   CC_JOBS      all (default), install for the install alone, or fits for
 #                the array and its summary with no install
