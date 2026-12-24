@@ -18,12 +18,12 @@ otherwise the event's key as in its \verb{perror<event>} offset), \code{perror}
 \code{.chain} is \code{NA} when the draws are a subset.
 }
 \description{
-The likelihood has a second mode in which every recorded date is wrong.
-A chain that lands there has an error probability, \code{perror}, near 1,
-the root curve collapses and the delays come out short.
-The default starting values make this rare, but a user's own \code{init},
-a wider prior or a different data set can still reach it.
-R-hat does not catch it when every chain shares the mode.
+A chain can settle where every recorded date is treated as wrong.
+Its error probability, \code{perror}, is then near 1 and the delays are too
+short.
+The default starting values make this rare, but it can still happen with
+your own \code{init}, a wider prior or other data.
+R-hat does not show it when every chain does this.
 }
 \details{
 The check evaluates the error probability of each event, from the
