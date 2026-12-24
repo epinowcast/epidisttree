@@ -12,7 +12,7 @@
   if (st$depth[g] > 2L) {
     return(FALSE)
   }
-  ord <- st$order[g, st$order[g, ] > 0]
+  ord <- .edt_pathway_events(st, g)
   n_children <- tabulate(st$parent[g, ord[-1]], nbins = ncol(st$parent))
   inner <- ord[-1][n_children[ord[-1]] > 0]
   return(all(n_children[inner] <= 1L))
@@ -112,7 +112,7 @@
   index <- matrix(0L, n_g, ncol(st$parent))
   seq_pairs <- matrix(0L, 0, 2)
   for (g in which(closed)) {
-    ord <- st$order[g, st$order[g, ] > 0]
+    ord <- .edt_pathway_events(st, g)
     for (x in ord[-1]) {
       h <- st$parent[g, x]
       if (st$parent[g, h] == 0L) next
@@ -142,7 +142,7 @@
 .edt_root_children <- function(st) {
   root_children <- below <- matrix(0L, nrow(st$parent), ncol(st$parent))
   for (g in seq_len(nrow(st$parent))) {
-    ord <- st$order[g, st$order[g, ] > 0]
+    ord <- .edt_pathway_events(st, g)
     pa <- st$parent[g, ord[-1]]
     at_root <- pa == ord[1]
     root_children[g, seq_len(sum(at_root))] <- ord[-1][at_root]
@@ -632,21 +632,17 @@
 .edt_subtrees <- function(st, g, D) {
   n_e <- ncol(st$parent)
   parent <- st$parent[g, ]
-  Dk <- .edt_limits(D, st)
   members <- lapply(seq_len(n_e), function(e) {
     return(integer(0))
   })
-  since <- integer(n_e)
-  ord <- st$order[g, st$order[g, ] > 0]
-  for (e in ord[-1]) {
-    since[e] <- since[parent[e]] + Dk[st$pdelay[g, e]]
-  }
+  since <- .edt_event_limit(st, D)[g, ]
+  ord <- .edt_pathway_events(st, g)
   for (e in rev(ord)) {
     members[[e]] <- c(e, unlist(members[which(parent == e)]))
   }
   reach <- integer(n_e)
   for (e in ord[-1]) {
-    reach[e] <- max(since[members[[e]]]) - since[parent[e]]
+    reach[e] <- as.integer(max(since[members[[e]]]) - since[parent[e]])
   }
   return(list(members = members, reach = reach))
 }
@@ -723,7 +719,7 @@
   lags <- matrix(0L, 0, 2)
   tails <- matrix(0L, 0, 2)
   for (g in which(pairs$closed == 1L)) {
-    ord <- st$order[g, st$order[g, ] > 0]
+    ord <- .edt_pathway_events(st, g)
     root_children <- ord[st$parent[g, ord] == ord[1]]
     if (length(root_children) > 2L) next
     basis <- lapply(root_children, function(e) {
