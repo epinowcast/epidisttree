@@ -42,6 +42,7 @@
 #' likelihood of the rows, whatever `quad_nodes` is.
 #' That includes its probability of being in the line list from the daily
 #' delay pmfs.
+#' The draws of dates use 5 nodes too.
 #' `posterior_predict()` and `posterior_epred()` are not supported.
 #'
 #' `max_delay` cuts the time between two events here, and the number of days
@@ -212,7 +213,7 @@ epidist_family_model.epidist_tree_latent_model <- function(
     "edt_u_all[start:end]", "edt_w_all[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
-  fam$log_lik <- .edt_latent_log_lik
+  fam$epidisttree$r_nodes <- .edt_latent_nodes
   # The functions that simulate read the data layout of the model with the
   # times summed out, so a latent fit stops rather than returns wrong numbers.
   fam$posterior_predict <- .edt_latent_unsupported("posterior_predict")
@@ -278,22 +279,13 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   return(args)
 }
 
-#' Nodes a day of the marginal likelihood that `log_lik` of a latent fit uses
-#' @keywords internal
-.edt_latent_log_nodes <- 5L
-
-#' Pointwise log-likelihood of a latent time model fit
+#' Nodes a day of the R functions of a latent fit
 #'
-#' The row likelihood of the model with the times within the day summed out
-#' on `.edt_latent_log_nodes` nodes a day, so `loo` compares with that model
-#' whatever the fit's `quad_nodes`.
-#' @inheritParams epidisttree-predict
-#' @return A vector with one value per draw.
+#' The model samples the times within the day, so its `quad_nodes` is only for
+#' the probability of being in the line list. In R the times are summed out,
+#' in `log_lik` and in the draws of dates, on these nodes.
 #' @keywords internal
-.edt_latent_log_lik <- function(i, prep, ...) {
-  prep$family$epidisttree$quad_nodes <- .edt_latent_log_nodes
-  return(.edt_log_lik(i, prep, ...))
-}
+.edt_latent_nodes <- 5L
 
 #' A function that stops for a latent time model
 #' @param what The name of the unsupported function.

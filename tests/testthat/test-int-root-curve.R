@@ -93,7 +93,7 @@ test_that("a fit with the default root curve gives draws for its data rows", {
   expect_identical(sum(p$data$y_obs), n_rows)
 })
 
-test_that("fitted root curves of other brms terms match brms's", {
+test_that("a fitted root curve of other brms terms is the one brms predicts", {
   withr::local_seed(3)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_epidisttree(
@@ -107,27 +107,21 @@ test_that("fitted root curves of other brms terms match brms's", {
     obs_date = as.Date("2025-02-20"), max_delay = 20
   ))
   W <- attr(data, "edt_W")
-  terms <- list(
-    lroot ~ gp(root_day, k = 5),
-    lroot ~ t2(root_day, k = 4),
-    lroot ~ poly(root_day, 2)
-  )
-  for (lroot in terms) {
-    fit <- suppressMessages(suppressWarnings(epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
-      backend = "cmdstanr", chains = 1, iter = 20, refresh = 0, seed = 1,
-      sig_figs = 18
-    )))
-    draws <- posterior::as_draws_matrix(fit$fit)
-    prep <- brms::prepare_predictions(fit)
-    i <- which(fit$data$n > 0)[1]
-    stan <- draws[, sprintf("edt_lq[%d,1]", seq_len(W)), drop = FALSE]
-    stan <- matrix(as.numeric(stan), nrow(stan))
-    expect_equal(stan, unname(.edt_root_curve(prep, i = i)),
-      tolerance = 1e-10, label = deparse(lroot)
-    )
-  }
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(
+      mu ~ 1,
+      lroot ~ gp(root_day, k = 5) + t2(root_day, k = 4) + poly(root_day, 2)
+    ),
+    family = brms::lognormal(), backend = "cmdstanr", chains = 1, iter = 20,
+    refresh = 0, seed = 1, sig_figs = 18
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  prep <- brms::prepare_predictions(fit)
+  i <- which(fit$data$n > 0)[1]
+  stan <- draws[, sprintf("edt_lq[%d,1]", seq_len(W)), drop = FALSE]
+  stan <- matrix(as.numeric(stan), nrow(stan))
+  expect_equal(stan, unname(.edt_root_curve(prep, i = i)), tolerance = 1e-10)
 })
 
 test_that("a fitted non-linear root curve is the curve brms predicts", {
