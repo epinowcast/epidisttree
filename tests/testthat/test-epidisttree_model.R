@@ -1230,3 +1230,28 @@ test_that("the latent model has the same root window", {
   )
   expect_identical(unique(root_end(ll, delays)), 60)
 })
+
+test_that("the latent model has the class functions of an epidist model", {
+  delays <- epidisttree_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-03")),
+    report = as.Date(c("2025-01-04", "2025-01-06"))
+  )
+  marginal <- suppressMessages(as_epidist_tree_model(ll, delays, max_delay = 9))
+  latent <- suppressMessages(
+    as_epidist_tree_latent_model(ll, delays, max_delay = 9)
+  )
+  expect_true(is_epidist_tree_latent_model(latent))
+  expect_true(is_epidist_tree_model(latent))
+  expect_false(is_epidist_tree_latent_model(marginal))
+  expect_false(is_epidist_tree_latent_model(ll))
+  # The class can be restored after it is dropped, and is not added twice.
+  plain <- as.data.frame(latent)
+  class(plain) <- "data.frame"
+  expect_identical(class(new_epidist_tree_latent_model(plain))[1:3], c(
+    "epidist_tree_latent_model", "epidist_tree_model", "epidist_data"
+  ))
+  expect_identical(new_epidist_tree_latent_model(latent), latent)
+  expect_error(new_epidist_tree_latent_model(1), "data.frame")
+  expect_error(as_epidist_tree_latent_model(1), "must be a data frame")
+})
