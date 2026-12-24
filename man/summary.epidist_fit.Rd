@@ -20,10 +20,13 @@ The summary of \code{brms}, without what the package fixes when the fit is of an
 does not name it has no line in the printed formula and no row in the
 tables. Nor does the intercept of the root curve, which is fixed at zero
 as the level of the curve has no effect. A value fixed in the model formula
-or by a prior is kept. After \code{update()} with a new formula every fixed
-parameter is shown.
+or by a prior is kept.
 }
 \details{
+It warns when a chain treats nearly every date as wrong, as
+\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}} does. R-hat does not show this when every chain
+treats them so.
+
 The printed formula shows the variables the likelihood reads from the data
 as \code{vint(...)}. The formula and the draws in the fit are complete.
 }
@@ -39,6 +42,8 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-kfold}},
+\code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}}

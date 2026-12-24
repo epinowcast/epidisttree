@@ -102,6 +102,7 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   # Each row keeps its own times within the day, so rows are not combined.
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
+  attr(data, "edt_people") <- .edt_people(data, data)
   if (!.edt_smooth_curve(data)) {
     return(data)
   }
@@ -160,12 +161,15 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   refit <- .edt_refit(data, args, family, formula)
   data <- refit$data
   args <- refit$args
+  formula <- refit$formula
   # The latent times make a dense metric slow to estimate and to use.
-  if (is.null(.edt_user_metric(args))) {
+  if (
+    is.null(.edt_user_metric(args)) && .edt_algorithm(args) == "sampling"
+  ) {
     args <- .edt_with_metric(args, "diag_e")
   }
   args <- NextMethod()
-  if (is.null(data[["edt_pathway"]])) {
+  if (is.null(data[["edt_pathway"]]) || !.edt_takes_starts(args)) {
     return(args)
   }
   # The data of a fit have no attributes.
@@ -176,8 +180,9 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   )
   # Any position gives a time in the range that the other events leave. A
   # logit of 0 is the middle.
+  # Everyone has times, also those that kfold() leaves out with a count of 0.
   middle <- matrix(
-    0, sum(data$n > 0), length(attr(data, "structure")$events)
+    0, sum(data$edt_unit > 0), length(attr(data, "structure")$events)
   )
   times <- list(edt_zu = middle, edt_zw = middle)
   add_times <- function(given) {
@@ -235,7 +240,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
-  data <- .edt_set_reach(data, family, formula, list(...)$prior)
+  data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
   st <- attr(data, "structure")
   scalars <- list(
@@ -254,7 +259,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
   )
   sv <- .edt_data_stanvars(data, scalars, arrays)
   if (identical(attr(data, "primary"), "curve")) {
-    sv <- sv + .edt_stan_lq(data, formula, family)
+    sv <- sv + .edt_stan_lq(data, formula, family, list(...)$data2)
   }
   return(Reduce(`+`, list(
     sv, .edt_primary_params_stanvar(),

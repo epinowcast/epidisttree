@@ -354,7 +354,7 @@ test_that("missingness by a covariate open rows do not know warns", {
   data <- doubled_data(c(known, known))
   expect_warning(
     transform_with(data, brms::bf(mu ~ 1, pmisshosp ~ 0 + outcome)),
-    "4 open rows"
+    "4 open rows.*rest on the priors"
   )
   expect_no_warning(
     transform_with(data, brms::bf(mu ~ 1, pmisshosp ~ 1))

@@ -95,6 +95,8 @@ test_that("summary() prints covariates, smooths and random effects", {
 })
 
 test_that("summary() leaves out the rows of what the package fixes", {
+  # The fits below hold the draws of a few parameters only.
+  local_mocked_bindings(epidisttree_check_fit = function(object) NULL)
   zero <- stats::setNames(as.list(rep(0, 6)), offset_names)
   estimated <- c("b_Intercept", "b_perror_Intercept", "b_pmiss_Intercept")
   summarise <- function(fit, fixed) {
@@ -120,6 +122,8 @@ test_that("summary() leaves out the rows of what the package fixes", {
 })
 
 test_that("summary() leaves out the root curve's level unless given a prior", {
+  # The fits below hold the draws of a few parameters only.
+  local_mocked_bindings(epidisttree_check_fit = function(object) NULL)
   rows <- function(prior = NULL) {
     fit <- summary_fit(primary = "curve", prior = prior)
     fit <- with_draws(fit, "b_Intercept", list(b_lroot_Intercept = 0))
@@ -156,4 +160,49 @@ test_that("summary() of another epidist model is unchanged", {
   attr(fit, "epidist_model_class") <- "epidist_marginal_model"
   brms_summary <- utils::getS3method("summary", "brmsfit")
   expect_identical(summary(fit), brms_summary(fit))
+})
+
+test_that("summary() warns once when a chain treats every date as wrong", {
+  zero <- stats::setNames(as.list(rep(0, 6)), offset_names)
+  estimated <- c(
+    "b_Intercept", "b_sigma_Intercept", "b_muonsethosp_Intercept",
+    "b_sigmaonsethosp_Intercept", "b_pmiss_Intercept"
+  )
+  caught <- function(fit) {
+    warned <- testthat::capture_warnings(summary(fit))
+    return(sum(grepl("Error probability above", warned, fixed = TRUE)))
+  }
+  for (as_model in list(as_epidist_tree_model, as_epidist_tree_latent_model)) {
+    fit <- summary_fit(as_model = as_model)
+    at <- function(perror) {
+      return(with_draws(fit, estimated, c(zero, b_perror_Intercept = perror)))
+    }
+    expect_identical(caught(at(4)), 1L)
+    expect_identical(caught(at(-3)), 0L)
+  }
+})
+
+test_that("summary() does not check a fit without draws", {
+  local_mocked_bindings(
+    epidisttree_check_fit = function(object) stop("check ran", call. = FALSE)
+  )
+  expect_no_warning(summary(summary_fit()))
+})
+
+test_that("summary() still returns when the check fails", {
+  fit <- summary_fit()
+  local_mocked_bindings(
+    epidisttree_check_fit = function(object) stop("no draws", call. = FALSE)
+  )
+  estimated <- c(
+    "b_Intercept", "b_sigma_Intercept", "b_muonsethosp_Intercept",
+    "b_sigmaonsethosp_Intercept", "b_pmiss_Intercept"
+  )
+  zero <- stats::setNames(as.list(rep(0, 6)), offset_names)
+  drawn <- with_draws(fit, estimated, c(zero, b_perror_Intercept = -3))
+  warned <- testthat::capture_warnings({
+    out <- summary(drawn)
+  })
+  expect_match(warned, "could not be checked", all = FALSE)
+  expect_s3_class(out, "brmssummary")
 })

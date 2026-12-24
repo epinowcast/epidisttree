@@ -276,6 +276,11 @@ such as \code{pmissdeath ~ 1}, and let the other share \code{pmiss} with the eve
 every pathway has. Where both outcomes may be missing at their own
 rates, give one offset an informative prior, or add a column that flags
 how the outcome was followed up and use it in the \code{pmiss} formula.
+In real time, the case fatality ratio of a group can rest on the prior for
+its missing outcomes when one of its pathways has no outcome event, such as
+recovery outside hospital. Recording who has died and who has survived by
+the observation time, even without dates, separates them. Give each of
+these people only the matching pathways in the \code{pathway} column.
 
 When every row has \code{obs_date = Inf}, an unrecorded event can only be
 missing. The \code{pmiss} terms then do not depend on the true dates, so
@@ -311,22 +316,26 @@ changes faster, raise \code{k}, for example
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
 formula takes any term \code{brms} allows for a distributional parameter, such
 as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
-It can also read covariates, for example \code{s(root_day, by = site)} or
-\code{(1 | site)}, which give one curve per value of \code{site}. A window of
-one to three days is too short for a curve, so the prior is then flat, as
-with \code{primary = "uniform"}. Each curve is normalised over the window, so
-only its shape is estimated. A fixed curve,
+It can also be non-linear, for example
+\code{brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)}. Set a prior on
+each of its parameters, such as
+\code{brms::prior(normal(0, 0.25), nlpar = "a")}, as they have no default. It
+can also read covariates, for example \code{s(root_day, by = site)} or
+\code{root_day + (root_day | site)}, which give one curve per value of \code{site}.
+The formula must use \code{root_day}, as the curve would otherwise be flat. For
+a flat curve, use \code{primary = "uniform"}. A window of one to three days is
+too short for a curve, so the prior is then flat, as with
+\code{primary = "uniform"}. Each curve is normalised over the window, so only
+its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 \code{root_curve}. A curve adds one row per day of the window for each of its
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood, and \code{loo()} and \code{pp_check()} leave them out.
 
-To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
-\code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with
-\code{primary = "uniform"} or \code{"expgrowth"}, or a curve given as \code{root_curve}.
-They stop with an error for a fit with an estimated root curve, the
-default, or with a covariate that follows the pathway in a formula other
-than those of the pathway probabilities.
+To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model, with one value for
+each person (see \link{epidisttree-loo}). \code{\link[loo:kfold]{loo::kfold()}} and
+\code{\link[brms:reloo]{brms::reloo()}} refit the model without some people, and also work for
+every model (see \link{epidisttree-kfold}).
 
 \code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
 the \code{lroot} formula, as \code{brms} has no interface for a distributional
@@ -405,6 +414,8 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-kfold}},
+\code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},

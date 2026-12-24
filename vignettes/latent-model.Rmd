@@ -98,15 +98,20 @@ The range also ends before any later event whose recorded date is right, or at t
 |---|---|---|
 | Right date $y$ | $y + u$ | $1$ |
 | Right range of days, $a$ to $b$ | $a + (b + 1 - a)\, u$ | $b + 1 - a$ |
+| Root event with a right range of days | $Q^{-1}\{Q_l + (Q_h - Q_l)\, u\}$ | $(Q_h - Q_l) / q^*(t^*)$ |
 | Right date that can be at the same time as another | $t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}$ | $(P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})$ |
 | Wrong date | $l + (h - l)\, w$ | $h - l$ |
+| Root event with a wrong date | $Q^{-1}\{Q_l + (Q_h - Q_l)\, w\}$ | $(Q_h - Q_l) / q^*(t^*)$ |
 | Unrecorded event | $t^*_{\pi} + \tilde{F}^{-1}\{P_l + (P_h - P_l)\, u\}$, or with $w$ | $(P_h - P_l) / \tilde{f}(t^* - t^*_{\pi})$ |
 
-Table: (\#tab:placement) The time of an event in each case. $\tilde{F}$ is the cumulative distribution function of $\tilde{f}$, and $P_l$ and $P_h$ are its values at the two ends of the range.
+Table: (\#tab:placement) The time of an event in each case. $\tilde{F}$ is the cumulative distribution function of $\tilde{f}$, and $P_l$ and $P_h$ are its values at the two ends of the range. $Q$, $Q_l$ and $Q_h$ are the same for the root prior $q^*$, and the range of a right range of days is those days.
 
 For an unrecorded event the delay's density cancels with the Jacobian.
 What is left is $P_h - P_l$, the probability that the delay ends in the range.
-An unrecorded root event is placed in the same way, with the root prior in place of the delay.
+A root event that is unrecorded, wrong or recorded as a range of days is placed in the same way, with the root prior in place of the delay.
+With a root curve the prior jumps at each midnight.
+Placed evenly over the range, the root would carry those jumps into the density, and the sampler would take very short steps.
+With a kernel error family a wrong root date is placed evenly over its range, as any other wrong date is.
 If every error family is a kernel, a wrong date is placed only over the days its kernel reaches.
 
 Two right dates on the same day, or on ranges of days that overlap, can be at the same time.

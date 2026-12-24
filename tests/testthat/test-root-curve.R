@@ -215,15 +215,49 @@ test_that("the piecewise constant root curve model is valid Stan", {
   expect_true(stan_syntax_ok(path))
 })
 
-# Stan code and data for a root curve formula, with a site column.
+# Stan code and data for a root curve formula, or a list of the formulas of a
+# non-linear one, with a site column.
 curve_build <- function(lroot, fn = brms::make_stancode) {
   sited <- curve_data(primary = "curve")
   sited$site <- c("a", "b", "a")
   return(epidist::epidist(
     sited,
-    formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(), fn = fn
+    formula = brms::bf(mu ~ 1, flist = c(lroot)),
+    family = brms::lognormal(), fn = fn
   ))
 }
+
+test_that("a root curve formula with no day in it is an error", {
+  toy <- toy_structure()
+  linelist <- toy_linelist()
+  linelist$site <- c("a", "b", "a")
+  models <- lapply(
+    list(as_epidist_tree_model, as_epidist_tree_latent_model),
+    function(as_model) {
+      return(suppressMessages(as_model(
+        linelist, toy$delays,
+        obs_date = as.Date("2025-01-10"), max_delay = 5
+      )))
+    }
+  )
+  build <- function(data, ...) {
+    return(epidist::epidist_formula_model(data, brms::bf(mu ~ 1, ...)))
+  }
+  for (data in models) {
+    for (flat in list(lroot ~ site, lroot ~ 1, lroot ~ (1 | site))) {
+      expect_error(build(data, flat), "root_day", fixed = TRUE)
+      expect_error(build(data, flat), "primary = \"uniform\"", fixed = TRUE)
+    }
+    nl <- brms::nlf(lroot ~ a)
+    expect_error(build(data, nl, a ~ site), "root_day", fixed = TRUE)
+    # The day may be anywhere in the formula, or in one that it uses.
+    expect_no_error(build(data, lroot ~ offset(-0.1 * root_day)))
+    expect_no_error(build(data, nl, a ~ 0 + root_day))
+  }
+  # Without a curve to estimate there is nothing to check.
+  uniform <- curve_data(primary = "uniform")
+  expect_no_error(build(uniform))
+})
 
 test_that("the root curve takes brms terms beyond smooths of the day", {
   skip_on_cran()
@@ -244,6 +278,133 @@ test_that("the root curve takes brms terms beyond smooths of the day", {
     writeLines(code, path)
     expect_true(stan_syntax_ok(path), label = deparse(lroot))
   }
+})
+
+# Formulas of a non-linear root curve and of its parameters.
+nl_curves <- function() {
+  return(list(
+    line = list(brms::nlf(lroot ~ a * root_day), a ~ 1),
+    vector = list(
+      brms::nlf(lroot ~ a + day, loop = FALSE), a ~ site,
+      brms::nlf(day ~ b + root_day), b ~ 1
+    ),
+    terms = list(
+      brms::nlf(lroot ~ a + exp(b) * root_day),
+      a ~ s(root_day, k = 3) + (1 | site), b ~ gp(root_day, k = 5)
+    ),
+    shared = list(brms::nlf(lroot ~ a * root_day), brms::nlf(pmiss ~ a), a ~ 1)
+  ))
+}
+
+test_that("a non-linear root curve is valid Stan", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  curves <- nl_curves()
+  for (name in names(curves)) {
+    code <- suppressMessages(curve_build(curves[[name]]))
+    path <- withr::local_tempfile(fileext = ".stan")
+    writeLines(code, path)
+    expect_true(stan_syntax_ok(path), label = name)
+  }
+})
+
+test_that("a non-linear root curve is computed on the days of the window", {
+  code <- suppressMessages(curve_build(nl_curves()$terms))
+  has <- function(x) expect_match(code, x, fixed = TRUE)
+  has("vector[edt_NW] edt_nlp_a = rep_vector(0.0, edt_NW);")
+  has("Zs_a_1_1[edt_rows] * s_a_1_1;")
+  has("edt_nlp_a[n] += r_1_a_1[J_1[edt_rows[n]]] * Z_1_a_1[edt_rows[n]];")
+  has("edt_nlp_b += X_b[edt_rows] * b_b + edt_gp_pred_b_1[Jgp_b_1[edt_rows]];")
+  has(paste(
+    "edt_lroot[n] = (edt_nlp_a[n] + exp(edt_nlp_b[n]) *",
+    "C_lroot_1[edt_rows[n]]);"
+  ))
+  code <- suppressMessages(curve_build(nl_curves()$vector))
+  has("edt_lroot = (edt_nlp_a + edt_nlp_day);")
+})
+
+test_that("a covariate of a non-linear parameter gives a curve per value", {
+  sdata <- suppressMessages(curve_build(
+    list(brms::nlf(lroot ~ a * root_day), a ~ site),
+    fn = brms::make_standata
+  ))
+  expect_identical(sdata$edt_C, 2L)
+})
+
+test_that("a column goes before a workspace number, but not in a setting", {
+  data <- curve_data(primary = "curve")
+  data$dose <- c(1, 2, 1)
+  # `n` is also a column, but one the model adds.
+  dose <- 3
+  n <- 4
+  put_in <- function(...) {
+    out <- epidist::epidist_formula_model(data, brms::bf(mu ~ 1, ...))
+    return(deparse1(utils::tail(out$pforms, 1)[[1]][[3]]))
+  }
+  same <- function(f) {
+    return(expect_identical(put_in(f), deparse1(f[[3]])))
+  }
+  same(lroot ~ I(root_day * dose))
+  same(lroot ~ dose * root_day)
+  same(lroot ~ s(root_day, by = dose))
+  same(lroot ~ t2(root_day, dose))
+  expect_identical(
+    put_in(lroot ~ s(root_day, by = dose, k = n)),
+    "s(root_day, by = dose, k = 4)"
+  )
+  expect_identical(
+    put_in(lroot ~ dose + gp(root_day, k = dose + n)),
+    "dose + gp(root_day, k = 3 + 4)"
+  )
+  expect_identical(
+    put_in(lroot ~ poly(root_day, n - 1)), "poly(root_day, 4 - 1)"
+  )
+  # A setting of NULL stays in its place.
+  expect_identical(
+    put_in(lroot ~ s(root_day, m = NULL, k = n)),
+    "s(root_day, m = NULL, k = 4)"
+  )
+  nl <- brms::nlf(lroot ~ a * root_day)
+  expect_identical(
+    put_in(nl, a ~ I(root_day * dose) + s(root_day, k = dose)),
+    "I(root_day * dose) + s(root_day, k = 3)"
+  )
+  # The curve then has one curve for each value of the column.
+  forms <- list(
+    list(lroot ~ I(root_day * dose)),
+    list(brms::nlf(lroot ~ a * root_day * dose / n), a ~ 1)
+  )
+  for (form in forms) {
+    sdata <- suppressMessages(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1, flist = form),
+      family = brms::lognormal(), fn = brms::make_standata
+    ))
+    expect_identical(sdata$edt_C, 2L)
+  }
+  expect_length(unique(sdata$C_lroot_2), 2L)
+})
+
+test_that("numbers named in a non-linear root curve are put in", {
+  build <- function() {
+    # A number with the name of a parameter or a column is not used for it.
+    a <- 7
+    root_day <- 9
+    n_knots <- 3
+    shift <- 2
+    forms <- brms::bf(
+      mu ~ 1, brms::nlf(lroot ~ a * (root_day - shift)),
+      a ~ s(root_day, k = n_knots)
+    )
+    return(epidist::epidist_formula_model(
+      curve_data(primary = "curve"), forms
+    )$pforms)
+  }
+  forms <- build()
+  expect_identical(deparse1(forms$lroot), "lroot ~ a * (root_day - 2)")
+  expect_true(attr(forms$lroot, "nl"))
+  expect_identical(deparse1(forms$a), "a ~ s(root_day, k = 3)")
 })
 
 test_that("the curve's predictor code stops on statements it does not know", {
@@ -303,6 +464,8 @@ test_that("the root curve's default priors follow its terms", {
     p <- .edt_curve_priors(brms::bf(mu ~ 1, lroot), "normal(0, 1)")
     return(vapply(p, function(x) x$class, character(1)))
   }
+  # Those of a non-linear curve are for its parameters, which the user sets.
+  expect_length(priors(brms::nlf(lroot ~ a * root_day)), 0L)
   expect_identical(priors(lroot ~ s(root_day, k = 3)), c("Intercept", "sds"))
   expect_identical(priors(lroot ~ 1), "Intercept")
   expect_identical(priors(lroot ~ gp(root_day, k = 5)), "Intercept")

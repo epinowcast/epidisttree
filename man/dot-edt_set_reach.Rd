@@ -4,13 +4,11 @@
 \alias{.edt_set_reach}
 \title{Set the reach of the error kernels from the prior of the fit}
 \usage{
-.edt_set_reach(data, family, formula, prior = NULL)
+.edt_set_reach(data, formula, prior = NULL)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model} after
 \code{\link[epidist:epidist_transform_data]{epidist::epidist_transform_data()}}.}
-
-\item{family}{The model's family.}
 
 \item{formula}{The model formula.}
 
@@ -22,7 +20,8 @@ individuals cannot be explained within it.
 }
 \description{
 \code{\link[epidist:epidist]{epidist::epidist()}} passes the prior the fit will use, so the reach,
-which sizes Stan arrays, follows it. The family's store keeps it for a
-refit.
+which sizes Stan arrays, follows it. The store of the formula's family
+keeps both, and the parameters the model fixes, for a refit. It also keeps
+the row of each person for \link{epidisttree-loo}.
 }
 \keyword{internal}
