@@ -5,41 +5,64 @@
 \alias{loo.epidist_fit}
 \alias{waic.epidist_fit}
 \alias{loo_moment_match.epidist_fit}
+\alias{loo_model_weights.epidist_fit}
 \title{Compare fits by leaving out one person at a time}
 \usage{
 \method{loo}{epidist_fit}(
   x,
   ...,
   compare = TRUE,
+  moment_match = FALSE,
   reloo = FALSE,
   k_threshold = 0.7,
+  moment_match_args = list(),
   reloo_args = list(),
   model_names = NULL
 )
 
 \method{waic}{epidist_fit}(x, ..., compare = TRUE, model_names = NULL)
 
-\method{loo_moment_match}{epidist_fit}(x, loo, ...)
+\method{loo_moment_match}{epidist_fit}(
+  x,
+  loo = NULL,
+  k_threshold = 0.7,
+  newdata = NULL,
+  check = TRUE,
+  ...
+)
+
+\method{loo_model_weights}{epidist_fit}(x, ..., model_names = NULL)
 }
 \arguments{
 \item{x}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}}.}
 
-\item{...}{More fits, and arguments for the \code{loo()}, \code{waic()} or
-\code{loo_moment_match()} method of \code{brms} fits.}
+\item{...}{More fits, and arguments for the method of \code{brms} fits.
+\code{loo_model_weights()} also takes those of \code{\link[loo:loo_model_weights]{loo::loo_model_weights()}}.}
 
 \item{compare}{Whether to compare the fits when there are several.}
 
-\item{reloo, k_threshold, reloo_args}{Whether to refit without the people
-with a Pareto k over \code{k_threshold}, and the arguments for
-\code{\link[=epidisttree-kfold]{reloo()}}.}
+\item{moment_match, reloo}{Whether to use moment matching for the people
+with a Pareto k over \code{k_threshold}, or to refit
+without them, as \code{\link[=epidisttree-kfold]{reloo()}} does.}
+
+\item{k_threshold}{The largest Pareto k to leave as it is.}
+
+\item{moment_match_args, reloo_args}{Lists of arguments for
+\code{loo_moment_match()} and \code{reloo()}.}
 
 \item{model_names}{Names for the fits, or \code{NULL} for those in the call.}
 
-\item{loo}{A \code{loo} object of the fit.}
+\item{loo}{A \code{loo} object of the fit, or \code{NULL} for the one kept with the
+fit or a new one.}
+
+\item{newdata}{Rows of \code{fit$data} to use in place of all of them, or
+\code{NULL}.}
+
+\item{check}{Whether to stop when \code{loo} is not of the people of the fit.}
 }
 \value{
-As the method of \code{brms} fits: a \code{loo} or \code{waic} object, or a
-\code{loolist} with several fits.
+As the method of \code{brms} fits: a \code{loo} or \code{waic} object, a \code{loolist}
+with several fits, or the weight of each fit.
 }
 \description{
 \code{\link[loo:loo]{loo::loo()}} and \code{\link[loo:waic]{loo::waic()}} of an \code{epidisttree} fit have one value for
@@ -59,6 +82,13 @@ they are not.
 That is also the case for a fit from \code{\link[stats:update]{stats::update()}} with rows of
 \code{fit$data} as its \code{newdata}, as those rows are not in the order of the line
 list.
+
+\code{\link[brms:add_criterion]{brms::add_criterion()}} keeps these values with the fit.
+\code{\link[loo:loo_model_weights]{loo::loo_model_weights()}} and \code{\link[brms:model_weights]{brms::model_weights()}} pair the people of
+the fits, and stop when they are not the same people in the same order.
+
+Moment matching needs a fit with \code{save_pars = brms::save_pars(all = TRUE)}.
+It also leaves out one person at a time.
 
 \code{\link[loo:loo_subsample]{loo::loo_subsample()}} is of the rows of the fit, so its results should not
 be compared between fits.

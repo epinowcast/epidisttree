@@ -17,28 +17,43 @@
 #' `fit$data` as its `newdata`, as those rows are not in the order of the line
 #' list.
 #'
+#' [brms::add_criterion()] keeps these values with the fit.
+#' [loo::loo_model_weights()] and [brms::model_weights()] pair the people of
+#' the fits, and stop when they are not the same people in the same order.
+#'
+#' Moment matching needs a fit with `save_pars = brms::save_pars(all = TRUE)`.
+#' It also leaves out one person at a time.
+#'
 #' [loo::loo_subsample()] is of the rows of the fit, so its results should not
 #' be compared between fits.
 #'
 #' @param x A fit from [epidist::epidist()].
-#' @param ... More fits, and arguments for the `loo()`, `waic()` or
-#'   `loo_moment_match()` method of `brms` fits.
+#' @param ... More fits, and arguments for the method of `brms` fits.
+#'   `loo_model_weights()` also takes those of [loo::loo_model_weights()].
 #' @param compare Whether to compare the fits when there are several.
-#' @param reloo,k_threshold,reloo_args Whether to refit without the people
-#'   with a Pareto k over `k_threshold`, and the arguments for
-#'   [`reloo()`][epidisttree-kfold].
+#' @param moment_match,reloo Whether to use moment matching for the people
+#'   with a Pareto k over `k_threshold`, or to refit
+#'   without them, as [`reloo()`][epidisttree-kfold] does.
+#' @param k_threshold The largest Pareto k to leave as it is.
+#' @param moment_match_args,reloo_args Lists of arguments for
+#'   `loo_moment_match()` and `reloo()`.
 #' @param model_names Names for the fits, or `NULL` for those in the call.
-#' @param loo A `loo` object of the fit.
-#' @return As the method of `brms` fits: a `loo` or `waic` object, or a
-#'   `loolist` with several fits.
+#' @param loo A `loo` object of the fit, or `NULL` for the one kept with the
+#'   fit or a new one.
+#' @param newdata Rows of `fit$data` to use in place of all of them, or
+#'   `NULL`.
+#' @param check Whether to stop when `loo` is not of the people of the fit.
+#' @return As the method of `brms` fits: a `loo` or `waic` object, a `loolist`
+#'   with several fits, or the weight of each fit.
 #' @family epidisttree_model
 #' @name epidisttree-loo
 NULL
 
 #' @rdname epidisttree-loo
 #' @exportS3Method loo::loo
-loo.epidist_fit <- function(x, ..., compare = TRUE, reloo = FALSE,
-                            k_threshold = 0.7, reloo_args = list(),
+loo.epidist_fit <- function(x, ..., compare = TRUE, moment_match = FALSE,
+                            reloo = FALSE, k_threshold = 0.7,
+                            moment_match_args = list(), reloo_args = list(),
                             model_names = NULL) {
   if (!.edt_is_tree_fit(x)) {
     return(NextMethod())
@@ -47,7 +62,14 @@ loo.epidist_fit <- function(x, ..., compare = TRUE, reloo = FALSE,
     if (!.edt_is_tree_fit(fit)) {
       return(loo::loo(fit, ...))
     }
-    out <- .edt_loo_people(fit, "loo", ...)
+    fresh <- moment_match || reloo
+    out <- .edt_loo_people(fit, "loo", ..., stored = !fresh)
+    if (moment_match) {
+      out <- do.call(loo::loo_moment_match, c(
+        list(fit, loo = out, k_threshold = k_threshold),
+        list(...)[intersect("newdata", ...names())], moment_match_args
+      ))
+    }
     if (reloo) {
       out <- do.call(brms::reloo, c(
         list(fit, loo = out, k_threshold = k_threshold), reloo_args
@@ -55,7 +77,7 @@ loo.epidist_fit <- function(x, ..., compare = TRUE, reloo = FALSE,
     }
     return(out)
   }
-  calls <- vapply(substitute(list(x, ...))[-1], deparse1, character(1))
+  calls <- .edt_call_names(substitute(list(x, ...)))
   return(.edt_each_fit(x, list(...), one, compare, model_names, calls))
 }
 
@@ -71,23 +93,82 @@ waic.epidist_fit <- function(x, ..., compare = TRUE, model_names = NULL) {
     }
     return(.edt_loo_people(fit, "waic", ...))
   }
-  calls <- vapply(substitute(list(x, ...))[-1], deparse1, character(1))
+  calls <- .edt_call_names(substitute(list(x, ...)))
   return(.edt_each_fit(x, list(...), one, compare, model_names, calls))
 }
 
 #' @rdname epidisttree-loo
 #' @exportS3Method loo::loo_moment_match
-loo_moment_match.epidist_fit <- function(x, loo, ...) {
+loo_moment_match.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7,
+                                         newdata = NULL, check = TRUE, ...) {
   if (!.edt_is_tree_fit(x)) {
     return(NextMethod())
   }
-  people <- .edt_fit_people(x)
-  method <- utils::getS3method(
-    "loo_moment_match", "brmsfit",
-    envir = asNamespace("brms")
+  people <- .edt_fit_people(x, newdata)
+  loo <- loo %||% .edt_loo_people(x, "loo", newdata = newdata)
+  rows <- .edt_loo_rows(loo, people, check)
+  # The posterior is that of `x` with everyone, and the likelihood that of
+  # one person in each row.
+  given <- as.data.frame(newdata %||% x$data)
+  one <- given[given$n > 0, , drop = FALSE]
+  one$n <- rep(1, nrow(one))
+  attr(x, "edt_no_people") <- given[given$n == 0, , drop = FALSE]
+  attr(x, "epidist_model_class") <- NULL
+  class(x) <- c("epidisttree_person_fit", class(x))
+  # The hash of `brms` covers the rows with no people, so the people are
+  # checked above.
+  out <- .edt_brms_method("loo_moment_match")(
+    x,
+    loo = rows, k_threshold = k_threshold, newdata = one, check = FALSE, ...
   )
-  rows <- .edt_loo_rows(loo, people)
-  return(.edt_expand_loo(method(.edt_count_once(x), rows, ...), people))
+  return(.edt_expand_loo(out, people))
+}
+
+#' The log-likelihood of one person for moment matching
+#'
+#' Moment matching asks for one row at a time. The model also reads the rows
+#' of the root window and those of a person's other pathways, which hold no
+#' people, so they are added.
+#' @param object The fit given to the `loo_moment_match()` method of `brms`.
+#' @param newdata The person's row.
+#' @param ... Arguments for [brms::log_lik()].
+#' @return A matrix with a row for each draw and one column.
+#' @keywords internal
+#' @exportS3Method brms::log_lik
+log_lik.epidisttree_person_fit <- function(object, newdata, ...) {
+  others <- attr(object, "edt_no_people")
+  others <- others[others$edt_unit %in% c(0, newdata$edt_unit), , drop = FALSE]
+  class(object) <- setdiff(class(object), "epidisttree_person_fit")
+  return(brms::log_lik(object, newdata = rbind(newdata, others), ...))
+}
+
+#' @rdname epidisttree-loo
+#' @exportS3Method loo::loo_model_weights
+loo_model_weights.epidist_fit <- function(x, ..., model_names = NULL) {
+  if (!.edt_is_tree_fit(x)) {
+    return(NextMethod())
+  }
+  dots <- list(...)
+  is_fit <- vapply(dots, brms::is.brmsfit, logical(1))
+  fits <- c(list(x), unname(dots[is_fit]))
+  calls <- .edt_call_names(substitute(list(x, ...)))
+  # `loo` weighs the fits, and the other arguments are for `loo()`.
+  weigh <- utils::getS3method(
+    "loo_model_weights", "default",
+    envir = asNamespace("loo")
+  )
+  to_weigh <- names(dots) %in% setdiff(names(formals(weigh)), c("x", "..."))
+  loos <- lapply(fits, function(fit) {
+    return(do.call(loo::loo, c(list(fit), dots[!is_fit & !to_weigh])))
+  })
+  names(loos) <- model_names %||% calls[c(TRUE, is_fit)]
+  if (length(unique(lapply(loos, attr, "yhash"))) > 1) {
+    cli_abort(c(
+      "The fits are not of the same people in the same order.",
+      i = "Fit them to the same line list."
+    ))
+  }
+  return(do.call(weigh, c(list(loos), dots[to_weigh])))
 }
 
 #' Whether a fit is of an `epidisttree` model
@@ -96,6 +177,27 @@ loo_moment_match.epidist_fit <- function(x, loo, ...) {
 #' @keywords internal
 .edt_is_tree_fit <- function(x) {
   return("epidist_tree_model" %in% attr(x, "epidist_model_class"))
+}
+
+#' The method of `brms` for its own fits
+#' @param what The name of a generic function.
+#' @return A function.
+#' @keywords internal
+.edt_brms_method <- function(what) {
+  return(utils::getS3method(what, "brmsfit", envir = asNamespace("brms")))
+}
+
+#' The code of each argument in a call
+#' @param call A call to `list()` with the arguments.
+#' @return A character vector. A fit given as a value, as `do.call()` does,
+#'   is named by its position.
+#' @keywords internal
+.edt_call_names <- function(call) {
+  parts <- as.list(call)[-1]
+  code <- paste0("model", seq_along(parts))
+  has_code <- vapply(parts, is.language, logical(1))
+  code[has_code] <- vapply(parts[has_code], deparse1, character(1))
+  return(code)
 }
 
 #' Apply a function to each fit in a call
@@ -129,11 +231,18 @@ loo_moment_match.epidist_fit <- function(x, loo, ...) {
 #' @param what `"loo"` or `"waic"`.
 #' @param ... Arguments for the method of `brms` fits.
 #' @param newdata Rows to use in place of those of the fit, or `NULL`.
+#' @param stored Whether to return the object that [brms::add_criterion()]
+#'   kept with the fit, when there is one and no other arguments are given.
 #' @return A `loo` object with a value for each person.
 #' @keywords internal
-.edt_loo_people <- function(x, what, ..., newdata = NULL) {
-  method <- utils::getS3method(what, "brmsfit", envir = asNamespace("brms"))
+.edt_loo_people <- function(x, what, ..., newdata = NULL, stored = TRUE) {
+  method <- .edt_brms_method(what)
   people <- .edt_fit_people(x, newdata)
+  kept <- x$criteria[[what]]
+  if (stored && ...length() == 0 && is.null(newdata) &&
+    identical(attr(kept, "yhash"), people$hash)) {
+    return(kept)
+  }
   given <- list(.edt_count_once(x), ...)
   if (!is.null(newdata)) {
     newdata$n <- pmin(newdata$n, 1)
@@ -146,12 +255,14 @@ loo_moment_match.epidist_fit <- function(x, loo, ...) {
 #'
 #' The log-likelihood of a row is that of one person times `n`. The methods
 #' of `brms` call each other, so the class of the model is dropped for the
-#' methods in [epidisttree-loo] to leave the fit to them.
+#' methods in [epidisttree-loo] to leave the fit to them. The criteria kept
+#' with the fit are of people and not of rows, so they are dropped too.
 #' @param x A fit.
 #' @return `x` with an `n` of one for the rows that hold people.
 #' @keywords internal
 .edt_count_once <- function(x) {
   x$data$n <- pmin(x$data$n, 1)
+  x$criteria <- NULL
   attr(x, "epidist_model_class") <- NULL
   return(x)
 }
@@ -239,11 +350,11 @@ loo_moment_match.epidist_fit <- function(x, loo, ...) {
 #' Give a `loo` object of people a value for each row
 #' @inheritParams .edt_expand_loo
 #' @param x A `loo` object with a value for each person.
-#' @return `x` with a value for each row, or an error when it is not of these
-#'   people.
+#' @param check Whether to stop when `x` is not of these people.
+#' @return `x` with a value for each row.
 #' @keywords internal
-.edt_loo_rows <- function(x, people) {
-  if (!identical(attr(x, "yhash"), people$hash)) {
+.edt_loo_rows <- function(x, people, check = TRUE) {
+  if (check && !identical(attr(x, "yhash"), people$hash)) {
     .edt_abort_other_loo()
   }
   row_hash <- attr(x, "edt_row_hash")

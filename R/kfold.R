@@ -89,7 +89,7 @@ kfold.epidist_fit <- function(x, ..., K = 10, Ksub = NULL, folds = NULL,
     }
     return(.edt_kfold(fit, fold, used, joint, save_fits, ...))
   }
-  calls <- vapply(substitute(list(x, ...))[-1], deparse1, character(1))
+  calls <- .edt_call_names(substitute(list(x, ...)))
   return(.edt_each_fit(x, list(...), one, compare, model_names, calls))
 }
 

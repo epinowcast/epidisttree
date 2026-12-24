@@ -15,6 +15,7 @@
 \description{
 The log-likelihood of a row is that of one person times \code{n}. The methods
 of \code{brms} call each other, so the class of the model is dropped for the
-methods in \link{epidisttree-loo} to leave the fit to them.
+methods in \link{epidisttree-loo} to leave the fit to them. The criteria kept
+with the fit are of people and not of rows, so they are dropped too.
 }
 \keyword{internal}

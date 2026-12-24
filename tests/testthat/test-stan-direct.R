@@ -655,18 +655,19 @@ test_that("an impossible record adds nothing with a count of 0", {
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
   fns <- compile_edt_functions(data)
-  # Without wrong dates the root is before the window it can fall in.
-  given <- edt_lpmf_args(data, toy_dpars(n = 1))
-  lpmf <- function(counts, first) {
+  # An admission before the onset, when no date can be wrong.
+  dpars <- toy_dpars(n = 1)
+  dpars$perror <- 0
+  given <- edt_lpmf_args(data, dpars)
+  lpmf <- function(counts, hosp) {
     given$w <- counts
-    given$tref[1] <- first
-    given$win[1] <- 1L
-    given$ewin[1] <- 1L
+    given$d2[1] <- hosp
+    given$uppers[[1]][2] <- hosp
     return(do.call(fns$tree_lpmf, given))
   }
-  far <- given$tref[1] - 1000L
-  expect_identical(lpmf(c(1, 1, 1), far), -Inf)
-  expect_identical(
-    lpmf(c(0, 1, 1), far), lpmf(c(0, 1, 1), given$tref[1])
-  )
+  early <- given$d1[1] - 2L
+  possible <- lpmf(c(0, 1, 1), given$d2[1])
+  expect_true(is.finite(possible))
+  expect_identical(lpmf(c(1, 1, 1), early), -Inf)
+  expect_identical(lpmf(c(0, 1, 1), early), possible)
 })
