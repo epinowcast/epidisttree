@@ -22,9 +22,6 @@
 #' The probability of that is computed here at `quad_nodes` nodes within each
 #' day, and in that model from the daily delay pmfs, whatever its
 #' `quad_nodes`.
-#' It is a constant of the stratum and pathway that does not depend on any
-#' individual's times, so it normalises the density and does not sum over the
-#' events of a row.
 #' The root time has the density of the root prior.
 #'
 #' Each time is sampled as the logit of its position in its range, divided by
@@ -45,7 +42,7 @@
 #' likelihood of the rows, whatever `quad_nodes` is.
 #' That includes its probability of being in the line list from the daily
 #' delay pmfs.
-#' `posterior_predict()` and `posterior_epred()` are not yet supported.
+#' `posterior_predict()` and `posterior_epred()` are not supported.
 #'
 #' `max_delay` cuts the time between two events here, and the number of days
 #' between their dates in [as_epidist_tree_model()].
@@ -94,7 +91,7 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   derived <- parts$derived
   if (length(derived) > 0) {
     cli_abort(c(
-      "The latent time model does not yet take parameters that use
+      "The latent time model does not take parameters that use
       {.var {derived}}, which follows the pathway.",
       i = "Each individual would need a row for each possible pathway."
     ))
@@ -152,7 +149,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
 ) {
   if (!is.null(args$threads)) {
     cli_abort(c(
-      "The latent time model does not yet fit with threading.",
+      "The latent time model does not fit with threading.",
       i = "Remove {.arg threads}."
     ))
   }
@@ -226,7 +223,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
 .edt_latent_unsupported <- function(what) {
   return(function(...) {
     return(cli_abort(
-      "{.fn {what}} is not yet supported for latent time model fits."
+      "{.fn {what}} is not supported for latent time model fits."
     ))
   })
 }
