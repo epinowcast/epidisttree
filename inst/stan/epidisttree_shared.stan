@@ -725,62 +725,11 @@ vector epidisttree_grid_root_child_table(int e, int start, int len, int reach,
                                         array[,] int pdelay, array[,] int order,
                                         int D, int entry, int win, matrix kwt,
                                         vector kth, int max_shift, int tref) {
-  int E = size(dates);
-  array[E] int obs = epidisttree_recorded(dates, active[g]);
-  int tend = tref + win - 1;
-  int pending = tlim < epidisttree_inf_time();
-  int n = pending ? min(len, tlim - start + 1) : len + reach;
-  array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
-  vector[E] log_err = epidisttree_log_err(perror, pu, rep_array(win, E));
-  vector[E] log_ok = epidisttree_log_ok(perror, log_err);
-  vector[E] log_kept = log1m(pmiss);
-  vector[E] log_miss = log(pmiss);
-  array[E] vector[n] incoming;
-  for (v in 1:E) {
-    incoming[v] = rep_vector(0, n);
-  }
-  int r = order[g, 1];
-  for (i in 1:E) {
-    int v = order[g, E - i + 1];
-    if (v == 0 || parent[g, v] == 0
-        || !epidisttree_in_subtree(v, e, g, parent)) {
-      continue;
-    }
-    int k = pdelay[g, v];
-    int ke = obs[v] ? max_shift : 0;
-    vector[2 * ke + 1] kap;
-    if (ke > 0) {
-      kap = epidisttree_kernel_ev(
-        dates[v], exp(log_kept[v]) * perror[v], kwt[1:ke], kth, tref, tend,
-        tlim
-      );
-    }
-    if (sub[1, v]) {
-      vector[n] ev = epidisttree_evidence(
-        n, start, dates[v], dates[v], obs[v], log_kept[v], log_err[v],
-        log_ok[v], log_miss[v]
-      );
-      if (ke > 0) {
-        ev = epidisttree_add_near(ev, start, dates[v] - ke, kap);
-      }
-      incoming[parent[g, v]] += epidisttree_inner_msg(
-        incoming[v] + ev, pmf[k], cdf[k], D, sub[2, v]
-      );
-    } else {
-      incoming[parent[g, v]] += epidisttree_leaf_msg(
-        n, start, dates[v], dates[v], obs[v], v != entry, pmf[k], cdf[k], D,
-        tlim, perror[v], pmiss[v], log_kept[v], log_err[v],
-        ke > 0 ? epidisttree_smooth(kap, pmf[k]) : pmf[k], ke, tlim
-      );
-    }
-  }
-  vector[len] out;
-  int m = min(len, n);
-  out[1:m] = incoming[r][1:m];
-  if (m < len) {
-    out[(m + 1):len] = rep_vector(incoming[r][m], len - m);
-  }
-  return out;
+  return epidisttree_quad_root_child_table(
+    e, start, len, reach, g, dates, tlim, pmf, cdf,
+    rep_array(rep_matrix(0, 0, 0), 0, 0), perror, pu, pmiss, active, parent,
+    pdelay, order, D, entry, win, kwt, kth, max_shift, tref
+  );
 }
 
 /**
@@ -834,7 +783,8 @@ vector epidisttree_grid_msgs_shared(array[] int dates, int g, int tobs,
   * @param e,start,len,reach,g,dates,tlim,pmf,cdf,perror,pu,pmiss,active,parent
   *   As in epidisttree_grid_root_child_table().
   * @param pdelay,order,D,entry,win As in epidisttree_grid_root_child_table().
-  * @param kern For each delay, the kernels from epidisttree_node_kernel().
+  * @param kern For each delay, the kernels from epidisttree_node_kernel(),
+  *   empty without nodes.
   * @param kwt,kth,max_shift,tref As in epidisttree_grid_root_child_table().
   * @return The columns one after another.
   * @ingroup epidisttree
@@ -851,7 +801,10 @@ vector epidisttree_quad_root_child_table(int e, int start, int len, int reach,
                                         vector kth, int max_shift, int tref) {
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
-  array[E] int sc = epidisttree_within_day(obs, active[g], parent[g], order[g]);
+  array[E] int sc = rep_array(0, E);
+  if (size(kern) > 0) {
+    sc = epidisttree_within_day(obs, active[g], parent[g], order[g]);
+  }
   int pending = tlim < epidisttree_inf_time();
   int n = pending ? min(len, tlim - start + 1) : len + reach;
   array[2, E] int sub = epidisttree_subtrees(obs, parent[g], order[g], entry);
