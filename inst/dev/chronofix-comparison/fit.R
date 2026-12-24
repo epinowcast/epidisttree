@@ -105,7 +105,13 @@ prepare_data <- function(observed, obs_date, latent) {
   ))
 }
 
-# epidisttree with its defaults, or its latent model with the same
+# The formula of both epidisttree models. The onset curve is written out, so a
+# rerun keeps it if the package's default changes.
+study_formula <- function() {
+  return(bf(mu ~ 1, lroot ~ s(root_day, k = 4, fx = TRUE)))
+}
+
+# epidisttree's default model, or its latent model with the same
 # sampler settings. brms names the Stan file after a hash of its
 # code, so fits whose code is the same share one compiled model. CmdStan
 # writes its output to `output_dir`, or to a temporary folder if it is `NULL`.
@@ -114,7 +120,7 @@ fit_epidisttree <- function(model_data, seed, chains = design$edt_chains,
                             ...) {
   return(epidist(
     model_data,
-    formula = bf(mu ~ 1), family = stats::Gamma(link = "log"),
+    formula = study_formula(), family = stats::Gamma(link = "log"),
     backend = "cmdstanr", chains = chains, cores = 1, iter = iter,
     seed = seed, refresh = 0, silent = 1, output_dir = output_dir,
     ...
@@ -211,7 +217,7 @@ fit_chronofix <- function(sim, seed, setting) {
 # the starting values.
 check_package_defaults <- function(model_data, latent) {
   family <- epidist_family(model_data, family = stats::Gamma(link = "log"))
-  formula <- epidist_formula(model_data, family, bf(mu ~ 1))
+  formula <- epidist_formula(model_data, family, study_formula())
   transformed <- epidist_transform_data_model(model_data, family, formula)
   args <- epidist_fit_args(
     transformed, list(backend = "cmdstanr", chains = 1), family, formula

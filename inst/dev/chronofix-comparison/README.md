@@ -18,7 +18,7 @@ There are three settings for the onsets and the date the list is extracted.
 | `growing` | The same outbreak | On day 40, before the peak | Onsets are not flat, and recent events have not happened yet |
 
 `chronofix` has no right censoring or truncation, so `growing` is outside what it was built for.
-The peak of `finished` is sharp, so the smooth default curve of `epidisttree` is not the true shape either.
+The peak of `finished` is sharp, so the smooth curve of `epidisttree` is not the true shape either.
 Each setting has its own seeds.
 `growing` gives `epidisttree` the extraction date as `obs_date`.
 The other two use `obs_date = Inf`.
@@ -46,7 +46,7 @@ The standard deviation and `perror` are secondary.
 
 The settings of each tool are:
 
-- `epidisttree`: its defaults (`mu ~ 1` for a gamma family, the default priors, a curve for the onset dates, the default `max_delay`) with the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
+- `epidisttree`: `mu ~ 1` for a gamma family and the onset curve `lroot ~ s(root_day, k = 4, fx = TRUE)`, with the default priors and `max_delay`, with the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
 - `latent`: `as_epidist_tree_latent_model()`, which samples a time for every event, with the same priors, chains and iterations.
   Its default metric is diagonal.
 - `chronofix`: the settings of the Ebola article and chronofix-analysis, which are looser priors on the delays than the package defaults.
