@@ -164,6 +164,20 @@ edt_delay_lcdf_cases
 }
 
 /**
+  * Log probability that a delay is longer than a lag
+  *
+  * As epidisttree_delay_lcdf_k(), from the family's own upper tail, so it
+  * keeps its precision where the distribution function is close to 1.
+  *
+  * @param x Lag in days, above 0.
+  * @return The log probability the delay is above `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_lccdf_k(int k, int i, edt_dpars_decl, real x) {
+edt_delay_lccdf_cases
+}
+
+/**
   * Log of the lag at the probability `P` of a delay, when it has a closed form
   *
   * Filled in by .edt_stan_lpmf() with one case per delay. A family with a

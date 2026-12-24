@@ -17,18 +17,18 @@ test_that("a very long pending or unrecorded delay keeps its probability", {
   }
   dens <- function(x) stats::dlnorm(x, mu, sigma, log = TRUE)
   row_diff <- function(linelist, delays, max_delay, pmiss) {
-    data <- suppressMessages(as_epidist_tree_latent_model(
+    dat <- suppressMessages(as_epidist_tree_latent_model(
       linelist, with_families(delays, epidisttree_family("lognormal")),
       obs_date = d0 + 41, date_min = d0 - 2, max_delay = max_delay,
       primary = "uniform"
     ))
-    dpars <- .edt_dpar_spec(data)$dpars
+    dpars <- .edt_dpar_spec(dat)$dpars
     pars <- list(perror = 0, pmiss = pmiss)
     pars[grep("^mu", dpars, value = TRUE)] <- mu
     pars[grep("^sigma", dpars, value = TRUE)] <- sigma
-    fns <- compile_edt_functions(data)
+    fns <- compile_edt_functions(dat)
     at <- vapply(1:2, function(i) {
-      return(latent_lpmf(fns, data, stan_dpars(data, pars), at = i))
+      return(latent_lpmf(fns, dat, stan_dpars(dat, pars), at = i))
     }, numeric(1))
     return(at[1] - at[2])
   }
@@ -166,7 +166,8 @@ test_that("a range in the upper tail has the exact value and gradient", {
         return(stats::pweibull(q, x[2], x[1] / gamma(1 + 1 / x[2]), low, TRUE))
       },
       q = function(p, x) {
-        return(stats::qweibull(p, x[2], x[1] / gamma(1 + 1 / x[2]), FALSE, TRUE))
+        scale <- x[1] / gamma(1 + 1 / x[2])
+        return(stats::qweibull(p, x[2], scale, FALSE, TRUE))
       }
     ),
     exponential = list(
