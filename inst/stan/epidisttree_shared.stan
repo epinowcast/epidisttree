@@ -619,19 +619,9 @@ vector epidisttree_grid_tail(array[] int dates, int g, array[] vector pmf,
                             array[,] int active, array[,] int parent,
                             array[,] int pdelay, array[,] int order, int L,
                             int D, int entry) {
-  int E = size(dates);
-  array[E] int obs = epidisttree_recorded(dates, active[g]);
-  vector[E] b = epidisttree_all_wrong(
-    obs, active[g], pmiss,
-    epidisttree_log_err(perror, pu, rep_array(win, E))
-  );
-  vector[E] pending = rep_vector(0, E);
-  for (e in 1:E) {
-    pending[e] = active[g, e] && !obs[e] && e != entry;
-  }
-  b[order[g, 1]] = 1;
-  return epidisttree_all_wrong_root(
-    pmf, parent[g], pdelay[g], order[g], b, pending, L, D
+  return epidisttree_quad_tail(
+    dates, g, pmf, rep_array(rep_matrix(0, 0, 0), 0, 0), rep_vector(0, 0),
+    perror, pu, pmiss, win, active, parent, pdelay, order, L, D, entry
   );
 }
 
