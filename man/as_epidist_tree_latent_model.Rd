@@ -80,6 +80,7 @@ The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_
 likelihood of the rows, whatever \code{quad_nodes} is.
 That includes its probability of being in the line list from the daily
 delay pmfs.
+The draws of dates use 5 nodes too.
 \code{posterior_predict()} and \code{posterior_epred()} are not supported.
 
 \code{max_delay} cuts the time between two events here, and the number of days
