@@ -51,6 +51,12 @@ latent_ref_tree <- function(fixed, status, parent, dens, win, pe, pm, tend,
     if (status[cc] == "fixed") {
       return(f(fixed[cc] - s) * below(cc, fixed[cc]))
     }
+    if (length(children(cc)) == 0) {
+      # Nothing is below the event, so its weight is constant on each side of
+      # the observation time and the integral is the delay's cdf.
+      before <- attr(f, "cdf")(tend - s)
+      return(own(cc, -Inf) * before + own(cc, tend) * (1 - before))
+    }
     g <- Vectorize(function(x) f(x - s) * below(cc, x))
     return(latent_ref_integrate(g, s, s + attr(f, "D"), tend))
   }
@@ -86,29 +92,9 @@ latent_ref_root <- function(x, win, growth) {
   return(inside * growth * exp(growth * x) / (exp(growth * win) - 1))
 }
 
-# Likelihood of the record given every recorded event's within-day time.
-# Each recorded date is correct or wrong, and each term is as above.
-latent_ref_given_u <- function(dates, u, parent, dens, win, pe,
-                               ewin = win, pm = NULL, tend = Inf,
-                               growth = 0) {
-  rec <- which(!is.na(dates))
-  total <- 0
-  for (code in 0:(2^length(rec) - 1)) {
-    correct <- rec[bitwAnd(code, 2^(seq_along(rec) - 1)) > 0]
-    status <- rep("none", length(parent))
-    status[setdiff(rec, correct)] <- "wrong"
-    status[correct] <- "fixed"
-    fixed <- rep(NA_real_, length(parent))
-    fixed[correct] <- dates[correct] + u[correct]
-    total <- total + latent_ref_tree(
-      fixed, status, parent, dens, win, pe, pm, tend, ewin, growth
-    )
-  }
-  return(log(total))
-}
-
-# The same with each correct recorded event's time within its day
-# integrated out, by Gauss-Legendre with `q` nodes for each.
+# Likelihood of the record. Each recorded date is correct or wrong, and each
+# term is as above, with the time within its day of each correct recorded
+# event integrated out by Gauss-Legendre with `q` nodes.
 latent_ref_marginal_p <- function(dates, parent, dens, win, pe, ewin = win,
                                   pm = NULL, tend = Inf, growth = 0,
                                   q = 12L) {
@@ -178,13 +164,17 @@ latent_gauss <- function(q) {
   ))
 }
 
-# A lognormal delay truncated at `D` days, as a density with attribute `D`.
+# A lognormal delay truncated at `D` days, as a density with attributes `D`
+# and `cdf`, its distribution function.
 latent_lognormal <- function(mu, sigma, D) {
   z <- stats::plnorm(D, mu, sigma)
   f <- function(x) {
     return(ifelse(x > 0 & x < D, stats::dlnorm(x, mu, sigma) / z, 0))
   }
   attr(f, "D") <- D
+  attr(f, "cdf") <- function(x) {
+    return(stats::plnorm(pmin(x, D), mu, sigma) / z)
+  }
   return(f)
 }
 
@@ -195,6 +185,9 @@ latent_gamma <- function(shape, rate, D) {
     return(ifelse(x > 0 & x < D, stats::dgamma(x, shape, rate) / z, 0))
   }
   attr(f, "D") <- D
+  attr(f, "cdf") <- function(x) {
+    return(stats::pgamma(pmin(x, D), shape, rate) / z)
+  }
   return(f)
 }
 

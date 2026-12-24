@@ -120,12 +120,10 @@ epidisttree_projected_draws <- function(object, newdata = NULL,
 #' @keywords internal
 .edt_stack_draws <- function(s, name) {
   n_s <- length(s$pick)
-  out <- .edt_event_matrix(s$pars[[1]][[name]], n_s, s$n_events)
-  for (j in seq_along(s$pars)[-1]) {
-    m <- .edt_event_matrix(s$pars[[j]][[name]], n_s, s$n_events)
-    out[s$pick == j, ] <- m[s$pick == j, ]
-  }
-  return(out)
+  each <- lapply(s$pars, function(pars) {
+    return(.edt_event_matrix(pars[[name]], n_s, s$n_events))
+  })
+  return(.edt_picked(each, s$pick))
 }
 
 #' Draw wrong dates for newly reported events

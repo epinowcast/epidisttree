@@ -119,12 +119,7 @@ test_that("every function that prepares draws runs the check", {
 })
 
 test_that("a fit that does not treat every date as wrong passes", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   withr::local_seed(1)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_epidisttree(
@@ -149,12 +144,7 @@ test_that("a fit that does not treat every date as wrong passes", {
 })
 
 test_that("checking a fit warns when a delay outgrows its maximum", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   withr::local_seed(1)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_epidisttree(
