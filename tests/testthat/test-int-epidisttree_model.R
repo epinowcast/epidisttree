@@ -1,10 +1,5 @@
-skip_on_cran()
-skip_if_not_installed("cmdstanr")
+skip_if_no_cmdstan()
 skip_if_not_installed("loo")
-skip_if(
-  is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-  "CmdStan not installed"
-)
 
 test_that("a fit gives log_lik, posterior predictions and loo", {
   withr::local_seed(1)
@@ -201,8 +196,7 @@ test_that("a delay without an intercept fits, by sampling and meanfield", {
 })
 
 test_that("loo moment matching works on a cmdstanr fit", {
-  # brms compiles the model with rstan here, which fails on the CI runners.
-  skip_on_ci()
+  # brms compiles the model with rstan here.
   withr::local_seed(1)
   delays <- epidisttree_delays(from = "a", to = "b", name = "ab")
   sim <- simulate_epidisttree(
@@ -230,8 +224,6 @@ test_that("loo moment matching works on a cmdstanr fit", {
 })
 
 test_that("a fit recovers the values its formula simulated", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   formula <- brms::bf(
     mu ~ 1, muonsethosp ~ age + (1 | district), pmiss ~ age

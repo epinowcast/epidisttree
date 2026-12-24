@@ -20,6 +20,7 @@ epidist_stancode.epidist_tree_model <- function(
 ) {
   data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
+  .edt_inform_whole_prior(list(...)$prior)
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   rows <- .edt_row_arrays(data, seq_pairs)
@@ -28,7 +29,7 @@ epidist_stancode.epidist_tree_model <- function(
   # Integer data: scalars, then arrays with their dimensions. The arrays are
   # passed to the lpmf in this order. Six arrays hold several logical arrays
   # side by side, so the lpmf stays under R's 65-argument limit. Each
-  # `.edt_pack_*()` helper documents its layout, and `tree_lpmf()` in
+  # `.edt_pack_*()` helper documents its layout, and `tree_rows()` in
   # `tree_lpmf.stan` slices them back into the arguments of
   # `tree_lpmf_impl()` by name.
   scalars <- list(
@@ -276,9 +277,11 @@ epidist_stancode.epidist_tree_model <- function(
 #' The placeholders are:
 #' - `edt_delay_pmf_cases`, one case per delay in
 #'   `epidisttree_delay_pmf_k()`, with its `primarycensored` parameters;
-#' - `edt_delay_lpdf_cases` and `edt_delay_lcdf_cases`, one case per delay
-#'   in `epidisttree_delay_lpdf_k()` and `epidisttree_delay_lcdf_k()`,
-#'   with the family's own density and distribution function;
+#' - `edt_delay_lpdf_cases`, `edt_delay_lcdf_cases` and
+#'   `edt_delay_lccdf_cases`, one case per delay in
+#'   `epidisttree_delay_lpdf_k()`, `epidisttree_delay_lcdf_k()` and
+#'   `epidisttree_delay_lccdf_k()`, with the family's own density,
+#'   distribution function and upper tail;
 #' - `edt_dpar_cases`, one case per distributional parameter in
 #'   `epidisttree_dpar()`;
 #' - `edt_dpars_decl` and `edt_dpars_pack`, the distributional parameters as
@@ -286,12 +289,14 @@ epidist_stancode.epidist_tree_model <- function(
 #'   passes them rather than packed into one array, which would copy them
 #'   on every call;
 #' - `edt_dates_decl` and `edt_dates_pack`, likewise for the recorded dates;
-#' - `edt_lq_decl` and `edt_lq_pass`, the root curve argument and the curve
-#'   passed on, a vector of one 0 without a curve;
+#' - `edt_lq_decl` and `edt_lq_arg`, the root curve as a function declares
+#'   it and as a call passes it, empty without a curve;
+#' - `edt_lq_pass`, the root curve, or a matrix of one 0 without one;
 #' - `edt_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
 #' - `edt_perror_dp`, `edt_pmiss_dp` and `edt_pgrowth_dp`, the index of
 #'   `perror`, `pmiss` and `pgrowth` among the distributional parameters, 0
 #'   without growth;
+#' - `edt_lroot_dp`, the index of `lroot`, 0 without a root curve;
 #' - `edt_perror_off` and `edt_pmiss_off`, the index of each event's offset to
 #'   `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
 #'   never read, so the default model costs what a shared one does;
@@ -333,6 +338,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
     edt_delay_lpdf_cases = .edt_delay_density_cases(data, spec, "lpdf"),
     edt_delay_lcdf_cases = .edt_delay_density_cases(data, spec, "lcdf"),
+    edt_delay_lccdf_cases = .edt_delay_lccdf_cases(data, spec),
     edt_delay_logq_cases = .edt_delay_logq_cases(data, spec),
     edt_delay_exact_cases = .edt_delay_exact_cases(data),
     edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),
@@ -345,6 +351,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_dates_decl = toString(paste("array[] int", dates)),
     edt_dates_pack = toString(dates),
     edt_lq_decl = if (root_prior == 2L) ", matrix lq" else "",
+    edt_lq_arg = if (root_prior == 2L) ", lq" else "",
     edt_lq_pass = if (root_prior == 2L) "lq" else "rep_matrix(0, 1, 1)",
     edt_root_prior_id = as.character(root_prior),
     edt_perror_dp = as.character(dp_index("perror")),
@@ -357,6 +364,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),
+    edt_lroot_dp = as.character(.edt_or_zero(dp_index("lroot"))),
     edt_mix_id = as.character(as.integer(.edt_mixing(data))),
     edt_ppath_count = as.character(length(spec$ppath)),
     edt_ppath_dp = if (length(spec$ppath) > 0) {

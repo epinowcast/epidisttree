@@ -8,8 +8,8 @@
 #' covariates, and `n` is the number of individuals sharing each pattern.
 #' As in `epidist`, the log-likelihood of a row is that of one individual
 #' times `n`, so the row log-likelihoods sum to the log-likelihood the model
-#' is fitted to. `loo` then leaves out one pattern at a time, which is the
-#' same as leaving out one individual only when every `n` is one. The
+#' is fitted to. [loo::loo()] of a fit has one value for each person (see
+#' [epidisttree-loo]). The
 #' log-likelihood comes from the Stan likelihood of the fit where it can be
 #' run (see [.edt_stan_log_lik()]), and otherwise from [.edt_upward()], the R
 #' version of it.
@@ -51,12 +51,11 @@ NULL
     return(rep(0, prep$ndraws))
   }
   rw <- .edt_prep_row(i, prep, cache)
-  paths <- .edt_row_pathways(rw, prep, cache)
+  paths <- .edt_node_pathways(rw, prep, cache)
   if (is.null(paths$lpp)) {
-    return(rw$n * .edt_upward(.edt_node_pars(rw, prep, cache))$loglik)
+    return(rw$n * .edt_upward(paths$rows[[paths$set]])$loglik)
   }
-  rows <- lapply(paths$rows, .edt_node_pars, prep = prep, cache = cache)
-  return(rw$n * .edt_mix_loglik(rows, paths$set, paths$lpp))
+  return(rw$n * .edt_mix_loglik(paths$rows, paths$set, paths$lpp))
 }
 
 #' The components of an individual
@@ -146,13 +145,34 @@ NULL
   ))
 }
 
-#' The upward pass of an individual under each possible pathway
+#' An individual's row under each pathway, with the fit's nodes
+#' @inheritParams .edt_row_pathways
+#' @param sides As in [.edt_within_day_events()].
+#' @return As [.edt_row_pathways()]. The possible pathways have the nodes of
+#'   [.edt_node_pars()].
+#' @keywords internal
+.edt_node_pathways <- function(rw, prep, cache = .edt_cache_of(prep),
+                               sides = 2L) {
+  paths <- .edt_row_pathways(rw, prep, cache)
+  # Draws use `sides = 0`, so more events have nodes than in the likelihood.
+  # An unrecorded event with records on one side only has one delay that the
+  # records inform, so the daily pmfs give their exact probability. Its other
+  # delays still start from the same time, so dates drawn for the unrecorded
+  # events around it are too spread out unless they share that time.
+  paths$rows[paths$set] <- lapply(
+    paths$rows[paths$set], .edt_node_pars,
+    prep = prep, cache = cache, sides = sides
+  )
+  return(paths)
+}
+
+#' The beliefs about an individual's dates under each possible pathway
 #' @param paths Output of [.edt_row_pathways()].
-#' @return A list of the output of [.edt_upward()] for each pathway in
+#' @return A list of the output of [.edt_messages()] for each pathway in
 #'   `paths$set`.
 #' @keywords internal
 .edt_pathway_ups <- function(paths) {
-  return(lapply(paths$rows[paths$set], .edt_upward))
+  return(lapply(paths$rows[paths$set], .edt_messages))
 }
 
 #' Expected number of recorded dates for `brms`
@@ -197,7 +217,7 @@ NULL
 #' @inheritParams .edt_sample
 #' @return A vector with one value per draw.
 #' @keywords internal
-.edt_epred_row <- function(rw, up = .edt_upward(rw)) {
+.edt_epred_row <- function(rw, up = .edt_messages(rw)) {
   st <- rw$st
   pars <- rw$pars
   g <- rw$g
@@ -222,7 +242,7 @@ NULL
   for (j in seq_along(on)) {
     # An event the last contact limits is recorded only if it happened by
     # then, while the entry event has only to have happened by `tobs`.
-    limited <- !(on[j] == rw$entry || (rw$entry == 0L && on[j] == r))
+    limited <- .edt_is_limited(on[j], rw$entry, r)
     if (limited && rw$tcens < rw$tobs) {
       xe <- as.integer(rw$tcens - up$grid)
       delta <- as.integer(min(rw$tobs - rw$tcens, L))
@@ -284,11 +304,7 @@ NULL
   n_s <- NROW(pars$perror)
   # Cdf from `0` of the delays into the events `from`, with no delays one.
   path_cdf <- function(events) {
-    path <- matrix(1, n_s, 1L)
-    for (v in events) {
-      path <- .edt_conv_pmf(path, pars$pmf[[st$pdelay[g, v]]])
-    }
-    return(.edt_row_cumsum(path))
+    return(.edt_row_cumsum(.edt_path_pmf(pars, st$pdelay[g, events])))
   }
   # The cdf of the path from `v` to `a`, over `L` days from 0.
   cdf_to <- function(events) {
@@ -308,10 +324,7 @@ NULL
     cdf = TRUE
   )
   # The pmf of the common path, from `0`, as the root's delays to `a`.
-  pa <- matrix(1, n_s, 1L)
-  for (v in common) {
-    pa <- .edt_conv_pmf(pa, pars$pmf[[st$pdelay[g, v]]])
-  }
+  pa <- .edt_path_pmf(pars, st$pdelay[g, common])
   pa <- pa[, seq_len(min(ncol(pa), L)), drop = FALSE]
   out <- matrix(0, n_s, L)
   for (t in seq_len(ncol(pa)) - 1L) {
@@ -341,7 +354,7 @@ NULL
 #'   fastest) and one column per event. Its `error` attribute is a logical
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
-.edt_replicate <- function(rw, up = .edt_upward(rw), copies = 1L) {
+.edt_replicate <- function(rw, up = .edt_messages(rw), copies = 1L) {
   dates <- rw$dates
   g <- rw$g
   tobs <- rw$tobs
@@ -359,21 +372,27 @@ NULL
   # The last contact limits every event but the entry event, or the root
   # without one: nothing else is recorded after it, and a wrong date of it
   # falls on a day up to it.
-  limited <- !(seq_len(n_e) == entry | (entry == 0L & seq_len(n_e) == r))
+  limited <- .edt_is_limited(seq_len(n_e), entry, r)
   seen <- ifelse(limited, tcens, tobs)
+  root <- .edt_root_belief(rw, up)
+  kernels <- .edt_draw_kernels(rw, up)
+  # An event at nodes is drawn with its node, which the delays out of it use.
   draw_true <- function(ss) {
     true <- matrix(NA_integer_, length(ss), n_e)
-    true[, r] <- vapply(ss, function(s) {
-      w <- up$bel[[r]][s, ]
-      w[!is.finite(w)] <- 0
-      return(days[sample.int(length(w), 1, prob = w)])
-    }, integer(1))
+    node <- matrix(1L, length(ss), n_e)
+    at <- vapply(ss, function(s) {
+      return(.edt_draw_one(root[s, ]))
+    }, integer(1)) - 1L
+    true[, r] <- days[at %% length(days) + 1L]
+    node[, r] <- at %/% length(days) + 1L
     for (e in up$order[-1]) {
-      pmf <- pars$pmf[[st$pdelay[g, e]]]
-      lags <- vapply(ss, function(s) {
-        return(sample.int(ncol(pmf), 1, prob = pmf[s, ]) - 1L)
-      }, integer(1))
-      true[, e] <- true[, st$parent[g, e]] + lags
+      p <- st$parent[g, e]
+      kern <- kernels[[e]]
+      at <- vapply(seq_along(ss), function(j) {
+        return(.edt_draw_one(kern[ss[j], , node[j, p], ]))
+      }, integer(1)) - 1L
+      true[, e] <- true[, p] + at %% ncol(kern)
+      node[, e] <- at %/% ncol(kern) + 1L
     }
     return(true)
   }

@@ -50,8 +50,8 @@
   <line x1="726" y1="334" x2="726" y2="390" stroke="#333" stroke-width="1.5" marker-end="url(#arr)"/>
   <g font-size="11" text-anchor="middle">
     <text x="580" y="440" fill="#7a4b00">recorded root date</text>
-    <text x="580" y="454">pins the curve here</text>
+    <text x="580" y="454">informs the curve here</text>
     <text x="726" y="440" fill="#7a4b00">missing root date</text>
-    <text x="726" y="454">borrows from the curve</text>
+    <text x="726" y="454">weighted by the curve</text>
   </g>
 </svg>

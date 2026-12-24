@@ -13,6 +13,7 @@ Lifecycle
 Nowcasting
 Nowcasts
 ORCID
+Pmf
 Poisson
 Quickstart
 R's
@@ -71,7 +72,6 @@ rstb
 sd
 sds
 seabbs
-smooth's
 softmax
 softplus
 stan

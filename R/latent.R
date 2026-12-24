@@ -22,9 +22,6 @@
 #' The probability of that is computed here at `quad_nodes` nodes within each
 #' day, and in that model from the daily delay pmfs, whatever its
 #' `quad_nodes`.
-#' It is a constant of the stratum and pathway that does not depend on any
-#' individual's times, so it normalises the density and does not sum over the
-#' events of a row.
 #' The root time has the density of the root prior.
 #'
 #' Each time is sampled as the logit of its position in its range, divided by
@@ -32,6 +29,8 @@
 #' More individuals narrow the posterior of the delay parameters but not of
 #' the times, so this puts both on a similar scale and shortens warm-up.
 #' It does not change the model.
+#' Reading the time of a single event, from `edt_zu` or `edt_zw`, can need
+#' longer chains than the delay parameters do.
 #'
 #' The times start in the middle of their ranges, also when an `init` given
 #' as a list or a function leaves them out.
@@ -45,7 +44,8 @@
 #' likelihood of the rows, whatever `quad_nodes` is.
 #' That includes its probability of being in the line list from the daily
 #' delay pmfs.
-#' `posterior_predict()` and `posterior_epred()` are not yet supported.
+#' The draws of dates use 5 nodes too.
+#' `posterior_predict()` and `posterior_epred()` are not supported.
 #'
 #' `max_delay` cuts the time between two events here, and the number of days
 #' between their dates in [as_epidist_tree_model()].
@@ -57,11 +57,32 @@
 #'   `"expgrowth"`, as in [as_epidist_tree_model()].
 #' @param quad_nodes Gauss-Legendre nodes a day for the probability of being
 #'   in the line list, 2 or more.
+#' @param ... Arguments passed to the method for `data`. The method for a data
+#'   frame passes them to [as_epidist_tree_model()].
 #' @return An `epidist_tree_latent_model`, which is an
 #'   `epidist_tree_model`.
 #' @family epidisttree_model
 #' @export
-as_epidist_tree_latent_model <- function(
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+as_epidist_tree_latent_model <- function(data, ...) {
+  UseMethod("as_epidist_tree_latent_model")
+}
+
+#' @rdname as_epidist_tree_latent_model
+#' @export
+as_epidist_tree_latent_model.default <- function(data, ...) {
+  return(as_epidist_tree_model(data, ...))
+}
+
+#' @rdname as_epidist_tree_latent_model
+#' @export
+as_epidist_tree_latent_model.data.frame <- function(
   data, delays, primary = c("curve", "uniform", "expgrowth"),
   quad_nodes = 5L, ...
 ) {
@@ -79,8 +100,53 @@ as_epidist_tree_latent_model <- function(
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
   }
   .edt_inform_over_max(out, allowed = 1L)
-  class(out) <- c("epidist_tree_latent_model", class(out))
-  return(out)
+  return(new_epidist_tree_latent_model(out))
+}
+
+#' Class constructor for `epidist_tree_latent_model` objects
+#'
+#' Sets the class only, as [new_epidist_tree_model()] does. Use
+#' [as_epidist_tree_latent_model()] to prepare a line list.
+#' @param data A data frame with the columns and attributes made by
+#'   [as_epidist_tree_latent_model()].
+#' @return `data` with class `epidist_tree_latent_model`.
+#' @family epidisttree_model
+#' @export
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' data <- as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+#' # Restore the class after an operation that drops it
+#' new_epidist_tree_latent_model(as.data.frame(data))
+new_epidist_tree_latent_model <- function(data) {
+  data <- new_epidist_tree_model(data)
+  model <- "epidist_tree_latent_model"
+  class(data) <- c(model, setdiff(class(data), model))
+  return(data)
+}
+
+#' Check if an object is an `epidist_tree_latent_model`
+#' @inheritParams is_epidist_tree_model
+#' @return A logical.
+#' @family epidisttree_model
+#' @export
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' is_epidist_tree_latent_model(
+#'   as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+#' )
+#' is_epidist_tree_latent_model(
+#'   as_epidist_tree_model(ll, delays, max_delay = 10)
+#' )
+is_epidist_tree_latent_model <- function(data) {
+  return(inherits(data, "epidist_tree_latent_model"))
 }
 
 #' @rdname epidist_transform_data_model.epidist_tree_model
@@ -94,22 +160,35 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   derived <- parts$derived
   if (length(derived) > 0) {
     cli_abort(c(
-      "The latent time model does not yet take parameters that use
+      "The latent time model does not take parameters that use
       {.var {derived}}, which follows the pathway.",
       i = "Each individual would need a row for each possible pathway."
     ))
   }
   # Each row keeps its own times within the day, so rows are not combined.
+  # Those that share covariates share every parameter, so they are put
+  # together and the likelihood builds what depends on the parameters once.
+  # The day of the root window is on rows of its own.
+  rows <- as.data.frame(data)
+  key <- .edt_key(setdiff(parts$covs, "root_day"), rows)
+  ord <- order(match(key, unique(key)))
+  people <- .edt_people(data, data)
+  people$row <- order(ord)[people$row]
+  rows <- rows[ord, , drop = FALSE]
+  rownames(rows) <- NULL
+  rows <- .edt_set_attrs(rows, .edt_extra_attrs(data))
+  class(rows) <- class(data)
+  data <- rows
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
-  attr(data, "edt_people") <- .edt_people(data, data)
+  attr(data, "edt_people") <- people
   if (!.edt_smooth_curve(data)) {
     return(data)
   }
   # A smooth root curve is computed on rows that hold the days of the
   # window, which carry no individuals and come last.
   data$edt_curve <- .edt_curve_groups(data, .edt_curve_vars(formula, data))
-  out <- rbind(data, .edt_window_rows(data, attr(data, "edt_W")))
+  out <- .edt_add_window_rows(data, attr(data, "edt_W"))
   out <- .edt_set_attrs(out, .edt_extra_attrs(data))
   class(out) <- class(data)
   return(out)
@@ -136,7 +215,7 @@ epidist_family_model.epidist_tree_latent_model <- function(
     "edt_u_all[start:end]", "edt_w_all[start:end]",
     if (identical(attr(data, "primary"), "curve")) "edt_lq"
   )
-  fam$log_lik <- .edt_latent_log_lik
+  fam$epidisttree$r_nodes <- .edt_latent_nodes
   # The functions that simulate read the data layout of the model with the
   # times summed out, so a latent fit stops rather than returns wrong numbers.
   fam$posterior_predict <- .edt_latent_unsupported("posterior_predict")
@@ -152,7 +231,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
 ) {
   if (!is.null(args$threads)) {
     cli_abort(c(
-      "The latent time model does not yet fit with threading.",
+      "The latent time model does not fit with threading.",
       i = "Remove {.arg threads}."
     ))
   }
@@ -202,22 +281,13 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   return(args)
 }
 
-#' Nodes a day of the marginal likelihood that `log_lik` of a latent fit uses
-#' @keywords internal
-.edt_latent_log_nodes <- 5L
-
-#' Pointwise log-likelihood of a latent time model fit
+#' Nodes a day of the R functions of a latent fit
 #'
-#' The row likelihood of the model with the times within the day summed out
-#' on `.edt_latent_log_nodes` nodes a day, so `loo` compares with that model
-#' whatever the fit's `quad_nodes`.
-#' @inheritParams epidisttree-predict
-#' @return A vector with one value per draw.
+#' The model samples the times within the day, so its `quad_nodes` is only for
+#' the probability of being in the line list. In R the times are summed out,
+#' in `log_lik` and in the draws of dates, on these nodes.
 #' @keywords internal
-.edt_latent_log_lik <- function(i, prep, ...) {
-  prep$family$epidisttree$quad_nodes <- .edt_latent_log_nodes
-  return(.edt_log_lik(i, prep, ...))
-}
+.edt_latent_nodes <- 5L
 
 #' A function that stops for a latent time model
 #' @param what The name of the unsupported function.
@@ -226,7 +296,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
 .edt_latent_unsupported <- function(what) {
   return(function(...) {
     return(cli_abort(
-      "{.fn {what}} is not yet supported for latent time model fits."
+      "{.fn {what}} is not supported for latent time model fits."
     ))
   })
 }
@@ -242,6 +312,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
 ) {
   data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
+  .edt_inform_whole_prior(list(...)$prior)
   st <- attr(data, "structure")
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),

@@ -550,7 +550,7 @@ test_that("the default priors are pinned", {
   for (dp in c("pmissonset", "perrorreport", "pmisshosp")) {
     expect_identical(prior_of(prior, dp), "normal(0, 1)")
   }
-  expect_identical(prior_of(prior, "lroot", "sds"), "normal(0, 1)")
+  expect_length(prior_of(prior, "lroot", "sds"), 0)
   expect_identical(prior_of(prior, "lroot"), "constant(0)")
   flat <- suppressMessages(
     as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
@@ -621,12 +621,7 @@ test_that("epidisttree_family() checks the error family", {
 })
 
 test_that("the Stan code takes each error family", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   onset <- as.Date("2025-01-01") + 0:9
   ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
@@ -820,12 +815,6 @@ test_that("new_epidist_tree_model() keeps epidist_data and tbl_df", {
   expect_identical(attr(kept, "delays"), attr(data, "delays"))
 })
 
-# Whether `epidist()` passes the merged prior on to `epidist_stancode()`.
-has_prior_hook <- function() {
-  code <- deparse1(body(epidist::epidist), collapse = " ")
-  return(grepl("epidist_stancode\\([^)]*prior = epidist_prior", code))
-}
-
 # The reach of a fit's error kernel, from the Stan data `epidist()` builds
 # with `prior`.
 fit_reach <- function(error = "laplace", prior = NULL,
@@ -848,7 +837,6 @@ fit_reach <- function(error = "laplace", prior = NULL,
 
 test_that("the error kernel's reach follows the prior in use", {
   skip_on_cran()
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   default <- fit_reach()
   # The default prior gives the reach of the family on its own.
   expect_identical(default, .edt_error_reach("laplace"))
@@ -877,7 +865,6 @@ test_that("the error kernel's reach follows the prior in use", {
 
 test_that("a scale with predictors bounds the reach over the data", {
   skip_on_cran()
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   ll <- data.frame(
     onset = onset, report = onset + 2, hosp = onset + 4,
@@ -931,8 +918,45 @@ test_that("only the fixed effects of a kernel's scale bound the reach", {
   )
 })
 
+test_that("an uncentred intercept of a kernel's scale bounds the reach", {
+  # The mean of `x` is 10 and its largest value is 12.
+  data <- data.frame(n = 1, x = c(8, 9, 11, 12))
+  p_hi <- .edt_reach_quantile()
+  slope <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "errorscale")
+  size <- stats::qnorm(p_hi, 0, 0.1)
+  for (scale in c("errorscale", "errorsd")) {
+    slope$dpar <- scale
+    level <- brms::set_prior(
+      "normal(2, 0.5)",
+      class = "b", coef = "Intercept", dpar = scale
+    )
+    f <- stats::as.formula(paste(scale, "~ x"))
+    bound <- function(prior, ...) {
+      form <- brms::bf(mu ~ 1) + brms::lf(f, ...)
+      return(.edt_scale_bound(scale, prior, data, form))
+    }
+    want <- stats::qnorm(p_hi, 2, 0.5) + size * 12
+    expect_equal(bound(slope + level, center = FALSE), want, tolerance = 1e-12)
+    # brms does not centre a sparse design either.
+    expect_equal(bound(slope + level, sparse = TRUE), want, tolerance = 1e-12)
+    # Without its own prior, it has that of every coefficient.
+    expect_equal(
+      bound(slope, center = FALSE), size + size * 12,
+      tolerance = 1e-12
+    )
+    # The bound of a centred scale is from the mean of `x`.
+    level <- brms::set_prior(
+      "normal(2, 0.5)",
+      class = "Intercept", dpar = scale
+    )
+    expect_equal(
+      bound(slope + level), stats::qnorm(p_hi, 2, 0.5) + size * 2,
+      tolerance = 1e-12
+    )
+  }
+})
+
 test_that("a fixed or constant kernel scale gives its own reach", {
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   want <- as.integer(ceiling(2 * log(100)))
   expect_identical(
     fit_reach(formula = brms::bf(mu ~ 1, errorscale = 2)), want
@@ -947,7 +971,6 @@ test_that("a fixed or constant kernel scale gives its own reach", {
 })
 
 test_that("a Student t prior on the scale sets the reach", {
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   # Its arguments are the degrees of freedom, location and scale.
   s <- exp(log(3) + 0.5 * stats::qt(.edt_reach_quantile(), 3))
   expect_identical(
@@ -961,7 +984,6 @@ test_that("a Student t prior on the scale sets the reach", {
 
 test_that("the Stan code does not depend on the data through the reach", {
   skip_on_cran()
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   build <- function(x, fn) {
     ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
@@ -992,7 +1014,6 @@ test_that("the Stan code does not depend on the data through the reach", {
 })
 
 test_that("a reach longer than the window is capped with a warning", {
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   huge <- brms::prior(
     normal(log(50), 1),
     class = "Intercept", dpar = "errorscale"
@@ -1229,4 +1250,55 @@ test_that("the latent model has the same root window", {
     root_end(ll, delays)
   )
   expect_identical(unique(root_end(ll, delays)), 60)
+})
+
+test_that("the latent model has the rows that share covariates together", {
+  ll <- data.frame(onset = as.Date("2025-01-01") + 0:8)
+  ll$report <- ll$onset + 1:9
+  ll$age <- rep(c("old", "young", "mid"), 3)
+  ll$site <- rep(letters[1:3], c(1, 4, 4))
+  data <- as_epidist_tree_latent_model(
+    ll, epidisttree_delays("onset", "report"),
+    obs_date = as.Date("2025-02-01"), max_delay = 15, primary = "uniform"
+  )
+  rows_for <- function(formula, rows = data) {
+    fam <- epidist::epidist_family(rows)
+    return(epidist::epidist_transform_data_model(
+      rows, fam, epidist::epidist_formula(rows, fam, formula)
+    ))
+  }
+  rows <- rows_for(brms::bf(mu ~ age))
+  expect_identical(rows$age, rep(c("old", "young", "mid"), each = 3))
+  # Each person's row is the one with their dates.
+  delay <- rows$edt_d2 - rows$edt_d1
+  expect_identical(as.integer(delay[attr(rows, "edt_people")$row]), 1:9)
+  # A refit is given these rows, and keeps their order.
+  expect_identical(rows_for(brms::bf(mu ~ age), rows)$edt_d2, rows$edt_d2)
+  # Without covariates the rows are in the order of the data.
+  expect_identical(rows_for(brms::bf(mu ~ 1))$edt_d2, data$edt_d2)
+})
+
+test_that("the latent model has the class functions of an epidist model", {
+  delays <- epidisttree_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-03")),
+    report = as.Date(c("2025-01-04", "2025-01-06"))
+  )
+  marginal <- suppressMessages(as_epidist_tree_model(ll, delays, max_delay = 9))
+  latent <- suppressMessages(
+    as_epidist_tree_latent_model(ll, delays, max_delay = 9)
+  )
+  expect_true(is_epidist_tree_latent_model(latent))
+  expect_true(is_epidist_tree_model(latent))
+  expect_false(is_epidist_tree_latent_model(marginal))
+  expect_false(is_epidist_tree_latent_model(ll))
+  # The class can be restored after it is dropped, and is not added twice.
+  plain <- as.data.frame(latent)
+  class(plain) <- "data.frame"
+  expect_identical(class(new_epidist_tree_latent_model(plain))[1:3], c(
+    "epidist_tree_latent_model", "epidist_tree_model", "epidist_data"
+  ))
+  expect_identical(new_epidist_tree_latent_model(latent), latent)
+  expect_error(new_epidist_tree_latent_model(1), "data.frame")
+  expect_error(as_epidist_tree_latent_model(1), "must be a data frame")
 })

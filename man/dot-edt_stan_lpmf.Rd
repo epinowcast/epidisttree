@@ -35,9 +35,11 @@ The placeholders are:
 \itemize{
 \item \code{edt_delay_pmf_cases}, one case per delay in
 \code{epidisttree_delay_pmf_k()}, with its \code{primarycensored} parameters;
-\item \code{edt_delay_lpdf_cases} and \code{edt_delay_lcdf_cases}, one case per delay
-in \code{epidisttree_delay_lpdf_k()} and \code{epidisttree_delay_lcdf_k()},
-with the family's own density and distribution function;
+\item \code{edt_delay_lpdf_cases}, \code{edt_delay_lcdf_cases} and
+\code{edt_delay_lccdf_cases}, one case per delay in
+\code{epidisttree_delay_lpdf_k()}, \code{epidisttree_delay_lcdf_k()} and
+\code{epidisttree_delay_lccdf_k()}, with the family's own density,
+distribution function and upper tail;
 \item \code{edt_dpar_cases}, one case per distributional parameter in
 \code{epidisttree_dpar()};
 \item \code{edt_dpars_decl} and \code{edt_dpars_pack}, the distributional parameters as
@@ -45,12 +47,14 @@ arguments and as the values passed on. They are passed as \code{brms}
 passes them rather than packed into one array, which would copy them
 on every call;
 \item \code{edt_dates_decl} and \code{edt_dates_pack}, likewise for the recorded dates;
-\item \code{edt_lq_decl} and \code{edt_lq_pass}, the root curve argument and the curve
-passed on, a vector of one 0 without a curve;
+\item \code{edt_lq_decl} and \code{edt_lq_arg}, the root curve as a function declares
+it and as a call passes it, empty without a curve;
+\item \code{edt_lq_pass}, the root curve, or a matrix of one 0 without one;
 \item \code{edt_root_prior_id}, the root prior: 0 flat, 1 growth, 2 a curve;
 \item \code{edt_perror_dp}, \code{edt_pmiss_dp} and \code{edt_pgrowth_dp}, the index of
 \code{perror}, \code{pmiss} and \code{pgrowth} among the distributional parameters, 0
 without growth;
+\item \code{edt_lroot_dp}, the index of \code{lroot}, 0 without a root curve;
 \item \code{edt_perror_off} and \code{edt_pmiss_off}, the index of each event's offset to
 \code{perror} and \code{pmiss}, 0 for an offset fixed at 0. Such an offset is
 never read, so the default model costs what a shared one does;

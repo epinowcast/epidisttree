@@ -78,8 +78,7 @@
 #'   With `nodes` (see [.edt_node_pars()]) an event whose time within its
 #'   day is shared by two or more delays and that is unrecorded between
 #'   records is integrated over that time at the nodes, and its beliefs are
-#'   a list with a matrix for each node. Only the log-likelihood is meant
-#'   to use them.
+#'   a list with a matrix for each node.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param D Maximum delay, one for every delay or one per delay. Each pmf in
 #'   `pars` covers the largest.
@@ -123,20 +122,36 @@
 
 #' Upward pass of the `epidisttree` likelihood for one individual
 #'
-#' An R version of the Stan likelihood on a daily grid that spans the whole
-#' root window, vectorised over draws. Every node, leaves included, is
-#' convolved on the grid, which makes it an independent check of the closed
-#' forms used in Stan. The beliefs it returns are used to sample the true
-#' dates.
-#'
+#' The likelihood of [.edt_messages()], given that the individual is in the
+#' line list.
 #' @param rw A row, from [.edt_row()].
-#' @return A list with the log-likelihood per draw, the log normalising
-#'   constant it was divided by (see [.edt_cond_lnorm()]), the grid, the
-#'   beliefs and `p_error`. That holds, for each recorded event, a draw by
-#'   day matrix over the days of its record, with the probability that the
-#'   record is wrong when the true date is that day.
+#' @return The output of [.edt_messages()], with the log-likelihood per draw
+#'   as `loglik` and the log normalising constant it was divided by as `lnorm`
+#'   (see [.edt_cond_lnorm()]).
 #' @keywords internal
 .edt_upward <- function(rw) {
+  up <- .edt_messages(rw)
+  lnorm <- .edt_cond_lnorm(
+    rw$pars, rw$g, rw$entry, rw$st, rw$D, rw$win, rw$tobs
+  )
+  return(c(list(loglik = up$ltotal - lnorm, lnorm = lnorm), up))
+}
+
+#' Beliefs about the true dates of one individual
+#'
+#' An R version of the messages of the Stan likelihood on a daily grid that
+#' spans the whole root window, vectorised over draws. Every node, leaves
+#' included, is convolved on the grid, which makes it an independent check of
+#' the closed forms used in Stan. The beliefs it returns are used to sample
+#' the true dates.
+#'
+#' @inheritParams .edt_upward
+#' @return A list with the log of the unnormalised likelihood per draw as
+#'   `ltotal`, the grid, the beliefs and `p_error`. That holds, for each
+#'   recorded event, a draw by day matrix over the days of its record, with
+#'   the probability that the record is wrong when the true date is that day.
+#' @keywords internal
+.edt_messages <- function(rw) {
   dates <- rw$dates
   upper <- rw$upper
   g <- rw$g
@@ -166,7 +181,7 @@
       # and is dated on a day up to it. The entry event is seen by
       # definition, so it only needs to have happened by `tobs`, and its
       # wrong date can be any day of the window.
-      limited <- !(e == entry || (entry == 0L && e == ord[1]))
+      limited <- .edt_is_limited(e, entry, ord[1])
       seen <- if (limited) tcens else tobs
       ew <- .edt_wrong_window(rw$ewin, tref, tobs, tcens, limited)
       # A wrong record of a range is a wrong record of its mean day.
@@ -196,7 +211,7 @@
       )
     return(list(ev = ev))
   }
-  ord <- st$order[g, st$order[g, ] > 0]
+  ord <- .edt_pathway_events(st, g)
   bel <- vector("list", length(dates))
   p_error <- vector("list", length(dates))
   # With `pars$nodes` the events whose time within the day is integrated
@@ -204,7 +219,7 @@
   within_day <- if (is.null(pars$nodes)) {
     rep(FALSE, length(dates))
   } else {
-    .edt_within_day_events(g, st, obs)
+    .edt_within_day_events(g, st, obs, pars$nodes$sides %||% 2L)
   }
   n_node <- function(e) {
     return(if (within_day[e]) length(pars$nodes$u) else 1L)
@@ -243,10 +258,8 @@
   bel <- lapply(bel, function(b) {
     return(if (length(b) == 1L) b[[1]] else b)
   })
-  lnorm <- .edt_cond_lnorm(pars, g, entry, st, limits, win, tobs)
   return(list(
-    loglik = log(root_total) - lnorm, lnorm = lnorm,
-    grid = days, bel = bel, order = ord,
+    ltotal = log(root_total), grid = days, bel = bel, order = ord,
     obs = obs, p_error = p_error
   ))
 }
@@ -255,12 +268,11 @@
 #'
 #' For each node `i` of the parent, the sum over the child's nodes `j` and
 #' the lags `d` of `kern[, d + 1, i, j]` times the child's belief `d` days
-#' later, with beliefs after the last day zero. A belief that is the same
-#' on every day except for a few days, as the evidence of a recorded leaf is
-#' a floor and a spike on its recorded day, needs no sum over the lags. The
-#' floor adds the cumulative kernel to the last lag that falls in the grid,
-#' and each spike adds one lag. The other beliefs are summed over the lags,
-#' one lag at a time over every day and draw.
+#' later, with beliefs after the last day zero. The belief of a leaf takes few
+#' values over the days, as it changes only at its record and the observation
+#' time. Each run of days with one value then adds that value times the
+#' kernel's mass over the run. A belief that changes on many days is summed
+#' over the lags, one lag at a time over every day and draw.
 #' @param kern Array of draws, lags, parent nodes and child nodes.
 #' @param bel List of draw by day matrices, one for each child node.
 #' @param n_p Number of parent nodes.
@@ -272,67 +284,92 @@
 .edt_lag_messages <- function(kern, bel, n_p, D, n_s, n) {
   n_d <- min(D, n)
   msg <- replicate(n_p, matrix(0, n_s, n), simplify = FALSE)
-  # The lags in the grid from each day, so the floor's cumulative kernel.
-  last <- pmin(n_d, n - seq_len(n) + 1L)
   for (j in seq_along(bel)) {
     b <- bel[[j]]
-    shape <- .edt_floor_spikes(b, n_s, n)
-    if (is.null(shape)) {
-      # The draws run fastest, then the days, so a lag is one slice and the
-      # kernel of a draw recycles over the days.
-      pad <- c(b, numeric(n_s * D))
-      len <- n_s * n
-      flat <- replicate(n_p, numeric(len), simplify = FALSE)
-      for (d in seq_len(n_d) - 1L) {
-        bs <- pad[(d * n_s + 1):(d * n_s + len)]
-        for (i in seq_len(n_p)) {
-          flat[[i]] <- flat[[i]] + kern[, d + 1, i, j] * bs
-        }
-      }
-      for (i in seq_len(n_p)) {
-        msg[[i]] <- msg[[i]] + matrix(flat[[i]], n_s, n)
-      }
-      next
-    }
-    for (i in seq_len(n_p)) {
-      kc <- kern[, seq_len(n_d), i, j, drop = FALSE]
-      dim(kc) <- c(n_s, n_d)
-      for (d in seq_len(n_d)[-1]) {
-        kc[, d] <- kc[, d - 1L] + kc[, d]
-      }
-      m <- kc[, last, drop = FALSE] * shape$floor
-      for (q in shape$days) {
-        at <- seq.int(max(1L, q - n_d + 1L), q)
-        m[, at] <- m[, at] +
-          kern[, q - at + 1L, i, j] * (b[, q] - shape$floor)
-      }
-      msg[[i]] <- msg[[i]] + m
+    changes <- .colSums(
+      b[, -1L, drop = FALSE] != b[, -n, drop = FALSE], n_s, n - 1L
+    )
+    from <- c(1L, which(changes > 0) + 1L)
+    len <- diff(c(from, n + 1L))
+    # The days added up over the runs, against those over the lags. A day
+    # takes about twice as long in a run.
+    by_run <- 2 * sum(len + n_d + len * pmax(n_d - len, 0L)) < n * n_d
+    k <- array(kern[, seq_len(n_d), , j], c(n_s, n_d, n_p))
+    msg <- if (by_run) {
+      .edt_run_messages(msg, k, b, from)
+    } else {
+      .edt_day_messages(msg, k, b)
     }
   }
   return(msg)
 }
 
-#' A belief that is one value on every day but a few
+#' Messages from a belief with few values
 #'
-#' @param b Draw by day matrix.
-#' @param n_s,n Its dimensions.
-#' @param max_days Most days that may differ.
-#' @return `NULL`, or a list with the `floor` of each draw and the `days`
-#'   that differ from it for some draw, none of them below it.
+#' @param msg List of draw by day matrices to add the messages to, one for
+#'   each parent node.
+#' @param k Array of draws, lags and parent nodes of the kernel.
+#' @param b Draw by day matrix of the belief.
+#' @param from The first day of each run of days on which `b` does not change.
+#' @return `msg` with the messages added.
 #' @keywords internal
-.edt_floor_spikes <- function(b, n_s, n, max_days = 3L) {
-  if (n <= 2L * max_days) {
-    return(NULL)
-  }
-  for (ref in unique(c(1L, n, n %/% 2L))) {
-    fl <- b[, ref]
-    days <- which(.colSums(b != fl, n_s, n) > 0)
-    # A day below the floor would subtract from the floor's sum.
-    if (length(days) <= max_days && all(b[, days] >= fl)) {
-      return(list(floor = fl, days = days))
+.edt_run_messages <- function(msg, k, b, from) {
+  n_d <- ncol(k)
+  to <- c(from[-1L] - 1L, ncol(b))
+  # The days that reach each run, and the first and last lag that do so.
+  runs <- lapply(seq_along(from), function(q) {
+    at <- max(1L, from[q] - n_d + 1L):to[q]
+    lo <- pmax(from[q] - at, 0L) + 1L
+    hi <- pmin(to[q] - at + 1L, n_d)
+    return(list(at = at, lo = lo, hi = hi, value = b[, from[q]]))
+  })
+  return(lapply(seq_along(msg), function(i) {
+    x <- matrix(k[, , i], nrow(b), n_d)
+    # The mass up to each lag and from each lag on. A mass between two lags
+    # is summed, as a difference would lose the digits of a far tail.
+    up <- down <- x
+    for (d in seq_len(n_d)[-1L]) {
+      up[, d] <- up[, d - 1L] + x[, d]
+      down[, n_d - d + 1L] <- down[, n_d - d + 2L] + x[, n_d - d + 1L]
+    }
+    out <- msg[[i]]
+    for (r in runs) {
+      lo <- r$lo
+      mass <- matrix(0, nrow(b), length(lo))
+      whole <- lo == 1L
+      tail_only <- !whole & r$hi == n_d
+      mass[, whole] <- up[, r$hi[whole]]
+      mass[, tail_only] <- down[, lo[tail_only]]
+      between <- which(!whole & !tail_only)
+      while (length(between) > 0) {
+        mass[, between] <- mass[, between] + x[, lo[between]]
+        lo[between] <- lo[between] + 1L
+        between <- between[lo[between] <= r$hi[between]]
+      }
+      out[, r$at] <- out[, r$at] + r$value * mass
+    }
+    return(out)
+  }))
+}
+
+#' Messages from a belief that changes on many days
+#'
+#' @inheritParams .edt_run_messages
+#' @return `msg` with the messages added.
+#' @keywords internal
+.edt_day_messages <- function(msg, k, b) {
+  # The draws run fastest, then the days, so a lag is one slice and the
+  # kernel of a draw recycles over the days.
+  len <- length(b)
+  pad <- c(b, numeric(nrow(b) * ncol(k)))
+  for (d in seq_len(ncol(k))) {
+    skip <- (d - 1L) * nrow(b)
+    later <- pad[(skip + 1L):(skip + len)]
+    for (i in seq_along(msg)) {
+      msg[[i]] <- msg[[i]] + k[, d, i] * later
     }
   }
-  return(NULL)
+  return(msg)
 }
 
 #' Probability of a wrong date given the true date
@@ -362,6 +399,18 @@
     out <- out + theta[, c] * f
   }
   return(out)
+}
+
+#' Whether the last contact date limits when an event can be recorded
+#'
+#' It does not limit the entry event, or the root when there is none.
+#' @param e Indices of events.
+#' @param entry Index of the entry event, or `0` for none.
+#' @param root Index of the root.
+#' @return A logical vector.
+#' @keywords internal
+.edt_is_limited <- function(e, entry, root) {
+  return(e != if (entry == 0L) root else entry)
 }
 
 #' Days a wrong date can fall on
@@ -555,8 +604,7 @@
   n_e <- ncol(st$active)
   pm <- .edt_event_matrix(pars$pmiss, n_s, n_e)
   root <- st$order[g, 1]
-  events <- seq_len(n_e)
-  limited <- events != entry & !(entry == 0L & events == root)
+  limited <- .edt_is_limited(seq_len(n_e), entry, root)
   thr <- ifelse(limited, delta, 0)
   children <- function(e) {
     return(which(st$parent[g, ] == e & st$active[g, ] == 1L))
@@ -620,12 +668,20 @@
     }
     return(log(rowSums(w_all)))
   }
-  path <- matrix(1, n_s, 1L)
-  for (k in ks) {
-    path <- .edt_conv_pmf(path, pars$pmf[[k]])
-  }
+  path <- .edt_path_pmf(pars, ks)
   f <- .edt_lookup(.edt_row_cumsum(path), seq_len(win) - 1L, cdf = TRUE)
   return(log(rowSums(w_all * f)))
+}
+
+#' Pmf of the sum of several delays
+#' @param pars Parameters of the row, from [.edt_row_pars()].
+#' @param ks Indices of the delays. With none the sum is `0`.
+#' @return A draw by day matrix, from day `0`.
+#' @keywords internal
+.edt_path_pmf <- function(pars, ks) {
+  return(Reduce(
+    .edt_conv_pmf, pars$pmf[ks], matrix(1, NROW(pars$perror), 1L)
+  ))
 }
 
 #' Events on the path from an event up to the root
@@ -669,10 +725,10 @@
 
 #' Sample true dates and error indicators for one individual
 #'
-#' Forward filtering, backward sampling from the beliefs of [.edt_upward()].
+#' Forward filtering, backward sampling from the beliefs of [.edt_messages()].
 #'
 #' @inheritParams .edt_upward
-#' @param up Output of [.edt_upward()].
+#' @param up Output of [.edt_messages()].
 #' @return A list of draw by event matrices: `true` (relative true dates,
 #'   `NA` for events outside the pathway) and `error` (logical, `NA` where no
 #'   date was recorded).
@@ -685,26 +741,34 @@
   n_s <- NROW(pars$perror)
   n_e <- length(dates)
   days <- up$grid
+  n <- length(days)
   true <- matrix(NA_integer_, n_s, n_e)
   error <- matrix(NA, n_s, n_e)
+  # An event at nodes is drawn with its node, which the delays out of it use.
+  node <- matrix(1L, n_s, n_e)
   r <- up$order[1]
-  pick <- function(w) {
-    w[!is.finite(w)] <- 0
-    if (sum(w) <= 0) {
-      return(NA_integer_)
-    }
-    return(sample.int(length(w), 1, prob = w))
-  }
+  root <- .edt_root_belief(rw, up)
+  kernels <- .edt_draw_kernels(rw, up)
+  bel <- lapply(up$bel, function(b) {
+    return(if (is.list(b)) b else list(b))
+  })
   for (s in seq_len(n_s)) {
-    true[s, r] <- days[pick(up$bel[[r]][s, ])]
+    at <- .edt_draw_one(root[s, ]) - 1L
+    true[s, r] <- days[at %% n + 1L]
+    node[s, r] <- at %/% n + 1L
     for (e in up$order[-1]) {
-      tp <- true[s, st$parent[g, e]]
-      pmf <- pars$pmf[[st$pdelay[g, e]]][s, ]
-      idx <- match(tp + seq_along(pmf) - 1L, days)
+      p <- st$parent[g, e]
+      kern <- kernels[[e]]
+      n_d <- ncol(kern)
+      idx <- match(true[s, p] + seq_len(n_d) - 1L, days)
       ok <- !is.na(idx)
-      w <- numeric(length(pmf))
-      w[ok] <- pmf[ok] * up$bel[[e]][s, idx[ok]]
-      true[s, e] <- tp + pick(w) - 1L
+      w <- matrix(0, n_d, length(bel[[e]]))
+      for (j in seq_along(bel[[e]])) {
+        w[ok, j] <- kern[s, ok, node[s, p], j] * bel[[e]][[j]][s, idx[ok]]
+      }
+      at <- .edt_draw_one(w) - 1L
+      true[s, e] <- true[s, p] + at %% n_d
+      node[s, e] <- at %/% n_d + 1L
     }
   }
   # A true date outside the record makes it wrong. One of its days can still
@@ -719,6 +783,53 @@
     error[is.na(true[, e]), e] <- NA
   }
   return(list(true = true, error = error))
+}
+
+#' The belief about the root's day and node
+#' @inheritParams .edt_sample
+#' @return A matrix with a row for each draw and a column for each day, the
+#'   days of each node in turn.
+#' @keywords internal
+.edt_root_belief <- function(rw, up) {
+  bel <- up$bel[[up$order[1]]]
+  if (!is.list(bel)) {
+    return(bel)
+  }
+  return(do.call(cbind, lapply(seq_along(bel), function(i) {
+    return(rw$pars$nodes$w[, i] * bel[[i]])
+  })))
+}
+
+#' The delay probabilities that dates are drawn with
+#' @inheritParams .edt_sample
+#' @return A list with the output of [.edt_kernel_of()] for the delay into
+#'   each event, `NULL` for the root and events outside the pathway.
+#' @keywords internal
+.edt_draw_kernels <- function(rw, up) {
+  at_nodes <- vapply(up$bel, is.list, logical(1))
+  limits <- .edt_limits(rw$D, rw$st)
+  out <- vector("list", length(up$bel))
+  for (e in up$order[-1]) {
+    k <- rw$st$pdelay[rw$g, e]
+    p <- rw$st$parent[rw$g, e]
+    out[[e]] <- .edt_kernel_of(
+      rw$pars, k, at_nodes[p], at_nodes[e], limits[k]
+    )
+  }
+  return(out)
+}
+
+#' Draw one value by its weight
+#' @param w Weights. Rounding can leave the probability of a delay to a node
+#'   just below zero, which counts as zero.
+#' @return The index drawn, or `NA` when every weight is zero.
+#' @keywords internal
+.edt_draw_one <- function(w) {
+  w[!is.finite(w) | w < 0] <- 0
+  if (sum(w) <= 0) {
+    return(NA_integer_)
+  }
+  return(sample.int(length(w), 1, prob = w))
 }
 
 #' Mixture likelihood of an individual with several possible pathways
@@ -742,8 +853,7 @@
   n_g <- length(rows)
   lpp <- matrix(lpp, ncol = n_g)
   lnum <- vapply(set, function(k) {
-    up <- .edt_upward(rows[[k]])
-    return(lpp[, k] + up$loglik + up$lnorm)
+    return(lpp[, k] + .edt_messages(rows[[k]])$ltotal)
   }, numeric(nrow(lpp)))
   lden <- vapply(seq_len(n_g), function(k) {
     rw <- rows[[k]]

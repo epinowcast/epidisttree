@@ -2,9 +2,15 @@
 % Please edit documentation in R/latent.R
 \name{as_epidist_tree_latent_model}
 \alias{as_epidist_tree_latent_model}
+\alias{as_epidist_tree_latent_model.default}
+\alias{as_epidist_tree_latent_model.data.frame}
 \title{Prepare a line list for the latent time model}
 \usage{
-as_epidist_tree_latent_model(
+as_epidist_tree_latent_model(data, ...)
+
+\method{as_epidist_tree_latent_model}{default}(data, ...)
+
+\method{as_epidist_tree_latent_model}{data.frame}(
   data,
   delays,
   primary = c("curve", "uniform", "expgrowth"),
@@ -15,6 +21,9 @@ as_epidist_tree_latent_model(
 \arguments{
 \item{data}{A data frame with one row per individual.}
 
+\item{...}{Arguments passed to the method for \code{data}. The method for a data
+frame passes them to \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.}
+
 \item{delays}{A \code{\link[=epidisttree_delays]{epidisttree_delays()}} object.}
 
 \item{primary}{The root prior, \code{"curve"} (the default), \code{"uniform"} or
@@ -22,8 +31,6 @@ as_epidist_tree_latent_model(
 
 \item{quad_nodes}{Gauss-Legendre nodes a day for the probability of being
 in the line list, 2 or more.}
-
-\item{...}{Arguments passed to the method for \code{data}.}
 }
 \value{
 An \code{epidist_tree_latent_model}, which is an
@@ -52,9 +59,6 @@ Each individual is conditioned on being in the line list, as in
 The probability of that is computed here at \code{quad_nodes} nodes within each
 day, and in that model from the daily delay pmfs, whatever its
 \code{quad_nodes}.
-It is a constant of the stratum and pathway that does not depend on any
-individual's times, so it normalises the density and does not sum over the
-events of a row.
 The root time has the density of the root prior.
 }
 \details{
@@ -63,6 +67,8 @@ the square root of the number of individuals.
 More individuals narrow the posterior of the delay parameters but not of
 the times, so this puts both on a similar scale and shortens warm-up.
 It does not change the model.
+Reading the time of a single event, from \code{edt_zu} or \code{edt_zw}, can need
+longer chains than the delay parameters do.
 
 The times start in the middle of their ranges, also when an \code{init} given
 as a list or a function leaves them out.
@@ -76,12 +82,21 @@ The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_
 likelihood of the rows, whatever \code{quad_nodes} is.
 That includes its probability of being in the line list from the daily
 delay pmfs.
-\code{posterior_predict()} and \code{posterior_epred()} are not yet supported.
+The draws of dates use 5 nodes too.
+\code{posterior_predict()} and \code{posterior_epred()} are not supported.
 
 \code{max_delay} cuts the time between two events here, and the number of days
 between their dates in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
 Two dates \code{max_delay} days apart can therefore both be right here, so the
 message about recorded delays counts only those longer than \code{max_delay}.
+}
+\examples{
+delays <- epidisttree_delays("onset", "report")
+ll <- data.frame(
+  onset = as.Date(c("2025-01-01", "2025-01-03")),
+  report = as.Date(c("2025-01-04", "2025-01-06"))
+)
+as_epidist_tree_latent_model(ll, delays, max_delay = 10)
 }
 \seealso{
 Other epidisttree_model:
@@ -97,7 +112,9 @@ Other epidisttree_model:
 \code{\link{epidisttree-kfold}},
 \code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
+\code{\link[=is_epidist_tree_latent_model]{is_epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=new_epidist_tree_latent_model]{new_epidist_tree_latent_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
 \code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }

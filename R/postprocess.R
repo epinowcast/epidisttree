@@ -10,8 +10,9 @@
 #'
 #' @param object A fit from [epidist::epidist()] with an
 #'   `epidist_tree_model`.
-#' @param newdata Rows to evaluate the parameters at. Defaults to the rows
-#'   the model was fitted to, as in [epidist::delay_parameter_draws()].
+#' @param newdata Rows to evaluate the parameters at. They need only the
+#'   covariates in the model's formulas. Defaults to the rows the model was
+#'   fitted to, as in [epidist::delay_parameter_draws()].
 #'   [epidisttree_delay_summary_draws()] defaults to one row per stratum.
 #' @param ... Arguments passed to [brms::prepare_predictions()], such as
 #'   `ndraws`, `draw_ids` or `re_formula`. With a subset of draws, `.chain`
@@ -82,7 +83,8 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #' There is one row per draw, stratum and delay.
 #'
 #' @inheritParams epidisttree_delay_parameter_draws
-#' @param newdata Rows to evaluate the delays at. Defaults to one row per
+#' @param newdata Rows to evaluate the delays at. They need only the
+#'   covariates in the model's formulas. Defaults to one row per
 #'   stratum of the variables in the model's formulas, from
 #'   [epidist::epidist_strata()]. The day of the root curve, `root_day`, is
 #'   left out, as the curve is shared by every row. When a parameter uses a
@@ -420,13 +422,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   if (length(derived) == 0 || is.null(data$edt_paths)) {
     return(data)
   }
-  values <- attr(derived, "values")
-  several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
-  for (v in intersect(derived, names(data))) {
-    set <- several | is.na(data[[v]])
-    fill <- values[[v]][data$edt_pathway[set]]
-    data[[v]][set] <- .edt_as_column(fill, data[[v]])
-  }
+  data <- .edt_first_pathway_values(data, derived)
   if (!copies) {
     return(data)
   }
@@ -460,6 +456,28 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   return(pp)
 }
 
+#' Give new data that hold only covariates the columns of the model
+#'
+#' The parameters depend on the covariates and not on the records of a row,
+#' so any row of the fit can give the other columns, as in
+#' [.edt_default_newdata()]. Data with some of these columns, or prepared as
+#' an `epidist_tree_model`, are left as they are.
+#' @inheritParams .edt_prepare
+#' @return `newdata` with the model's columns.
+#' @keywords internal
+.edt_fill_newdata <- function(object, newdata) {
+  st <- .edt_family_info(object)$structure
+  own <- c(.edt_vint_cols(st), "root_day", "y", "n")
+  if (is_epidist_tree_model(newdata) || any(own %in% names(newdata))) {
+    return(newdata)
+  }
+  from <- object$data[which(object$data$n > 0)[1], ]
+  for (col in intersect(own, names(from))) {
+    newdata[[col]] <- rep(from[[col]], nrow(newdata))
+  }
+  return(newdata)
+}
+
 #' Prepare draws for `newdata` without checking them
 #' @inheritParams .edt_prepare
 #' @return As [.edt_prepare()].
@@ -473,12 +491,12 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   .edt_cache_clear(object$family$edt_cache)
   info <- object$family$epidisttree
   newdata <- .edt_pathway_data(object, newdata, copies = FALSE)
-  in_window <- newdata$n == 0
-  if (!is.null(newdata[["edt_unit"]])) {
-    in_window <- in_window & newdata[["edt_unit"]] == 0
-  }
+  newdata <- .edt_fill_newdata(object, newdata)
+  # Without the columns that the rows of the window set, `brms` stops and
+  # names those that are missing.
+  has_cols <- all(c("n", "edt_tref", "root_day") %in% names(newdata))
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
-    !any(in_window)) {
+    has_cols && !any(.edt_in_window(newdata))) {
     # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
     newdata <- as.data.frame(newdata)
@@ -512,7 +530,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' The probability of each pathway, from the `ppath` parameters, in the long
 #' format of `tidybayes`, with one row per draw, row of `newdata` and
 #' pathway. Each `ppath` parameter is the log-odds of its pathway against
-#' the first, so the probabilities are a softmax and sum to one. They are in
+#' the first, and the probabilities sum to one. They are in
 #' the model when some row has more than one possible pathway, or the
 #' formula names a `ppath` parameter (see [as_epidist_tree_model()]).
 #' Covariates of the `ppath` formulas are taken from `newdata`.
@@ -781,28 +799,23 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @return The row-bound output of `fun`.
 #' @keywords internal
 .edt_date_rows <- function(prep, data, fun, strata = NULL) {
-  unit <- data[["edt_unit"]]
   # Rows of an individual under another pathway are read with its own row.
-  own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
+  own <- which(data$n > 0)
   out <- vector("list", length(own))
   for (j in seq_along(own)) {
     i <- own[j]
     rw <- .edt_prep_row(i, prep)
     st <- rw$st
-    paths <- .edt_row_pathways(rw, prep)
+    paths <- .edt_node_pathways(rw, prep, sides = 0L)
     set <- paths$set
     ups <- .edt_pathway_ups(paths)
     smps <- Map(.edt_sample, paths$rows[set], ups)
     pick <- .edt_pick_pathway(set, ups, paths$lpp)
-    smp <- smps[[1]]
-    for (h in seq_along(set)[-1]) {
-      at <- pick == h
-      smp$true[at, ] <- smps[[h]]$true[at, ]
-      smp$error[at, ] <- smps[[h]]$error[at, ]
-    }
+    true <- .edt_picked(lapply(smps, `[[`, "true"), pick)
+    error <- .edt_picked(lapply(smps, `[[`, "error"), pick)
     anchor <- as.integer(data$.anchor[i])
     ev <- which(colSums(st$active[set, , drop = FALSE]) > 0)
-    id_row <- if (is.null(unit)) i else unit[i]
+    id_row <- data$edt_unit[i]
     out[[j]] <- fun(list(
       row = id_row,
       id = if (".id" %in% names(data)) data$.id[i] else id_row,
@@ -815,8 +828,8 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       } else {
         anchor + rw$tcens
       },
-      true = anchor + smp$true[, ev, drop = FALSE],
-      error = smp$error[, ev, drop = FALSE],
+      true = anchor + true[, ev, drop = FALSE],
+      error = error[, ev, drop = FALSE],
       pars = lapply(paths$rows[set], `[[`, "pars"), pick = pick, ev = ev,
       n_events = length(st$events)
     ))
@@ -830,19 +843,19 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' Proportional to the pathway's probability times the row's unnormalised
 #' likelihood under it.
 #' @param set The row's possible pathways.
-#' @param ups The output of [.edt_upward()] for each pathway in `set`.
+#' @param ups The output of [.edt_messages()] for each pathway in `set`.
 #' @param lpp A draw by pathway matrix of log pathway probabilities, or
 #'   `NULL` with one pathway.
 #' @return A matrix with a row for each draw and a column for each pathway in
 #'   `set`.
 #' @keywords internal
 .edt_pathway_weights <- function(set, ups, lpp) {
-  n_s <- length(ups[[1]]$loglik)
+  n_s <- length(ups[[1]]$ltotal)
   if (length(set) == 1L) {
     return(matrix(1, n_s, 1))
   }
   lw <- vapply(seq_along(set), function(j) {
-    return(lpp[, set[j]] + ups[[j]]$loglik + ups[[j]]$lnorm)
+    return(lpp[, set[j]] + ups[[j]]$ltotal)
   }, numeric(n_s))
   return(exp(.edt_row_log_softmax(matrix(lw, nrow = n_s))))
 }
@@ -861,6 +874,20 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(apply(w, 1, function(p) {
     return(sample.int(length(p), 1, prob = p))
   }))
+}
+
+#' Take each row of a matrix from the pathway it picked
+#' @param x A list with a matrix for each possible pathway, all of one size.
+#' @param pick The index in `x` for each row, from [.edt_pick_pathway()].
+#' @return A matrix of that size.
+#' @keywords internal
+.edt_picked <- function(x, pick) {
+  out <- x[[1]]
+  for (h in seq_along(x)[-1]) {
+    at <- pick == h
+    out[at, ] <- x[[h]][at, ]
+  }
+  return(out)
 }
 
 #' Long draws of one row's true dates
@@ -1114,7 +1141,8 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' as `lroot ~ s(root_day, by = site)`, is given for each of their values.
 #'
 #' @inheritParams epidisttree_prob_draws
-#' @param newdata Rows to evaluate the curve at. Defaults to one row per
+#' @param newdata Rows to evaluate the curve at. They need only the
+#'   covariates in the model's formulas. Defaults to one row per
 #'   stratum of the variables in the `lroot` formula, from
 #'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
 #'   day of the root window is returned.
@@ -1258,7 +1286,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
     )
     needed <- as.integer(ceiling(s * .edt_error_kernels()[[kind]]$reach))
     if (needed > reach) {
-      cli::cli_warn(c(
+      cli_warn(c(
         "The posterior of {.code {size[[kind]]}} needs an error kernel
         reaching {needed} days, but the fit used {reach}.",
         i = "Wrong dates further from their true date than {reach} days
@@ -1298,7 +1326,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
     ))
     if (any(mass > tail, na.rm = TRUE)) {
       at_row <- which.max(mass)
-      cli::cli_warn(c(
+      cli_warn(c(
         "The fitted {.val {info$delays$name[[k]]}} delay has
         {round(100 * max(mass, na.rm = TRUE), 1)}% of its mass beyond its
         {.arg max_delay} of {mx} days, at most in row {at_row} of the data.",
@@ -1319,8 +1347,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' pathways (see [.edt_pathway_rows()]). Each individual's likelihood sits on
 #' its row with `n > 0`. `epidist` leaves the rows this method returns out
 #' of [brms::log_lik()], [brms::posterior_predict()] and [brms::pp_check()]
-#' on a fit, so [loo::loo()] counts one row per pattern of recorded dates
-#' and covariates.
+#' on a fit.
 #' @param family The family of the fit.
 #' @param data The data of the fit, or new data.
 #' @param ... Unused.

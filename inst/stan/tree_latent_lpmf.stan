@@ -264,11 +264,49 @@ int epidisttree_latent_leads(int e, int entry, array[] int parent) {
 }
 
 /**
+  * The lag that a delay is longer than with a given probability
+  *
+  * Found by Newton steps on the log of the delay's upper tail against the
+  * log of the lag, from the start of the range that holds it. The result is
+  * differentiated through the steps, as in epidisttree_latent_quantile().
+  *
+  * @param k,i Delay and row.
+  * @param lS Log of the probability that the delay is longer.
+  * @param lo,hi The range of lags in days that holds it, `lo` above 0.
+  * @return The lag.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_upper_quantile(int k, int i, edt_dpars_decl, real lS,
+                                       real lo, real hi) {
+  real ymax = log(hi);
+  real y = log(lo);
+  real last = y;
+  for (step in 1:60) {
+    real lccdf = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, exp(y));
+    if (is_inf(lccdf)) {
+      // The step went to where the upper tail rounds to 0.
+      y = 0.5 * (y + last);
+      continue;
+    }
+    real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
+    last = y;
+    y = fmin(ymax, y + (lccdf - lS) / exp(ldens + y - lccdf));
+    if (abs(y - last) < 1e-8) {
+      break;
+    }
+  }
+  return exp(y);
+}
+
+/**
   * Place an event after its parent through the quantile of its delay
   *
   * The delay is truncated to a range of lags. Its density cancels with the
   * Jacobian, which leaves the probability of the range. It is worked out on
   * the log scale, so a range in the lower tail of the delay keeps its value.
+  * One that starts where the delay's upper tail is below 1e-4 is worked out
+  * from the upper tail. There a difference of the distribution function loses
+  * its precision, and rounds to 0 for a delay much longer than usual.
   *
   * @param k,i Delay and row.
   * @param pos Position in the range, in (0, 1).
@@ -284,6 +322,23 @@ vector epidisttree_latent_delay_place(int k, int i, edt_dpars_decl, real pos,
   if (hi <= 0 || hi <= lo || lo >= D) {
     return out;
   }
+  real lcdf_lo = lo > 0
+    ? epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, lo) : negative_infinity();
+  if (lcdf_lo > log1m(1e-4)) {
+    real top = fmin(hi, D);
+    real sl = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, lo);
+    real sh = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, top);
+    // Rounding leaves no digits in the differences below of larger logs.
+    if (sl < -1e6 || sl - sh <= 1e-12) {
+      return out;
+    }
+    out[1] = epidisttree_latent_upper_quantile(
+      k, i, edt_dpars_pack, log_sum_exp(log1m(pos) + sl, log(pos) + sh), lo,
+      top
+    );
+    out[2] = log_diff_exp(sl, sh) - lnorm;
+    return out;
+  }
   real lh = hi >= D
     ? 0 : epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, hi) - lnorm;
   if (is_inf(lh)) {
@@ -292,7 +347,7 @@ vector epidisttree_latent_delay_place(int k, int i, edt_dpars_decl, real pos,
   real lP = lh + log(pos);
   out[2] = lh;
   if (lo > 0) {
-    real ll = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, lo) - lnorm;
+    real ll = lcdf_lo - lnorm;
     if (lh - ll <= 1e-12) {
       out[2] = negative_infinity();
       return out;
@@ -721,6 +776,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
   * @param error_reach Largest shift of an error kernel, 0 without one.
   * @param entry The event that puts a row in the line list, 0 for the root.
   * @param uppers Last day of each recorded date of every row.
+  * @param primary_params Empty, as the primary distribution has no parameters.
   * @param u,wt Each row's position of each event in the range of its branch.
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
@@ -760,7 +816,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   vector[size(Dk)] lnorm;
   // The probability of no record, by pathway, root window, last day and
   // root curve, for the parameters of the lags. Rows on different curves can
-  // have the same parameters, as `lroot` is read on the first day.
+  // share those, as `lroot` is not one of them.
   int nk = 0;
   array[N * G, 4] int seen;
   vector[N * G] lnone;
@@ -834,20 +890,13 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     );
     // A wrong date is uniform over the window, or near the true date, with
     // mixing weights from a softmax with the first family as reference.
-    vector[NE] eta;
-    vector[NE] scale;
-    for (c in 1:NE) {
-      eta[c] = error_theta_dp[c] > 0
-                 ? epidisttree_dpar(error_theta_dp[c], i, edt_dpars_pack)
-                 : 0;
-      scale[c] = error_size_dp[c] > 0
-                   ? epidisttree_dpar(error_size_dp[c], i, edt_dpars_pack)
-                   : 0;
-    }
-    real pu = epidisttree_error_pu(eta, error_kind);
-    vector[NK] kth = epidisttree_error_kth(eta, error_kind);
+    matrix[NE, 2] error_params = epidisttree_error_params(
+      i, edt_dpars_pack, error_theta_dp, error_size_dp
+    );
+    real pu = epidisttree_error_pu(error_params[:, 1], error_kind);
+    vector[NK] kth = epidisttree_error_kth(error_params[:, 1], error_kind);
     matrix[error_reach, NK] kwt
-      = epidisttree_error_kwt(error_kind, scale, error_reach);
+      = epidisttree_error_kwt(error_kind, error_params[:, 2], error_reach);
     int max_shift = epidisttree_error_max_shift(pe, pu, kwt, ewin[n]);
     matrix[max_shift + 1, NK] kcs = rep_matrix(0, max_shift + 1, NK);
     for (m in 1:NK) {
@@ -921,11 +970,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       tgt += w[n] * (lc[g[n]] - nc[g[n]]);
       continue;
     }
-    vector[G] pp_eta = rep_vector(0, G);
-    for (h in 2:G) {
-      pp_eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
-    }
-    vector[G] lpp = log_softmax(pp_eta);
+    vector[G] lpp = epidisttree_log_ppath(i, edt_dpars_pack, ppath_dp);
     tgt += w[n] * (
       epidisttree_log_sum_exp(lpp + lc) - log_sum_exp(lpp + nc)
     );

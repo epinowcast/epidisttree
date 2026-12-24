@@ -91,7 +91,7 @@ test_that("the latent time model passes each data column to its argument", {
   expect_identical(utils::tail(args, length(given)), given)
 })
 
-test_that("a latent time model fit refuses what it cannot yet do", {
+test_that("a latent time model fit refuses what it cannot do", {
   delays <- epidisttree_delays(
     c("onset", "onset"), c("report", "hosp"),
     name = c("a", "b")
@@ -112,8 +112,8 @@ test_that("a latent time model fit refuses what it cannot yet do", {
     backend = "cmdstanr", empty = TRUE
   )))
   fam <- fit$family
-  expect_error(fam$posterior_predict(1, NULL), "not yet supported")
-  expect_error(fam$posterior_epred(NULL), "not yet supported")
+  expect_error(fam$posterior_predict(1, NULL), "not supported")
+  expect_error(fam$posterior_epred(NULL), "not supported")
 })
 
 latent_unsupported_data <- function() {
@@ -219,7 +219,7 @@ test_that("a latent time model with nothing wrong or missing fits", {
   expect_true(all(is.finite(draws[, "lp__"])))
 })
 
-smooth_latent_data <- function(site = FALSE) {
+smooth_latent_data <- function() {
   withr::local_seed(2, .local_envir = parent.frame())
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_epidisttree(
@@ -228,9 +228,6 @@ smooth_latent_data <- function(site = FALSE) {
     start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
     obs_date = as.Date("2025-02-20"), pmiss = 0.2, perror = 0.05
   )
-  if (site) {
-    sim$observed$site <- factor(rep_len(c("a", "b"), 40))
-  }
   return(suppressMessages(as_epidist_tree_latent_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-20"), max_delay = 10
@@ -256,22 +253,6 @@ test_that("a latent time model fits with the default smooth root curve", {
   # The rows that hold the days of the window have no times to sample.
   u <- draws[, startsWith(colnames(draws), "edt_zu["), drop = FALSE]
   expect_identical(ncol(u), 3L * sum(fit$data$n > 0))
-})
-
-test_that("a latent time model takes a root curve for each group", {
-  data <- smooth_latent_data(site = TRUE)
-  fit <- suppressMessages(suppressWarnings(epidist::epidist(
-    data,
-    formula = brms::bf(
-      mu ~ 1, lroot ~ s(root_day, k = 4, by = site)
-    ),
-    family = brms::lognormal(),
-    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
-    refresh = 0, seed = 1
-  )))
-  expect_setequal(unique(fit$data$edt_curve), 1:2)
-  draws <- posterior::as_draws_matrix(fit$fit)
-  expect_true(all(is.finite(draws[, "lp__"])))
 })
 
 test_that("a latent time model fit has the log likelihood of the marginal model", { # nolint: line_length_linter.
@@ -357,34 +338,7 @@ test_that("a latent time model fit recovers the delays", {
   expect_equal(unname(est), c(0.915, 1.455), tolerance = 0.3)
 })
 
-test_that("a latent time model fits with an error kernel", {
-  withr::local_seed(8)
-  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_epidisttree(
-    40, delays,
-    mean = c(3, 5), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = as.Date("2025-01-30"),
-    obs_date = as.Date("2025-02-05"), pmiss = 0.1, perror = 0.1
-  )
-  data <- suppressMessages(as_epidist_tree_latent_model(
-    sim$observed, delays,
-    obs_date = as.Date("2025-02-05"), max_delay = 15, primary = "uniform"
-  ))
-  fit <- suppressMessages(suppressWarnings(epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1),
-    family = epidisttree_family(
-      brms::lognormal(),
-      error = c("uniform", "normal")
-    ),
-    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
-    refresh = 0, seed = 1
-  )))
-  draws <- posterior::as_draws_matrix(fit$fit)
-  expect_true(all(is.finite(draws[, "lp__"])))
-})
-
-test_that("a latent time model fits with its data options and a gengamma delay", { # nolint: line_length_linter.
+test_that("a latent time model fits with all of its options at once", {
   withr::local_seed(6)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   last <- as.Date("2025-02-05")
@@ -392,7 +346,7 @@ test_that("a latent time model fits with its data options and a gengamma delay",
     40, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-01-30"),
-    obs_date = last, pmiss = 0.1, perror = 0.05
+    obs_date = last, pmiss = 0.1, perror = 0.1
   )
   observed <- sim$observed[!is.na(sim$observed$report), ]
   observed$onset_upr <- observed$onset + rep_len(c(0, 2), nrow(observed))
@@ -400,20 +354,25 @@ test_that("a latent time model fits with its data options and a gengamma delay",
   dates <- observed[c("onset", "onset_upr", "report", "hosp")]
   latest <- do.call(pmax, c(dates, na.rm = TRUE))
   observed$contact <- pmin(pmax(latest, as.Date("2025-01-25")), last)
+  observed$site <- factor(rep_len(c("a", "b"), nrow(observed)))
   data <- suppressMessages(as_epidist_tree_latent_model(
     observed, delays,
-    obs_date = last, max_delay = 15, primary = "uniform",
+    obs_date = last, max_delay = 15, primary = "curve",
     entry = "report", last_contact = "contact"
   ))
   expect_true(any(data$edt_u1 > data$edt_d1))
   expect_true(any(data$edt_tcens < data$edt_tobs))
   fit <- suppressMessages(suppressWarnings(epidist::epidist(
     data,
-    formula = brms::bf(mu ~ 1),
-    family = epidisttree_family(brms::lognormal(), onsethosp = "gengamma"),
-    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 4, by = site)),
+    family = epidisttree_family(
+      brms::lognormal(),
+      onsethosp = "gengamma", error = c("uniform", "normal")
+    ),
+    backend = "cmdstanr", chains = 1, iter = 20, warmup = 10,
     refresh = 0, seed = 1
   )))
+  expect_setequal(unique(fit$data$edt_curve), 1:2)
   draws <- posterior::as_draws_matrix(fit$fit)
   expect_true(all(is.finite(draws[, "lp__"])))
 })

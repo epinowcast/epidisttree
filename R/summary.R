@@ -9,7 +9,7 @@
 #'
 #' It warns when a chain treats nearly every date as wrong, as
 #' [epidisttree_check_fit()] does. R-hat does not show this when every chain
-#' treats them so.
+#' does so.
 #'
 #' The printed formula shows the variables the likelihood reads from the data
 #' as `vint(...)`. The formula and the draws in the fit are complete.
@@ -26,9 +26,7 @@ summary.epidist_fit <- function(object, ...) {
   }
   defaults <- .edt_default_dpars(object)
   out$spec_pars <- .edt_drop_rows(out$spec_pars, defaults)
-  if (.edt_fixed_level(object$prior)) {
-    out$fixed <- .edt_drop_rows(out$fixed, "lroot_Intercept")
-  }
+  out$fixed <- .edt_drop_rows(out$fixed, .edt_fixed_terms(object$prior))
   attr(out$formula, "edt_defaults") <- defaults
   class(out$formula) <- c("epidisttree_formula", class(out$formula))
   if (length(object$fit) > 0 && brms::ndraws(object) > 0) {
@@ -63,16 +61,23 @@ summary.epidist_fit <- function(object, ...) {
   return(x[!rownames(x) %in% rows, , drop = FALSE])
 }
 
-#' Whether the package fixes the root curve's intercept at zero
+#' Terms of the root curve the package fixes at zero
 #' @param prior The prior of a fit.
-#' @return `TRUE` with the prior of [.edt_curve_priors()], and `FALSE` when
-#'   the user gives one, whatever its value, or there is no root curve.
+#' @return The names `summary()` gives the intercept and the terms that only
+#'   move a curve's level, without those the user gave a prior, whatever its
+#'   value.
 #' @keywords internal
-.edt_fixed_level <- function(prior) {
-  level <- prior[prior$dpar == "lroot" & prior$class == "Intercept", ]
-  return(
-    identical(level$prior, "constant(0)") && !identical(level$source, "user")
-  )
+.edt_fixed_terms <- function(prior) {
+  fixed <- prior[
+    prior$dpar == "lroot" & prior$prior == "constant(0)" &
+      prior$source == "model" & prior$class %in% c("Intercept", "b"),
+  ]
+  if (nrow(fixed) == 0) {
+    return(character(0))
+  }
+  return(paste0(
+    "lroot_", ifelse(fixed$class == "Intercept", "Intercept", fixed$coef)
+  ))
 }
 
 #' Print the formula of an `epidisttree` model without what the package adds

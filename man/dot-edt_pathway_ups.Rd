@@ -2,7 +2,7 @@
 % Please edit documentation in R/predict.R
 \name{.edt_pathway_ups}
 \alias{.edt_pathway_ups}
-\title{The upward pass of an individual under each possible pathway}
+\title{The beliefs about an individual's dates under each possible pathway}
 \usage{
 .edt_pathway_ups(paths)
 }
@@ -10,10 +10,10 @@
 \item{paths}{Output of \code{\link[=.edt_row_pathways]{.edt_row_pathways()}}.}
 }
 \value{
-A list of the output of \code{\link[=.edt_upward]{.edt_upward()}} for each pathway in
+A list of the output of \code{\link[=.edt_messages]{.edt_messages()}} for each pathway in
 \code{paths$set}.
 }
 \description{
-The upward pass of an individual under each possible pathway
+The beliefs about an individual's dates under each possible pathway
 }
 \keyword{internal}

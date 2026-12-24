@@ -153,6 +153,9 @@ test_that("Ksub, joint and save_fits work as for other fits", {
 })
 
 test_that("two models compare by person and use the same folds", {
+  # The effect of the outcome has a flat prior, so a refit without anyone who
+  # died, or anyone who lived, stops. The folds of this seed keep both.
+  withr::local_seed(1)
   people <- fold_people()
   a <- made_up_fit(people)
   b <- made_up_fit(people, brms::bf(mu ~ outcome), seed = 2)
@@ -230,6 +233,28 @@ test_that("a fold that leaves a coefficient without data stops and names it", {
   )
 })
 
+test_that("the error is true whichever group a fold takes", {
+  withr::local_seed(1)
+  people <- fold_people()
+  people$sex <- rep_len(c("f", "m"), nrow(people))
+  people$sex[nrow(people) - 1:0] <- people$sex[1:2]
+  fit <- made_up_fit(people, brms::bf(mu ~ sex))
+  # Women are the group that men are compared with.
+  told <- lapply(c("f", "m"), function(taken) {
+    folds <- ifelse(people$sex == taken, 1, 2)
+    folds[which(folds == 2)[1:4]] <- 3
+    err <- expect_error(
+      with_made_up_refits(brms::kfold(fit, folds = folds))
+    )
+    return(gsub("\\s+", " ", conditionMessage(err)))
+  })
+  expect_identical(told[[1]], told[[2]])
+  expect_match(told[[1]], "1 refit could not estimate \"sexm\" from the people")
+  expect_match(told[[1]], "It has a flat prior")
+  expect_match(told[[1]], "Set a prior on it, or use folds")
+  expect_match(told[[1]], "different values")
+})
+
 test_that("a fold that leaves a special term without data stops", {
   withr::local_package("brms", warn.conflicts = FALSE, verbose = FALSE)
   people <- fold_people()
@@ -270,6 +295,7 @@ test_that("a fold that leaves a special term without data stops", {
 })
 
 test_that("a term of me() needs data, whether its values are kept or not", {
+  withr::local_seed(1)
   withr::local_package("brms", warn.conflicts = FALSE, verbose = FALSE)
   people <- fold_people()
   people$ord <- match(people$site, c("a", "b", "c"))
@@ -365,4 +391,37 @@ test_that("only the counts of the Stan data change in a refit", {
     return(isTRUE(all.equal(parts[[1]][[name]], parts[[2]][[name]])))
   }, logical(1))
   expect_named(which(!same), "vreal1")
+})
+
+test_that("a fold can leave out every person of a root curve", {
+  marginal <- fold_people("curve")
+  latent <- structure(
+    marginal,
+    class = c("epidist_tree_latent_model", class(marginal))
+  )
+  curve <- brms::bf(mu ~ 1, lroot ~ site * root_day)
+  growth <- function(stanvars) {
+    found <- stanvars[startsWith(names(stanvars), "edt_growth_sd_")]
+    return(lapply(found, `[[`, "sdata"))
+  }
+  for (people in list(marginal, latent)) {
+    fit <- made_up_fit(people, curve)
+    rows <- fit$data
+    rows$n[rows$n > 0 & rows$site == "a"] <- 0
+    # The terms of the curve have the growth prior, so they need no data.
+    expect_no_error(.edt_check_informed(fit, list(rows$n)))
+    flat <- fit
+    flat$prior$prior[
+      flat$prior$dpar == "lroot" & flat$prior$class == "b"
+    ] <- ""
+    expect_error(.edt_check_informed(flat, list(rows$n)), "lroot_root_day")
+    # A refit is given the Stan data of the fit and does not rebuild them.
+    args <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+      structure(fit$data, class = class(people)),
+      list(newdata = rows, stanvars = fit$stanvars, chains = 2),
+      family = fit$family, formula = fit$formula
+    )))
+    expect_length(growth(fit$stanvars), 5)
+    expect_identical(growth(args$stanvars), growth(fit$stanvars))
+  }
 })
