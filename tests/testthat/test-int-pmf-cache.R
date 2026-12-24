@@ -1,9 +1,4 @@
-skip_on_cran()
-skip_if_not_installed("cmdstanr")
-skip_if(
-  is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-  "CmdStan not installed"
-)
+skip_if_no_cmdstan()
 
 test_that("brms methods match the uncached methods on a real fit", {
   withr::local_seed(2)
