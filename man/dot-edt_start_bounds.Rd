@@ -2,14 +2,15 @@
 % Please edit documentation in R/fit-args.R
 \name{.edt_start_bounds}
 \alias{.edt_start_bounds}
-\title{Bounds on the starting values of the delay intercepts}
+\title{Bounds on the starting values of a delay parameter}
 \usage{
-.edt_start_bounds(dpars, prior, family)
+.edt_start_bounds(rows, dpar, family)
 }
 \arguments{
-\item{dpars}{Parameter names, \code{""} for the \code{mu} of the first delay.}
+\item{rows}{The \code{prior}, \code{lb} and \code{ub} of each value.}
 
-\item{prior}{The row of the prior for each of \code{dpars}.}
+\item{dpar}{The parameter they belong to, \code{""} for the \code{mu} of the first
+delay. \code{NULL} for a non-linear parameter.}
 
 \item{family}{The model's family.}
 }

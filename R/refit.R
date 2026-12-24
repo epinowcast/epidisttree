@@ -12,7 +12,8 @@
 #' @return A list with `data`, the data to fit to, the `formula`, and `args`,
 #'   with `newdata`, `stanvars`, `prior`, `formula.` and `family` replaced.
 #'   When nothing needs a rebuild, or with `stanvars` from the user, only the
-#'   prior and the family are replaced, and only when `args` has a prior.
+#'   prior and the family are replaced, and only when `args` has a prior or
+#'   another algorithm. `algorithm` is that of the fit when `args` has none.
 #' @keywords internal
 .edt_refit <- function(data, args, family, formula) {
   # The latent model prepares its refit before the method for both models
@@ -20,16 +21,30 @@
   if (is.environment(args$family$edt_store)) {
     family <- args$family
   }
+  if (!.edt_updating(data, args)) {
+    if (is.environment(formula$family$edt_store)) {
+      formula$family$edt_store$algorithm <- .edt_algorithm(args)
+    }
+    return(list(data = data, args = args, formula = formula))
+  }
+  # `update()` does not pass on the algorithm of the fit, so the store keeps it.
+  args$algorithm <- args$algorithm %||% family$edt_store$algorithm
   change <- args[["formula."]]
   # A prior on the scale of an error kernel changes its reach.
   error_dpars <- .edt_family_info(family)$spec$error$dpars
   rebuild <- !is.null(args$newdata) || !is.null(change) ||
     any(args$prior$dpar %in% error_dpars)
-  if (!is.null(args$prior)) {
-    args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
-    # The refit has its own store, so the fit keeps its prior and reach.
+  if (
+    !is.null(args$prior) ||
+      !identical(args$algorithm, family$edt_store$algorithm)
+  ) {
+    # The refit has its own store, so the fit keeps its settings.
     family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
-    family$edt_store$prior <- args$prior
+    family$edt_store$algorithm <- args$algorithm
+    if (!is.null(args$prior)) {
+      args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
+      family$edt_store$prior <- args$prior
+    }
     args$family <- family
     formula$family <- family
   }
