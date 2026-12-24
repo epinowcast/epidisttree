@@ -89,6 +89,12 @@
 #   the last week misses the truth, to show if they are right where the end of
 #   the curve is not.
 # - long10 is described beside these. It is not judged, and not in the 20 lists.
+# Added after the results above were read, and before any fit of new8 on decline
+# - new8 on the ten declining lists, as new did worst there. It is compared with
+#   new and with S by the rules for onsets, delays and good fits. The error in
+#   growth in the last week is compared by its size, as in turning-extra.R. The
+#   interval of growth is right if it holds the truth in at least 8 of 10 lists.
+#   turning-k8.R does this, and gives the cost of new8 against new.
 # Every fit is reported, errors and misses too. No list, seed, prior or rule
 # changes after a fit, and the prior is not tuned to these results.
 eval(parse("inst/dev/bench/decline.R"))
@@ -101,7 +107,8 @@ delay_sets <- list(
 )
 kinds <- tribble(
   ~kind, ~rate, ~days, ~delays, ~seeds, ~versions,
-  "decline", -0.05, 90, "long", 101:110, c("new", "old"),
+  "decline", -0.05, 90, "long", 101:110,
+  c("new", "old", "new8"),
   "waves", c(0.08, -0.08, 0.08, -0.08), rep(30, 4), "short", 301,
   c("new", "old", "new8", "old8"),
   "grow20", 0.2, 30, "short", 321:330, c("new", "old", "E"),
