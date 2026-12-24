@@ -42,7 +42,7 @@ We fit a line list with no missing or wrong dates and one with missing and wrong
 ## What are we going to do in this article
 
 1. Simulate a growing outbreak with known delays and a known CFR.
-2. Estimate the CFR with the naive ratio, `cfrnow` and `epidisttree`.
+2. Estimate the CFR with the naive ratio of deaths to cases, `cfrnow` and `epidisttree`.
 3. Fit each on day 40, day 60 and at the final cut, with and without missing and wrong dates.
 4. Compare the CFR and the delay from onset to death with the truth.
 
@@ -398,13 +398,11 @@ stopifnot(
 p_estimates
 ```
 
-Figure \@ref(fig:estimates-plot) shows the estimates on each day, with and without missing and wrong dates.
-
-With no missing or wrong dates, `cfrnow` and `epidisttree` agree on every day.
+With no missing or wrong dates, `cfrnow` and `epidisttree` agree on every day (Figure \@ref(fig:estimates-plot)).
 Both correct the naive CFR, which is too low while outcomes are still to come, and their intervals narrow as outcomes become known.
 
-With missing and wrong dates the two part.
-`cfrnow` reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
+With missing and wrong dates the two differ.
+In `cfrnow` a death with a missing date counts as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
 A case that stays without an outcome for long looks more likely to die (see its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death.
 `epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the truth on every day.

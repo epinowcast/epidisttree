@@ -171,10 +171,8 @@ prior <- c(
 
 </details>
 
-The slope of the smooth has a normal(0, 1) prior, which is centred on no change over time.
-The standard deviations of the country effects and of the smooth have normal(0, 0.25) and normal(0, 1) priors, truncated at zero.
-For a mean delay of 5 days, the first puts 90% of countries between about 3.4 and 7.4 days, and the second mostly keeps the bends of the smooth within a range such as 3 to 8 days.
-Three countries give little information on the country standard deviation, so its prior matters.
+For a mean delay of 5 days, the prior on the country effects puts 90% of countries between about 3.4 and 7.4 days, and the prior on the smooth mostly keeps the bends of the smooth within a range such as 3 to 8 days.
+Three countries give little information on the country standard deviation, so its prior has a large effect.
 
 # Fitting the delays with a smooth and country effects {#fitting-the-model}
 

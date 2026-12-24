@@ -159,11 +159,8 @@ Of the `r nrow(ebola)` cases, `r nrow(known(ebola))` have a known outcome and ho
 These are the cases chronofix-analysis keeps, and the main comparison fits all three models to a sample of `r nrow(cases)` of them.
 The other `r n_open_all` cases have an unknown outcome or hospitalisation.
 `epidisttree` can keep each as an *open row*, a case whose possible pathways are those that agree with what is known.
-The [speed section](#speed) fits larger line lists, up to all `r nrow(ebola)` cases for `epidisttree`.
 
-chronofix-analysis drops cases with an unknown outcome or hospitalisation.
-Dropping them can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways.
-The `epidisttree` defaults can keep these cases as cases with several possible pathways (see the [cfrnow article](cfrnow.html) and the [pathways section of the model vignette](model.html#pathways)).
+Dropping these cases can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways (see the [cfrnow article](cfrnow.html) and the [pathways section of the model vignette](model.html#pathways)).
 
 # Delays, formulas and settings of each fit {#model}
 
@@ -520,8 +517,7 @@ n_recorded <- flags |>
   nrow()
 ```
 
-Figure \@ref(fig:flags-plot) plots each recorded date's probability of being wrong in each `epidisttree` fit against `chronofix`.
-At a probability of at least 0.5, `epidisttree` defaults flags `r flagged[["epidisttree, defaults"]]`, `epidisttree` with the settings of `chronofix` `r flagged[["epidisttree, chronofix settings"]]` and `chronofix` `r flagged_cf` of the `r n_recorded` recorded dates.
+At a probability of being wrong of at least 0.5, `epidisttree` defaults flags `r flagged[["epidisttree, defaults"]]`, `epidisttree` with the settings of `chronofix` `r flagged[["epidisttree, chronofix settings"]]` and `chronofix` `r flagged_cf` of the `r n_recorded` recorded dates (Figure \@ref(fig:flags-plot)).
 At that threshold both `epidisttree` fits agree with `chronofix` on at least `r agree_min`% of recorded dates.
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
@@ -585,13 +581,13 @@ p_onset
 
 For most cases with no onset date the three fits impute nearly the same onset (Figure \@ref(fig:onset-plot)).
 This holds both as cases rise and as they fall (lower panel), so the default curve and a flat prior on onset dates make little difference here.
-The largest gaps are mostly for cases with a single recorded date, which says least about when the onset was.
+The largest gaps are mostly for cases with a single recorded date, which gives the least information on when the onset was.
 
 # Speed as the line list grows {#speed}
 
-We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(known(ebola))` cases whose pathway is known, so the comparison is like for like.
+We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(known(ebola))` cases whose pathway is known.
 We also fit both `epidisttree` fits to all `r nrow(ebola)` cases, open rows included (Figure \@ref(fig:scaling-plot)).
-We do not fit `chronofix` to the full line list, as it needs a known pathway and would take hours.
+We do not fit `chronofix` to the full line list, as it needs a known pathway.
 
 <details><summary>Click to expand for code to fit each size</summary>
 
@@ -748,9 +744,8 @@ knitr::kable(
 )
 ```
 
-Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size, and Table \@ref(tab:speed-table) how they scale.
-Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-`epidisttree` is faster than `chronofix` at every size, and its run time grows more slowly with the number of cases.
+We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
+`epidisttree` is faster than `chronofix` at every size (Figure \@ref(fig:scaling-plot)), and its run time grows more slowly with the number of cases (Table \@ref(tab:speed-table)).
 It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.
 
 # Related articles

@@ -27,8 +27,7 @@ knitr::opts_chunk$set(
 This article is for people whose line list gives some events only to a range of days.
 A common case is an onset recorded as a week, or a date known only to a month.
 The range holds the true date, but not where it falls.
-`epidisttree` reads each range as an interval censored date (see the [model article](model.html#intervals)).
-Here we show how to give the model the range, and what happens to the delays if the range is collapsed to one day instead.
+`epidisttree` treats each range as an interval censored date (see the [model article](model.html#intervals)).
 
 ## What are we going to do in this article
 
@@ -223,15 +222,13 @@ p_delays <- delay_est |>
 p_delays
 ```
 
-Figure \@ref(fig:delays-plot) compares the delays with the truth.
-
-- The fits with ranges and with exact onsets recover the true means and standard deviations.
+- The fits with ranges and with exact onsets recover the true means and standard deviations (Figure \@ref(fig:delays-plot)).
 - The fit with onsets at midweek gives standard deviations well above the truth.
 - It also moves both means up.
 
 Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.
-Reading the weeks as ranges lets the delays and the root prior decide where in the week each onset falls, so the spread is not added.
+With the weeks as ranges, the delays and the root prior set where in the week each onset is likely to fall, so the spread is not added.
 The fit with ranges has a slightly wider interval than the fit with exact onsets, as it holds less information.
 
 # What the model assumes

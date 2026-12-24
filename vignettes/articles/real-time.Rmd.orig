@@ -633,8 +633,7 @@ p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
 p_contact
 ```
 
-Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is too high (Figure \@ref(fig:contact-estimates)).
-The delays move with it.
+Without the last contact dates every unrecorded date after a contact counts as missing, so the missingness probability is too high (Figure \@ref(fig:contact-estimates)).
 The hospitalisation to death delay is too long and the onset to hospitalisation delay too short.
 With the last contact dates all three are close to the truth.
 
@@ -791,8 +790,7 @@ p_project
 ```
 
 The report date is the entry event, so every person in a cut already has a report and the projection adds none.
-The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data (Figure \@ref(fig:project)).
+At each cut the projected gain in hospitalisation and death dates is close to the gain in the final data (Figure \@ref(fig:project)).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.

@@ -27,7 +27,6 @@ knitr::opts_chunk$set(
 This article is for people choosing how `epidisttree` models dates that are missing or wrong.
 By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event, and we assume that a wrong date is equally likely to fall on any day of the window.
 Each can be made richer: an *offset* gives an event its own probability, a formula lets a probability vary with a covariate, and an *error family* puts wrong dates near the true date (see the [model article](model.html#missing)).
-Here we look at what each default assumes, when you might want another setting, and how the options compare on simulated line lists built to need them.
 
 ## What are we going to do in this article
 
@@ -399,7 +398,7 @@ So in a retrospective line list the shared default is enough for the delays, and
 
 Missingness matters when the line list is cut before every event has happened.
 An unrecorded event near the extraction date is then either missing or not yet happened, and `pmiss` sets the balance between the two (see the [real-time article](real-time.html)).
-The rest of this section uses line lists extracted on the last onset day.
+We therefore use line lists extracted on the last onset day.
 
 <details><summary>Click to expand for code to plot the missingness estimates</summary>
 
@@ -434,9 +433,7 @@ p_pmiss <- prob_est |>
 p_pmiss
 ```
 
-Figure \@ref(fig:pmiss-plot) shows the probability that each event is missing.
-
-- In the shared line list the default recovers the true probability.
+- In the shared line list the default recovers the true probability (Figure \@ref(fig:pmiss-plot)).
 - Where events are missing at different rates, the default puts every event at one rate between the true rates.
 - The per-event fit recovers each event's rate.
 - With two sites the default gives one rate between the two, and `pmiss ~ site` recovers the rate of each site.
@@ -469,9 +466,7 @@ p_miss_delays <- plot_delays(miss_lists)
 p_miss_delays
 ```
 
-Figure \@ref(fig:miss-delays-plot) shows the delays.
-
-- In the shared line list the default recovers the mean delay from hospitalisation to death.
+- In the shared line list the default recovers the mean delay from hospitalisation to death (Figure \@ref(fig:miss-delays-plot)).
 - Where events are missing at different rates, the default shifts the delays slightly.
   The shift is small against the width of either interval, in this one line list.
 - The default and the per-event fit both recover the onset to hospitalisation delay.
@@ -493,11 +488,11 @@ prior(normal(0, 1), class = "b", dpar = "pmisshosp")
 With open pathways, such as died and recovered, the missingness of an outcome that only some pathways have is confounded with the pathway probabilities.
 A case with no outcome recorded long after onset may be a death with its date missing or a recovery with its date missing.
 So the probabilities of each outcome and the missingness of each outcome cannot all be estimated from the data.
-There are three choices.
+You can:
 
-- Free at most one outcome's offset, and let the other share `pmiss` with the events every pathway has, as those events inform it.
-- Give one outcome's offset an informative prior.
-- Add a column that flags how each case's outcome was followed up, and use it in the `pmiss` formula.
+- free at most one outcome's offset, and let the other share `pmiss` with the events every pathway has, as those events inform it.
+- give one outcome's offset an informative prior.
+- add a column that flags how each case's outcome was followed up, and use it in the `pmiss` formula.
 
 ```{r open-pathways, eval = FALSE}
 # One outcome has its own missingness.
@@ -548,9 +543,7 @@ kernel <- collect("kernel")
 p_perror
 ```
 
-Figure \@ref(fig:perror-plot) shows the probability that each event's date is wrong.
-
-- Where onset is wrong more often, the default puts every event at one probability, between that of onset and that of the other events.
+- Where onset is wrong more often, the default puts every event at one probability, between that of onset and that of the other events (Figure \@ref(fig:perror-plot)).
 - `perroronset ~ 1` comes much closer to the probability of each event.
 - In the line list with dates near and far from the truth, the uniform default misses most of the errors.
 - The mixture and the Laplace kernel alone estimate more of them, and the mixture comes closest.
@@ -571,9 +564,7 @@ The Laplace kernel alone has a scale of `r kn("laplace", "scale")` days, as it m
 p_err_delays
 ```
 
-Figure \@ref(fig:err-delays-plot) shows the delays.
-
-- Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report.
+- Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report (Figure \@ref(fig:err-delays-plot)).
 - With dates near the truth, the uniform default overstates the standard deviation from onset to report.
   The mixture and the Laplace kernel alone come closer.
 - For hospitalisation to death the three give similar standard deviations, near the truth.
@@ -609,4 +600,4 @@ Each fit is a single run, so small differences may be chance.
 - The shared default is enough for the delays when every event has happened by the extraction date, as `pmiss` then does not affect them.
 - When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`, to estimate each event's rate. In this line list it moved the delays little.
 - A shared `perror` is enough when wrong dates are uniform, even if one event is wrong more often.
-- When wrong dates fall near the true date, use `epidisttree_family(error = c("uniform", "laplace"))`. A kernel alone has no room for dates that are far off.
+- When wrong dates fall near the true date, use `epidisttree_family(error = c("uniform", "laplace"))`. A kernel alone does not allow for dates that are far off.

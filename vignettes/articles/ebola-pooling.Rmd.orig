@@ -27,12 +27,12 @@ knitr::opts_chunk$set(
 # Introduction
 
 This article is for users who want delays that differ by place when some places have few cases.
-A district with only a handful of cases cannot pin down its own delays.
+A district with only a handful of cases gives little information on its own delays.
 Earlier work that estimated the delays of each group separately found less precise estimates for groups of fewer than about 20 people, and a tendency to underestimate the coefficient of variation and the 95th quantile [@chronofixstudy].
 Partial pooling lets each district borrow strength from the others, so that small districts are pulled towards the overall delay and large districts keep their own.
 
 We fit the real-time adjusted model of the [Ebola real-time article](ebola-real-time.html) at three cuts of the West African Ebola line list.
-At each cut we fit the same formula three ways.
+At each cut we fit:
 
 - **No pooling**: each district has its own delays, with no link between districts.
 - **Partial pooling**: district effects drawn from a shared normal distribution, as in the [epidist Ebola article](https://epidist.epinowcast.org/articles/ebola.html).
@@ -238,7 +238,6 @@ p_counts
 ```
 
 Most districts have few cases at every cut (Figure \@ref(fig:district-counts)).
-These gain most from pooling.
 
 # Fitting the three pooling models {#fits}
 
@@ -478,7 +477,6 @@ p_width
 ```
 
 Partial pooling shortens the interval most for the districts with the fewest cases (Figure \@ref(fig:shrinkage-width)).
-For most districts with a handful of cases it is less than half as wide as under no pooling.
 Districts with many cases gain less, and some of their intervals are wider under partial pooling.
 
 ```{r shrinkage-distance, echo = FALSE, fig.height = 8, fig.cap = "Distance of the posterior median of the mean delay from the complete pooling estimate, under no pooling and partial pooling, by the number of cases in the district."}
