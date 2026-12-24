@@ -22,6 +22,8 @@
 #' The probability of that is computed here at `quad_nodes` nodes within each
 #' day, and in that model from the daily delay pmfs, whatever its
 #' `quad_nodes`.
+#' Without an observation date every event has happened, and both use the
+#' probabilities of a missing date only.
 #' The root time has the density of the root prior.
 #'
 #' Each time is sampled as the logit of its position in its range, divided by
