@@ -224,16 +224,18 @@ newdata <- model_data |>
   select(-c(period, country)) |>
   cross_join(strata) |>
   relocate(all_of(names(model_data)))
-draws <- epidisttree_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
+draws <- fit |>
+  epidisttree_delay_summary_draws(newdata = newdata, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
   mutate(date = first_date + 56 * period)
-p_covariates <- ggplot(
-  draws, aes(x = date, y = mean, fill = country, colour = country)
-) +
-  stat_lineribbon(.width = 0.9, alpha = 0.3) +
+p_covariates <- ggplot(draws, aes(x = date, y = mean, colour = country)) +
+  stat_pointinterval(
+    position = position_dodge(width = 24), .width = c(0.66, 0.9)
+  ) +
+  scale_x_date(date_breaks = "4 months", date_labels = "%b %Y") +
   labs(
     x = "Start of two-month period of earliest recorded date",
-    y = "Mean onset to hospitalisation (days)", fill = NULL, colour = NULL
+    y = "Mean onset to hospitalisation (days)", colour = NULL
   ) +
   scale_colour_epidist() +
   theme_epidist()
@@ -241,16 +243,15 @@ p_covariates <- ggplot(
 
 </details>
 
-```{r covariates-plot, fig.height = 3.5, fig.cap = "Mean onset to hospitalisation delay of hospitalised cases who survived, by country and two-month period, with 90% credible intervals."}
+```{r covariates-plot, fig.height = 3.5, fig.cap = "Posterior median and 66% and 90% credible intervals of the mean onset to hospitalisation delay of hospitalised cases who survived, by country and two-month period. The countries of a period are drawn side by side."}
 p_covariates
 ```
 
 `epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 
-Figure \@ref(fig:covariates-plot) shows the mean delay for hospitalised cases who survived.
-The mean delay is shortest in Sierra Leone and similar in Guinea and Liberia, but the intervals of all three overlap.
-It falls until late 2014, and the intervals are widest in the first and last periods, which hold few cases.
-The same `brms` formulas work in `epidisttree` as in `epidist`.
+The mean delay of hospitalised cases who survived is shortest in Sierra Leone and similar in Guinea and Liberia, but the intervals of all three overlap (Figure \@ref(fig:covariates-plot)).
+The countries share one trend over time, so their delays rise and fall together.
+The intervals are narrowest in late 2014 and widen towards the first and last periods, which hold few cases.
 
 # Related articles
 
