@@ -97,7 +97,7 @@ pathway's value (see <code><a href="dot-edt_fill_pathway_covariates.html">.edt_f
 <span>  <span class="va">data</span>,</span>
 <span>  <span class="va">vars</span>,</span>
 <span>  pathways <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">data</span>, <span class="st">"structure"</span><span class="op">)</span><span class="op">$</span><span class="va">pathways</span>,</span>
-<span>  known <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/bitwise.html" class="external-link">bitwAnd</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">edt_paths</span>, <span class="va">data</span><span class="op">$</span><span class="va">edt_paths</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0L</span></span>
+<span>  known <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="dot-edt_is_open.html">.edt_is_open</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">edt_paths</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 

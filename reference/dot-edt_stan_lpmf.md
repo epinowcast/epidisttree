@@ -60,8 +60,10 @@ The placeholders are:
 - `edt_dates_decl` and `edt_dates_pack`, likewise for the recorded
   dates;
 
-- `edt_lq_decl` and `edt_lq_pass`, the root curve argument and the curve
-  passed on, a vector of one 0 without a curve;
+- `edt_lq_decl` and `edt_lq_arg`, the root curve as a function declares
+  it and as a call passes it, empty without a curve;
+
+- `edt_lq_pass`, the root curve, or a matrix of one 0 without one;
 
 - `edt_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
 

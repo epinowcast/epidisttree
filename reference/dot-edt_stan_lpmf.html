@@ -153,8 +153,9 @@ arguments and as the values passed on. They are passed as <code>brms</code>
 passes them rather than packed into one array, which would copy them
 on every call;</p></li>
 <li><p><code>edt_dates_decl</code> and <code>edt_dates_pack</code>, likewise for the recorded dates;</p></li>
-<li><p><code>edt_lq_decl</code> and <code>edt_lq_pass</code>, the root curve argument and the curve
-passed on, a vector of one 0 without a curve;</p></li>
+<li><p><code>edt_lq_decl</code> and <code>edt_lq_arg</code>, the root curve as a function declares
+it and as a call passes it, empty without a curve;</p></li>
+<li><p><code>edt_lq_pass</code>, the root curve, or a matrix of one 0 without one;</p></li>
 <li><p><code>edt_root_prior_id</code>, the root prior: 0 flat, 1 growth, 2 a curve;</p></li>
 <li><p><code>edt_perror_dp</code>, <code>edt_pmiss_dp</code> and <code>edt_pgrowth_dp</code>, the index of
 <code>perror</code>, <code>pmiss</code> and <code>pgrowth</code> among the distributional parameters, 0
