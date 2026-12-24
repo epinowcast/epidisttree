@@ -53,29 +53,122 @@ test_that("the delay probabilities between nodes keep a far upper tail", {
   }
 })
 
-test_that("a very long pending delay has dates drawn with nodes", {
+# Two people with lognormal delays of mean 4 days and a log sd of 0.2: one
+# whose middle event is unrecorded between records `gap` days apart, and one
+# with only the first event, `gap` days ago.
+node_person <- function(case, gap, latent = FALSE) {
   day <- as.Date("2025-01-10")
-  sigma <- 0.2
-  data <- suppressMessages(as_epidist_tree_model(
-    data.frame(a = day, b = as.Date(NA), c = as.Date(NA)),
+  none <- as.Date(NA)
+  middle <- case == "middle"
+  args <- list(
+    data.frame(a = day, b = none, c = if (middle) day + gap else none),
     with_families(
       epidisttree_delays(c("a", "b"), c("b", "c")),
       epidisttree_family("lognormal")
     ),
-    obs_date = day + 38, date_min = day, max_delay = 60, primary = "uniform",
-    quad_nodes = 5
-  ))
-  dpars <- .edt_dpar_spec(data)$dpars
-  pars <- list(perror = rep(0, 50), pmiss = rep(0, 50))
-  pars[grep("^mu", dpars, value = TRUE)] <- list(
-    rep(log(4) - sigma^2 / 2, 50)
+    obs_date = day + if (middle) 60 else gap, date_min = day - 2,
+    max_delay = if (middle) 22 else 60, primary = "uniform", quad_nodes = 5
   )
-  pars[grep("^sigma", dpars, value = TRUE)] <- list(rep(sigma, 50))
-  prep <- mock_prep(data, pars)
-  paths <- .edt_node_pathways(.edt_prep_row(1L, prep), prep, sides = 0L)
-  row <- paths$rows[[paths$set]]
-  withr::local_seed(1)
-  true <- .edt_sample(row, .edt_messages(row))$true
-  expect_false(anyNA(true))
-  expect_true(all(true[, 2] > 38))
+  model <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
+  return(suppressWarnings(suppressMessages(do.call(model, args))))
+}
+
+test_that("dates are drawn and predicted for a very long delay", {
+  withr::local_options(epidisttree.stan_log_lik = FALSE)
+  for (latent in c(TRUE, FALSE)) {
+    for (case in c("middle", "pending")) {
+      label <- paste(if (latent) "latent," else "marginal,", case)
+      fit <- made_up_fit(
+        node_person(case, if (case == "middle") 40 else 38, latent),
+        brms::bf(mu ~ 1, perror = 0, pmiss = 0.1),
+        ndraws = 20L
+      )
+      draws <- fit$fit@sim$samples[[1]]
+      sds <- grepl("sigma.*Intercept", names(draws))
+      means <- grepl("Intercept", names(draws)) & !sds
+      draws[sds] <- list(rep(log(0.2), 20))
+      draws[means] <- list(rep(log(4) - 0.02, 20))
+      fit$fit@sim$samples[[1]] <- draws
+      withr::local_seed(1)
+      dates <- suppressMessages(epidisttree_date_draws(fit))
+      expect_false(anyNA(dates$date), label = label)
+      predicted <- suppressMessages(epidisttree_predicted_draws(fit))
+      expect_false(all(is.na(predicted$.prediction)), label = label)
+      expect_true(all(is.finite(brms::log_lik(fit))), label = label)
+    }
+  }
+})
+
+test_that("the Stan delay probabilities between nodes match the R ones", {
+  skip_if_no_cmdstan()
+  data <- node_person("middle", 40)
+  fns <- compile_edt_functions(data)
+  nodes <- .edt_node_weights(5L)
+  days <- 60L
+  # The parameters of each family in primarycensored's form.
+  families <- list(
+    lognormal = list(list(log(4) - 0.02, 0.2), c(log(4) - 0.02, 0.2)),
+    gamma = list(list(4, 8), c(8, 2)),
+    weibull = list(list(4, 3), c(3, 4 / gamma(4 / 3))),
+    exponential = list(list(1), 1),
+    gengamma = list(list(1.3, 0.2, 0.5), c(2.5, 0.25^0.4 * exp(1.3), 4))
+  )
+  for (name in names(families)) {
+    id <- primarycensored::pcd_stan_dist_id(name)
+    for (parent in c(TRUE, FALSE)) {
+      # Only these have an upper tail in primarycensored with the parent's
+      # time integrated out.
+      if (!parent && name %in% c("exponential", "gengamma")) next
+      for (child in c(TRUE, FALSE)) {
+        if (!parent && !child) next
+        want <- .edt_qkernel(
+          name, families[[name]][[1]], days, nodes, parent, child
+        )[1, , if (parent) 2 else 1, if (child) 4 else 1]
+        got <- fns$epidisttree_node_kernel(
+          days, id, families[[name]][[2]], 1L, numeric(0),
+          if (parent) nodes$u[2] else -1, nodes$u, nodes$glw,
+          as.integer(child)
+        )[, if (child) 4 else 1]
+        seen <- want > 1e-280
+        expect_true(all(got[seen] > 0))
+        expect_equal(
+          log(got[seen]), log(want[seen]),
+          tolerance = 1e-7,
+          label = sprintf("%s, parent %s, child %s", name, parent, child)
+        )
+      }
+    }
+  }
+})
+
+test_that("an unrecorded event between far apart records has a density", {
+  skip_if_no_cmdstan()
+  log_lik <- vapply(c(40, 8), function(gap) {
+    data <- node_person("middle", gap)
+    dpars <- .edt_dpar_spec(data)$dpars
+    pars <- list(perror = 0, pmiss = 0.1)
+    pars[grep("^mu", dpars, value = TRUE)] <- log(4) - 0.02
+    pars[grep("^sigma", dpars, value = TRUE)] <- 0.2
+    fns <- compile_edt_functions(data)
+    prep <- mock_prep(data, pars)
+    r <- .edt_node_pathways(.edt_prep_row(1L, prep), prep)
+    r <- .edt_upward(r$rows[[r$set]])$loglik
+    stan <- do.call(fns$tree_lpmf, edt_lpmf_args(data, pars))
+    expect_equal(stan, r, tolerance = 1e-7)
+    return(stan)
+  }, numeric(1))
+  # Each delay is in days within 22, so the sum over the times of the three
+  # events is close to an integral.
+  dens <- function(x) stats::dlnorm(x, log(4) - 0.02, 0.2)
+  rule <- latent_gauss(8)
+  between <- vapply(c(40, 8), function(gap) {
+    lags <- outer(gap + rule$x, rule$x, "-")
+    inner <- vapply(lags, function(lag) {
+      return(stats::integrate(function(x) {
+        return(dens(x) * dens(lag - x))
+      }, max(0, lag - 22), min(lag, 22), rel.tol = 1e-9, abs.tol = 0)$value)
+    }, numeric(1))
+    return(sum(outer(rule$w, rule$w) * inner))
+  }, numeric(1))
+  expect_equal(diff(log_lik), diff(log(between)), tolerance = 0.15)
 })
