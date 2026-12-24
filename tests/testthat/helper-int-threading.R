@@ -28,7 +28,7 @@ density_pair <- function(code_u, code_t, sdata_u, sdata_t, tpc = 1L) {
           data = sdata, chains = 1, iter_warmup = 20, iter_sampling = 5,
           refresh = 0, seed = 1, show_messages = FALSE
         )
-        # One thread still splits the rows into slices of the grain size.
+        # One thread still splits the rows when the threading is static.
         if (threads) sargs$threads_per_chain <- per_chain
         return(suppressWarnings(do.call(mod$sample, sargs)))
       }
@@ -59,9 +59,13 @@ density_pair <- function(code_u, code_t, sdata_u, sdata_t, tpc = 1L) {
   ))
 }
 
-# The threaded and unthreaded models agree in log density and gradient.
+# The threaded and unthreaded models agree in log density and gradient. The
+# threading is static, as otherwise one thread may take every row at once.
 expect_same_density <- function(data, form,
-                                thr = brms::threading(2, grainsize = 3),
+                                thr = brms::threading(
+                                  2,
+                                  grainsize = 3, static = TRUE
+                                ),
                                 tpc = 1L) {
   build <- function(fn, threads = NULL) {
     return(suppressMessages(epidist::epidist(
