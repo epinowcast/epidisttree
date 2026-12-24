@@ -22,10 +22,9 @@
 #' the fits, and stop when they are not the same people in the same order.
 #'
 #' Moment matching needs a fit with `save_pars = brms::save_pars(all = TRUE)`.
-#' It also leaves out one person at a time.
 #'
-#' [loo::loo_subsample()] is of the rows of the fit, so its results should not
-#' be compared between fits.
+#' [loo::loo_subsample()] works on the rows of the fit and not on people, so its
+#' results should not be compared between fits.
 #'
 #' @param x A fit from [epidist::epidist()].
 #' @param ... More fits, and arguments for the method of `brms` fits.
@@ -46,6 +45,25 @@
 #' @return As the method of `brms` fits: a `loo` or `waic` object, a `loolist`
 #'   with several fits, or the weight of each fit.
 #' @family epidisttree_model
+#' @examples
+#' \dontrun{
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_tree_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal()
+#' )
+#' gamma_fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = stats::Gamma(link = "log")
+#' )
+#' loo::loo(fit, gamma_fit)
+#' }
 #' @name epidisttree-loo
 NULL
 

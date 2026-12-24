@@ -10,17 +10,12 @@
 \item{rw}{A row, from \code{\link[=.edt_row]{.edt_row()}}.}
 }
 \value{
-A list with the log-likelihood per draw, the log normalising
-constant it was divided by (see \code{\link[=.edt_cond_lnorm]{.edt_cond_lnorm()}}), the grid, the
-beliefs and \code{p_error}. That holds, for each recorded event, a draw by
-day matrix over the days of its record, with the probability that the
-record is wrong when the true date is that day.
+The output of \code{\link[=.edt_messages]{.edt_messages()}}, with the log-likelihood per draw
+as \code{loglik} and the log normalising constant it was divided by as \code{lnorm}
+(see \code{\link[=.edt_cond_lnorm]{.edt_cond_lnorm()}}).
 }
 \description{
-An R version of the Stan likelihood on a daily grid that spans the whole
-root window, vectorised over draws. Every node, leaves included, is
-convolved on the grid, which makes it an independent check of the closed
-forms used in Stan. The beliefs it returns are used to sample the true
-dates.
+The likelihood of \code{\link[=.edt_messages]{.edt_messages()}}, given that the individual is in the
+line list.
 }
 \keyword{internal}

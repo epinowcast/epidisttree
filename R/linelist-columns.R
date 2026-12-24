@@ -295,7 +295,7 @@
       to[, p] <- pmin(to[, p], to[, e])
     }
     empty <- rowSums(from[, active, drop = FALSE] > to[, active, drop = FALSE])
-    ok <- ok | (bitwAnd(paths, bitwShiftL(1L, g - 1L)) > 0L & empty == 0L)
+    ok <- ok | (.edt_may_take(paths, g) & empty == 0L)
   }
   return(ok)
 }
@@ -337,8 +337,7 @@
   # Days from the same start a wrong date can fall on. Without censoring
   # they run past the root window.
   out$edt_ewin <- as.integer(win$row_end - win$start + 1L)
-  # Rows of individuals take the first day of the window, so they add no
-  # new value of `root_day` to the smooth's basis.
+  # The day is set when the rows of the window are added.
   if (smooth) out$root_day <- 0L
   rel_upper <- upper_mat - anchor
   rel[is.na(rel)] <- .edt_missing_date
