@@ -295,7 +295,7 @@
       to[, p] <- pmin(to[, p], to[, e])
     }
     empty <- rowSums(from[, active, drop = FALSE] > to[, active, drop = FALSE])
-    ok <- ok | (bitwAnd(paths, bitwShiftL(1L, g - 1L)) > 0L & empty == 0L)
+    ok <- ok | (.edt_may_take(paths, g) & empty == 0L)
   }
   return(ok)
 }

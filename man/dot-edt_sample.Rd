@@ -9,7 +9,7 @@
 \arguments{
 \item{rw}{A row, from \code{\link[=.edt_row]{.edt_row()}}.}
 
-\item{up}{Output of \code{\link[=.edt_upward]{.edt_upward()}}.}
+\item{up}{Output of \code{\link[=.edt_messages]{.edt_messages()}}.}
 }
 \value{
 A list of draw by event matrices: \code{true} (relative true dates,
@@ -17,6 +17,6 @@ A list of draw by event matrices: \code{true} (relative true dates,
 date was recorded).
 }
 \description{
-Forward filtering, backward sampling from the beliefs of \code{\link[=.edt_upward]{.edt_upward()}}.
+Forward filtering, backward sampling from the beliefs of \code{\link[=.edt_messages]{.edt_messages()}}.
 }
 \keyword{internal}

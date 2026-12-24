@@ -4,12 +4,12 @@
 \alias{.edt_replicate}
 \title{Replicate the recorded dates of one individual}
 \usage{
-.edt_replicate(rw, up = .edt_upward(rw), copies = 1L)
+.edt_replicate(rw, up = .edt_messages(rw), copies = 1L)
 }
 \arguments{
 \item{rw}{A row, from \code{\link[=.edt_row]{.edt_row()}}.}
 
-\item{up}{Output of \code{\link[=.edt_upward]{.edt_upward()}}.}
+\item{up}{Output of \code{\link[=.edt_messages]{.edt_messages()}}.}
 
 \item{copies}{Number of individuals with these recorded dates. Each is
 replicated independently for every draw.}

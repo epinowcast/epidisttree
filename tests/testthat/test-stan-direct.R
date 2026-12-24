@@ -1,9 +1,4 @@
-skip_on_cran()
-skip_if_not_installed("cmdstanr")
-skip_if(
-  is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-  "CmdStan not installed"
-)
+skip_if_no_cmdstan()
 
 test_that("the Stan likelihood matches the R likelihood", {
   toy <- toy_structure()
@@ -500,8 +495,6 @@ test_that("the lpmf with a root curve matches log_lik", {
 })
 
 test_that("a parameter fixed at a value gives the lpmf of that value", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
   # A non-zero offset, a delay parameter and a shared probability, each
   # fixed, against the same values passed as estimated parameters.
   set <- list(pmissoutcomereport = 1, shape = 3, perror = 0.1)

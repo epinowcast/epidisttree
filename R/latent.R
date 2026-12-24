@@ -22,9 +22,6 @@
 #' The probability of that is computed here at `quad_nodes` nodes within each
 #' day, and in that model from the daily delay pmfs, whatever its
 #' `quad_nodes`.
-#' It is a constant of the stratum and pathway that does not depend on any
-#' individual's times, so it normalises the density and does not sum over the
-#' events of a row.
 #' The root time has the density of the root prior.
 #'
 #' Each time is sampled as the logit of its position in its range, divided by
@@ -45,7 +42,7 @@
 #' likelihood of the rows, whatever `quad_nodes` is.
 #' That includes its probability of being in the line list from the daily
 #' delay pmfs.
-#' `posterior_predict()` and `posterior_epred()` are not yet supported.
+#' `posterior_predict()` and `posterior_epred()` are not supported.
 #'
 #' `max_delay` cuts the time between two events here, and the number of days
 #' between their dates in [as_epidist_tree_model()].
@@ -57,11 +54,32 @@
 #'   `"expgrowth"`, as in [as_epidist_tree_model()].
 #' @param quad_nodes Gauss-Legendre nodes a day for the probability of being
 #'   in the line list, 2 or more.
+#' @param ... Arguments passed to the method for `data`. The method for a data
+#'   frame passes them to [as_epidist_tree_model()].
 #' @return An `epidist_tree_latent_model`, which is an
 #'   `epidist_tree_model`.
 #' @family epidisttree_model
 #' @export
-as_epidist_tree_latent_model <- function(
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+as_epidist_tree_latent_model <- function(data, ...) {
+  UseMethod("as_epidist_tree_latent_model")
+}
+
+#' @rdname as_epidist_tree_latent_model
+#' @export
+as_epidist_tree_latent_model.default <- function(data, ...) {
+  return(as_epidist_tree_model(data, ...))
+}
+
+#' @rdname as_epidist_tree_latent_model
+#' @export
+as_epidist_tree_latent_model.data.frame <- function(
   data, delays, primary = c("curve", "uniform", "expgrowth"),
   quad_nodes = 5L, ...
 ) {
@@ -79,8 +97,53 @@ as_epidist_tree_latent_model <- function(
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
   }
   .edt_inform_over_max(out, allowed = 1L)
-  class(out) <- c("epidist_tree_latent_model", class(out))
-  return(out)
+  return(new_epidist_tree_latent_model(out))
+}
+
+#' Class constructor for `epidist_tree_latent_model` objects
+#'
+#' Sets the class only, as [new_epidist_tree_model()] does. Use
+#' [as_epidist_tree_latent_model()] to prepare a line list.
+#' @param data A data frame with the columns and attributes made by
+#'   [as_epidist_tree_latent_model()].
+#' @return `data` with class `epidist_tree_latent_model`.
+#' @family epidisttree_model
+#' @export
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' data <- as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+#' # Restore the class after an operation that drops it
+#' new_epidist_tree_latent_model(as.data.frame(data))
+new_epidist_tree_latent_model <- function(data) {
+  data <- new_epidist_tree_model(data)
+  model <- "epidist_tree_latent_model"
+  class(data) <- c(model, setdiff(class(data), model))
+  return(data)
+}
+
+#' Check if an object is an `epidist_tree_latent_model`
+#' @inheritParams is_epidist_tree_model
+#' @return A logical.
+#' @family epidisttree_model
+#' @export
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' is_epidist_tree_latent_model(
+#'   as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+#' )
+#' is_epidist_tree_latent_model(
+#'   as_epidist_tree_model(ll, delays, max_delay = 10)
+#' )
+is_epidist_tree_latent_model <- function(data) {
+  return(inherits(data, "epidist_tree_latent_model"))
 }
 
 #' @rdname epidist_transform_data_model.epidist_tree_model
@@ -94,7 +157,7 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   derived <- parts$derived
   if (length(derived) > 0) {
     cli_abort(c(
-      "The latent time model does not yet take parameters that use
+      "The latent time model does not take parameters that use
       {.var {derived}}, which follows the pathway.",
       i = "Each individual would need a row for each possible pathway."
     ))
@@ -165,7 +228,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
 ) {
   if (!is.null(args$threads)) {
     cli_abort(c(
-      "The latent time model does not yet fit with threading.",
+      "The latent time model does not fit with threading.",
       i = "Remove {.arg threads}."
     ))
   }
@@ -239,7 +302,7 @@ epidist_fit_args.epidist_tree_latent_model <- function(
 .edt_latent_unsupported <- function(what) {
   return(function(...) {
     return(cli_abort(
-      "{.fn {what}} is not yet supported for latent time model fits."
+      "{.fn {what}} is not supported for latent time model fits."
     ))
   })
 }

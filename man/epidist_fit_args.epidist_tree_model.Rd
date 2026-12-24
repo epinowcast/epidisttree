@@ -58,20 +58,18 @@ in blocks of whole individuals and \code{threads} cuts whole blocks (see
 The sampler adapts a dense metric, \code{metric = "dense_e"}, rather than the
 diagonal one of \code{brms}. The parameters of the model are strongly
 correlated, for example the delay parameters and the root curve, and a
-dense metric takes the correlation into account, which cuts the steps per
-draw several times over. The metric is estimated from the draws of the
-last slow window of warm-up, which is 500 draws in the default warm-up of
-1000 iterations. Estimating a covariance matrix needs many more draws
-than parameters, so the dense metric is only the default when the model
-has at most 50 sampled parameters, counted as \code{brms}
+dense metric takes the correlation into account. The metric is estimated
+from the draws of the last slow window of warm-up, which is 500 draws in
+the default warm-up of 1000 iterations. Estimating a covariance matrix
+needs many more draws than parameters, so the dense metric is only the
+default when the model has at most 50 sampled parameters, counted as \code{brms}
 counts them, with their random effects and spline coefficients. A larger
-model keeps the diagonal metric and says how to change it. Stan shrinks
-its dense estimate towards the diagonal, so 50 is a cautious line. A user
-with more parameters, such as a district random effect on every delay, can
-still pass \code{metric = "dense_e"} and check the divergences. A \code{metric} the
-user gives, or a \code{metric} in the \code{control} of the \code{rstan} backend, is
-always kept. The default applies to the model at any \code{quad_nodes}. The
-latent time model keeps the diagonal metric.
+model keeps the diagonal metric and says how to change it. A user with more
+parameters, such as a district random effect on every delay, can still pass
+\code{metric = "dense_e"} and check the divergences. A \code{metric} the user gives,
+or a \code{metric} in the \code{control} of the \code{rstan} backend, is always kept. The
+default applies to the model at any \code{quad_nodes}. The latent time model
+keeps the diagonal metric.
 
 When the dense metric is the default and no \code{adapt_delta} is given, the
 sampler uses \code{adapt_delta = 0.9} rather than the \code{0.8} of \code{brms}. The
@@ -95,7 +93,9 @@ Other epidisttree_model:
 \code{\link{epidisttree-kfold}},
 \code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
+\code{\link[=is_epidist_tree_latent_model]{is_epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=new_epidist_tree_latent_model]{new_epidist_tree_latent_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
 \code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }
