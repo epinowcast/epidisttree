@@ -37,8 +37,15 @@ events can stay where every recorded date is wrong, or every event is
 missing, as \code{brms} starts each parameter uniformly between \code{-2} and \code{2}
 on the unconstrained scale. So the intercepts of \code{perror} and \code{pmiss}
 and of their per-event offsets start within \code{0.5} of their prior means,
-each chain at a different value. Every other parameter starts as \code{brms}
-sets it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
+each chain at a different value. A chain can also get there from delays
+that start far too long or too short. So the delay parameters start near
+the medians of the prior the fit uses, within half a standard deviation and
+at most \code{0.5}. For a parameter without an intercept, such as \code{mu ~ 0 + group}, these are its coefficients. For a non-linear one, they are those of
+the parameters in its formula. Every other parameter starts as \code{brms} sets
+it. So does a delay parameter whose prior is not a normal or Student t that
+R can evaluate, or whose starts would be out of bounds. An \code{init} given to
+\code{\link[epidist:epidist]{epidist::epidist()}} is kept. Variational inference and the Laplace method
+take a single start, which is left to \code{brms}.
 }
 \details{
 When a parameter uses a covariate derived from the pathway, each
@@ -85,6 +92,8 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-kfold}},
+\code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},

@@ -101,7 +101,7 @@ test_that("default strata drop rows no pathway can give", quiet_tail({
   expect_setequal(key(sums), key(seen))
 }))
 
-test_that("update() and kfold() of an open fit refit to other rows", {
+test_that("update() of an open fit refits to other rows", {
   of <- open_fit(FALSE)
   rows <- of$fit$data
   refit <- suppressWarnings(suppressMessages(stats::update(
@@ -110,26 +110,72 @@ test_that("update() and kfold() of an open fit refit to other rows", {
   )))
   expect_identical(brms::standata(refit)$N, nrow(rows) - 3L)
   expect_true(all(is.finite(brms::log_lik(refit))))
-  folds <- suppressWarnings(suppressMessages(brms::kfold(of$fit, K = 2)))
-  expect_true(all(is.finite(folds$pointwise[, "elpd_kfold"])))
-  # The rows left out are predicted worse than when they are fitted.
-  loglik <- brms::log_lik(of$fit)
-  fitted <- sum(log(colMeans(exp(loglik))))
-  expect_lt(folds$estimates["elpd_kfold", "Estimate"], fitted)
+})
+
+test_that("a fold predicts as a fit by hand without the same people", {
+  of <- open_fit(FALSE)
+  folds <- rep_len(1:2, nrow(of$data))
+  sampler <- list(
+    chains = 1, iter = 1500, warmup = 500, refresh = 0, seed = 1
+  )
+  got <- suppressWarnings(suppressMessages(do.call(
+    brms::kfold, c(list(of$fit, folds = folds), sampler)
+  )))
+  expect_identical(nrow(got$pointwise), nrow(of$data))
+  # The people left out, each from data of their own.
+  by_hand <- numeric(nrow(of$data))
+  for (k in 1:2) {
+    fit <- suppressWarnings(suppressMessages(do.call(stats::update, c(
+      list(of$fit, newdata = of$data[folds != k, ]), sampler
+    ))))
+    left_out <- of$data[folds == k, ]
+    rows <- transform_with(left_out, brms::bf(mu ~ 1))
+    at <- attr(rows, "edt_people")$row
+    rows$n <- 1
+    ll <- suppressMessages(brms::log_lik(fit, newdata = as.data.frame(rows)))
+    by_hand[folds == k] <- log(colMeans(exp(ll)))[at]
+  }
+  elpd <- got$pointwise[, "elpd_kfold"]
+  expect_equal(unname(elpd), by_hand, tolerance = 0.02)
+  expect_lt(abs(sum(elpd) - sum(by_hand)), 1)
+})
+
+test_that("kfold() and reloo() work with a row for each pathway", {
+  of <- open_fit(TRUE)
+  few <- function(f, ...) {
+    return(suppressWarnings(suppressMessages(f(of$fit, ..., refresh = 0))))
+  }
+  # Both outcomes are in each fold, as their effects have flat priors.
+  known <- ifelse(is.na(of$data$outcome), "none", of$data$outcome)
+  folds <- loo::kfold_split_stratified(2, known)
+  cv <- few(brms::kfold, folds = folds)
+  expect_identical(nrow(cv$pointwise), nrow(of$data))
+  expect_true(all(is.finite(cv$pointwise)))
+  first <- suppressWarnings(loo::loo(of$fit))
+  first$diagnostics$pareto_k[] <- 0
+  first$diagnostics$pareto_k[3] <- 1
+  again <- few(brms::reloo, loo = first)
+  row <- .edt_fit_people(of$fit)$row
+  expect_identical(
+    unname(which(again$pointwise[, 1] != first$pointwise[, 1])),
+    which(row == row[3])
+  )
 })
 
 test_that("reloo() of an open fit refits without a row and predicts it", {
-  of <- open_fit(FALSE)
-  first <- suppressWarnings(loo::loo(of$fit))
+  fit <- open_fit(FALSE)$fit
+  first <- suppressWarnings(loo::loo(fit))
   # Refit for one row only. The fit has too few draws for its own values.
   first$diagnostics$pareto_k[] <- 0
   first$diagnostics$pareto_k[2] <- 1
   again <- suppressWarnings(suppressMessages(brms::reloo(
-    of$fit,
+    fit,
     loo = first
   )))
   before <- first$pointwise[, "elpd_loo"]
   after <- again$pointwise[, "elpd_loo"]
   expect_true(all(is.finite(after)))
-  expect_identical(which(after != before), 2L)
+  # Anyone who is the same as the second person takes the same value.
+  row <- .edt_fit_people(fit)$row
+  expect_identical(which(after != before), which(row == row[2]))
 })

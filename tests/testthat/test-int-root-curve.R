@@ -73,8 +73,20 @@ test_that("a fit with the default root curve gives draws for its data rows", {
   # A window row's log-likelihood is the same in every draw, which gives it
   # an infinite Pareto k.
   loo_fit <- suppressWarnings(brms::loo(fit))
-  expect_identical(nrow(loo_fit$pointwise), n_rows)
+  # It has a value for each person, as a row can hold several.
+  expect_identical(nrow(loo_fit$pointwise), as.integer(sum(fit$data$n)))
   expect_true(all(is.finite(loo::pareto_k_values(loo_fit))))
+  # The days of the window stay in each refit.
+  cv <- suppressWarnings(suppressMessages(brms::kfold(
+    fit,
+    K = 2, refresh = 0, save_fits = TRUE
+  )))
+  expect_identical(dim(cv$pointwise), c(as.integer(sum(fit$data$n)), 3L))
+  expect_true(all(is.finite(cv$pointwise)))
+  refit <- brms::standata(cv$fits[[1, "fit"]])
+  whole <- brms::standata(fit)
+  expect_identical(refit$Zs_lroot_1_1, whole$Zs_lroot_1_1)
+  expect_lt(sum(refit$vreal1), sum(whole$vreal1))
   p <- brms::pp_check(fit, type = "bars", ndraws = 5)
   expect_s3_class(p, "ggplot")
   expect_identical(sum(p$data$y_obs), n_rows)

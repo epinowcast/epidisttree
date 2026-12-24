@@ -53,6 +53,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
   attr(agg, "edt_srow") <- srow
   attr(agg, "edt_spmf") <- strata$spmf
   agg <- .edt_set_attrs(agg, .edt_extra_attrs(data))
+  attr(agg, "edt_people") <- .edt_people(data, agg, by_cols)
   class(agg) <- class(data)
   n_agg <- sum(agg$n > 0)
   if (n_agg < nrow(data)) {
