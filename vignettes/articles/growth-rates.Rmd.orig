@@ -768,7 +768,8 @@ Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of
 
 - The curves smooth the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
 - In the week around the peak the default curve holds a smaller share of onsets than the true share.
-- In a steady decline the default curve [falls too fast in the last week](https://github.com/epinowcast/epidisttree/issues/919#issuecomment-8035934684), so do not read recent growth from it.
+- In a decline the default curve falls too fast in the last week.
+  In [further simulated line lists](https://github.com/epinowcast/epidisttree/issues/919#issuecomment-8035934684) its intervals for growth in that week often left out the simulated rate, so do not read recent growth from it.
 
 ```{r recent-onsets, include = FALSE}
 recent_onsets <- function() {
