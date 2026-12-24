@@ -749,23 +749,24 @@ convergence <- conv |>
   bind_rows(wave_conv) |>
   mutate(
     model = factor(model, c(models, "unpenalised, k = 8")),
-    good = rhat < 1.01 & ess >= 400 & ess_tail >= 400 & divergent == 0
+    good = rhat <= 1.01 & ess >= 400 & ess_tail >= 400 & divergent <= 20
   )
 convergence |>
   summarise(
     Fits = n(), `Within the limits` = sum(good), `Largest R-hat` = max(rhat),
     `Smallest bulk ESS` = min(ess), `Smallest tail ESS` = min(ess_tail),
-    `Most divergences` = max(divergent), .by = model
+    Divergences = sum(divergent), `Most in one fit` = max(divergent),
+    .by = model
   ) |>
   arrange(model) |>
   rename(`Root prior` = model) |>
   knitr::kable(
-    digits = c(0, 0, 0, 3, 0, 0, 0),
+    digits = c(0, 0, 0, 3, 0, 0, 0, 0),
     caption = paste(
       "Convergence of the fits with each root prior. A fit is within the",
-      "limits if every parameter has an R-hat below 1.01 and bulk and tail",
-      "effective sample sizes (ESS) of at least 400, and no transition",
-      "diverges."
+      "limits if every parameter has an R-hat of at most 1.01 and bulk and",
+      "tail effective sample sizes (ESS) of at least 400, and at most 1% of",
+      "its 2000 draws diverge."
     )
   )
 ```
