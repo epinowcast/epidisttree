@@ -29,6 +29,10 @@
 #   and whether each 90% interval holds the truth.
 # - Error of missing onsets, everyone and recent people, is given beside these.
 # - One fit of each, so this can show a problem but not how often it happens.
+# - Every fit uses primarycensored at 1f4aa5d. The commit after it can use all of
+#   the memory and lose a chain (primarycensored#499). It ended some jobs of a
+#   first run, so all ten were run again, those that had finished too. A fit that
+#   has lost a chain is a miss, as brms goes on with those left.
 # Every fit is reported, and one that is stopped at the time limit is a miss. No
 # list, seed, prior, setting or rule changes after a fit. If any misses, nothing
 # is tuned to make it pass.
@@ -81,11 +85,12 @@ fit_version <- function(data, version, fn, ...) {
     divergent <- sum(nuts$Value[nuts$Parameter == "divergent__"])
     main <- judge(s[!is_time, ])
     good <- with(
-      main, rhat < 1.01 & bulk >= 400 & tail >= 400 & divergent == 0
+      main, rhat < 1.01 & bulk >= 400 & tail >= 400 & divergent == 0 &
+        brms::nchains(out) == 4
     )
     cat("PARAMETERS", kind, seed, model, if (good) "good" else "MISS",
       "rhat", main$rhat, "bulk", main$bulk, "tail", main$tail,
-      "divergences", divergent, "\n")
+      "divergences", divergent, "chains", brms::nchains(out), "\n")
     if (any(is_time)) {
       x <- s[is_time, ]
       times <- judge(x)
