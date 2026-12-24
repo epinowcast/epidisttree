@@ -4,7 +4,7 @@
 \alias{.edt_lag_messages}
 \title{Messages from a child event to its parent}
 \usage{
-.edt_lag_messages(kern, bel, n_p, D, n_s, n)
+.edt_lag_messages(kern, bel, n_p, D, n_s, n, max_runs = 8L)
 }
 \arguments{
 \item{kern}{Array of draws, lags, parent nodes and child nodes.}
@@ -18,6 +18,8 @@
 \item{n_s}{Number of draws.}
 
 \item{n}{Number of days.}
+
+\item{max_runs}{Most runs of days to sum by their mass.}
 }
 \value{
 A list of draw by day matrices, one for each parent node.
@@ -25,11 +27,10 @@ A list of draw by day matrices, one for each parent node.
 \description{
 For each node \code{i} of the parent, the sum over the child's nodes \code{j} and
 the lags \code{d} of \code{kern[, d + 1, i, j]} times the child's belief \code{d} days
-later, with beliefs after the last day zero. A belief that is the same
-on every day except for a few days, as the evidence of a recorded leaf is
-a floor and a spike on its recorded day, needs no sum over the lags. The
-floor adds the cumulative kernel to the last lag that falls in the grid,
-and each spike adds one lag. The other beliefs are summed over the lags,
-one lag at a time over every day and draw.
+later, with beliefs after the last day zero. The belief of a leaf takes few
+values over the days, as it changes only at its record and the observation
+time. Each run of days with one value then adds that value times the
+kernel's mass over the run. A belief with more than \code{max_runs} runs is
+summed over the lags, one lag at a time over every day and draw.
 }
 \keyword{internal}
