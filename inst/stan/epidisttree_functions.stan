@@ -148,14 +148,13 @@ real epidisttree_dccdf(vector pmf, vector cdf, int x, int D) {
   * Daily probabilities that a delay is longer, on every day
   *
   * @param pmf Daily delay pmf over 0 to D - 1 days.
-  * @param n Number of days to return, below D.
-  * @return P(delay > x) for x from 0 to n - 1, summed from the far end as in
+  * @return P(delay > x) for x from 0 to D - 1, summed from the far end as in
   *   epidisttree_dccdf().
   * @ingroup epidisttree
   */
-vector epidisttree_tail(vector pmf, int n) {
+vector epidisttree_tail(vector pmf) {
   int D = num_elements(pmf);
-  return reverse(cumulative_sum(reverse(pmf[2:D])))[1:n];
+  return append_row(reverse(cumulative_sum(reverse(pmf[2:D]))), 0);
 }
 
 /**
@@ -1985,7 +1984,7 @@ vector epidisttree_quad_msgs(array[] int dates, array[] int uppers, int g,
 vector epidisttree_add_pending(vector msg, vector pmf, real pending) {
   int D = num_elements(pmf);
   vector[num_elements(msg)] out = msg;
-  vector[D] later = append_row(epidisttree_tail(pmf, D - 1), 0);
+  vector[D] later = epidisttree_tail(pmf);
   for (x in 1:num_elements(msg)) {
     out[x] += pending * later[min(x, D)];
   }
@@ -2647,8 +2646,8 @@ int epidisttree_seg_kind(int i0, int n, int len) {
   *
   * @param e The child of the root.
   * @param x The leaf below it, 0 if it is a leaf.
-  * @param g,pair,pdelay,cfcol,ri,cf,pmf,cdf,cconv,D As in
-  *   epidisttree_root_msg().
+  * @param g,pair,pdelay,cfcol,ri,cf,cdf,cconv,D As in epidisttree_root_msg().
+  * @param ccdf epidisttree_tail() of each delay's pmf.
   * @return Entry `u + 1` for `u` from 0 to `2 D - 3`. From `D - 1` days for
   *   a leaf, and from `2 D - 2` days otherwise, the terms are constant: `B`
   *   of the child, times `B` of its leaf if it has one.
@@ -2656,8 +2655,8 @@ int epidisttree_seg_kind(int i0, int n, int len) {
   */
 vector epidisttree_root_child_free(int e, int x, int g, array[,] int pair,
                                   array[,] int pdelay, array[,] int cfcol,
-                                  int ri, matrix cf, array[] vector pmf,
-                                  array[] vector cdf, array[] vector cconv,
+                                  int ri, matrix cf, array[] vector cdf,
+                                  array[] vector ccdf, array[] vector cconv,
                                   int D) {
   int L = 2 * D - 1;
   int k = pdelay[g, e];
@@ -2667,7 +2666,7 @@ vector epidisttree_root_child_free(int e, int x, int g, array[,] int pair,
     vector[L - 1] out = rep_vector(b_e, L - 1);
     if (D > 1) {
       out[1:(D - 1)] = b_e * cdf[k][1:(D - 1)]
-                       + c_e * epidisttree_tail(pmf[k], D - 1);
+                       + c_e * ccdf[k][1:(D - 1)];
     }
     return out;
   }
@@ -2678,7 +2677,7 @@ vector epidisttree_root_child_free(int e, int x, int g, array[,] int pair,
   vector[L - 1] s_e = rep_vector(0, L - 1);
   if (D > 1) {
     f_e[1:(D - 1)] = cdf[k][1:(D - 1)];
-    s_e[1:(D - 1)] = epidisttree_tail(pmf[k], D - 1);
+    s_e[1:(D - 1)] = ccdf[k][1:(D - 1)];
   }
   vector[L - 1] f_ex = cconv[p][1:(L - 1)];
   return c_e * c_x * s_e + b_e * c_x * f_e + b_e * (b_x - c_x) * f_ex;
@@ -2765,7 +2764,7 @@ vector epidisttree_root_msg_cached(int a, int n, int g,
         add_m0 = 0;
         mv = b * epidisttree_rev_seg(cdf[k], tlim - a, n, 0, 1, D - 1)
              + c * epidisttree_rev_seg(
-               epidisttree_tail(pmf[k], D - 1), tlim - a, n, 1, 0, D - 1
+               epidisttree_tail(pmf[k]), tlim - a, n, 1, 0, D - 1
              );
         has_mv = 1;
       }
@@ -2810,7 +2809,7 @@ vector epidisttree_root_msg_cached(int a, int n, int g,
         add_m0 = 0;
         mv = b_e * (b_x * f_ex + c_x * (f_e - f_ex))
              + c_e * c_x * epidisttree_rev_seg(
-               epidisttree_tail(pmf[k], D - 1), tlim - a, n, 1, 0, D - 1
+               epidisttree_tail(pmf[k]), tlim - a, n, 1, 0, D - 1
              );
         has_mv = 1;
       }
@@ -3922,6 +3921,7 @@ array[] int epidisttree_cens_key(int g, int j, int e, int x, int p,
   * @param e,x,g,p The child of the root, the leaf below it (0 for none), the
   *   pathway and the pair of delays.
   * @param pdelay,cfcol,ri,cf,pmf,cdf,cconv As in epidisttree_root_msg().
+  * @param ccdf epidisttree_tail() of each delay's pmf.
   * @param dcap Days from `tcens` to `tobs`, at most `D - 1`. Used for a
   *   leaf below a child that is unrecorded or whose wrong record stops at
   *   `tcens` while the leaf's reaches `tobs`.
@@ -3934,7 +3934,8 @@ array[] int epidisttree_cens_key(int g, int j, int e, int x, int p,
 matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
                            array[,] int cfcol, int ri, matrix cf,
                            array[] vector pmf, array[] vector cdf,
-                           array[] vector cconv, int dcap, int entry, int D) {
+                           array[] vector ccdf, array[] vector cconv, int dcap,
+                           int entry, int D) {
   int E = cols(cf) %/% 3;
   int L = 2 * D - 1;
   int k = pdelay[g, e];
@@ -3946,9 +3947,7 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   real c_e = cf[3, ce];
   // The CDFs from 0 to `2 D - 1` days.
   vector[L + 1] f_h = append_row(cdf[k][1:(D - 1)], rep_vector(1, L + 2 - D));
-  vector[L + 1] s_h = append_row(
-    epidisttree_tail(pmf[k], D - 1), rep_vector(0, L + 2 - D)
-  );
+  vector[L + 1] s_h = append_row(ccdf[k], rep_vector(0, L + 1 - D));
   matrix[L + 1, 2] out = rep_matrix(0, L + 1, 2);
   // The wrong record of an event is limited by `tcens`, but not an entry
   // event's, which is limited by `tobs`.

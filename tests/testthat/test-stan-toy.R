@@ -201,7 +201,8 @@ test_that("root messages on a run of days match those day by day", {
     kfree <- lapply(root_children[root_children > 0L], function(e) {
       return(fns$epidisttree_root_child_free(
         e, below_root$below[1, e], 1L, rows(pp$index), rows(st$pdelay), ix[[1]],
-        1L, cf, pmf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+        1L, cf, lapply(pmf, cumsum), lapply(pmf, fns$epidisttree_tail),
+        lapply(conv, cumsum), D
       ))
     })
     cached <- do.call(

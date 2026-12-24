@@ -353,7 +353,8 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     kfree <- lapply(ks, function(e) {
       return(fns$epidisttree_root_child_free(
         e, below_root$below[g, e], g, rows(pp$index), rows(st$pdelay), ix[[1]],
-        1L, cf, pmf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+        1L, cf, lapply(pmf, cumsum), lapply(pmf, fns$epidisttree_tail),
+        lapply(conv, cumsum), D
       ))
     })
   }
@@ -496,8 +497,8 @@ stan_cens <- function(fns, dates, g, tobs, tcens, tref, win, pars, st, D,
       g, j, e, x, pj, ix[[1]], 1L, n_ev, dcap, entry
     )
     tab <- fns$epidisttree_cens_tab(
-      e, x, g, pj, rows(st$pdelay), ix[[1]], 1L, cf, pmf, cdf, cconv,
-      dcap, entry, D
+      e, x, g, pj, rows(st$pdelay), ix[[1]], 1L, cf, pmf, cdf,
+      lapply(pmf, fns$epidisttree_tail), cconv, dcap, entry, D
     )
     if (ck[1] == 1L) {
       tabd[[ck[2]]][[ck[3]]][[ck[4]]] <- tab
