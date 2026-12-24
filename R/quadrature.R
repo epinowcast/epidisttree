@@ -171,9 +171,9 @@
     return(array(pmf, c(n_s, D, 1L, 1L)))
   }
   delay_dist <- epidist::epidist_family_dist(family)
-  if (family == "gengamma") {
-    delay_dist$p <- .edt_pgengamma
-  }
+  # `dpcens()` knows the family by its distribution function, so it is given
+  # the original.
+  p_exact <- if (family == "gengamma") .edt_pgengamma else delay_dist$p
   primary <- .edt_primary(pgrowth)
   half <- nodes$glw / 8
   Qp <- if (parent) Q else 1L
@@ -196,7 +196,7 @@
         )))
       }
       p <- function(q, ...) {
-        return(do.call(delay_dist$p, c(list(pmax(q, 0)), pars_d, list(...))))
+        return(do.call(p_exact, c(list(pmax(q, 0)), pars_d, list(...))))
       }
       below <- p(x)
       out <- p(x + width) - below
