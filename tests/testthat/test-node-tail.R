@@ -23,9 +23,9 @@ test_that("the delay probabilities between nodes keep a far upper tail", {
     gengamma = list(
       dpars = list(mu = 1.3, sigma = 0.4, Q = 0.5),
       upper = function(x) {
-        scale <- exp(1.3) * 0.25^0.8
+        size <- exp(1.3) * 0.25^0.8
         return(stats::pgamma(
-          (pmax(x, 0) / scale)^1.25, 4,
+          (pmax(x, 0) / size)^1.25, 4,
           lower.tail = FALSE
         ))
       }
