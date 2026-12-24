@@ -41,16 +41,16 @@ In the *flat* setting onsets are equally likely on every day, as `chronofix` ass
 In the *finished* setting onsets rise and then fall, and the line list is extracted once every event has happened.
 In the *growing* setting the same outbreak is extracted before its peak, so recent cases still have events to come.
 We fit both packages to every line list.
-We also fit the latent model of `epidisttree` to the *flat* lists of 100 and 300 people, and to some lists of each other setting to check that it agrees with the default model there.
-The latent model samples a time for every event, where the default model sums over the dates.
+We also fit the latent model of `epidisttree` to the *flat* lists of 100 and 300 people, and to some lists of each other setting to check that it agrees with the marginal model there.
+The latent model samples a time for every event, where the marginal model sums over the dates.
 The fits take too long to run in this article, so it reads their saved results (see [Reproducing the results](#reproduce)).
 
 ## What are we going to do in this article
 
 1. Simulate 30 line lists of each kind, with gamma delays and wrong and missing dates. The *flat* lists have 100, 300 or 1000 people, and the *finished* and *growing* lists have 300.
-2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the *flat* lists of 100 and 300 people and the first lists of each other setting.
+2. Fit the marginal model of `epidisttree` and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the *flat* lists of 100 and 300 people and the first lists of each other setting.
 3. Compare the bias and the 90% interval coverage of the delays by size of line list, and then by setting.
-4. Check that the latent and default models agree when onsets rise and fall.
+4. Check that the latent and marginal models agree when onsets rise and fall.
 5. Compare the onset dates `epidisttree` and `chronofix` give to people with no recorded onset.
 6. Compare how many effective samples each fit gives per second.
 
@@ -58,10 +58,10 @@ The fits take too long to run in this article, so it reads their saved results (
 
 - With flat onsets all three models recover the delays, and their 90% intervals cover the truth about 90% of the time.
 - How well `epidisttree` and `chronofix` recover the delays when onsets rise and fall, and when the outbreak is still growing.
-- Whether the latent model still agrees with the default model in those settings.
+- Whether the latent model still agrees with the marginal model in those settings.
 - How close the onset dates from `epidisttree` and `chronofix` are for people with no recorded onset.
-- `epidisttree` with its defaults gives more effective samples per second than `chronofix` at every size.
-- The latent model gives almost the same estimates as the default model, with the fewest effective samples per second of the three.
+- The marginal model of `epidisttree` gives more effective samples per second than `chronofix` at every size.
+- The latent model gives almost the same estimates as the marginal model, with the fewest effective samples per second of the three.
 - Some `epidisttree` fits end with a few divergent transitions.
 
 ## Packages used in this article
@@ -152,7 +152,7 @@ read_asset <- function(name) {
   return(as_tibble(read.csv(path)))
 }
 models <- c(
-  epidisttree = "epidisttree, defaults",
+  epidisttree = "epidisttree, marginal",
   latent = "epidisttree, latent",
   chronofix = "chronofix"
 )
@@ -175,10 +175,11 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 
 We fit three models.
 
-- *epidisttree, defaults*: `epidisttree` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
+- *epidisttree, marginal*: `as_epidist_tree_model()` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
 - *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations, and its package defaults for sampling, which are a diagonal metric with `adapt_delta` 0.8 (see the [latent model page](latent-model.html)).
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
+Both `epidisttree` models use the root curve `lroot ~ s(root_day, k = 4, fx = TRUE)`, where the package default has `k = 8`.
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
 Both packages are told the first day a date can take.
 In the *growing* setting `chronofix` can also place dates up to 15 days after the latest recorded one, as it has no censoring and needs room for events that have not happened.
@@ -316,7 +317,7 @@ p_speed <- speed |>
 p_speed
 ```
 
-*epidisttree, defaults* is faster than *chronofix* at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
+*epidisttree, marginal* is faster than *chronofix* at every size, by `r f(min(speed_ratio))` to `r f(max(speed_ratio))` times at the median (Figure \@ref(fig:speed-plot), Table \@ref(tab:speed-table)).
 *epidisttree, latent* is slower than *chronofix* at both sizes it was fitted to, because each fit takes longer although it gives more effective samples.
 
 ```{r speed-table, echo = FALSE}
@@ -368,21 +369,19 @@ p_divergences
 ```
 
 Most `epidisttree` fits have no divergent transitions, and most of the others have a few of the 4000 (Figure \@ref(fig:divergence-plot)).
-One *epidisttree, defaults* fit to 100 people did not converge.
-Refitting that line list with two other seeds gave at most 3 divergences and an R-hat of at most 1.003.
 `chronofix` is not a Hamiltonian sampler, so it has none.
 
 # Onsets that rise and fall
 
 The *finished* and *growing* line lists have 300 people, so we compare them with the *flat* lists of that size.
-The comparisons of bias, coverage and onset dates are between *epidisttree, defaults* and *chronofix*, which we fit to all 30 lists of each setting.
+The comparisons of bias, coverage and onset dates are between *epidisttree, marginal* and *chronofix*, which we fit to all 30 lists of each setting.
 
 ## Delays
 
 <details><summary>Click to expand for code to plot the errors by setting</summary>
 
 ```{r bias-setting-prep}
-two_models <- c("epidisttree, defaults", "chronofix")
+two_models <- c("epidisttree, marginal", "chronofix")
 p_bias_setting <- all_errors |>
   filter(size == 300, tool != "epidisttree, latent") |>
   ggplot(aes(x = setting, y = error, colour = tool)) +
@@ -438,9 +437,9 @@ p_coverage_setting
 
 **TO WRITE from the results: what Figure \@ref(fig:coverage-setting-plot) shows for each model.**
 
-## Agreement of the latent and default models
+## Agreement of the latent and marginal models
 
-We compare the latent and default models list by list, on the first line lists of each setting that we fitted both to.
+We compare the latent and marginal models list by list, on the first line lists of each setting that we fitted both to.
 A few lists are enough to see whether the two agree, as both fit the same lists.
 They are too few to measure how often the intervals of the latent model hold the truth.
 
@@ -449,28 +448,28 @@ They are too few to measure how often the intervals of the latent model hold the
 ```{r agreement-prep}
 p_agreement <- all_errors |>
   filter(size == 300, rep <= 10, tool != "chronofix") |>
-  mutate(tool = if_else(tool == "epidisttree, latent", "latent", "default")) |>
+  mutate(tool = if_else(tool == "epidisttree, latent", "latent", "marginal")) |>
   select(tool, setting, rep, parameter, median, lower, upper) |>
   pivot_wider(names_from = tool, values_from = c(median, lower, upper)) |>
-  ggplot(aes(x = median_default, y = median_latent)) +
+  ggplot(aes(x = median_marginal, y = median_latent)) +
   geom_abline(linetype = "dashed") +
   geom_linerange(
     aes(ymin = lower_latent, ymax = upper_latent),
     alpha = 0.4
   ) +
   geom_linerange(
-    aes(xmin = lower_default, xmax = upper_default),
+    aes(xmin = lower_marginal, xmax = upper_marginal),
     alpha = 0.4
   ) +
   geom_point(size = 1) +
   facet_wrap(vars(setting, parameter), scales = "free") +
-  labs(x = "Default model (days)", y = "Latent model (days)") +
+  labs(x = "Marginal model (days)", y = "Latent model (days)") +
   theme_epidist()
 ```
 
 </details>
 
-```{r agreement-plot, fig.height = 7, fig.cap = "Mean of each delay from the latent and default models of *epidisttree*, for the first line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
+```{r agreement-plot, fig.height = 7, fig.cap = "Mean of each delay from the latent and marginal models of *epidisttree*, for the first line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
 p_agreement
 ```
 
@@ -575,7 +574,7 @@ f <- function(x, digits = 0) format(round(x, digits), nsmall = digits)
 speed_ratio <- speed_medians |>
   group_by(size) |>
   summarise(
-    ratio = ess_per_second[tool == "epidisttree, defaults"] /
+    ratio = ess_per_second[tool == "epidisttree, marginal"] /
       ess_per_second[tool == "chronofix"]
   ) |>
   pull(ratio)
