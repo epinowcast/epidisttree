@@ -85,7 +85,7 @@ test_that("a fit with the default root curve gives draws for its data rows", {
   expect_true(all(is.finite(cv$pointwise)))
   refit <- brms::standata(cv$fits[[1, "fit"]])
   whole <- brms::standata(fit)
-  expect_identical(ncol(whole$Xs_lroot), 3L)
+  expect_gt(ncol(whole$Xs_lroot), 1L)
   expect_identical(refit$Xs_lroot, whole$Xs_lroot)
   expect_lt(sum(refit$vreal1), sum(whole$vreal1))
   p <- brms::pp_check(fit, type = "bars", ndraws = 5)

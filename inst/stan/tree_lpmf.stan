@@ -844,10 +844,12 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   }
                   kern_held[k] = spmf[s, k];
                   if (kern_into[k]) {
-                    kern[k, 1][1:Dk[k], :] = epidisttree_delay_kernel_k(
-                      k, r, edt_dpars_pack, Dk[k], primary_params, -1,
-                      epidisttree_quad_nodes()[:, 1],
-                      epidisttree_quad_nodes()[:, 2], 1
+                    kern[k, 1][1:Dk[k], :] = epidisttree_share_days(
+                      epidisttree_delay_kernel_k(
+                        k, r, edt_dpars_pack, Dk[k], primary_params, -1,
+                        epidisttree_quad_nodes()[:, 1],
+                        epidisttree_quad_nodes()[:, 2], 1
+                      ), pmf[k][1:Dk[k]]
                     );
                   }
                   if (!kern_from[k]) {
@@ -863,11 +865,13 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                       );
                     if (kern_into[k]) {
                       kern[k, 1 + nq + j][1:Dk[k], :]
-                        = epidisttree_delay_kernel_k(
-                          k, r, edt_dpars_pack, Dk[k], primary_params,
-                          epidisttree_quad_nodes()[j, 1],
-                          epidisttree_quad_nodes()[:, 1],
-                          epidisttree_quad_nodes()[:, 2], 1
+                        = epidisttree_share_days(
+                          epidisttree_delay_kernel_k(
+                            k, r, edt_dpars_pack, Dk[k], primary_params,
+                            epidisttree_quad_nodes()[j, 1],
+                            epidisttree_quad_nodes()[:, 1],
+                            epidisttree_quad_nodes()[:, 2], 1
+                          ), kern[k, 1 + j][1:Dk[k], 1]
                         );
                     }
                   }

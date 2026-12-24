@@ -36,12 +36,12 @@ test_that("epidisttree_node_kernel() matches the R kernel", {
         if (!parent && !child) next
         want <- .edt_qkernel(cs[[1]], cs[[2]], D, nodes, parent, child)
         for (i in seq_len(if (parent) 3L else 1L)) {
-          got <- fns$epidisttree_node_kernel(
-            D, id, cs[[3]], 1L, numeric(0), if (parent) nodes$u[i] else -1,
-            nodes$u, nodes$glw, as.integer(child)
+          got <- stan_node_kernel(
+            fns, D, id, cs[[3]], if (parent) nodes$u[i] else -1, nodes,
+            as.integer(child)
           )
           expect_equal(
-            unname(got)[, seq_len(if (child) 3L else 1L), drop = FALSE],
+            got[, seq_len(if (child) 3L else 1L), drop = FALSE],
             matrix(want[1, , i, ], nrow = D),
             tolerance = 1e-6, label = paste(cs[[1]], parent, child, i)
           )
@@ -63,7 +63,7 @@ within_day_pars_toy <- function(D, Q) {
   return(pars)
 }
 
-# The kernels of epidisttree_node_kernel() for each delay, as
+# The kernels of stan_node_kernel() for each delay, as
 # epidisttree_quad_msgs() takes them: for a parent that is not at its
 # nodes the child's nodes, then each parent node to the child's day, then
 # to the child's nodes.
@@ -72,9 +72,7 @@ within_day_kernels <- function(fns, D, nodes, specs) {
   return(lapply(specs, function(s) {
     id <- primarycensored::pcd_stan_dist_id(s$family)
     one <- function(from, to) {
-      return(fns$epidisttree_node_kernel(
-        D, id, s$params, 1L, numeric(0), from, nodes$u, nodes$glw, to
-      ))
+      return(stan_node_kernel(fns, D, id, s$params, from, nodes, to))
     }
     return(c(
       list(one(-1, 1L)),

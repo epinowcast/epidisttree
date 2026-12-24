@@ -124,16 +124,16 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "matrix edt_lq", fixed = TRUE)
 })
 
-test_that("the default root curve has four basis functions", {
+test_that("the default root curve has eight basis functions", {
   data <- curve_data(primary = "curve")
-  expect_gt(attr(data, "edt_W"), 4L)
+  expect_gte(attr(data, "edt_W"), 8L)
   sdata <- epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   )
-  # Four basis functions, less the intercept, with no penalty.
-  expect_identical(ncol(sdata$Xs_lroot), 3L)
+  # Eight basis functions, less the intercept, with no penalty.
+  expect_identical(ncol(sdata$Xs_lroot), 7L)
   expect_false(any(startsWith(names(sdata), "Zs_lroot")))
 })
 
@@ -152,7 +152,7 @@ test_that("the default root curve has a growth prior on each term and no sd", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_stancode
   )
-  for (i in 1:3) {
+  for (i in 1:7) {
     expect_match(
       code, paste0("bs_lroot[", i, "] | 0, edt_growth_sd_sroot_day_", i),
       fixed = TRUE
@@ -205,7 +205,7 @@ test_that("the growth prior hardly depends on the number of people", {
     sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
     return(sqrt(as.numeric(diff(as.matrix(x))^2 %*% sds^2)))
   }
-  for (curve in list(.edt_default_lroot(), lroot ~ poly(root_day, 3))) {
+  for (curve in list(.edt_default_lroot(70), lroot ~ poly(root_day, 3))) {
     want <- growth_sd(300, curve)
     for (n in c(20, 295, 303, 1000)) {
       expect_lt(max(abs(growth_sd(n, curve) - want)), 0.001)
@@ -709,24 +709,58 @@ test_that("date draws drop the rows of the root window", {
   expect_identical(.edt_drop_window_rows(data), data)
 })
 
-test_that("the default root curve fits a short window", {
-  delays <- epidisttree_delays("onset", "report")
-  ll <- data.frame(
-    onset = as.Date(c("2025-01-01", "2025-01-04")),
-    report = as.Date(c("2025-01-02", "2025-01-05"))
-  )
-  data <- suppressMessages(as_epidist_tree_model(ll, delays, max_delay = 3))
-  W <- attr(data, "edt_W")
-  expect_gte(W, 4L)
-  expect_lt(W, 10L)
-  sdata <- suppressMessages(epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-    fn = brms::make_standata
+# Data whose root window has `W` days, with a root on each.
+short_window <- function(W, as_model = as_epidist_tree_model) {
+  first <- as.Date("2025-01-01")
+  onset <- first + rep_len(seq_len(W) - 1L, 24)
+  return(suppressMessages(as_model(
+    data.frame(
+      onset,
+      report = pmin(onset + 1, first + W - 1), site = rep(c("a", "b"), 12),
+      stringsAsFactors = FALSE
+    ), epidisttree_delays("onset", "report"),
+    obs_date = first + W - 1, date_min = first, max_delay = 5
+  )))
+}
+
+test_that("the default root curve has at most one basis function a day", {
+  for (as_model in list(as_epidist_tree_model, as_epidist_tree_latent_model)) {
+    for (W in c(4L, 5L, 7L, 8L, 12L)) {
+      data <- short_window(W, as_model)
+      expect_identical(attr(data, "edt_W"), W)
+      sdata <- suppressMessages(epidist::epidist(
+        data,
+        formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+        fn = brms::make_standata
+      ))
+      # The basis functions, less the intercept.
+      expect_identical(ncol(sdata$Xs_lroot), min(W, 8L) - 1L)
+    }
+  }
+})
+
+test_that("a refit without some people keeps the basis of a short window", {
+  fit <- suppressMessages(epidist::epidist(
+    short_window(5L),
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(), empty = TRUE
   ))
-  # A curve needs at least four days, so the window holds the four basis
-  # functions, less the intercept.
-  expect_identical(ncol(sdata$Xs_lroot), 3L)
+  expect_match(deparse1(fit$formula$pforms$lroot), "k = 5,", fixed = TRUE)
+  # kfold() and reloo() set the counts of the people left out to zero. Here
+  # they are everyone whose root is on day 5.
+  people <- fit$data$n > 0
+  day <- fit$data$edt_tref
+  gone <- people & day == min(day[people])
+  expect_true(any(gone))
+  rows <- fit$data
+  rows$n[gone] <- 0
+  again <- refit(fit, rows, stanvars = fit$stanvars)
+  expect_identical(sum(again$data$n), sum(fit$data$n[!gone]))
+  before <- brms::standata(fit)
+  after <- brms::standata(again)
+  expect_identical(after$edt_W, before$edt_W)
+  expect_identical(ncol(after$Xs_lroot), 4L)
+  curve <- function(sdata) sdata$Xs_lroot[as.integer(sdata$edt_grid), ]
+  expect_identical(qr(curve(after))$rank, 4L)
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {

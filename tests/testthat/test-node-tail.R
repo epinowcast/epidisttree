@@ -44,15 +44,24 @@ test_that("the delay probabilities between nodes keep a far upper tail", {
         found <- kern[1, lags, if (parent) 2 else 1, if (child) 4 else 1]
         from <- if (parent) nodes$u[2] else day$x
         weight <- if (parent) 1 else day$w
-        ends <- if (child) nodes$u[4] + c(-1, 1) * half[4] else 0:1
-        exact <- vapply(lags - 1, function(lag) {
-          return(sum(weight * (
-            fam$upper(lag + ends[1] - from) - fam$upper(lag + ends[2] - from)
-          )))
-        }, numeric(1))
-        exact <- exact * if (child) 4 else 1
-        # The kernel is divided by a sum that differs from 1 by the error of
-        # the nodes, so lags are compared with the first.
+        between <- function(ends) {
+          return(vapply(lags - 1, function(lag) {
+            return(sum(weight * (
+              fam$upper(lag + ends[1] - from) -
+                fam$upper(lag + ends[2] - from)
+            )))
+          }, numeric(1)))
+        }
+        exact <- between(0:1)
+        if (child) {
+          # The nodes share out the day.
+          near <- vapply(1:5, function(j) {
+            return(between(nodes$u[j] + c(-1, 1) * half[j]))
+          }, numeric(length(lags)))
+          exact <- exact * near[, 4] / rowSums(near)
+        }
+        # The kernel is divided by a sum that differs from 1 by the delays cut
+        # off, so lags are compared with the first.
         expect_equal(
           log(found / found[1]), log(exact / exact[1]),
           tolerance = 1e-7,
@@ -134,10 +143,9 @@ test_that("the Stan delay probabilities between nodes match the R ones", {
         want <- .edt_qkernel(
           name, families[[name]][[1]], days, nodes, parent, child
         )[1, , if (parent) 2 else 1, if (child) 4 else 1]
-        got <- fns$epidisttree_node_kernel(
-          days, id, families[[name]][[2]], 1L, numeric(0),
-          if (parent) nodes$u[2] else -1, nodes$u, nodes$glw,
-          as.integer(child)
+        got <- stan_node_kernel(
+          fns, days, id, families[[name]][[2]],
+          if (parent) nodes$u[2] else -1, nodes, as.integer(child)
         )[, if (child) 4 else 1]
         seen <- want > 1e-280
         expect_true(all(got[seen] > 0))
