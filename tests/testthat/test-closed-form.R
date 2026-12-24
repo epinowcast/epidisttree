@@ -96,3 +96,41 @@ test_that("rows with and without all-wrong keys match log_lik in any slice", {
     expect_equal(lp, sum(part$n * r), tolerance = 1e-8, label = name)
   }
 })
+
+test_that("events still pending are possible on the grid when pmiss is 0", {
+  skip_if_no_cmdstan()
+  day <- as.Date("2025-01-10")
+  mu <- log(4)
+  sigma <- 0.5
+  # The first `recorded` events of a chain of `events`, 3 days apart, for two
+  # people whose last record is 10 and 4 days before the observation time.
+  chain_ll <- function(events, recorded) {
+    name <- letters[seq_len(events)]
+    linelist <- as.data.frame(lapply(seq_len(events), function(e) {
+      last <- if (e <= recorded) c(30, 36) else c(NA, NA)
+      return(day + last - 3 * (recorded - e))
+    }), col.names = name)
+    dat <- suppressMessages(as_epidist_tree_model(
+      linelist,
+      with_families(
+        epidisttree_delays(name[-events], name[-1]),
+        epidisttree_family("lognormal")
+      ),
+      obs_date = day + 40, date_min = day, max_delay = 30, primary = "uniform",
+      quad_nodes = 1
+    ))
+    dpars <- .edt_dpar_spec(dat)$dpars
+    pars <- list(perror = 0, pmiss = 0)
+    pars[grep("^mu", dpars, value = TRUE)] <- mu
+    pars[grep("^sigma", dpars, value = TRUE)] <- sigma
+    fns <- compile_edt_functions(dat)
+    return(do.call(fns$tree_lpmf, edt_lpmf_args(dat, pars)))
+  }
+  # Only the first pending event adds to the density, so a longer chain has
+  # that of the one that ends there, which has a closed form.
+  for (recorded in 2:3) {
+    short <- chain_ll(recorded + 1, recorded)
+    expect_true(is.finite(short))
+    expect_equal(chain_ll(5, recorded), short, tolerance = 1e-10)
+  }
+})
