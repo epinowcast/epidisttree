@@ -600,7 +600,8 @@ p_onset
 
 - A flat prior puts onsets too early in growth and too late in decline, most of all with long delays (Figure \@ref(fig:onset-plot)).
 - The curves and exponential growth are close to the truth at 5% growth and decline.
-- The kinds of curve give nearly the same onsets as each other.
+- Averaged over everyone, the kinds of curve give nearly the same onsets as each other.
+  They differ more among the few people recorded at the quiet end of an outbreak (Figure \@ref(fig:onset-when-plot)).
 - With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
 - On the peaked line list every fit is a little late, the flat prior least.
 - The Gaussian process gives the same onsets as the other curves, but two of its three fits, flat and peaked, had too few effective samples (see [which fits sampled well](#sampling)).
@@ -611,14 +612,33 @@ It comes close to the simulated rate in both growth and decline at 5% a day with
 The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
 We therefore split people by when their first date was recorded.
 
+```{r late-decline, include = FALSE}
+# People first recorded in the last two weeks of the decline with long delays.
+late_error <- function() {
+  days <- onset |>
+    filter(
+      window == "last two weeks", line_list == ll("declining 5%", "long"),
+      model %in% setdiff(main_models, "uniform")
+    ) |>
+    summarise(error = median(error), .by = model) |>
+    pull(error)
+  return(paste(round(range(-days)), collapse = " to "))
+}
+late_people <- function() {
+  people <- pluck(sims, ll("declining 5%", "long"), "people")
+  return(sum(pull(people, when) == "last two weeks"))
+}
+```
+
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
 p_onset_when
 ```
 
 - The first two weeks of growth hold few people, so the intervals there are wide (Figure \@ref(fig:onset-when-plot)).
 - In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and closer to the truth with the other three.
-- In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior and too early with the other three, most of all with the default curve.
-  Few people are in that window, so the interval is wide.
+- In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior.
+  The other three put them `r late_error()` days too early, most with the default curve and least with exponential growth.
+  Only `r late_people()` people are in that window, so the intervals are wide, and every one includes zero error.
 - When incidence is flat the four fits agree.
 - On the peaked line list every fit is close to the truth near the peak.
   People first recorded in its first two weeks have onsets too late with both curves, which put too few onsets there.
@@ -749,9 +769,9 @@ Figure \@ref(fig:waves-plot) shows how `k` changes what the curve can follow.
 - Neither curve with `k = 15` moved the imputed onsets near the peak.
 - With two waves, both curves with `k = 4` are nearly flat and miss both waves.
   With `k = 8` the curve finds both, on about the right days, though it smooths their peaks.
-- After a recent peak, the curves with `k = 4` and `k = 8` both level off but do not turn down.
-  Their intervals for growth over the last week include both growth and decline.
-  The simulated outbreak falls by 5% a day in that week, which is outside the 95% interval of the default curve.
+- After a recent peak, the curves with `k = 4` and `k = 8` both level off but do not turn down, though the simulated outbreak falls by 5% a day in the last week.
+  The default curve's 95% interval for growth in that week leaves this rate out, and with `k = 8` the interval only just includes it.
+  So a larger `k` did not solve this, and we did not fit the other root priors to this line list.
 
 Use a larger `k` when an outbreak has more than one wave.
 If it then follows bends you do not believe, leave out `fx = TRUE` to make the curve smoother, though the fit takes longer.
