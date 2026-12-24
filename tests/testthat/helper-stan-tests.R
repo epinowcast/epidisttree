@@ -353,7 +353,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     kfree <- lapply(ks, function(e) {
       return(fns$epidisttree_root_child_free(
         e, below_root$below[g, e], g, rows(pp$index), rows(st$pdelay), ix[[1]],
-        1L, cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+        1L, cf, pmf, lapply(pmf, cumsum), lapply(conv, cumsum), D
       ))
     })
   }
