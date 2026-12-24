@@ -1,5 +1,9 @@
 <map id="epidisttree_node_kernel" name="epidisttree_node_kernel">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,5,164,31"/>
-<area shape="rect" id="Node000002" href="$group__epidisttree.html#ga717410f76801ca52e24eb2c196c6ce02" title=" " alt="" coords="212,5,362,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="164,16,196,16,196,21,164,21"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,164,56"/>
+<area shape="rect" id="Node000002" href="$group__epidisttree.html#gae7c4b9586e5c1bfab21e1964d1c702e6" title=" " alt="" coords="212,5,362,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="164,31,196,27,197,32,165,36"/>
+<area shape="rect" id="Node000004" href="$group__epidisttree.html#gafe191c60cdb511e0876dd91f6d012fb5" title=" " alt="" coords="220,55,354,80"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="164,50,205,55,204,60,164,56"/>
+<area shape="rect" id="Node000003" href="$group__epidisttree.html#ga7163f8fa0012e2cbdf445840c234cfb9" title=" " alt="" coords="410,5,552,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="362,16,395,16,395,21,362,21"/>
 </map>

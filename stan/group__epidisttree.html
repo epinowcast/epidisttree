@@ -120,8 +120,12 @@ Functions</h2></td></tr>
 <tr class="separator:ga94ac1cfe21a1f0ffdb006fc27a94fef7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gaff27c91b14343dd9f1125705f040ea88" id="r_gaff27c91b14343dd9f1125705f040ea88"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaff27c91b14343dd9f1125705f040ea88">epidisttree_delay_pmf</a> (data int D, data int dist_id, array[] real params, data int primary_id, array[] real primary_params)</td></tr>
 <tr class="separator:gaff27c91b14343dd9f1125705f040ea88"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga717410f76801ca52e24eb2c196c6ce02" id="r_ga717410f76801ca52e24eb2c196c6ce02"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga717410f76801ca52e24eb2c196c6ce02">epidisttree_delay_cum</a> (data real x, data int dist_id, array[] real params, data int primary_id, array[] real primary_params, data int day_level)</td></tr>
-<tr class="separator:ga717410f76801ca52e24eb2c196c6ce02"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga7163f8fa0012e2cbdf445840c234cfb9" id="r_ga7163f8fa0012e2cbdf445840c234cfb9"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga7163f8fa0012e2cbdf445840c234cfb9">epidisttree_delay_tail</a> (data real x, data int dist_id, array[] real params, data int day_level)</td></tr>
+<tr class="separator:ga7163f8fa0012e2cbdf445840c234cfb9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gafe191c60cdb511e0876dd91f6d012fb5" id="r_gafe191c60cdb511e0876dd91f6d012fb5"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gafe191c60cdb511e0876dd91f6d012fb5">epidisttree_has_tail</a> (data real x, data int dist_id, array[] real params, data int primary_id, data int day_level)</td></tr>
+<tr class="separator:gafe191c60cdb511e0876dd91f6d012fb5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gae7c4b9586e5c1bfab21e1964d1c702e6" id="r_gae7c4b9586e5c1bfab21e1964d1c702e6"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gae7c4b9586e5c1bfab21e1964d1c702e6">epidisttree_delay_cum</a> (data real x, data int dist_id, array[] real params, data int primary_id, array[] real primary_params, data int day_level, int far)</td></tr>
+<tr class="separator:gae7c4b9586e5c1bfab21e1964d1c702e6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gaf6393b389f4a510ad390c50911459636" id="r_gaf6393b389f4a510ad390c50911459636"><td class="memItemLeft" align="right" valign="top">matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaf6393b389f4a510ad390c50911459636">epidisttree_node_kernel</a> (data int D, data int dist_id, array[] real params, data int primary_id, array[] real primary_params, data real from, data vector u, data vector glw, data int to_nodes)</td></tr>
 <tr class="separator:gaf6393b389f4a510ad390c50911459636"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gadf677445aee49b18e0b3ae4e83cb2d24" id="r_gadf677445aee49b18e0b3ae4e83cb2d24"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gadf677445aee49b18e0b3ae4e83cb2d24">epidisttree_root_lnorm</a> (real r, int win)</td></tr>
@@ -428,7 +432,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>ev</code> with the kernel evidence added. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01266">1266</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01359">1359</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -510,7 +514,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>lf</code> with <code>m</code> added on the grid days it covers. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01079">1079</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01172">1172</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -579,7 +583,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message with that probability added on each day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01984">1984</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02077">2077</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -660,7 +664,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The probability of each event's record, or of having none, and 1 for an event outside the pathway. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01035">1035</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01128">1128</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -746,7 +750,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>h at the root for 0 to L - 1 days before the observation time. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01446">1446</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01539">1539</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -862,7 +866,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>h at the root for 0 to L - 1 days before the observation time. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02009">2009</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02102">2102</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -963,7 +967,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted likelihood of the roots on the last 1 to <code>reach</code> days before <code>T</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02889">2889</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02982">2982</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1040,7 +1044,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The tabulated function. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03005">3005</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03098">3098</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1094,7 +1098,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>D for a single delay, 2 D - 1 for a pair. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02970">2970</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03063">3063</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1155,7 +1159,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The latest step of the delays it is built from, 0 for a constant. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04234">4234</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04327">4327</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1216,7 +1220,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The number of days. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02987">2987</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03080">3080</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1270,7 +1274,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if every delay the basis function is built from is used. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04186">4186</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04279">4279</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1364,7 +1368,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if the tables are among those that depend on <code>slot</code> and 0 otherwise, then the three indices into the array that holds them. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03895">3895</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03988">3988</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1544,7 +1548,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood, before normalising by the probability of entry. An impossible row gives -inf. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04111">4111</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04204">4204</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1708,7 +1712,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message on each day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04031">4031</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04124">4124</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1781,7 +1785,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>d + 1</code> numbers the gap of <code>d</code> days, with <code>d</code> at most <code>D - 1</code>, from 1 in the order the rows have them. It is 0 for a gap no row has. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03859">3859</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03952">3952</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1897,7 +1901,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A matrix with <code>Gc</code> and <code>GT</code> in its columns, at 0 to <code>2 D - 1</code> days, from which the last row is the value for any longer. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03932">3932</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04025">4025</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1960,7 +1964,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>ev</code>, with 0 (log 1) on the days after <code>tcens</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01059">1059</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01152">1152</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -2056,7 +2060,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The coefficients, as in <a class="el" href="#ga8850c5206b5f6a564d8b604020ea2bbe">epidisttree_cf_kinds()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02306">2306</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02399">2399</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -2121,7 +2125,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Rows <code>A</code>, <code>B</code>, <code>C</code> and the probability a date is recorded and wrong, when an error kernel can explain it (0 otherwise). Column <code>kind * E + e</code> is for event <code>e</code> with a record of kind 0 (unrecorded), 1 (recorded by <code>T</code>) or 2 (recorded after <code>T</code>). The row indices built in R give each event's column, so a column above <code>E</code> means a recorded date. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02351">2351</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02444">2444</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -2417,7 +2421,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood, before normalising by the probability of entry. An impossible row gives -inf. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03628">3628</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03721">3721</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2644,7 +2648,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The <code>ks</code> of <a class="el" href="#ga3793631e3689feef98bb2c4c9780715c">epidisttree_root_msg()</a> for each event, then its <code>ks2</code>, each padded to <code>2 D - 1 + extra + 2 max_shift</code> values. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03482">3482</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03575">3575</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2776,7 +2780,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01528">1528</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01621">1621</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2859,7 +2863,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>For each parent day p, sum_d pmf[d] * b[p + d]. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01581">1581</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01674">1674</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -2926,7 +2930,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>For each day x from 0 to L - 1, sum_d pmf[d] * a[x - d], with <code>a</code> taken as 0 outside its days. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01196">1196</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01289">1289</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3164,8 +3168,8 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
-<a id="ga717410f76801ca52e24eb2c196c6ce02" name="ga717410f76801ca52e24eb2c196c6ce02"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga717410f76801ca52e24eb2c196c6ce02">&#9670;&#160;</a></span>epidisttree_delay_cum()</h2>
+<a id="gae7c4b9586e5c1bfab21e1964d1c702e6" name="gae7c4b9586e5c1bfab21e1964d1c702e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gae7c4b9586e5c1bfab21e1964d1c702e6">&#9670;&#160;</a></span>epidisttree_delay_cum()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -3198,28 +3202,45 @@ Here is the caller graph for this function:</div>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>day_level</em></span>&#160;)</td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>day_level</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>far</em></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
 <p>Distribution function of a delay at a lag</p>
 <p>With <code>day_level</code> the delay is primary event censored over the parent's day, so the lag is from the start of the parent's day. Otherwise the parent is at an exact time and it is the delay's own distribution function. Both are 0 at lags of 0 or less.</p>
+<p>With <code>far</code> it is less 1, from the upper tail. The difference of two such values is the same, and keeps its precision when both are close to 1.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">x</td><td>Lag in days. </td></tr>
     <tr><td class="paramname">dist_id,params,primary_id,primary_params</td><td>As in <a class="el" href="#gaff27c91b14343dd9f1125705f040ea88">epidisttree_delay_pmf()</a>. </td></tr>
     <tr><td class="paramname">day_level</td><td>Whether the parent's time within its day is integrated out by the primary event distribution. </td></tr>
+    <tr><td class="paramname">far</td><td>Whether to take the upper tail. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The probability the delay is at most <code>x</code>. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The probability the delay is at most <code>x</code>, less 1 if <code>far</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00258">258</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00323">323</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_cgraph.png" border="0" usemap="#agroup__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_cgraph" alt=""/></div>
+<map name="agroup__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_cgraph" id="agroup__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_cgraph">
+<area shape="rect" title=" " alt="" coords="5,5,156,31"/>
+<area shape="rect" href="group__epidisttree.html#ga7163f8fa0012e2cbdf445840c234cfb9" title=" " alt="" coords="204,5,346,31"/>
+<area shape="poly" title=" " alt="" coords="156,16,188,16,188,21,156,21"/>
+</map>
+</div>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="group__epidisttree_ga717410f76801ca52e24eb2c196c6ce02_icgraph.png" border="0" usemap="#agroup__epidisttree_ga717410f76801ca52e24eb2c196c6ce02_icgraph" alt=""/></div>
-<map name="agroup__epidisttree_ga717410f76801ca52e24eb2c196c6ce02_icgraph" id="agroup__epidisttree_ga717410f76801ca52e24eb2c196c6ce02_icgraph">
+<div class="center"><img src="group__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_icgraph.png" border="0" usemap="#agroup__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_icgraph" alt=""/></div>
+<map name="agroup__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_icgraph" id="agroup__epidisttree_gae7c4b9586e5c1bfab21e1964d1c702e6_icgraph">
 <area shape="rect" title=" " alt="" coords="212,5,362,31"/>
 <area shape="rect" href="group__epidisttree.html#gaf6393b389f4a510ad390c50911459636" title=" " alt="" coords="5,5,164,31"/>
 <area shape="poly" title=" " alt="" coords="196,21,164,21,164,16,196,16"/>
@@ -3428,6 +3449,62 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="ga7163f8fa0012e2cbdf445840c234cfb9" name="ga7163f8fa0012e2cbdf445840c234cfb9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga7163f8fa0012e2cbdf445840c234cfb9">&#9670;&#160;</a></span>epidisttree_delay_tail()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real epidisttree_delay_tail </td>
+          <td>(</td>
+          <td class="paramtype">data real</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>dist_id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]real</td>          <td class="paramname"><span class="paramname"><em>params</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>day_level</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Upper tail of a delay at a lag</p>
+<p>One minus the distribution function rounds to 0 for a delay much longer than usual, and this does not.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">x</td><td>Lag in days, above 0. </td></tr>
+    <tr><td class="paramname">dist_id,params</td><td>As in <a class="el" href="#gaff27c91b14343dd9f1125705f040ea88">epidisttree_delay_pmf()</a>, for a lognormal, gamma, Weibull, exponential or generalised gamma delay. </td></tr>
+    <tr><td class="paramname">day_level</td><td>As in <a class="el" href="#gae7c4b9586e5c1bfab21e1964d1c702e6">epidisttree_delay_cum()</a>. If 1, the lag is one where <a class="el" href="#gafe191c60cdb511e0876dd91f6d012fb5">epidisttree_has_tail()</a> is 1. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The probability the delay is above <code>x</code>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00256">256</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_ga7163f8fa0012e2cbdf445840c234cfb9_icgraph.png" border="0" usemap="#agroup__epidisttree_ga7163f8fa0012e2cbdf445840c234cfb9_icgraph" alt=""/></div>
+<map name="agroup__epidisttree_ga7163f8fa0012e2cbdf445840c234cfb9_icgraph" id="agroup__epidisttree_ga7163f8fa0012e2cbdf445840c234cfb9_icgraph">
+<area shape="rect" title=" " alt="" coords="410,5,552,31"/>
+<area shape="rect" href="group__epidisttree.html#gae7c4b9586e5c1bfab21e1964d1c702e6" title=" " alt="" coords="212,5,362,31"/>
+<area shape="poly" title=" " alt="" coords="395,21,362,21,362,16,395,16"/>
+<area shape="rect" href="group__epidisttree.html#gaf6393b389f4a510ad390c50911459636" title=" " alt="" coords="5,5,164,31"/>
+<area shape="poly" title=" " alt="" coords="196,21,164,21,164,16,196,16"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="gaed56792df6f2134beb1e3790c0045778" name="gaed56792df6f2134beb1e3790c0045778"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#gaed56792df6f2134beb1e3790c0045778">&#9670;&#160;</a></span>epidisttree_dpmf()</h2>
 
@@ -3575,7 +3652,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability. When the entry event is the root this is 0, or under a root curve the log mass of the window up to the observation time. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01389">1389</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01482">1482</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3643,7 +3720,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The mixing weight of each family that is not uniform, in order. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00653">653</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00746">746</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3695,7 +3772,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>One column per family that is not uniform, from <a class="el" href="#ga18efea892b990545068acfd3048349dc">epidisttree_error_w()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00681">681</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00774">774</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3761,7 +3838,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The largest shift, 0 without a kernel. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00737">737</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00830">830</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3816,7 +3893,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The mixing weight of the uniform family, 0 without one. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00635">635</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00728">728</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3868,7 +3945,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>k</code> is the weight of a shift of <code>k</code> days. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00615">615</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00708">708</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -4001,7 +4078,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log evidence for each grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01339">1339</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01432">1432</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4104,7 +4181,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>ewin</code> for the entry event or an uncensored row, otherwise the days from <code>tref</code> to <code>tcens</code>, at least 1. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00967">967</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01060">1060</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4197,7 +4274,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The days a wrong date of each event can fall on. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00983">983</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01076">1076</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4307,7 +4384,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log evidence for each grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00875">875</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00968">968</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -4489,7 +4566,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted sum of the product of the messages. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03297">3297</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03390">3390</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4568,7 +4645,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>{first grid day, last root day, last grid day}. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00498">498</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00591">591</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -4728,7 +4805,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>{first grid day, last root day, last grid day}. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00467">467</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00560">560</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -4947,7 +5024,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02163">2163</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02256">2256</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -5219,7 +5296,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log of the root's children's messages, from the first grid day to the last root day of the grid. Empty if nothing sets the grid. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01658">1658</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01751">1751</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -5372,7 +5449,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>obs</code>, with the root unrecorded when <code>max_shift</code> is 0. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00517">517</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00610">610</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5398,6 +5475,63 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga9877d1e8ae2d1f7f37ef559fd19240d5" title=" " alt="" coords="580,94,728,120"/>
 <area shape="poly" title=" " alt="" coords="760,109,728,109,728,104,760,104"/>
 <area shape="poly" title=" " alt="" coords="563,97,532,92,532,87,564,92"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="gafe191c60cdb511e0876dd91f6d012fb5" name="gafe191c60cdb511e0876dd91f6d012fb5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gafe191c60cdb511e0876dd91f6d012fb5">&#9670;&#160;</a></span>epidisttree_has_tail()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int epidisttree_has_tail </td>
+          <td>(</td>
+          <td class="paramtype">data real</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>dist_id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]real</td>          <td class="paramname"><span class="paramname"><em>params</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>primary_id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>day_level</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Whether <a class="el" href="#ga7163f8fa0012e2cbdf445840c234cfb9">epidisttree_delay_tail()</a> applies at a lag</p>
+<p>It always does for a parent at an exact time. For a parent integrated over its day, primarycensored has the upper tail of three families with a uniform primary event, at lags above their mean.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">x,dist_id,params,primary_id,day_level</td><td>As in <a class="el" href="#gae7c4b9586e5c1bfab21e1964d1c702e6">epidisttree_delay_cum()</a>. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if it does, 0 otherwise. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00296">296</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_gafe191c60cdb511e0876dd91f6d012fb5_icgraph.png" border="0" usemap="#agroup__epidisttree_gafe191c60cdb511e0876dd91f6d012fb5_icgraph" alt=""/></div>
+<map name="agroup__epidisttree_gafe191c60cdb511e0876dd91f6d012fb5_icgraph" id="agroup__epidisttree_gafe191c60cdb511e0876dd91f6d012fb5_icgraph">
+<area shape="rect" title=" " alt="" coords="212,5,345,31"/>
+<area shape="rect" href="group__epidisttree.html#gaf6393b389f4a510ad390c50911459636" title=" " alt="" coords="5,5,164,31"/>
+<area shape="poly" title=" " alt="" coords="196,21,164,21,164,16,196,16"/>
 </map>
 </div>
 
@@ -5442,7 +5576,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if <code>v</code> is <code>e</code> or below it, 0 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01753">1753</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01846">1846</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5498,7 +5632,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01553">1553</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01646">1646</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5564,7 +5698,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log message for each parent grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01612">1612</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01705">1705</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -5637,7 +5771,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for the entry event, or the root when there is none, 0 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00900">900</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00993">993</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5708,7 +5842,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for a pmf, 0 for a CDF. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02957">2957</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03050">3050</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5793,7 +5927,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>j + max_shift + 1</code> is the evidence for the true date <code>y + j</code>, for <code>j</code> from <code>-max_shift</code> to <code>max_shift</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00762">762</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00855">855</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5867,7 +6001,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>j + max_shift + 1</code> is the evidence for a true date <code>j</code> days from the record, for <code>j</code> from <code>-max_shift</code> to <code>max_shift</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00824">824</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00917">917</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -6009,7 +6143,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>j</code> is the evidence for the true date <code>first - max_shift + j - 1</code>, up to <code>max_shift</code> days after the range. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03400">3400</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03493">3493</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6093,7 +6227,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if <a class="el" href="#gaeb471a967f6fc65a4152220a8399d28a">epidisttree_kernel_ev()</a> is <a class="el" href="#ga731ff4f229450be156748d367ad185dd">epidisttree_kernel_k0()</a> times the probability of a recorded wrong date. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00854">854</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00947">947</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -6180,7 +6314,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The table, padded with zeros. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03043">3043</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03136">3136</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -6292,7 +6426,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02378">2378</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02471">2471</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6424,7 +6558,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>msg</code> with days <code>from</code> to <code>to</code> filled in. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01106">1106</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01199">1199</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6574,7 +6708,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log message for each parent grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01146">1146</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01239">1239</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6746,7 +6880,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log message for each parent grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01295">1295</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01388">1388</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6857,7 +6991,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>ev</code>, with only the right date after <code>tw</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00938">938</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01031">1031</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -7003,7 +7137,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability for each event. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01001">1001</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01094">1094</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -7063,7 +7197,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability for each event. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01015">1015</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01108">1108</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -7240,7 +7374,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message, 0 if <code>e</code> has no leaf below it or is not recorded on a single day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02502">2502</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02595">2595</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -7350,7 +7484,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="#ga90a8f1ef1ff3728bbb4e890521c5b726">epidisttree_grid()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00561">561</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00654">654</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -7470,7 +7604,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>j</code> is the evidence for the true date <code>first - max_shift + j - 1</code>, up to <code>max_shift</code> days after the record. A record of one day holds only its kernel, as its right date is a term of its own. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03439">3439</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03532">3532</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -7574,15 +7708,19 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A matrix with a row for each lag from 0 to <code>D - 1</code> and a column for each child node. A child that has no nodes has its day in the first column, and the others are 0. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00300">300</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00369">369</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__epidisttree_gaf6393b389f4a510ad390c50911459636_cgraph.png" border="0" usemap="#agroup__epidisttree_gaf6393b389f4a510ad390c50911459636_cgraph" alt=""/></div>
 <map name="agroup__epidisttree_gaf6393b389f4a510ad390c50911459636_cgraph" id="agroup__epidisttree_gaf6393b389f4a510ad390c50911459636_cgraph">
-<area shape="rect" title=" " alt="" coords="5,5,164,31"/>
-<area shape="rect" href="group__epidisttree.html#ga717410f76801ca52e24eb2c196c6ce02" title=" " alt="" coords="212,5,362,31"/>
-<area shape="poly" title=" " alt="" coords="164,16,196,16,196,21,164,21"/>
+<area shape="rect" title=" " alt="" coords="5,31,164,56"/>
+<area shape="rect" href="group__epidisttree.html#gae7c4b9586e5c1bfab21e1964d1c702e6" title=" " alt="" coords="212,5,362,31"/>
+<area shape="poly" title=" " alt="" coords="164,31,196,27,197,32,165,36"/>
+<area shape="rect" href="group__epidisttree.html#gafe191c60cdb511e0876dd91f6d012fb5" title=" " alt="" coords="220,55,354,80"/>
+<area shape="poly" title=" " alt="" coords="164,50,205,55,204,60,164,56"/>
+<area shape="rect" href="group__epidisttree.html#ga7163f8fa0012e2cbdf445840c234cfb9" title=" " alt="" coords="410,5,552,31"/>
+<area shape="poly" title=" " alt="" coords="362,16,395,16,395,21,362,21"/>
 </map>
 </div>
 
@@ -7616,7 +7754,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log message to the parent's day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01724">1724</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01817">1817</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -7683,7 +7821,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log of the weighted sum, on each day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01772">1772</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01865">1865</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -7804,7 +7942,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The probability, averaged over the root prior. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01478">1478</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01571">1571</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -7884,7 +8022,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Two vectors over 0 to L - 1 days: the pmf of the sum and its cumulative sum. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04365">4365</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04458">4458</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -7953,7 +8091,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The entries for 0 to <code>2 D - 2</code> days. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03829">3829</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03922">3922</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -8094,7 +8232,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02441">2441</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02534">2534</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -8175,7 +8313,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00714">714</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00807">807</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -8244,7 +8382,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each delay into an event of a used pathway, 0 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04208">4208</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04301">4301</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -8307,7 +8445,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>i</code> is the pmf at <code>date - (s0 + i - 1)</code> days, 0 outside its days. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03806">3806</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03899">3899</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -8552,7 +8690,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="#ga9877d1e8ae2d1f7f37ef559fd19240d5">epidisttree_grid_msgs()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01932">1932</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02025">2025</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -8829,7 +8967,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log message into the root on each day: one vector per node of the root if it is at its nodes, and one vector otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01809">1809</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01902">1902</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -9024,7 +9162,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="#gad79367ec684d282760b9a37c8690be65">epidisttree_all_wrong_root_nodes()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02084">2084</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02177">2177</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -9094,7 +9232,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each recorded event in the pathway, 0 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00437">437</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00530">530</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -9176,7 +9314,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The <code>n</code> values. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02601">2601</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02694">2694</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -9267,7 +9405,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The coefficient. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03236">3236</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03329">3329</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -9370,7 +9508,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>u + 1</code> for <code>u</code> from 0 to <code>2 D - 3</code>. From <code>D - 1</code> days for a leaf, and from <code>2 D - 2</code> days otherwise, the terms are constant: <code>B</code> of the child, times <code>B</code> of its leaf if it has one. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02656">2656</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02749">2749</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -9416,7 +9554,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>log(sum_{k = 0}^{win - 1} exp(-r k)). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00354">354</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00447">447</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -9535,7 +9673,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log weight of each day, negative infinity outside the window. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00387">387</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00480">480</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -9614,7 +9752,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log weight of the root falling 0 to win - 1 days before the last day of the window. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00422">422</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00515">515</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -9794,7 +9932,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The product of the messages. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02547">2547</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02640">2640</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -9973,7 +10111,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The product of the messages on each day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02706">2706</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02799">2799</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -10058,7 +10196,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The sum of the prior weights from <code>a</code> to <code>b</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02924">2924</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03017">3017</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -10141,7 +10279,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The shift, 0 when no recorded date can have a kernel error. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03371">3371</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03464">3464</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -10295,7 +10433,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>0 if every entry is below 0, 1 if every entry is from <code>len</code> on, and -1 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02628">2628</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02721">2721</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -10360,7 +10498,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="#ga90a8f1ef1ff3728bbb4e890521c5b726">epidisttree_grid()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00538">538</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00631">631</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -10429,7 +10567,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entries for <code>x</code> from 0 to <code>num_elements(f) - 1 + 2 max_shift</code>, the same length however many trailing zeros <code>f</code> has. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01235">1235</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01328">1328</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -10741,7 +10879,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Two rows: whether each event has a child, and whether it is known to have happened. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00584">584</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00677">677</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -10858,7 +10996,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The lag tables, then the tail tables, each padded to 4 D - 3 days, then a vector whose first entries are the growth-weighted mass of each pmf basis function (0 for CDFs). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04300">4300</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04393">4393</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -10950,7 +11088,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each table to build again, lag tables first. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04261">4261</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l04354">4354</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -11085,7 +11223,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The table, padded with zeros. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03089">3089</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03182">3182</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -11213,7 +11351,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted sum. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03137">3137</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l03230">3230</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -11289,7 +11427,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each such event, 0 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01689">1689</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01782">1782</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -11362,7 +11500,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>tobs</code> for the entry event, <code>tcens</code> otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00918">918</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01011">1011</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
