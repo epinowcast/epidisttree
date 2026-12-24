@@ -138,6 +138,16 @@ test_that("summary() leaves out the root curve's level unless given a prior", {
   expect_setequal(rows(lroot_prior("constant(0)")), both)
 })
 
+test_that("summary() leaves out terms fixed as they only move a level", {
+  prior <- brms::set_prior(
+    "constant(0)",
+    class = "b", coef = c("siteb", "sitec"), dpar = "lroot"
+  )
+  expect_identical(.edt_fixed_terms(prior), character(0))
+  prior$source <- c("model", "user")
+  expect_identical(.edt_fixed_terms(prior), "lroot_siteb")
+})
+
 test_that("summary() leaves the formula of the fit as brms has it", {
   fit <- summary_fit()
   expect_s3_class(fit$formula, c("brmsformula", "bform"), exact = TRUE)

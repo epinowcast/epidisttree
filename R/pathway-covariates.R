@@ -75,12 +75,11 @@
     "A covariate that follows the pathway is derived only if every pathway
     has a row with a known value."
   )
-  cli_abort(c(
+  return(cli_abort(c(
     "A formula covariate is missing for some individuals.",
     items,
     stats::setNames(advice, rep("i", length(advice)))
-  ))
-  return(invisible(NULL))
+  )))
 }
 
 #' Values of a pathway covariate for pathways with no known row
