@@ -338,6 +338,7 @@ test_that("delay plots draw one line per draw and colour strata", {
 })
 
 test_that("an exponential delay plots only its mean parameter", {
+  withr::local_seed(1)
   draws <- .edt_new_delay_draws(data.frame(
     .row = 1L, .draw = 1:20, delay = "a to b", family = "exponential",
     mu = stats::rnorm(20, 3, 0.1), mean = 3, sd = 3,
@@ -358,6 +359,7 @@ test_that("autoplot() ignores unused arguments, as epidist does", {
 
 test_that("autoplot() warns when it cannot draw a true delay", {
   skip_if_not_installed("flexsurv")
+  withr::local_seed(1)
   draws <- .edt_new_delay_draws(data.frame(
     .row = 1L, .draw = 1:20, delay = "a to b", family = "gengamma",
     mu = stats::rnorm(20, 1, 0.05), sigma = 0.5, Q = 0.5,

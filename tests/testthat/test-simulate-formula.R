@@ -140,6 +140,7 @@ test_that("other group terms are drawn and used", {
 
 test_that("smooths, Gaussian processes and monotonic terms are drawn", {
   skip_on_cran()
+  withr::local_seed(1)
   p <- form_people()
   formulas <- list(
     brms::bf(mu ~ s(x, k = 4)), brms::bf(mu ~ s(x, by = age, k = 4)),
@@ -419,6 +420,7 @@ test_that("data without a formula keeps its covariates", {
 })
 
 test_that("a delay far longer than its maximum stops", {
+  withr::local_seed(1)
   expect_error(
     simulate_epidisttree(
       5, form_delays(),
@@ -490,6 +492,7 @@ test_that("a formula with the pathway needs each person's pathway", {
 
 test_that("an argument cannot give what the formula fixes", {
   skip_on_cran()
+  withr::local_seed(1)
   b <- c(b_Intercept = 1, b_ageyoung = -0.5)
   expect_error(
     one_formula(brms::bf(mu ~ age, pmiss = 0.1), b, pmiss = 0.3), "pmiss"
@@ -548,6 +551,7 @@ test_that("each value says which delay it is for", {
 
 test_that("true values raise no warnings about a fit", {
   skip_on_cran()
+  withr::local_seed(1)
   b <- c(b_Intercept = 1, b_ageyoung = -0.5)
   expect_no_warning(one_formula(mu ~ age, b, perror = 1))
 })
@@ -622,6 +626,7 @@ test_that("student group effects and process weights have their spread", {
 
 test_that("an entry event works with a formula", {
   skip_on_cran()
+  withr::local_seed(1)
   out <- one_formula(
     mu ~ age, c(b_Intercept = 1, b_ageyoung = -0.5),
     entry = "hosp", obs_date = as.Date("2025-01-20")

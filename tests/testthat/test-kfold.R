@@ -153,6 +153,9 @@ test_that("Ksub, joint and save_fits work as for other fits", {
 })
 
 test_that("two models compare by person and use the same folds", {
+  # The effect of the outcome has a flat prior, so a refit without anyone who
+  # died, or anyone who lived, stops. The folds of this seed keep both.
+  withr::local_seed(1)
   people <- fold_people()
   a <- made_up_fit(people)
   b <- made_up_fit(people, brms::bf(mu ~ outcome), seed = 2)
@@ -270,6 +273,7 @@ test_that("a fold that leaves a special term without data stops", {
 })
 
 test_that("a term of me() needs data, whether its values are kept or not", {
+  withr::local_seed(1)
   withr::local_package("brms", warn.conflicts = FALSE, verbose = FALSE)
   people <- fold_people()
   people$ord <- match(people$site, c("a", "b", "c"))
