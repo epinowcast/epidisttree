@@ -274,7 +274,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   for (gi in seq_along(st$pathways)) {
     rows <- which(g == gi)
     if (length(rows) == 0) next
-    ord <- st$order[gi, st$order[gi, ] > 0]
+    ord <- .edt_pathway_events(st, gi)
     cont[rows, ord[1]] <- root_day[rows] +
       .edt_rwithin(length(rows), .edt_take(growth, rows))
     for (e in ord[-1]) {

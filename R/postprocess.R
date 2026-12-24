@@ -420,13 +420,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   if (length(derived) == 0 || is.null(data$edt_paths)) {
     return(data)
   }
-  values <- attr(derived, "values")
-  several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
-  for (v in intersect(derived, names(data))) {
-    set <- several | is.na(data[[v]])
-    fill <- values[[v]][data$edt_pathway[set]]
-    data[[v]][set] <- .edt_as_column(fill, data[[v]])
-  }
+  data <- .edt_first_pathway_values(data, derived)
   if (!copies) {
     return(data)
   }
@@ -794,12 +788,8 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
     ups <- .edt_pathway_ups(paths)
     smps <- Map(.edt_sample, paths$rows[set], ups)
     pick <- .edt_pick_pathway(set, ups, paths$lpp)
-    smp <- smps[[1]]
-    for (h in seq_along(set)[-1]) {
-      at <- pick == h
-      smp$true[at, ] <- smps[[h]]$true[at, ]
-      smp$error[at, ] <- smps[[h]]$error[at, ]
-    }
+    true <- .edt_picked(lapply(smps, `[[`, "true"), pick)
+    error <- .edt_picked(lapply(smps, `[[`, "error"), pick)
     anchor <- as.integer(data$.anchor[i])
     ev <- which(colSums(st$active[set, , drop = FALSE]) > 0)
     id_row <- if (is.null(unit)) i else unit[i]
@@ -815,8 +805,8 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       } else {
         anchor + rw$tcens
       },
-      true = anchor + smp$true[, ev, drop = FALSE],
-      error = smp$error[, ev, drop = FALSE],
+      true = anchor + true[, ev, drop = FALSE],
+      error = error[, ev, drop = FALSE],
       pars = lapply(paths$rows[set], `[[`, "pars"), pick = pick, ev = ev,
       n_events = length(st$events)
     ))
@@ -861,6 +851,20 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(apply(w, 1, function(p) {
     return(sample.int(length(p), 1, prob = p))
   }))
+}
+
+#' Take each row of a matrix from the pathway it picked
+#' @param x A list with a matrix for each possible pathway, all of one size.
+#' @param pick The index in `x` for each row, from [.edt_pick_pathway()].
+#' @return A matrix of that size.
+#' @keywords internal
+.edt_picked <- function(x, pick) {
+  out <- x[[1]]
+  for (h in seq_along(x)[-1]) {
+    at <- pick == h
+    out[at, ] <- x[[h]][at, ]
+  }
+  return(out)
 }
 
 #' Long draws of one row's true dates

@@ -1,9 +1,4 @@
-skip_on_cran()
-skip_if_not_installed("cmdstanr")
-skip_if(
-  is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-  "CmdStan not installed"
-)
+skip_if_no_cmdstan()
 
 test_that("Stan delay pmfs are finite and match R in the upper tail", {
   fns <- ebola_fns()
@@ -455,8 +450,6 @@ test_that("tables of unused delays are zero and the rest are unchanged", {
 })
 
 test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
   edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
@@ -492,8 +485,6 @@ test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
 })
 
 test_that("the lpmf matches R with different per-event rates", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
   edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
@@ -538,8 +529,6 @@ test_that("the lpmf matches R with different per-event rates", {
 })
 
 test_that("shared terms enter every event and an offset only its own", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
   ll <- strata_linelist()
   ll$site <- c("a", "b", "a", "b", "a")
   ll$age <- c(30, 50, 30, 70, 50)
@@ -635,8 +624,6 @@ test_that("shared terms enter every event and an offset only its own", {
 })
 
 test_that("without censoring a fixed pmiss moves the lpmf by a constant", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
   edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = Inf, max_delay = 60,

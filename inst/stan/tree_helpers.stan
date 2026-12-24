@@ -54,3 +54,50 @@ vector epidisttree_event_prob(int j, data array[] int off, int i,
   }
   return out;
 }
+
+/**
+  * The softmax logits and kernel parameter of each error family
+  *
+  * @param i Row.
+  * @param error_theta_dp,error_size_dp Index of each family's mixing
+  *   weight and kernel parameter among the distributional parameters, 0
+  *   for none.
+  * @return A column of logits and one of kernel parameters, one row for
+  *   each family.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_error_params(int i, edt_dpars_decl,
+                                data array[] int error_theta_dp,
+                                data array[] int error_size_dp) {
+  int NE = size(error_theta_dp);
+  matrix[NE, 2] out;
+  for (c in 1:NE) {
+    out[c, 1] = error_theta_dp[c] > 0
+                  ? epidisttree_dpar(error_theta_dp[c], i, edt_dpars_pack)
+                  : 0;
+    out[c, 2] = error_size_dp[c] > 0
+                  ? epidisttree_dpar(error_size_dp[c], i, edt_dpars_pack)
+                  : 0;
+  }
+  return out;
+}
+
+/**
+  * The log probability of each pathway on one row
+  *
+  * From a softmax with the first pathway as reference.
+  *
+  * @param i Row.
+  * @param ppath_dp Index of each `ppath` parameter among the distributional
+  *   parameters.
+  * @return The log probability of each pathway.
+  * @ingroup epidisttree
+  */
+vector epidisttree_log_ppath(int i, edt_dpars_decl, array[] int ppath_dp) {
+  int G = size(ppath_dp) + 1;
+  vector[G] eta = rep_vector(0, G);
+  for (h in 2:G) {
+    eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
+  }
+  return log_softmax(eta);
+}

@@ -102,12 +102,7 @@ test_that("the R likelihood matches brute force with per-event errors", {
 })
 
 test_that("the Stan likelihood matches R with per-event errors", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   toy <- toy_structure()
   D <- 6L
   ll <- data.frame(
@@ -149,12 +144,7 @@ test_that("the Stan likelihood matches R with per-event errors", {
 })
 
 test_that("a fit's Stan code fixes and frees parameters by formula", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   data <- per_event_data()
   # A fixed delay parameter and a fixed shared probability, beside offsets
   # fixed by default and one freed.
@@ -268,12 +258,7 @@ test_that("probability draws report each event from shared and offset", {
 })
 
 test_that("a fit recovers different error rates for three events", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   withr::local_seed(7)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   truth <- c(onset = 0.02, report = 0.25, hosp = 0.02)

@@ -1404,27 +1404,10 @@ real epidisttree_entry_lnorm(array[] vector pmf, array[] int parent,
 vector epidisttree_all_wrong_root(array[] vector pmf, array[] int parent,
                                  array[] int pdelay, array[] int order,
                                  vector b, vector pending, int L, int D) {
-  int E = size(parent);
-  array[E] vector[L] h;
-  vector[E] after = pending;
-  for (e in 1:E) {
-    h[e] = rep_vector(b[e], L);
-  }
-  for (i in 1:E) {
-    int e = order[E - i + 1];
-    if (e == 0 || parent[e] == 0) {
-      continue;
-    }
-    vector[D] pk = pmf[pdelay[e]];
-    vector[D] ck = cumulative_sum(pk);
-    vector[L] msg = epidisttree_convolve_fwd(h[e], pk, L);
-    for (x in 0:(L - 1)) {
-      msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
-    }
-    h[parent[e]] = h[parent[e]] .* msg;
-    after[parent[e]] *= after[e];
-  }
-  return h[order[1]];
+  return epidisttree_all_wrong_root_nodes(
+    pmf, rep_array(rep_matrix(0, 0, 0), 0, 0), rep_vector(0, 0),
+    rep_array(0, size(parent)), parent, pdelay, order, b, pending, L, D
+  );
 }
 
 /**
@@ -1943,6 +1926,27 @@ vector epidisttree_quad_msgs(array[] int dates, array[] int uppers, int g,
 }
 
 /**
+  * Add the event not having happened to its message to its parent
+  *
+  * @param msg Message by the days from the parent to the observation time, 0
+  *   for the first, of the event having happened.
+  * @param pmf Daily pmf of the delay into the event.
+  * @param pending Probability of what is recorded at or below the event when
+  *   it has not happened.
+  * @return The message with that probability added on each day.
+  * @ingroup epidisttree
+  */
+vector epidisttree_add_pending(vector msg, vector pmf, real pending) {
+  int D = num_elements(pmf);
+  vector[num_elements(msg)] out = msg;
+  vector[D] cdf = cumulative_sum(pmf);
+  for (x in 1:num_elements(msg)) {
+    out[x] += pending * (1 - cdf[min(x, D)]);
+  }
+  return out;
+}
+
+/**
   * Root message when every recorded date is wrong, with events at nodes
   *
   * epidisttree_all_wrong_root() with the time within the day of the events of
@@ -1987,10 +1991,7 @@ vector epidisttree_all_wrong_root_nodes(array[] vector pmf,
         for (j in 1:Q) {
           msg += epidisttree_convolve_fwd(hn[e, j], kk[:, j], L);
         }
-        vector[D] ck = cumulative_sum(kk * rep_vector(1, Q));
-        for (x in 0:(L - 1)) {
-          msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
-        }
+        msg = epidisttree_add_pending(msg, kk * rep_vector(1, Q), after[e]);
         if (sc[p]) {
           hn[p, i2] = hn[p, i2] .* msg;
         } else {
@@ -2000,21 +2001,14 @@ vector epidisttree_all_wrong_root_nodes(array[] vector pmf,
     } else if (sc[p]) {
       for (i2 in 1:Q) {
         vector[D] pk = kern[k, 1 + i2][:, 1];
-        vector[D] ck = cumulative_sum(pk);
-        vector[L] msg = epidisttree_convolve_fwd(h[e], pk, L);
-        for (x in 0:(L - 1)) {
-          msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
-        }
-        hn[p, i2] = hn[p, i2] .* msg;
+        hn[p, i2] = hn[p, i2] .* epidisttree_add_pending(
+          epidisttree_convolve_fwd(h[e], pk, L), pk, after[e]
+        );
       }
     } else {
-      vector[D] pk = pmf[k];
-      vector[D] ck = cumulative_sum(pk);
-      vector[L] msg = epidisttree_convolve_fwd(h[e], pk, L);
-      for (x in 0:(L - 1)) {
-        msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
-      }
-      h[p] = h[p] .* msg;
+      h[p] = h[p] .* epidisttree_add_pending(
+        epidisttree_convolve_fwd(h[e], pmf[k], L), pmf[k], after[e]
+      );
     }
     after[p] *= after[e];
   }
@@ -2034,7 +2028,7 @@ vector epidisttree_all_wrong_root_nodes(array[] vector pmf,
   * events at nodes
   *
   * epidisttree_grid_tail() for rows with an event of
-  * epidisttree_within_day().
+  * epidisttree_within_day(). Without nodes no event is at them.
   *
   * @param dates,g,pmf,perror,pu,pmiss,win,active,parent,pdelay,order,L,D,entry
   *   As in epidisttree_grid_tail().
@@ -2050,7 +2044,10 @@ vector epidisttree_quad_tail(array[] int dates, int g, array[] vector pmf,
                             int D, int entry) {
   int E = size(dates);
   array[E] int obs = epidisttree_recorded(dates, active[g]);
-  array[E] int sc = epidisttree_within_day(obs, active[g], parent[g], order[g]);
+  array[E] int sc = rep_array(0, E);
+  if (num_elements(wroot) > 0) {
+    sc = epidisttree_within_day(obs, active[g], parent[g], order[g]);
+  }
   vector[E] b = epidisttree_all_wrong(
     obs, active[g], pmiss,
     epidisttree_log_err(perror, pu, rep_array(win, E))
