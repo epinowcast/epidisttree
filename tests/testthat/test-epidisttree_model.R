@@ -621,12 +621,7 @@ test_that("epidisttree_family() checks the error family", {
 })
 
 test_that("the Stan code takes each error family", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   onset <- as.Date("2025-01-01") + 0:9
   ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
@@ -820,12 +815,6 @@ test_that("new_epidist_tree_model() keeps epidist_data and tbl_df", {
   expect_identical(attr(kept, "delays"), attr(data, "delays"))
 })
 
-# Whether `epidist()` passes the merged prior on to `epidist_stancode()`.
-has_prior_hook <- function() {
-  code <- deparse1(body(epidist::epidist), collapse = " ")
-  return(grepl("epidist_stancode\\([^)]*prior = epidist_prior", code))
-}
-
 # The reach of a fit's error kernel, from the Stan data `epidist()` builds
 # with `prior`.
 fit_reach <- function(error = "laplace", prior = NULL,
@@ -848,7 +837,6 @@ fit_reach <- function(error = "laplace", prior = NULL,
 
 test_that("the error kernel's reach follows the prior in use", {
   skip_on_cran()
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   default <- fit_reach()
   # The default prior gives the reach of the family on its own.
   expect_identical(default, .edt_error_reach("laplace"))
@@ -877,7 +865,6 @@ test_that("the error kernel's reach follows the prior in use", {
 
 test_that("a scale with predictors bounds the reach over the data", {
   skip_on_cran()
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   ll <- data.frame(
     onset = onset, report = onset + 2, hosp = onset + 4,
@@ -932,7 +919,6 @@ test_that("only the fixed effects of a kernel's scale bound the reach", {
 })
 
 test_that("a fixed or constant kernel scale gives its own reach", {
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   want <- as.integer(ceiling(2 * log(100)))
   expect_identical(
     fit_reach(formula = brms::bf(mu ~ 1, errorscale = 2)), want
@@ -947,7 +933,6 @@ test_that("a fixed or constant kernel scale gives its own reach", {
 })
 
 test_that("a Student t prior on the scale sets the reach", {
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   # Its arguments are the degrees of freedom, location and scale.
   s <- exp(log(3) + 0.5 * stats::qt(.edt_reach_quantile(), 3))
   expect_identical(
@@ -961,7 +946,6 @@ test_that("a Student t prior on the scale sets the reach", {
 
 test_that("the Stan code does not depend on the data through the reach", {
   skip_on_cran()
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   onset <- as.Date("2025-01-01") + 0:59
   build <- function(x, fn) {
     ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
@@ -992,7 +976,6 @@ test_that("the Stan code does not depend on the data through the reach", {
 })
 
 test_that("a reach longer than the window is capped with a warning", {
-  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   huge <- brms::prior(
     normal(log(50), 1),
     class = "Intercept", dpar = "errorscale"
@@ -1229,4 +1212,29 @@ test_that("the latent model has the same root window", {
     root_end(ll, delays)
   )
   expect_identical(unique(root_end(ll, delays)), 60)
+})
+
+test_that("the latent model has the class functions of an epidist model", {
+  delays <- epidisttree_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-03")),
+    report = as.Date(c("2025-01-04", "2025-01-06"))
+  )
+  marginal <- suppressMessages(as_epidist_tree_model(ll, delays, max_delay = 9))
+  latent <- suppressMessages(
+    as_epidist_tree_latent_model(ll, delays, max_delay = 9)
+  )
+  expect_true(is_epidist_tree_latent_model(latent))
+  expect_true(is_epidist_tree_model(latent))
+  expect_false(is_epidist_tree_latent_model(marginal))
+  expect_false(is_epidist_tree_latent_model(ll))
+  # The class can be restored after it is dropped, and is not added twice.
+  plain <- as.data.frame(latent)
+  class(plain) <- "data.frame"
+  expect_identical(class(new_epidist_tree_latent_model(plain))[1:3], c(
+    "epidist_tree_latent_model", "epidist_tree_model", "epidist_data"
+  ))
+  expect_identical(new_epidist_tree_latent_model(latent), latent)
+  expect_error(new_epidist_tree_latent_model(1), "data.frame")
+  expect_error(as_epidist_tree_latent_model(1), "must be a data frame")
 })

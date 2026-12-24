@@ -9,7 +9,7 @@
 \arguments{
 \item{set}{The row's possible pathways.}
 
-\item{ups}{The output of \code{\link[=.edt_upward]{.edt_upward()}} for each pathway in \code{set}.}
+\item{ups}{The output of \code{\link[=.edt_messages]{.edt_messages()}} for each pathway in \code{set}.}
 
 \item{lpp}{A draw by pathway matrix of log pathway probabilities, or
 \code{NULL} with one pathway.}
