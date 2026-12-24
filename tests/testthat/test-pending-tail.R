@@ -12,9 +12,9 @@ pending_delay <- function(mu, sigma, days) {
     )))
   }
   s <- vapply(seq_len(days), upper, numeric(1)) - upper(days)
-  within <- 1 - upper(days)
+  total <- 1 - upper(days)
   return(list(
-    p = log(c(within - s[1], -diff(s)) / within), s = log(s / within)
+    p = log(c(total - s[1], -diff(s)) / total), s = log(s / total)
   ))
 }
 
@@ -28,7 +28,7 @@ pending_rows <- function(parent, recorded, gap, last_contact, nodes) {
     before <- 4 * (recorded - e)
     return(day + if (e <= recorded) 41 - c(gap, 6) - before else c(NA, NA))
   }), col.names = events)
-  args <- list(
+  model_args <- list(
     linelist,
     with_families(
       epidisttree_delays(events[parent[-1]], events[-1]),
@@ -38,11 +38,11 @@ pending_rows <- function(parent, recorded, gap, last_contact, nodes) {
     primary = "uniform", quad_nodes = nodes
   )
   if (last_contact) {
-    args[[1]]$contact <- day + 41
-    args$last_contact <- "contact"
+    model_args[[1]]$contact <- day + 41
+    model_args$last_contact <- "contact"
   }
   return(suppressMessages(suppressWarnings(
-    do.call(as_epidist_tree_model, args)
+    do.call(as_epidist_tree_model, model_args)
   )))
 }
 
