@@ -116,14 +116,19 @@ The fits start once the install has succeeded, and the summary starts once every
 1. `install.sbatch` installs those packages and `epidisttree` into `CC_LIB`, copies CmdStan and compiles the Stan models once.
 2. `fit.sbatch` is an array with one task per line list, each on one core.
    A task fits every tool to its line list, so their times are from the same node.
-   At most 16 tasks run at once, or 8 if the line lists of 1000 people are picked.
+   At most 35 tasks run at once.
 3. `summarise.sbatch` runs `summarise.R`.
 
 If a task fails or reaches its time limit, the summary still runs, and its job fails so that the gap is seen.
 Its log and `missing.csv` name each missing fit and how many of its chains finished.
 That count covers every attempt at the fit, as a new attempt leaves the earlier chains in place.
 Run `submit.sh` again, and the tasks whose fits are saved end at once.
-Do not run it while an earlier array still runs, as it installs the package again.
+Do not run it while an earlier array still runs, as it installs the package again, unless `CC_JOBS=fits` leaves the install out.
+
+Several arrays can share one install.
+Submit the install once with `CC_JOBS=install` and every setting, size and tool they need.
+Then submit each array with `CC_JOBS=fits` and `CC_AFTER=afterok:` followed by the number of the install job.
+`CC_MAX_TASKS` is for each array, so arrays that run at the same time have to share it out.
 
 Options go to the array, such as `slurm/submit.sh --time=12:00:00`, and `--test-only` checks the jobs without submitting them.
 The time limit is otherwise set by the largest size picked.
@@ -134,7 +139,9 @@ The log of each task names its processor.
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `CC_MAX_TASKS` | Tasks that run at once | `16`, or `8` with 1000 people |
+| `CC_MAX_TASKS` | Tasks that run at once | `35` |
+| `CC_JOBS` | `install` for the install alone, `fits` for the array and summary without it | `all` |
+| `CC_AFTER` | Slurm dependency of the array with `CC_JOBS=fits` | none |
 | `CC_R_MODULE` | Module that provides R, empty for none | `R/4.4.0` |
 | `CC_LIB` | R library to install into and use | `$HOME/R/chronofix-study` |
 | `CC_EXTRA_LIB` | Second library, read after `CC_LIB`, for `epidisttree`'s dependencies | `$HOME/R/4.4` |
