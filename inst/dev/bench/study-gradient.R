@@ -5,8 +5,8 @@ library(cmdstanr); a <- commandArgs(TRUE); v <- a[-(1:2)]
 x <- lapply(setNames(nm = v), function(n) readRDS(sprintf("code-%s-%s.rds", n, a[2])))
 m <- lapply(x, function(z) cmdstan_model(write_stan_file(z$code)))
 metric <- if (a[2] == "latent") "diag_e" else "dense_e"
-r <- do.call(rbind, lapply(1:10, function(i) do.call(rbind, lapply(v[(seq_along(v) + i) %% length(v) + 1], function(n) {
-  f <- m[[n]]$sample(x[[n]]$data, init = x[[n]]$init, chains = 1, seed = i, iter_warmup = 0, iter_sampling = 100, adapt_engaged = FALSE,
+r <- do.call(rbind, lapply(1:4, function(i) do.call(rbind, lapply(v[(seq_along(v) + i) %% length(v) + 1], function(n) {
+  f <- m[[n]]$sample(x[[n]]$data, init = x[[n]]$init, chains = 1, seed = i, iter_warmup = 0, iter_sampling = 25, adapt_engaged = FALSE,
     step_size = 1e-7, max_treedepth = 5, metric = metric, refresh = 0, show_messages = FALSE, diagnostics = NULL)
   g <- sum(f$sampler_diagnostics()[, , "n_leapfrog__"]); data.frame(i, n, g, ms = 1000 * f$time()$chains$sampling / g)
 }))))

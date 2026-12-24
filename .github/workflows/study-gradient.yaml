@@ -19,11 +19,8 @@ jobs:
       fail-fast: false
       matrix:
         setting: [finished, growing, flat]
-        model: [latent, marginal]
-        cov: [none, group]
-        exclude:
-          - {setting: growing, model: marginal}
-          - {setting: flat, model: marginal}
+        model: [latent]
+        cov: [group]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
