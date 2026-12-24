@@ -936,18 +936,22 @@ test_that("an uncentred intercept of a kernel's scale bounds the reach", {
       return(.edt_scale_bound(scale, prior, data, formula))
     }
     want <- stats::qnorm(p_hi, 2, 0.5) + size * 12
-    expect_equal(bound(slope + level, center = FALSE), want)
+    expect_equal(bound(slope + level, center = FALSE), want, tolerance = 1e-12)
     # brms does not centre a sparse design either.
-    expect_equal(bound(slope + level, sparse = TRUE), want)
+    expect_equal(bound(slope + level, sparse = TRUE), want, tolerance = 1e-12)
     # Without its own prior, it has that of every coefficient.
-    expect_equal(bound(slope, center = FALSE), size + size * 12)
+    expect_equal(
+      bound(slope, center = FALSE), size + size * 12,
+      tolerance = 1e-12
+    )
     # The bound of a centred scale is from the mean of `x`.
     level <- brms::set_prior(
       "normal(2, 0.5)",
       class = "Intercept", dpar = scale
     )
     expect_equal(
-      bound(slope + level), stats::qnorm(p_hi, 2, 0.5) + size * 2
+      bound(slope + level), stats::qnorm(p_hi, 2, 0.5) + size * 2,
+      tolerance = 1e-12
     )
   }
 })
