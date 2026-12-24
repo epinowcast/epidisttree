@@ -4,7 +4,12 @@
 \alias{.edt_init_means}
 \title{Prior means of the intercepts that start a \code{epidisttree} fit}
 \usage{
-.edt_init_means(data, family, formula, data2 = NULL)
+.edt_init_means(
+  data,
+  family,
+  formula,
+  model = .edt_brms_model(data, family, formula)
+)
 }
 \arguments{
 \item{data}{The transformed data, the output of
@@ -14,7 +19,7 @@
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 
-\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
+\item{model}{Output of \code{\link[=.edt_brms_model]{.edt_brms_model()}}.}
 }
 \value{
 A named numeric vector.

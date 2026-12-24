@@ -9,8 +9,7 @@
   data,
   family,
   formula,
-  data2 = NULL,
-  sdata = brms::make_standata(formula, data = data, family = family, data2 = data2)
+  model = .edt_brms_model(data, family, formula)
 )
 }
 \arguments{
@@ -24,9 +23,7 @@
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 
-\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
-
-\item{sdata}{The Stan data of the model.}
+\item{model}{Output of \code{\link[=.edt_brms_model]{.edt_brms_model()}}.}
 }
 \value{
 The elements of \code{starts} for which the Stan code has a parameter
