@@ -665,7 +665,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               for (j in 1:nk) {
                 int e = root_children[gc, j];
                 kfree[all_wrong_key, j] = epidisttree_root_child_free(
-                  e, below[gc, e], gc, pair, pdelay, cfcol, ci, cf, cdf,
+                  e, below[gc, e], gc, pair, pdelay, cfcol, ci, cf, pmf, cdf,
                   cconv, D
                 );
               }
