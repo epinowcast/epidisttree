@@ -80,15 +80,13 @@ them with a message.
 The sampler adapts a dense metric, `metric = "dense_e"`, rather than the
 diagonal one of `brms`. The parameters of the model are strongly
 correlated, for example the delay parameters and the root curve, and a
-dense metric takes the correlation into account, which cuts the steps
-per draw several times over. The metric is estimated from the draws of
-the last slow window of warm-up, which is 500 draws in the default
-warm-up of 1000 iterations. Estimating a covariance matrix needs many
-more draws than parameters, so the dense metric is only the default when
-the model has at most 50 sampled parameters, counted as `brms` counts
-them, with their random effects and spline coefficients. A larger model
-keeps the diagonal metric and says how to change it. Stan shrinks its
-dense estimate towards the diagonal, so 50 is a cautious line. A user
+dense metric takes the correlation into account. The metric is estimated
+from the draws of the last slow window of warm-up, which is 500 draws in
+the default warm-up of 1000 iterations. Estimating a covariance matrix
+needs many more draws than parameters, so the dense metric is only the
+default when the model has at most 50 sampled parameters, counted as
+`brms` counts them, with their random effects and spline coefficients. A
+larger model keeps the diagonal metric and says how to change it. A user
 with more parameters, such as a district random effect on every delay,
 can still pass `metric = "dense_e"` and check the divergences. A
 `metric` the user gives, or a `metric` in the `control` of the `rstan`

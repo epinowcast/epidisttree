@@ -255,10 +255,8 @@ The <code>chronofix</code> sampler updates the true times, the error indicators 
 <li>The default priors differ, so set them with <code>prior</code> if you need them to match.</li>
 </ul>
 <p>For the latent model, use <code><a href="../reference/as_epidist_tree_latent_model.html">as_epidist_tree_latent_model()</a></code> with the same settings.</p>
-<p>We fitted both to 500 cases from the West African Ebola line list, with a range that starts 15 days before the earliest date.
-The marginal model with these settings and <code>chronofix</code> give nearly the same delays.
-The exception is the mean of one delay that rests on 27 cases.
-They agree on which dates are likely to be wrong for at least 99% of recorded dates (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a>).</p>
+<p>On the West African Ebola line list, the marginal model with these settings and <code>chronofix</code> give nearly the same delays, except for one with few cases.
+They also agree on which dates are likely to be wrong (see the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a>).</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="where-the-models-differ">
@@ -279,7 +277,7 @@ The choice moves the delays little, except when cases fall and delays are long (
 <span class="header-section-number">4.2</span> Line lists from an ongoing outbreak<a class="anchor" aria-label="anchor" href="#censoring"></a>
 </h3>
 <p>During an outbreak some events have not happened yet, and people with long delays are the ones still waiting.
-<code>chronofix</code> reads those events as missing dates, which makes the delays too short.
+In <code>chronofix</code> those events count as missing dates, which makes the delays too short.
 <code>epidisttree</code> takes the date the line list was extracted, and allows each unrecorded event to be missing or still to come (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a>).
 The default is the latest recorded date, so a default fit makes this correction.</p>
 </div>
@@ -290,7 +288,7 @@ The default is the latest recorded date, so a default fit makes this correction.
 <p><code>chronofix</code> needs to know each person’s group, so a case with no outcome is left out or given a group.
 <code>epidisttree</code> keeps the case and weighs each pathway it could be on.
 With pathways for death and recovery, this estimates the case fatality ratio (see the <a href="https://epidisttree.epinowcast.org/articles/cfrnow.html">cfrnow article</a>).
-In the latent model, delays cannot yet differ by pathway when some pathways are unknown.</p>
+In the latent model, delays cannot differ by pathway when some pathways are unknown.</p>
 </div>
 <div class="section level3" number="4.4">
 <h3 id="covariates">

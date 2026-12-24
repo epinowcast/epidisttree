@@ -50,9 +50,8 @@ reported for each person already in it.
   lengthens and widens it.
 - During an outbreak recent cases have not had time for long delays, so
   estimates that ignore this are too short.
-- You can nowcast the line list itself, person by person. You get which
-  events are still to be reported for each person and when, given the
-  dates they already have.
+- You can nowcast the line list itself, with the events still to be
+  reported for each person and when.
 - A person’s delays share events, so a missing date in the middle of a
   chain is still informed by the dates either side.
 - You get the delays, the probability that each date is wrong and a
@@ -66,7 +65,9 @@ this order:
 - To get started, [fitting a model to a line list with wrong and missing
   dates](https://epidisttree.epinowcast.org/articles/epidisttree.html).
 - For the likelihood, the [model
-  guide](https://epidisttree.epinowcast.org/articles/model.html).
+  article](https://epidisttree.epinowcast.org/articles/model.html).
+- For sampling a time for every event, the [latent
+  model](https://epidisttree.epinowcast.org/articles/latent-model.html).
 - For how the model differs from `chronofix`, [epidisttree and
   chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
 - For a worked example on real data, [the Ebola line list compared with

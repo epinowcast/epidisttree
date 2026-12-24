@@ -121,7 +121,7 @@
 <li>Line lists miss dates, and dropping incomplete records throws away what the other dates say.</li>
 <li>Some recorded dates are wrong, and fitting a wrong date as a delay lengthens and widens it.</li>
 <li>During an outbreak recent cases have not had time for long delays, so estimates that ignore this are too short.</li>
-<li>You can nowcast the line list itself, person by person. You get which events are still to be reported for each person and when, given the dates they already have.</li>
+<li>You can nowcast the line list itself, with the events still to be reported for each person and when.</li>
 <li>A person’s delays share events, so a missing date in the middle of a chain is still informed by the dates either side.</li>
 <li>You get the delays, the probability that each date is wrong and a corrected date for every event, all with uncertainty.</li>
 </ul>
@@ -132,7 +132,8 @@
 <p>To learn more about <code>epidisttree</code> we recommend reading the vignettes in this order:</p>
 <ul>
 <li>To get started, <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">fitting a model to a line list with wrong and missing dates</a>.</li>
-<li>For the likelihood, the <a href="https://epidisttree.epinowcast.org/articles/model.html">model guide</a>.</li>
+<li>For the likelihood, the <a href="https://epidisttree.epinowcast.org/articles/model.html">model article</a>.</li>
+<li>For sampling a time for every event, the <a href="https://epidisttree.epinowcast.org/articles/latent-model.html">latent model</a>.</li>
 <li>For how the model differs from <code>chronofix</code>, <a href="https://epidisttree.epinowcast.org/articles/chronofix.html">epidisttree and chronofix</a>.</li>
 <li>For a worked example on real data, <a href="https://epidisttree.epinowcast.org/articles/ebola.html">the Ebola line list compared with <code>chronofix</code></a>.</li>
 <li>For estimates part way through an outbreak, <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time delays adjusted for right censoring and truncation</a>.</li>

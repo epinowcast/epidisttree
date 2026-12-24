@@ -35,7 +35,7 @@ Every event of every person has a continuous time \\t^\*\_e\\, sampled
 with the delay parameters (Figure [2.1](#fig:schematic)). Its day is
 \\t_e = \lfloor t^\*\_e \rfloor\\.
 
-Two things are still summed over for each person:
+For each person we still sum over:
 
 - whether each recorded date is right or wrong
 - whether each unrecorded event was missed or was too late to be

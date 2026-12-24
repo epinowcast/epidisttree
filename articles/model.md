@@ -9,9 +9,9 @@ article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 ### 1.1 What are we going to do
 
-We set out the marginal model, which `epidisttree` fits to the output of
-[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
-one piece at a time.
+We describe the marginal model, which `epidisttree` fits to the output
+of
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md):
 
 1.  The delays between events, arranged as a tree.
 2.  How true dates become recorded dates: errors, missing dates and the
@@ -50,12 +50,10 @@ observed directly. A recorded date can be correct or wrong, an event can
 be missing, and an event can be unrecorded because it has not happened
 by the observation time.
 
-Figure [2.1](#fig:schematic) shows the pieces of the model.
-
 - The events that can happen to a person, such as onset, report,
-  hospital admission and death, are linked by delays. The delays form a
-  tree, in which every event after the first follows exactly one earlier
-  event, its *parent*.
+  hospital admission and death, are linked by delays (Figure
+  [2.1](#fig:schematic)). The delays form a tree, in which every event
+  after the first follows exactly one earlier event, its *parent*.
 - Each event has a true date. A child’s true date is its parent’s true
   date plus a delay drawn from that delay’s distribution.
 - The line list holds the recorded dates. A recorded date is either
@@ -72,9 +70,9 @@ People may follow different pathways, such as dying or recovering, and
 the pathway may not be known. A line list may also hold only people who
 have had one event, its *entry event*, such as hospital admission.
 
-The model asks which delay distributions and error and missingness
-probabilities best explain what was recorded for everyone in the line
-list. It adds up the probability of the recorded dates over every
+The delay distributions and the error and missingness probabilities are
+estimated from what was recorded for everyone in the line list. The
+likelihood adds up the probability of the recorded dates over every
 possible set of true dates. The true dates and error indicators are
 summed out rather than sampled, so only the model parameters are
 sampled. The latent model,
@@ -119,8 +117,6 @@ sets \\T\\.
 
 ## 4 The delays between events
 
-The delays are what most users want to estimate.
-
 Each delay \\k\\ has a continuous distribution with density \\f_k\\. Its
 family can be any that both `epidist` and `primarycensored` ([Abbott,
 Brand, et al. 2026](#ref-primarycensored)) support. These are the
@@ -156,10 +152,9 @@ A pathway with several delays chains them along the tree. In Figure
 admission delay followed by the hospital admission to death delay. Each
 delay has its own distribution and parameters.
 
-The model never needs the distribution of the total time. It sums over
-the true date of every event in between. A missing or wrong hospital
-admission date is therefore handled by trying every day it could have
-been.
+The likelihood sums over the true date of every event in between, so a
+missing or wrong hospital admission date is handled by trying every day
+it could have been.
 
 Branches are independent given their parent’s date. The report date and
 the hospital admission date both depend on the onset date, but not on
@@ -183,14 +178,12 @@ piece below is set relative to it.
 
 ### 5.1 Wrong dates
 
-Some recorded dates are wrong.
-
 A recorded date is correct with probability \\1 - \epsilon\\. Otherwise
 it is wrong, and an *error family* sets where it falls. Given a true
 date \\t\\ and that the event is recorded, the probability of the
 recorded date \\y\\ is \\ \Pr(y \mid t) = (1 - \epsilon)\\ \mathbb{1}(y
 = t) + \epsilon\\ f(y \mid t), \tag{5.1} \\ where \\f\\ is the error
-family. There are three error families.
+family. The error families are:
 
 - `"uniform"`: \\f(y \mid t) = 1 / N\\ over the \\N\\ days from
   `date_min` to the observation time \\T\\, so \\N\\ is set row by row.
@@ -212,8 +205,8 @@ date, and only between `date_min` and \\T\\. Its weights are rescaled to
 sum to one over those days. \\M\\ is where the kernel falls below 1% of
 its peak, with its scale at the 90th percentile of its prior.
 
-Several error families form a *mixture*. For example a uniform and a
-Laplace family read a wrong date as near its true date or as anywhere in
+Several error families form a *mixture*. For example with a uniform and
+a Laplace family a wrong date can be near its true date or anywhere in
 the range. The weights of the families add up to one, and each family
 after the first has a parameter for its log-odds against the first.
 
@@ -573,7 +566,7 @@ pathway has.
 ## 9 The likelihood
 
 The likelihood is the probability of what was recorded for a person,
-given the parameters. We build it for one individual in three steps.
+given the parameters. We build it for one individual.
 
 First, multiply the root prior, each delay and each event’s evidence,
 and add over every set of true dates: \\ L_i = \sum\_{\\t_e\\} q(t_r)\\
@@ -600,10 +593,9 @@ missing.
 ## 10 How the likelihood is computed
 
 The likelihood is a sum over every combination of true dates, which is
-too many to add one by one. `epidisttree` gets the same sum faster, and
-you can use the package without reading how. It computes Equation
-[(9.1)](#eq:lik) one event at a time, starting from the events that
-nothing follows and working back to the root (Figure
+too many to add one by one. `epidisttree` gets the same sum faster by
+computing Equation [(9.1)](#eq:lik) one event at a time, starting from
+the events that nothing follows and working back to the root (Figure
 [10.1](#fig:messages)). How much work an event takes depends on what
 follows it in the person’s pathway.
 
@@ -652,11 +644,11 @@ Each \\m_e(s)\\ depends only on the gaps between a person’s dates, not
 on when in the outbreak they fall. So people with the same gaps, pathway
 and covariates share it, and only the sum over the root’s date is done
 for each person. People whose dates are near their observation time
-share it only with others the same number of days from theirs. Two more
-things are done once. People with the same dates, pathway, covariates
-and observation time are combined into one row, whose log-likelihood is
-multiplied by their number. The probabilities of each delay (Equation
-[(4.1)](#eq:pmf)) are computed once for each set of covariates.
+share it only with others the same number of days from theirs. People
+with the same dates, pathway, covariates and observation time are
+combined into one row, whose log-likelihood is multiplied by their
+number. The probabilities of each delay (Equation [(4.1)](#eq:pmf)) are
+computed once for each set of covariates.
 
 ### 10.2 Which days are summed over
 
@@ -741,15 +733,13 @@ probability of a delay of \\t - s\\ days and adds up over \\t\\ from
 
 An event that ends one delay and starts another, or starts several, has
 one time within its day, which those delays share. By default
-(`quad_nodes = 1`) the model does not use this, because the bias it
-causes is small for most delays. When the shared event was often
-unrecorded, the estimated standard deviation of a delay was about 2% too
-low for a true value of 2 days, 7% at 0.8 days and 13% at 0.2 days (see
-the [shared events
-article](https://epidisttree.epinowcast.org/articles/shared-events.html)).
-Set `quad_nodes = 5` when delays have a standard deviation of about a
-day or less and a shared event is often unrecorded. The fit then takes
-longer.
+(`quad_nodes = 1`) each delay has its own time within the day. The
+estimated standard deviations of short delays are then too low when the
+shared event is often unrecorded. Set `quad_nodes = 5` when delays have
+a standard deviation of about a day or less and a shared event is often
+unrecorded (see the [shared events
+article](https://epidisttree.epinowcast.org/articles/shared-events.html)
+for the size of the bias and how much longer the fit takes).
 
 The bias arises because each daily pmf averages over the time within the
 day on its own. If the shared event is unrecorded and dates on at least
@@ -778,8 +768,8 @@ weights \\g_j\\, which all its delays share (Figure
 a rule for integrating with few points. The probability of a delay
 between two nodes is the difference of its cdf over a narrow cell around
 them. With an exponential growth prior, the weights of the root’s nodes
-also follow the growth within the day. All other rows keep the daily
-likelihood. The latent model,
+also follow the growth within the day. All other rows use the daily
+probabilities of Equation [(4.1)](#eq:pmf). The latent model,
 [`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
 samples one time for each event, so its delays share it in every row.
 
@@ -889,7 +879,7 @@ followed up was missed, and a later one can still be reported. The date
 \end{cases} \\ Here \\C\\ is the last contact date, which is \\T\\ for a
 person without one (Section [5.4](#contact)). A wrong date is drawn from
 the error family over the days from `date_min` to \\T'\\. An event on or
-before \\C\\ stays unrecorded, because the model reads it as missing.
+before \\C\\ stays unrecorded, because it is then missing.
 
 Each draw gives one projected line list. Counting its dates by event and
 day gives a nowcast of the counts. With unknown pathways each draw also

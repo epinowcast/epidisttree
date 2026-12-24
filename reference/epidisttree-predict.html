@@ -118,8 +118,8 @@ family, used by <code><a href="https://mc-stan.org/rstantools/reference/log_lik.
 covariates, and <code>n</code> is the number of individuals sharing each pattern.
 As in <code>epidist</code>, the log-likelihood of a row is that of one individual
 times <code>n</code>, so the row log-likelihoods sum to the log-likelihood the model
-is fitted to. <code>loo</code> then leaves out one pattern at a time, which is the
-same as leaving out one individual only when every <code>n</code> is one. The
+is fitted to. <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> of a fit has one value for each person (see
+<a href="epidisttree-loo.html">epidisttree-loo</a>). The
 log-likelihood comes from the Stan likelihood of the fit where it can be
 run (see <code><a href="dot-edt_stan_log_lik.html">.edt_stan_log_lik()</a></code>), and otherwise from <code><a href="dot-edt_upward.html">.edt_upward()</a></code>, the R
 version of it.</p>

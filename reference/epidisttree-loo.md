@@ -119,12 +119,11 @@ pair the people of the fits, and stop when they are not the same people
 in the same order.
 
 Moment matching needs a fit with
-`save_pars = brms::save_pars(all = TRUE)`. It also leaves out one person
-at a time.
+`save_pars = brms::save_pars(all = TRUE)`.
 
 [`loo::loo_subsample()`](https://mc-stan.org/loo/reference/loo_subsample.html)
-is of the rows of the fit, so its results should not be compared between
-fits.
+works on the rows of the fit and not on people, so its results should
+not be compared between fits.
 
 ## See also
 
@@ -144,3 +143,26 @@ Other epidisttree_model:
 [`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
 [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md),
 [`summary.epidist_fit()`](https://epidisttree.epinowcast.org/reference/summary.epidist_fit.md)
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_epidisttree(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_tree_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal()
+)
+gamma_fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = stats::Gamma(link = "log")
+)
+loo::loo(fit, gamma_fit)
+} # }
+```

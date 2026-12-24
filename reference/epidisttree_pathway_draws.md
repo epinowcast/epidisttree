@@ -3,9 +3,9 @@
 The probability of each pathway, from the `ppath` parameters, in the
 long format of `tidybayes`, with one row per draw, row of `newdata` and
 pathway. Each `ppath` parameter is the log-odds of its pathway against
-the first, so the probabilities are a softmax and sum to one. They are
-in the model when some row has more than one possible pathway, or the
-formula names a `ppath` parameter (see
+the first, and the probabilities sum to one. They are in the model when
+some row has more than one possible pathway, or the formula names a
+`ppath` parameter (see
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)).
 Covariates of the `ppath` formulas are taken from `newdata`.
 

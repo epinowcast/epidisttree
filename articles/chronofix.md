@@ -100,11 +100,9 @@ For the latent model, use
 [`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md)
 with the same settings.
 
-We fitted both to 500 cases from the West African Ebola line list, with
-a range that starts 15 days before the earliest date. The marginal model
-with these settings and `chronofix` give nearly the same delays. The
-exception is the mean of one delay that rests on 27 cases. They agree on
-which dates are likely to be wrong for at least 99% of recorded dates
+On the West African Ebola line list, the marginal model with these
+settings and `chronofix` give nearly the same delays, except for one
+with few cases. They also agree on which dates are likely to be wrong
 (see the [Ebola
 article](https://epidisttree.epinowcast.org/articles/ebola.html)).
 
@@ -125,10 +123,10 @@ article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 ### 4.2 Line lists from an ongoing outbreak
 
 During an outbreak some events have not happened yet, and people with
-long delays are the ones still waiting. `chronofix` reads those events
-as missing dates, which makes the delays too short. `epidisttree` takes
-the date the line list was extracted, and allows each unrecorded event
-to be missing or still to come (see the [real-time
+long delays are the ones still waiting. In `chronofix` those events
+count as missing dates, which makes the delays too short. `epidisttree`
+takes the date the line list was extracted, and allows each unrecorded
+event to be missing or still to come (see the [real-time
 article](https://epidisttree.epinowcast.org/articles/real-time.html)).
 The default is the latest recorded date, so a default fit makes this
 correction.
@@ -140,8 +138,8 @@ is left out or given a group. `epidisttree` keeps the case and weighs
 each pathway it could be on. With pathways for death and recovery, this
 estimates the case fatality ratio (see the [cfrnow
 article](https://epidisttree.epinowcast.org/articles/cfrnow.html)). In
-the latent model, delays cannot yet differ by pathway when some pathways
-are unknown.
+the latent model, delays cannot differ by pathway when some pathways are
+unknown.
 
 ### 4.4 Groups and covariates
 

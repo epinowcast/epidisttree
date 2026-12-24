@@ -75,14 +75,16 @@ Set the attributes of the model data
 - quad_nodes:
 
   Number of Gauss-Legendre nodes for the time within its day of an event
-  whose time is shared by two or more delays. A recorded event is pinned
-  to its day, so the nodes matter for an unrecorded event with recorded
-  dates on at least two sides of it. Its delays are then integrated over
-  its time rather than over each delay's own. The default `1` keeps the
-  daily delay pmfs for every event. Set `5` to remove the downward bias
-  in the delay sds that independent daily delays give when such events
-  are common. It is slower, as each gradient takes roughly 20 to 30
-  times longer at 5 nodes on the Ebola data.
+  whose time is shared by two or more delays. The nodes matter for an
+  unrecorded event with recorded dates on at least two sides of it. Its
+  delays are then integrated over its time rather than over each delay's
+  own. The default `1` keeps the daily delay pmfs for every event. Set
+  `5` to remove the downward bias in the delay sds that independent
+  daily delays give when such events are common. It is slower. Each
+  gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated
+  line lists of 2000 people, and about 5 times as long on the Ebola line
+  list. Giving every person in the Ebola line list a last contact date
+  makes a gradient at 5 nodes take about 12 times as long again.
 
 - paths:
 

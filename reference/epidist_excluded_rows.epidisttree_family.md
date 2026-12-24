@@ -12,8 +12,7 @@ leaves the rows this method returns out of
 [`brms::posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
 and
 [`brms::pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html)
-on a fit, so [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html)
-counts one row per pattern of recorded dates and covariates.
+on a fit.
 
 ## Usage
 

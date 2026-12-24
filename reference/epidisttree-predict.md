@@ -40,8 +40,10 @@ Rows of the fitted data are unique patterns of recorded dates and
 covariates, and `n` is the number of individuals sharing each pattern.
 As in `epidist`, the log-likelihood of a row is that of one individual
 times `n`, so the row log-likelihoods sum to the log-likelihood the
-model is fitted to. `loo` then leaves out one pattern at a time, which
-is the same as leaving out one individual only when every `n` is one.
+model is fitted to.
+[`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) of a fit has
+one value for each person (see
+[epidisttree-loo](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)).
 The log-likelihood comes from the Stan likelihood of the fit where it
 can be run (see
 [`.edt_stan_log_lik()`](https://epidisttree.epinowcast.org/reference/dot-edt_stan_log_lik.md)),

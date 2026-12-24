@@ -11,16 +11,14 @@ linked by delays on a tree. A recorded
 date is wrong with probability perror, in which case its error family
 sets where it falls (see epidisttree_family()). Dates may be missing.
 Rather than sampling the true dates and error indicators, the likelihood
-sums over them, in closed form
-for trees of depth one or two and on a daily grid otherwise, so the model
+sums over them, so the model
 can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:description" content="epidisttree registers a model for line lists with several event dates per
 individual as an epidist::epidist() model type. True event dates are
 linked by delays on a tree. A recorded
 date is wrong with probability perror, in which case its error family
 sets where it falls (see epidisttree_family()). Dates may be missing.
 Rather than sampling the true dates and error indicators, the likelihood
-sums over them, in closed form
-for trees of depth one or two and on a daily grid otherwise, so the model
+sums over them, so the model
 can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -98,8 +96,7 @@ linked by delays on a tree. A recorded
 date is wrong with probability <code>perror</code>, in which case its error family
 sets where it falls (see <code><a href="epidisttree_family.html">epidisttree_family()</a></code>). Dates may be missing.
 Rather than sampling the true dates and error indicators, the likelihood
-sums over them, in closed form
-for trees of depth one or two and on a daily grid otherwise, so the model
+sums over them, so the model
 can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
     </div>
 
@@ -120,9 +117,9 @@ event alone, for example <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</
 That age effect needs a prior from you (see <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>).
 An offset is fixed at <code>0</code> unless the formula names it.</p>
 <p>Every delay is discretised to daily dates with the double censored
-distributions of <code>primarycensored</code>, truncated at <code>max_delay</code>. Chaining
-daily distributions through an unrecorded intermediate event ignores the
-time within that day, which is an approximation.</p>
+distributions of <code>primarycensored</code>, truncated at <code>max_delay</code>. With
+<code>quad_nodes = 1</code>, the delays on either side of an unrecorded event each
+have their own time within its day.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

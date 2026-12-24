@@ -8,13 +8,16 @@ article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 `epinowcast` ([Abbott et al. 2024](#ref-epinowcast)) and `epidisttree`
 deal with many of the same surveillance biases, such as reporting
-delays, right truncation and missing dates. Their aims differ.
-`epinowcast` follows an epidemic over time from counts, and does much
-more than nowcast. It estimates incidence, reporting delays, growth and
-reproduction numbers in one model, and forecasts. `EpiNow2` ([Abbott et
-al. 2026](#ref-epinow2)) estimates infections, reproduction numbers and
-growth rates from case counts, and forecasts. `epidisttree` estimates
-the delays and true dates of the people in a line list.
+delays, right truncation and missing dates. `epinowcast` follows an
+epidemic over time from counts, and does much more than nowcast. It
+estimates incidence, reporting delays, growth and reproduction numbers
+in one model, and forecasts. It corrects for reporting delays, right
+truncation, missing dates and cases that are never reported. You can
+choose its delay, infection and observation models, and give each a
+formula with covariates, random effects and changes over time. `EpiNow2`
+([Abbott et al. 2026](#ref-epinow2)) estimates infections, reproduction
+numbers and growth rates from case counts, and forecasts. `epidisttree`
+estimates the delays and true dates of the people in a line list.
 
 ## 2 The models side by side
 

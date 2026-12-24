@@ -72,6 +72,6 @@ Use `cfrnow` when:
   but recoveries are timed.
 
 Use `epidisttree` when dates are often wrong or missing, or when you
-also want the delays between other events. A [simulation
-study](https://epidisttree.epinowcast.org/articles/cfrnow.html) fits
-both to the same line lists.
+also want the delays between other events (see the [simulation
+study](https://epidisttree.epinowcast.org/articles/cfrnow.html) for both
+fitted to the same line lists).

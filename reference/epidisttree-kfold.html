@@ -7,13 +7,11 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Leave people out and refit — epidisttree-kfold"><meta name="description" content="loo::kfold() refits the model without some of the people and predicts
 them, for one fold of people at a time.
-brms::reloo() does so for each person that loo::loo() could not
-approximate well.
+brms::reloo() does so for each person with a Pareto k over k_threshold.
 Both work for every epidisttree fit, with one value for each person in the
 order of the line list, as in epidisttree-loo."><meta property="og:description" content="loo::kfold() refits the model without some of the people and predicts
 them, for one fold of people at a time.
-brms::reloo() does so for each person that loo::loo() could not
-approximate well.
+brms::reloo() does so for each person with a Pareto k over k_threshold.
 Both work for every epidisttree fit, with one value for each person in the
 order of the line list, as in epidisttree-loo."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -88,8 +86,7 @@ order of the line list, as in epidisttree-loo."><meta property="og:image" conten
     <div class="ref-description section level2">
     <p><code><a href="https://mc-stan.org/loo/reference/kfold-generic.html" class="external-link">loo::kfold()</a></code> refits the model without some of the people and predicts
 them, for one fold of people at a time.
-<code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> does so for each person that <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> could not
-approximate well.
+<code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> does so for each person with a Pareto k over <code>k_threshold</code>.
 Both work for every <code>epidisttree</code> fit, with one value for each person in the
 order of the line list, as in <a href="epidisttree-loo.html">epidisttree-loo</a>.</p>
     </div>
@@ -193,10 +190,7 @@ fits. <code>reloo()</code> returns <code>loo</code> with new values for the peop
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A person is left out by lowering the count <code>n</code> of their row, which stays in
-the data with a count of 0 when no one is left.
-A row with a count of 0 adds nothing to the likelihood.
-So the root window, <code>date_min</code>, <code>max_delay</code>, the basis of every smooth, the
+    <p>The root window, <code>date_min</code>, <code>max_delay</code>, the basis of every smooth, the
 priors and the levels of every factor are the same in each refit, and only
 the data differ.
 <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> approximates the same refits.
@@ -213,7 +207,7 @@ data nor a prior of its own, such as that of a covariate level only held by
 people who are left out.
 Set a prior on the coefficient, or keep the level in every fold with
 <code>folds = "stratified"</code>.
-The check also needs data from people whose pathway is known, so it can
+This check also needs data from people whose pathway is known, so it can
 refuse a fold that keeps only a few of them.
 For a non-linear parameter it looks at the parameter's own formula, and not
 at how the parameter enters the main one.
@@ -252,6 +246,25 @@ The refits cannot run in parallel through the <code>future</code> package, so
 <code><a href="summary.epidist_fit.html">summary.epidist_fit()</a></code></p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="simulate_epidisttree.html">simulate_epidisttree</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fl">100</span>, <span class="va">delays</span>,</span></span>
+<span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">data</span>,</span></span>
+<span class="r-in"><span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">loo</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/loo/reference/kfold-generic.html" class="external-link">kfold</a></span><span class="op">(</span><span class="va">fit</span>, K <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">reloo</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

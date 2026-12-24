@@ -19,10 +19,7 @@ individual is conditioned on being in the line list, as in
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 The probability of that is computed here at `quad_nodes` nodes within
 each day, and in that model from the daily delay pmfs, whatever its
-`quad_nodes`. It is a constant of the stratum and pathway that does not
-depend on any individual's times, so it normalises the density and does
-not sum over the events of a row. The root time has the density of the
-root prior.
+`quad_nodes`. The root time has the density of the root prior.
 
 ## Usage
 
@@ -89,7 +86,7 @@ and [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) of a fit
 use the 5-node marginal likelihood of the rows, whatever `quad_nodes`
 is. That includes its probability of being in the line list from the
 daily delay pmfs. `posterior_predict()` and `posterior_epred()` are not
-yet supported.
+supported.
 
 `max_delay` cuts the time between two events here, and the number of
 days between their dates in

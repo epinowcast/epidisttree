@@ -50,9 +50,9 @@ article gives the formulas.
 Several error families form a mixture, as in
 [`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html),
 such as `error = c("uniform", "laplace")`. Each family but the first has
-a mixing weight named after it, such as `errorthetalaplace`, on the
-scale of a softmax with the first family as reference. The kernel
-parameters and mixing weights take formulas, such as
+a mixing weight named after it, such as `errorthetalaplace`, as its
+log-odds against the first family. The kernel parameters and mixing
+weights take formulas, such as
 `brms::bf(mu ~ 1, errorthetalaplace ~ site)`. Each error family can
 appear once.
 
