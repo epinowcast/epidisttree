@@ -55,14 +55,13 @@ jobs:
           path: pc
           fetch-depth: 0
       - run: git -C pc log -1 --format='primarycensored %h %s'
-      - name: Apply the change, on main or on main with the two open fixes
+      - name: Apply the change, on main or on main with the open lognormal fix
         run: |
           cd pc
           git config user.name bench; git config user.email bench@example.com
           if [ "${{ matrix.job }}" = "pcd merged" ]; then
-            git merge --no-edit origin/combine-tail-fixes origin/fix/lognormal-large-sdlog || {
-              git merge --abort || true; git reset --hard
-              git merge --no-edit origin/combine-tail-fixes; git merge --no-edit origin/fix/lognormal-large-sdlog; }
+            git rev-parse -q --verify origin/fix/lognormal-large-sdlog && git merge --no-edit origin/fix/lognormal-large-sdlog
+            git log -3 --oneline
           fi
           git apply --3way --index ../inst/dev/gamma-cpp/pcd.patch
           git diff --cached --stat; git commit -qm patched
