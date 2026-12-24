@@ -824,11 +824,8 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   vector[N * G] lnone;
   // The probability the entry event has happened, for the same keys.
   vector[N * G] lent;
-  // The distribution functions before the end of the record, by end day.
-  int cap = min(N, 16);
-  int nt = 0;
-  array[cap] int tkey;
-  array[cap, size(Dk)] vector[0] tcache;
+  // The distribution functions of the delays by day, for the same parameters.
+  array[size(Dk)] vector[0] tails;
   array[size(Dk)] matrix[0, 0] lag;
   // The longest record of the slice, and from the trees the lags and tails
   // that messages use. A message from an event with children to a parent on
@@ -868,7 +865,6 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       held = i;
       lagged = 0;
       nk = 0;
-      nt = 0;
     }
     array[E] int rec;
     array[E] int day = rep_array(0, E);
@@ -941,29 +937,14 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         seen[at] = {h, win[n], tend, curve[n]};
         if (!lagged) {
           profile("lat_lags") {
+            tails = epidisttree_latent_tails(
+              i, edt_dpars_pack, Dk, lnorm, tmax
+            );
             lag = epidisttree_latent_lags(
-              i, edt_dpars_pack, Dk, lagmax, lnorm
+              i, edt_dpars_pack, Dk, lagmax, tails
             );
           }
           lagged = 1;
-        }
-        array[size(Dk)] vector[0] tails;
-        int slot = 0;
-        for (j in 1:nt) {
-          if (tkey[j] == tend) {
-            slot = j;
-            break;
-          }
-        }
-        if (slot > 0) {
-          tails = tcache[slot];
-        } else {
-          tails = epidisttree_latent_tails(i, edt_dpars_pack, Dk, lnorm, tend);
-          if (nt < cap) {
-            nt += 1;
-            tkey[nt] = tend;
-            tcache[nt] = tails;
-          }
         }
         lnone[at] = epidisttree_latent_no_record(
           tree[h, 2], tree[h, 3], tree[h, 4], Dk, lag, tails, win[n], growth,
