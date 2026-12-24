@@ -314,9 +314,10 @@ example \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))}. The
 prior on growth stays the same, so each term has a tighter one.
 
 With \code{k = 4}, the direction of the curve in its last weeks is not reliable
-when an outbreak is turning over or declining. In our simulations a larger
-\code{k}, such as 8, followed it better with wider intervals, and in outbreaks
-turning over the delays and filled in dates were about as good with either.
+when an outbreak is turning over or declining. In our simulations of
+outbreaks turning over, a larger \code{k}, such as 8, followed it better with
+wider intervals, and the delays and filled in dates were about as good with
+either.
 
 The whole formula can be replaced through the \code{formula} of
 \code{\link[epidist:epidist]{epidist::epidist()}}. Without \code{fx = TRUE} a smooth has a standard

@@ -341,7 +341,7 @@ A window of one to three days is too short for a curve, so the prior is then fla
 The default curve can rise and fall once.
 For an outbreak with more than one wave, use a larger $k$, such as `s(root_day, k = 8, fx = TRUE)`.
 With the default $k = 4$, the direction of the curve in the last weeks is not reliable when an outbreak is turning over or declining.
-In our simulations a larger $k$, such as 8, followed it better with wider intervals, and in outbreaks turning over the delays and filled in dates were about as good with either.
+In our simulations of outbreaks turning over, a larger $k$, such as 8, followed it better with wider intervals, and the delays and filled in dates were about as good with either.
 
 The curve needs no case counts.
 The expected number of root events on day $t$, among people who would be in the line list, is proportional to $\exp\{\eta(t)\}$.
