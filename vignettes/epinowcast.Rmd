@@ -20,8 +20,7 @@ bibliography: references.bib
 This page is for users of `epinowcast` or `EpiNow2` who also have a line list (for a first fit, see the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 `epinowcast` [@epinowcast] and `epidisttree` deal with many of the same surveillance biases, such as reporting delays, right truncation and missing dates.
-Their aims differ.
-`epinowcast` follows an epidemic over time from counts, and does much more than nowcast.
+`epinowcast` follows an epidemic over time from counts.
 It estimates incidence, reporting delays, growth and reproduction numbers in one model, and forecasts.
 `EpiNow2` [@epinow2] estimates infections, reproduction numbers and growth rates from case counts, and forecasts.
 `epidisttree` estimates the delays and true dates of the people in a line list.
