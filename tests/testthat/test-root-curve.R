@@ -528,6 +528,14 @@ test_that("an unknown form of the curve's code names the brms version", {
   expect_error(.edt_lroot_code("model {\n}"), .edt_brms_tested(), fixed = TRUE)
 })
 
+test_that("a sparse root curve is an error that says what to change", {
+  expect_error(
+    curve_build(brms::lf(lroot ~ root_day, sparse = TRUE)),
+    "sparse = TRUE",
+    fixed = TRUE
+  )
+})
+
 test_that("the root curve's default priors follow its terms", {
   priors <- function(lroot) {
     p <- .edt_curve_priors(brms::bf(mu ~ 1, lroot), "normal(0, 1)")

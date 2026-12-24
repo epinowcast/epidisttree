@@ -90,8 +90,6 @@ jobs:
             filter: '^(last-contact|pending-tail)$'
           - group: int-threading-fit
             filter: '^int-threading-fit$'
-          - group: int-threading-curve
-            filter: '^int-threading-curve$'
           - group: int-threading-open
             filter: '^int-threading-open$'
           - group: int-threading-pathway
@@ -117,7 +115,7 @@ jobs:
           - group: latent-kernels
             filter: '^latent-(kernels|lpmf)$'
           - group: latent-parts
-            filter: '^latent-(random|onset|stan|tref)$'
+            filter: '^latent-(random|onset|stan|tref|upper-tail)$'
           - group: refit
             filter: '^refit$'
           - group: ranges

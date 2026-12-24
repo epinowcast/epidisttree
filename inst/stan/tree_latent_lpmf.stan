@@ -264,11 +264,49 @@ int epidisttree_latent_leads(int e, int entry, array[] int parent) {
 }
 
 /**
+  * The lag that a delay is longer than with a given probability
+  *
+  * Found by Newton steps on the log of the delay's upper tail against the
+  * log of the lag, from the start of the range that holds it. The result is
+  * differentiated through the steps, as in epidisttree_latent_quantile().
+  *
+  * @param k,i Delay and row.
+  * @param lS Log of the probability that the delay is longer.
+  * @param lo,hi The range of lags in days that holds it, `lo` above 0.
+  * @return The lag.
+  * @ingroup epidisttree
+  */
+real epidisttree_latent_upper_quantile(int k, int i, edt_dpars_decl, real lS,
+                                       real lo, real hi) {
+  real ymax = log(hi);
+  real y = log(lo);
+  real last = y;
+  for (step in 1:60) {
+    real lccdf = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, exp(y));
+    if (is_inf(lccdf)) {
+      // The step went to where the upper tail rounds to 0.
+      y = 0.5 * (y + last);
+      continue;
+    }
+    real ldens = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, exp(y));
+    last = y;
+    y = fmin(ymax, y + (lccdf - lS) / exp(ldens + y - lccdf));
+    if (abs(y - last) < 1e-8) {
+      break;
+    }
+  }
+  return exp(y);
+}
+
+/**
   * Place an event after its parent through the quantile of its delay
   *
   * The delay is truncated to a range of lags. Its density cancels with the
   * Jacobian, which leaves the probability of the range. It is worked out on
   * the log scale, so a range in the lower tail of the delay keeps its value.
+  * One that starts where the delay's upper tail is below 1e-4 is worked out
+  * from the upper tail. There a difference of the distribution function loses
+  * its precision, and rounds to 0 for a delay much longer than usual.
   *
   * @param k,i Delay and row.
   * @param pos Position in the range, in (0, 1).
@@ -284,6 +322,23 @@ vector epidisttree_latent_delay_place(int k, int i, edt_dpars_decl, real pos,
   if (hi <= 0 || hi <= lo || lo >= D) {
     return out;
   }
+  real lcdf_lo = lo > 0
+    ? epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, lo) : negative_infinity();
+  if (lcdf_lo > log1m(1e-4)) {
+    real top = fmin(hi, D);
+    real sl = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, lo);
+    real sh = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, top);
+    // Rounding leaves no digits in the differences below of larger logs.
+    if (sl < -1e6 || sl - sh <= 1e-12) {
+      return out;
+    }
+    out[1] = epidisttree_latent_upper_quantile(
+      k, i, edt_dpars_pack, log_sum_exp(log1m(pos) + sl, log(pos) + sh), lo,
+      top
+    );
+    out[2] = log_diff_exp(sl, sh) - lnorm;
+    return out;
+  }
   real lh = hi >= D
     ? 0 : epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, hi) - lnorm;
   if (is_inf(lh)) {
@@ -292,7 +347,7 @@ vector epidisttree_latent_delay_place(int k, int i, edt_dpars_decl, real pos,
   real lP = lh + log(pos);
   out[2] = lh;
   if (lo > 0) {
-    real ll = epidisttree_delay_lcdf_k(k, i, edt_dpars_pack, lo) - lnorm;
+    real ll = lcdf_lo - lnorm;
     if (lh - ll <= 1e-12) {
       out[2] = negative_infinity();
       return out;

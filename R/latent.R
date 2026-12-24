@@ -29,6 +29,8 @@
 #' More individuals narrow the posterior of the delay parameters but not of
 #' the times, so this puts both on a similar scale and shortens warm-up.
 #' It does not change the model.
+#' Reading the time of a single event, from `edt_zu` or `edt_zw`, can need
+#' longer chains than the delay parameters do.
 #'
 #' The times start in the middle of their ranges, also when an `init` given
 #' as a list or a function leaves them out.
