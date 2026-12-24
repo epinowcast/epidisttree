@@ -112,3 +112,34 @@ test_that("the Stan nodes share out each day as the R ones do", {
     rbind(c(0.6, 0.2), c(0.2, 0), c(0, 0))
   )
 })
+
+test_that("two unrecorded events in a row have the exact density", {
+  withr::local_options(epidisttree.stan_log_lik = FALSE)
+  day <- as.Date("2025-01-10")
+  none <- as.Date(NA)
+  gaps <- c(1, 2, 6)
+  data <- suppressWarnings(suppressMessages(as_epidist_tree_model(
+    data.frame(a = day, b = none, c = none, d = day + gaps),
+    with_families(
+      epidisttree_delays(c("a", "b", "c"), c("b", "c", "d")),
+      stats::Gamma(link = "log")
+    ),
+    obs_date = Inf, date_min = day, max_delay = 40, primary = "uniform",
+    quad_nodes = 5
+  )))
+  data <- free_dpars(data, c("pmiss", "perror"))
+  dpars <- .edt_dpar_spec(data)$dpars
+  pars <- list(perror = 0, pmiss = 0.2)
+  pars[grep("^mu", dpars, value = TRUE)] <- 1.5
+  pars[grep("^shape", dpars, value = TRUE)] <- 0.5
+  # Gamma delays with the same rate add up to a gamma delay.
+  between <- primarycensored::dprimarycensored(
+    gaps, stats::pgamma,
+    shape = 1.5, rate = 0.5 / 1.5
+  )
+  expect_equal(
+    marginal_row_ll(data, pars),
+    log(between) + 2 * log(0.2 * 0.8) - log1p(-0.2^4),
+    tolerance = 5e-3
+  )
+})
