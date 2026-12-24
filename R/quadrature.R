@@ -171,6 +171,9 @@
     return(array(pmf, c(n_s, D, 1L, 1L)))
   }
   delay_dist <- epidist::epidist_family_dist(family)
+  if (family == "gengamma") {
+    delay_dist$p <- .edt_pgengamma
+  }
   primary <- .edt_primary(pgrowth)
   half <- nodes$glw / 8
   Qp <- if (parent) Q else 1L
@@ -218,6 +221,24 @@
     }
   }
   return(out)
+}
+
+#' Distribution function of a generalised gamma delay
+#'
+#' In the Stacy form of `flexsurv::pgengamma.orig()`, whose upper tail is
+#' one minus the distribution function and so rounds to 0 at a long delay.
+#'
+#' @param q Delays, 0 or more.
+#' @param shape,scale,k Parameters of the Stacy form.
+#' @param lower.tail,log.p As in [stats::pgamma()].
+#' @return A numeric vector.
+#' @keywords internal
+.edt_pgengamma <- function(q, shape, scale = 1, k, lower.tail = TRUE,
+                           log.p = FALSE) {
+  return(stats::pgamma(
+    (pmax(q, 0) / scale)^shape, k,
+    lower.tail = lower.tail, log.p = log.p
+  ))
 }
 
 #' Delay probabilities for one delay of an upward pass

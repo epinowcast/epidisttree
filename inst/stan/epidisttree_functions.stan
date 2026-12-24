@@ -200,6 +200,67 @@ vector epidisttree_delay_pmf(data int D, data int dist_id,
 }
 
 /**
+  * Upper tail of a delay at a lag
+  *
+  * One minus the distribution function rounds to 0 for a delay much longer
+  * than usual, and this does not.
+  *
+  * @param x Lag in days, above 0.
+  * @param dist_id,params As in epidisttree_delay_pmf(), for a lognormal,
+  *   gamma, Weibull, exponential or generalised gamma delay.
+  * @param day_level As in epidisttree_delay_cum(). If 1, the lag is one
+  *   where epidisttree_has_tail() is 1.
+  * @return The probability the delay is above `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_tail(data real x, data int dist_id,
+                           array[] real params, data int day_level) {
+  if (day_level) {
+    return exp(primarycensored_uniform_lccdf(x | dist_id, params, 1));
+  }
+  if (dist_id == 1) {
+    // The inverse of a lognormal delay is lognormal.
+    return exp(dist_lcdf(inv(x) | {-params[1], params[2]}, 1));
+  }
+  if (dist_id == 2) {
+    return exp(
+      gamma_lcdf_lccdf_logx(log(x) + log(params[2]), params[1])[2]
+    );
+  }
+  if (dist_id == 3) {
+    // The gradient is not finite once the cumulative hazard overflows.
+    return exp(-exp(fmin(700, params[1] * (log(x) - log(params[2])))));
+  }
+  if (dist_id == 4) {
+    return exp(-params[1] * x);
+  }
+  return exp(
+    gamma_lcdf_lccdf_logx(
+      params[1] * (log(x) - log(params[2])), params[3]
+    )[2]
+  );
+}
+
+/**
+  * Whether epidisttree_delay_tail() applies at a lag
+  *
+  * It always does for a parent at an exact time. For a parent integrated
+  * over its day, primarycensored has the upper tail of three families with
+  * a uniform primary event, at lags above their mean.
+  *
+  * @param x,dist_id,params,primary_id,day_level As in
+  *   epidisttree_delay_cum().
+  * @return 1 if it does, 0 otherwise.
+  * @ingroup epidisttree
+  */
+int epidisttree_has_tail(data real x, data int dist_id, array[] real params,
+                        data int primary_id, data int day_level) {
+  return !day_level
+         || (check_for_uniform_survival(dist_id, primary_id)
+             && check_uniform_survival_delay(x, dist_id, params, 1));
+}
+
+/**
   * Distribution function of a delay at a lag
   *
   * With `day_level` the delay is primary event censored over the parent's
@@ -207,17 +268,25 @@ vector epidisttree_delay_pmf(data int D, data int dist_id,
   * parent is at an exact time and it is the delay's own distribution
   * function. Both are 0 at lags of 0 or less.
   *
+  * With `far` it is less 1, from the upper tail. The difference of two such
+  * values is the same, and keeps its precision when both are close to 1.
+  *
   * @param x Lag in days.
   * @param dist_id,params,primary_id,primary_params As in
   *   epidisttree_delay_pmf().
   * @param day_level Whether the parent's time within its day is integrated
   *   out by the primary event distribution.
-  * @return The probability the delay is at most `x`.
+  * @param far Whether to take the upper tail.
+  * @return The probability the delay is at most `x`, less 1 if `far`.
   * @ingroup epidisttree
   */
 real epidisttree_delay_cum(data real x, data int dist_id,
                           array[] real params, data int primary_id,
-                          array[] real primary_params, data int day_level) {
+                          array[] real primary_params, data int day_level,
+                          int far) {
+  if (far) {
+    return -epidisttree_delay_tail(x, dist_id, params, day_level);
+  }
   if (x <= 0) {
     return 0;
   }
@@ -265,36 +334,60 @@ matrix epidisttree_node_kernel(data int D, data int dist_id,
   int cols = to_nodes ? num_elements(u) : 1;
   int day_level = from < 0;
   matrix[D, num_elements(u)] out = rep_matrix(0, D, num_elements(u));
+  // Once a lag is in the far tail, so are the later ones.
+  array[cols] int far = rep_array(0, cols);
   // The lags are built from data in place, as an argument that is a local
   // variable counts as depending on the parameters.
-  for (l in 1:D) {
-    for (j in 1:cols) {
-      if (to_nodes) {
+  if (to_nodes) {
+    for (l in 1:D) {
+      for (j in 1:cols) {
+        real below = epidisttree_delay_cum(
+          l - 1 + u[j] - glw[j] / 8 - (day_level ? 0 : from), dist_id,
+          params, primary_id, primary_params, day_level, far[j]
+        );
+        if (below > 1 - 1e-4
+            && epidisttree_has_tail(
+              l - 1 + u[j] - glw[j] / 8 - (day_level ? 0 : from), dist_id,
+              params, primary_id, day_level
+            )) {
+          far[j] = 1;
+          below = epidisttree_delay_cum(
+            l - 1 + u[j] - glw[j] / 8 - (day_level ? 0 : from), dist_id,
+            params, primary_id, primary_params, day_level, 1
+          );
+        }
         // The weight of a child's node is its Gauss-Legendre weight over
         // the width of the interval.
         out[l, j] = 4 * (
           epidisttree_delay_cum(
             l - 1 + u[j] + glw[j] / 8 - (day_level ? 0 : from), dist_id,
-            params, primary_id, primary_params, day_level
-          ) - epidisttree_delay_cum(
-            l - 1 + u[j] - glw[j] / 8 - (day_level ? 0 : from), dist_id,
-            params, primary_id, primary_params, day_level
-          )
+            params, primary_id, primary_params, day_level, far[j]
+          ) - below
         );
       }
     }
-  }
-  if (!to_nodes) {
+  } else {
     // Consecutive lags share an end of their interval, so each distribution
     // function is evaluated once.
     real prev = epidisttree_delay_cum(
       -(day_level ? 0 : from), dist_id, params, primary_id, primary_params,
-      day_level
+      day_level, 0
     );
     for (l in 1:D) {
+      if (prev > 1 - 1e-4
+          && epidisttree_has_tail(
+            l - 1 - (day_level ? 0 : from), dist_id, params, primary_id,
+            day_level
+          )) {
+        far[1] = 1;
+        prev = epidisttree_delay_cum(
+          l - 1 - (day_level ? 0 : from), dist_id, params, primary_id,
+          primary_params, day_level, 1
+        );
+      }
       real cur = epidisttree_delay_cum(
         l - (day_level ? 0 : from), dist_id, params, primary_id,
-        primary_params, day_level
+        primary_params, day_level, far[1]
       );
       out[l, 1] = cur - prev;
       prev = cur;

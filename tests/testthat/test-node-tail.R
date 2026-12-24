@@ -60,7 +60,7 @@ node_person <- function(case, gap, latent = FALSE) {
   day <- as.Date("2025-01-10")
   none <- as.Date(NA)
   middle <- case == "middle"
-  args <- list(
+  inputs <- list(
     data.frame(a = day, b = none, c = if (middle) day + gap else none),
     with_families(
       epidisttree_delays(c("a", "b"), c("b", "c")),
@@ -70,7 +70,7 @@ node_person <- function(case, gap, latent = FALSE) {
     max_delay = if (middle) 22 else 60, primary = "uniform", quad_nodes = 5
   )
   model <- if (latent) as_epidist_tree_latent_model else as_epidist_tree_model
-  return(suppressWarnings(suppressMessages(do.call(model, args))))
+  return(suppressWarnings(suppressMessages(do.call(model, inputs))))
 }
 
 test_that("dates are drawn and predicted for a very long delay", {
@@ -101,8 +101,8 @@ test_that("dates are drawn and predicted for a very long delay", {
 
 test_that("the Stan delay probabilities between nodes match the R ones", {
   skip_if_no_cmdstan()
-  data <- node_person("middle", 40)
-  fns <- compile_edt_functions(data)
+  dat <- node_person("middle", 40)
+  fns <- compile_edt_functions(dat)
   nodes <- .edt_node_weights(5L)
   days <- 60L
   # The parameters of each family in primarycensored's form.
@@ -144,16 +144,16 @@ test_that("the Stan delay probabilities between nodes match the R ones", {
 test_that("an unrecorded event between far apart records has a density", {
   skip_if_no_cmdstan()
   log_lik <- vapply(c(40, 8), function(gap) {
-    data <- node_person("middle", gap)
-    dpars <- .edt_dpar_spec(data)$dpars
+    dat <- node_person("middle", gap)
+    dpars <- .edt_dpar_spec(dat)$dpars
     pars <- list(perror = 0, pmiss = 0.1)
     pars[grep("^mu", dpars, value = TRUE)] <- log(4) - 0.02
     pars[grep("^sigma", dpars, value = TRUE)] <- 0.2
-    fns <- compile_edt_functions(data)
-    prep <- mock_prep(data, pars)
+    fns <- compile_edt_functions(dat)
+    prep <- mock_prep(dat, pars)
     r <- .edt_node_pathways(.edt_prep_row(1L, prep), prep)
     r <- .edt_upward(r$rows[[r$set]])$loglik
-    stan <- do.call(fns$tree_lpmf, edt_lpmf_args(data, pars))
+    stan <- do.call(fns$tree_lpmf, edt_lpmf_args(dat, pars))
     expect_equal(stan, r, tolerance = 1e-7)
     return(stan)
   }, numeric(1))
