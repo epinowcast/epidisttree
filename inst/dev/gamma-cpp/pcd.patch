@@ -245,10 +245,10 @@ index 00000000..231b9ab8
 +#endif
 diff --git a/tests/testthat/test-stan-gamma-cpp.R b/tests/testthat/test-stan-gamma-cpp.R
 new file mode 100644
-index 00000000..6df7c714
+index 00000000..d142952b
 --- /dev/null
 +++ b/tests/testthat/test-stan-gamma-cpp.R
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,161 @@
 +skip_on_cran()
 +
 +# The C++ gamma_lcdf_logx() and gamma_lcdf_lccdf_logx() must return the same
@@ -343,24 +343,46 @@ index 00000000..6df7c714
 +  }
 +})
 +
-+test_that("C++ gamma log CDF gradients are right for large shapes", {
++# log P(a, x) and its derivatives in log x and a, from its lower series and
++# central differences in 120 digit arithmetic with mpmath in Python
++gamma_exact <- matrix(
++  c(
++    4, 2, -1.945774381761939, 2.525915660403415, -0.9117123911679206,
++    4, 12, -0.002294421380567783, 0.02128317448526151, -0.003043746131836871,
++    64, 32, -14.69632294070582, 32.92078827218525, -0.7149217420370645,
++    64, 60, -1.140789027113662, 8.754121430008714, -0.141612836545169,
++    64, 128, -1.430582454400531e-10, 9.429907888380322e-9, -1.023922129703485e-10,
++    100, 90, -1.843762557440094, 14.73940059726407, -0.1555540574643984,
++    100, 200, -1.843893649711576e-15, 1.879747565490105e-13, -1.305081878198384e-15,
++    300, 210, -19.5938132043661, 92.20413237050689, -0.3656122447476956,
++    300, 300, -0.6779083064863463, 13.60698457955153, -0.045381821768118,
++    300, 330, -0.04592899628030545, 1.771201029163247, -0.005630242603366871,
++    300, 450, -2.178339168586267e-14, 3.33085315814988e-12, -9.008608305792815e-15,
++    500, 550, -0.01472225058085072, 0.8676308021988146, -0.001654432197270004
++  ),
++  ncol = 5, byrow = TRUE,
++  dimnames = list(NULL, c("a", "x", "log_p", "by_log_x", "by_a"))
++)
++
++test_that("C++ gamma log CDFs and gradients are exact, also for large
++  shapes", {
 +  skip_if_no_log_prob()
 +  models <- gamma_models()
-+  data <- gamma_grid(c(100, 300), c(0.7, 0.9, 1, 1.1))
-+  element <- seq_len(data$N)
-+  cpp <- stan_log_prob(
-+    models$cpp, data, list(theta = numeric(2 * data$N))
-+  )$grad
-+  x <- as.vector(exp(data$log_x))
-+  a <- as.vector(data$a)
-+  log_p <- stats::pgamma(x, a, log.p = TRUE)
-+  by_x <- x * exp(stats::dgamma(x, a, log = TRUE) - log_p)
-+  expect_equal(cpp[element], by_x, tolerance = 1e-9)
-+  # Central difference in the log of the shape
-+  h <- 1e-4
-+  at <- function(shift) stats::pgamma(x, a * exp(shift), log.p = TRUE)
-+  by_a <- (8 * (at(h) - at(-h)) - (at(2 * h) - at(-2 * h))) / (12 * h)
-+  expect_equal(cpp[data$N + element], by_a, tolerance = 1e-7)
++  for (i in seq_len(nrow(gamma_exact))) {
++    exact <- gamma_exact[i, ]
++    data <- gamma_grid(exact[["a"]], exact[["x"]] / exact[["a"]])
++    # Element 2 of theta is the log of the shape
++    grad <- c(exact[["by_log_x"]], exact[["by_a"]] * exact[["a"]])
++    for (which in 0:1) {
++      data$which <- which
++      cpp <- stan_log_prob(models$cpp, data, list(theta = c(0, 0)))
++      info <- toString(c(exact[c("a", "x")], which))
++      # Rounding is all that is left of a log CDF this close to 0
++      gap <- abs(cpp$lp - exact[["log_p"]])
++      expect_lt(gap, 1e-15 + 1e-12 * abs(exact[["log_p"]]), label = info)
++      expect_lt(max(abs(cpp$grad / grad - 1)), 1e-8, label = info)
++    }
++  }
 +})
 +
 +test_that("C++ gamma log CDFs are flat where x overflows", {
@@ -371,8 +393,7 @@ index 00000000..6df7c714
 +  for (which in 0:1) {
 +    data$which <- which
 +    out <- stan_log_prob(models$cpp, data, list(theta = c(0, 0)))
-+    expect_identical(abs(out$lp), 0)
-+    expect_identical(abs(out$grad), c(0, 0))
++    expect_true(all(c(out$lp, out$grad) == 0))
 +  }
 +})
 +
