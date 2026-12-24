@@ -342,7 +342,8 @@
 #'
 #' [epidist::epidist()] passes the prior the fit will use, so the reach,
 #' which sizes Stan arrays, follows it. The store of the formula's family
-#' keeps both, and the parameters the model fixes, for a refit.
+#' keeps both, and the parameters the model fixes, for a refit. It also keeps
+#' the row of each person for [epidisttree-loo].
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
 #' @param formula The model formula.
@@ -362,6 +363,7 @@
     store$error_reach <- .edt_error_reach_of(data)
     if (!is.null(prior)) store$prior <- prior
     store$defaults <- attr(formula, "edt_defaults")
+    store$people <- attr(data, "edt_people")
   }
   return(data)
 }

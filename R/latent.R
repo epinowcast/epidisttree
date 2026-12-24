@@ -102,6 +102,7 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   # Each row keeps its own times within the day, so rows are not combined.
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
+  attr(data, "edt_people") <- .edt_people(data, data)
   if (!.edt_smooth_curve(data)) {
     return(data)
   }

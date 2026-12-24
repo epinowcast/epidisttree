@@ -180,7 +180,8 @@
 #' values, with no individuals, to the data `brms` sees. They add nothing to
 #' the likelihood, and `loo()` and `pp_check()` leave them out.
 #'
-#' To compare fits, [loo::loo()] works for every model. [brms::kfold()] and
+#' To compare fits, [loo::loo()] works for every model, with one value for
+#' each person (see [epidisttree-loo]). [brms::kfold()] and
 #' [brms::reloo()] refit the model without some rows. They work with
 #' `primary = "uniform"` or `"expgrowth"`, or a curve given as `root_curve`.
 #' They stop with an error for a fit with an estimated root curve, the
