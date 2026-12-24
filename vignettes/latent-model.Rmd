@@ -132,6 +132,8 @@ The sum therefore has the same integral as Equation \@ref(eq:latent).
 Each person's density is divided by the probability of being in the line list, as in the [marginal model](https://epidisttree.epinowcast.org/articles/model.html#entry).
 That probability does not depend on the person's own times, so it is not sampled.
 It is computed at `quad_nodes` points within each day, 5 by default, while the marginal model computes it from the daily delay pmfs.
+The probability of each day of a delay is exact, and the points only place an event within its day.
+For a person with no observation date every event has happened, so both models use the probabilities of a missing date only.
 
 A last contact date $C$ takes the place of $T$ in the evidence and in the ranges above, except for a wrong record of the entry event (see the [model page](https://epidisttree.epinowcast.org/articles/model.html#contact)).
 The entry event and the events before it have happened by the end of day $T$.
