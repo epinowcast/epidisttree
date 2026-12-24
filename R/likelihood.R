@@ -123,20 +123,36 @@
 
 #' Upward pass of the `epidisttree` likelihood for one individual
 #'
-#' An R version of the Stan likelihood on a daily grid that spans the whole
-#' root window, vectorised over draws. Every node, leaves included, is
-#' convolved on the grid, which makes it an independent check of the closed
-#' forms used in Stan. The beliefs it returns are used to sample the true
-#' dates.
-#'
+#' The likelihood of [.edt_messages()], given that the individual is in the
+#' line list.
 #' @param rw A row, from [.edt_row()].
-#' @return A list with the log-likelihood per draw, the log normalising
-#'   constant it was divided by (see [.edt_cond_lnorm()]), the grid, the
-#'   beliefs and `p_error`. That holds, for each recorded event, a draw by
-#'   day matrix over the days of its record, with the probability that the
-#'   record is wrong when the true date is that day.
+#' @return The output of [.edt_messages()], with the log-likelihood per draw
+#'   as `loglik` and the log normalising constant it was divided by as `lnorm`
+#'   (see [.edt_cond_lnorm()]).
 #' @keywords internal
 .edt_upward <- function(rw) {
+  up <- .edt_messages(rw)
+  lnorm <- .edt_cond_lnorm(
+    rw$pars, rw$g, rw$entry, rw$st, rw$D, rw$win, rw$tobs
+  )
+  return(c(list(loglik = up$ltotal - lnorm, lnorm = lnorm), up))
+}
+
+#' Beliefs about the true dates of one individual
+#'
+#' An R version of the messages of the Stan likelihood on a daily grid that
+#' spans the whole root window, vectorised over draws. Every node, leaves
+#' included, is convolved on the grid, which makes it an independent check of
+#' the closed forms used in Stan. The beliefs it returns are used to sample
+#' the true dates.
+#'
+#' @inheritParams .edt_upward
+#' @return A list with the log of the unnormalised likelihood per draw as
+#'   `ltotal`, the grid, the beliefs and `p_error`. That holds, for each
+#'   recorded event, a draw by day matrix over the days of its record, with
+#'   the probability that the record is wrong when the true date is that day.
+#' @keywords internal
+.edt_messages <- function(rw) {
   dates <- rw$dates
   upper <- rw$upper
   g <- rw$g
@@ -243,10 +259,8 @@
   bel <- lapply(bel, function(b) {
     return(if (length(b) == 1L) b[[1]] else b)
   })
-  lnorm <- .edt_cond_lnorm(pars, g, entry, st, limits, win, tobs)
   return(list(
-    loglik = log(root_total) - lnorm, lnorm = lnorm,
-    grid = days, bel = bel, order = ord,
+    ltotal = log(root_total), grid = days, bel = bel, order = ord,
     obs = obs, p_error = p_error
   ))
 }
@@ -693,10 +707,10 @@
 
 #' Sample true dates and error indicators for one individual
 #'
-#' Forward filtering, backward sampling from the beliefs of [.edt_upward()].
+#' Forward filtering, backward sampling from the beliefs of [.edt_messages()].
 #'
 #' @inheritParams .edt_upward
-#' @param up Output of [.edt_upward()].
+#' @param up Output of [.edt_messages()].
 #' @return A list of draw by event matrices: `true` (relative true dates,
 #'   `NA` for events outside the pathway) and `error` (logical, `NA` where no
 #'   date was recorded).
@@ -766,8 +780,7 @@
   n_g <- length(rows)
   lpp <- matrix(lpp, ncol = n_g)
   lnum <- vapply(set, function(k) {
-    up <- .edt_upward(rows[[k]])
-    return(lpp[, k] + up$loglik + up$lnorm)
+    return(lpp[, k] + .edt_messages(rows[[k]])$ltotal)
   }, numeric(nrow(lpp)))
   lden <- vapply(seq_len(n_g), function(k) {
     rw <- rows[[k]]

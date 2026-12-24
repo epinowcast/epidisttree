@@ -512,7 +512,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' The probability of each pathway, from the `ppath` parameters, in the long
 #' format of `tidybayes`, with one row per draw, row of `newdata` and
 #' pathway. Each `ppath` parameter is the log-odds of its pathway against
-#' the first, so the probabilities are a softmax and sum to one. They are in
+#' the first, and the probabilities sum to one. They are in
 #' the model when some row has more than one possible pathway, or the
 #' formula names a `ppath` parameter (see [as_epidist_tree_model()]).
 #' Covariates of the `ppath` formulas are taken from `newdata`.
@@ -830,19 +830,19 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' Proportional to the pathway's probability times the row's unnormalised
 #' likelihood under it.
 #' @param set The row's possible pathways.
-#' @param ups The output of [.edt_upward()] for each pathway in `set`.
+#' @param ups The output of [.edt_messages()] for each pathway in `set`.
 #' @param lpp A draw by pathway matrix of log pathway probabilities, or
 #'   `NULL` with one pathway.
 #' @return A matrix with a row for each draw and a column for each pathway in
 #'   `set`.
 #' @keywords internal
 .edt_pathway_weights <- function(set, ups, lpp) {
-  n_s <- length(ups[[1]]$loglik)
+  n_s <- length(ups[[1]]$ltotal)
   if (length(set) == 1L) {
     return(matrix(1, n_s, 1))
   }
   lw <- vapply(seq_along(set), function(j) {
-    return(lpp[, set[j]] + ups[[j]]$loglik + ups[[j]]$lnorm)
+    return(lpp[, set[j]] + ups[[j]]$ltotal)
   }, numeric(n_s))
   return(exp(.edt_row_log_softmax(matrix(lw, nrow = n_s))))
 }
@@ -1319,8 +1319,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' pathways (see [.edt_pathway_rows()]). Each individual's likelihood sits on
 #' its row with `n > 0`. `epidist` leaves the rows this method returns out
 #' of [brms::log_lik()], [brms::posterior_predict()] and [brms::pp_check()]
-#' on a fit, so [loo::loo()] counts one row per pattern of recorded dates
-#' and covariates.
+#' on a fit.
 #' @param family The family of the fit.
 #' @param data The data of the fit, or new data.
 #' @param ... Unused.

@@ -43,7 +43,7 @@ A \code{tibble} with the strata columns of \code{newdata}, then \code{.row},
 The probability of each pathway, from the \code{ppath} parameters, in the long
 format of \code{tidybayes}, with one row per draw, row of \code{newdata} and
 pathway. Each \code{ppath} parameter is the log-odds of its pathway against
-the first, so the probabilities are a softmax and sum to one. They are in
+the first, and the probabilities sum to one. They are in
 the model when some row has more than one possible pathway, or the
 formula names a \code{ppath} parameter (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}).
 Covariates of the \code{ppath} formulas are taken from \code{newdata}.
