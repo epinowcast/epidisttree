@@ -4,23 +4,22 @@
 \alias{.edt_new_term_priors}
 \title{Join the model's priors for the terms a new formula adds}
 \usage{
-.edt_new_term_priors(prior, data, family, formula)
+.edt_new_term_priors(prior, data, formula, data2 = NULL)
 }
 \arguments{
 \item{prior}{The \code{brmsprior} of the fit, or \code{NULL} when it is not known.}
 
 \item{data}{The transformed data.}
 
-\item{family}{The family of the fit.}
-
 \item{formula}{The new formula.}
+
+\item{data2}{The \code{data2} of the refit, or \code{NULL}.}
 }
 \value{
 \code{prior}, with the model's default priors for other parameters. It
 is returned as it is for a fit that does not use the model's defaults.
 }
 \description{
-They are those \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} gives a first fit, so the prior of
-an intercept follows how the formula writes it.
+Join the model's priors for the terms a new formula adds
 }
 \keyword{internal}

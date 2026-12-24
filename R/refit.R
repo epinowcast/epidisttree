@@ -76,7 +76,7 @@
   }
   if (!is.null(change)) {
     args$prior <- .edt_new_term_priors(
-      args$prior %||% family$edt_store$prior, data, family, formula
+      args$prior %||% family$edt_store$prior, data, formula, args$data2
     )
   }
   if (is.null(change)) {
@@ -197,25 +197,45 @@
 }
 
 #' Join the model's priors for the terms a new formula adds
-#'
-#' They are those [epidist::epidist_prior()] gives a first fit, so the prior of
-#' an intercept follows how the formula writes it.
 #' @param prior The `brmsprior` of the fit, or `NULL` when it is not known.
 #' @param data The transformed data.
-#' @param family The family of the fit.
 #' @param formula The new formula.
+#' @param data2 The `data2` of the refit, or `NULL`.
 #' @return `prior`, with the model's default priors for other parameters. It
 #'   is returned as it is for a fit that does not use the model's defaults.
 #' @keywords internal
-.edt_new_term_priors <- function(prior, data, family, formula) {
+.edt_new_term_priors <- function(prior, data, formula, data2 = NULL) {
   if (is.null(prior)) {
     return(NULL)
   }
   if (!"model" %in% prior$source) {
     return(.edt_check_code_priors(prior))
   }
-  first <- epidist::epidist_prior(data, family, formula, prior = NULL)
-  return(.edt_keep_priors(prior, first[first$source == "model", ]))
+  model <- epidist::epidist_model_prior(data, formula)
+  model$source <- "model"
+  known <- brms::default_prior(formula, data = data, data2 = data2)
+  return(.edt_keep_priors(prior, .edt_place_intercepts(model, known)))
+}
+
+#' Put intercept priors where the formula has its intercepts
+#'
+#' `brms` has no `Intercept` class for a formula with `center = FALSE`. Its
+#' intercept is the coefficient named `Intercept`. As
+#' [epidist::epidist_prior()] does for a first fit, this moves the priors of
+#' such intercepts to that coefficient.
+#' @param prior The model's `brmsprior`.
+#' @param known The priors of the formula, from [brms::default_prior()].
+#' @return `prior`, with the class and coefficient of its intercepts as in
+#'   `known`.
+#' @keywords internal
+.edt_place_intercepts <- function(prior, known) {
+  uncentred <- known$dpar[
+    known$class == "b" & known$coef == "Intercept" & !nzchar(known$nlpar)
+  ]
+  moved <- prior$class == "Intercept" & prior$dpar %in% uncentred
+  prior$class[moved] <- "b"
+  prior$coef[moved] <- "Intercept"
+  return(prior)
 }
 
 #' Join a prior given to `update()` to the priors of the fit
