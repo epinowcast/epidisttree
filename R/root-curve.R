@@ -441,18 +441,28 @@
   return(invisible(NULL))
 }
 
+#' Which rows hold the days of the root window
+#'
+#' They hold no individuals and belong to none (see [.edt_window_rows()]).
+#' New data for a prediction may have no `edt_unit`.
+#' @param data Rows of an `epidist_tree_model`, or new data with `n`.
+#' @return A logical vector over the rows.
+#' @keywords internal
+.edt_in_window <- function(data) {
+  in_window <- data$n == 0
+  if (!is.null(data[["edt_unit"]])) {
+    in_window <- in_window & data[["edt_unit"]] == 0
+  }
+  return(in_window)
+}
+
 #' The rows that hold the days of each root curve
 #' @param data The rows of a model with [.edt_window_rows()].
 #' @return A matrix of row numbers with a row for each curve and a column for
 #'   each day of the window, in order.
 #' @keywords internal
 .edt_window_grid <- function(data) {
-  # The window rows hold no individuals and belong to none.
-  in_window <- data$n == 0
-  if (!is.null(data[["edt_unit"]])) {
-    in_window <- in_window & data[["edt_unit"]] == 0
-  }
-  rows <- which(in_window)
+  rows <- which(.edt_in_window(data))
   rows <- rows[order(data$edt_curve[rows], data$root_day[rows])]
   n_c <- length(unique(data$edt_curve[rows]))
   return(matrix(rows, nrow = n_c, byrow = TRUE))
@@ -465,8 +475,8 @@
 #' to every slice of the likelihood, so they work with `reduce_sum`
 #' threading. A fixed curve is data. A curve with a formula is the `lroot`
 #' predictor on the rows that hold the days of the window, computed by the
-#' code `brms` writes for it (see [.edt_lroot_code()]), so any term `brms`
-#' allows there works. Its intercept is fixed at zero, as normalising
+#' code `brms` writes for it (see [.edt_lroot_code()]), so the `lroot` formula
+#' can use `brms` terms. Its intercept is fixed at zero, as normalising
 #' removes it.
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
@@ -536,9 +546,8 @@
 #' process predictions they use. A non-linear curve also takes these for each
 #' of its parameters, then the statements that combine them. Each data
 #' object with a row per row of the data is indexed by `edt_rows`, so the
-#' statements cost a row per day of each curve rather than a row per row of
-#' the data. Any other statement about the predictor stops with an error, so
-#' a form of `brms` code that epidisttree does not know is never run wrongly.
+#' statements are evaluated for every day of the root window and not for every
+#' row of the data. `brms` code that is not recognised stops with an error.
 #' @param code The model's Stan code, from [brms::make_stancode()] without
 #'   threading.
 #' @param forms Output of [.edt_curve_forms()].
@@ -575,6 +584,10 @@
       grepl(sprintf("^%s\\b", any_pred), stmts, perl = TRUE))
   if (sum(decl) != length(preds) || any(other)) {
     .edt_lroot_abort(c(i = "Its Stan code is {.code {stmts[other][1]}}."))
+  }
+  # The sparse matrix is stored by row of the data, so it cannot be indexed.
+  if (any(grepl("csr_matrix_times_vector(", stmts[add], fixed = TRUE))) {
+    .edt_lroot_abort(c(i = "Leave out {.code sparse = TRUE}."))
   }
   # Data with a row per row of the data, as brms declares it.
   by_n <- regmatches(code_lines[seq_len(first)], regexec(
