@@ -142,12 +142,15 @@
 
 #' The default formula of the root curve
 #'
-#' Four basis functions, as a curve's window has at least four days, and no
-#' penalty, so there is no standard deviation to estimate.
+#' Eight basis functions, or one for each day of a shorter window, as a thin
+#' plate spline cannot have more than there are days. There is no penalty, so
+#' there is no standard deviation to estimate.
+#' @param W The number of days in the root window.
 #' @return The `lroot` formula.
 #' @keywords internal
-.edt_default_lroot <- function() {
-  return(lroot ~ s(root_day, k = 8, fx = TRUE))
+.edt_default_lroot <- function(W) {
+  k <- min(8, W)
+  return(stats::as.formula(bquote(lroot ~ s(root_day, k = .(k), fx = TRUE))))
 }
 
 #' Check that the root curve changes over its window
@@ -191,9 +194,9 @@
 .edt_curve_priors <- function(formula, sds) {
   f <- formula$pforms$lroot
   # A prior asked for without a formula, as epidist_model_prior() allows,
-  # is for the default curve.
+  # is for the default curve. Its priors do not depend on its basis.
   if (is.null(f)) {
-    f <- .edt_default_lroot()
+    f <- .edt_default_lroot(Inf)
   }
   out <- list()
   if (isTRUE(attr(f, "nl"))) {

@@ -205,7 +205,7 @@ test_that("the growth prior hardly depends on the number of people", {
     sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
     return(sqrt(as.numeric(diff(as.matrix(x))^2 %*% sds^2)))
   }
-  for (curve in list(.edt_default_lroot(), lroot ~ poly(root_day, 3))) {
+  for (curve in list(.edt_default_lroot(70), lroot ~ poly(root_day, 3))) {
     want <- growth_sd(300, curve)
     for (n in c(20, 295, 303, 1000)) {
       expect_lt(max(abs(growth_sd(n, curve) - want)), 0.001)
@@ -711,15 +711,15 @@ test_that("date draws drop the rows of the root window", {
 
 # Data whose root window has `W` days, with a root on each.
 short_window <- function(W, as_model = as_epidist_tree_model) {
-  start <- as.Date("2025-01-01")
-  onset <- start + rep_len(seq_len(W) - 1L, 24)
+  first <- as.Date("2025-01-01")
+  onset <- first + rep_len(seq_len(W) - 1L, 24)
   return(suppressMessages(as_model(
     data.frame(
       onset,
-      report = pmin(onset + 1, start + W - 1), site = rep(c("a", "b"), 12),
+      report = pmin(onset + 1, first + W - 1), site = rep(c("a", "b"), 12),
       stringsAsFactors = FALSE
     ), epidisttree_delays("onset", "report"),
-    obs_date = start + W - 1, date_min = start, max_delay = 5
+    obs_date = first + W - 1, date_min = first, max_delay = 5
   )))
 }
 
@@ -756,7 +756,7 @@ test_that("a refit without some people keeps the basis of a short window", {
   expect_identical(after$edt_W, before$edt_W)
   expect_identical(ncol(after$Xs_lroot), 4L)
   curve <- function(sdata) sdata$Xs_lroot[as.integer(sdata$edt_grid), ]
-  expect_equal(qr(curve(after))$rank, 4L)
+  expect_identical(qr(curve(after))$rank, 4L)
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {

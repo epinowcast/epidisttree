@@ -150,9 +150,11 @@
 #' root window. The log of the curve is the distributional parameter
 #' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
 #' Its default formula is `lroot ~ s(root_day, k = 8, fx = TRUE)`, a thin
-#' plate spline with eight basis functions. `fx = TRUE` means that its bends
-#' are not penalised, so there is no standard deviation to estimate. Its
-#' seven terms share a prior on growth (see the priors below).
+#' plate spline with eight basis functions. A root window of four to seven
+#' days has one for each day, such as `k = 5` for five days. `fx = TRUE` means
+#' that the curve's bends are not penalised, so there is no standard deviation
+#' to estimate. Its terms, one fewer than `k`, share a prior on growth (see
+#' the priors below).
 #'
 #' A long outbreak with several waves may need a larger `k`, for example
 #' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15, fx = TRUE))`. The prior on
@@ -525,7 +527,7 @@ as_epidist_tree_model.data.frame <- function(
       i = "Give {.arg date_min} to start it on another day."
     ))
   }
-  # The default smooth has four basis functions, so it needs four days.
+  # Fewer than four days say too little about the shape of a curve.
   if (primary == "curve" && is.null(root_curve) &&
     win$root_end - win$start + 1L < 4L) {
     cli_inform(

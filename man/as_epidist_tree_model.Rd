@@ -307,9 +307,11 @@ By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
 Its default formula is \code{lroot ~ s(root_day, k = 8, fx = TRUE)}, a thin
-plate spline with eight basis functions. \code{fx = TRUE} means that its bends
-are not penalised, so there is no standard deviation to estimate. Its
-seven terms share a prior on growth (see the priors below).
+plate spline with eight basis functions. A root window of four to seven
+days has one for each day, such as \code{k = 5} for five days. \code{fx = TRUE} means
+that the curve's bends are not penalised, so there is no standard deviation
+to estimate. Its terms, one fewer than \code{k}, share a prior on growth (see
+the priors below).
 
 A long outbreak with several waves may need a larger \code{k}, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15, fx = TRUE))}. The prior on

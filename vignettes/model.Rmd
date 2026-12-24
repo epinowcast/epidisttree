@@ -335,8 +335,9 @@ $$
 where the sum runs over the root window.
 The log curve $\eta$ is a smooth of the day counted from `date_min`.
 By default it is a thin plate spline with $k = 8$ basis functions, `s(root_day, k = 8, fx = TRUE)`.
-Its bends are not penalised, so there is no standard deviation to estimate.
-Its seven terms share a prior on growth per day (Table \@ref(tab:priors)).
+A root window of four to seven days has one basis function for each day.
+The curve's bends are not penalised, so there is no standard deviation to estimate.
+Its $k - 1$ terms share a prior on growth per day (Table \@ref(tab:priors)).
 A window of one to three days is too short for a curve, so the prior is then flat.
 A long outbreak with several waves may need a larger $k$, such as `s(root_day, k = 15, fx = TRUE)`.
 In our simulations of outbreaks turning over or declining, the curve's intervals for growth in the last week nearly always held the true growth.
