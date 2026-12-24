@@ -76,8 +76,8 @@ test_that("an unrecorded event has the exact daily probabilities in Stan", {
   fns <- compile_edt_functions(data)
   prep <- mock_prep(data, pars)
   in_r <- vapply(1:3, function(i) {
-    row <- .edt_node_pathways(.edt_prep_row(i, prep), prep)
-    return(.edt_upward(row$rows[[row$set]])$loglik)
+    paths <- .edt_node_pathways(.edt_prep_row(i, prep), prep)
+    return(.edt_upward(paths$rows[[paths$set]])$loglik)
   }, numeric(1))
   stan <- do.call(fns$tree_lpmf, edt_lpmf_args(data, pars))
   expect_equal(stan, sum(in_r), tolerance = 1e-7)
@@ -109,7 +109,8 @@ test_that("the Stan nodes share out each day as the R ones do", {
     unname(fns$epidisttree_share_days(
       rbind(c(3, 1), c(2, -1), c(0, 0)), c(0.8, 0.2, 0)
     )),
-    rbind(c(0.6, 0.2), c(0.2, 0), c(0, 0))
+    rbind(c(0.6, 0.2), c(0.2, 0), c(0, 0)),
+    tolerance = 1e-12
   )
 })
 
