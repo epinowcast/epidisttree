@@ -915,7 +915,9 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     if (slot > 0) {
       tails = tcache[slot];
     } else {
-      tails = epidisttree_latent_tails(i, edt_dpars_pack, Dk, lnorm, tend);
+      profile("lat_tails") {
+        tails = epidisttree_latent_tails(i, edt_dpars_pack, Dk, lnorm, tend);
+      }
       if (nt < cap) {
         nt += 1;
         tkey[nt] = tend;
@@ -932,6 +934,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         continue;
       }
       if (possible) {
+        profile("lat_rows") {
         lc[h] = epidisttree_latent_row_ll(
           day, last, rec, u[n]', wt[n]', tree[h, 1], tree[h, 2], tree[h, 3],
           tree[h, 4], i,
@@ -939,6 +942,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           tend, min(tcens[n] - tref[n] + 1, tend), entry, pu, kth, kwt, kcs,
           max_shift
         );
+        }
       }
       // Being in the line list is not conditioned on the censoring.
       int at = epidisttree_latent_find(seen, nk, {h, win[n], tend, curve[n]});
@@ -946,10 +950,12 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         nk += 1;
         at = nk;
         seen[at] = {h, win[n], tend, curve[n]};
+        profile("lat_none") {
         lnone[at] = epidisttree_latent_no_record(
           tree[h, 2], tree[h, 3], tree[h, 4], Dk, lag, tails, win[n], growth,
           pm, wq, entry, tend
         );
+        }
         lent[at] = 0;
         if (entry > 0 && tree[h, 2, entry] > 0) {
           lent[at] = epidisttree_latent_no_record(
