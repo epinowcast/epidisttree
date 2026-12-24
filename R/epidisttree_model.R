@@ -390,7 +390,7 @@ as_epidist_tree_model.default <- function(data, ...) {
   attr(out, "primary") <- primary
   attr(out, "quad_nodes") <- quad_nodes
   # Whether some row has more than one possible pathway.
-  attr(out, "edt_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
+  attr(out, "edt_open") <- any(.edt_is_open(paths))
   if (primary == "curve") {
     attr(out, "edt_W") <- as.integer(win$root_end - win$start + 1L)
   }
