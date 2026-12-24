@@ -230,6 +230,28 @@ test_that("a fold that leaves a coefficient without data stops and names it", {
   )
 })
 
+test_that("the error is true whichever group a fold takes", {
+  withr::local_seed(1)
+  people <- fold_people()
+  people$sex <- rep_len(c("f", "m"), nrow(people))
+  people$sex[nrow(people) - 1:0] <- people$sex[1:2]
+  fit <- made_up_fit(people, brms::bf(mu ~ sex))
+  # Women are the group that men are compared with.
+  told <- lapply(c("f", "m"), function(taken) {
+    folds <- ifelse(people$sex == taken, 1, 2)
+    folds[which(folds == 2)[1:4]] <- 3
+    err <- expect_error(
+      with_made_up_refits(brms::kfold(fit, folds = folds))
+    )
+    return(gsub("\\s+", " ", conditionMessage(err)))
+  })
+  expect_identical(told[[1]], told[[2]])
+  expect_match(told[[1]], "1 refit could not estimate \"sexm\" from the people")
+  expect_match(told[[1]], "It has a flat prior")
+  expect_match(told[[1]], "Set a prior on it, or use folds")
+  expect_match(told[[1]], "different values")
+})
+
 test_that("a fold that leaves a special term without data stops", {
   withr::local_package("brms", warn.conflicts = FALSE, verbose = FALSE)
   people <- fold_people()
