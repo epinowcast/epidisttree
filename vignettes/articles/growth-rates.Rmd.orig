@@ -454,8 +454,8 @@ fit_curve_gp <- map(
 )
 ```
 
-The straight line and the Gaussian process each add growth with a prior standard deviation of about 0.1 a day.
-Together they give about 0.15 a day, as for the default curve.
+The priors on the straight line and on the Gaussian process each have a scale of 0.11 a day.
+Together they give growth a standard deviation of about 0.15 a day, as for the default curve.
 
 These seven sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
