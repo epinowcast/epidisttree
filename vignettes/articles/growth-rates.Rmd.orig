@@ -30,7 +30,7 @@ knitr::opts_chunk$set(
 ```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-bend", "fit-curve-cubic", "fit-curve-ns", "fit-curve-gp", "fit-curve-k", "fit-waves"), include = FALSE, cache = TRUE}
 ```
 
-```{r run-summaries, ref.label = c("fit-all", "onset-prep", "onset-numbers", "estimates-prep", "curve-prep", "diagnostics"), include = FALSE}
+```{r run-summaries, ref.label = c("fit-all", "onset-prep", "estimates-prep", "curve-prep", "diagnostics"), include = FALSE}
 ```
 
 # Introduction
@@ -284,20 +284,8 @@ summarise_fit <- function(fit, model_data, sim, primary) {
     mutate(error = as.numeric(date - onset)) |>
     summarise(error = mean(error), .by = c(id, when, .draw))
   root <- NULL
-  peak_share <- NULL
-  late_growth <- NULL
   if (primary == "curve") {
-    root_draws <- epidisttree_root_draws(fit, ndraws = 400)
-    # Average growth rate over the last week, in each draw.
-    late_growth <- root_draws |>
-      filter(date >= max(date) - 7) |>
-      arrange(date) |>
-      summarise(growth = mean(diff(log(prior))), .by = .draw)
-    # Share of root dates in the week around the peak, in each draw.
-    peak_share <- root_draws |>
-      filter(abs(date - peak) <= 3) |>
-      summarise(share = sum(prior), .by = .draw)
-    root <- root_draws |>
+    root <- epidisttree_root_draws(fit, ndraws = 400) |>
       summarise(
         lower = quantile(prior, 0.05),
         median = median(prior),
@@ -310,17 +298,10 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   conv <- draws |>
     subset_draws("^(bs?|s|sds|sdgp|lscale|zgp)_", regex = TRUE) |>
     summarise_draws("rhat", "ess_bulk", "ess_tail")
-  # The fitted growth rate, for exponential growth fits only.
-  pg <- draws |>
-    as_tibble() |>
-    select(starts_with("b_pgrowth"))
   return(list(
     estimates = estimates,
-    growth = if (ncol(pg) > 0) pull(pg, 1),
     onset = onset_error(err),
     curve = root,
-    peak_share = peak_share,
-    late_growth = late_growth,
     # Wall time of sampling, with the chains in parallel.
     seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
     rhat = max(pull(conv, rhat), na.rm = TRUE),
@@ -603,23 +584,11 @@ p_onset_when <- onset |>
 
 </details>
 
-```{r onset-numbers, eval = FALSE, include = FALSE}
-# Posterior median and 90% interval of the growth rate of an exponential
-# growth fit.
-rate <- function(l) {
-  x <- pluck(by_model, "expgrowth", l, "growth")
-  qs <- quantile(x, c(0.05, 0.95))
-  return(sprintf("%.3f (%.3f to %.3f)", median(x), qs[1], qs[2]))
-}
-```
-
 ```{r onset-plot, fig.height = 7, fig.cap = "Average error of the imputed onsets over everyone in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split the line lists by delay length."}
 p_onset
 ```
 
-Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 66% and 95% intervals.
-
-- A flat prior puts onsets too early in growth and too late in decline, most of all with long delays.
+- A flat prior puts onsets too early in growth and too late in decline, most of all with long delays (Figure \@ref(fig:onset-plot)).
 - The curves and exponential growth are close to the truth at 5% growth and decline.
 - The kinds of curve give nearly the same onsets as each other.
 - With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
@@ -627,20 +596,16 @@ Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over 
   The Gaussian process fit to this line list sampled badly, so do not rely on it (see [which fits sampled well](#sampling)).
 
 Exponential growth assumes one growth rate over the whole root window.
-
-- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at `r rate(ll("declining 5%", "long"))` with long delays.
-- In growth at 5% a day it is `r rate(ll("growing 5%", "long"))` with long delays, against 0.05.
+It comes close to the simulated rate in both growth and decline at 5% a day with long delays.
 
 The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
-We split people by when their first date was recorded to show this.
+We therefore split people by when their first date was recorded.
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
 p_onset_when
 ```
 
-Figure \@ref(fig:onset-when-plot) shows the error for each group.
-
-- The first two weeks of growth hold few people, so the intervals there are wide.
+- The first two weeks of growth hold few people, so the intervals there are wide (Figure \@ref(fig:onset-when-plot)).
 - In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and closer to the truth with the other three.
 - In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior and too early with the other three, most of all with the default curve.
   Few people are in that window, so the interval is wide.
@@ -673,7 +638,7 @@ p_estimates <- ggplot(est, aes(x = value, y = growth, colour = model)) +
     labeller = labeller(delays = label_both)
   ) +
   scale_y_discrete(limits = rev) +
-  labs(x = "Posterior estimate", y = NULL, colour = NULL) +
+  labs(x = "Mean delay (days) or error probability", y = NULL, colour = NULL) +
   scale_models +
   theme_epidist()
 ```
@@ -748,13 +713,6 @@ p_waves <- ggplot(bend_curves, aes(x = date)) +
   labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
   scale_models +
   theme_epidist()
-# Median and 90% interval of the growth rate over the last week.
-late <- function(m, l) {
-  qs <- pluck(fit_waves, m, l, "late_growth") |>
-    pull(growth) |>
-    quantile(c(0.5, 0.05, 0.95))
-  return(sprintf("%.2f (%.2f to %.2f)", qs[1], qs[2], qs[3]))
-}
 ```
 
 </details>
@@ -768,7 +726,7 @@ Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of
 - The curves smooth the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
 - In the week around the peak the default curve holds a smaller share of onsets than the true share.
 - A larger `k` holds slightly more of them.
-- The more flexible curve did not move the imputed onsets near the peak.
+- The larger `k` did not move the imputed onsets near the peak.
 
 ```{r waves-plot, fig.height = 6, fig.cap = "Share of true onsets on each day (bars), the simulated share (dashed line) and the fitted root curves with 90% credible intervals (coloured lines), for the line lists with a peak, two waves and a recent peak."}
 p_waves
@@ -779,9 +737,8 @@ Figure \@ref(fig:waves-plot) shows how `k` changes what the curve can follow.
 - With two waves, both curves with `k = 4` are nearly flat and miss both waves.
   With `k = 8` the curve finds both, on about the right days, though it smooths their peaks.
 - After a recent peak, the curve with `k = 4` levels off but does not turn down.
-  Its growth rate over the last week is `r late("curve", "just peaked")` a day, against a simulated rate of -0.05.
-- With `k = 8` that rate is `r late("curve, k = 8", "just peaked")`.
-  The interval holds the truth but is too wide to tell growth from decline, and the curve has a small early wave that was not simulated.
+  The simulated outbreak falls by 5% a day in that week.
+- With `k = 8` the interval is too wide to tell growth from decline in the last week, and the curve has a small early wave that was not simulated.
 
 Use a larger `k` when an outbreak has more than one wave.
 In the last days of an outbreak that may have just peaked, do not read the direction of the curve as the direction of the outbreak.
@@ -871,4 +828,3 @@ Figure \@ref(fig:cost) shows that the default curve, the cubic and the natural s
 - The curve with an estimated bend takes `r round(cost("estimated bend") / cost("uniform"), 1)` times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.
 - The Gaussian process is the slowest.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve with an estimated bend took `r conv |> filter(model == "estimated bend", line_list == peaked) |> pull(seconds) |> round()` seconds with `k = 4` and `r round(cost("estimated bend, k = 15"))` with `k = 15`.
