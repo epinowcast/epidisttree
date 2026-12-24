@@ -607,6 +607,7 @@
   ))
   by_n <- unique(vapply(Filter(length, by_n), `[`, character(1), 3L))
   # A Gaussian process can also have a value for each row.
+  # nolint next: nonportable_path_linter.
   gp_n <- grep("^vector\\[N\\] gp_pred_", stmts[gp], value = TRUE)
   by_n <- c(by_n, sub("^vector\\[N\\] (\\w+) = .*", "\\1", gp_n))
   sub_rows <- function(x, pattern, replacement) {
