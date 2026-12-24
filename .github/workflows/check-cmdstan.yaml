@@ -5,79 +5,8 @@ permissions:
   contents: read
   actions: read
 jobs:
-  fits:
-    runs-on: ubuntu-latest
-    name: fits (${{ matrix.kind }} ${{ matrix.seeds }})
-    timeout-minutes: 330
-    strategy:
-      fail-fast: false
-      max-parallel: 10
-      matrix:
-        include:
-          - {kind: decline, seeds: '101,102'}
-          - {kind: decline, seeds: '103,104'}
-          - {kind: decline, seeds: '105,106'}
-          - {kind: decline, seeds: '107,108'}
-          - {kind: decline, seeds: '109,110'}
-          - {kind: waves, seeds: '301'}
-          - {kind: grow20, seeds: '321,322,323,324,325'}
-          - {kind: grow20, seeds: '326,327,328,329,330'}
-          - {kind: grow30, seeds: '341,342,343,344,345'}
-          - {kind: grow30, seeds: '346,347,348,349,350'}
-          - {kind: small20, seeds: '361,362,363,364,365,366,367,368,369,370'}
-          - {kind: small30, seeds: '381,382,383,384,385,386,387,388,389,390'}
-          - {kind: turn5, seeds: '451,452'}
-          - {kind: turn5, seeds: '453,454,455'}
-          - {kind: turn10, seeds: '501,502'}
-          - {kind: turn10, seeds: '503,504,505'}
-          - {kind: turn20, seeds: '601,602'}
-          - {kind: turn20, seeds: '603,604,605'}
-          - {kind: turn30, seeds: '701,702'}
-          - {kind: turn30, seeds: '703,704,705'}
-          - {kind: long10, seeds: '801,802,803,804,805'}
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      OMP_NUM_THREADS: 1
-    steps:
-      - uses: actions/checkout@v7
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: |
-            local::.
-            RcppEigen@0.3.4.0.2
-            any::dplyr
-            any::purrr
-            any::tidyr
-            any::withr
-      - uses: epinowcast/actions/install-cmdstan@v1
-        with:
-          cmdstan-version: 'latest'
-          num-cores: 2
-      - name: Install the package with the default before
-        if: startsWith(matrix.kind, 'turn') || matrix.kind == 'long10'
-        run: |
-          git fetch -q --depth 1 origin 874086bf5d927622b62b6a84c4271d59583c0457
-          git worktree add -q ../before FETCH_HEAD
-          mkdir old-lib && R CMD INSTALL --library=old-lib ../before
-      - run: grep -m1 "model name" /proc/cpuinfo
-      - run: Rscript inst/dev/bench/turning.R ${{ matrix.kind }} ${{ matrix.seeds }}
-      - name: The default before
-        if: startsWith(matrix.kind, 'turn') || matrix.kind == 'long10'
-        run: R_LIBS="$PWD/old-lib" Rscript inst/dev/bench/turning.R ${{ matrix.kind }} ${{ matrix.seeds }} S
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: turning ${{ matrix.kind }} ${{ matrix.seeds }}
-          path: work
-          retention-days: 30
   read:
     name: read the results
-    needs: fits
-    if: always()
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -99,4 +28,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           path: results
+          run-id: 51578225090
+          github-token: ${{ github.token }}
       - run: Rscript inst/dev/bench/turning-read.R results
+      - run: Rscript inst/dev/bench/turning-counts.R
