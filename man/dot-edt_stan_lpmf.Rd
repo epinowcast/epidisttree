@@ -52,6 +52,7 @@ it and as a call passes it, empty without a curve;
 \item \code{edt_perror_dp}, \code{edt_pmiss_dp} and \code{edt_pgrowth_dp}, the index of
 \code{perror}, \code{pmiss} and \code{pgrowth} among the distributional parameters, 0
 without growth;
+\item \code{edt_lroot_dp}, the index of \code{lroot}, 0 without a root curve;
 \item \code{edt_perror_off} and \code{edt_pmiss_off}, the index of each event's offset to
 \code{perror} and \code{pmiss}, 0 for an offset fixed at 0. Such an offset is
 never read, so the default model costs what a shared one does;

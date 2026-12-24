@@ -2,11 +2,12 @@
 #'
 #' The one place the model's default priors are set, on the link scale of
 #' each parameter. They are listed in [as_epidist_tree_model()].
-#' @return A named list of prior strings: `delay_mu`, `delay_other`,
-#'   `perror`, `errorscale`, `errorsd`, `errortheta` (each mixing weight),
-#'   `pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
-#'   `ppath` (each pathway probability parameter), `pgrowth` and
-#'   `lroot_sds`.
+#' @return A named list, of prior strings but for `lroot_growth`: `delay_mu`,
+#'   `delay_other`, `perror`, `errorscale`, `errorsd`, `errortheta` (each mixing
+#'   weight), `pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
+#'   `ppath` (each pathway probability parameter), `pgrowth`, `lroot_growth`,
+#'   the standard deviation of the root curve's growth in a day (see
+#'   [.edt_growth_sd()]), and `lroot_sds`.
 #' @keywords internal
 .edt_priors <- function() {
   return(list(
@@ -20,6 +21,7 @@
     offset = "normal(0, 1)",
     ppath = "logistic(0, 1)",
     pgrowth = "normal(0, 0.25)",
+    lroot_growth = 0.15,
     lroot_sds = "normal(0, 1)"
   ))
 }
@@ -62,7 +64,10 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
     prior <- c(prior, list(intercept("pgrowth")))
   }
   if ("lroot" %in% spec$dpars) {
-    prior <- c(prior, .edt_curve_priors(formula, defaults$lroot_sds))
+    prior <- c(
+      prior, .edt_curve_priors(formula, defaults$lroot_sds),
+      .edt_growth_priors(data, formula)
+    )
   }
   return(Reduce(`+`, prior))
 }

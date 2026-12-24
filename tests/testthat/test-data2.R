@@ -170,3 +170,14 @@ test_that("a number with the name of the covariance matrix is left out", {
   environment(formula$pforms$lroot) <- list2env(list(A = 3))
   expect_no_error(build(model, formula, prior, list(A = known)))
 })
+
+test_that("growth priors are found without the data2 of a curve", {
+  skip_on_cran()
+  model <- site_model()
+  plain <- build(model, site_formula("lroot", "(1 | site)"))
+  formula <- site_formula("lroot", "(1 | gr(site, cov = A))")
+  got <- build(model, formula, plain$prior, list(A = known))
+  want <- .edt_growth_priors(plain$data, plain$formula)
+  expect_length(want, 1)
+  expect_identical(.edt_growth_priors(got$data, got$formula), want)
+})
