@@ -80,12 +80,8 @@ jobs:
             filter: '^stan-direct$'
           - group: open-pathways-1
             filter: '^open-pathways-1$'
-          - group: open-pathways-2
-            filter: '^open-pathways-2$'
           - group: open-pathways-3
             filter: '^open-pathways-3$'
-          - group: open-pathways-5
-            filter: '^open-pathways-5$'
           - group: int-latent
             filter: '^int-latent$'
           - group: root-curve

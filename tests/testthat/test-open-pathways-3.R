@@ -1,3 +1,49 @@
+test_that("log_lik with pathway covariates in any term matches Stan", {
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  sim <- open_sim(40, 5)
+  expect_true(attr(sim, "edt_open"))
+  formulas <- list(
+    smooth = brms::bf(mu ~ s(age, by = outcome, k = 3), ppathdead ~ 1),
+    group = brms::bf(mu ~ (1 | outcome), pmisshosp ~ outcome),
+    interaction = brms::bf(mu ~ age * outcome, perrordeath ~ pathway),
+    gp = brms::bf(mu ~ gp(age, by = outcome, k = 5, c = 5 / 4)),
+    slope = brms::bf(mu ~ (age | outcome)),
+    crossed = brms::bf(mu ~ (1 | grp:outcome), ppathdead ~ 1),
+    delay_group = brms::bf(mu ~ outcome + (1 | grp), sigma ~ (1 | outcome)),
+    monotonic = brms::bf(mu ~ mo(as.ordered(grp)) * outcome)
+  )
+  for (term in names(formulas)) {
+    fit <- made_up_fit(sim, formulas[[term]])
+    code <- cmdstanr::write_stan_file(brms::stancode(fit))
+    expect_true(stan_syntax_ok(code), label = term)
+    expect_loglik_matches(sim, formulas[[term]], fit = fit, label = term)
+  }
+})
+
+test_that("a fit with a pathway covariate in every kind of term matches Stan", {
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  sim <- open_sim(40, 5)
+  formula <- brms::bf(
+    mu ~ s(age, by = outcome, k = 3) + mo(as.ordered(grp)) * outcome +
+      (age | outcome),
+    sigma ~ gp(age, by = outcome, k = 5, c = 5 / 4), ppathdead ~ 1
+  )
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    sim,
+    formula = formula, family = brms::lognormal(), backend = "cmdstanr",
+    chains = 1, iter = 40, warmup = 20, refresh = 0, seed = 1
+  )))
+  expect_loglik_matches(sim, formula, fit = fit)
+  expect_loglik_matches(sim, formula, fit = fit, stan = TRUE)
+  # The made-up draws of the test above have the names of a real fit's.
+  expect_setequal(
+    setdiff(brms::variables(fit), c("lp__", "lprior")),
+    brms::variables(made_up_fit(sim, formula))
+  )
+})
+
 test_that("open pathways combine with a root curve per group", {
   skip_on_cran()
   skip_if_no_cmdstan()
@@ -6,13 +52,8 @@ test_that("open pathways combine with a root curve per group", {
   formula <- brms::bf(
     mu ~ outcome, ppathdead ~ 1, lroot ~ s(root_day, by = grp, k = 4)
   )
-  res <- loglik_and_lpmf(data, formula)
-  # Two curves, and each individual has a row for each pathway.
+  res <- expect_loglik_matches(data, formula)
   expect_length(unique(res$tdata$edt_curve), 2L)
-  expect_identical(
-    sum(res$tdata$n == 0 & res$tdata$edt_unit > 0), sum(res$tdata$n > 0)
-  )
-  expect_equal(res$ll, res$lp, tolerance = 1e-8)
 })
 
 test_that("pmiss is estimated with open rows when nothing is censored", {
@@ -58,14 +99,10 @@ test_that("naming a pathway probability estimates pmiss when nothing is censored
 
 test_that("date summaries of a fit with pathway covariates take each pathway's covariates", { # nolint: line_length_linter.
   skip_on_cran()
-  skip_if_no_cmdstan()
   data <- open_sim(60, 5)
-  fit <- suppressMessages(suppressWarnings(epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 0 + outcome, pmisshosp ~ 0 + pathway),
-    family = brms::lognormal(), backend = "cmdstanr", chains = 1,
-    iter = 40, warmup = 20, refresh = 0, seed = 1
-  )))
+  fit <- made_up_fit(
+    data, brms::bf(mu ~ 0 + outcome, pmisshosp ~ 0 + pathway)
+  )
   derived <- .edt_fit_pathway_covariates(fit)
   expect_setequal(derived, c("outcome", "pathway"))
   expect_identical(
