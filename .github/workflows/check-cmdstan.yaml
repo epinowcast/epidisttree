@@ -34,7 +34,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Every test file runs in exactly one group of `tests`.
+  # Every test file that needs CmdStan runs in exactly one group of `tests`.
   groups:
     runs-on: ubuntu-latest
     name: test groups
@@ -43,18 +43,18 @@ jobs:
 
       - uses: r-lib/actions/setup-r@v2
 
-      - name: Every test file is in exactly one group
+      - name: Every test file that needs CmdStan is in one group
         run: Rscript .github/scripts/check-test-groups.R
         shell: bash
 
-  # The slow test files each run in their own job, and the rest run
-  # together, so the files run in parallel. A filter is matched on the
-  # file's name without `test-` and `.R`. The largest files are split by
-  # topic into `-1`, `-2`, `-toy` style parts that share their helpers, so
-  # that each job takes about 15 minutes or less. Add a new file to a
-  # group here when it is slow, as an unlisted file runs in `rest`, and add it
-  # to the exclusion in `rest`. The `groups` job fails when a file is in none
-  # or in more than one group.
+  # The test files that need CmdStan. The other files run in R-CMD-check and
+  # test-coverage, which skip the tests that need it. `docs` is here as it
+  # reads the source tree. The slow files each run in their own job, so they
+  # run in parallel. A filter is matched on the file's name without `test-`
+  # and `.R`. The largest files are split by topic into `-1`, `-2`, `-toy`
+  # style parts that share their helpers, so that each job takes about 15
+  # minutes or less. The `groups` job fails when a file that needs CmdStan is
+  # in no group or a file is in more than one.
   tests:
     if: "! contains(github.event.head_commit.message, '[ci skip]')"
     runs-on: ubuntu-latest
@@ -88,8 +88,6 @@ jobs:
             filter: '^open-pathways-5$'
           - group: int-latent
             filter: '^int-latent$'
-          - group: latent-reference
-            filter: '^latent-(reference|random)$'
           - group: root-curve
             filter: '^(root-curve|newdata|per-event)$'
           - group: last-contact
@@ -111,7 +109,7 @@ jobs:
           - group: int-impossible
             filter: '^int-impossible$'
           - group: model-fits-1
-            filter: '^(int-open-fit|check-fit|condition)$'
+            filter: '^(int-open-fit|check-fit)$'
           - group: model-fits-2
             filter: '^(epidisttree_model|int-pmf-cache)$'
           - group: stan-log-lik
@@ -122,8 +120,14 @@ jobs:
             filter: '^latent-(zero-delay|positions)$'
           - group: latent-kernels
             filter: '^latent-(kernels|lpmf)$'
-          - group: rest
-            filter: '^(?!(shared-messages-1|shared-messages-2|shared-messages-3|stan-toy|stan-toy-2|stan-ebola|stan-direct|open-pathways-1|open-pathways-2|open-pathways-3|open-pathways-5|int-latent|latent-reference|latent-random|root-curve|last-contact|int-threading-fit|int-threading-curve|int-threading-open|int-threading-pathway|int-root-curve|int-epidisttree_model|int-projected|int-impossible|int-pcd-header|int-open-fit|int-pmf-cache|check-fit|epidisttree_model|condition|stan-log-lik|latent-density|latent-zero-delay|latent-positions|latent-kernels|latent-lpmf|newdata|per-event)$)'
+          - group: latent-parts
+            filter: '^latent-(random|onset|stan|tref)$'
+          - group: refit
+            filter: '^refit$'
+          - group: ranges
+            filter: '^(later-range|root-range|interval-dates|closed-form)$'
+          - group: small
+            filter: '^(stan-parts|within-day-stan|fit-args|pmiss-uncensored|helper-stan|int-rstan|docs)$'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -181,7 +185,7 @@ jobs:
         shell: bash
 
       - name: Check model syntax
-        if: matrix.group == 'rest'
+        if: matrix.group == 'small'
         run: |
           check <- function(delays, family = brms::lognormal(), ...) {
             ll <- data.frame(
@@ -224,8 +228,6 @@ jobs:
           )
         shell: Rscript {0}
 
-      # Every test file runs in one of the groups, as any of them may
-      # compile Stan. Tests that need CmdStan skip in the jobs without it.
       # The progress reporter stops after 10 failures by default, which
       # leaves later files unrun, so the limit is lifted and the job fails
       # once every file in the group has run.
