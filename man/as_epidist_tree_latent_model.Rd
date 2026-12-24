@@ -52,9 +52,6 @@ Each individual is conditioned on being in the line list, as in
 The probability of that is computed here at \code{quad_nodes} nodes within each
 day, and in that model from the daily delay pmfs, whatever its
 \code{quad_nodes}.
-It is a constant of the stratum and pathway that does not depend on any
-individual's times, so it normalises the density and does not sum over the
-events of a row.
 The root time has the density of the root prior.
 }
 \details{
@@ -76,7 +73,7 @@ The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_
 likelihood of the rows, whatever \code{quad_nodes} is.
 That includes its probability of being in the line list from the daily
 delay pmfs.
-\code{posterior_predict()} and \code{posterior_epred()} are not yet supported.
+\code{posterior_predict()} and \code{posterior_epred()} are not supported.
 
 \code{max_delay} cuts the time between two events here, and the number of days
 between their dates in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.

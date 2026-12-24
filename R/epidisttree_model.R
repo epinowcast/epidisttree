@@ -57,11 +57,11 @@
 #' percentile comes from the recorded delays alone, with a warning naming
 #' the delay. With an `entry` event after the root, the line list holds only
 #' those whose entry event has happened, so the delays up to it are cut
-#' short with no row waiting for them. The estimate cannot allow for that,
-#' and a warning says so.
+#' short with no row waiting for them. The estimate does not allow for that,
+#' and a warning is given.
 #'
-#' This default is a heuristic. Delays longer than their maximum less one
-#' day are read as wrong dates. So set `max_delay` for any delay you
+#' Delays longer than their maximum less one
+#' day are treated as wrong dates. So set `max_delay` for any delay you
 #' expect to be longer than the line list shows. A value for each delay lets
 #' you raise one delay without slowing the others. Lower a value to fit
 #' faster.
@@ -73,8 +73,8 @@
 #' a path of each delay's `max_delay` less one day. A message reports how
 #' many rows this applies to. Unlike `epidist`, `obs_time_threshold` scales each
 #' delay's 95th percentile rather than the longest delay, and each delay is
-#' also capped at its `max_delay` because the likelihood sums over a daily
-#' grid. So treating these rows as not censored does not change the
+#' also capped at its `max_delay` because the likelihood sums over days up
+#' to it. So treating these rows as not censored does not change the
 #' likelihood.
 #'
 #' Every event shares one error probability, `perror`, and one missingness
@@ -88,8 +88,8 @@
 #' adds an age effect for hospitalisation alone. That age effect needs a
 #' prior from you (see the default priors below). Every offset is fixed at
 #' `0` unless the `formula` of [epidist::epidist()] names it. Events are
-#' often missing at different rates, and a shared `pmiss` then reads
-#' the extra unrecorded dates of the most often missing event as not yet
+#' often missing at different rates. With a shared `pmiss` the extra
+#' unrecorded dates of the most often missing event then count as not yet
 #' happened, which lengthens the delays into it. Free that event's offset
 #' when this is likely.
 #' A pathway with a single event cannot inform `pmiss`, so its prior alone
@@ -97,8 +97,8 @@
 #'
 #' A row whose pathway is not known, such as a case whose outcome is not yet
 #' recorded, has several possible pathways. Its likelihood mixes over them,
-#' each weighted by its probability. The pathway probabilities are a softmax
-#' with the first pathway as reference: each later pathway has a parameter,
+#' each weighted by its probability. The pathway probabilities sum to
+#' one. Each later pathway has a parameter for its log-odds against the first,
 #' `ppath` followed by the lower case letters of its name, with a
 #' `brms` formula, intercept-only by default. They are in the model when some
 #' row has several possible pathways, or when the formula names one, and
@@ -107,13 +107,9 @@
 #' rows whose pathway is known, and may enter any term of any parameter. Each
 #' individual then has a row for each pathway in the fit.
 #'
-#' An individual's likelihood sums over its rows, so a slice of `reduce_sum`
-#' must hold all of them.
-#' The rows are laid out in equal blocks of whole individuals, and `threads`
-#' sets the grainsize to the block size (a larger one is rounded up to whole
-#' blocks) with the static partitioner, so every slice is whole blocks.
-#' Threading helps line lists of several thousand patterns and slows small
-#' ones.
+#' With `threads`, the rows of an individual stay together, so the grainsize
+#' is rounded up to whole individuals.
+#' Threading helps line lists of several thousand rows and slows small ones.
 #'
 #' With open pathways, the missingness of an event that only some pathways
 #' have is confounded with the pathway probabilities. A row with neither
@@ -187,8 +183,7 @@
 #'
 #' `epidisttree` computes the curve in Stan from the code `brms` writes for
 #' the `lroot` formula, as `brms` has no interface for a distributional
-#' parameter's predictor on chosen rows. The parser is tested with `brms`
-#' 2.23.0 and checked weekly against its development version. A formula whose
+#' parameter's predictor on chosen rows. A formula whose
 #' code it does not recognise stops with an error that names the `brms`
 #' version and the formula.
 #'
@@ -359,15 +354,17 @@
 #'   example from `epinowcast` or `EpiNow2`. It replaces the smooth curve of
 #'   `primary = "curve"`, so `primary` must be `"curve"`. See Details.
 #' @param quad_nodes Number of Gauss-Legendre nodes for the time within its
-#'   day of an event whose time is shared by two or more delays. A recorded
-#'   event is pinned to its day, so the nodes matter for an unrecorded event
+#'   day of an event whose time is shared by two or more delays. The
+#'   nodes matter for an unrecorded event
 #'   with recorded dates on at least two sides of it. Its delays are then
 #'   integrated over its time rather than over each delay's own. The
 #'   default `1` keeps the daily delay pmfs for every event. Set `5` to
 #'   remove the downward bias in the delay sds that independent daily
-#'   delays give when such events are common. It is slower, as each
-#'   gradient takes roughly 20 to 30 times longer at 5 nodes on the Ebola
-#'   data.
+#'   delays give when such events are common. It is slower. Each
+#'   gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
+#'   lists of 2000 people, and about 5 times as long on the Ebola line list.
+#'   Giving every person in the Ebola line list a last contact date makes a
+#'   gradient at 5 nodes take about 12 times as long again.
 #' @param id Optional name of an identifier column, carried through.
 #' @param ... Arguments passed to the method for `data`.
 #' @return A data frame of class `epidist_tree_model`.
@@ -686,8 +683,7 @@ is_epidist_tree_model <- function(data) {
 #' date is wrong with probability `perror`, in which case its error family
 #' sets where it falls (see [epidisttree_family()]). Dates may be missing.
 #' Rather than sampling the true dates and error indicators, the likelihood
-#' sums over them, in closed form
-#' for trees of depth one or two and on a daily grid otherwise, so the model
+#' sums over them, so the model
 #' can be fitted by `brms` with Hamiltonian Monte Carlo.
 #'
 #' The distributional parameters are, for each delay, its location and second
@@ -705,9 +701,9 @@ is_epidist_tree_model <- function(data) {
 #' An offset is fixed at `0` unless the formula names it.
 #'
 #' Every delay is discretised to daily dates with the double censored
-#' distributions of `primarycensored`, truncated at `max_delay`. Chaining
-#' daily distributions through an unrecorded intermediate event ignores the
-#' time within that day, which is an approximation.
+#' distributions of `primarycensored`, truncated at `max_delay`. With
+#' `quad_nodes = 1`, the delays on either side of an unrecorded event each
+#' have their own time within its day.
 #'
 #' @name epidisttree-model
 #' @family epidisttree_model
