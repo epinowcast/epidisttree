@@ -236,4 +236,10 @@ test_that("a range in the upper tail has the exact value and gradient", {
       )
     }
   }
+
+  # A log probability too large for its differences to keep any digits gives no
+  # density, and adds nothing to the gradient. One within that is still right.
+  expect_identical(evaluate(2, 3, 0.6, 0, c(4, 30, 0, 45)), c(-Inf, rep(0, 4)))
+  far <- evaluate(2, 4, 0.6, 0, c(0.05, 0, 0, 45))
+  expect_equal(far, c(-900, 18000, 0, 0, -20), tolerance = 1e-10)
 })

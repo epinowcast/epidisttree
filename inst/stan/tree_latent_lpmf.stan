@@ -328,7 +328,8 @@ vector epidisttree_latent_delay_place(int k, int i, edt_dpars_decl, real pos,
     real top = fmin(hi, D);
     real sl = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, lo);
     real sh = epidisttree_delay_lccdf_k(k, i, edt_dpars_pack, top);
-    if (is_inf(sl) || sl - sh <= 1e-12) {
+    // Rounding leaves no digits in the differences below of larger logs.
+    if (sl < -1e6 || sl - sh <= 1e-12) {
       return out;
     }
     out[1] = epidisttree_latent_upper_quantile(
