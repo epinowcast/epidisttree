@@ -406,7 +406,6 @@ fit_curve_cubic <- map(
 
 A *natural spline* joins cubic pieces at days you choose, called knots, and is a straight line beyond the first and last.
 It suits you when you want to say where the curve can bend.
-Every person's row has `root_day` 0, so the knots have to be given.
 Here they split the window into thirds.
 
 ```{r fit-curve-ns, eval = FALSE}
