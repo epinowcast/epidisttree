@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [tests]
+        job: [pcd red, pcd green, marginal gamma, marginal gengamma]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -65,9 +65,12 @@ jobs:
           fi
           git apply --index ../inst/dev/gamma-cpp/steps.patch; git commit -qm steps
           git apply --3way --index ../inst/dev/gamma-cpp/pcd.patch
-          git diff --cached --stat; git commit -qm patched
+          git diff --cached --stat; git commit -qm patched; git tag gammapr
+          git apply --index ../inst/dev/gamma-cpp/shape-test.patch; git commit -qm test
+          if [ "${{ matrix.job }}" != "pcd red" ]; then git apply --3way --index ../inst/dev/gamma-cpp/shape-fix.patch; git commit -qm fix; fi
+          git log --oneline -6
           cd ..; mkdir -p h/base h/both
-          git -C pc archive origin/main inst/include | tar x -C h/base --strip-components=2
+          git -C pc archive gammapr inst/include | tar x -C h/base --strip-components=2
           git -C pc archive HEAD inst/include | tar x -C h/both --strip-components=2
           ls h/base h/both/primarycensored
       - if: startsWith(matrix.job, 'pcd')
@@ -79,10 +82,8 @@ jobs:
       - if: startsWith(matrix.job, 'pcd')
         working-directory: pc
         run: |
-          case "${{ matrix.job }}" in
-            "pcd worst") Rscript ../inst/dev/gamma-cpp/marg.R ;;
-            *) Rscript ../inst/dev/gamma-cpp/suite.R ${{ matrix.job }} ;;
-          esac
+          Rscript -e 'r <- as.data.frame(testthat::test_dir("tests/testthat", filter = if ("${{ matrix.job }}" == "pcd red") "stan-uniform-large-shape" else "stan-uniform-large-shape|tail-gradient|small-shape|stan-gamma-cpp", package = "primarycensored", load_package = "installed", reporter = "check", stop_on_failure = FALSE)); cat("TOTAL failed", sum(r$failed), "errors", sum(r$error), "skipped", sum(r$skipped), "passed", sum(r$passed), "\n")'
+          if [ "${{ matrix.job }}" = "pcd green" ]; then Rscript ../inst/dev/gamma-cpp/marg.R; fi
         env:
           NOT_CRAN: true
       - if: matrix.job == 'probe'

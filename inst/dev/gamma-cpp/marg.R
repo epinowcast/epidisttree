@@ -23,14 +23,8 @@ at <- function(w, d) {
   list(use = tail(readLines("t.txt"), 1), v = if (st == 0 && length(l)) as.numeric(strsplit(l[1], ",")[[1]]),
     why = paste("STOPPED", st, substr(paste(grep("xception|rror|alloc", readLines("log.txt"), value = TRUE), collapse = " "), 1, 110)))
 }
-for (i in integer(0)) for (g in 0:1) for (w in names(m)) {
+for (i in seq_len(nrow(z))) for (g in 0:1) for (w in "cpp") {
   r <- at(w, list(rate = z$rate[i], a = z$a[i], id = pcd_stan_dist_id(c("gamma", "gengamma")[g + 1], "delay"), gg = g, lx = 0))
   ref <- c(z$lp[i], z$by_a[i] * z$a[i], z$by_rate[i] * z$rate[i])
   cat("MARG", c("gamma", "gengamma")[g + 1], w, z$a[i], "z", z$z[i], "|", if (is.null(r$v)) r$why else c("gap value", signif(abs(r$v / ref - 1), 2)[1], "shape", signif(abs(r$v / ref - 1), 2)[2], "rate", signif(abs(r$v / ref - 1), 2)[3]), "|", r$use, "\n")
-}
-for (a in 10^c(8, 10, 12, 14, 16, 18)) for (up in 0:4) {
-  lx <- log(a + 1); while (exp(lx) < a + 1) lx <- lx + 2^-52 * lx
-  lx <- lx + up * 2^-52 * lx
-  r <- at("stan", list(rate = 1, a = a, id = 1, gg = 2, lx = lx))
-  cat("WORST stan", a, "ulp", up, "|", r$use, "|", if (is.null(r$v)) r$why else signif(r$v, 4), "\n")
 }

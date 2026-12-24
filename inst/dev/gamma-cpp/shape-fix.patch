@@ -1,0 +1,281 @@
+diff --git a/NEWS.md b/NEWS.md
+index 29395e4e..436d6747 100644
+--- a/NEWS.md
++++ b/NEWS.md
+@@ -111,6 +111,8 @@
+ - Exponential, generalised gamma, chi-square, inverse gamma, inverse chi-square, scaled inverse chi-square, normal and Pareto delays with a uniform primary also have C++ versions of their log CDFs.
+   A gradient in `pcd_cmdstan_model()` is 1.6 times faster for exponential, normal and Pareto delays and 3.2 to 5.7 times faster for the others.
+   See #431.
++- The C++ gradients in the shape of gamma, Weibull and generalised gamma delays with a uniform primary are accurate for gamma shapes up to 1e8, and larger shapes are rejected.
++  See #500.
+ - The Stan functions `gamma_lcdf_logx()` and `gamma_lcdf_lccdf_logx()` have C++ versions with closed-form gradients.
+   Models that call these functions, or `gengamma_lcdf()`, use them when compiled with the header from `pcd_stan_header()`.
+   They reject a gradient in the shape for a shape above 1e8, where it is not accurate.
+diff --git a/inst/include/primarycensored/uniform_lcdf.hpp b/inst/include/primarycensored/uniform_lcdf.hpp
+index cf20db82..8008974a 100644
+--- a/inst/include/primarycensored/uniform_lcdf.hpp
++++ b/inst/include/primarycensored/uniform_lcdf.hpp
+@@ -64,9 +64,8 @@
+  * lookup also finds them, so they are used even if the Stan bodies are
+  * compiled in alongside this header.
+  *
+- * dP/da uses Eigen's igamma_der_a when Eigen is 3.4 or later (the #if
+- * below). Otherwise, or if PRIMARYCENSORED_STAN_DPDA is defined, it is found
+- * by nested autodiff (see dP_da()).
++ * L_a comes from gamma_log_pq() of gamma_lcdf.hpp, which rejects a shape
++ * above 1e8.
+  */
+ 
+ #include <stan/math.hpp>
+@@ -80,12 +79,6 @@
+ #include <string>
+ #include <vector>
+ 
+-#if !defined(PRIMARYCENSORED_STAN_DPDA) && \
+-    defined(EIGEN_VERSION_AT_LEAST) && EIGEN_VERSION_AT_LEAST(3, 4, 0)
+-#include <unsupported/Eigen/SpecialFunctions>
+-#define PRIMARYCENSORED_EIGEN_DPDA 1
+-#endif
+-
+ namespace primarycensored {
+ namespace internal {
+ 
+@@ -105,76 +98,47 @@ using Grad = std::array<double, max_params>;
+  * Log CDF of a unit rate gamma from log(x), as gamma_lcdf_logx() in Stan.
+  *
+  * Sums the lower series below x = (a + 1) / 2 and calls gamma_lcdf()
+- * elsewhere. The shape may be a var or fvar, which the gradients use.
++ * elsewhere.
+  *
+  * @param log_x Log of the argument.
+  * @param a Shape, positive and finite.
+  * @return log P(a, exp(log_x)).
+  */
+-template <typename T>
+-inline T gamma_lcdf_logx(double log_x, const T& a) {
+-  const double a_val = stan::math::value_of(a);
+-  if (!(a_val > 0) || std::isinf(a_val)) {
++inline double gamma_lcdf_logx(double log_x, double a) {
++  if (!(a > 0) || std::isinf(a)) {
+     throw std::domain_error(
+         "gamma_lcdf_logx: shape must be positive finite");
+   }
+   const double x = std::exp(log_x);
+-  if (!(x < 0.5 * (a_val + 1))) {
++  if (!(x < 0.5 * (a + 1))) {
+     return stan::math::gamma_lcdf(x, a, 1.0);
+   }
+-  T term = 1;
+-  T total = 1;
+-  T n = a;
++  double term = 1;
++  double total = 1;
++  double n = a;
+   while (term > 1e-16 * total) {
+     n += 1;
+     term *= x / n;
+     total += term;
+   }
+-  return a * log_x - x - stan::math::lgamma(a + 1) + stan::math::log(total);
++  return a * log_x - x - stan::math::lgamma(a + 1) + std::log(total);
+ }
+ 
+-/**
+- * Derivative of the regularised lower incomplete gamma with respect to a.
+- *
+- * Uses Eigen's igamma_der_a where available. Otherwise it differentiates
+- * gamma_lcdf_logx() with nested autodiff, as Stan's autodiff through the
+- * Stan code does. Stan Math's grad_reg_lower_inc_gamma() is not used, as it
+- * is badly wrong for large shapes (for example a = 50).
+- *
+- * @param a Shape.
+- * @param x Argument, positive.
+- * @return dP(a, x) / da.
+- */
+-inline double dP_da(double a, double x) {
+-#ifdef PRIMARYCENSORED_EIGEN_DPDA
+-  return Eigen::internal::igamma_der_a_impl<double>::run(a, x);
+-#else
+-  stan::math::nested_rev_autodiff nested;
+-  stan::math::var a_v = a;
+-  stan::math::var log_P = gamma_lcdf_logx(std::log(x), a_v);
+-  log_P.grad();
+-  return std::exp(log_P.val()) * a_v.adj();
+-#endif
+-}
++// Defined in gamma_lcdf.hpp, which is included at the end of this file
++inline std::array<double, 2> gamma_log_pq(double log_x, double a,
++                                          std::array<double, 2>* da);
+ 
+ /**
+  * Derivative of log P(a, x) with respect to a.
+  *
+- * Where gamma_lcdf_logx() sums its series this differentiates the series in
+- * forward mode, which stays accurate however small P is. Elsewhere it is
+- * dP_da() / P.
+- *
+- * @param a Shape.
++ * @param a Shape, at most 1e8.
+  * @param log_x Log of the argument.
+- * @param log_P log P(a, exp(log_x)).
+  * @return d log P(a, x) / da.
+  */
+-inline double dlogP_da(double a, double log_x, double log_P) {
+-  const double x = std::exp(log_x);
+-  if (x < 0.5 * (a + 1)) {
+-    return gamma_lcdf_logx(log_x, stan::math::fvar<double>(a, 1)).d_;
+-  }
+-  return dP_da(a, x) * std::exp(-log_P);
++inline double dlogP_da(double a, double log_x) {
++  std::array<double, 2> da;
++  gamma_log_pq(log_x, a, &da);
++  return da[0];
+ }
+ 
+ /**
+@@ -250,7 +214,7 @@ inline Node gamma_node(double t, double k, double beta, bool grad) {
+   nd.log_M = std::log(k) - log_beta + log_P_k1;
+   if (grad) {
+     // P(k, y) = P(k + 1, y) + h with dh/dk = h (log y - psi(k + 1))
+-    const double L_k1 = dlogP_da(k + 1, log_y, log_P_k1);
++    const double L_k1 = dlogP_da(k + 1, log_y);
+     const double L_k
+         = std::exp(log_P_k1 - log_P_k) * L_k1
+           + std::exp(log_h - log_P_k)
+@@ -284,7 +248,7 @@ inline Node weibull_node(double t, double k, double lambda, bool grad) {
+   nd.log_M = std::log(lambda) + (log_P_a + stan::math::lgamma(a));
+   if (grad) {
+     const double r = std::exp(nd.log_M - nd.log_tF);
+-    const double L_a = dlogP_da(a, log_x, log_P_a);
++    const double L_a = dlogP_da(a, log_x);
+     nd.dG[0] = r * (L_a + stan::math::digamma(a)) / (k * k);
+     nd.dG[1] = -r / lambda;
+   }
+@@ -455,11 +419,11 @@ inline Node gengamma_node(double t, double shape, double scale, double k,
+              + log_P_a;
+   if (grad) {
+     const double r = std::exp(nd.log_M - nd.log_tF);
+-    const double L_a = dlogP_da(a, log_x, log_P_a);
++    const double L_a = dlogP_da(a, log_x);
+     const double psi_a = stan::math::digamma(a);
+     nd.dG[0] = r * (L_a + psi_a) / (shape * shape);
+     nd.dG[1] = -r / scale;
+-    nd.dG[2] = dlogP_da(k, log_x, log_P_k)
++    nd.dG[2] = dlogP_da(k, log_x)
+                - r * (psi_a - stan::math::digamma(k) + L_a);
+   }
+   return nd;
+@@ -1196,4 +1160,6 @@ using ::primarycensored::primarycensored_uniform_lcdf_vectorized;
+ }  // namespace math
+ }  // namespace stan
+ 
++#include "gamma_lcdf.hpp"
++
+ #endif
+diff --git a/tests/testthat/helper-stan-cpp.R b/tests/testthat/helper-stan-cpp.R
+index 95462297..fe925ea0 100644
+--- a/tests/testthat/helper-stan-cpp.R
++++ b/tests/testthat/helper-stan-cpp.R
+@@ -3,10 +3,8 @@
+ 
+ # Compiles `model_code` (a model without a functions block) with the Stan
+ # bodies (`stan`), and with the C++ functions declared and the header
+-# included (`cpp`). With `fallback = TRUE` it also builds the C++ version
+-# with the nested autodiff dP/da instead of Eigen's (`fallback`). Returns a
+-# named list of CmdStanModel objects.
+-compile_cpp_and_stan <- function(model_code, name, fallback = FALSE) {
++# included (`cpp`). Returns a named list of CmdStanModel objects.
++compile_cpp_and_stan <- function(model_code, name) {
+   testthat::skip_if_not_installed("cmdstanr")
+   testthat::skip_if(
+     is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE))
+@@ -27,26 +25,11 @@ compile_cpp_and_stan <- function(model_code, name, fallback = FALSE) {
+     if (cpp) {
+       model_args$user_header <- pcd_stan_header() # nolint: object_usage_linter.
+     }
+-    if (variant == "fallback") {
+-      header <- file.path(model_dir, "fallback.hpp")
+-      writeLines(
+-        c(
+-          "#define PRIMARYCENSORED_STAN_DPDA",
+-          paste0("#include \"", model_args$user_header, "\"")
+-        ),
+-        header
+-      )
+-      model_args$user_header <- header
+-    }
+     suppressMessages(suppressWarnings(
+       do.call(cmdstanr::cmdstan_model, model_args)
+     ))
+   }
+-  models <- list(stan = build(FALSE, "stan"), cpp = build(TRUE, "cpp"))
+-  if (fallback) {
+-    models$fallback <- build(TRUE, "fallback")
+-  }
+-  models
++  list(stan = build(FALSE, "stan"), cpp = build(TRUE, "cpp"))
+ }
+ 
+ # Code for a probe model. Its parameters are on the unconstrained scale, so
+diff --git a/tests/testthat/test-stan-lcdf-cpp.R b/tests/testthat/test-stan-lcdf-cpp.R
+index 048f7655..bf47d5bc 100644
+--- a/tests/testthat/test-stan-lcdf-cpp.R
++++ b/tests/testthat/test-stan-lcdf-cpp.R
+@@ -82,8 +82,7 @@ cpp_primaries <- list(
+ 
+ # The analytical log CDF at integer delays, which uses the C++ uniform
+ # log CDF for lognormal, gamma and Weibull delays and the C++ tilt
+-# transform. With the nested autodiff dP/da instead of Eigen's as a third
+-# model.
++# transform.
+ vectorized_models <- function() {
+   compile_cpp_and_stan(
+     cpp_probe_code(
+@@ -93,8 +92,7 @@ vectorized_models <- function() {
+         "dist_id, params, pwindow, primary_id, primary_params);"
+       )
+     ),
+-    "pcdcppvec",
+-    fallback = TRUE
++    "pcdcppvec"
+   )
+ }
+ 
+@@ -309,27 +307,6 @@ for (probe_name in names(probes)) {
+   })
+ }
+ 
+-test_that("C++ vectorized gradient with the nested autodiff dP/da matches
+-  Stan", {
+-  skip_if_no_log_prob()
+-  models <- vectorized_models()
+-  set.seed(3)
+-  probe <- probes$vectorized
+-  probe$settings <- list(uniform = list(c(1, 40, 1)))
+-  for_each_case(
+-    probe, stats::runif,
+-    function(data, theta, info) {
+-      # Gamma, Weibull, generalised gamma and chi-square use dP/da
+-      if (!data$dist_id %in% c(2L, 3L, 5L, 13L)) {
+-        return()
+-      }
+-      expect_cpp_gradient_matches(
+-        models, data, theta, paste(info, "fallback"), FALSE, "fallback"
+-      )
+-    }
+-  )
+-})
+-
+ test_that("the C++ log-logistic cases reach the numerical CDF", {
+   case <- list(dist_id = 29L, primary = "uniform")
+   # Whether the log-logistic solution is ill conditioned at the delays `d`,
+@@ -467,7 +444,8 @@ test_that("log PMF and gradient with the C++ log CDF match a 50-digit
+     }, numeric(2)))
+     info <- sprintf("dist %d, params (%s)", data$dist_id, toString(params))
+     expect_equal(
+-      cpp_lpmf[keep], rows$lpmf[keep], tolerance = 1e-10, info = info
++      cpp_lpmf[keep], rows$lpmf[keep],
++      tolerance = 1e-10, info = info
+     )
+     expect_equal(
+       cpp_grad, as.matrix(rows[keep, c("grad1", "grad2")]),
