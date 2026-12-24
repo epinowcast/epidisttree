@@ -6,20 +6,17 @@ permissions:
 jobs:
   fits:
     runs-on: ubuntu-latest
-    name: time ${{ matrix.list }}, ${{ matrix.model }}, ${{ matrix.people }}
-    timeout-minutes: 120
+    name: fit ${{ matrix.list }}, ${{ matrix.model }}, ${{ matrix.people }}
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        list: ['turn30 701', 'decline 101', 'waves 301']
-        model: [latent]
-        people: [200, 400]
-        include:
-          - {list: 'decline 101', model: marginal, people: 400}
+        list: ['turn10 501', 'turn30 701', 'decline 101', 'decline 102', 'waves 301']
+        model: [latent, marginal]
+        people: [400]
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       OMP_NUM_THREADS: 1
-      BENCH_TEST: 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2

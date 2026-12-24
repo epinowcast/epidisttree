@@ -11,7 +11,8 @@
 # the slowest list should take at most 2.5 hours. That time comes from short
 # timing fits to other lists (seeds + 5000, 100 + 100 iterations), as the
 # seconds of a chain's sampling times 20 (2000 iterations in place of 100), and
-# only their run times are used. A smaller size is a random part of the list.
+#   only their run times are used. A smaller size is a random part of the list.
+# The slowest took 48 seconds at 400 people (waves), so 16 minutes, and all use 400.
 # Fits. Latent and marginal model on the same people, gamma delays, default
 # priors, 4 chains in parallel, 1000 + 1000, adapt_delta 0.8, the list's seed.
 #
