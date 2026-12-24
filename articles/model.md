@@ -436,11 +436,13 @@ then falls. The default curve can (Figure [6.1](#fig:root-curve)A). It
 is shared by everyone, \\ q(t) = \frac{\exp\\\eta(t)\\}{\sum\_{s}
 \exp\\\eta(s)\\}, \\ where the sum runs over the root window. The log
 curve \\\eta\\ is a smooth of the day counted from `date_min`. By
-default it has \\k = 4\\ basis functions, which limits how often it can
-bend, and the standard deviation of the smooth has a \\\text{Normal}(0,
-1)\\ prior. A window of one to three days is too short for a curve, so
-the prior is then flat. The default lets the growth rate change over the
-window, but slowly.
+default it is a thin plate spline with \\k = 4\\ basis functions,
+`s(root_day, k = 4, fx = TRUE)`. Its bends are not penalised, so there
+is no standard deviation to estimate. Its three terms share a prior on
+growth per day (Table [11.1](#tab:priors)). A window of one to three
+days is too short for a curve, so the prior is then flat. The default
+curve can rise and fall once. For an outbreak with more than one wave,
+use a larger \\k\\, such as `s(root_day, k = 8, fx = TRUE)`.
 
 The curve needs no case counts. The expected number of root events on
 day \\t\\, among people who would be in the line list, is proportional
@@ -462,7 +464,9 @@ article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 A fixed curve is treated as known. The estimated curve flattens sharp
 peaks, and is uncertain near the observation time and when many first
-dates are missing. It is not a model of transmission, so use
+dates are missing. Just after a peak it can still rise when cases have
+started to fall. With the default \\k = 4\\ it shows two waves as one.
+It is not a model of transmission, so use
 [`EpiNow2`](https://epiforecasts.io/EpiNow2/) or
 [`epinowcast`](https://package.epinowcast.org) for incidence.
 
@@ -802,14 +806,21 @@ parameter, on the scale the formula works on and on the natural scale.
 | Error mixture weight | `errortheta<family>` | log-odds | \\\text{Logistic}(0, 1)\\ | weight, with two families | 0.5 (0.025 to 0.975) |
 | Pathway probability | `ppath<pathway>` | log-odds | \\\text{Logistic}(0, 1)\\ | probability, with two pathways | 0.5 (0.025 to 0.975) |
 | Growth rate | `pgrowth` | identity | \\\text{Normal}(0, 0.25)\\ | per day | 0 (-0.49 to 0.49) |
-| Standard deviation of the root curve’s smooth | `sds` of `lroot` | identity | \\\text{Normal}(0, 1)\\, above zero | log curve | 0.67 (0.031 to 2.2) |
+| Growth of the root curve | `b` of `lroot` | identity | \\\text{Normal}(0, 0.15)\\, on the day where the curve can be steepest | per day | 0 (-0.29 to 0.29) |
+| Standard deviation of a root curve smooth without `fx = TRUE` | `sds` of `lroot` | identity | \\\text{Normal}(0, 1)\\, above zero | log curve | 0.67 (0.031 to 2.2) |
 
 Table 11.1: The default priors. The first delay uses the parameter names
 as shown, and each later delay adds its own name to them. {.table
 style="width:100%;"}
 
-An offset is zero unless a formula names it. The curve’s intercept is
-fixed at zero, as only its shape matters.
+For the root curve, growth of 0.15 a day, one standard deviation of its
+prior, doubles incidence every 4.6 days, and growth of 0.3 a day does so
+every 2.3 days. This prior is for the curve as a whole, whatever its
+basis or \\k\\, so its terms share it. It does not count the bends of a
+penalised smooth, Gaussian processes or group effects, which add to it.
+An offset is zero unless a formula names it. The curve’s intercept, and
+any term that only moves its level, is fixed at zero, as only its shape
+matters.
 
 As in `brms`, the effect of a covariate has a flat prior unless you set
 one. This includes each level in a formula with no intercept, such as

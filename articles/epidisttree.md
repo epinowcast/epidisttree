@@ -144,10 +144,12 @@ data <- as_epidist_tree_model(
 By default we assume that a wrong date is equally likely to fall on any
 day from `date_min` to `obs_date`. We also assume that the date of each
 person’s first event follows a smooth curve over time, which is
-estimated with the delays. Each delay has a longest possible value,
-`max_delay`, set by default from its recorded delays. Here these are 15
-days for onset to report, 21 days for onset to hosp and 27 days for hosp
-to death.
+estimated with the delays. By default this curve can rise and fall once,
+so an outbreak with more than one wave needs a [more flexible
+curve](https://epidisttree.epinowcast.org/articles/model.html#root).
+Each delay has a longest possible value, `max_delay`, set by default
+from its recorded delays. Here these are 15 days for onset to report, 21
+days for onset to hosp and 27 days for hosp to death.
 
 To read more:
 

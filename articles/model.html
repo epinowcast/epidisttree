@@ -445,9 +445,12 @@ q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
 where the sum runs over the root window.
 The log curve <span class="math inline">\(\eta\)</span> is a smooth of the day counted from <code>date_min</code>.
-By default it has <span class="math inline">\(k = 4\)</span> basis functions, which limits how often it can bend, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+By default it is a thin plate spline with <span class="math inline">\(k = 4\)</span> basis functions, <code>s(root_day, k = 4, fx = TRUE)</code>.
+Its bends are not penalised, so there is no standard deviation to estimate.
+Its three terms share a prior on growth per day (Table <a href="#tab:priors">11.1</a>).
 A window of one to three days is too short for a curve, so the prior is then flat.
-The default lets the growth rate change over the window, but slowly.</p>
+The default curve can rise and fall once.
+For an outbreak with more than one wave, use a larger <span class="math inline">\(k\)</span>, such as <code>s(root_day, k = 8, fx = TRUE)</code>.</p>
 <p>The curve needs no case counts.
 The expected number of root events on day <span class="math inline">\(t\)</span>, among people who would be in the line list, is proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
@@ -461,6 +464,8 @@ In the package, <a href="https://epidisttree.epinowcast.org/reference/as_epidist
 <p><strong>Limits</strong></p>
 <p>A fixed curve is treated as known.
 The estimated curve flattens sharp peaks, and is uncertain near the observation time and when many first dates are missing.
+Just after a peak it can still rise when cases have started to fall.
+With the default <span class="math inline">\(k = 4\)</span> it shows two waves as one.
 It is not a model of transmission, so use <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> or <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> for incidence.</p>
 </div>
 </div>
@@ -803,7 +808,19 @@ Table <a href="#tab:priors">11.1</a> gives them for the intercept of each parame
 <td>0 (-0.49 to 0.49)</td>
 </tr>
 <tr class="odd">
-<td>Standard deviation of the root curve’s smooth</td>
+<td>Growth of the root curve</td>
+<td>
+<code>b</code> of <code>lroot</code>
+</td>
+<td>identity</td>
+<td>
+<span class="math inline">\(\text{Normal}(0, 0.15)\)</span>, on the day where the curve can be steepest</td>
+<td>per day</td>
+<td>0 (-0.29 to 0.29)</td>
+</tr>
+<tr class="even">
+<td>Standard deviation of a root curve smooth without <code>fx = TRUE</code>
+</td>
 <td>
 <code>sds</code> of <code>lroot</code>
 </td>
@@ -815,8 +832,11 @@ Table <a href="#tab:priors">11.1</a> gives them for the intercept of each parame
 </tr>
 </tbody>
 </table>
-<p>An offset is zero unless a formula names it.
-The curve’s intercept is fixed at zero, as only its shape matters.</p>
+<p>For the root curve, growth of 0.15 a day, one standard deviation of its prior, doubles incidence every 4.6 days, and growth of 0.3 a day does so every 2.3 days.
+This prior is for the curve as a whole, whatever its basis or <span class="math inline">\(k\)</span>, so its terms share it.
+It does not count the bends of a penalised smooth, Gaussian processes or group effects, which add to it.
+An offset is zero unless a formula names it.
+The curve’s intercept, and any term that only moves its level, is fixed at zero, as only its shape matters.</p>
 <p>As in <code>brms</code>, the effect of a covariate has a flat prior unless you set one.
 This includes each level in a formula with no intercept, such as <code>pmissoutcome ~ 0 + place</code>.
 Always set a prior on the effects of a covariate on an offset, for example <code>prior(normal(0, 1), class = "b", dpar = "pmissoutcome")</code>.

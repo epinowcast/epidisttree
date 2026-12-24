@@ -211,6 +211,7 @@ We give the pathway column, the date the line list was extracted (<code>obs_date
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>By default we assume that a wrong date is equally likely to fall on any day from <code>date_min</code> to <code>obs_date</code>.
 We also assume that the date of each person’s first event follows a smooth curve over time, which is estimated with the delays.
+By default this curve can rise and fall once, so an outbreak with more than one wave needs a <a href="https://epidisttree.epinowcast.org/articles/model.html#root">more flexible curve</a>.
 Each delay has a longest possible value, <code>max_delay</code>, set by default from its recorded delays.
 Here these are 15 days for onset to report, 21 days for onset to hosp and 27 days for hosp to death.</p>
 <p>To read more:</p>

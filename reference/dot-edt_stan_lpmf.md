@@ -71,6 +71,8 @@ The placeholders are:
   `perror`, `pmiss` and `pgrowth` among the distributional parameters, 0
   without growth;
 
+- `edt_lroot_dp`, the index of `lroot`, 0 without a root curve;
+
 - `edt_perror_off` and `edt_pmiss_off`, the index of each event's offset
   to `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
   never read, so the default model costs what a shared one does;
