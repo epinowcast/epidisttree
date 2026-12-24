@@ -1,0 +1,104 @@
+# Temporary, never merged. The new default onset curve on the study's lists,
+# in the latent model and in the default model with 5 nodes, and the time of a
+# gradient against main and against the code of the cluster's measured times.
+on:
+  push:
+    branches: [bench/study-curve]
+name: study-curve
+permissions:
+  contents: read
+env:
+  GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+  OMP_NUM_THREADS: 1
+  REPOS: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    name: ${{ matrix.model }}-${{ matrix.setting }}
+    strategy:
+      fail-fast: false
+      matrix:
+        setting: [finished, growing, flat]
+        model: [latent, nodes5, nodes1]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: ${{ env.REPOS }}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            RcppEigen@0.3.4.0.2
+            any::dplyr
+            any::purrr
+            any::tidyr
+            any::ggplot2
+            any::posterior
+      - uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+      - run: grep -m1 "model name" /proc/cpuinfo
+      - run: |
+          case ${{ matrix.model }} in
+            latent) timeout 320m Rscript inst/dev/bench/study-full.R ${{ matrix.setting }} 1 default ;;
+            nodes5) timeout 320m Rscript inst/dev/bench/study-marginal.R ${{ matrix.setting }} 1 5 default ;;
+            nodes1) timeout 320m Rscript inst/dev/bench/study-marginal.R ${{ matrix.setting }} 1 1 default ;;
+          esac
+      - run: Rscript inst/dev/bench/study-chains.R study-out/csv 1000
+        if: always()
+      - run: grep -h "Elapsed\|(Sampling)" study-out/csv/*.csv
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: chains-${{ matrix.model }}-${{ matrix.setting }}
+          path: study-out
+          retention-days: 30
+  gradient:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    name: gradient-${{ matrix.setting }}
+    strategy:
+      fail-fast: false
+      matrix:
+        setting: [finished, growing, flat]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: ${{ env.REPOS }}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            RcppEigen@0.3.4.0.2
+            any::dplyr
+            any::purrr
+            any::tidyr
+            any::ggplot2
+      - uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+      - run: grep -m1 "model name" /proc/cpuinfo
+      - uses: actions/checkout@v7
+        with:
+          ref: 0d731a79e87df8c272e53e2acda196605c089fce
+          path: old
+      - uses: actions/checkout@v7
+        with:
+          ref: f466ce700869ce2cc73507ebb5856b48f64c9b9c
+          path: main
+      - run: |
+          for v in old main; do mkdir $v-lib; R CMD INSTALL --no-docs --no-test-load -l $v-lib $v; done
+          Rscript inst/dev/bench/study-lists.R ${{ matrix.setting }}
+          for m in latent marginal; do
+            for v in old main; do Rscript inst/dev/bench/study-code.R $v-lib ${{ matrix.setting }} $m code-$v-$m.rds; done
+            Rscript inst/dev/bench/study-code.R "" ${{ matrix.setting }} $m code-new-$m.rds
+            Rscript inst/dev/bench/study-gradient.R ${{ matrix.setting }} $m old main new
+          done
