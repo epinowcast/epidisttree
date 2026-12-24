@@ -841,6 +841,24 @@ test_that("update() takes the formula of one parameter on its own", {
   expect_same_prior(got, want)
 })
 
+test_that("update() gives an uncentred formula the priors of a first fit", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  centred <- brms::bf(mu ~ 1, sigma ~ grp, pmiss ~ grp)
+  uncentred <- brms::bf(mu ~ 1) +
+    brms::lf(sigma ~ grp, center = FALSE) +
+    brms::lf(pmiss ~ grp, center = FALSE)
+  first <- quiet_fit(data)
+  want <- quiet_fit(data, uncentred)
+  expect_same_prior(refit(first, data, formula. = uncentred), want)
+  expect_same_prior(
+    refit(quiet_fit(data, centred), NULL, formula. = uncentred), want
+  )
+  expect_same_prior(
+    refit(want, NULL, formula. = centred), quiet_fit(data, centred)
+  )
+})
+
 test_that("update() changes a root curve to and from a non-linear one", {
   skip_on_cran()
   data <- sim(40, 3, primary = "curve")
