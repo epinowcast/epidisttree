@@ -72,7 +72,7 @@ Suggests:
     yaml
 Remotes:
     epinowcast/epidist,
-    epinowcast/primarycensored@1f4aa5d7e8aef50d552c7039258fc2598592570e
+    epinowcast/primarycensored
 VignetteBuilder:
     knitr
 Additional_repositories:

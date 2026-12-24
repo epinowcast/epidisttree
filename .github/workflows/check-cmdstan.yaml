@@ -32,6 +32,15 @@ jobs:
             any::purrr
             any::tidyr
             any::withr
+      - name: primarycensored before its memory fault (#499 there)
+        run: |
+          git clone -q https://github.com/epinowcast/primarycensored "$RUNNER_TEMP/pcd"
+          git -C "$RUNNER_TEMP/pcd" checkout -q 1f4aa5d7e8aef50d552c7039258fc2598592570e
+          R CMD INSTALL --no-docs "$RUNNER_TEMP/pcd"
+          R CMD INSTALL --no-docs .
+          code="$(Rscript -e 'cat(system.file("stan", package = "primarycensored"))')"
+          test -d "$code"
+          ! grep -rq primarycensored_uniform_log_survival_integral "$code"
       - uses: epinowcast/actions/install-cmdstan@v1
         with:
           cmdstan-version: 'latest'
