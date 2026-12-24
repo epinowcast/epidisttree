@@ -492,15 +492,11 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   info <- object$family$epidisttree
   newdata <- .edt_pathway_data(object, newdata, copies = FALSE)
   newdata <- .edt_fill_newdata(object, newdata)
-  in_window <- newdata$n == 0
-  if (!is.null(newdata[["edt_unit"]])) {
-    in_window <- in_window & newdata[["edt_unit"]] == 0
-  }
   # Without the columns that the rows of the window set, `brms` stops and
   # names those that are missing.
   has_cols <- all(c("n", "edt_tref", "root_day") %in% names(newdata))
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
-    has_cols && !any(in_window)) {
+    has_cols && !any(.edt_in_window(newdata))) {
     # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
     newdata <- as.data.frame(newdata)
@@ -810,7 +806,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
     i <- own[j]
     rw <- .edt_prep_row(i, prep)
     st <- rw$st
-    paths <- .edt_row_pathways(rw, prep)
+    paths <- .edt_node_pathways(rw, prep, sides = 0L)
     set <- paths$set
     ups <- .edt_pathway_ups(paths)
     smps <- Map(.edt_sample, paths$rows[set], ups)

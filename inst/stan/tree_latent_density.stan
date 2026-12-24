@@ -164,6 +164,20 @@ edt_delay_lcdf_cases
 }
 
 /**
+  * Log probability that a delay is longer than a lag
+  *
+  * As epidisttree_delay_lcdf_k(), from the family's own upper tail, so it
+  * keeps its precision where the distribution function is close to 1.
+  *
+  * @param x Lag in days, above 0.
+  * @return The log probability the delay is above `x`.
+  * @ingroup epidisttree
+  */
+real epidisttree_delay_lccdf_k(int k, int i, edt_dpars_decl, real x) {
+edt_delay_lccdf_cases
+}
+
+/**
   * Log of the lag at the probability `P` of a delay, when it has a closed form
   *
   * Filled in by .edt_stan_lpmf() with one case per delay. A family with a
@@ -214,27 +228,12 @@ vector epidisttree_latent_lnorm(int i, edt_dpars_decl, array[] int Dk) {
 }
 
 /**
-  * Density of a delay truncated at its maximum
+  * Distribution function of a delay truncated at its maximum
   *
   * @param k Delay.
   * @param i Row.
   * @param x Lag in days.
   * @param D,lnorm Maximum delay and the log of its probability.
-  * @return The density, 0 outside `(0, D)`.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_dens(int k, int i, edt_dpars_decl, real x, int D,
-                            real lnorm) {
-  if (x <= 0 || x >= D) {
-    return 0;
-  }
-  return exp(epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm);
-}
-
-/**
-  * Distribution function of a delay truncated at its maximum
-  *
-  * @param k,i,x,D,lnorm As epidisttree_latent_dens().
   * @return The probability the delay is at most `x`.
   * @ingroup epidisttree
   */

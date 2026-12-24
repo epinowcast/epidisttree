@@ -111,7 +111,10 @@ delays give when such events are common. It is slower. Each
 gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
 lists of 2000 people, and about 5 times as long on the Ebola line list.
 Giving every person in the Ebola line list a last contact date makes a
-gradient at 5 nodes take about 12 times as long again.}
+gradient at 5 nodes take about 12 times as long again.
+The draws of dates use the same nodes as the fit. The counts from
+\code{posterior_predict()} and \code{posterior_epred()} use daily delays, and
+differ very little.}
 
 \item{last_contact}{Optional name of a column of per-row dates. The last
 contact date is the last day a person's events can be recorded. It is
@@ -303,17 +306,22 @@ have its date read as wrong when it is right.
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 4, fx = TRUE)}, a thin
-plate spline with four basis functions. \code{fx = TRUE} means that its bends
-are not penalised, so there is no standard deviation to estimate. Its
-three terms share a prior on growth (see the priors below).
+Its default formula is \code{lroot ~ s(root_day, k = 8, fx = TRUE)}, a thin
+plate spline with eight basis functions. A root window of four to seven
+days has one for each day, such as \code{k = 5} for five days. \code{fx = TRUE} means
+that the curve's bends are not penalised, so there is no standard deviation
+to estimate. Its terms, one fewer than \code{k}, share a prior on growth (see
+the priors below).
 
-The default curve can rise and fall once. It cannot follow an outbreak with
-two waves, and shows them as one. For more than one wave, raise \code{k}, for
-example \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))}. The
-prior on growth stays the same, so each term has a tighter one. Near the
-end of the window the data say less about the curve. Just after a peak it
-can still rise when cases have started to fall.
+A long outbreak with several waves may need a larger \code{k}, for example
+\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15, fx = TRUE))}. The prior on
+growth stays the same, so each term has a tighter one.
+
+In our simulations of outbreaks turning over or declining, the curve's
+intervals for growth in the last week nearly always held the true growth.
+The dates of the most recent people are less certain. In a steady decline
+with long delays, people first recorded in the last weeks with no root
+date can have it filled in several days too early on average.
 
 The whole formula can be replaced through the \code{formula} of
 \code{\link[epidist:epidist]{epidist::epidist()}}. Without \code{fx = TRUE} a smooth has a standard
@@ -326,7 +334,7 @@ It can also be non-linear, for example
 each of its parameters, such as
 \code{brms::prior(normal(0, 0.15), nlpar = "a")}, as they have no default. It
 can also read covariates, for example
-\code{s(root_day, k = 4, fx = TRUE, by = site)} or
+\code{s(root_day, k = 8, fx = TRUE, by = site)} or
 \code{root_day + (root_day | site)}, which give one curve per value of \code{site}.
 The formula must use \code{root_day}, as the curve would otherwise be flat. For
 a flat curve, use \code{primary = "uniform"}. A window of one to three days is
@@ -397,9 +405,9 @@ your own prior on each term of the curve. The coefficient of a smooth or of
 \code{poly()} is not growth per day, so its default prior reads its standard
 deviation from the Stan data, under a name that
 \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. Doubling it for every term doubles the
-prior on growth. For the first of the three terms of the default curve that
-is \code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}, and \code{sroot_day_2} and
-\code{sroot_day_3} need the same. For \code{primary = "expgrowth"} use
+prior on growth. For the first of the seven terms of the default curve that
+is \code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}, and \code{sroot_day_2} to
+\code{sroot_day_7} need the same. For \code{primary = "expgrowth"} use
 \code{brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")}.
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set

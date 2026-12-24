@@ -33,14 +33,50 @@ latent_data <- function(delays, obs_date, max_delay, entry = NULL) {
   )))
 }
 
+# The delays of `toy_structure()` out of the order of their events, so a parent
+# has a later index than its child. The first delay takes the base names of its
+# family's parameters.
+swapped_delays <- function() {
+  return(with_families(
+    epidisttree_delays(
+      from = c("hosp", "onset", "onset"),
+      to = c("death", "hosp", "report"),
+      name = c("hd", "oh", "a")
+    ),
+    epidisttree_family("weibull", oh = "gamma", a = "lognormal")
+  ))
+}
+
+swapped_pars <- function() {
+  return(list(
+    mu = 2.5, shape = 1.5, muoh = 2, shapeoh = 2, mua = 0.8, sigmaa = 0.5,
+    perror = 0.1, pmiss = 0.2
+  ))
+}
+
+# With one delay no recorded event is shared by two delays, so the marginal
+# model has no within-day dependence to approximate and is exact.
+one_delay <- function() {
+  return(with_families(
+    epidisttree_delays("onset", "report", name = "a"),
+    epidisttree_family("gengamma")
+  ))
+}
+
+one_delay_pars <- function(perror = 0.1, pmiss = 0.2, Q = 1.3) {
+  return(list(mu = 0.8, sigma = 0.5, Q = Q, perror = perror, pmiss = pmiss))
+}
+
 test_that("the latent time density integrated over its times is the marginal", { # nolint: line_length_linter.
-  toy <- toy_structure()
-  dp <- latent_vs_marginal_pars()
+  delays <- swapped_delays()
+  parent <- .edt_delay_structure(delays)$parent[1, ]
+  expect_gt(max(parent - seq_along(parent)), 0)
+  dp <- swapped_pars()
   # Without an observation date the two are the same model, up to the
   # marginal model's gap of about 0.01 for a row.
   for (case in c("all_observed", "hosp_missing", "onset_missing")) {
     x <- toy_cases()[[case]]
-    got <- latent_vs_marginal(toy$delays, x$dates, dp, inf = TRUE)
+    got <- latent_vs_marginal(delays, x$dates, dp, inf = TRUE)
     expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
   }
   # With a record that ends, the density does not change with the nodes the
@@ -51,44 +87,13 @@ test_that("the latent time density integrated over its times is the marginal", {
   for (case in c("death_censored", "only_report")) {
     x <- toy_cases()[[case]]
     win <- x$tobs + 4L
-    got <- latent_vs_marginal(toy$delays, x$dates, dp, win = win, q = 12L)
+    got <- latent_vs_marginal(delays, x$dates, dp, win = win, q = 12L)
     finer <- latent_vs_marginal(
-      toy$delays, x$dates, dp,
+      delays, x$dates, dp,
       win = win, q = 20L
     )$latent
     expect_equal(got$latent, finer, tolerance = 1e-3, label = case)
     expect_lt(abs(got$latent - got$marginal), most[[case]], label = case)
-  }
-})
-
-test_that("the latent time density does not depend on the order of the delays", { # nolint: line_length_linter.
-  # Delays out of the order of their events, so a parent has a later index
-  # than its child.
-  swapped <- with_families(
-    epidisttree_delays(
-      from = c("hosp", "onset", "onset"),
-      to = c("death", "hosp", "report"),
-      name = c("hd", "oh", "a")
-    ),
-    epidisttree_family("weibull", oh = "gamma", a = "lognormal")
-  )
-  expect_gt(
-    max(.edt_delay_structure(swapped)$parent[1, ] -
-      seq_along(.edt_delay_structure(swapped)$parent[1, ])),
-    0
-  )
-  for (case in c("all_observed", "hosp_missing")) {
-    dates <- toy_cases()[[case]]$dates
-    # The first delay takes the base names of its family's parameters.
-    got <- latent_vs_marginal(
-      swapped, dates,
-      list(
-        mu = 2.5, shape = 1.5, muoh = 2, shapeoh = 2, mua = 0.8,
-        sigmaa = 0.5, perror = 0.1, pmiss = 0.2
-      ),
-      inf = TRUE
-    )
-    expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
   }
 })
 
@@ -184,12 +189,12 @@ test_that("the latent time densities of every record are a distribution", {
 })
 
 test_that("the latent time density with an entry event is the marginal", {
-  toy <- toy_structure()
-  dp <- latent_vs_marginal_pars()
+  delays <- swapped_delays()
+  dp <- swapped_pars()
   for (case in c("all_observed", "hosp_missing", "onset_missing")) {
     x <- toy_cases()[[case]]
     got <- latent_vs_marginal(
-      toy$delays, x$dates, dp,
+      delays, x$dates, dp,
       inf = TRUE, entry = "report"
     )
     expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
@@ -197,7 +202,7 @@ test_that("the latent time density with an entry event is the marginal", {
   for (case in c("all_observed", "hosp_missing")) {
     x <- toy_cases()[[case]]
     got <- latent_vs_marginal(
-      toy$delays, x$dates, dp,
+      delays, x$dates, dp,
       win = x$tobs + 4L, q = 12L, entry = "report"
     )
     expect_equal(got$latent, got$marginal, tolerance = 2e-3, label = case)
@@ -205,13 +210,13 @@ test_that("the latent time density with an entry event is the marginal", {
 })
 
 test_that("the latent time density with a last contact day is the marginal", {
-  toy <- toy_structure()
-  dp <- latent_vs_marginal_pars()
+  delays <- swapped_delays()
+  dp <- swapped_pars()
   for (case in c("all_observed", "hosp_missing", "onset_missing")) {
     x <- toy_cases()[[case]]
     for (tcens in c(7L, 9L)) {
       got <- latent_vs_marginal(
-        toy$delays, x$dates, dp,
+        delays, x$dates, dp,
         win = x$tobs + 4L, q = 12L, tcens = tcens
       )
       expect_equal(
@@ -223,13 +228,13 @@ test_that("the latent time density with a last contact day is the marginal", {
 })
 
 test_that("the latent time density with ranges of days is the marginal", {
-  toy <- toy_structure()
-  dp <- latent_vs_marginal_pars()
+  delays <- swapped_delays()
+  dp <- swapped_pars()
   for (case in c("all_observed", "hosp_missing")) {
     x <- toy_cases()[[case]]
     for (width in list(c(2L, 0L, 0L, 0L), c(0L, 1L, 2L, 0L))) {
       got <- latent_vs_marginal(
-        toy$delays, x$dates, dp,
+        delays, x$dates, dp,
         win = x$tobs + 4L, q = 12L, width = width
       )
       expect_equal(
@@ -241,13 +246,8 @@ test_that("the latent time density with ranges of days is the marginal", {
 })
 
 test_that("one delay's latent density with ranges is the marginal", {
-  # With one delay no recorded event is shared by two delays, so the marginal
-  # model has no within-day dependence to approximate and is exact.
-  delay <- with_families(
-    epidisttree_delays("onset", "report", name = "a"),
-    epidisttree_family("lognormal")
-  )
-  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  delay <- one_delay()
+  dp <- one_delay_pars()
   got <- function(dates, ...) {
     out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
     return(out$latent - out$marginal)
@@ -263,13 +263,8 @@ test_that("one delay's latent density with ranges is the marginal", {
 })
 
 test_that("one delay's latent density with last contact is the marginal", {
-  # With one delay no recorded event is shared by two delays, so the marginal
-  # model has no within-day dependence to approximate and is exact.
-  delay <- with_families(
-    epidisttree_delays("onset", "report", name = "a"),
-    epidisttree_family("lognormal")
-  )
-  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  delay <- one_delay()
+  dp <- one_delay_pars()
   got <- function(dates, ...) {
     out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
     return(out$latent - out$marginal)
@@ -279,13 +274,8 @@ test_that("one delay's latent density with last contact is the marginal", {
 })
 
 test_that("one delay's latent density with entry is the marginal", {
-  # With one delay no recorded event is shared by two delays, so the marginal
-  # model has no within-day dependence to approximate and is exact.
-  delay <- with_families(
-    epidisttree_delays("onset", "report", name = "a"),
-    epidisttree_family("lognormal")
-  )
-  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  delay <- one_delay()
+  dp <- one_delay_pars()
   got <- function(dates, ...) {
     out <- latent_vs_marginal(delay, dates, dp, win = 16L, q = 20L, ...)
     return(out$latent - out$marginal)
@@ -303,15 +293,14 @@ test_that("a wrong record is of an event by the last contact day", {
   # on or before the last contact day. The entry event's record may be after
   # it, and keeps its limit. The records are shifted by 3 days, as is the
   # last contact day of a record.
-  delay <- with_families(
-    epidisttree_delays("onset", "report", name = "a"),
-    epidisttree_family("lognormal")
-  )
-  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
+  delay <- one_delay()
+  dp <- one_delay_pars(perror = 0.3)
   got <- function(dates, tcens, ...) {
+    # The density of the delay rises steeply from 0, so 20 nodes leave a gap of
+    # 2e-4.
     out <- latent_vs_marginal(
       delay, dates, dp,
-      win = 16L, q = 20L, tcens = tcens, ...
+      win = 16L, q = 40L, tcens = tcens, ...
     )
     return(out$latent - out$marginal)
   }
@@ -331,11 +320,8 @@ test_that("a wrong record falls on the days up to the last contact day", {
   # The days a wrong date can fall on end at the last contact day for every
   # event but the entry event, so with a record on or before it the density
   # of a wrong date is higher.
-  delay <- with_families(
-    epidisttree_delays("onset", "report", name = "a"),
-    epidisttree_family("lognormal")
-  )
-  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2)
+  delay <- one_delay()
+  dp <- one_delay_pars(perror = 0.3)
   got <- function(dates, tcens, ...) {
     out <- latent_vs_marginal(
       delay, dates, dp,
@@ -375,14 +361,10 @@ test_that("the latent time densities with an entry event are a distribution", { 
 })
 
 test_that("the latent density with no wrong or missing dates is the marginal", { # nolint: line_length_linter.
-  delay <- with_families(
-    epidisttree_delays("onset", "report", name = "a"),
-    epidisttree_family("lognormal")
-  )
+  delay <- one_delay()
   for (dp in list(
-    list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0.2),
-    list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0),
-    list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0)
+    one_delay_pars(perror = 0), one_delay_pars(pmiss = 0),
+    one_delay_pars(perror = 0, pmiss = 0)
   )) {
     got <- latent_vs_marginal(
       delay, c(0L, 2L, NA, NA), dp,
@@ -392,28 +374,23 @@ test_that("the latent density with no wrong or missing dates is the marginal", {
   }
   # With every unrecorded event not yet happened the record is in the far
   # tail of the delay, and the density is the integral of the tail of the
-  # delay over the day of the onset.
-  dp <- list(mu = 0.8, sigma = 0.5, perror = 0, pmiss = 0)
+  # delay over the day of the onset. With `Q` at 1 the delay is a Weibull.
+  dp <- one_delay_pars(perror = 0, pmiss = 0, Q = 1)
   got <- latent_vs_marginal(
     delay, c(0L, NA, NA, NA), dp,
     win = 16L, q = 20L
   )
   tail <- stats::integrate(function(t) {
-    return(
-      (stats::plnorm(20, 0.8, 0.5) - stats::plnorm(16 - t, 0.8, 0.5)) /
-        stats::plnorm(20, 0.8, 0.5)
-    )
+    cdf <- function(x) stats::pweibull(x, 1 / 0.5, exp(0.8))
+    return((cdf(20) - cdf(16 - t)) / cdf(20))
   }, 3, 4)$value
   expect_equal(got$latent, log(tail / 16), tolerance = 1e-6)
 })
 
 test_that("one delay's latent density with gengamma is the marginal", {
-  delay <- with_families(
-    epidisttree_delays("onset", "report", name = "a"),
-    epidisttree_family("gengamma")
-  )
+  delay <- one_delay()
   for (q in c(0.6, 1.3)) {
-    dp <- list(mu = 0.8, sigma = 0.5, Q = q, perror = 0.1, pmiss = 0.2)
+    dp <- one_delay_pars(Q = q)
     for (dates in list(
       c(0L, 2L, NA, NA), c(0L, NA, NA, NA), c(0L, 8L, NA, NA)
     )) {
@@ -531,60 +508,65 @@ test_that("a root is placed on days that hold little of its distribution", {
 })
 
 test_that("the latent quantile inverts the delay's distribution function", {
-  value <- c(
-    mu = 1.2, sigma = 0.6, shape = 2.5, muoh = 1.8, sigmaoh = 0.5,
-    Qoh = 1.3, shapeoh = 1.7, perror = 0.1, pmiss = 0.2
+  # Every family in one model, with two shapes of the gamma and the Weibull.
+  # Each delay is named after its family.
+  families <- c(
+    "lognormal", "weibull", "gamma", "exponential", "gengamma", "weibull",
+    "gamma"
   )
-  families <- list(
-    epidisttree_family("lognormal", oh = "gamma"),
-    epidisttree_family("weibull", oh = "exponential"),
-    epidisttree_family("gamma", oh = "weibull"),
-    epidisttree_family("lognormal", oh = "gengamma")
-  )
-  for (family in families) {
-    delays <- with_families(
-      epidisttree_delays(
-        c("onset", "onset"), c("report", "hosp"),
-        name = c("a", "oh")
-      ),
-      family
-    )
-    data <- latent_data(delays, Inf, 40L)
-    spec <- .edt_dpar_spec(data)
-    fixed <- spec$dpars %in% names(.edt_fixed(data))
-    dp <- stats::setNames(as.list(rep(0.1, length(spec$dpars))), spec$dpars)
-    dp[names(value)[names(value) %in% spec$dpars]] <-
-      as.list(value[names(value) %in% spec$dpars])
-    code <- paste(
-      "real latent_test_quantile(int k, int i, edt_dpars_decl, real p,",
-      "real lnorm, int D) {",
-      "return epidisttree_latent_quantile(",
-      "k, i, edt_dpars_pack, log(p), lnorm, D);",
-      "}"
-    )
-    code <- gsub(
-      "edt_dpars_decl",
-      toString(paste(ifelse(fixed, "real", "vector"), spec$dpars)),
-      code,
-      fixed = TRUE
-    )
-    code <- gsub("edt_dpars_pack", toString(spec$dpars), code, fixed = TRUE)
-    fns <- compile_edt_functions(data, extra = code)
-    lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
-      list(i = 1L), dp, list(Dk = c(40L, 40L))
+  named <- c("a", "w", "g", "e", "gg", "wtwo", "gtwo")
+  delays <- with_families(
+    epidisttree_delays(
+      rep("onset", length(named)), paste0("to", named),
+      name = named
+    ),
+    do.call(epidisttree_family, stats::setNames(
+      as.list(families), c("", named[-1])
     ))
-    for (k in 1:2) {
-      for (p in c(1e-30, 1e-12, 1e-4, 0.01, 0.2, 0.5, 0.9, 0.999)) {
-        q <- do.call(fns$latent_test_quantile, c(
-          list(k = k, i = 1L), dp, list(p = p, lnorm = lnorm[k], D = 40L)
-        ))
-        lcdf <- do.call(fns$epidisttree_delay_lcdf_k, c(
-          list(k = k, i = 1L), dp, list(x = q)
-        )) - lnorm[k]
-        # The quantile stops at exp(-20) days.
-        if (q > exp(-19.9)) {
-          expect_equal(exp(lcdf - log(p)), 1, tolerance = 1e-5)
-        }
+  )
+  data <- latent_data(delays, Inf, 40L)
+  value <- list(
+    mu = 1.2, sigma = 0.6, muw = 1.2, shapew = 2.5, mug = 1.2, shapeg = 2.5,
+    mue = 1.8, mugg = 1.8, sigmagg = 0.5, Qgg = 1.3, muwtwo = 1.8,
+    shapewtwo = 1.7, mugtwo = 1.8, shapegtwo = 1.7, perror = 0.1, pmiss = 0.2
+  )
+  spec <- .edt_dpar_spec(data)
+  fixed <- spec$dpars %in% names(.edt_fixed(data))
+  expect_true(all(unlist(spec$delay) %in% names(value)))
+  dp <- stats::setNames(as.list(rep(0.1, length(spec$dpars))), spec$dpars)
+  dp[names(value)] <- value
+  code <- paste(
+    "real latent_test_quantile(int k, int i, edt_dpars_decl, real p,",
+    "real lnorm, int D) {",
+    "return epidisttree_latent_quantile(",
+    "k, i, edt_dpars_pack, log(p), lnorm, D);",
+    "}"
+  )
+  code <- gsub(
+    "edt_dpars_decl",
+    toString(paste(ifelse(fixed, "real", "vector"), spec$dpars)),
+    code,
+    fixed = TRUE
+  )
+  code <- gsub("edt_dpars_pack", toString(spec$dpars), code, fixed = TRUE)
+  fns <- compile_edt_functions(data, extra = code)
+  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
+    list(i = 1L), dp, list(Dk = rep(40L, length(families)))
+  ))
+  for (k in seq_along(families)) {
+    for (p in c(1e-30, 1e-12, 1e-4, 0.01, 0.2, 0.5, 0.9, 0.999)) {
+      q <- do.call(fns$latent_test_quantile, c(
+        list(k = k, i = 1L), dp, list(p = p, lnorm = lnorm[k], D = 40L)
+      ))
+      lcdf <- do.call(fns$epidisttree_delay_lcdf_k, c(
+        list(k = k, i = 1L), dp, list(x = q)
+      )) - lnorm[k]
+      # The quantile stops at exp(-20) days.
+      if (q > exp(-19.9)) {
+        expect_equal(
+          exp(lcdf - log(p)), 1,
+          tolerance = 1e-5, label = paste(named[k], p)
+        )
       }
     }
   }

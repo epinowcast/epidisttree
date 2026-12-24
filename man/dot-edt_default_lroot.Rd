@@ -4,13 +4,17 @@
 \alias{.edt_default_lroot}
 \title{The default formula of the root curve}
 \usage{
-.edt_default_lroot()
+.edt_default_lroot(W)
+}
+\arguments{
+\item{W}{The number of days in the root window.}
 }
 \value{
 The \code{lroot} formula.
 }
 \description{
-Four basis functions, as a curve's window has at least four days, and no
-penalty, so there is no standard deviation to estimate.
+Eight basis functions, or one for each day of a shorter window, as a thin
+plate spline cannot have more than there are days. There is no penalty, so
+there is no standard deviation to estimate.
 }
 \keyword{internal}

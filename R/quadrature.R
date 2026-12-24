@@ -87,9 +87,13 @@
 #' @param g Pathway index.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param obs Logical vector of the recorded events.
+#' @param sides On how many sides an event needs recorded dates. The
+#'   likelihood needs two, as with fewer the daily delays give the same
+#'   probability. Draws of the dates need none, as the time is also shared
+#'   with events that are not recorded.
 #' @return A logical vector, with one value per event.
 #' @keywords internal
-.edt_within_day_events <- function(g, st, obs) {
+.edt_within_day_events <- function(g, st, obs, sides = 2L) {
   on <- st$active[g, ] == 1L
   up <- st$parent[g, ]
   children <- function(e) {
@@ -105,10 +109,10 @@
     if (!shared) {
       next
     }
-    sides <- sum(vapply(ch, function(k) {
+    recorded <- sum(vapply(ch, function(k) {
       return(any(obs[subtree(k)]))
     }, logical(1))) + any(obs[setdiff(seq_along(obs), subtree(e))])
-    out[e] <- sides >= 2L
+    out[e] <- recorded >= sides
   }
   return(out)
 }
@@ -146,9 +150,10 @@
 #' a node has its time integrated out by the primary event distribution. A
 #' child that is not at a node falls in a day, and a child at a node in a
 #' small interval around each node, so a lag of nearly zero is a
-#' difference of the distribution function rather than a density. Each
-#' parent's row is divided by its sum over the lags below `D`, which
-#' truncates the delay. This is `epidisttree_node_kernel()` in Stan.
+#' difference of the distribution function rather than a density. The nodes
+#' of a day share out its exact probability. Each parent's row is divided by
+#' its sum over the lags below `D`, which truncates the delay.
+#' This is `epidisttree_node_kernel()` and `epidisttree_share_days()` in Stan.
 #'
 #' @param family Name of the delay's family.
 #' @param dpars List of the delay's parameters, a vector of draws each.
@@ -167,6 +172,9 @@
     return(array(pmf, c(n_s, D, 1L, 1L)))
   }
   delay_dist <- epidist::epidist_family_dist(family)
+  # `dpcens()` knows the family by its distribution function, so it is given
+  # the original.
+  p_exact <- if (family == "gengamma") .edt_pgengamma else delay_dist$p
   primary <- .edt_primary(pgrowth)
   half <- nodes$glw / 8
   Qp <- if (parent) Q else 1L
@@ -176,36 +184,68 @@
   for (s in seq_len(n_s)) {
     ds <- lapply(dpars, function(x) x[s])
     pars_d <- delay_dist$args(stats::setNames(ds, delay_dist$dpars))
-    cdf <- function(x) {
-      x <- pmax(x, 0)
-      if (parent) {
-        return(do.call(delay_dist$p, c(list(x), pars_d)))
+    # Probability that the lag is from `x` to `x + width`.
+    mass <- function(x, width) {
+      if (!parent) {
+        return(do.call(primarycensored::dpcens, c(
+          list(
+            x = x, pdist = delay_dist$p, pwindow = 1, swindow = width,
+            L = 0, D = Inf, dprimary = primary$ddist,
+            primary_args = lapply(primary$values, function(v) v[s]),
+            check = FALSE
+          ), pars_d
+        )))
       }
-      return(do.call(primarycensored::ppcens, c(
-        list(
-          q = x, pdist = delay_dist$p, pwindow = 1, L = 0, D = Inf,
-          dprimary = primary$ddist,
-          primary_args = lapply(primary$values, function(v) v[s]),
-          check = FALSE
-        ), pars_d
-      )))
+      p <- function(q, ...) {
+        return(do.call(p_exact, c(list(pmax(q, 0)), pars_d, list(...))))
+      }
+      below <- p(x)
+      out <- p(x + width) - below
+      # A difference of values close to 1 loses the digits of a far tail.
+      far <- below > 1 - 1e-4
+      out[far] <- p(x[far], lower.tail = FALSE) -
+        p(x[far] + width, lower.tail = FALSE)
+      return(out)
     }
     for (i in seq_len(Qp)) {
       from <- if (parent) nodes$u[i] else 0
-      for (j in seq_len(Qc)) {
-        if (child) {
-          mid <- days + nodes$u[j] - from
-          mass <- cdf(mid + half[j]) - cdf(mid - half[j])
-          out[s, , i, j] <- nodes$glw[j] / (2 * half[j]) * mass
-        } else {
-          out[s, , i, j] <- cdf(days + 1 - from) - cdf(days - from)
-        }
+      day <- mass(days - from, 1)
+      if (child) {
+        near <- vapply(seq_len(Qc), function(j) {
+          return(mass(days + nodes$u[j] - from - half[j], 2 * half[j]))
+        }, numeric(D))
+        # The nodes miss some of a day over which the density changes fast, so
+        # they share out the day's exact probability. Rounding can take a
+        # value below 0.
+        near <- matrix(pmax(near, 0), D)
+        total <- rowSums(near)
+        out[s, , i, ] <- near * ifelse(total > 0, day / total, 0)
+      } else {
+        out[s, , i, 1] <- day
       }
       block <- out[s, , i, , drop = FALSE]
       out[s, , i, ] <- block / sum(block)
     }
   }
   return(out)
+}
+
+#' Distribution function of a generalised gamma delay
+#'
+#' In the Stacy form of `flexsurv::pgengamma.orig()`, whose upper tail is
+#' one minus the distribution function and so rounds to 0 at a long delay.
+#'
+#' @param q Delays, 0 or more.
+#' @param shape,scale,k Parameters of the Stacy form.
+#' @param lower.tail,log.p As in [stats::pgamma()].
+#' @return A numeric vector.
+#' @keywords internal
+.edt_pgengamma <- function(q, shape, scale = 1, k, lower.tail = TRUE,
+                           log.p = FALSE) {
+  return(stats::pgamma(
+    (pmax(q, 0) / scale)^shape, k,
+    lower.tail = lower.tail, log.p = log.p
+  ))
 }
 
 #' Delay probabilities for one delay of an upward pass
@@ -243,23 +283,28 @@
 #' Add the nodes of the time within the day to a row's parameters
 #'
 #' Only rows with an event that [.edt_within_day_events()] integrates get them.
+#' The number of nodes is the `quad_nodes` of the fit, or that of
+#' `.edt_latent_nodes` for a latent time model.
 #'
 #' @param rw A row, from [.edt_prep_row()] or [.edt_row_pathways()].
 #' @param prep A `brmsprep` object.
 #' @param cache An environment of delay pmfs, as for [.edt_row_pars()].
+#' @param sides As in [.edt_within_day_events()].
 #' @return `rw`, with `nodes` and `qspec` added to its parameters where they
 #'   apply.
 #' @keywords internal
-.edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep)) {
+.edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep),
+                           sides = 2L) {
   info <- .edt_family_info(prep)
-  n <- if (is.null(info$quad_nodes)) 1L else as.integer(info$quad_nodes)
+  n <- as.integer(info$r_nodes %||% info$quad_nodes %||% 1L)
   obs <- rw$st$active[rw$g, ] == 1L & !is.na(rw$dates)
-  if (n < 2L || !any(.edt_within_day_events(rw$g, rw$st, obs))) {
+  if (n < 2L || !any(.edt_within_day_events(rw$g, rw$st, obs, sides))) {
     return(rw)
   }
   spec <- info$spec
   pars <- rw$pars
   pars$nodes <- .edt_node_weights(n, pars$pgrowth)
+  pars$nodes$sides <- sides
   pars$qspec <- list(
     family = info$delays$dist,
     dpars = lapply(spec$delay, function(x) {

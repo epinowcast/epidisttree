@@ -918,6 +918,44 @@ test_that("only the fixed effects of a kernel's scale bound the reach", {
   )
 })
 
+test_that("an uncentred intercept of a kernel's scale bounds the reach", {
+  # The mean of `x` is 10 and its largest value is 12.
+  data <- data.frame(n = 1, x = c(8, 9, 11, 12))
+  p_hi <- .edt_reach_quantile()
+  slope <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "errorscale")
+  size <- stats::qnorm(p_hi, 0, 0.1)
+  for (scale in c("errorscale", "errorsd")) {
+    slope$dpar <- scale
+    level <- brms::set_prior(
+      "normal(2, 0.5)",
+      class = "b", coef = "Intercept", dpar = scale
+    )
+    f <- stats::as.formula(paste(scale, "~ x"))
+    bound <- function(prior, ...) {
+      form <- brms::bf(mu ~ 1) + brms::lf(f, ...)
+      return(.edt_scale_bound(scale, prior, data, form))
+    }
+    want <- stats::qnorm(p_hi, 2, 0.5) + size * 12
+    expect_equal(bound(slope + level, center = FALSE), want, tolerance = 1e-12)
+    # brms does not centre a sparse design either.
+    expect_equal(bound(slope + level, sparse = TRUE), want, tolerance = 1e-12)
+    # Without its own prior, it has that of every coefficient.
+    expect_equal(
+      bound(slope, center = FALSE), size + size * 12,
+      tolerance = 1e-12
+    )
+    # The bound of a centred scale is from the mean of `x`.
+    level <- brms::set_prior(
+      "normal(2, 0.5)",
+      class = "Intercept", dpar = scale
+    )
+    expect_equal(
+      bound(slope + level), stats::qnorm(p_hi, 2, 0.5) + size * 2,
+      tolerance = 1e-12
+    )
+  }
+})
+
 test_that("a fixed or constant kernel scale gives its own reach", {
   want <- as.integer(ceiling(2 * log(100)))
   expect_identical(

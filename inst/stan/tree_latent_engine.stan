@@ -2,36 +2,60 @@
   * The delays between the nodes of two days
   *
   * The delay between a node of one day and a node of another depends on the
-  * days' difference only. Each delay's densities are built once, as one
+  * days' difference only. Each delay's probabilities are built once, as one
   * matrix with the parent's nodes in rows and, for each difference up to
   * the delay's maximum from 0, the child's nodes in a block of columns.
+  *
+  * From a node of the parent's day, the probability of the child falling on
+  * each day is a difference of the distribution function. It is shared
+  * between the nodes of the child's day in proportion to the density at them
+  * and their quadrature weights, so a density that is steep or infinite near
+  * 0 does not change the probability of a day. A day with no node after the
+  * parent's, or none before the delay's maximum, has its probability on the
+  * node nearest to the days it can fall in.
   *
   * @param i Row.
   * @param Dk Maximum delay of each delay.
   * @param lagmax The greatest difference in days of each delay that a
   *   message uses, or -1 for a delay whose messages use none.
-  * @param lnorm From epidisttree_latent_lnorm().
-  * @return For each delay, the densities of the lags between the nodes, with
-  *   the difference `dd` in columns `dd * nq + 1` to `(dd + 1) * nq`, up to
-  *   `lagmax`, each column times the quadrature weight of its node. A delay
-  *   with a `lagmax` of -1 has no columns.
+  * @param tails From epidisttree_latent_tails(), for `lagmax + 1` days or to
+  *   the delay's maximum.
+  * @return For each delay, the probability of each node of the child from each
+  *   node of the parent, with the difference `dd` in columns `dd * nq + 1` to
+  *   `(dd + 1) * nq`, up to `lagmax`. A delay with a `lagmax` of -1 has no
+  *   columns.
   * @ingroup epidisttree
   */
 array[] matrix epidisttree_latent_lags(int i, edt_dpars_decl,
                                        array[] int Dk, array[] int lagmax,
-                                       vector lnorm) {
+                                       array[] vector tails) {
   int nq = rows(epidisttree_quad_nodes());
   vector[nq] un = epidisttree_quad_nodes()[:, 1];
-  vector[nq] gw = epidisttree_quad_nodes()[:, 2];
+  vector[nq] lgw = log(epidisttree_quad_nodes()[:, 2]);
   array[size(Dk)] matrix[0, 0] out;
   for (k in 1:size(Dk)) {
     out[k] = rep_matrix(0, nq, nq * (lagmax[k] + 1));
     for (dd in 0:lagmax[k]) {
       for (a in 1:nq) {
+        // The probability that the child falls on the day.
+        real mass = (dd < Dk[k] ? tails[k, dd * nq + a] : 1)
+                    - (dd > 0 ? tails[k, (dd - 1) * nq + a] : 0);
+        vector[nq] lp = rep_vector(negative_infinity(), nq);
+        int any = 0;
         for (b in 1:nq) {
-          out[k, a, dd * nq + b] = gw[b] * epidisttree_latent_dens(
-            k, i, edt_dpars_pack, dd + un[b] - un[a], Dk[k], lnorm[k]
-          );
+          real x = dd + un[b] - un[a];
+          if (x > 0 && x < Dk[k]) {
+            real ld = epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x);
+            if (!is_inf(ld)) {
+              lp[b] = lgw[b] + ld;
+              any = 1;
+            }
+          }
+        }
+        if (any) {
+          out[k, a, (dd * nq + 1):((dd + 1) * nq)] = mass * softmax(lp)';
+        } else {
+          out[k, a, dd * nq + (dd == 0 ? nq : 1)] = mass;
         }
       }
     }
@@ -140,17 +164,17 @@ vector epidisttree_latent_conv(matrix lagk, matrix ww, int nb) {
 }
 
 /**
-  * Distribution functions of the delays at the nodes before a record's end
+  * Distribution functions of the delays from the nodes to the end of a day
   *
   * Events whose children are not recorded need, for each node a delay's
   * maximum or less before the end of the record, the probability the delay
-  * ends after it. These depend on the end only, so every row with the same
-  * parameters and end shares them.
+  * ends after it. epidisttree_latent_lags() needs the probability of each day.
+  * Every row with the same parameters shares them.
   *
   * @param i Row.
   * @param Dk Maximum delay of each delay.
   * @param lnorm From epidisttree_latent_lnorm().
-  * @param tend Day the record is seen to.
+  * @param tend Most days that are needed, that of the longest record.
   * @return For each delay, the distribution function at `j - un[a]`, in
   *   position `(j - 1) * nq + a`, for the days `j` from 1 to its maximum.
   * @ingroup epidisttree
@@ -316,6 +340,27 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
     at_x[p] .*= val;
   }
   return negative_infinity();
+}
+
+/**
+  * The most days from the root of a pathway to any of its events
+  *
+  * Delays are cut off at their maximum, so an event falls less than the sum
+  * of the maxima on the way to it after the root.
+  *
+  * @param parent,pdelay,order,Dk As in epidisttree_latent_no_record().
+  * @return The largest sum of maximum delays from the root to an event.
+  * @ingroup epidisttree
+  */
+int epidisttree_latent_reach(array[] int parent, array[] int pdelay,
+                             array[] int order, array[] int Dk) {
+  array[size(parent)] int reach = rep_array(0, size(parent));
+  for (e in order) {
+    if (e > 0 && parent[e] > 0) {
+      reach[e] = reach[parent[e]] + Dk[pdelay[e]];
+    }
+  }
+  return max(reach);
 }
 
 /**

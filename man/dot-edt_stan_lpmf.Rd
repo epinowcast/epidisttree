@@ -35,9 +35,11 @@ The placeholders are:
 \itemize{
 \item \code{edt_delay_pmf_cases}, one case per delay in
 \code{epidisttree_delay_pmf_k()}, with its \code{primarycensored} parameters;
-\item \code{edt_delay_lpdf_cases} and \code{edt_delay_lcdf_cases}, one case per delay
-in \code{epidisttree_delay_lpdf_k()} and \code{epidisttree_delay_lcdf_k()},
-with the family's own density and distribution function;
+\item \code{edt_delay_lpdf_cases}, \code{edt_delay_lcdf_cases} and
+\code{edt_delay_lccdf_cases}, one case per delay in
+\code{epidisttree_delay_lpdf_k()}, \code{epidisttree_delay_lcdf_k()} and
+\code{epidisttree_delay_lccdf_k()}, with the family's own density,
+distribution function and upper tail;
 \item \code{edt_dpar_cases}, one case per distributional parameter in
 \code{epidisttree_dpar()};
 \item \code{edt_dpars_decl} and \code{edt_dpars_pack}, the distributional parameters as

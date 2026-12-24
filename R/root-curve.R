@@ -142,12 +142,15 @@
 
 #' The default formula of the root curve
 #'
-#' Four basis functions, as a curve's window has at least four days, and no
-#' penalty, so there is no standard deviation to estimate.
+#' Eight basis functions, or one for each day of a shorter window, as a thin
+#' plate spline cannot have more than there are days. There is no penalty, so
+#' there is no standard deviation to estimate.
+#' @param W The number of days in the root window.
 #' @return The `lroot` formula.
 #' @keywords internal
-.edt_default_lroot <- function() {
-  return(lroot ~ s(root_day, k = 4, fx = TRUE))
+.edt_default_lroot <- function(W) {
+  k <- min(8, W)
+  return(stats::as.formula(bquote(lroot ~ s(root_day, k = .(k), fx = TRUE))))
 }
 
 #' Check that the root curve changes over its window
@@ -167,8 +170,8 @@
       "The root curve formula {.code {shown}} does not use {.var root_day}, so
       the curve is flat over the window.",
       i = "Add the day, for example
-      {.code lroot ~ s(root_day, k = 4, fx = TRUE)}, or
-      {.code lroot ~ s(root_day, k = 4, fx = TRUE, by = group)} for a curve per
+      {.code lroot ~ s(root_day, k = 8, fx = TRUE)}, or
+      {.code lroot ~ s(root_day, k = 8, fx = TRUE, by = group)} for a curve per
       group.",
       "*" = "For a flat curve, use {.code primary = \"uniform\"} in
       {.fn as_epidist_tree_model} or {.fn as_epidist_tree_latent_model}."
@@ -191,9 +194,9 @@
 .edt_curve_priors <- function(formula, sds) {
   f <- formula$pforms$lroot
   # A prior asked for without a formula, as epidist_model_prior() allows,
-  # is for the default curve.
+  # is for the default curve. Its priors do not depend on its basis.
   if (is.null(f)) {
-    f <- .edt_default_lroot()
+    f <- .edt_default_lroot(Inf)
   }
   out <- list()
   if (isTRUE(attr(f, "nl"))) {
@@ -441,18 +444,28 @@
   return(invisible(NULL))
 }
 
+#' Which rows hold the days of the root window
+#'
+#' They hold no individuals and belong to none (see [.edt_window_rows()]).
+#' New data for a prediction may have no `edt_unit`.
+#' @param data Rows of an `epidist_tree_model`, or new data with `n`.
+#' @return A logical vector over the rows.
+#' @keywords internal
+.edt_in_window <- function(data) {
+  in_window <- data$n == 0
+  if (!is.null(data[["edt_unit"]])) {
+    in_window <- in_window & data[["edt_unit"]] == 0
+  }
+  return(in_window)
+}
+
 #' The rows that hold the days of each root curve
 #' @param data The rows of a model with [.edt_window_rows()].
 #' @return A matrix of row numbers with a row for each curve and a column for
 #'   each day of the window, in order.
 #' @keywords internal
 .edt_window_grid <- function(data) {
-  # The window rows hold no individuals and belong to none.
-  in_window <- data$n == 0
-  if (!is.null(data[["edt_unit"]])) {
-    in_window <- in_window & data[["edt_unit"]] == 0
-  }
-  rows <- which(in_window)
+  rows <- which(.edt_in_window(data))
   rows <- rows[order(data$edt_curve[rows], data$root_day[rows])]
   n_c <- length(unique(data$edt_curve[rows]))
   return(matrix(rows, nrow = n_c, byrow = TRUE))
@@ -465,8 +478,8 @@
 #' to every slice of the likelihood, so they work with `reduce_sum`
 #' threading. A fixed curve is data. A curve with a formula is the `lroot`
 #' predictor on the rows that hold the days of the window, computed by the
-#' code `brms` writes for it (see [.edt_lroot_code()]), so any term `brms`
-#' allows there works. Its intercept is fixed at zero, as normalising
+#' code `brms` writes for it (see [.edt_lroot_code()]), so the `lroot` formula
+#' can use `brms` terms. Its intercept is fixed at zero, as normalising
 #' removes it.
 #' @param data An `epidist_tree_model` after
 #'   [epidist::epidist_transform_data()].
@@ -536,9 +549,12 @@
 #' process predictions they use. A non-linear curve also takes these for each
 #' of its parameters, then the statements that combine them. Each data
 #' object with a row per row of the data is indexed by `edt_rows`, so the
-#' statements cost a row per day of each curve rather than a row per row of
-#' the data. Any other statement about the predictor stops with an error, so
-#' a form of `brms` code that epidisttree does not know is never run wrongly.
+#' statements are evaluated for every day of the root window and not for every
+#' row of the data. `brms` code that is not recognised stops with an error.
+#'
+#' `brms` adds the Gaussian process of a group to the rows of the data in that
+#' group. Those statements are run on every row, and the days of the window
+#' are then read from the result.
 #' @param code The model's Stan code, from [brms::make_stancode()] without
 #'   threading.
 #' @param forms Output of [.edt_curve_forms()].
@@ -557,18 +573,25 @@
   # nolint start: nonportable_path_linter.
   any_pred <- paste0("(", paste(preds, collapse = "|"), ")")
   gp_name <- sprintf("(rgp|gp_pred)_(%s)_", paste(forms, collapse = "|"))
-  gp <- grepl(sprintf("^vector\\[[^]]+\\] %s[0-9]+ =", gp_name), stmts)
+  gp <- grepl(
+    # The length of a group's process is indexed, as in `Nsubgp_lroot_1[2]`.
+    sprintf("^vector\\[\\w+(\\[[0-9]+\\])?\\] %s[0-9_]+ =", gp_name),
+    stmts,
+    perl = TRUE
+  )
   decl <- grepl(sprintf(
     "^vector\\[N\\] %s( = rep_vector\\(0\\.0, N\\))?;$", any_pred
   ), stmts)
   add <- grepl(sprintf("^%s \\+= ", any_pred), stmts)
+  # brms adds the Gaussian process of a group to its rows of the data.
+  by_group <- grepl(sprintf("^%s\\[Igp_\\w+\\] \\+= ", any_pred), stmts)
   by_row <- grepl(sprintf("^%s\\[n\\] \\+= ", any_pred), stmts)
   # The value of a non-linear predictor, set after those it uses.
   nl <- length(forms) > 1L &
     grepl(sprintf("^%s(\\[n\\])? = ", any_pred), stmts)
   nl_row <- nl & grepl("^\\w+\\[n\\]", stmts)
   # nolint end
-  used <- gp | decl | add | by_row | nl
+  used <- gp | decl | add | by_group | by_row | nl
   # Other parameters may read those of a non-linear curve.
   other <- !used & !grepl("_lp[dm]f\\(", stmts) & !startsWith(stmts, "//") &
     (grepl("\\blroot\\b|_lroot_", stmts, perl = TRUE) |
@@ -576,12 +599,20 @@
   if (sum(decl) != length(preds) || any(other)) {
     .edt_lroot_abort(c(i = "Its Stan code is {.code {stmts[other][1]}}."))
   }
+  # The sparse matrix is stored by row of the data, so it cannot be indexed.
+  if (any(grepl("csr_matrix_times_vector(", stmts[add], fixed = TRUE))) {
+    .edt_lroot_abort(c(i = "Leave out {.code sparse = TRUE}."))
+  }
   # Data with a row per row of the data, as brms declares it.
   by_n <- regmatches(code_lines[seq_len(first)], regexec(
     "^\\s*(matrix\\[N,|vector\\[N\\]|array\\[N\\])[^;]*\\s(\\w+);",
     code_lines[seq_len(first)]
   ))
   by_n <- unique(vapply(Filter(length, by_n), `[`, character(1), 3L))
+  # A Gaussian process can also have a value for each row.
+  # nolint next: nonportable_path_linter.
+  gp_n <- grep("^vector\\[N\\] gp_pred_", stmts[gp], value = TRUE)
+  by_n <- c(by_n, sub("^vector\\[N\\] (\\w+) = .*", "\\1", gp_n))
   sub_rows <- function(x, pattern, replacement) {
     for (name in by_n) {
       x <- gsub(
@@ -626,7 +657,20 @@
   loop <- function(x) c("for (n in 1:edt_NW) {", paste0("  ", x), "}")
   out <- c(
     stmts[gp], gsub("\\bN\\b", "edt_NW", stmts[decl], perl = TRUE),
-    on_window[add], if (any(by_row)) loop(on_window[by_row]),
+    on_window[add], unlist(lapply(preds, function(pred) {
+      own <- stmts[by_group & startsWith(stmts, paste0(pred, "["))]
+      if (length(own) == 0) {
+        return(NULL)
+      }
+      # Run on every row of the data, then read on the days of the window.
+      all_rows <- paste0("edt_by_", pred)
+      return(c(
+        sprintf("vector[N] %s = rep_vector(0.0, N);", all_rows),
+        paste0(all_rows, substring(own, nchar(pred) + 1L)),
+        sprintf("%s += %s[edt_rows];", pred, all_rows)
+      ))
+    })),
+    if (any(by_row)) loop(on_window[by_row]),
     unlist(lapply(which(nl), function(i) {
       return(if (nl_row[i]) loop(on_window[i]) else on_window[i])
     }))
