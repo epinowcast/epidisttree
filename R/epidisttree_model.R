@@ -202,19 +202,20 @@
 #' - Each `ppath<pathway>` intercept, when the pathway probabilities are in
 #'   the model: `logistic(0, 1)`, which with two pathways is uniform on the
 #'   probability of the second.
-#' - `pgrowth`: `normal(0, 0.15)` per day. Growth of 0.15 a day doubles
-#'   incidence every 4.6 days, and growth of 0.3, two standard deviations,
-#'   every 2.3 days. For growth `r` the doubling time is `log(2) / r`.
+#' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
 #' - The standard deviation of the root curve smooth: `normal(0, 1)`.
-#' - Each term of the root curve that follows `root_day`: `normal(0, 0.15)`,
-#'   as for `pgrowth`, on the growth per day it adds where that is largest.
-#'   This covers the slope of a smooth, `root_day` itself and each term of
-#'   `poly()`. For a step, as in `cut(root_day, 4)`, it is on the size of the
-#'   step, which is tight. Name the term in `coef` to change its prior.
-#'   A curve with several such terms can grow faster, as each has its own
-#'   prior. With the three terms of `poly(root_day, 3)` or
-#'   `s(root_day, k = 4, fx = TRUE)` the standard deviation of growth on a day
-#'   is 0.16 to 0.26.
+#' - The growth per day of the root curve: `normal(0, 0.15)` on the day where
+#'   the curve can be steepest, and tighter on the others. Growth of 0.15 a
+#'   day doubles incidence every 4.6 days, and growth of 0.3, two standard
+#'   deviations, every 2.3 days. For growth `r` the doubling time is
+#'   `log(2) / r`. The prior is for the curve as a whole, whatever its basis
+#'   or `k`. It is shared by `root_day`, `poly()`, the slope of a smooth and
+#'   every term of a smooth with `fx = TRUE`. With more terms each has a
+#'   tighter prior. With a curve per group from `by` it is for each curve.
+#'   Terms that add up, as in `site * root_day`, share it, so it is for the
+#'   curve with most terms and the others have less.
+#'   It does not count the bends of a smooth without `fx = TRUE`, `gp()`
+#'   terms or group effects, which have priors of their own and add growth.
 #'   Terms of a non-linear `lroot` formula, `mo()` terms and those with
 #'   `decomp = "QR"` have no default.
 #' - A term that only moves the level of a root curve, such as `site` in
@@ -227,15 +228,14 @@
 #' needs those defaults removed, and the error says how.
 #'
 #' If the outbreak could grow faster or slower than the default allows, set
-#' your own prior on growth. For `primary = "expgrowth"` it is
-#' `brms::prior(normal(0, 0.3), class = "Intercept", dpar = "pgrowth")`. The
-#' coefficient of a smooth or of `poly()` is not growth per day, so its default
-#' prior reads its standard deviation from the Stan data, under a name that
-#' [epidist::epidist_prior()] shows. A multiple of it changes the prior on
-#' growth by as much. This doubles it to 0.3 a day for the slope of the
-#' default curve:
+#' your own prior on each term of the curve. The coefficient of a smooth or of
+#' `poly()` is not growth per day, so its default prior reads its standard
+#' deviation from the Stan data, under a name that
+#' [epidist::epidist_prior()] shows. Doubling it for every term doubles the
+#' prior on growth. For the slope of `s(root_day, k = 4)` that is
 #' `brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b",
-#' coef = "sroot_day_1", dpar = "lroot")`.
+#' coef = "sroot_day_1", dpar = "lroot")`. For `primary = "expgrowth"` use
+#' `brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")`.
 #'
 #' As in `brms`, the effect of a covariate has a flat prior unless you set
 #' one. This holds for every parameter, and for each level in a formula with

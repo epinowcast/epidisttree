@@ -580,13 +580,15 @@ Table \@ref(tab:priors) gives them for the intercept of each parameter, on the s
 | Error kernel scale | `errorscale`, `errorsd` | log | $\text{Normal}(\log 3, 0.5)$ | days | 3 (1.1 to 8.0) |
 | Error mixture weight | `errortheta<family>` | log-odds | $\text{Logistic}(0, 1)$ | weight, with two families | 0.5 (0.025 to 0.975) |
 | Pathway probability | `ppath<pathway>` | log-odds | $\text{Logistic}(0, 1)$ | probability, with two pathways | 0.5 (0.025 to 0.975) |
-| Growth rate | `pgrowth` | identity | $\text{Normal}(0, 0.15)$ | per day | 0 (-0.29 to 0.29) |
-| Growth added by each root curve term that follows the day | `b` of `lroot` | identity | $\text{Normal}(0, 0.15)$, where the term's growth is largest | per day | 0 (-0.29 to 0.29) |
+| Growth rate | `pgrowth` | identity | $\text{Normal}(0, 0.25)$ | per day | 0 (-0.49 to 0.49) |
+| Growth of the root curve | `b` of `lroot` | identity | $\text{Normal}(0, 0.15)$, on the day where the curve can be steepest | per day | 0 (-0.29 to 0.29) |
 | Standard deviation of the root curve's smooth | `sds` of `lroot` | identity | $\text{Normal}(0, 1)$, above zero | log curve | 0.67 (0.031 to 2.2) |
 
 Table: (\#tab:priors) The default priors. The first delay uses the parameter names as shown, and each later delay adds its own name to them.
 
-Growth of 0.15 a day, one standard deviation of its prior, doubles incidence every 4.6 days, and growth of 0.3 a day does so every 2.3 days.
+For the root curve, growth of 0.15 a day, one standard deviation of its prior, doubles incidence every 4.6 days, and growth of 0.3 a day does so every 2.3 days.
+This prior is for the curve as a whole, whatever its basis or $k$, so its terms share it.
+It does not count the bends of a penalised smooth, Gaussian processes or group effects, which add to it.
 An offset is zero unless a formula names it.
 The curve's intercept, and any term that only moves its level, is fixed at zero, as only its shape matters.
 

@@ -211,8 +211,8 @@
 
 #' Priors on how fast each term of the root curve grows
 #'
-#' A term that follows the day gets the prior of `pgrowth` on the growth per
-#' day it adds to the log curve, where that is largest over the window.
+#' The terms that follow the day share a normal prior on the growth per day
+#' of the log curve, on the day where that is most uncertain.
 #' Without a prior the posterior is improper when every root can be on the
 #' first day of the window, or on the last, as the likelihood then does not
 #' fall to zero as growth gets steeper.
@@ -300,12 +300,15 @@
 #' Standard deviation of each root curve coefficient's growth prior
 #'
 #' A coefficient adds itself times its column to the log curve, so its growth
-#' per day is itself times the column's change in a day.
+#' per day is itself times the column's change in a day. Each column is scaled
+#' by its largest change, so all count the same. One number then scales them
+#' together, so that the standard deviation of the curve's growth on its
+#' steepest day is `lroot_growth` of [.edt_priors()], however many columns
+#' there are. With a curve per group it is that of the steepest curve.
 #' @inheritParams .edt_stan_lq
-#' @return The standard deviation of the prior of `pgrowth` over the largest
-#'   change of each column in a day, named by coefficient. It is that of
-#'   `pgrowth` for a column that does not follow the day, which only needs it
-#'   if it followed the day in the data of a fit being updated. The attribute
+#' @return The standard deviation of the prior of each coefficient, named by
+#'   coefficient. A column that does not follow the day only needs it if it
+#'   followed the day in the data of a fit being updated. The attribute
 #'   `follows` says which do.
 #' @keywords internal
 .edt_growth_sd <- function(data, formula) {
@@ -317,14 +320,14 @@
   sdata <- brms::make_standata(.edt_growth_formula(formula), data = data)
   x <- cbind(sdata$X, sdata$Xs)
   x <- x[, colnames(x) != "Intercept", drop = FALSE]
-  change <- .edt_growth_change(x, .edt_window_grid(data))
-  growth <- as.numeric(gsub("[^0-9.]", "", sub(
-    "normal(0,", "", .edt_priors()$pgrowth,
-    fixed = TRUE
-  )))
+  changes <- .edt_growth_changes(x, .edt_window_grid(data))
+  change <- apply(abs(changes), 2, max, 0)
   follows <- change > 0
+  # The terms share the prior, so growth on the steepest day has its sd.
+  steps <- sweep(changes[, follows, drop = FALSE], 2, change[follows], "/")
+  total <- sqrt(max(rowSums(steps^2), 1))
   return(structure(
-    growth / ifelse(follows, change, 1),
+    .edt_priors()$lroot_growth / ifelse(follows, change, 1) / total,
     names = colnames(x), follows = follows
   ))
 }
@@ -348,18 +351,20 @@
   return(brms::bf(out))
 }
 
-#' Largest change in a day of each column over the root window
+#' Change of each column from day to day of the root window
 #' @param x A matrix with a row for each row of the data.
 #' @param days Output of [.edt_window_grid()].
-#' @return The largest absolute change of each column between days next to
-#'   each other in a curve, and zero for one that only changes by rounding.
+#' @return A matrix with a row for each pair of days next to each other in a
+#'   curve, and the columns of `x`. A column that only changes by rounding
+#'   has zeros.
 #' @keywords internal
-.edt_growth_change <- function(x, days) {
-  return(vapply(seq_len(ncol(x)), function(j) {
-    by_day <- matrix(x[days, j], nrow = nrow(days))
-    change <- max(abs(by_day[, -1] - by_day[, -ncol(by_day)]), 0)
-    return(if (change > 1e-10 * max(abs(by_day))) change else 0)
-  }, numeric(1)))
+.edt_growth_changes <- function(x, days) {
+  last <- ncol(days)
+  out <- x[days[, -1], , drop = FALSE] - x[days[, -last], , drop = FALSE]
+  for (j in seq_len(ncol(x))) {
+    if (max(abs(out[, j]), 0) <= 1e-10 * max(abs(x[days, j]))) out[, j] <- 0
+  }
+  return(out)
 }
 
 #' Name of a growth prior's standard deviation in the Stan data

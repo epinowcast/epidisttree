@@ -757,8 +757,11 @@ test_that("a user's prior can be a multiple of the default growth prior", {
 test_that("a column that is level but for rounding has no growth prior", {
   days <- rbind(1:3, 4:6)
   x <- cbind(1e3 + c(0, 1e-12, 0, 0, 0, 0), c(0, 2, 3, 0, 0, 0), 0)
-  expect_identical(.edt_growth_change(x, days), c(0, 2, 0))
-  expect_identical(.edt_growth_change(x, matrix(1:2, 2)), c(0, 0, 0))
+  changes <- .edt_growth_changes(x, days)
+  expect_identical(changes[, 1], rep(0, 4))
+  expect_identical(changes[, 2], c(2, 0, 1, 0))
+  expect_identical(changes[, 3], rep(0, 4))
+  expect_identical(nrow(.edt_growth_changes(x, matrix(1:2, 2))), 0L)
 })
 
 test_that("a user's prior on a term replaces the root curve's prior", {

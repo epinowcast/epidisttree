@@ -17,8 +17,8 @@ A list of \code{brmsprior} objects, empty when \code{data} have no rows for
 the days of the window.
 }
 \description{
-A term that follows the day gets the prior of \code{pgrowth} on the growth per
-day it adds to the log curve, where that is largest over the window.
+The terms that follow the day share a normal prior on the growth per day
+of the log curve, on the day where that is most uncertain.
 Without a prior the posterior is improper when every root can be on the
 first day of the window, or on the last, as the likelihood then does not
 fall to zero as growth gets steeper.
