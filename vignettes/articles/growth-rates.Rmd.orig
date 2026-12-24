@@ -791,6 +791,7 @@ Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it 
 - After a recent peak no curve turns down, though the simulated outbreak falls by 5% a day in the last week.
   The default curve and `k = 8` level off, while the Gaussian process and the estimated bend keep growing.
   Only the 95% interval of `k = 8` for growth in that week includes the simulated rate, and only just.
+  In [further simulated line lists](https://github.com/epinowcast/epidisttree/issues/919#issuecomment-8035934684) seen ten days after a peak, the default curve did start to turn down, but too slowly, and `k = 8` was closer with wider intervals.
 - Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
 - Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
   The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
