@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [pcd red, pcd green, marginal gamma, marginal gengamma]
+        job: [pcd suite 1, pcd suite 2, pcd suite 3, tests]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -82,8 +82,7 @@ jobs:
       - if: startsWith(matrix.job, 'pcd')
         working-directory: pc
         run: |
-          Rscript -e 'r <- as.data.frame(testthat::test_dir("tests/testthat", filter = if ("${{ matrix.job }}" == "pcd red") "stan-uniform-large-shape" else "stan-uniform-large-shape|tail-gradient|small-shape|stan-gamma-cpp", package = "primarycensored", load_package = "installed", reporter = "check", stop_on_failure = FALSE)); cat("TOTAL failed", sum(r$failed), "errors", sum(r$error), "skipped", sum(r$skipped), "passed", sum(r$passed), "\n")'
-          if [ "${{ matrix.job }}" = "pcd green" ]; then Rscript ../inst/dev/gamma-cpp/marg.R; fi
+          Rscript ../inst/dev/gamma-cpp/suite.R ${{ matrix.job }}
         env:
           NOT_CRAN: true
       - if: matrix.job == 'probe'
