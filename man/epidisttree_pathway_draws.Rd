@@ -16,7 +16,8 @@ epidisttree_pathway_draws(
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_tree_model}.}
 
-\item{newdata}{Rows to evaluate the delays at. Defaults to one row per
+\item{newdata}{Rows to evaluate the delays at. They need only the
+covariates in the model's formulas. Defaults to one row per
 stratum of the variables in the model's formulas, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
 left out, as the curve is shared by every row. When a parameter uses a

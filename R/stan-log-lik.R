@@ -80,7 +80,7 @@
     cache$stan_ll <- tryCatch(
       .edt_stan_log_lik(prep),
       error = function(e) {
-        cli::cli_warn(c(
+        cli_warn(c(
           "The Stan log-likelihood failed, so the R one is used.",
           x = conditionMessage(e)
         ))
@@ -270,7 +270,7 @@
     writeLines(code, path)
   }
   if (!file.exists(sub("\\.stan$", "", path))) {
-    cli::cli_inform(
+    cli_inform(
       "Compiling the Stan program for the log-likelihood, once for each
       version of the code."
     )
@@ -278,7 +278,7 @@
   mod <- tryCatch(
     suppressMessages(cmdstanr::cmdstan_model(path, quiet = TRUE)),
     error = function(e) {
-      cli::cli_warn(c(
+      cli_warn(c(
         "The Stan program for the log-likelihood did not compile, so the R
         likelihood is used.",
         x = conditionMessage(e)
