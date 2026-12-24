@@ -665,12 +665,12 @@ growth_priors <- function(lroot, ...) {
 test_that("each term of the root curve that follows the day has a prior", {
   # The day itself changes by one a day.
   expect_identical(
-    growth_priors(lroot ~ 0 + root_day), c(edt_growth_sd_root_day = 0.25)
+    growth_priors(lroot ~ 0 + root_day), c(edt_growth_sd_root_day = 0.15)
   )
   # The level of a site's curve does not follow the day.
   expect_identical(
     growth_priors(lroot ~ site * root_day),
-    c(edt_growth_sd_root_day = 0.25, edt_growth_sd_siteb_u3a_root_day = 0.25)
+    c(edt_growth_sd_root_day = 0.15, edt_growth_sd_siteb_u3a_root_day = 0.15)
   )
   expect_named(
     growth_priors(lroot ~ s(root_day, by = site, k = 3)),
@@ -686,8 +686,24 @@ test_that("each term of the root curve that follows the day has a prior", {
   x <- sdata$X_lroot[sdata$edt_grid[1, ], -1]
   expect_identical(
     unname(growth_priors(lroot ~ poly(root_day, 3))),
-    unname(0.25 / apply(abs(diff(x)), 2, max))
+    unname(0.15 / apply(abs(diff(x)), 2, max))
   )
+})
+
+test_that("a user's prior can be a multiple of the default growth prior", {
+  own <- brms::set_prior(
+    "normal(0, 2 * edt_growth_sd_sroot_day_1)",
+    class = "b", coef = "sroot_day_1", dpar = "lroot"
+  )
+  code <- curve_build(
+    lroot ~ s(root_day, k = 4),
+    prior = own, fn = brms::make_stancode
+  )
+  expect_match(
+    code, "bs_lroot[1] | 0, 2 * edt_growth_sd_sroot_day_1",
+    fixed = TRUE
+  )
+  expect_match(code, "real edt_growth_sd_sroot_day_1;", fixed = TRUE)
 })
 
 test_that("a column that is level but for rounding has no growth prior", {
