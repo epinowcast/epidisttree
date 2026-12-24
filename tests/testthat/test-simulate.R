@@ -324,6 +324,7 @@ test_that("simulate_epidisttree() matches named pathway_probs by name", {
 })
 
 test_that("simulate_epidisttree() checks the values of dpars", {
+  withr::local_seed(1)
   delays <- epidisttree_delays("onset", "report")
   bad <- list(
     list(mu = 1, sigma = 0),
