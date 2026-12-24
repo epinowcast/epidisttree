@@ -528,6 +528,34 @@ test_that("an unknown form of the curve's code names the brms version", {
   expect_error(.edt_lroot_code("model {\n}"), .edt_brms_tested(), fixed = TRUE)
 })
 
+test_that("a Gaussian process per group is read on the days of the window", {
+  # brms adds each group's process to that group's rows of the data, so the
+  # days of the window are read from the result.
+  for (lroot in list(
+    lroot ~ gp(root_day, by = site, k = 5), lroot ~ gp(root_day, by = site)
+  )) {
+    code <- curve_build(lroot)
+    for (part in c(
+      "vector[N] edt_by_lroot = rep_vector(0.0, N);",
+      paste0(
+        "edt_by_lroot[Igp_lroot_1_", 1:2, "] += Cgp_lroot_1_", 1:2,
+        " .* edt_gp_pred_lroot_1_", 1:2, "[Jgp_lroot_1_", 1:2, "];"
+      ),
+      "edt_lroot += edt_by_lroot[edt_rows];"
+    )) {
+      expect_match(code, part, fixed = TRUE)
+    }
+  }
+})
+
+test_that("a Gaussian process with a value for each row is read by day", {
+  code <- curve_build(lroot ~ gp(root_day, k = 5, gr = FALSE))
+  expect_match(
+    code, "edt_lroot += Intercept_lroot + edt_gp_pred_lroot_1[edt_rows];",
+    fixed = TRUE
+  )
+})
+
 test_that("a sparse root curve is an error that says what to change", {
   expect_error(
     curve_build(brms::lf(lroot ~ root_day, sparse = TRUE)),
