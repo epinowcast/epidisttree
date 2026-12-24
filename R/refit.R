@@ -61,6 +61,7 @@
   } else {
     .edt_check_settings(data, family)
   }
+  rows <- data
   if (!is.null(change)) {
     formula <- .edt_change_formula(
       formula, change, data, family,
@@ -68,6 +69,11 @@
     )
   }
   data <- epidist::epidist_transform_data_model(data, family, formula)
+  if (is.null(args$newdata)) {
+    attr(data, "edt_people") <- .edt_keep_people(
+      family$edt_store$people, attr(data, "edt_people"), rows$n
+    )
+  }
   if (!is.null(change)) {
     args$prior <- .edt_new_term_priors(
       args$prior %||% family$edt_store$prior, data, formula
@@ -102,6 +108,25 @@
   )
   args$newdata <- data
   return(list(data = data, args = args, formula = formula))
+}
+
+#' The people of a fit on the rows of its refit
+#'
+#' The refit is given the rows of the fit, so its people are in the order of
+#' those rows. They are put back in the order of the line list.
+#' @param kept The people of the fit, from [.edt_people()], or `NULL`.
+#' @param people Those of the refit.
+#' @param n The number of people in each row of the fit that holds some.
+#' @return As [.edt_people()].
+#' @keywords internal
+.edt_keep_people <- function(kept, people, n) {
+  if (is.null(kept)) {
+    return(people)
+  }
+  # The first person of each row of the fit.
+  first <- cumsum(n) - n + 1
+  kept$row <- people$row[first][kept$row]
+  return(kept)
 }
 
 #' The formula of a fit with the changes given to `update()`
