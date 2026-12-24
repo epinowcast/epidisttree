@@ -382,11 +382,10 @@ The default curve is a thin plate spline, `lroot ~ s(root_day, k = 8, fx = TRUE)
 With `fx = TRUE` only the prior on growth holds back its bends.
 Without it, the model also estimates how much the curve bends.
 The prior of 0.15 a day then covers only the slope, and the bends have their own prior, a standard deviation from `normal(0, 1)`.
-We fit this curve with `k = 4`, so it also has fewer terms than the default.
 
 ```{r fit-curve-bend, eval = FALSE}
 estimated_bend <- bf(
-  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 4)
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 8)
 )
 fit_curve_bend <- map(
   sims, fit_epidisttree,
@@ -422,7 +421,7 @@ fit_curve_ns <- map(
 )
 ```
 
-The cubic regression spline `s(root_day, k = 4, bs = "cr", fx = TRUE)` is a shorter way to write nearly the same curve.
+The cubic regression spline `s(root_day, k = 4, bs = "cr", fx = TRUE)` is a shorter way to write nearly the same natural spline.
 
 Another choice is a *Gaussian process*, which `brms` fits with `gp()`.
 It is a random curve that takes similar values on nearby days, and it estimates over how many days they stay similar.
@@ -500,14 +499,14 @@ curve_k4 <- bf(
   mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
   lroot ~ s(root_day, k = 4, fx = TRUE)
 )
-bend_k4 <- bf(
-  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 4)
+bend_k8 <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 8)
 )
 fit_waves <- list(
   curve = map(wave_sims, fit_epidisttree, primary = "curve"),
   "estimated bend" = map(
     wave_sims, fit_epidisttree,
-    primary = "curve", formula = bend_k4
+    primary = "curve", formula = bend_k8
   ),
   "Gaussian process" = map(
     wave_sims["just peaked"], fit_epidisttree,
@@ -618,6 +617,8 @@ p_onset
 - With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
 - On the peaked line list every fit is a little late, the flat prior least.
 - The Gaussian process gives the same onsets as the other curves, but its fits to the flat and peaked line lists had too few effective samples (see [which fits sampled well](#sampling)).
+- The fits with an estimated bend to the line lists that grow or decline steadily missed our limits too.
+  Their onsets are close to those of the default curve, but the one with 3% growth and short delays sampled too badly to rely on.
 
 Exponential growth assumes one growth rate over the whole root window.
 It comes close to the simulated rate in both growth and decline at 5% a day with long delays.
@@ -767,10 +768,13 @@ p_curve
 
 Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of the true onsets in each line list, and that they nearly overlap.
 
+- On the peaked line list the cubic and the natural spline have a lower, broader peak than the other curves.
+- The default curve has more terms than those two, so it also shows small bends in the flat and steady line lists that were not simulated.
 - The curves smooth the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
-- In the week around the peak the default curve holds a smaller share of onsets than the true share.
+- In the week around the peak the default curve is close to the share we simulated.
+  By chance more of these 400 people had their onset that week, so the curve is below the bars.
 - In the last week the default curve is uncertain.
-  In [further simulated line lists](https://github.com/epinowcast/epidisttree/issues/919#issuecomment-8035934684) of outbreaks in decline, its 90% intervals for growth in that week held the simulated rate in 29 of 30, but were too wide to tell slow decline from fast.
+  In further simulated line lists of outbreaks in decline, its 90% intervals for growth in that week nearly always held the simulated rate, but were too wide to tell slow decline from fast.
 
 ```{r recent-onsets, include = FALSE}
 recent_onsets <- function() {
@@ -790,12 +794,13 @@ Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it 
   Its intervals are wider, and it turns up at the end of March, which was not simulated.
 - With an estimated bend, `k = 15` is smoother and its peak is lower.
 - Neither curve with `k = 15` moved the imputed onsets near the peak.
-- With two waves, the default curve finds both, on about the right days, though it smooths their peaks.
-  Both curves with `k = 4` are nearly flat and miss both waves.
+- With two waves, the default curve and the estimated bend find both, on about the right days, though they smooth the peaks.
+  The estimated bend is the smoother of the two, with lower peaks and a shallower dip between them.
+  The curve with `k = 4` is nearly flat and misses both waves.
 - After a recent peak no curve turns down, though the simulated outbreak falls by 5% a day in the last week.
   The default curve and the same curve with `k = 4` level off, while the Gaussian process and the estimated bend keep growing.
   Only the 95% interval of the default curve for growth in that week includes the simulated rate, and only just.
-  In [further simulated line lists](https://github.com/epinowcast/epidisttree/issues/919#issuecomment-8035934684) seen ten days after a peak, the curve with `k = 4` did start to turn down, but too slowly, and the default was closer with wider intervals.
+  In further simulated line lists seen ten days after a peak, the curve with `k = 4` did start to turn down, but too slowly, and the default was closer with wider intervals.
 - Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
 - Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
   The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
@@ -840,7 +845,9 @@ Table \@ref(tab:limits-table) covers every fit in this article, including those 
 
 - Every fit of the default curve, the cubic, the natural spline, the flat prior and exponential growth is within the limits, with no divergences.
 - `r within("estimated bend")` of the `r fits_of("estimated bend")` fits of the curve with an estimated bend are within them.
-  The others are the flat line list, 3% growth with long delays and the recent peak, where the slope and bends of the curve have too few effective samples.
+  The others are the six line lists that grow or decline steadily, where the slope and bends of the curve have too few effective samples.
+  A likely reason is that steady growth says little about how much the curve bends, which makes that amount hard to estimate.
+  The fit to 3% growth with short delays is the worst, and also has too many divergences.
   The default curve does not estimate how much it bends, and it samples well on the same line lists.
 - `r within("Gaussian process")` of the `r fits_of("Gaussian process")` fits of the Gaussian process are within them.
   The flat line list has too many divergences and too few effective samples.
