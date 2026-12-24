@@ -147,7 +147,7 @@
 #' @return The `lroot` formula.
 #' @keywords internal
 .edt_default_lroot <- function() {
-  return(lroot ~ s(root_day, k = 4, fx = TRUE))
+  return(lroot ~ s(root_day, k = 8, fx = TRUE))
 }
 
 #' Check that the root curve changes over its window
@@ -167,8 +167,8 @@
       "The root curve formula {.code {shown}} does not use {.var root_day}, so
       the curve is flat over the window.",
       i = "Add the day, for example
-      {.code lroot ~ s(root_day, k = 4, fx = TRUE)}, or
-      {.code lroot ~ s(root_day, k = 4, fx = TRUE, by = group)} for a curve per
+      {.code lroot ~ s(root_day, k = 8, fx = TRUE)}, or
+      {.code lroot ~ s(root_day, k = 8, fx = TRUE, by = group)} for a curve per
       group.",
       "*" = "For a flat curve, use {.code primary = \"uniform\"} in
       {.fn as_epidist_tree_model} or {.fn as_epidist_tree_latent_model}."
