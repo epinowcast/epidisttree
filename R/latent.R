@@ -163,9 +163,22 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
     ))
   }
   # Each row keeps its own times within the day, so rows are not combined.
+  # Those that share covariates share every parameter, so they are put
+  # together and the likelihood builds what depends on the parameters once.
+  # The day of the root window is on rows of its own.
+  rows <- as.data.frame(data)
+  key <- .edt_key(setdiff(parts$covs, "root_day"), rows)
+  ord <- order(match(key, unique(key)))
+  people <- .edt_people(data, data)
+  people$row <- order(ord)[people$row]
+  rows <- rows[ord, , drop = FALSE]
+  rownames(rows) <- NULL
+  rows <- .edt_set_attrs(rows, .edt_extra_attrs(data))
+  class(rows) <- class(data)
+  data <- rows
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
-  attr(data, "edt_people") <- .edt_people(data, data)
+  attr(data, "edt_people") <- people
   if (!.edt_smooth_curve(data)) {
     return(data)
   }

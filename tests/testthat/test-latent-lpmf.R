@@ -59,9 +59,11 @@ test_that("rows on different root curves keep their own likelihood", {
   ))
   formula <- brms::bf(mu ~ 1, lroot ~ root_day:site)
   tdata <- transform_with(data, formula)
-  expect_identical(tdata$edt_curve[1:4], c(1L, 2L, 2L, 1L))
+  # In the order of the line list, so that a curve comes back after another.
+  tdata <- tdata[c(1, 3, 4, 2), ]
+  expect_identical(tdata$site, linelist$site)
+  expect_identical(tdata$edt_curve, c(1L, 2L, 2L, 1L))
 
-  tdata <- tdata[1:4, ]
   tdata$n <- c(1, 3, 2, 1)
   fns <- compile_edt_functions(tdata)
   pars <- stan_dpars(tdata, list(
