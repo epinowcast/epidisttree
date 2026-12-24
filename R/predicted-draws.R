@@ -109,7 +109,6 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   counts <- .edt_row_counts(data)
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
-  unit <- data[["edt_unit"]]
   out <- lapply(which(counts > 0), function(i) {
     rw <- .edt_prep_row(i, prep)
     st <- rw$st
@@ -133,7 +132,7 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
       first_id[i] + seq_len(counts[i])
     }
     d <- data.frame(
-      .row = if (is.null(unit)) i else unit[i],
+      .row = data$edt_unit[i],
       index[rep(seq_len(n_s), counts[i] * length(ev)), , drop = FALSE],
       id = rep(rep(ids, each = n_s), length(ev)),
       pathway = rep(st$pathways[set[pick]], length(ev)),

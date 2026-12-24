@@ -280,6 +280,6 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
 .edt_has_pathway_rows <- function(data) {
-  unit <- data[["edt_unit"]]
-  return(!is.null(unit) && anyDuplicated(unit[unit > 0]) > 0)
+  unit <- data$edt_unit
+  return(anyDuplicated(unit[unit > 0]) > 0)
 }
