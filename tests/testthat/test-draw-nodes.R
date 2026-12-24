@@ -218,10 +218,24 @@ test_that("date draws use the nodes with Laplace errors", {
   expect_simulated_dates(fit, records, error = "laplace")
 })
 
-test_that("date draws of the latent model use its nodes", {
+test_that("date draws of the latent model use the nodes of its log_lik", {
   skip_on_cran()
-  withr::local_seed(5)
   records <- list(list(onset = NA, report = 6, admit = NA, death = 7))
-  fit <- node_fit(records, make = as_epidist_tree_latent_model)
-  expect_simulated_dates(fit, records)
+  # The model samples every time, whatever its `quad_nodes`.
+  draws <- lapply(2:3, function(nodes) {
+    fit <- node_fit(
+      records,
+      make = as_epidist_tree_latent_model, nodes = nodes
+    )
+    withr::local_seed(5)
+    expect_simulated_dates(fit, records)
+    withr::local_seed(5)
+    return(suppressWarnings(epidisttree_date_draws(fit$fit, fit$data)))
+  })
+  expect_identical(draws[[1]], draws[[2]])
+  # The marginal model with 5 nodes has the same likelihood.
+  marginal <- node_fit(records)
+  withr::local_seed(5)
+  same <- suppressWarnings(epidisttree_date_draws(marginal$fit, marginal$data))
+  expect_equal(draws[[1]]$date, same$date, tolerance = 1e-10)
 })
