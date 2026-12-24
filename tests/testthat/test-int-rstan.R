@@ -82,15 +82,24 @@ test_that("moment matching leaves out one of the people in a row", {
   matched <- suppressWarnings(
     loo::loo_moment_match(fit, by_person, k_threshold = -1)
   )
-  expect_identical(nrow(matched$pointwise), 150L)
+  expect_identical(as.integer(sum(fit$data$n)), nrow(data))
+  expect_identical(nrow(by_person$pointwise), nrow(data))
+  expect_identical(dim(matched$pointwise), dim(by_person$pointwise))
   expect_false(identical(matched$pointwise, by_person$pointwise))
-  # With small Pareto k both are right, so they agree. They do not when the
-  # posterior is that of one person in each row.
+  # With small Pareto k both are right, so they agree.
   expect_lt(max(loo::pareto_k_values(by_person)), 0.7)
-  expect_lt(
-    max(abs(matched$pointwise[, "elpd_loo"] -
-      by_person$pointwise[, "elpd_loo"])), 0.05
+  apart <- function(x) {
+    return(x$pointwise[, "elpd_loo"] - by_person$pointwise[, "elpd_loo"])
+  }
+  expect_lt(max(abs(apart(matched))), 0.05)
+  expect_lt(abs(sum(apart(matched))), 0.3)
+  # They do not agree with the posterior of one person in each row.
+  once <- fit
+  once$data$n <- pmin(once$data$n, 1)
+  wrong <- suppressWarnings(
+    loo::loo_moment_match(once, by_person, k_threshold = -1)
   )
+  expect_gt(abs(sum(apart(wrong))), 0.3)
 })
 
 test_that("a Weibull delay has a gradient at a very short lag", {
