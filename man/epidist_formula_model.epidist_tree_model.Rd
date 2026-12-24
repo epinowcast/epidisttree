@@ -39,7 +39,9 @@ Other epidisttree_model:
 \code{\link{epidisttree-kfold}},
 \code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
+\code{\link[=is_epidist_tree_latent_model]{is_epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=new_epidist_tree_latent_model]{new_epidist_tree_latent_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
 \code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }
