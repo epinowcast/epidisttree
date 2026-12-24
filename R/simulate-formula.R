@@ -191,7 +191,7 @@
     sd = "standard deviation of the group effects",
     cor = "correlation of the group effects",
     df = "degrees of freedom of the group effects",
-    sds = "standard deviation of the wiggles of a smooth",
+    sds = "standard deviation of a smooth",
     sdgp = "standard deviation of a Gaussian process",
     lscale = "length scale of a Gaussian process"
   ))
