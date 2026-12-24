@@ -27,6 +27,8 @@
 #' Both stop before any refit when a fold leaves a coefficient with neither
 #' data nor a prior of its own, such as that of a covariate level only held by
 #' people who are left out.
+#' They also stop when a term such as [brms::me()], whose value is estimated,
+#' has a coefficient with a flat prior.
 #' Set a prior on the coefficient, or keep the level in every fold with
 #' `folds = "stratified"`.
 #'
@@ -494,10 +496,10 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     cli_abort(c(
       "{length(bad)} refit{?s} would leave out everyone with data on
       {.val {coefs}}.",
-      x = "These coefficients have no prior of their own, so the refit would
-      say little or nothing about them.",
-      i = "Set a prior on each of these coefficients, or use folds that keep
-      some of these people in every refit, for example with
+      x = "{cli::qty(coefs)}The refit would have no data on {?it/them}, and
+      {?it has a flat prior/they have flat priors}.",
+      i = "Set a prior on {cli::qty(coefs)}{?it/each of them}, or use folds
+      that keep some of these people in every refit, for example with
       {.code folds = \"stratified\"}."
     ))
   }
@@ -532,12 +534,15 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     columns <- lapply(stats::setNames(nm = special), function(coef) {
       return(.edt_special_column(x, coef, pars$dpar[i], pars$nlpar[i]))
     })
+    prefix <- if (nzchar(name)) paste0(name, "_") else ""
     unknown <- special[vapply(columns, is.null, logical(1))]
     if (length(unknown) > 0) {
+      unknown <- paste0(prefix, unknown)
       cli_abort(c(
         "Cannot tell whether each refit has data on {.val {unknown}}.",
-        i = "Set a prior on {cli::qty(unknown)}{?this coefficient/these
-        coefficients}."
+        x = "{cli::qty(unknown)}{?It has a flat prior/They have flat priors},
+        and the data of {?its term/their terms} cannot be read from the fit.",
+        i = "Set a prior on {cli::qty(unknown)}{?it/each of them}."
       ))
     }
     design <- do.call(cbind, c(list(design), columns))
@@ -548,7 +553,7 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     return(list(
       x = design[, keep, drop = FALSE], flat = flat,
       par = if (nzchar(name)) name else "mu",
-      prefix = if (nzchar(name)) paste0(name, "_") else ""
+      prefix = prefix
     ))
   })
   return(Filter(Negate(is.null), out))
@@ -556,35 +561,52 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
 
 #' What the coefficient of a special term is multiplied by on each row
 #'
-#' The Stan data do not have the terms of `mo()` and `me()` as columns. This is
-#' how much the linear predictor changes when 1 is added to the coefficient,
-#' with the other parameters at the first draw.
+#' The Stan data do not have the terms of functions such as [brms::mo()] as
+#' columns. This is how much the linear predictor changes when 1 is added to
+#' the coefficient, with the other parameters at the first draw.
+#' The value of a term such as [brms::me()] is itself estimated, so it is not
+#' data and does not say whether the refit has any.
 #' @param x A fit.
 #' @param coef The name of the coefficient in the prior of the fit.
 #' @param dpar,nlpar The parameter it is of, with `""` for the main one.
 #' @return A vector with a value for each row, or `NULL` when it cannot be
-#'   worked out.
+#'   worked out from the data.
 #' @keywords internal
 .edt_special_column <- function(x, coef, dpar, nlpar) {
   own <- c(dpar, nlpar)[nzchar(c(dpar, nlpar))]
   name <- paste(c("bsp", own, coef), collapse = "_")
-  if (!name %in% names(x$fit@sim$samples[[1]])) {
+  drawn <- names(x$fit@sim$samples[[1]])
+  if (!name %in% drawn) {
     return(NULL)
   }
-  more <- x
-  more$fit@sim$samples <- lapply(x$fit@sim$samples, function(draws) {
-    draws[[name]] <- draws[[name]] + 1
-    return(draws)
-  })
-  predictor <- function(fit) {
-    return(as.vector(brms::posterior_linpred(
-      fit,
-      draw_ids = 1,
-      dpar = if (nzchar(dpar)) dpar, nlpar = if (nzchar(nlpar)) nlpar
-    )))
+  add_one <- function(fit, to) {
+    fit$fit@sim$samples <- lapply(fit$fit@sim$samples, function(draws) {
+      draws[to] <- lapply(draws[to], function(draw) draw + 1)
+      return(draws)
+    })
+    return(fit)
   }
-  out <- tryCatch(predictor(more) - predictor(x), error = function(e) NULL)
-  return(if (length(out) == nrow(x$data)) out)
+  column <- function(fit) {
+    at <- lapply(list(add_one(fit, name), fit), function(of) {
+      return(as.vector(brms::posterior_linpred(
+        of,
+        draw_ids = 1,
+        dpar = if (nzchar(dpar)) dpar, nlpar = if (nzchar(nlpar)) nlpar
+      )))
+    })
+    return(at[[1]] - at[[2]])
+  }
+  # Estimated values of covariates.
+  hidden <- grep("^(Xme|Ymi|Yl)_", drawn, value = TRUE)
+  return(tryCatch(
+    {
+      out <- column(x)
+      known <- length(out) == nrow(x$data) &&
+        isTRUE(all.equal(out, column(add_one(x, hidden))))
+      if (known) out
+    },
+    error = function(e) NULL
+  ))
 }
 
 #' The columns of a matrix whose coefficients its rows tell apart

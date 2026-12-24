@@ -15,11 +15,13 @@
 }
 \value{
 A vector with a value for each row, or \code{NULL} when it cannot be
-worked out.
+worked out from the data.
 }
 \description{
-The Stan data do not have the terms of \code{mo()} and \code{me()} as columns. This is
-how much the linear predictor changes when 1 is added to the coefficient,
-with the other parameters at the first draw.
+The Stan data do not have the terms of functions such as \code{\link[brms:mo]{brms::mo()}} as
+columns. This is how much the linear predictor changes when 1 is added to
+the coefficient, with the other parameters at the first draw.
+The value of a term such as \code{\link[brms:me]{brms::me()}} is itself estimated, so it is not
+data and does not say whether the refit has any.
 }
 \keyword{internal}
