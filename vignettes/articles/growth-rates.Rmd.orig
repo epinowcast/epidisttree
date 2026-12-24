@@ -792,7 +792,7 @@ Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it 
   The default curve and `k = 8` level off, while the Gaussian process and the estimated bend keep growing.
   Only the 95% interval of `k = 8` for growth in that week includes the simulated rate, and only just.
 - Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
-- Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, as many onsets that recent had no date recorded yet.
+- Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
   The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
 
 Use a larger `k` when an outbreak has more than one wave.
@@ -836,7 +836,7 @@ Table \@ref(tab:limits-table) covers every fit in this article, including those 
 - `r within("estimated bend")` of the `r fits_of("estimated bend")` fits of the curve with an estimated bend are within them.
   The others are the flat line list, 3% growth with long delays and the recent peak, where the slope and bends of the curve have too few effective samples.
   The default curve does not estimate how much it bends, and it samples well on the same line lists.
-- `r within("Gaussian process")` of the `r fits_of("Gaussian process")` fits of the Gaussian process is within them.
+- `r within("Gaussian process")` of the `r fits_of("Gaussian process")` fits of the Gaussian process are within them.
   The flat line list has too many divergences and too few effective samples.
   The peaked one has too few effective samples, fewest for the standard deviation of the Gaussian process.
 - Both curves with `k = 15`, and the default curve with `k = 8`, are within them.
