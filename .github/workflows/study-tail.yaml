@@ -43,6 +43,11 @@ jobs:
           repository: epinowcast/primarycensored
           ref: 5cc3a34356819e8cb2bfc9b12c0213f565708ba9
           path: pcd493
+      - uses: actions/checkout@v7
+        with:
+          repository: epinowcast/primarycensored
+          ref: 08456bb48231b7890aa8c4062cf350327a3368f9
+          path: pcd
       - uses: actions/download-artifact@v5
         with:
           name: chains-nodes1-${{ matrix.setting }}
@@ -50,6 +55,7 @@ jobs:
           run-id: 51593080305
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - run: |
+          R CMD INSTALL --no-docs --no-test-load pcd
           Rscript -e 'cat("installed primarycensored", packageDescription("primarycensored")$RemoteSha, "\n")'
           mkdir lib493; R CMD INSTALL --no-docs --no-test-load -l lib493 pcd493
           Rscript inst/dev/bench/study-tail.R ${{ matrix.setting }} saved lib493 50

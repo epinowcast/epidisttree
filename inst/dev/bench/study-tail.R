@@ -21,7 +21,7 @@ if (length(a) == 5) { # Build one version's code and data.
   writeLines(g(make_stancode), file.path(a[5], "m.stan")); cmdstanr::write_stan_json(unclass(g(make_standata)), file.path(a[5], "d.json"))
   cat(a[5], "primarycensored", system.file(package = "primarycensored"), as.character(packageVersion("primarycensored")), "\n")
   hdr <- system.file("include", "primarycensored.hpp", package = "primarycensored")
-  invisible(cmdstanr::cmdstan_model(file.path(a[5], "m.stan"), user_header = hdr, exe_file = file.path(normalizePath(a[5]), "m"))); q("no")
+  invisible(cmdstanr::cmdstan_model(file.path(a[5], "m.stan"), user_header = hdr, dir = normalizePath(a[5]))); q("no")
 }
 for (v in c("old", "new")) stopifnot(system2("Rscript", c(self, a[1:4], v)) == 0)
 cat("Stan code the same:", identical(readLines("old/m.stan"), readLines("new/m.stan")), "| data the same:", identical(readLines("old/d.json"), readLines("new/d.json")), "\n")
