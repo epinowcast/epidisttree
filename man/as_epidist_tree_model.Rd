@@ -332,12 +332,10 @@ for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
 values, with no individuals, to the data \code{brms} sees. They add nothing to
 the likelihood, and \code{loo()} and \code{pp_check()} leave them out.
 
-To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model. \code{\link[brms:kfold]{brms::kfold()}} and
-\code{\link[brms:reloo]{brms::reloo()}} refit the model without some rows. They work with
-\code{primary = "uniform"} or \code{"expgrowth"}, or a curve given as \code{root_curve}.
-They stop with an error for a fit with an estimated root curve, the
-default, or with a covariate that follows the pathway in a formula other
-than those of the pathway probabilities.
+To compare fits, \code{\link[loo:loo]{loo::loo()}} works for every model, with one value for
+each person (see \link{epidisttree-loo}). \code{\link[loo:kfold]{loo::kfold()}} and
+\code{\link[brms:reloo]{brms::reloo()}} refit the model without some people, and also work for
+every model (see \link{epidisttree-kfold}).
 
 \code{epidisttree} computes the curve in Stan from the code \code{brms} writes for
 the \code{lroot} formula, as \code{brms} has no interface for a distributional
@@ -416,6 +414,8 @@ Other epidisttree_model:
 \code{\link[=epidist_newdata.epidist_tree_model]{epidist_newdata.epidist_tree_model()}},
 \code{\link[=epidist_stancode.epidist_tree_latent_model]{epidist_stancode.epidist_tree_latent_model()}},
 \code{\link[=epidist_transform_data_model.epidist_tree_latent_model]{epidist_transform_data_model.epidist_tree_latent_model()}},
+\code{\link{epidisttree-kfold}},
+\code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},

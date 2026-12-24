@@ -5,14 +5,15 @@
 #' data, a new formula or a prior on an error kernel, the data are
 #' transformed as [epidist::epidist()] does, and the `stanvars` built from
 #' the result. A fit stores its data transformed and without attributes, so
-#' rows of `fit$data`, which is what [brms::kfold()] and [brms::reloo()] pass,
-#' take the settings of the fit. A new prior is joined to those of the fit
-#' (see [.edt_keep_priors()]).
+#' rows of `fit$data` take the settings of the fit. A new prior is joined to
+#' those of the fit (see [.edt_keep_priors()]). `kfold()` and `reloo()` give
+#' the `stanvars` of the fit, as only the counts of its rows change.
 #' @inheritParams epidist_fit_args.epidist_tree_model
 #' @return A list with `data`, the data to fit to, the `formula`, and `args`,
 #'   with `newdata`, `stanvars`, `prior`, `formula.` and `family` replaced.
 #'   When nothing needs a rebuild, or with `stanvars` from the user, only the
-#'   prior and the family are replaced, and only when `args` has a prior.
+#'   prior and the family are replaced, and only when `args` has a prior or
+#'   another algorithm. `algorithm` is that of the fit when `args` has none.
 #' @keywords internal
 .edt_refit <- function(data, args, family, formula) {
   # The latent model prepares its refit before the method for both models
@@ -20,17 +21,32 @@
   if (is.environment(args$family$edt_store)) {
     family <- args$family
   }
+  if (!.edt_updating(data, args)) {
+    if (is.environment(formula$family$edt_store)) {
+      formula$family$edt_store$algorithm <- .edt_algorithm(args)
+    }
+    return(list(data = data, args = args, formula = formula))
+  }
+  # `update()` does not pass on the algorithm of the fit, so the store keeps it.
+  args$algorithm <- args$algorithm %||% family$edt_store$algorithm
   change <- args[["formula."]]
   # A prior on the scale of an error kernel changes its reach.
   error_dpars <- .edt_family_info(family)$spec$error$dpars
   rebuild <- !is.null(args$newdata) || !is.null(change) ||
     any(args$prior$dpar %in% error_dpars)
-  if (!is.null(args$prior)) {
-    args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
-    # The refit has its own store, so the fit keeps its prior and reach.
+  if (
+    !is.null(args$prior) ||
+      !identical(args$algorithm, family$edt_store$algorithm)
+  ) {
+    # The refit has its own store, so the fit keeps its settings.
     family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
-    family$edt_store$prior <- args$prior
+    family$edt_store$algorithm <- args$algorithm
+    if (!is.null(args$prior)) {
+      args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
+      family$edt_store$prior <- args$prior
+    }
     args$family <- family
+    formula$family <- family
   }
   if (!rebuild || !is.null(args$stanvars)) {
     return(list(data = data, args = args, formula = formula))
@@ -40,6 +56,7 @@
   } else {
     .edt_check_settings(data, family)
   }
+  rows <- data
   if (!is.null(change)) {
     formula <- .edt_change_formula(
       formula, change, data, family,
@@ -47,6 +64,11 @@
     )
   }
   data <- epidist::epidist_transform_data_model(data, family, formula)
+  if (is.null(args$newdata)) {
+    attr(data, "edt_people") <- .edt_keep_people(
+      family$edt_store$people, attr(data, "edt_people"), rows$n
+    )
+  }
   if (!is.null(change)) {
     args$prior <- .edt_new_term_priors(
       args$prior %||% family$edt_store$prior, data, formula
@@ -80,6 +102,25 @@
   )
   args$newdata <- data
   return(list(data = data, args = args, formula = formula))
+}
+
+#' The people of a fit on the rows of its refit
+#'
+#' The refit is given the rows of the fit, so its people are in the order of
+#' those rows. They are put back in the order of the line list.
+#' @param kept The people of the fit, from [.edt_people()], or `NULL`.
+#' @param people Those of the refit.
+#' @param n The number of people in each row of the fit that holds some.
+#' @return As [.edt_people()].
+#' @keywords internal
+.edt_keep_people <- function(kept, people, n) {
+  if (is.null(kept)) {
+    return(people)
+  }
+  # The first person of each row of the fit.
+  first <- cumsum(n) - n + 1
+  kept$row <- people$row[first][kept$row]
+  return(kept)
 }
 
 #' The formula of a fit with the changes given to `update()`
@@ -232,9 +273,7 @@
       "A fit with a covariate that follows the pathway cannot be refitted to
       rows of {.code fit$data}.",
       i = "Each individual has a row for each pathway. Give
-      {.arg newdata} from {.fn as_epidist_tree_model} instead.
-      {.fn brms::kfold} and {.fn brms::reloo} leave out rows, so they
-      cannot be used with this fit."
+      {.arg newdata} from {.fn as_epidist_tree_model} instead."
     ))
   }
   if (identical(info$primary, "curve") && is.null(info$root_lq)) {
@@ -244,9 +283,7 @@
       cli_abort(c(
         "{.arg newdata} leaves out rows for the days of the root window.",
         i = "Keep the rows of {.code fit$data} with an {.field edt_unit} of
-        0, or give {.arg newdata} from {.fn as_epidist_tree_model}.
-        {.fn brms::kfold} leaves out these rows, so it cannot be used
-        with a smooth root curve."
+        0, or give {.arg newdata} from {.fn as_epidist_tree_model}."
       ))
     }
   }

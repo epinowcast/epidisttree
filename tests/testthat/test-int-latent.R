@@ -437,3 +437,49 @@ test_that("the Stan program of a latent time model is valid for each option", {
   expect_true(valid(brms::bf(mu ~ 1, pmiss = 0)))
   expect_true(valid(brms::bf(mu ~ 1), error = "laplace"))
 })
+
+test_that("kfold() and reloo() of a latent fit leave people out", {
+  withr::local_seed(4)
+  delays <- epidisttree_delays("onset", "report")
+  sim <- simulate_epidisttree(
+    20, delays,
+    mean = 4, sd = 2,
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-20"),
+    obs_date = as.Date("2025-01-25")
+  )
+  data <- suppressMessages(as_epidist_tree_latent_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-01-25"), max_delay = 15
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 1, iter = 200, refresh = 0, seed = 1
+  )))
+  cv <- suppressWarnings(suppressMessages(
+    brms::kfold(fit, K = 2, refresh = 0, save_fits = TRUE)
+  ))
+  expect_identical(nrow(cv$pointwise), nrow(data))
+  expect_true(all(is.finite(cv$pointwise)))
+  # Everyone keeps their times as parameters. Those of someone left out have
+  # only their prior, which is logistic.
+  refit <- cv$fits[[1, "fit"]]
+  draws <- posterior::as_draws_matrix(refit$fit)
+  times <- draws[, startsWith(colnames(draws), "edt_zu["), drop = FALSE]
+  expect_identical(ncol(times), 2L * nrow(data))
+  out <- cv$fits[[1, "omitted"]]
+  free <- stats::plogis(as.vector(
+    times[, sprintf("edt_zu[%d,1]", out), drop = FALSE]
+  ))
+  expect_equal(mean(free), 0.5, tolerance = 0.15)
+  expect_equal(stats::sd(free), sqrt(1 / 12), tolerance = 0.15)
+  first <- suppressWarnings(loo::loo(fit))
+  first$diagnostics$pareto_k[] <- 0
+  first$diagnostics$pareto_k[2] <- 1
+  again <- suppressWarnings(suppressMessages(
+    brms::reloo(fit, loo = first, refresh = 0)
+  ))
+  expect_identical(
+    unname(which(again$pointwise[, 1] != first$pointwise[, 1])), 2L
+  )
+})

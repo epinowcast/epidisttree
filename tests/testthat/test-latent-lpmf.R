@@ -110,6 +110,14 @@ test_that("rows with no root curve keep their own likelihood", {
     return(latent_lpmf(fns, once, pars, at = i))
   }, numeric(1))
   expect_equal(alone, data$n * single, tolerance = 1e-12)
+  # And not at all when it has none.
+  some <- data
+  some$n <- c(1, 0, 2, 0)
+  expect_equal(
+    latent_lpmf(fns, some, pars, at = 1:4),
+    latent_lpmf(fns, some, pars, at = c(1L, 3L)),
+    tolerance = 1e-12
+  )
 })
 
 # With one delay in each pathway, no two delays share an event, so the model

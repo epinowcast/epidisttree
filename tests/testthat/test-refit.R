@@ -226,7 +226,7 @@ test_that("a covariate that differs by known pathway is an ordinary one", {
   data <- known_sim(40, 3)
   fit <- quiet_fit(known_model(data), formula)
   expect_length(unique(fit$data$edt_unit), nrow(fit$data))
-  # Rows can be left out, as kfold() does.
+  # Rows can be left out.
   dropped <- fit$data$age[1:4]
   expect_same_stan_data(
     refit(fit, fit$data[-(1:4), ]),
@@ -959,4 +959,65 @@ test_that("a covariate given to a delay by update() is in the likelihood", {
   )
   expect_gt(abs(diff(lp[, "got"])), 0.1)
   expect_equal(lp[, "got"], lp[, "want"], tolerance = 1e-8)
+})
+
+test_that("a refit starts its delays at the prior and formula it uses", {
+  skip_on_cran()
+  data <- sim(40, 3)
+  data$grp <- factor(data$grp)
+  latent <- data
+  class(latent) <- c("epidist_tree_latent_model", class(data))
+  for (model in list(data, latent)) {
+    fit <- quiet_fit(model, brms::bf(mu ~ grp))
+    starts <- function(...) {
+      given <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+        structure(fit$data, class = class(model)), list(chains = 2, ...),
+        family = fit$family, formula = fit$formula
+      )))
+      return(given$init[[1]])
+    }
+    # The lower chain starts half a standard deviation below the median.
+    expect_equal(starts()$Intercept_sigma, -0.9, tolerance = 0.02)
+    new <- starts(prior = sigma_prior)
+    expect_equal(new$Intercept_sigma, 0.75, tolerance = 0.02)
+    expect_equal(new$Intercept, 0.5, tolerance = 0.02)
+    without <- starts(formula. = brms::bf(. ~ ., sigma ~ 0 + grp))
+    expect_null(without$Intercept_sigma)
+    expect_false(is.null(without$Intercept))
+  }
+})
+
+test_that("update() keeps to what the algorithm of the fit takes", {
+  skip_on_cran()
+  latent <- sim(40, 3)
+  class(latent) <- c("epidist_tree_latent_model", class(latent))
+  for (model in list(sim(40, 3), latent)) {
+    first <- function(...) {
+      return(suppressWarnings(suppressMessages(epidist::epidist(
+        model,
+        formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+        backend = "rstan", empty = TRUE, ...
+      ))))
+    }
+    given <- function(fit, ...) {
+      return(suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+        structure(fit$data, class = class(model)), list(...),
+        family = fit$family, formula = fit$formula
+      ))))
+    }
+    settings <- c("init", "metric", "control", "adapt_delta")
+    fit <- first(algorithm = "meanfield")
+    expect_false(any(settings %in% names(given(fit))))
+    expect_false(any(settings %in% names(given(fit, newdata = model))))
+    # Another algorithm for the refit is used, and leaves the fit's alone.
+    expect_true(all(
+      c("init", "control") %in% names(given(fit, algorithm = "sampling"))
+    ))
+    expect_false(any(settings %in% names(given(fit))))
+    withr::with_options(list(brms.algorithm = "meanfield"), {
+      expect_true("init" %in% names(given(first(algorithm = "sampling"))))
+      by_option <- first()
+    })
+    expect_false(any(settings %in% names(given(by_option))))
+  }
 })

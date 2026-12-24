@@ -102,6 +102,7 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
   # Each row keeps its own times within the day, so rows are not combined.
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
+  attr(data, "edt_people") <- .edt_people(data, data)
   if (!.edt_smooth_curve(data)) {
     return(data)
   }
@@ -162,11 +163,13 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   args <- refit$args
   formula <- refit$formula
   # The latent times make a dense metric slow to estimate and to use.
-  if (is.null(.edt_user_metric(args))) {
+  if (
+    is.null(.edt_user_metric(args)) && .edt_algorithm(args) == "sampling"
+  ) {
     args <- .edt_with_metric(args, "diag_e")
   }
   args <- NextMethod()
-  if (is.null(data[["edt_pathway"]])) {
+  if (is.null(data[["edt_pathway"]]) || !.edt_takes_starts(args)) {
     return(args)
   }
   # The data of a fit have no attributes.
@@ -177,8 +180,9 @@ epidist_fit_args.epidist_tree_latent_model <- function(
   )
   # Any position gives a time in the range that the other events leave. A
   # logit of 0 is the middle.
+  # Everyone has times, also those that kfold() leaves out with a count of 0.
   middle <- matrix(
-    0, sum(data$n > 0), length(attr(data, "structure")$events)
+    0, sum(data$edt_unit > 0), length(attr(data, "structure")$events)
   )
   times <- list(edt_zu = middle, edt_zw = middle)
   add_times <- function(given) {
