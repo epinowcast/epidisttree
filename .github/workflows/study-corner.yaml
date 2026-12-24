@@ -9,12 +9,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    name: ${{ matrix.image }}
+    name: ${{ matrix.header }}
     container: ${{ matrix.image }}
     strategy:
       fail-fast: false
       matrix:
-        image: ['rockylinux:8', 'ubuntu:24.04']
+        image: ['rockylinux:8']
+        header: [cpp, fixed]
     steps:
       - name: Tools
         run: |
@@ -31,6 +32,7 @@ jobs:
           curl -sSfL https://github.com/stan-dev/cmdstan/releases/download/v2.40.0/cmdstan-2.40.0.tar.gz | tar xz -C /tmp
           cp inst/dev/stuck/tf-cpp.stan /tmp/tf.stan
           make -s -C /tmp/cmdstan-2.40.0 -j4 build > /dev/null 2>&1 || make -s -C /tmp/cmdstan-2.40.0 build
-          make -s -C /tmp/cmdstan-2.40.0 STANCFLAGS=--allow-undefined USER_HEADER=$PWD/inst/dev/stuck/cpp/primarycensored.hpp /tmp/tf
+          make -s -C /tmp/cmdstan-2.40.0 STANCFLAGS=--allow-undefined USER_HEADER=$PWD/inst/dev/stuck/${{ matrix.header }}/primarycensored.hpp /tmp/tf
       - run: python3 inst/dev/stuck/probe.py /tmp/tf
       - run: bash inst/dev/stuck/replay.sh /tmp/tf
+      - run: INIT=init_stuck bash inst/dev/stuck/replay.sh /tmp/tf
