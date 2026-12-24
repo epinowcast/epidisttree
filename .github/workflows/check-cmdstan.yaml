@@ -30,5 +30,9 @@ jobs:
           path: results
           run-id: 51578225090
           github-token: ${{ github.token }}
-      - run: Rscript inst/dev/bench/turning-read.R results
-      - run: Rscript inst/dev/bench/turning-counts.R
+      - uses: actions/download-artifact@v7
+        with:
+          path: decline
+          run-id: 51511587124
+          github-token: ${{ github.token }}
+      - run: Rscript inst/dev/bench/turning-extra.R results decline
