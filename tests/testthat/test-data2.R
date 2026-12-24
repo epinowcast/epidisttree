@@ -117,8 +117,56 @@ test_that("update() keeps or replaces the known covariance matrix", {
   }
 })
 
-test_that("a matrix is not put into the formula of a root curve", {
-  curve <- site_formula("lroot", "(1 | gr(site, cov = A))")
+test_that("other terms can use a matrix in data2", {
+  skip_on_cran()
+  near <- 1 - diag(3)
+  dimnames(near) <- dimnames(known)
+  terms <- c("(1 | mm(site, site, cov = A))", "car(A, gr = site)")
+  for (latent in c(FALSE, TRUE)) {
+    model <- site_model(latent = latent)
+    for (on in c("mu", "lroot")) {
+      prior <- build(model, site_formula(on, "1"))$prior
+      for (term in terms) {
+        data2 <- list(A = if (startsWith(term, "car")) near else known)
+        got <- build(model, site_formula(on, term), prior, data2)
+        fit <- unsampled(got, data2)
+        # `brms` keeps the matrix of `car()` as a sparse one.
+        expect_equal(as.matrix(fit$data2$A), data2$A)
+        expect_equal(as.matrix(refit(fit, model)$data2$A), data2$A)
+      }
+    }
+  }
+})
+
+test_that("a root curve keeps the names that are looked up in data2", {
+  # A number of the same name is not the matrix in `data2`.
+  for (A in list(known, 3)) { # nolint: object_name_linter.
+    for (term in c(
+      "(1 | gr(site, cov = A))", "(1 | mm(site, site, cov = A))",
+      "car(A, gr = site)", "car(gr = site, M = A)"
+    )) {
+      curve <- brms::bf(mu ~ 1)
+      curve$pforms$lroot <- stats::as.formula(paste("lroot ~", term))
+      got <- .edt_inline_curve_vars(curve, list(site = "s1"))
+      expect_identical(got$pforms$lroot, curve$pforms$lroot)
+    }
+  }
+})
+
+test_that("a matrix elsewhere in a root curve is replaced by its values", {
+  knots <- matrix(c(10, 20))
+  curve <- brms::bf(mu ~ 1, lroot ~ splines::ns(root_day, knots = knots))
   got <- .edt_inline_curve_vars(curve, list(site = "s1"))
-  expect_identical(got$pforms$lroot, curve$pforms$lroot)
+  expect_identical(got$pforms$lroot[[3]]$knots, knots)
+  skip_on_cran()
+  expect_no_error(build(site_model(), curve))
+})
+
+test_that("a number with the name of the covariance matrix is left out", {
+  skip_on_cran()
+  model <- site_model()
+  formula <- site_formula("lroot", "(1 | gr(site, cov = A))")
+  prior <- build(model, site_formula("lroot", "(1 | site)"))$prior
+  environment(formula$pforms$lroot) <- list2env(list(A = 3))
+  expect_no_error(build(model, formula, prior, list(A = known)))
 })
