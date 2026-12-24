@@ -27,10 +27,10 @@ knitr::opts_chunk$set(
 ```{r run-setup, ref.label = c("packages", "delays", "simulate-setup", "simulate", "summarise-fit", "fit-epidisttree", "default-limits"), include = FALSE}
 ```
 
-```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-k"), include = FALSE, cache = TRUE}
+```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-bend", "fit-curve-cubic", "fit-curve-ns", "gp-curve", "fit-curve-gp", "fit-curve-k", "fit-waves"), include = FALSE, cache = TRUE}
 ```
 
-```{r run-summaries, ref.label = c("fit-all", "onset-prep", "onset-numbers", "estimates-prep", "curve-prep", "diagnostics"), include = FALSE}
+```{r run-summaries, ref.label = c("fit-all", "onset-prep", "estimates-prep", "curve-prep", "diagnostics"), include = FALSE}
 ```
 
 # Introduction
@@ -51,17 +51,18 @@ So how much the root prior matters depends on the growth rate and on the length 
 
 ## What are we going to do in this article
 
-1. Simulate line lists that grow, decline, stay flat or peak.
-2. Fit each with three root priors and a few variants.
+1. Simulate line lists that grow, decline, stay flat, peak or have two waves.
+2. Fit them with a flat prior, exponential growth and several kinds of curve.
 3. Compare imputed onsets and delays with the truth.
 4. Compare the fitted root curves with the true onsets, and how long each fit took.
 
 ## What you will learn
 
-- How to fit `epidisttree` with a curve, flat or exponential growth root prior.
+- How to fit `epidisttree` with a flat or exponential growth root prior, and with several kinds of curve.
 - How each root prior imputes onsets in growing, declining, flat and peaked line lists.
 - How the root prior changes the delay estimates.
-- How the fits compare in speed.
+- How to let the curve follow more than one wave.
+- How well each fit samples, and how fast.
 
 ## What might I need to know before starting
 
@@ -155,20 +156,21 @@ growth_levels <- scenarios |>
 ```
 
 ```{r simulate, eval = FALSE}
-simulate_line_list <- function(before, after, delays_set, seed) {
+# Onsets grow by `rate` a day over each number of `days`, one after another.
+# The line list is collected on the last of these days.
+simulate_line_list <- function(rate, days, delays_set, seed) {
   set.seed(seed)
-  r <- c(before, after)
   d <- pluck(delay_sets, delays_set)
-  # Split onsets between the two sides of the peak by their incidence.
-  n_before <- as.numeric(peak - start) + 1
-  n_after <- as.numeric(end - peak)
-  mass <- c(
-    sum(exp(r[1] * (seq_len(n_before) - 1))),
-    exp(r[1] * (n_before - 1)) * sum(exp(r[2] * seq_len(n_after)))
-  )
-  n <- round(20000 * mass / sum(mass))
+  to <- start + cumsum(days) - 1
+  from <- to - days + 1
+  last <- max(to)
+  # Split onsets between the phases by their incidence.
+  daily <- rep(rate, days)
+  incidence <- exp(cumsum(daily) - daily[1])
+  incidence <- incidence / sum(incidence)
+  n <- round(20000 * rowsum(incidence, rep(seq_along(days), days))[, 1])
   sides <- pmap(
-    list(n, c(start, peak + 1), c(peak, end), r),
+    list(n, from, to, rate),
     \(n, from, to, rate) {
       return(simulate_epidisttree(
         n, delays,
@@ -177,13 +179,13 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_date = obs_date, date_min = date_min,
+        perror = 0.05, obs_date = last, date_min = date_min,
         max_delay = Inf
       ))
     }
   )
   true <- bind_rows(map(sides, "true"))
-  # Everyone with an onset in the period and a date recorded by `obs_date`.
+  # Everyone with an onset in the period and a date recorded by its end.
   rows <- sort(sample(nrow(true), n_people))
   observed <- bind_rows(map(sides, "observed")) |>
     slice(rows) |>
@@ -196,7 +198,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
       when = case_when(
         first < start + 14 ~ "first two weeks",
         abs(first - peak) <= 7 ~ "middle two weeks",
-        first > end - 14 ~ "last two weeks",
+        first > last - 14 ~ "last two weeks",
         .default = "other"
       )
     ) |>
@@ -206,18 +208,41 @@ simulate_line_list <- function(before, after, delays_set, seed) {
     slice(rows) |>
     transmute(id = row_number(), onset) |>
     left_join(when, by = "id")
-  return(list(observed = observed, people = people))
+  return(list(
+    observed = observed, people = people, last = last,
+    incidence = tibble(date = start + seq_along(incidence) - 1, incidence)
+  ))
 }
+# The days up to the peak, and those after it.
+half <- c(as.numeric(peak - start) + 1, as.numeric(end - peak))
 sims <- scenarios |>
-  transmute(before, after, delays_set = delays, seed = row_number()) |>
+  transmute(
+    rate = map2(before, after, c), days = list(half), delays_set = delays,
+    seed = row_number()
+  ) |>
   pmap(simulate_line_list) |>
   set_names(pull(scenarios, line_list))
+wave_sims <- list(
+  "two waves" = simulate_line_list(
+    c(0.08, -0.08, 0.08, -0.08), rep(30, 4), "short",
+    seed = 9
+  ),
+  "just peaked" = simulate_line_list(
+    c(0.05, -0.05), c(half[1], 10), "short",
+    seed = 10
+  )
+)
 ```
 
 </details>
 
-The outbreak starts on the first day of the period, and `date_min` is that day.
+Two more line lists test how far a curve can bend, both with short delays.
+One has two waves, each growing by 8% a day for 30 days and then declining by 8% a day for 30 days.
+The other has only just peaked: it is the outbreak with a peak, collected 10 days after it.
+
+The outbreak starts on the first day of the period.
 The default window starts before the first recorded date, so a growth or curve prior would put onsets on days before the outbreak began.
+We therefore set `date_min` to the first day of the period.
 Each line list is collected on the last day of the period, and the fits set `obs_date` to it.
 The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits (see the [real-time article](real-time.html) for right censoring).
 Missingness differs by event in the simulation, so the fits model it per event, as in the [missing and wrong dates article](missing-and-wrong-dates.html#covariates-and-open-pathways).
@@ -226,7 +251,7 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 
 # Fitting each root prior {#fits}
 
-We fit `epidisttree` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
+We fit `epidisttree` with each root prior: the default curve (`"curve"`), other kinds of curve, flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 
 <details><summary>Click to expand for code to summarise each fit</summary>
 
@@ -260,14 +285,8 @@ summarise_fit <- function(fit, model_data, sim, primary) {
     mutate(error = as.numeric(date - onset)) |>
     summarise(error = mean(error), .by = c(id, when, .draw))
   root <- NULL
-  peak_share <- NULL
   if (primary == "curve") {
-    root_draws <- epidisttree_root_draws(fit, ndraws = 400)
-    # Share of root dates in the week around the peak, in each draw.
-    peak_share <- root_draws |>
-      filter(abs(date - peak) <= 3) |>
-      summarise(share = sum(prior), .by = .draw)
-    root <- root_draws |>
+    root <- epidisttree_root_draws(fit, ndraws = 400) |>
       summarise(
         lower = quantile(prior, 0.05),
         median = median(prior),
@@ -278,22 +297,55 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   }
   draws <- as_draws_df(fit)
   conv <- draws |>
-    subset_draws("^b_", regex = TRUE) |>
-    summarise_draws("rhat", "ess_bulk")
-  # The fitted growth rate, for exponential growth fits only.
-  pg <- draws |>
-    as_tibble() |>
-    select(starts_with("b_pgrowth"))
+    subset_draws("^(bs?|s|sds|sdgp|lscale|zgp)_", regex = TRUE) |>
+    summarise_draws("rhat", "ess_bulk", "ess_tail")
+  bad <- filter(conv, rhat >= 1.01 | ess_bulk < 400 | ess_tail < 400)
+  n_grad <- sum(filter(nuts_params(fit), Parameter == "n_leapfrog__")$Value)
+  cat(sprintf(
+    "[diag] %s %s | rhat %.4f bulk %.0f tail %.0f div %d grad %d sec %.0f | %s\n",
+    primary, paste(deparse1(fit$formula$pforms$lroot), collapse = ""),
+    max(conv$rhat, na.rm = TRUE), min(conv$ess_bulk, na.rm = TRUE),
+    min(conv$ess_tail, na.rm = TRUE),
+    as.integer(pull(epidist_diagnostics(fit), divergent_transitions)),
+    as.integer(n_grad), max(rowSums(rstan::get_elapsed_time(fit$fit))),
+    paste(sprintf("%s %.3f/%.0f/%.0f", bad$variable, bad$rhat, bad$ess_bulk,
+      bad$ess_tail), collapse = "; ")
+  ), file = stderr())
+  # Test branch only: each chain apart, to spot one that is stuck.
+  by_chain <- as_tibble(draws) |>
+    select(.chain, lp__, starts_with(c("b_", "bs_", "Intercept"))) |>
+    summarise(across(everything(), median), .by = .chain)
+  for (i in seq_len(nrow(by_chain))) {
+    row <- by_chain[i, ]
+    cat("[chain]", paste(names(row), signif(unlist(row), 4), collapse = " "),
+      "\n", file = stderr())
+  }
+  # Test branch only: numbers for checking the text.
+  extra <- tryCatch({
+    pg <- select(as_tibble(draws), starts_with("b_pgrowth"))
+    rd <- if (primary == "curve") epidisttree_root_draws(fit, ndraws = 400)
+    list(
+      growth = if (ncol(pg) > 0) pull(pg, 1),
+      late_growth = if (!is.null(rd)) rd |>
+        filter(date >= max(date) - 7) |>
+        arrange(date) |>
+        summarise(growth = mean(diff(log(prior))), .by = .draw),
+      peak_share = if (!is.null(rd)) rd |>
+        filter(abs(date - peak) <= 3) |>
+        summarise(share = sum(prior), .by = .draw)
+    )
+  }, error = function(e) conditionMessage(e))
   return(list(
+    extra = extra,
+    by_chain = by_chain,
     estimates = estimates,
-    growth = if (ncol(pg) > 0) pull(pg, 1),
     onset = onset_error(err),
     curve = root,
-    peak_share = peak_share,
     # Wall time of sampling, with the chains in parallel.
     seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
     rhat = max(pull(conv, rhat), na.rm = TRUE),
     ess = min(pull(conv, ess_bulk), na.rm = TRUE),
+    ess_tail = min(pull(conv, ess_tail), na.rm = TRUE),
     divergent = pull(epidist_diagnostics(fit), divergent_transitions),
     # Mean leapfrog steps per iteration after warm-up.
     steps = nuts_params(fit, pars = "n_leapfrog__") |>
@@ -310,19 +362,35 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 ```{r fit-epidisttree, eval = FALSE}
 # Missingness differs by event in the simulation, so each event has its own.
 by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1)
-fit_epidisttree <- function(sim, primary, formula = by_event) {
+fit_epidisttree <- function(sim, primary, formula = by_event, prior = NULL) {
   model_data <- as_epidist_tree_model(
     pluck(sim, "observed"), delays,
-    obs_date = obs_date, date_min = date_min, primary = primary,
+    obs_date = pluck(sim, "last"), date_min = date_min, primary = primary,
     id = "id"
   )
   fit <- epidist(
     model_data,
-    formula = formula, family = Gamma(link = "log"),
+    formula = formula, family = Gamma(link = "log"), prior = prior,
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
   return(summarise_fit(fit, model_data, sim, primary))
+}
+# Test branch only: keep each fit's summary as it finishes, and reuse it.
+fit_now <- fit_epidisttree
+fit_epidisttree <- function(sim, primary, formula = by_event, prior = NULL) {
+  dir <- Sys.getenv("GROWTH_FITS")
+  key <- rlang::hash(list(
+    sim$observed, primary, capture.output(print(formula)),
+    if (!is.null(prior)) paste(prior$prior, prior$class, prior$coef)
+  ))
+  path <- file.path(dir, paste0(key, ".rds"))
+  cat("[fit]", key, if (file.exists(path)) "stored" else "new", "\n",
+    file = stderr())
+  if (file.exists(path)) return(readRDS(path))
+  out <- fit_now(sim, primary, formula, prior)
+  if (nzchar(dir)) saveRDS(out, path)
+  return(out)
 }
 ```
 
@@ -356,11 +424,105 @@ fit_uniform <- map(sims, fit_epidisttree, primary = "uniform")
 fit_expgrowth <- map(sims, fit_epidisttree, primary = "expgrowth")
 ```
 
+The prior on this growth rate is `normal(0, 0.25)` a day, as in `epidist`.
+It is wider than the prior on the default curve, whose growth has a standard deviation of 0.15 on the day it is largest.
+A difference between these two sets of fits can therefore come from the prior as well as from the shape of the curve.
+
 ```{r fit-curve, eval = FALSE}
-fit_curve <- map(sims, fit_epidisttree, primary = "curve")
+default_k8 <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ s(root_day, k = 8, fx = TRUE)
+)
+fit_curve <- map(
+  sims, fit_epidisttree,
+  primary = "curve", formula = default_k8
+)
 ```
 
-These three sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
+The default curve is a thin plate spline, `lroot ~ s(root_day, k = 4, fx = TRUE)`.
+With `fx = TRUE` only the prior on growth holds back its bends.
+Without it, the model also estimates how much the curve bends.
+The prior of 0.15 a day then covers only the slope, and the bends have their own prior, a standard deviation from `normal(0, 1)`.
+
+```{r fit-curve-bend, eval = FALSE}
+estimated_bend <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 4)
+)
+fit_curve_bend <- map(
+  sims, fit_epidisttree,
+  primary = "curve", formula = estimated_bend
+)
+```
+
+The curve can also be a *cubic*, a polynomial in the day with three terms.
+It has room for one peak and one trough, so it suits a line list with a single wave.
+
+```{r fit-curve-cubic, eval = FALSE}
+cubic <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ poly(root_day, 3)
+)
+fit_curve_cubic <- map(
+  sims, fit_epidisttree,
+  primary = "curve", formula = cubic
+)
+```
+
+A *natural spline* joins cubic pieces at days you choose, called knots, and is a straight line beyond the first and last.
+It suits you when you want to say where the curve can bend.
+Here they split the window into thirds.
+
+```{r fit-curve-ns, eval = FALSE}
+natural <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ splines::ns(root_day, knots = max(root_day) * 1:2 / 3)
+)
+fit_curve_ns <- map(
+  sims, fit_epidisttree,
+  primary = "curve", formula = natural
+)
+```
+
+The cubic regression spline `s(root_day, k = 4, bs = "cr", fx = TRUE)` is a shorter way to write nearly the same curve.
+
+Another choice is a *Gaussian process*, which `brms` fits with `gp()`.
+It is a random curve that takes similar values on nearby days, and it estimates over how many days they stay similar.
+It can help when you do not know how quickly incidence changes.
+We add a straight line in `root_day`, so the Gaussian process describes how onsets depart from steady growth or decline.
+We fit it to three of the eight line lists: flat, growing at 5% a day and peaked, each with short delays.
+
+```{r gp-curve, eval = FALSE}
+gp_curve <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ root_day + gp(root_day, k = 9, c = 3 / 4, scale = FALSE)
+)
+gp_prior <- c(
+  # The growth per day of the straight line.
+  set_prior("normal(0, 0.11)", class = "b", coef = "root_day", dpar = "lroot"),
+  # The length scale, in days.
+  set_prior(
+    "inv_gamma(3.793, 118.358)",
+    class = "lscale", coef = "gproot_day", dpar = "lroot"
+  ),
+  # Scaled by the length scale, so 0.11 is also a growth per day.
+  set_prior(
+    "normal(0, 0.11 * lscale_lroot_1[1][1])",
+    class = "sdgp", dpar = "lroot"
+  )
+)
+```
+
+```{r fit-curve-gp, eval = FALSE}
+gp_lists <- ll(c("flat", "growing 5%", "peaked"))
+fit_curve_gp <- map(
+  sims[gp_lists], fit_epidisttree,
+  primary = "curve", formula = gp_curve, prior = gp_prior
+)
+```
+
+The priors on the straight line and on the Gaussian process each have a scale of 0.11 a day.
+Together they give growth a standard deviation of about 0.15 a day, as for the default curve.
+
+These seven sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
 Each delay uses its default `max_delay`, set from the recorded delays, wrong dates included.
 With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
@@ -368,36 +530,87 @@ With long delays it is `r limit_range("report", "long")` and `r limit_range("hos
 Each fit runs two chains in parallel.
 
 To let the curve change faster, give `lroot` its own formula with a larger `k`.
-We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with `k = 5` and `k = 15`.
+We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with `k = 15`.
+We fit it both as in the default, with `fx = TRUE`, and with an estimated bend.
 
 ```{r fit-curve-k, eval = FALSE}
 peaked <- "peaked, short delays"
-bendy <- bf(
-  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 5)
+default_k15 <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ s(root_day, k = 15, fx = TRUE)
 )
-wiggly <- bf(
+bend_k15 <- bf(
   mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 15)
 )
-fit_curve_k5 <- list(fit_epidisttree(pluck(sims, peaked), "curve", bendy)) |>
-  set_names(peaked)
-fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
-  set_names(peaked)
+fit_curve_k15 <- map(
+  sims[peaked], fit_epidisttree,
+  primary = "curve", formula = default_k15
+)
+fit_curve_bend_k15 <- map(
+  sims[peaked], fit_epidisttree,
+  primary = "curve", formula = bend_k15
+)
 ```
 
-The default root curve is `lroot ~ s(root_day, k = 4)`.
-The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, `lroot ~ gp(root_day, k = 10)` or `lroot ~ root_day` for exponential growth.
+We fit the default curve, and the same curve with `k = 8`, to the line lists with two waves and with a recent peak.
+We also fit the curve with an estimated bend to both, and the Gaussian process and exponential growth to the one with a recent peak.
+
+```{r fit-waves, eval = FALSE}
+default_k8 <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ s(root_day, k = 8, fx = TRUE)
+)
+bend_k4 <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 4)
+)
+fit_waves <- list(
+  curve = map(wave_sims, fit_epidisttree, primary = "curve"),
+  "estimated bend" = map(
+    wave_sims, fit_epidisttree,
+    primary = "curve", formula = bend_k4
+  ),
+  "Gaussian process" = map(
+    wave_sims["just peaked"], fit_epidisttree,
+    primary = "curve", formula = gp_curve, prior = gp_prior
+  ),
+  expgrowth = map(
+    wave_sims["just peaked"], fit_epidisttree,
+    primary = "expgrowth"
+  ),
+  "curve, k = 8" = map(
+    wave_sims, fit_epidisttree,
+    primary = "curve", formula = default_k8
+  )
+)
+```
+
+The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3, fx = TRUE)` for a smoother curve, or `lroot ~ root_day` for exponential growth.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
+With `k = 4` it has room for only one peak.
 
 <details><summary>Click to expand for code to combine the fits</summary>
 
 ```{r fit-all, eval = FALSE}
 models <- c(
-  "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15"
+  "curve", "estimated bend", "cubic", "natural spline", "Gaussian process",
+  "uniform", "expgrowth", "curve, k = 15", "estimated bend, k = 15"
 )
 by_model <- list(
-  fit_curve, fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k
+  fit_curve, fit_curve_bend, fit_curve_cubic, fit_curve_ns, fit_curve_gp,
+  fit_uniform, fit_expgrowth, fit_curve_k15, fit_curve_bend_k15
 ) |>
   set_names(models)
+# Each root prior keeps its colour in every figure.
+# Yellow, the seventh colour, is hard to see on white.
+model_colours <- c(epidist_palette()[-7], "sienna4", "black", "purple4") |>
+  set_names(c(
+    "curve", "estimated bend", "cubic", "natural spline",
+    "Gaussian process", "uniform", "expgrowth", "curve, k = 15",
+    "estimated bend, k = 15", "curve, k = 8"
+  ))
+scale_models <- scale_colour_manual(
+  values = model_colours, aesthetics = c("colour", "fill")
+)
 # Stack one part of every fit, labelled by line list and model.
 collect <- function(part) {
   out <- by_model |>
@@ -422,17 +635,20 @@ collect <- function(part) {
 ```{r onset-prep, eval = FALSE}
 onset <- collect("onset") |>
   mutate(window = factor(window, windows))
-# The fits on every line list.
-main_models <- c("curve", "uniform", "expgrowth")
+all_models <- setdiff(
+  models, c("curve, k = 15", "estimated bend, k = 15")
+)
+# Four root priors, to keep the more detailed figures readable.
+main_models <- c("curve", "estimated bend", "uniform", "expgrowth")
 p_onset <- onset |>
-  filter(window == "all", model %in% main_models) |>
+  filter(window == "all", model %in% all_models) |>
   ggplot(aes(x = error, y = growth, colour = model)) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50") +
   stat_pointinterval(position = position_dodge(width = 0.6)) +
   facet_wrap(~delays, labeller = label_both) +
   scale_y_discrete(limits = rev) +
   labs(x = "Error of imputed onsets (days)", y = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_models +
   theme_epidist()
 p_onset_when <- onset |>
   filter(window != "all", model %in% main_models) |>
@@ -445,53 +661,61 @@ p_onset_when <- onset |>
   ) +
   scale_y_discrete(limits = rev) +
   labs(x = "Error of imputed onsets (days)", y = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_models +
   theme_epidist()
 ```
 
 </details>
 
-```{r onset-numbers, eval = FALSE, include = FALSE}
-# Posterior median and 90% interval of the growth rate of an exponential
-# growth fit.
-rate <- function(l) {
-  x <- pluck(by_model, "expgrowth", l, "growth")
-  qs <- quantile(x, c(0.05, 0.95))
-  return(sprintf("%.3f (%.3f to %.3f)", median(x), qs[1], qs[2]))
-}
-```
-
-```{r onset-plot, fig.height = 4, fig.cap = "Average error of the imputed onsets over everyone in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split the line lists by delay length."}
+```{r onset-plot, fig.height = 7, fig.cap = "Average error of the imputed onsets over everyone in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split the line lists by delay length."}
 p_onset
 ```
 
-Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 90% intervals.
-
-- A flat prior puts onsets too early in growth and too late in decline, most of all with long delays.
-- The default curve and exponential growth are close to the truth at 5% growth and decline.
-- With 3% growth and long delays all three fits are out, the flat prior too early and the other two too late.
+- A flat prior puts onsets too early in growth and too late in decline, most of all with long delays (Figure \@ref(fig:onset-plot)).
+- The curves and exponential growth are close to the truth at 5% growth and decline.
+- Averaged over everyone, the kinds of curve give nearly the same onsets as each other.
+  They differ more among the few people recorded at the quiet end of an outbreak (Figure \@ref(fig:onset-when-plot)).
+- With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
+- On the peaked line list every fit is a little late, the flat prior least.
+- The Gaussian process gives the same onsets as the other curves, but its fits to the flat and peaked line lists had too few effective samples (see [which fits sampled well](#sampling)).
 
 Exponential growth assumes one growth rate over the whole root window.
-
-- In a decline at 5% a day exponential growth comes close to the simulated rate of -0.05, at `r rate(ll("declining 5%", "long"))` with long delays.
-- In growth at 5% a day it is `r rate(ll("growing 5%", "long"))` with long delays, against 0.05.
+It comes close to the simulated rate in both growth and decline at 5% a day with long delays.
 
 The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
-We split people by when their first date was recorded to show this.
+We therefore split people by when their first date was recorded.
+
+```{r late-decline, include = FALSE}
+# People first recorded in the last two weeks of the decline with long delays.
+late_error <- function() {
+  days <- onset |>
+    filter(
+      window == "last two weeks", line_list == ll("declining 5%", "long"),
+      model %in% setdiff(main_models, "uniform")
+    ) |>
+    summarise(error = median(error), .by = model) |>
+    pull(error)
+  return(paste(round(range(-days)), collapse = " to "))
+}
+late_people <- function() {
+  people <- pluck(sims, ll("declining 5%", "long"), "people")
+  return(sum(pull(people, when) == "last two weeks"))
+}
+```
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
 p_onset_when
 ```
 
-Figure \@ref(fig:onset-when-plot) shows the error for each group.
-
-- The first two weeks of growth hold few people, so the intervals there are wide.
-- In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and close to the truth with the default curve.
-- In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior and too early with the other two.
-  Few people are in that window, so the interval is wide.
-- When incidence is flat the three fits agree.
-- Near the peak the default curve and exponential growth are both close to the truth.
-- In a decline at 5% with short delays, people first recorded in the last two weeks have onsets too early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.
+- The first two weeks of growth hold few people, so the intervals there are wide (Figure \@ref(fig:onset-when-plot)).
+- In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and closer to the truth with the other three.
+- In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior.
+  The other three put them `r late_error()` days too early, most with the default curve and least with exponential growth.
+  Only `r late_people()` people are in that window, so the intervals are wide, and every one includes zero error.
+- When incidence is flat the four fits agree.
+- On the peaked line list every fit is close to the truth near the peak.
+  People first recorded in its first two weeks have onsets too late with both curves, which put too few onsets there.
+- In a decline at 5% with short delays, people first recorded in the last two weeks have onsets too early with both curves and exponential growth, with wide intervals, and a flat prior is close to the truth.
 
 # Bias in the delays and the error probability
 
@@ -517,8 +741,8 @@ p_estimates <- ggplot(est, aes(x = value, y = growth, colour = model)) +
     labeller = labeller(delays = label_both)
   ) +
   scale_y_discrete(limits = rev) +
-  labs(x = "Posterior estimate", y = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  labs(x = "Mean delay (days) or error probability", y = NULL, colour = NULL) +
+  scale_models +
   theme_epidist()
 ```
 
@@ -530,7 +754,8 @@ p_estimates
 
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little when they are short and more when they are long.
 In a decline with long delays a flat prior puts onsets too late, which shortens the delays from onset.
-With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
+The error probability is then well above the true value.
+With long delays and 3% growth both curves and exponential growth give delays below the truth, and a flat prior is near it.
 
 # How well the fitted curve follows true onsets
 
@@ -549,7 +774,9 @@ onsets <- map(sims, "people") |>
     share = n / n_people,
     line_list = factor(line_list, pull(scenarios, line_list))
   )
-root <- mutate(root, line_list = factor(line_list, pull(scenarios, line_list)))
+root <- root |>
+  filter(model %in% all_models) |>
+  mutate(line_list = factor(line_list, pull(scenarios, line_list)))
 p_curve <- ggplot(onsets, aes(x = date)) +
   geom_col(aes(y = share), fill = "grey80", width = 1) +
   geom_ribbon(
@@ -559,7 +786,36 @@ p_curve <- ggplot(onsets, aes(x = date)) +
   geom_line(data = root, aes(y = median, colour = model)) +
   facet_wrap(~line_list, ncol = 3) +
   labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_models +
+  theme_epidist()
+# How far a curve can bend, with the default `k` and with a larger one.
+bend_sims <- c(sims[peaked], wave_sims)
+bend_models <- c("curve", "curve, k = 15", "estimated bend, k = 15")
+bend_fits <- list_modify(discard_at(fit_waves, "expgrowth"), !!!map(
+  set_names(bend_models), \(m) c(by_model[[m]][peaked], fit_waves[[m]])
+))
+# Stack one table of every line list.
+stack_lists <- function(tables) {
+  out <- bind_rows(tables, .id = "line_list") |>
+    mutate(line_list = factor(line_list, names(bend_sims)))
+  return(out)
+}
+bend_curves <- bend_fits |>
+  map(\(fits) stack_lists(map(fits, "curve"))) |>
+  bind_rows(.id = "model") |>
+  mutate(model = factor(model, names(model_colours)))
+bend_onsets <- stack_lists(map(bend_sims, "people")) |>
+  count(line_list, date = onset) |>
+  mutate(share = n / n_people)
+bend_truth <- stack_lists(map(bend_sims, "incidence"))
+p_waves <- ggplot(bend_curves, aes(x = date)) +
+  geom_col(data = bend_onsets, aes(y = share), fill = "grey80", width = 1) +
+  geom_line(data = bend_truth, aes(y = incidence), linetype = "dashed") +
+  geom_ribbon(aes(ymin = lower, ymax = upper, fill = model), alpha = 0.2) +
+  geom_line(aes(y = median, colour = model)) +
+  facet_wrap(~line_list, ncol = 2, scales = "free") +
+  labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
+  scale_models +
   theme_epidist()
 ```
 
@@ -569,30 +825,106 @@ p_curve <- ggplot(onsets, aes(x = date)) +
 p_curve
 ```
 
-Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
+Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of the true onsets in each line list, and that they nearly overlap.
 
-- The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
-- In the week around the peak it holds a smaller share of onsets than the true share.
-- A larger `k` holds slightly more of them.
-- The more flexible curve did not move the imputed onsets near the peak.
+- The curves smooth the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
+- In the week around the peak the default curve holds a smaller share of onsets than the true share.
+- In a decline the default curve falls too fast in the last week.
+  In [further simulated line lists](https://github.com/epinowcast/epidisttree/issues/919#issuecomment-8035934684) its intervals for growth in that week often left out the simulated rate, so do not read recent growth from it.
+
+```{r recent-onsets, include = FALSE}
+recent_onsets <- function() {
+  sim <- pluck(wave_sims, "just peaked")
+  onsets <- pull(pluck(sim, "people"), onset)
+  return(sum(onsets > pluck(sim, "last") - 7))
+}
+```
+
+```{r waves-plot, fig.height = 6, fig.cap = "Share of true onsets on each day (bars), the simulated share (dashed line) and the fitted root curves with 90% credible intervals (coloured lines), for the line lists with a peak, two waves and a recent peak."}
+p_waves
+```
+
+Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it can follow.
+
+- On the peaked line list, `k = 15` with `fx = TRUE` follows the peak more closely than the default curve.
+  Its intervals are wider, and it turns up at the end of March, which was not simulated.
+- With an estimated bend, `k = 15` is smoother and its peak is lower.
+- Neither curve with `k = 15` moved the imputed onsets near the peak.
+- With two waves, both curves with `k = 4` are nearly flat and miss both waves.
+  With `k = 8` the curve finds both, on about the right days, though it smooths their peaks.
+- After a recent peak no curve turns down, though the simulated outbreak falls by 5% a day in the last week.
+  The default curve and `k = 8` level off, while the Gaussian process and the estimated bend keep growing.
+  Only the 95% interval of `k = 8` for growth in that week includes the simulated rate, and only just.
+  In [further simulated line lists](https://github.com/epinowcast/epidisttree/issues/919#issuecomment-8035934684) seen ten days after a peak, the default curve did start to turn down, but too slowly, and `k = 8` was closer with wider intervals.
+- Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
+- Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
+  The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
+
+Use a larger `k` when an outbreak has more than one wave.
+If it then follows bends you do not believe, leave out `fx = TRUE` to make the curve smoother, though the fit takes longer.
+Check that such a fit sampled well, as some of those here did not (see [which fits sampled well](#sampling)).
+In the last days of an outbreak that may have just peaked, do not read the direction of the curve as the direction of the outbreak.
+
+# Which fits sampled well {#sampling}
+
+```{r limits-table, echo = FALSE}
+convergence <- conv |>
+  bind_rows(wave_conv) |>
+  mutate(
+    model = factor(model, c(models, "curve, k = 8")),
+    good = rhat <= 1.01 & ess >= 400 & ess_tail >= 400 & divergent <= 20
+  )
+within <- function(m) sum(pull(filter(convergence, model == m), good))
+fits_of <- function(m) sum(pull(convergence, model) == m)
+convergence |>
+  summarise(
+    Fits = n(), `Within the limits` = sum(good), `Largest R-hat` = max(rhat),
+    `Smallest bulk ESS` = min(ess), `Smallest tail ESS` = min(ess_tail),
+    Divergences = sum(divergent), `Most in one fit` = max(divergent),
+    .by = model
+  ) |>
+  arrange(model) |>
+  rename(`Root prior` = model) |>
+  knitr::kable(
+    digits = c(0, 0, 0, 3, 0, 0, 0, 0),
+    caption = paste(
+      "Convergence of the fits with each root prior. A fit is within the",
+      "limits if every parameter has an R-hat of at most 1.01 and bulk and",
+      "tail effective sample sizes (ESS) of at least 400, and at most 1% of",
+      "its 2000 draws diverge."
+    )
+  )
+```
+
+Table \@ref(tab:limits-table) covers every fit in this article, including those with two waves and a recent peak.
+
+- Every fit of the default curve, the cubic, the natural spline, the flat prior and exponential growth is within the limits, with no divergences.
+- `r within("estimated bend")` of the `r fits_of("estimated bend")` fits of the curve with an estimated bend are within them.
+  The others are the flat line list, 3% growth with long delays and the recent peak, where the slope and bends of the curve have too few effective samples.
+  The default curve does not estimate how much it bends, and it samples well on the same line lists.
+- `r within("Gaussian process")` of the `r fits_of("Gaussian process")` fits of the Gaussian process are within them.
+  The flat line list has too many divergences and too few effective samples.
+  The peaked one has too few effective samples, fewest for the standard deviation of the Gaussian process.
+- Both curves with `k = 15`, and the default curve with `k = 8`, are within them.
 
 # Fit time and sampling efficiency
 
 ```{r diagnostics, eval = FALSE, include = FALSE}
+measures <- c("seconds", "rhat", "ess", "ess_tail", "divergent", "steps")
+fit_measures <- function(fits) {
+  out <- fits |>
+    map(\(f) as_tibble(keep_at(f, measures))) |>
+    bind_rows(.id = "line_list")
+  return(out)
+}
 conv <- by_model |>
-  map(\(fits) {
-    out <- fits |>
-      map(\(f) {
-        return(as_tibble(
-          keep_at(f, c("seconds", "rhat", "ess", "divergent", "steps"))
-        ))
-      }) |>
-      bind_rows(.id = "line_list")
-    return(out)
-  }) |>
+  map(fit_measures) |>
   bind_rows(.id = "model") |>
   left_join(select(scenarios, line_list, delays), by = "line_list") |>
   mutate(model = factor(model, models), ess_s = ess / seconds)
+wave_conv <- fit_waves |>
+  map(fit_measures) |>
+  bind_rows(.id = "model")
 # Mean over line lists, by model and optionally delay length.
 cost <- function(m, d = NULL, what = "seconds") {
   x <- filter(conv, model == m)
@@ -601,7 +933,7 @@ cost <- function(m, d = NULL, what = "seconds") {
 }
 ```
 
-```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the `b_` coefficients, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."}
+```{r cost, echo = FALSE, fig.height = 3.5, fig.cap = "Sampling time with two chains in parallel and smallest bulk effective sample size per second of the coefficients and the parameters of the curves, by root prior. Each point is one fit to one line list, and the shape is the length of the delays. Both axes are on a log scale."}
 conv |>
   select(model, delays, Seconds = seconds, `ESS per second` = ess_s) |>
   pivot_longer(c(Seconds, `ESS per second`), names_to = "measure") |>
@@ -614,9 +946,9 @@ conv |>
   theme_epidist()
 ```
 
-Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
+Figure \@ref(fig:cost) shows that the default curve, the cubic and the natural spline take about as long as a flat prior.
 
-- The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior.
-- Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
+- The curve with an estimated bend takes `r round(cost("estimated bend") / cost("uniform"), 1)` times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.
+- The Gaussian process is the slowest.
+- Exponential growth takes longer than the default curve, as its growth rate is also part of every delay distribution.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
-- On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 4` and `r round(cost("curve, k = 15"))` with `k = 15`.
