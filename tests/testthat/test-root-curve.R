@@ -672,7 +672,8 @@ test_that("each term of the root curve that follows the day has a prior", {
   expect_equal(
     growth_priors(lroot ~ site * root_day),
     c(edt_growth_sd_root_day = 0.15, edt_growth_sd_siteb_u3a_root_day = 0.15) /
-      sqrt(2)
+      sqrt(2),
+    tolerance = 1e-12
   )
   expect_named(
     growth_priors(lroot ~ s(root_day, by = site, k = 3)),
@@ -692,7 +693,8 @@ test_that("the prior on growth is for the whole curve", {
   model <- suppressMessages(as_epidist_tree_model(
     data.frame(
       onset,
-      report = onset + rep(1:5, 18), site = rep(c("a", "b", "c"), 30)
+      report = onset + rep(1:5, 18), site = rep(c("a", "b", "c"), 30),
+      stringsAsFactors = FALSE
     ), delays,
     obs_date = Inf, date_min = start, max_delay = 10
   ))
