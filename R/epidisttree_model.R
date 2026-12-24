@@ -149,22 +149,30 @@
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
 #' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
-#' Its default formula is `lroot ~ s(root_day, k = 4)`, with a
-#' `normal(0, 1)` prior on the smooth's standard deviation (`sds`). This lets
-#' the growth rate change over the window, but slowly, and keeps the fit
-#' fast. The whole formula can be replaced through the `formula` of
-#' [epidist::epidist()]. Fewer knots give a smoother curve, for example
-#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))`. For an outbreak that
-#' changes faster, raise `k`, for example
-#' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen the prior with
-#' `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
-#' formula takes any term `brms` allows for a distributional parameter, such
-#' as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear trend.
+#' Its default formula is `lroot ~ s(root_day, k = 4, fx = TRUE)`, a thin
+#' plate spline with four basis functions. `fx = TRUE` means that its bends
+#' are not penalised, so there is no standard deviation to estimate. Its
+#' three terms share a prior on growth (see the priors below).
+#'
+#' The default curve can rise and fall once. It cannot follow an outbreak with
+#' two waves, and shows them as one. For more than one wave, raise `k`, for
+#' example `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))`. The
+#' prior on growth stays the same, so each term has a tighter one. Near the
+#' end of the window the data say less about the curve. Just after a peak it
+#' can still rise when cases have started to fall.
+#'
+#' The whole formula can be replaced through the `formula` of
+#' [epidist::epidist()]. Without `fx = TRUE` a smooth has a standard
+#' deviation (`sds`) that sets how much it bends, which is estimated and can
+#' be slow to sample. The `lroot` formula takes any term `brms` allows for a
+#' distributional parameter, such as `t2()`, `gp(root_day, k = 10)`,
+#' `poly(root_day, 2)` or a linear trend.
 #' It can also be non-linear, for example
 #' `brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)`. Set a prior on
 #' each of its parameters, such as
 #' `brms::prior(normal(0, 0.15), nlpar = "a")`, as they have no default. It
-#' can also read covariates, for example `s(root_day, by = site)` or
+#' can also read covariates, for example
+#' `s(root_day, k = 4, fx = TRUE, by = site)` or
 #' `root_day + (root_day | site)`, which give one curve per value of `site`.
 #' The formula must use `root_day`, as the curve would otherwise be flat. For
 #' a flat curve, use `primary = "uniform"`. A window of one to three days is
@@ -203,7 +211,8 @@
 #'   the model: `logistic(0, 1)`, which with two pathways is uniform on the
 #'   probability of the second.
 #' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
-#' - The standard deviation of the root curve smooth: `normal(0, 1)`.
+#' - The standard deviation of a root curve smooth without `fx = TRUE`:
+#'   `normal(0, 1)`.
 #' - The growth per day of the root curve: `normal(0, 0.15)` on the day where
 #'   the curve can be steepest, and tighter on the others. Growth of 0.15 a
 #'   day doubles incidence every 4.6 days, and growth of 0.3, two standard
@@ -232,9 +241,10 @@
 #' `poly()` is not growth per day, so its default prior reads its standard
 #' deviation from the Stan data, under a name that
 #' [epidist::epidist_prior()] shows. Doubling it for every term doubles the
-#' prior on growth. For the slope of `s(root_day, k = 4)` that is
-#' `brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b",
-#' coef = "sroot_day_1", dpar = "lroot")`. For `primary = "expgrowth"` use
+#' prior on growth. For the first of the three terms of the default curve that
+#' is `brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)",
+#' class = "b", coef = "sroot_day_1", dpar = "lroot")`, and `sroot_day_2` and
+#' `sroot_day_3` need the same. For `primary = "expgrowth"` use
 #' `brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")`.
 #'
 #' As in `brms`, the effect of a covariate has a flat prior unless you set
@@ -419,7 +429,7 @@ as_epidist_tree_model.default <- function(data, ...) {
   attr(out, "primary") <- primary
   attr(out, "quad_nodes") <- quad_nodes
   # Whether some row has more than one possible pathway.
-  attr(out, "edt_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
+  attr(out, "edt_open") <- any(.edt_is_open(paths))
   if (primary == "curve") {
     attr(out, "edt_W") <- as.integer(win$root_end - win$start + 1L)
   }

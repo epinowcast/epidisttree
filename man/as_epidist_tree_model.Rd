@@ -303,22 +303,30 @@ have its date read as wrong when it is right.
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 4)}, with a
-\code{normal(0, 1)} prior on the smooth's standard deviation (\code{sds}). This lets
-the growth rate change over the window, but slowly, and keeps the fit
-fast. The whole formula can be replaced through the \code{formula} of
-\code{\link[epidist:epidist]{epidist::epidist()}}. Fewer knots give a smoother curve, for example
-\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 3))}. For an outbreak that
-changes faster, raise \code{k}, for example
-\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
-\code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
-formula takes any term \code{brms} allows for a distributional parameter, such
-as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
+Its default formula is \code{lroot ~ s(root_day, k = 4, fx = TRUE)}, a thin
+plate spline with four basis functions. \code{fx = TRUE} means that its bends
+are not penalised, so there is no standard deviation to estimate. Its
+three terms share a prior on growth (see the priors below).
+
+The default curve can rise and fall once. It cannot follow an outbreak with
+two waves, and shows them as one. For more than one wave, raise \code{k}, for
+example \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))}. The
+prior on growth stays the same, so each term has a tighter one. Near the
+end of the window the data say less about the curve. Just after a peak it
+can still rise when cases have started to fall.
+
+The whole formula can be replaced through the \code{formula} of
+\code{\link[epidist:epidist]{epidist::epidist()}}. Without \code{fx = TRUE} a smooth has a standard
+deviation (\code{sds}) that sets how much it bends, which is estimated and can
+be slow to sample. The \code{lroot} formula takes any term \code{brms} allows for a
+distributional parameter, such as \code{t2()}, \code{gp(root_day, k = 10)},
+\code{poly(root_day, 2)} or a linear trend.
 It can also be non-linear, for example
 \code{brms::bf(mu ~ 1, brms::nlf(lroot ~ a * root_day), a ~ 1)}. Set a prior on
 each of its parameters, such as
 \code{brms::prior(normal(0, 0.15), nlpar = "a")}, as they have no default. It
-can also read covariates, for example \code{s(root_day, by = site)} or
+can also read covariates, for example
+\code{s(root_day, k = 4, fx = TRUE, by = site)} or
 \code{root_day + (root_day | site)}, which give one curve per value of \code{site}.
 The formula must use \code{root_day}, as the curve would otherwise be flat. For
 a flat curve, use \code{primary = "uniform"}. A window of one to three days is
@@ -358,7 +366,8 @@ value.
 the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
-\item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
+\item The standard deviation of a root curve smooth without \code{fx = TRUE}:
+\code{normal(0, 1)}.
 \item The growth per day of the root curve: \code{normal(0, 0.15)} on the day where
 the curve can be steepest, and tighter on the others. Growth of 0.15 a
 day doubles incidence every 4.6 days, and growth of 0.3, two standard
@@ -388,8 +397,9 @@ your own prior on each term of the curve. The coefficient of a smooth or of
 \code{poly()} is not growth per day, so its default prior reads its standard
 deviation from the Stan data, under a name that
 \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. Doubling it for every term doubles the
-prior on growth. For the slope of \code{s(root_day, k = 4)} that is
-\code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}. For \code{primary = "expgrowth"} use
+prior on growth. For the first of the three terms of the default curve that
+is \code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}, and \code{sroot_day_2} and
+\code{sroot_day_3} need the same. For \code{primary = "expgrowth"} use
 \code{brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")}.
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set
@@ -445,7 +455,9 @@ Other epidisttree_model:
 \code{\link{epidisttree-kfold}},
 \code{\link{epidisttree-loo}},
 \code{\link{epidisttree-model}},
+\code{\link[=is_epidist_tree_latent_model]{is_epidist_tree_latent_model()}},
 \code{\link[=is_epidist_tree_model]{is_epidist_tree_model()}},
+\code{\link[=new_epidist_tree_latent_model]{new_epidist_tree_latent_model()}},
 \code{\link[=new_epidist_tree_model]{new_epidist_tree_model()}},
 \code{\link[=summary.epidist_fit]{summary.epidist_fit()}}
 }

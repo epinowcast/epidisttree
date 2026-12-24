@@ -8,7 +8,7 @@
   data,
   vars,
   pathways = attr(data, "structure")$pathways,
-  known = bitwAnd(data$edt_paths, data$edt_paths - 1L) == 0L
+  known = !.edt_is_open(data$edt_paths)
 )
 }
 \arguments{

@@ -54,11 +54,32 @@
 #'   `"expgrowth"`, as in [as_epidist_tree_model()].
 #' @param quad_nodes Gauss-Legendre nodes a day for the probability of being
 #'   in the line list, 2 or more.
+#' @param ... Arguments passed to the method for `data`. The method for a data
+#'   frame passes them to [as_epidist_tree_model()].
 #' @return An `epidist_tree_latent_model`, which is an
 #'   `epidist_tree_model`.
 #' @family epidisttree_model
 #' @export
-as_epidist_tree_latent_model <- function(
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+as_epidist_tree_latent_model <- function(data, ...) {
+  UseMethod("as_epidist_tree_latent_model")
+}
+
+#' @rdname as_epidist_tree_latent_model
+#' @export
+as_epidist_tree_latent_model.default <- function(data, ...) {
+  return(as_epidist_tree_model(data, ...))
+}
+
+#' @rdname as_epidist_tree_latent_model
+#' @export
+as_epidist_tree_latent_model.data.frame <- function(
   data, delays, primary = c("curve", "uniform", "expgrowth"),
   quad_nodes = 5L, ...
 ) {
@@ -76,8 +97,53 @@ as_epidist_tree_latent_model <- function(
     cli_abort("The latent time model needs {.arg quad_nodes} of 2 or more.")
   }
   .edt_inform_over_max(out, allowed = 1L)
-  class(out) <- c("epidist_tree_latent_model", class(out))
-  return(out)
+  return(new_epidist_tree_latent_model(out))
+}
+
+#' Class constructor for `epidist_tree_latent_model` objects
+#'
+#' Sets the class only, as [new_epidist_tree_model()] does. Use
+#' [as_epidist_tree_latent_model()] to prepare a line list.
+#' @param data A data frame with the columns and attributes made by
+#'   [as_epidist_tree_latent_model()].
+#' @return `data` with class `epidist_tree_latent_model`.
+#' @family epidisttree_model
+#' @export
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' data <- as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+#' # Restore the class after an operation that drops it
+#' new_epidist_tree_latent_model(as.data.frame(data))
+new_epidist_tree_latent_model <- function(data) {
+  data <- new_epidist_tree_model(data)
+  model <- "epidist_tree_latent_model"
+  class(data) <- c(model, setdiff(class(data), model))
+  return(data)
+}
+
+#' Check if an object is an `epidist_tree_latent_model`
+#' @inheritParams is_epidist_tree_model
+#' @return A logical.
+#' @family epidisttree_model
+#' @export
+#' @examples
+#' delays <- epidisttree_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' is_epidist_tree_latent_model(
+#'   as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+#' )
+#' is_epidist_tree_latent_model(
+#'   as_epidist_tree_model(ll, delays, max_delay = 10)
+#' )
+is_epidist_tree_latent_model <- function(data) {
+  return(inherits(data, "epidist_tree_latent_model"))
 }
 
 #' @rdname epidist_transform_data_model.epidist_tree_model
@@ -97,16 +163,29 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
     ))
   }
   # Each row keeps its own times within the day, so rows are not combined.
+  # Those that share covariates share every parameter, so they are put
+  # together and the likelihood builds what depends on the parameters once.
+  # The day of the root window is on rows of its own.
+  rows <- as.data.frame(data)
+  key <- .edt_key(setdiff(parts$covs, "root_day"), rows)
+  ord <- order(match(key, unique(key)))
+  people <- .edt_people(data, data)
+  people$row <- order(ord)[people$row]
+  rows <- rows[ord, , drop = FALSE]
+  rownames(rows) <- NULL
+  rows <- .edt_set_attrs(rows, .edt_extra_attrs(data))
+  class(rows) <- class(data)
+  data <- rows
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
-  attr(data, "edt_people") <- .edt_people(data, data)
+  attr(data, "edt_people") <- people
   if (!.edt_smooth_curve(data)) {
     return(data)
   }
   # A smooth root curve is computed on rows that hold the days of the
   # window, which carry no individuals and come last.
   data$edt_curve <- .edt_curve_groups(data, .edt_curve_vars(formula, data))
-  out <- rbind(data, .edt_window_rows(data, attr(data, "edt_W")))
+  out <- .edt_add_window_rows(data, attr(data, "edt_W"))
   out <- .edt_set_attrs(out, .edt_extra_attrs(data))
   class(out) <- class(data)
   return(out)

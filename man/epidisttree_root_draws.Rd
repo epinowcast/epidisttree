@@ -10,7 +10,8 @@ epidisttree_root_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_tree_model}.}
 
-\item{newdata}{Rows to evaluate the curve at. Defaults to one row per
+\item{newdata}{Rows to evaluate the curve at. They need only the
+covariates in the model's formulas. Defaults to one row per
 stratum of the variables in the \code{lroot} formula, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day, \code{root_day}, is left out, as every
 day of the root window is returned.}
