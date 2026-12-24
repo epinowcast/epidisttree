@@ -28,7 +28,7 @@ epidist_stancode.epidist_tree_model <- function(
   # Integer data: scalars, then arrays with their dimensions. The arrays are
   # passed to the lpmf in this order. Six arrays hold several logical arrays
   # side by side, so the lpmf stays under R's 65-argument limit. Each
-  # `.edt_pack_*()` helper documents its layout, and `tree_lpmf()` in
+  # `.edt_pack_*()` helper documents its layout, and `tree_rows()` in
   # `tree_lpmf.stan` slices them back into the arguments of
   # `tree_lpmf_impl()` by name.
   scalars <- list(
@@ -286,8 +286,9 @@ epidist_stancode.epidist_tree_model <- function(
 #'   passes them rather than packed into one array, which would copy them
 #'   on every call;
 #' - `edt_dates_decl` and `edt_dates_pack`, likewise for the recorded dates;
-#' - `edt_lq_decl` and `edt_lq_pass`, the root curve argument and the curve
-#'   passed on, a vector of one 0 without a curve;
+#' - `edt_lq_decl` and `edt_lq_arg`, the root curve as a function declares
+#'   it and as a call passes it, empty without a curve;
+#' - `edt_lq_pass`, the root curve, or a matrix of one 0 without one;
 #' - `edt_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
 #' - `edt_perror_dp`, `edt_pmiss_dp` and `edt_pgrowth_dp`, the index of
 #'   `perror`, `pmiss` and `pgrowth` among the distributional parameters, 0
@@ -345,6 +346,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_dates_decl = toString(paste("array[] int", dates)),
     edt_dates_pack = toString(dates),
     edt_lq_decl = if (root_prior == 2L) ", matrix lq" else "",
+    edt_lq_arg = if (root_prior == 2L) ", lq" else "",
     edt_lq_pass = if (root_prior == 2L) "lq" else "rep_matrix(0, 1, 1)",
     edt_root_prior_id = as.character(root_prior),
     edt_perror_dp = as.character(dp_index("perror")),

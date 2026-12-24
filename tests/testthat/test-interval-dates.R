@@ -224,7 +224,7 @@ test_that("a leaf's message over a range of days sums its pmf over them", {
   for (range in list(c(1L, 3L), c(2L, 2L), c(0L, 4L))) {
     got <- as.numeric(fns$epidisttree_leaf_msg(
       n, lo, range[1], range[2], 1L, 0L, pmf, cumsum(pmf), D, tlim, perror,
-      0.2, log_kept, log_err, numeric(0), 0L, tlim
+      0.2, log_kept, log_err, tlim
     ))
     fo <- vapply(t, function(s) {
       y <- seq(range[1], range[2]) - s

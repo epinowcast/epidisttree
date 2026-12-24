@@ -146,13 +146,13 @@ NULL
   ))
 }
 
-#' The upward pass of an individual under each possible pathway
+#' The beliefs about an individual's dates under each possible pathway
 #' @param paths Output of [.edt_row_pathways()].
-#' @return A list of the output of [.edt_upward()] for each pathway in
+#' @return A list of the output of [.edt_messages()] for each pathway in
 #'   `paths$set`.
 #' @keywords internal
 .edt_pathway_ups <- function(paths) {
-  return(lapply(paths$rows[paths$set], .edt_upward))
+  return(lapply(paths$rows[paths$set], .edt_messages))
 }
 
 #' Expected number of recorded dates for `brms`
@@ -197,7 +197,7 @@ NULL
 #' @inheritParams .edt_sample
 #' @return A vector with one value per draw.
 #' @keywords internal
-.edt_epred_row <- function(rw, up = .edt_upward(rw)) {
+.edt_epred_row <- function(rw, up = .edt_messages(rw)) {
   st <- rw$st
   pars <- rw$pars
   g <- rw$g
@@ -222,7 +222,7 @@ NULL
   for (j in seq_along(on)) {
     # An event the last contact limits is recorded only if it happened by
     # then, while the entry event has only to have happened by `tobs`.
-    limited <- !(on[j] == rw$entry || (rw$entry == 0L && on[j] == r))
+    limited <- .edt_is_limited(on[j], rw$entry, r)
     if (limited && rw$tcens < rw$tobs) {
       xe <- as.integer(rw$tcens - up$grid)
       delta <- as.integer(min(rw$tobs - rw$tcens, L))
@@ -284,11 +284,7 @@ NULL
   n_s <- NROW(pars$perror)
   # Cdf from `0` of the delays into the events `from`, with no delays one.
   path_cdf <- function(events) {
-    path <- matrix(1, n_s, 1L)
-    for (v in events) {
-      path <- .edt_conv_pmf(path, pars$pmf[[st$pdelay[g, v]]])
-    }
-    return(.edt_row_cumsum(path))
+    return(.edt_row_cumsum(.edt_path_pmf(pars, st$pdelay[g, events])))
   }
   # The cdf of the path from `v` to `a`, over `L` days from 0.
   cdf_to <- function(events) {
@@ -308,10 +304,7 @@ NULL
     cdf = TRUE
   )
   # The pmf of the common path, from `0`, as the root's delays to `a`.
-  pa <- matrix(1, n_s, 1L)
-  for (v in common) {
-    pa <- .edt_conv_pmf(pa, pars$pmf[[st$pdelay[g, v]]])
-  }
+  pa <- .edt_path_pmf(pars, st$pdelay[g, common])
   pa <- pa[, seq_len(min(ncol(pa), L)), drop = FALSE]
   out <- matrix(0, n_s, L)
   for (t in seq_len(ncol(pa)) - 1L) {
@@ -341,7 +334,7 @@ NULL
 #'   fastest) and one column per event. Its `error` attribute is a logical
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
-.edt_replicate <- function(rw, up = .edt_upward(rw), copies = 1L) {
+.edt_replicate <- function(rw, up = .edt_messages(rw), copies = 1L) {
   dates <- rw$dates
   g <- rw$g
   tobs <- rw$tobs
@@ -359,7 +352,7 @@ NULL
   # The last contact limits every event but the entry event, or the root
   # without one: nothing else is recorded after it, and a wrong date of it
   # falls on a day up to it.
-  limited <- !(seq_len(n_e) == entry | (entry == 0L & seq_len(n_e) == r))
+  limited <- .edt_is_limited(seq_len(n_e), entry, r)
   seen <- ifelse(limited, tcens, tobs)
   draw_true <- function(ss) {
     true <- matrix(NA_integer_, length(ss), n_e)
