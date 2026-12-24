@@ -93,19 +93,13 @@ test_that("the Stan nodes share out each day as the R ones do", {
   for (name in names(near_zero_delays)) {
     delay <- near_zero_delays[[name]]
     id <- primarycensored::pcd_stan_dist_id(delay$family)
-    kernel <- function(from, to_nodes) {
-      return(fns$epidisttree_node_kernel(
-        30L, id, delay$params, 1L, numeric(0), from, nodes$u, nodes$glw,
-        to_nodes
-      ))
-    }
     want <- .edt_qkernel(delay$family, delay$dpars, 30L, nodes, TRUE, TRUE)
     for (i in 1:5) {
-      got <- fns$epidisttree_share_days(
-        kernel(nodes$u[i], 1L), kernel(nodes$u[i], 0L)[, 1]
+      got <- stan_node_kernel(
+        fns, 30L, id, delay$params, nodes$u[i], nodes, 1L
       )
       expect_equal(
-        unname(got), unname(want[1, , i, ]),
+        got, unname(want[1, , i, ]),
         tolerance = 1e-7, label = paste(name, i)
       )
     }

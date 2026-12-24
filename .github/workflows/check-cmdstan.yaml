@@ -121,7 +121,7 @@ jobs:
           - group: ranges
             filter: '^(later-range|root-range|interval-dates|closed-form)$'
           - group: small
-            filter: '^(stan-parts|within-day-stan|node-tail|fit-args|pmiss-uncensored|helper-stan|int-rstan|docs)$'
+            filter: '^(stan-parts|within-day-stan|node-(days|tail)|fit-args|pmiss-uncensored|helper-stan|int-rstan|docs)$'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

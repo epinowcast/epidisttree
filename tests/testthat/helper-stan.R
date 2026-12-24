@@ -490,6 +490,21 @@ two_delay_data <- function(n = 40) {
   )))
 }
 
+# The kernel of a delay from a parent at `from` in its day, or at any time in it
+# if `from` is -1, as `tree_lpmf()` builds it. The child is at its nodes if `to`
+# is 1, and in its day in the first column if 0.
+stan_node_kernel <- function(fns, D, id, params, from, nodes, to) {
+  build <- function(to) {
+    return(fns$epidisttree_node_kernel(
+      D, id, params, 1L, numeric(0), from, nodes$u, nodes$glw, to
+    ))
+  }
+  if (to == 0L) {
+    return(unname(build(0L)))
+  }
+  return(unname(fns$epidisttree_share_days(build(1L), build(0L)[, 1])))
+}
+
 # The distributional parameters as the Stan functions take them, in the
 # model's order: a vector over rows each, or one value if fixed.
 stan_dpars <- function(data, dpars) {
