@@ -166,8 +166,8 @@ test_that("a range in the upper tail has the exact value and gradient", {
         return(stats::pweibull(q, x[2], x[1] / gamma(1 + 1 / x[2]), low, TRUE))
       },
       q = function(p, x) {
-        scale <- x[1] / gamma(1 + 1 / x[2])
-        return(stats::qweibull(p, x[2], scale, FALSE, TRUE))
+        wb_scale <- x[1] / gamma(1 + 1 / x[2])
+        return(stats::qweibull(p, x[2], wb_scale, FALSE, TRUE))
       }
     ),
     exponential = list(
