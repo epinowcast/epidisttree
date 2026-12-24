@@ -41,14 +41,14 @@ In the *flat* setting onsets are equally likely on every day, as `chronofix` ass
 In the *finished* setting onsets rise and then fall, and the line list is extracted once every event has happened.
 In the *growing* setting the same outbreak is extracted before its peak, so recent cases still have events to come.
 We fit both packages to every line list.
-We also fit the latent model of `epidisttree` to the *flat* lists of 100 and 300 people, and to 10 lists of each other setting to check that it agrees with the default model there.
+We also fit the latent model of `epidisttree` to the *flat* lists of 100 and 300 people, and to some lists of each other setting to check that it agrees with the default model there.
 The latent model samples a time for every event, where the default model sums over the dates.
 The fits take too long to run in this article, so it reads their saved results (see [Reproducing the results](#reproduce)).
 
 ## What are we going to do in this article
 
 1. Simulate 30 line lists of each kind, with gamma delays and wrong and missing dates. The *flat* lists have 100, 300 or 1000 people, and the *finished* and *growing* lists have 300.
-2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the *flat* lists of 100 and 300 people and the first 10 lists of each other setting.
+2. Fit `epidisttree` with its defaults and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the *flat* lists of 100 and 300 people and the first lists of each other setting.
 3. Compare the bias and the 90% interval coverage of the delays by size of line list, and then by setting.
 4. Check that the latent and default models agree when onsets rise and fall.
 5. Compare the onset dates `epidisttree` and `chronofix` give to people with no recorded onset.
@@ -129,7 +129,8 @@ We keep the default, as in the other settings.
 `chronofix` is built for line lists where every event has happened and onsets are equally likely on every day, so it has no setting for either.
 The study says nothing about missingness that is not random.
 Every model fits the same list in each replicate.
-The 10 *finished* and 10 *growing* lists for the latent model are the first 10 simulated.
+**TO WRITE from the job record: the number of *finished* and *growing* lists fitted with the latent model.** They are the first ones simulated.
+Their number was set by computing time, before any result was seen.
 
 The results are one row per fit and parameter, and one row per fit for the onsets of people with no recorded onset.
 
@@ -439,8 +440,8 @@ p_coverage_setting
 
 ## Agreement of the latent and default models
 
-We compare the latent and default models list by list, on the first 10 line lists of each setting.
-Ten lists are enough to see whether the two agree, as both fit the same lists.
+We compare the latent and default models list by list, on the first line lists of each setting that we fitted both to.
+A few lists are enough to see whether the two agree, as both fit the same lists.
 They are too few to measure how often the intervals of the latent model hold the truth.
 
 <details><summary>Click to expand for code to plot the agreement</summary>
@@ -469,7 +470,7 @@ p_agreement <- all_errors |>
 
 </details>
 
-```{r agreement-plot, fig.height = 7, fig.cap = "Mean of each delay from the latent and default models of *epidisttree*, for the first 10 line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
+```{r agreement-plot, fig.height = 7, fig.cap = "Mean of each delay from the latent and default models of *epidisttree*, for the first line lists of 300 people in each setting. Points are posterior medians and lines are 90% intervals. The two models agree on the dashed line. Each panel has its own axes."}
 p_agreement
 ```
 
