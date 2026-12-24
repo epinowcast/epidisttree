@@ -490,6 +490,12 @@ formula_changes <- function() {
     "curve by group" = list(
       bf(mu ~ 1, lroot ~ root_day), bf(. ~ ., lroot ~ root_day:grp)
     ),
+    "curve with a level by group" = list(
+      bf(mu ~ 1, lroot ~ root_day), bf(. ~ ., lroot ~ grp * root_day)
+    ),
+    "level by group taken out" = list(
+      bf(mu ~ 1, lroot ~ grp * root_day), bf(. ~ ., lroot ~ root_day)
+    ),
     "smooth by group" = list(
       bf(mu ~ 1), bf(. ~ ., lroot ~ s(root_day, by = grp, k = 4))
     ),
@@ -942,6 +948,37 @@ test_that("a covariate given to a delay by update() is in the likelihood", {
   )
   expect_gt(abs(diff(lp[, "got"])), 0.1)
   expect_equal(lp[, "got"], lp[, "want"], tolerance = 1e-8)
+})
+
+test_that("update() treats a prior on every curve term as a first fit does", {
+  skip_on_cran()
+  data <- sim(40, 3, primary = "curve")
+  # These have the days of `data`, so only the site is new.
+  other <- data
+  data$site <- rep_len(c("a", "b"), nrow(data))
+  other$site <- rep_len(c("a", "b", "d"), nrow(data))
+  curve <- brms::bf(mu ~ 1, lroot ~ site * root_day)
+  fit <- quiet_fit(data, curve)
+  whole <- brms::set_prior("normal(0, 0.1)", class = "b", dpar = "lroot")
+  want <- quiet_fit(data, curve, prior = whole)
+  once <- refit(fit, NULL, prior = whole)
+  expect_same_prior(once, want)
+  expect_same_prior(refit(fit, data, prior = whole), want)
+  # The prior covers a new site, also when an earlier update gave it.
+  expect_error(refit(fit, other), "sited:root_day", fixed = TRUE)
+  expect_error(refit(fit, other, prior = sigma_prior), "sited:root_day")
+  expect_no_error(refit(fit, other, prior = whole))
+  expect_no_error(refit(once, other))
+  # A prior on the new terms alone does as well.
+  own <- brms::set_prior(
+    "normal(0, 0.1)",
+    class = "b", coef = c("sited", "sited:root_day"), dpar = "lroot"
+  )
+  expect_no_error(refit(fit, other, prior = own))
+  # A fit without our defaults has none to miss.
+  bare <- quiet_fit(data, curve, merge_priors = FALSE)
+  want <- quiet_fit(other, curve, merge_priors = FALSE)
+  expect_same_prior(refit(bare, other), want)
 })
 
 test_that("a refit starts its delays at the prior and formula it uses", {
