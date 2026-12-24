@@ -761,7 +761,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
   vector[size(Dk)] lnorm;
   // The probability of no record, by pathway, root window, last day and
   // root curve, for the parameters of the lags. Rows on different curves can
-  // have the same parameters, as `lroot` is read on the first day.
+  // share those, as `lroot` is not one of them.
   int nk = 0;
   array[N * G, 4] int seen;
   vector[N * G] lnone;

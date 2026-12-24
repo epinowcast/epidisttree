@@ -57,14 +57,7 @@ test_that("rows on different root curves keep their own likelihood", {
     linelist, epidisttree_delays("onset", "report"),
     obs_date = d0 + 5, date_min = d0 - 4, max_delay = 8, primary = "curve"
   ))
-  # Curves that differ only after the first day of the window. The rows of
-  # individuals are on that day, so their parameters are the same.
   formula <- brms::bf(mu ~ 1, lroot ~ root_day:site)
-  sdata <- suppressMessages(epidist::epidist(
-    data,
-    formula = formula, family = brms::lognormal(), fn = brms::make_standata
-  ))
-  expect_length(unique(rows(unname(sdata$X_lroot[1:4, ]))), 1L)
   tdata <- transform_with(data, formula)
   # In the order of the line list, so that a curve comes back after another.
   tdata <- tdata[c(1, 3, 4, 2), ]
@@ -85,6 +78,19 @@ test_that("rows on different root curves keep their own likelihood", {
   expect_true(all(is.finite(alone)))
   expect_equal(lpmf(1:4), sum(alone), tolerance = 1e-12)
   expect_equal(lpmf(4:1), sum(alone), tolerance = 1e-12)
+
+  # The days of individuals' rows do not matter, so `lroot` can differ and
+  # the rows still share the work on their delays.
+  same <- function(pars) {
+    return(do.call(
+      fns$epidisttree_same_dpars, c(list(i = 1L, j = 2L), pars)
+    ))
+  }
+  moved <- replace(pars, "lroot", list(c(0, 1, 2, 3)))
+  expect_identical(same(moved), 1L)
+  expect_identical(same(replace(pars, "mu", list(c(1, 2, 1, 1)))), 0L)
+  pars <- moved
+  expect_equal(lpmf(1:4), sum(alone), tolerance = 1e-12)
 })
 
 test_that("rows with no root curve keep their own likelihood", {
