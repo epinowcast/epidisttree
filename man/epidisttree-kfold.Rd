@@ -93,10 +93,15 @@ sampled times, so it can be compared with \code{\link[loo:loo]{loo::loo()}} and 
 of \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.
 
 Both stop before any refit when a fold leaves a coefficient with neither
-data nor a prior, such as that of a covariate level only held by people who
-are left out.
+data nor a prior of its own, such as that of a covariate level only held by
+people who are left out.
 Set a prior on the coefficient, or keep the level in every fold with
 \code{folds = "stratified"}.
+
+To compare fits, give them to one call of \code{kfold()}, or give each call the
+same \code{folds} vector.
+Folds made at random differ between calls, and \code{\link[loo:loo_compare]{loo::loo_compare()}} does not
+warn about that.
 
 Refits run one after another, each with its chains in parallel as \code{cores}
 says.

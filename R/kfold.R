@@ -25,10 +25,15 @@
 #' of [as_epidist_tree_model()].
 #'
 #' Both stop before any refit when a fold leaves a coefficient with neither
-#' data nor a prior, such as that of a covariate level only held by people who
-#' are left out.
+#' data nor a prior of its own, such as that of a covariate level only held by
+#' people who are left out.
 #' Set a prior on the coefficient, or keep the level in every fold with
 #' `folds = "stratified"`.
+#'
+#' To compare fits, give them to one call of `kfold()`, or give each call the
+#' same `folds` vector.
+#' Folds made at random differ between calls, and [loo::loo_compare()] does not
+#' warn about that.
 #'
 #' Refits run one after another, each with its chains in parallel as `cores`
 #' says.
@@ -489,7 +494,8 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     cli_abort(c(
       "{length(bad)} refit{?s} would leave out everyone with data on
       {.val {coefs}}.",
-      x = "With a flat prior there, the refit has no proper posterior.",
+      x = "These coefficients have no prior of their own, so the refit would
+      say little or nothing about them.",
       i = "Set a prior on each of these coefficients, or use folds that keep
       some of these people in every refit, for example with
       {.code folds = \"stratified\"}."
@@ -522,6 +528,19 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     design <- cbind(
       sdata[[paste0("X", suffix)]], sdata[[paste0("Xs", suffix)]]
     )
+    special <- setdiff(flat, colnames(design))
+    columns <- lapply(stats::setNames(nm = special), function(coef) {
+      return(.edt_special_column(x, coef, pars$dpar[i], pars$nlpar[i]))
+    })
+    unknown <- special[vapply(columns, is.null, logical(1))]
+    if (length(unknown) > 0) {
+      cli_abort(c(
+        "Cannot tell whether each refit has data on {.val {unknown}}.",
+        i = "Set a prior on {cli::qty(unknown)}{?this coefficient/these
+        coefficients}."
+      ))
+    }
+    design <- do.call(cbind, c(list(design), columns))
     keep <- intersect(colnames(design), c("Intercept", flat))
     if (length(intersect(keep, flat)) == 0) {
       return(NULL)
@@ -533,6 +552,39 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     ))
   })
   return(Filter(Negate(is.null), out))
+}
+
+#' What the coefficient of a special term is multiplied by on each row
+#'
+#' The Stan data do not have the terms of `mo()` and `me()` as columns. This is
+#' how much the linear predictor changes when 1 is added to the coefficient,
+#' with the other parameters at the first draw.
+#' @param x A fit.
+#' @param coef The name of the coefficient in the prior of the fit.
+#' @param dpar,nlpar The parameter it is of, with `""` for the main one.
+#' @return A vector with a value for each row, or `NULL` when it cannot be
+#'   worked out.
+#' @keywords internal
+.edt_special_column <- function(x, coef, dpar, nlpar) {
+  own <- c(dpar, nlpar)[nzchar(c(dpar, nlpar))]
+  name <- paste(c("bsp", own, coef), collapse = "_")
+  if (!name %in% names(x$fit@sim$samples[[1]])) {
+    return(NULL)
+  }
+  more <- x
+  more$fit@sim$samples <- lapply(x$fit@sim$samples, function(draws) {
+    draws[[name]] <- draws[[name]] + 1
+    return(draws)
+  })
+  predictor <- function(fit) {
+    return(as.vector(brms::posterior_linpred(
+      fit,
+      draw_ids = 1,
+      dpar = if (nzchar(dpar)) dpar, nlpar = if (nzchar(nlpar)) nlpar
+    )))
+  }
+  out <- tryCatch(predictor(more) - predictor(x), error = function(e) NULL)
+  return(if (length(out) == nrow(x$data)) out)
 }
 
 #' The columns of a matrix whose coefficients its rows tell apart
