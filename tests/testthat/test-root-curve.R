@@ -745,12 +745,16 @@ test_that("a refit without some people keeps the basis of a short window", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(), empty = TRUE
   ))
   expect_match(deparse1(fit$formula$pforms$lroot), "k = 5,", fixed = TRUE)
-  # As kfold() and reloo() do, here without anyone whose root is on day 5.
+  # kfold() and reloo() set the counts of the people left out to zero. Here
+  # they are everyone whose root is on day 5.
   people <- fit$data$n > 0
   day <- fit$data$edt_tref
   gone <- people & day == min(day[people])
   expect_true(any(gone))
-  again <- refit(fit, fit$data[!gone, ])
+  rows <- fit$data
+  rows$n[gone] <- 0
+  again <- refit(fit, rows, stanvars = fit$stanvars)
+  expect_identical(sum(again$data$n), sum(fit$data$n[!gone]))
   before <- brms::standata(fit)
   after <- brms::standata(again)
   expect_identical(after$edt_W, before$edt_W)
