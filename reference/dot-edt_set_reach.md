@@ -3,7 +3,9 @@
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 passes the prior the fit will use, so the reach, which sizes Stan
 arrays, follows it. The store of the formula's family keeps both, and
-the parameters the model fixes, for a refit.
+the parameters the model fixes, for a refit. It also keeps the row of
+each person for
+[epidisttree-loo](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md).
 
 ## Usage
 

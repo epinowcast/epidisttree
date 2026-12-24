@@ -375,7 +375,8 @@ and `pp_check()` leave them out.
 
 To compare fits,
 [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) works for
-every model.
+every model, with one value for each person (see
+[epidisttree-loo](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)).
 [`brms::kfold()`](https://mc-stan.org/loo/reference/kfold-generic.html)
 and
 [`brms::reloo()`](https://paulbuerkner.com/brms/reference/reloo.brmsfit.html)
@@ -459,6 +460,7 @@ Other epidisttree_model:
 [`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
 [`epidist_stancode.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
 [`epidist_transform_data_model.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
+[`epidisttree-loo`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md),
 [`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
 [`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
 [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md),

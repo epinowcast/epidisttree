@@ -43,11 +43,13 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_block_layout.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_block_size.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_block_threading.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_brms_method.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_brms_tested.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_brmsfamily.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cache_clear.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cache_of.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cache_sync.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_call_names.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_censor_time.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_chain_init.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_change_formula.html</loc></url>
@@ -76,6 +78,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_components.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_cond_lnorm.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_conv_pmf.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_count_once.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_covariate_truth.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_curve_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_curve_forms.html</loc></url>
@@ -88,6 +91,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_matrix.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_date_rows.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_dates_fit.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_dates_hash.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_declared_dims.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_declared_size.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_declared_starts.html</loc></url>
@@ -127,6 +131,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_drop_delay_draws_class.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_drop_rows.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_drop_window_rows.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_each_fit.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_elide_vint.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_entry_index.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_entry_lnorm.html</loc></url>
@@ -144,6 +149,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_event_limit.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_event_matrix.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_event_prob.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_expand_loo.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_extra_attrs.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_family.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_family_info.html</loc></url>
@@ -152,6 +158,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_fill_values.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_fit_data.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_fit_pathway_covariates.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_fit_people.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_fit_rows.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_fit_variables.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_fix_dpars.html</loc></url>
@@ -184,8 +191,10 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_intercepts.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_inf.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_recorded.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_tree_fit.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_is_zero.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_joint_happened.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_keep_people.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_keep_priors.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_kernel_cache.html</loc></url>
@@ -205,6 +214,8 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_log_lik_model.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_log_lik_program.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_long_rows.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_loo_people.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_loo_rows.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_lookup.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_lroot_abort.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_lroot_code.html</loc></url>
@@ -253,6 +264,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_pathway_ups.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_pathway_weights.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_pcd_stan_functions.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_people.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_per_delay.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_per_event.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_person_pars.html</loc></url>
@@ -366,6 +378,8 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_supported_first.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_tables.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_take.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_take_loo.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_take_psis.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_takes_starts.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_true_delays.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_true_probs.html</loc></url>
@@ -409,6 +423,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/epidisttree-loo.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree-model.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree-package.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree-predict.html</loc></url>
@@ -427,6 +442,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/index.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/log_lik.epidisttree_person_fit.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/plot.epidisttree_delay_draws.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.html</loc></url>

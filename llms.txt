@@ -307,6 +307,13 @@ Preparing a line list for the model, and the model’s methods for the
 
   Transform data for the `epidisttree` model
 
+- [`loo(`*`<epidist_fit>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)
+  [`waic(`*`<epidist_fit>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)
+  [`reloo(`*`<epidist_fit>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)
+  [`loo_moment_match(`*`<epidist_fit>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)
+  [`loo_model_weights(`*`<epidist_fit>`*`)`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)
+  : Compare fits by leaving out one person at a time
+
 - [`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md)
   :
 
