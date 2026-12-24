@@ -93,8 +93,8 @@ The model takes the arguments of
 and [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) of a fit
 use the 5-node marginal likelihood of the rows, whatever `quad_nodes`
 is. That includes its probability of being in the line list from the
-daily delay pmfs. `posterior_predict()` and `posterior_epred()` are not
-supported.
+daily delay pmfs. The draws of dates use 5 nodes too.
+`posterior_predict()` and `posterior_epred()` are not supported.
 
 `max_delay` cuts the time between two events here, and the number of
 days between their dates in

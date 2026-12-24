@@ -2,12 +2,13 @@
 
 Only rows with an event that
 [`.edt_within_day_events()`](https://epidisttree.epinowcast.org/reference/dot-edt_within_day_events.md)
-integrates get them.
+integrates get them. The number of nodes is the `quad_nodes` of the fit,
+or that of `.edt_latent_nodes` for a latent time model.
 
 ## Usage
 
 ``` r
-.edt_node_pars(rw, prep, cache = .edt_cache_of(prep))
+.edt_node_pars(rw, prep, cache = .edt_cache_of(prep), sides = 2L)
 ```
 
 ## Arguments
@@ -27,6 +28,11 @@ integrates get them.
 
   An environment of delay pmfs, as for
   [`.edt_row_pars()`](https://epidisttree.epinowcast.org/reference/dot-edt_row_pars.md).
+
+- sides:
+
+  As in
+  [`.edt_within_day_events()`](https://epidisttree.epinowcast.org/reference/dot-edt_within_day_events.md).
 
 ## Value
 

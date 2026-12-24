@@ -143,7 +143,10 @@ as_epidist_tree_model(
   gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated
   line lists of 2000 people, and about 5 times as long on the Ebola line
   list. Giving every person in the Ebola line list a last contact date
-  makes a gradient at 5 nodes take about 12 times as long again.
+  makes a gradient at 5 nodes take about 12 times as long again. The
+  draws of dates use the same nodes as the fit. The counts from
+  `posterior_predict()` and `posterior_epred()` use daily delays, and
+  differ very little.
 
 - last_contact:
 

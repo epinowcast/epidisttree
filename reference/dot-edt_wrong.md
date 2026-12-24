@@ -34,8 +34,7 @@ with shifts of up to `pars$error_reach` days, capped at `win - 1`.
   [`.edt_node_pars()`](https://epidisttree.epinowcast.org/reference/dot-edt_node_pars.md))
   an event whose time within its day is shared by two or more delays and
   that is unrecorded between records is integrated over that time at the
-  nodes, and its beliefs are a list with a matrix for each node. Only
-  the log-likelihood is meant to use them.
+  nodes, and its beliefs are a list with a matrix for each node.
 
 ## Value
 
