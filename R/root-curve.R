@@ -166,7 +166,8 @@
     cli_abort(c(
       "The root curve formula {.code {shown}} does not use {.var root_day}, so
       the curve is flat over the window.",
-      i = "Add the day, for example {.code lroot ~ s(root_day, k = 4, fx = TRUE)}, or
+      i = "Add the day, for example
+      {.code lroot ~ s(root_day, k = 4, fx = TRUE)}, or
       {.code lroot ~ s(root_day, k = 4, fx = TRUE, by = group)} for a curve per
       group.",
       "*" = "For a flat curve, use {.code primary = \"uniform\"} in
