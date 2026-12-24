@@ -12,7 +12,7 @@ index a9d7e797..9b1d85a3 100644
    They cost less per call and, for 64 or more points on a lattice such as the one used by `dprimarycensored()` and `fitdistdoublecens()`, evaluate the delay terms once per distinct point.
    They also return 1 for `q = Inf`, where they returned `NaN`, and are accurate far in the upper tail and for windows much narrower than the delay.
 diff --git a/R/pcd-stan-tools.R b/R/pcd-stan-tools.R
-index 78d28d81..7e0b41b1 100644
+index 78d28d81..aabb2623 100644
 --- a/R/pcd-stan-tools.R
 +++ b/R/pcd-stan-tools.R
 @@ -129,7 +129,9 @@ pcd_stan_compile_args <- function(code = NULL,
@@ -26,6 +26,29 @@ index 78d28d81..7e0b41b1 100644
    )
  }
  
+@@ -316,7 +318,8 @@ pcd_stan_function_deps <- function(
+   first <- grep(paste0(def_pattern, "\\w+\\s*\\("), content)
+   name <- sub("\\s*\\(.*$", "", sub(def_pattern, "", content[first]))
+   braces <- cumsum(vapply(content, .unmatched_braces, numeric(1),
+-                           USE.NAMES = FALSE))
++    USE.NAMES = FALSE
++  ))
+   last <- integer(length(first))
+   header <- character(length(first))
+   for (i in seq_along(first)) {
+@@ -622,8 +625,10 @@ pcd_load_stan_functions <- function(
+     if (is.null(functions)) {
+       dropped <- defs[[i]][!keep[[i]], , drop = FALSE]
+       drop_lines <- unlist(Map(seq, dropped$start, dropped$end))
+-      all_content <- c(all_content, content[setdiff(seq_along(content),
+-                                                     drop_lines)])
++      all_content <- c(all_content, content[setdiff(
++        seq_along(content),
++        drop_lines
++      )])
+     } else {
+       for (func in functions) {
+         all_content <- c(all_content, .stan_def_text(
 diff --git a/inst/include/primarycensored.hpp b/inst/include/primarycensored.hpp
 index d279dc60..16e8c601 100644
 --- a/inst/include/primarycensored.hpp
