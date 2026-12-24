@@ -2662,25 +2662,23 @@ vector epidisttree_root_child_free(int e, int x, int g, array[,] int pair,
   int k = pdelay[g, e];
   real b_e = cf[2, cfcol[ri, e]];
   real c_e = cf[3, cfcol[ri, e]];
-  if (x == 0) {
-    vector[L - 1] out = rep_vector(b_e, L - 1);
-    if (D > 1) {
-      out[1:(D - 1)] = b_e * cdf[k][1:(D - 1)]
-                       + c_e * ccdf[k][1:(D - 1)];
+  // The child has happened, or is still to happen when it can be. Written in
+  // the upper tail only then, as each form keeps its precision where the
+  // other loses it.
+  vector[L - 1] m_e = rep_vector(b_e, L - 1);
+  if (D > 1) {
+    if (c_e > 0) {
+      m_e[1:(D - 1)] = b_e + (c_e - b_e) * ccdf[k][1:(D - 1)];
+    } else {
+      m_e[1:(D - 1)] = b_e * cdf[k][1:(D - 1)];
     }
-    return out;
   }
-  int p = pair[g, e];
+  if (x == 0) {
+    return m_e;
+  }
   real b_x = cf[2, cfcol[ri, x]];
   real c_x = cf[3, cfcol[ri, x]];
-  vector[L - 1] f_e = rep_vector(1, L - 1);
-  vector[L - 1] s_e = rep_vector(0, L - 1);
-  if (D > 1) {
-    f_e[1:(D - 1)] = cdf[k][1:(D - 1)];
-    s_e[1:(D - 1)] = ccdf[k][1:(D - 1)];
-  }
-  vector[L - 1] f_ex = cconv[p][1:(L - 1)];
-  return c_e * c_x * s_e + b_e * c_x * f_e + b_e * (b_x - c_x) * f_ex;
+  return c_x * m_e + b_e * (b_x - c_x) * cconv[pair[g, e]][1:(L - 1)];
 }
 
 /**
@@ -3960,7 +3958,7 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
         out[:, 1] = (b_e - 1) * f_h;
         out[:, 2] = f_h;
       } else {
-        out[:, 1] = b_e * f_h + s_h;
+        out[:, 1] = b_e + (1 - b_e) * s_h;
       }
     }
     return out;
@@ -3995,7 +3993,7 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
     out[:, 1] = b_x * (b_e - 1) * q;
     out[:, 2] = b_x * f_hx;
   } else if (!lim_e && !lim_x) {
-    out[:, 1] = b_e * (b_x - 1) * f_hx + b_e * f_h + s_h;
+    out[:, 1] = b_e * (b_x - 1) * f_hx + b_e + (1 - b_e) * s_h;
   } else {
     out[:, 1] = b_e * (b_x - 1) * f_hx + (1 - c_x) * (b_e - 1) * q
                 + c_x * (b_e - 1) * f_h;
