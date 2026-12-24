@@ -59,6 +59,8 @@ Each individual is conditioned on being in the line list, as in
 The probability of that is computed here at \code{quad_nodes} nodes within each
 day, and in that model from the daily delay pmfs, whatever its
 \code{quad_nodes}.
+Without an observation date every event has happened, and both use the
+probabilities of a missing date only.
 The root time has the density of the root prior.
 }
 \details{

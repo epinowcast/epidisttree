@@ -319,6 +319,27 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
 }
 
 /**
+  * The most days from the root of a pathway to any of its events
+  *
+  * Delays are cut off at their maximum, so an event falls less than the sum
+  * of the maxima on the way to it after the root.
+  *
+  * @param parent,pdelay,order,Dk As in epidisttree_latent_no_record().
+  * @return The largest sum of maximum delays from the root to an event.
+  * @ingroup epidisttree
+  */
+int epidisttree_latent_reach(array[] int parent, array[] int pdelay,
+                             array[] int order, array[] int Dk) {
+  array[size(parent)] int reach = rep_array(0, size(parent));
+  for (e in order) {
+    if (e > 0 && parent[e] > 0) {
+      reach[e] = reach[parent[e]] + Dk[pdelay[e]];
+    }
+  }
+  return max(reach);
+}
+
+/**
   * Index of a pathway, root window, last day and root curve in a list, 0 if
   * absent
   *
