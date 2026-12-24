@@ -437,18 +437,16 @@ then falls. The default curve can (Figure [6.1](#fig:root-curve)A). It
 is shared by everyone, \\ q(t) = \frac{\exp\\\eta(t)\\}{\sum\_{s}
 \exp\\\eta(s)\\}, \\ where the sum runs over the root window. The log
 curve \\\eta\\ is a smooth of the day counted from `date_min`. By
-default it is a thin plate spline with \\k = 4\\ basis functions,
-`s(root_day, k = 4, fx = TRUE)`. Its bends are not penalised, so there
-is no standard deviation to estimate. Its three terms share a prior on
-growth per day (Table [11.1](#tab:priors)). A window of one to three
-days is too short for a curve, so the prior is then flat. The default
-curve can rise and fall once. For an outbreak with more than one wave,
-use a larger \\k\\, such as `s(root_day, k = 8, fx = TRUE)`. With the
-default \\k = 4\\, the direction of the curve in the last weeks is not
-reliable when an outbreak is turning over or declining. In our
-simulations of outbreaks turning over, a larger \\k\\, such as 8,
-followed it better with wider intervals, and the delays and filled in
-dates were about as good with either.
+default it is a thin plate spline with \\k = 8\\ basis functions,
+`s(root_day, k = 8, fx = TRUE)`. A root window of four to seven days has
+one basis function for each day. The curve’s bends are not penalised, so
+there is no standard deviation to estimate. Its \\k - 1\\ terms share a
+prior on growth per day (Table [11.1](#tab:priors)). A window of one to
+three days is too short for a curve, so the prior is then flat. A long
+outbreak with several waves may need a larger \\k\\, such as
+`s(root_day, k = 15, fx = TRUE)`. In our simulations of outbreaks
+turning over or declining, the curve’s intervals for growth in the last
+week nearly always held the true growth.
 
 The curve needs no case counts. The expected number of root events on
 day \\t\\, among people who would be in the line list, is proportional
@@ -470,9 +468,11 @@ article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 A fixed curve is treated as known. The estimated curve flattens sharp
 peaks, and is uncertain near the observation time and when many first
-dates are missing. With the default \\k = 4\\ it shows two waves as one.
-It is not a model of transmission, so use
-[`EpiNow2`](https://epiforecasts.io/EpiNow2/) or
+dates are missing. With the default \\k = 8\\ it may miss some waves of
+a long outbreak with several. In a steady decline with long delays,
+people first recorded in the last weeks with no root date can have it
+filled in several days too early on average. It is not a model of
+transmission, so use [`EpiNow2`](https://epiforecasts.io/EpiNow2/) or
 [`epinowcast`](https://package.epinowcast.org) for incidence.
 
 ## 7 Who is in the line list (the entry event)

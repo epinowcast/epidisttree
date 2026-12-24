@@ -445,14 +445,13 @@ q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
 where the sum runs over the root window.
 The log curve <span class="math inline">\(\eta\)</span> is a smooth of the day counted from <code>date_min</code>.
-By default it is a thin plate spline with <span class="math inline">\(k = 4\)</span> basis functions, <code>s(root_day, k = 4, fx = TRUE)</code>.
-Its bends are not penalised, so there is no standard deviation to estimate.
-Its three terms share a prior on growth per day (Table <a href="#tab:priors">11.1</a>).
+By default it is a thin plate spline with <span class="math inline">\(k = 8\)</span> basis functions, <code>s(root_day, k = 8, fx = TRUE)</code>.
+A root window of four to seven days has one basis function for each day.
+The curve’s bends are not penalised, so there is no standard deviation to estimate.
+Its <span class="math inline">\(k - 1\)</span> terms share a prior on growth per day (Table <a href="#tab:priors">11.1</a>).
 A window of one to three days is too short for a curve, so the prior is then flat.
-The default curve can rise and fall once.
-For an outbreak with more than one wave, use a larger <span class="math inline">\(k\)</span>, such as <code>s(root_day, k = 8, fx = TRUE)</code>.
-With the default <span class="math inline">\(k = 4\)</span>, the direction of the curve in the last weeks is not reliable when an outbreak is turning over or declining.
-In our simulations of outbreaks turning over, a larger <span class="math inline">\(k\)</span>, such as 8, followed it better with wider intervals, and the delays and filled in dates were about as good with either.</p>
+A long outbreak with several waves may need a larger <span class="math inline">\(k\)</span>, such as <code>s(root_day, k = 15, fx = TRUE)</code>.
+In our simulations of outbreaks turning over or declining, the curve’s intervals for growth in the last week nearly always held the true growth.</p>
 <p>The curve needs no case counts.
 The expected number of root events on day <span class="math inline">\(t\)</span>, among people who would be in the line list, is proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
@@ -466,7 +465,8 @@ In the package, <a href="https://epidisttree.epinowcast.org/reference/as_epidist
 <p><strong>Limits</strong></p>
 <p>A fixed curve is treated as known.
 The estimated curve flattens sharp peaks, and is uncertain near the observation time and when many first dates are missing.
-With the default <span class="math inline">\(k = 4\)</span> it shows two waves as one.
+With the default <span class="math inline">\(k = 8\)</span> it may miss some waves of a long outbreak with several.
+In a steady decline with long delays, people first recorded in the last weeks with no root date can have it filled in several days too early on average.
 It is not a model of transmission, so use <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> or <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> for incidence.</p>
 </div>
 </div>

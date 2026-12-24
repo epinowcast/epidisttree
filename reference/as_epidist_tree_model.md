@@ -347,22 +347,23 @@ root window can have its date read as wrong when it is right.
 By default (`primary = "curve"`) the root's date follows a curve over
 the root window. The log of the curve is the distributional parameter
 `lroot`, a smooth in `root_day`, the day of the window counted from
-zero. Its default formula is `lroot ~ s(root_day, k = 4, fx = TRUE)`, a
-thin plate spline with four basis functions. `fx = TRUE` means that its
-bends are not penalised, so there is no standard deviation to estimate.
-Its three terms share a prior on growth (see the priors below).
+zero. Its default formula is `lroot ~ s(root_day, k = 8, fx = TRUE)`, a
+thin plate spline with eight basis functions. A root window of four to
+seven days has one for each day, such as `k = 5` for five days.
+`fx = TRUE` means that the curve's bends are not penalised, so there is
+no standard deviation to estimate. Its terms, one fewer than `k`, share
+a prior on growth (see the priors below).
 
-The default curve can rise and fall once. It cannot follow an outbreak
-with two waves, and shows them as one. For more than one wave, raise
-`k`, for example
-`brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))`. The prior on
+A long outbreak with several waves may need a larger `k`, for example
+`brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15, fx = TRUE))`. The prior on
 growth stays the same, so each term has a tighter one.
 
-With `k = 4`, the direction of the curve in its last weeks is not
-reliable when an outbreak is turning over or declining. In our
-simulations of outbreaks turning over, a larger `k`, such as 8, followed
-it better with wider intervals, and the delays and filled in dates were
-about as good with either.
+In our simulations of outbreaks turning over or declining, the curve's
+intervals for growth in the last week nearly always held the true
+growth. The dates of the most recent people are less certain. In a
+steady decline with long delays, people first recorded in the last weeks
+with no root date can have it filled in several days too early on
+average.
 
 The whole formula can be replaced through the `formula` of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
@@ -375,7 +376,7 @@ or a linear trend. It can also be non-linear, for example
 on each of its parameters, such as
 `brms::prior(normal(0, 0.15), nlpar = "a")`, as they have no default. It
 can also read covariates, for example
-`s(root_day, k = 4, fx = TRUE, by = site)` or
+`s(root_day, k = 8, fx = TRUE, by = site)` or
 `root_day + (root_day | site)`, which give one curve per value of
 `site`. The formula must use `root_day`, as the curve would otherwise be
 flat. For a flat curve, use `primary = "uniform"`. A window of one to
@@ -465,9 +466,9 @@ so its default prior reads its standard deviation from the Stan data,
 under a name that
 [`epidist::epidist_prior()`](https://epidist.epinowcast.org/reference/epidist_prior.html)
 shows. Doubling it for every term doubles the prior on growth. For the
-first of the three terms of the default curve that is
+first of the seven terms of the default curve that is
 `brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")`,
-and `sroot_day_2` and `sroot_day_3` need the same. For
+and `sroot_day_2` to `sroot_day_7` need the same. For
 `primary = "expgrowth"` use
 `brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")`.
 
