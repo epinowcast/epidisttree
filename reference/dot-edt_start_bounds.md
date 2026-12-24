@@ -1,4 +1,4 @@
-# Bounds on the starting values of the delay intercepts
+# Bounds on the starting values of a delay parameter
 
 The bounds of the prior, and those of the parameter itself when its link
 does not keep it within them.
@@ -6,18 +6,19 @@ does not keep it within them.
 ## Usage
 
 ``` r
-.edt_start_bounds(dpars, prior, family)
+.edt_start_bounds(rows, dpar, family)
 ```
 
 ## Arguments
 
-- dpars:
+- rows:
 
-  Parameter names, `""` for the `mu` of the first delay.
+  The `prior`, `lb` and `ub` of each value.
 
-- prior:
+- dpar:
 
-  The row of the prior for each of `dpars`.
+  The parameter they belong to, `""` for the `mu` of the first delay.
+  `NULL` for a non-linear parameter.
 
 - family:
 

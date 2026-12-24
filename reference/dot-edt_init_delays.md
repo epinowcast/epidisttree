@@ -1,14 +1,17 @@
-# Prior medians of the delay intercepts that start a `epidisttree` fit
+# Prior medians of the delay parameters that start a `epidisttree` fit
 
-From the prior the fit uses, which the formula's family keeps. An
-intercept without a normal or Student t prior that R can evaluate is
-left out, as is one with a start out of bounds (see
-[`.edt_start_bounds()`](https://epidisttree.epinowcast.org/reference/dot-edt_start_bounds.md)).
+From the prior the fit uses, which the formula's family keeps. The
+intercept of each delay parameter starts at its median. A parameter
+without an intercept starts each coefficient at the median of its prior,
+and a non-linear one does so for the parameters of its formula. Stan
+takes the coefficients of a parameter together, so they are left out
+when one of them has no start (see
+[`.edt_start_range()`](https://epidisttree.epinowcast.org/reference/dot-edt_start_range.md)).
 
 ## Usage
 
 ``` r
-.edt_init_delays(data, family, formula)
+.edt_init_delays(data, family, formula, ...)
 ```
 
 ## Arguments
@@ -28,8 +31,14 @@ left out, as is one with a start out of bounds (see
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
 
+- ...:
+
+  Passed to
+  [`brms::make_standata()`](https://paulbuerkner.com/brms/reference/standata.html),
+  such as `drop_unused_levels`.
+
 ## Value
 
-A list with the `median` of each intercept, named as in the Stan code,
-and the `spread`, how far from it the first and last chains start. It is
-half a standard deviation for a normal prior, and at most `0.5`.
+A list with an element for each start, named as in the Stan code. Each
+has `median`, and `spread`, how far from it the first and last chains
+start.

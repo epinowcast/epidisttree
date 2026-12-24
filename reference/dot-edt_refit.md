@@ -48,4 +48,5 @@ the fit (see
 A list with `data`, the data to fit to, the `formula`, and `args`, with
 `newdata`, `stanvars`, `prior`, `formula.` and `family` replaced. When
 nothing needs a rebuild, or with `stanvars` from the user, only the
-prior and the family are replaced, and only when `args` has a prior.
+prior and the family are replaced, and only when `args` has a prior or
+another algorithm. `algorithm` is that of the fit when `args` has none.

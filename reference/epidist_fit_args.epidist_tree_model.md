@@ -6,12 +6,14 @@ missing, as `brms` starts each parameter uniformly between `-2` and `2`
 on the unconstrained scale. So the intercepts of `perror` and `pmiss`
 and of their per-event offsets start within `0.5` of their prior means,
 each chain at a different value. A chain can also get there from delays
-that start far too long or too short. So the intercepts of the delay
-parameters start near the medians of the prior the fit uses, within half
-a standard deviation and at most `0.5`. Every other parameter starts as
-`brms` sets it. So does a delay intercept whose prior is not a normal or
-Student t that R can evaluate, or whose starts would be out of bounds.
-An `init` given to
+that start far too long or too short. So the delay parameters start near
+the medians of the prior the fit uses, within half a standard deviation
+and at most `0.5`. For a parameter without an intercept, such as
+`mu ~ 0 + group`, these are its coefficients. For a non-linear one, they
+are those of the parameters in its formula. Every other parameter starts
+as `brms` sets it. So does a delay parameter whose prior is not a normal
+or Student t that R can evaluate, or whose starts would be out of
+bounds. An `init` given to
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 is kept. Variational inference and the Laplace method take a single
 start, which is left to `brms`.
