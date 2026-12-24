@@ -29,7 +29,7 @@ for (n in names(x)) for (s in 1:4) {
 # Why a profile file may be missing: the statements in each model's code, and
 # one run with its messages and output.
 for (i in 1:4) {
-  cat("DIAG", v$k[i], "profile statements", length(gregexpr("profile(", x[[v$n[i]]]$prof, fixed = TRUE)[[1]]), "in hpp", length(grep("stan::math::profile<", p[[i]]$hpp_code())), "\n")
+  cat("DIAG", v$k[i], "profile statements", length(gregexpr("profile(", x[[v$n[i]]]$prof, fixed = TRUE)[[1]]), "\n")
   f <- p[[i]]$sample(data[[v$n[i]]], init = list(place(v$n[i], 1)), chains = 1, seed = 1, iter_warmup = 0, iter_sampling = 2, adapt_engaged = FALSE, step_size = 1e-7, max_treedepth = 5, metric = "diag_e")
   cat("DIAG code", f$return_codes(), "files", tryCatch(f$profile_files(), error = conditionMessage), "\n"); if (any(f$return_codes() != 0)) f$output()
 }
