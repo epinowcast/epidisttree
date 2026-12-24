@@ -291,7 +291,9 @@ test_that("the check is right when the values of me() are not kept", {
   fit$fit@sim$samples <- lapply(fit$fit@sim$samples, function(draws) {
     return(draws[!startsWith(names(draws), "Xme_")])
   })
-  predict_one <- function() brms::posterior_linpred(fit, draw_ids = 1)
+  predict_one <- function() {
+    return(suppressWarnings(brms::posterior_linpred(fit, draw_ids = 1)))
+  }
   expect_false(identical(predict_one(), predict_one()))
   withr::local_seed(3)
   before <- .Random.seed

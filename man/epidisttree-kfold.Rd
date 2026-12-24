@@ -99,6 +99,12 @@ They also stop when a term such as \code{\link[brms:me]{brms::me()}}, whose valu
 has a coefficient with a flat prior.
 Set a prior on the coefficient, or keep the level in every fold with
 \code{folds = "stratified"}.
+The check also needs data from people whose pathway is known, so it can
+refuse a fold that keeps only a few of them.
+For a non-linear parameter it looks at the parameter's own formula, and not
+at how the parameter enters the main one.
+It misses a parameter that is multiplied by 0 for everyone left, so give
+non-linear parameters priors.
 
 To compare fits, give them to one call of \code{kfold()}, or give each call the
 same \code{folds} vector.

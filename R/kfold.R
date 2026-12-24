@@ -31,6 +31,12 @@
 #' has a coefficient with a flat prior.
 #' Set a prior on the coefficient, or keep the level in every fold with
 #' `folds = "stratified"`.
+#' The check also needs data from people whose pathway is known, so it can
+#' refuse a fold that keeps only a few of them.
+#' For a non-linear parameter it looks at the parameter's own formula, and not
+#' at how the parameter enters the main one.
+#' It misses a parameter that is multiplied by 0 for everyone left, so give
+#' non-linear parameters priors.
 #'
 #' To compare fits, give them to one call of `kfold()`, or give each call the
 #' same `folds` vector.
@@ -586,27 +592,46 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     })
     return(fit)
   }
-  column <- function(fit) {
+  # Estimated values of covariates that the fit did not keep are drawn in each
+  # call, with a warning. One seed gives both predictors the same values.
+  column <- function(fit, seed) {
     at <- lapply(list(add_one(fit, name), fit), function(of) {
-      return(as.vector(brms::posterior_linpred(
+      return(.edt_with_seed(seed, suppressWarnings(brms::posterior_linpred(
         of,
         draw_ids = 1,
         dpar = if (nzchar(dpar)) dpar, nlpar = if (nzchar(nlpar)) nlpar
-      )))
+      ))))
     })
-    return(at[[1]] - at[[2]])
+    return(as.vector(at[[1]] - at[[2]]))
   }
-  # Estimated values of covariates.
+  # The estimated values that it did keep.
   hidden <- grep("^(Xme|Ymi|Yl)_", drawn, value = TRUE)
   return(tryCatch(
     {
-      out <- column(x)
+      out <- column(x, seed = 1)
+      # The column of data is the same whatever the estimated values are.
       known <- length(out) == nrow(x$data) &&
-        isTRUE(all.equal(out, column(add_one(x, hidden))))
+        isTRUE(all.equal(out, column(add_one(x, hidden), seed = 2)))
       if (known) out
     },
     error = function(e) NULL
   ))
+}
+
+#' Run code with a seed and leave the user's random numbers as they were
+#' @param seed A seed.
+#' @param code Code to run.
+#' @return The value of `code`.
+#' @keywords internal
+.edt_with_seed <- function(seed, code) {
+  state <- globalenv()$.Random.seed
+  on.exit(if (is.null(state)) {
+    rm(".Random.seed", envir = globalenv())
+  } else {
+    assign(".Random.seed", state, envir = globalenv())
+  })
+  set.seed(seed)
+  return(force(code))
 }
 
 #' The columns of a matrix whose coefficients its rows tell apart
