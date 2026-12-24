@@ -437,6 +437,38 @@ matrix epidisttree_node_kernel(data int D, data int dist_id,
 }
 
 /**
+  * Share out the exact probability of each day between the child's nodes
+  *
+  * The nodes miss some of a day over which the delay's density changes fast,
+  * as one with much of its density near 0 does on its first day. Each node
+  * keeps its share of the day, and the shares add up to the day's
+  * probability.
+  *
+  * @param kern Probabilities of the child's nodes from
+  *   epidisttree_node_kernel(), a row for each day. Rounding can take one
+  *   below 0, and it then counts as 0.
+  * @param day The probability of each day, from the same parent.
+  * @return `kern` with rows that add up to `day`.
+  * @ingroup epidisttree
+  */
+matrix epidisttree_share_days(matrix kern, vector day) {
+  int D = rows(kern);
+  int Q = cols(kern);
+  matrix[D, Q] pos = kern;
+  if (min(kern) < 0) {
+    pos = fmax(kern, 0);
+  }
+  vector[D] total = pos * rep_vector(1, Q);
+  vector[D] scale = rep_vector(0, D);
+  for (l in 1:D) {
+    if (total[l] > 0) {
+      scale[l] = day[l] / total[l];
+    }
+  }
+  return diag_pre_multiply(scale, pos);
+}
+
+/**
   * Log normalising constant of the exponential growth root prior
   *
   * @param r Daily growth rate.

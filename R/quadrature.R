@@ -150,9 +150,10 @@
 #' a node has its time integrated out by the primary event distribution. A
 #' child that is not at a node falls in a day, and a child at a node in a
 #' small interval around each node, so a lag of nearly zero is a
-#' difference of the distribution function rather than a density. Each
-#' parent's row is divided by its sum over the lags below `D`, which
-#' truncates the delay. This is `epidisttree_node_kernel()` in Stan.
+#' difference of the distribution function rather than a density. The nodes
+#' of a day share out its exact probability. Each parent's row is divided by
+#' its sum over the lags below `D`, which truncates the delay.
+#' This is `epidisttree_node_kernel()` and `epidisttree_share_days()` in Stan.
 #'
 #' @param family Name of the delay's family.
 #' @param dpars List of the delay's parameters, a vector of draws each.
@@ -208,13 +209,19 @@
     }
     for (i in seq_len(Qp)) {
       from <- if (parent) nodes$u[i] else 0
-      for (j in seq_len(Qc)) {
-        if (child) {
-          near <- mass(days + nodes$u[j] - from - half[j], 2 * half[j])
-          out[s, , i, j] <- nodes$glw[j] / (2 * half[j]) * near
-        } else {
-          out[s, , i, j] <- mass(days - from, 1)
-        }
+      day <- mass(days - from, 1)
+      if (child) {
+        near <- vapply(seq_len(Qc), function(j) {
+          return(mass(days + nodes$u[j] - from - half[j], 2 * half[j]))
+        }, numeric(D))
+        # The nodes miss some of a day over which the density changes fast, so
+        # they share out the day's exact probability. Rounding can take a
+        # value below 0.
+        near <- matrix(pmax(near, 0), D)
+        total <- rowSums(near)
+        out[s, , i, ] <- near * ifelse(total > 0, day / total, 0)
+      } else {
+        out[s, , i, 1] <- day
       }
       block <- out[s, , i, , drop = FALSE]
       out[s, , i, ] <- block / sum(block)
