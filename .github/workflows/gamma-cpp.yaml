@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [pcd suite 1, pcd suite 2, pcd suite 3]
+        job: [pcd huge]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -78,7 +78,7 @@ jobs:
       - if: startsWith(matrix.job, 'pcd')
         working-directory: pc
         run: |
-          Rscript ../inst/dev/gamma-cpp/suite.R ${{ matrix.job }}
+          Rscript ../inst/dev/gamma-cpp/huge.R
         env:
           NOT_CRAN: true
       - if: matrix.job == 'probe'
