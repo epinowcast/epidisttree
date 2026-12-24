@@ -811,8 +811,10 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     NK += error_kind[c] != 1;
   }
   real tgt = 0;
-  // The lags between nodes, built again only when the parameters change.
+  // The lags between nodes, built again only when the parameters change and
+  // a row needs them.
   int held = 0;
+  int lagged = 0;
   vector[size(Dk)] lnorm;
   // The probability of no record, by pathway, root window, last day and
   // root curve, for the parameters of the lags. Rows on different curves can
@@ -837,7 +839,11 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      ? max(ewin[n], win[n] + sum(Dk)) : tobs[n] - tref[n] + 1);
   }
   array[size(Dk)] int lagmax = rep_array(-1, size(Dk));
+  array[G] int reach;
   for (h in 1:G) {
+    reach[h] = epidisttree_latent_reach(
+      tree[h, 2], tree[h, 3], tree[h, 4], Dk
+    );
     for (e in 1:E) {
       if (tree[h, 2, e] > 0) {
         int k = tree[h, 3, e];
@@ -858,11 +864,9 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     }
     int i = start + n - 1;
     if (held == 0 || !epidisttree_same_dpars(i, held, edt_dpars_pack)) {
-      profile("lat_lags") {
-        lnorm = epidisttree_latent_lnorm(i, edt_dpars_pack, Dk);
-        lag = epidisttree_latent_lags(i, edt_dpars_pack, Dk, lagmax, lnorm);
-      }
+      lnorm = epidisttree_latent_lnorm(i, edt_dpars_pack, Dk);
       held = i;
+      lagged = 0;
       nk = 0;
       nt = 0;
     }
@@ -904,24 +908,6 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
         kcs[j + 1, m] = kcs[j, m] + kwt[j, m];
       }
     }
-    array[size(Dk)] vector[0] tails;
-    int slot = 0;
-    for (j in 1:nt) {
-      if (tkey[j] == tend) {
-        slot = j;
-        break;
-      }
-    }
-    if (slot > 0) {
-      tails = tcache[slot];
-    } else {
-      tails = epidisttree_latent_tails(i, edt_dpars_pack, Dk, lnorm, tend);
-      if (nt < cap) {
-        nt += 1;
-        tkey[nt] = tend;
-        tcache[nt] = tails;
-      }
-    }
     vector[curved ? rows(lqs) : 0] wq = curved ? col(wqs, curve[n])
                                                 : rep_vector(0, 0);
     vector[G] lc = rep_vector(negative_infinity(), G);
@@ -940,12 +926,45 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
           max_shift
         );
       }
-      // Being in the line list is not conditioned on the censoring.
+      // Being in the line list is not conditioned on the censoring. When every
+      // event must have happened by the end of the record, it depends on the
+      // missing dates only. A root curve can go on past the row's window, and
+      // the root is then not sure to be in it.
+      if (tend >= win[n] + reach[h] && (!curved || rows(lqs) <= win[n])) {
+        nc[h] = log1m_exp(epidisttree_latent_all_missed(tree[h, 4], pm));
+        continue;
+      }
       int at = epidisttree_latent_find(seen, nk, {h, win[n], tend, curve[n]});
       if (at == 0) {
         nk += 1;
         at = nk;
         seen[at] = {h, win[n], tend, curve[n]};
+        if (!lagged) {
+          profile("lat_lags") {
+            lag = epidisttree_latent_lags(
+              i, edt_dpars_pack, Dk, lagmax, lnorm
+            );
+          }
+          lagged = 1;
+        }
+        array[size(Dk)] vector[0] tails;
+        int slot = 0;
+        for (j in 1:nt) {
+          if (tkey[j] == tend) {
+            slot = j;
+            break;
+          }
+        }
+        if (slot > 0) {
+          tails = tcache[slot];
+        } else {
+          tails = epidisttree_latent_tails(i, edt_dpars_pack, Dk, lnorm, tend);
+          if (nt < cap) {
+            nt += 1;
+            tkey[nt] = tend;
+            tcache[nt] = tails;
+          }
+        }
         lnone[at] = epidisttree_latent_no_record(
           tree[h, 2], tree[h, 3], tree[h, 4], Dk, lag, tails, win[n], growth,
           pm, wq, entry, tend

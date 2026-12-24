@@ -11,7 +11,7 @@ chain_rows <- function(obs_date = Inf, max_delay = 6, upper = FALSE, ...) {
     contact = d0 + c(4, 5, 7), seen = as.Date(c(Inf, d0 + 7, Inf))
   )
   if (upper) rows$report_upr <- rows$report + c(0, 1, 2)
-  return(suppressMessages(as_epidist_tree_latent_model(
+  model <- suppressMessages(as_epidist_tree_latent_model(
     rows,
     with_families(
       epidisttree_delays(
@@ -21,7 +21,9 @@ chain_rows <- function(obs_date = Inf, max_delay = 6, upper = FALSE, ...) {
       stats::Gamma(link = "log")
     ),
     obs_date = obs_date, date_min = d0 - 1, max_delay = max_delay, ...
-  )))
+  ))
+  # With every date recorded the model would fix `pmiss` at 0.
+  return(free_dpars(model, "pmiss"))
 }
 
 chain_pars <- list(
@@ -69,9 +71,9 @@ test_that("the probability of being listed is exact from the first day it can be
 test_that("the sum over the times tends to the exact probability with more nodes", { # nolint: line_length_linter.
   skip_if_no_cmdstan()
   gap <- vapply(c(5L, 20L), function(q) {
-    data <- chain_rows(primary = "uniform", quad_nodes = q)
+    model <- chain_rows(primary = "uniform", quad_nodes = q)
     summed <- latent_no_record(
-      data, attr(data, "structure"), stan_dpars(data[1, ], chain_pars), 8L,
+      model, attr(model, "structure"), stan_dpars(model[1, ], chain_pars), 8L,
       6L, 20L,
       pmiss = 0.4
     )
@@ -105,9 +107,9 @@ test_that("each row with no observation date has its own chance of being listed"
 test_that("an entry event that must have happened does not change a row", {
   skip_if_no_cmdstan()
   ll <- lapply(list(NULL, "hosp"), function(entry) {
-    data <- chain_rows(primary = "uniform", entry = entry)
-    fns <- compile_edt_functions(data)
-    return(latent_lpmf(fns, data, stan_dpars(data, chain_pars)))
+    model <- chain_rows(primary = "uniform", entry = entry)
+    fns <- compile_edt_functions(model)
+    return(latent_lpmf(fns, model, stan_dpars(model, chain_pars)))
   })
   expect_equal(ll[[1]], ll[[2]], tolerance = 1e-12)
 })
