@@ -69,13 +69,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   data <- refit$data
   args <- refit$args
   formula <- refit$formula
-  # A fit's data, as `update()` passes, hold the pathway of each row but
-  # not its individual, so the rows per pathway are found from the formula.
-  pathway_rows <- .edt_has_pathway_rows(data) ||
-    (is.null(data[["edt_unit"]]) && length(.edt_data_pathway_covariates(
-      data, formula, .edt_family_info(family)$structure$pathways
-    )) > 0)
-  if (!is.null(args$threads) && pathway_rows) {
+  if (!is.null(args$threads) && .edt_has_pathway_rows(data)) {
     blocks <- attr(data, "edt_blocks")
     if (is.null(blocks)) {
       cli_inform(c(
@@ -288,7 +282,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       as.integer(sum(sizes))
     },
     error = function(e) {
-      cli::cli_warn(c(
+      cli_warn(c(
         "Sampling with a diagonal metric, as the sampled parameters could
         not be counted.",
         i = "Give {.arg metric} to {.fn epidist::epidist} to choose it."
