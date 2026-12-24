@@ -141,6 +141,7 @@ test_that("a fold predicts as a fit by hand without the same people", {
 })
 
 test_that("kfold() and reloo() work with a row for each pathway", {
+  withr::local_seed(1)
   of <- open_fit(TRUE)
   few <- function(f, ...) {
     return(suppressWarnings(suppressMessages(f(of$fit, ..., refresh = 0))))

@@ -52,6 +52,7 @@ test_that("a flat root curve gives the flat prior", {
 })
 
 test_that("the root curve gives no mass before its window", {
+  withr::local_seed(1)
   toy <- toy_structure()
   D <- 5L
   pars <- toy_pars(D)
