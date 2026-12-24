@@ -671,11 +671,11 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
     ))
   }
   paths <- rows$edt_paths
-  if (known) home <- home[bitwAnd(paths[home], paths[home] - 1L) == 0L]
+  if (known) home <- home[!.edt_is_open(paths[home])]
   unit <- rows$edt_unit
   own <- home[match(unit, unit[home])]
   possible <- !is.na(own) &
-    bitwAnd(paths[own], 2L^(rows$edt_pathway - 1L)) > 0L
+    .edt_may_take(paths[own], rows$edt_pathway)
   # Without rows for each pathway a person has only their own.
   possible[home] <- TRUE
   delay <- which(vapply(info$spec$delay, function(d) par %in% d, logical(1)))

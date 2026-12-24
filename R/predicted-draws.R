@@ -119,20 +119,12 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
     reps <- Map(function(rw, up) {
       return(.edt_replicate(rw, up, copies = counts[i]))
     }, paths$rows[set], ups)
-    rep_dates <- reps[[1]]
-    err <- attr(rep_dates, "error")
     # Each replicate takes the pathway it samples from its posterior.
-    pick <- rep(1L, nrow(rep_dates))
-    if (length(set) > 1L) {
-      pick <- unlist(lapply(seq_len(counts[i]), function(cp) {
-        return(.edt_pick_pathway(set, ups, paths$lpp))
-      }))
-      for (j in seq_along(set)[-1]) {
-        at <- pick == j
-        rep_dates[at, ] <- reps[[j]][at, ]
-        err[at, ] <- attr(reps[[j]], "error")[at, ]
-      }
-    }
+    pick <- unlist(lapply(seq_len(counts[i]), function(cp) {
+      return(.edt_pick_pathway(set, ups, paths$lpp))
+    }))
+    rep_dates <- .edt_picked(reps, pick)
+    err <- .edt_picked(lapply(reps, attr, "error"), pick)
     ev <- which(colSums(st$active[set, , drop = FALSE]) > 0)
     n_rep <- nrow(rep_dates)
     ids <- if (".id" %in% names(data)) {

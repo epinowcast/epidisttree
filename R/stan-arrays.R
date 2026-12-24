@@ -160,7 +160,7 @@
       at <- own[data$edt_pathway[own] == k]
       return(if (length(at) == 0) h else at[1])
     }, integer(1))
-    possible <- as.integer(bitwAnd(paths[h], 2L^(seq_len(n_g) - 1L)) > 0L)
+    possible <- as.integer(.edt_may_take(paths[h], seq_len(n_g)))
     return(cbind(seq_len(n_g), rows, h, possible))
   }))
   if (is.null(comps)) comps <- matrix(0L, 0, 4)

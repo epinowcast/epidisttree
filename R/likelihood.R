@@ -181,7 +181,7 @@
       # and is dated on a day up to it. The entry event is seen by
       # definition, so it only needs to have happened by `tobs`, and its
       # wrong date can be any day of the window.
-      limited <- !(e == entry || (entry == 0L && e == ord[1]))
+      limited <- .edt_is_limited(e, entry, ord[1])
       seen <- if (limited) tcens else tobs
       ew <- .edt_wrong_window(rw$ewin, tref, tobs, tcens, limited)
       # A wrong record of a range is a wrong record of its mean day.
@@ -211,7 +211,7 @@
       )
     return(list(ev = ev))
   }
-  ord <- st$order[g, st$order[g, ] > 0]
+  ord <- .edt_pathway_events(st, g)
   bel <- vector("list", length(dates))
   p_error <- vector("list", length(dates))
   # With `pars$nodes` the events whose time within the day is integrated
@@ -399,6 +399,18 @@
     out <- out + theta[, c] * f
   }
   return(out)
+}
+
+#' Whether the last contact date limits when an event can be recorded
+#'
+#' It does not limit the entry event, or the root when there is none.
+#' @param e Indices of events.
+#' @param entry Index of the entry event, or `0` for none.
+#' @param root Index of the root.
+#' @return A logical vector.
+#' @keywords internal
+.edt_is_limited <- function(e, entry, root) {
+  return(e != if (entry == 0L) root else entry)
 }
 
 #' Days a wrong date can fall on
@@ -592,8 +604,7 @@
   n_e <- ncol(st$active)
   pm <- .edt_event_matrix(pars$pmiss, n_s, n_e)
   root <- st$order[g, 1]
-  events <- seq_len(n_e)
-  limited <- events != entry & !(entry == 0L & events == root)
+  limited <- .edt_is_limited(seq_len(n_e), entry, root)
   thr <- ifelse(limited, delta, 0)
   children <- function(e) {
     return(which(st$parent[g, ] == e & st$active[g, ] == 1L))
@@ -657,12 +668,20 @@
     }
     return(log(rowSums(w_all)))
   }
-  path <- matrix(1, n_s, 1L)
-  for (k in ks) {
-    path <- .edt_conv_pmf(path, pars$pmf[[k]])
-  }
+  path <- .edt_path_pmf(pars, ks)
   f <- .edt_lookup(.edt_row_cumsum(path), seq_len(win) - 1L, cdf = TRUE)
   return(log(rowSums(w_all * f)))
+}
+
+#' Pmf of the sum of several delays
+#' @param pars Parameters of the row, from [.edt_row_pars()].
+#' @param ks Indices of the delays. With none the sum is `0`.
+#' @return A draw by day matrix, from day `0`.
+#' @keywords internal
+.edt_path_pmf <- function(pars, ks) {
+  return(Reduce(
+    .edt_conv_pmf, pars$pmf[ks], matrix(1, NROW(pars$perror), 1L)
+  ))
 }
 
 #' Events on the path from an event up to the root
