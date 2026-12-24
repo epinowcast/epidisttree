@@ -296,9 +296,11 @@ test_that("a wrong record is of an event by the last contact day", {
   delay <- one_delay()
   dp <- one_delay_pars(perror = 0.3)
   got <- function(dates, tcens, ...) {
+    # The density of the delay rises steeply from 0, so 20 nodes leave a gap of
+    # 2e-4.
     out <- latent_vs_marginal(
       delay, dates, dp,
-      win = 16L, q = 20L, tcens = tcens, ...
+      win = 16L, q = 40L, tcens = tcens, ...
     )
     return(out$latent - out$marginal)
   }
