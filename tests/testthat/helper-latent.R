@@ -558,11 +558,11 @@ latent_no_record <- function(data, st, dp, win, D, tend, pmiss = dp$pmiss,
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
     list(i = 1L), dp, list(Dk = Dk)
   ))
-  lags <- do.call(fns$epidisttree_latent_lags, c(
-    list(i = 1L), dp, list(Dk = Dk, lagmax = Dk, lnorm = lnorm)
-  ))
   tails <- do.call(fns$epidisttree_latent_tails, c(
-    list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = tend)
+    list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = max(Dk))
+  ))
+  lags <- do.call(fns$epidisttree_latent_lags, c(
+    list(i = 1L), dp, list(Dk = Dk, lagmax = Dk, tails = tails)
   ))
   return(exp(fns$epidisttree_latent_no_record(
     parent = as.integer(st$parent[1, ]),
