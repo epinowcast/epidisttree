@@ -27,7 +27,7 @@ knitr::opts_chunk$set(
 ```{r run-setup, ref.label = c("packages", "delays", "simulate-setup", "simulate", "summarise-fit", "fit-epidisttree", "default-limits"), include = FALSE}
 ```
 
-```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-bend", "fit-curve-cubic", "fit-curve-ns", "fit-curve-gp", "fit-curve-k", "fit-waves"), include = FALSE, cache = TRUE}
+```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-bend", "fit-curve-cubic", "fit-curve-ns", "gp-curve", "fit-curve-gp", "fit-curve-k", "fit-waves"), include = FALSE, cache = TRUE}
 ```
 
 ```{r run-summaries, ref.label = c("fit-all", "onset-prep", "estimates-prep", "curve-prep", "diagnostics"), include = FALSE}
@@ -428,7 +428,7 @@ It can help when you do not know how quickly incidence changes.
 We add a straight line in `root_day`, so the Gaussian process describes how onsets depart from steady growth or decline.
 We fit it to three of the eight line lists: flat, growing at 5% a day and peaked, each with short delays.
 
-```{r fit-curve-gp, eval = FALSE}
+```{r gp-curve, eval = FALSE}
 gp_curve <- bf(
   mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
   lroot ~ root_day + gp(root_day, k = 9, c = 3 / 4, scale = FALSE)
@@ -447,6 +447,9 @@ gp_prior <- c(
     class = "sdgp", dpar = "lroot"
   )
 )
+```
+
+```{r fit-curve-gp, eval = FALSE}
 gp_lists <- ll(c("flat", "growing 5%", "peaked"))
 fit_curve_gp <- map(
   sims[gp_lists], fit_epidisttree,
@@ -488,7 +491,7 @@ fit_curve_bend_k15 <- map(
 ```
 
 We fit the default curve, and the same curve with `k = 8`, to the line lists with two waves and with a recent peak.
-We also fit the curve with an estimated bend to the one with two waves.
+We also fit the curve with an estimated bend to both, and the Gaussian process and exponential growth to the one with a recent peak.
 
 ```{r fit-waves, eval = FALSE}
 default_k8 <- bf(
@@ -501,8 +504,16 @@ bend_k4 <- bf(
 fit_waves <- list(
   curve = map(wave_sims, fit_epidisttree, primary = "curve"),
   "estimated bend" = map(
-    wave_sims["two waves"], fit_epidisttree,
+    wave_sims, fit_epidisttree,
     primary = "curve", formula = bend_k4
+  ),
+  "Gaussian process" = map(
+    wave_sims["just peaked"], fit_epidisttree,
+    primary = "curve", formula = gp_curve, prior = gp_prior
+  ),
+  expgrowth = map(
+    wave_sims["just peaked"], fit_epidisttree,
+    primary = "expgrowth"
   ),
   "curve, k = 8" = map(
     wave_sims, fit_epidisttree,
@@ -604,7 +615,7 @@ p_onset
   They differ more among the few people recorded at the quiet end of an outbreak (Figure \@ref(fig:onset-when-plot)).
 - With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
 - On the peaked line list every fit is a little late, the flat prior least.
-- The Gaussian process gives the same onsets as the other curves, but two of its three fits, flat and peaked, had too few effective samples (see [which fits sampled well](#sampling)).
+- The Gaussian process gives the same onsets as the other curves, but its fits to the flat and peaked line lists had too few effective samples (see [which fits sampled well](#sampling)).
 
 Exponential growth assumes one growth rate over the whole root window.
 It comes close to the simulated rate in both growth and decline at 5% a day with long delays.
@@ -718,7 +729,7 @@ p_curve <- ggplot(onsets, aes(x = date)) +
 # How far a curve can bend, with the default `k` and with a larger one.
 bend_sims <- c(sims[peaked], wave_sims)
 bend_models <- c("curve", "curve, k = 15", "estimated bend, k = 15")
-bend_fits <- list_modify(fit_waves, !!!map(
+bend_fits <- list_modify(discard_at(fit_waves, "expgrowth"), !!!map(
   set_names(bend_models), \(m) c(by_model[[m]][peaked], fit_waves[[m]])
 ))
 # Stack one table of every line list.
@@ -757,11 +768,19 @@ Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of
 - The curves smooth the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
 - In the week around the peak the default curve holds a smaller share of onsets than the true share.
 
+```{r recent-onsets, include = FALSE}
+recent_onsets <- function() {
+  sim <- pluck(wave_sims, "just peaked")
+  onsets <- pull(pluck(sim, "people"), onset)
+  return(sum(onsets > pluck(sim, "last") - 7))
+}
+```
+
 ```{r waves-plot, fig.height = 6, fig.cap = "Share of true onsets on each day (bars), the simulated share (dashed line) and the fitted root curves with 90% credible intervals (coloured lines), for the line lists with a peak, two waves and a recent peak."}
 p_waves
 ```
 
-Figure \@ref(fig:waves-plot) shows how `k` changes what the curve can follow.
+Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it can follow.
 
 - On the peaked line list, `k = 15` with `fx = TRUE` follows the peak more closely than the default curve.
   Its intervals are about twice as wide, and it turns up at the end of March, which was not simulated.
@@ -769,9 +788,12 @@ Figure \@ref(fig:waves-plot) shows how `k` changes what the curve can follow.
 - Neither curve with `k = 15` moved the imputed onsets near the peak.
 - With two waves, both curves with `k = 4` are nearly flat and miss both waves.
   With `k = 8` the curve finds both, on about the right days, though it smooths their peaks.
-- After a recent peak, the curves with `k = 4` and `k = 8` both level off but do not turn down, though the simulated outbreak falls by 5% a day in the last week.
-  The default curve's 95% interval for growth in that week leaves this rate out, and with `k = 8` the interval only just includes it.
-  So a larger `k` did not solve this, and we did not fit the other root priors to this line list.
+- After a recent peak no curve turns down, though the simulated outbreak falls by 5% a day in the last week.
+  The default curve and `k = 8` level off, while the Gaussian process and the estimated bend keep growing.
+  Only the 95% interval of `k = 8` for growth in that week includes the simulated rate, and only just.
+- Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
+- Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, as many onsets that recent had no date recorded yet.
+  The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
 
 Use a larger `k` when an outbreak has more than one wave.
 If it then follows bends you do not believe, leave out `fx = TRUE` to make the curve smoother, though the fit takes longer.
@@ -812,7 +834,7 @@ Table \@ref(tab:limits-table) covers every fit in this article, including those 
 
 - Every fit of the default curve, the cubic, the natural spline, the flat prior and exponential growth is within the limits, with no divergences.
 - `r within("estimated bend")` of the `r fits_of("estimated bend")` fits of the curve with an estimated bend are within them.
-  The others are the flat line list and 3% growth with long delays, where the slope and bends of the curve have too few effective samples.
+  The others are the flat line list, 3% growth with long delays and the recent peak, where the slope and bends of the curve have too few effective samples.
   The default curve does not estimate how much it bends, and it samples well on the same line lists.
 - `r within("Gaussian process")` of the `r fits_of("Gaussian process")` fits of the Gaussian process is within them.
   The flat line list has too many divergences and too few effective samples.
