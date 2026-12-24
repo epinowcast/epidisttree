@@ -35,6 +35,8 @@
 #' at how the parameter enters the main one.
 #' It misses a parameter that is multiplied by 0 for everyone left, so give
 #' non-linear parameters priors.
+#' It also misses a fold where everyone left has the same measured value of a
+#' covariate in [brms::me()], so give that coefficient a prior there.
 #'
 #' To compare fits, give them to one call of `kfold()`, or give each call the
 #' same `folds` vector.
