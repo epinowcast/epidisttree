@@ -10,8 +10,9 @@
 #'
 #' @param object A fit from [epidist::epidist()] with an
 #'   `epidist_tree_model`.
-#' @param newdata Rows to evaluate the parameters at. Defaults to the rows
-#'   the model was fitted to, as in [epidist::delay_parameter_draws()].
+#' @param newdata Rows to evaluate the parameters at. They need only the
+#'   covariates in the model's formulas. Defaults to the rows the model was
+#'   fitted to, as in [epidist::delay_parameter_draws()].
 #'   [epidisttree_delay_summary_draws()] defaults to one row per stratum.
 #' @param ... Arguments passed to [brms::prepare_predictions()], such as
 #'   `ndraws`, `draw_ids` or `re_formula`. With a subset of draws, `.chain`
@@ -82,7 +83,8 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #' There is one row per draw, stratum and delay.
 #'
 #' @inheritParams epidisttree_delay_parameter_draws
-#' @param newdata Rows to evaluate the delays at. Defaults to one row per
+#' @param newdata Rows to evaluate the delays at. They need only the
+#'   covariates in the model's formulas. Defaults to one row per
 #'   stratum of the variables in the model's formulas, from
 #'   [epidist::epidist_strata()]. The day of the root curve, `root_day`, is
 #'   left out, as the curve is shared by every row. When a parameter uses a
@@ -454,6 +456,28 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   return(pp)
 }
 
+#' Give new data that hold only covariates the columns of the model
+#'
+#' The parameters depend on the covariates and not on the records of a row,
+#' so any row of the fit can give the other columns, as in
+#' [.edt_default_newdata()]. Data with some of these columns, or prepared as
+#' an `epidist_tree_model`, are left as they are.
+#' @inheritParams .edt_prepare
+#' @return `newdata` with the model's columns.
+#' @keywords internal
+.edt_fill_newdata <- function(object, newdata) {
+  st <- .edt_family_info(object)$structure
+  own <- c(.edt_vint_cols(st), "root_day", "y", "n")
+  if (is_epidist_tree_model(newdata) || any(own %in% names(newdata))) {
+    return(newdata)
+  }
+  from <- object$data[which(object$data$n > 0)[1], ]
+  for (col in intersect(own, names(from))) {
+    newdata[[col]] <- rep(from[[col]], nrow(newdata))
+  }
+  return(newdata)
+}
+
 #' Prepare draws for `newdata` without checking them
 #' @inheritParams .edt_prepare
 #' @return As [.edt_prepare()].
@@ -467,12 +491,16 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   .edt_cache_clear(object$family$edt_cache)
   info <- object$family$epidisttree
   newdata <- .edt_pathway_data(object, newdata, copies = FALSE)
+  newdata <- .edt_fill_newdata(object, newdata)
   in_window <- newdata$n == 0
   if (!is.null(newdata[["edt_unit"]])) {
     in_window <- in_window & newdata[["edt_unit"]] == 0
   }
+  # Without the columns that the rows of the window set, `brms` stops and
+  # names those that are missing.
+  has_cols <- all(c("n", "edt_tref", "root_day") %in% names(newdata))
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
-    !any(in_window)) {
+    has_cols && !any(in_window)) {
     # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
     newdata <- as.data.frame(newdata)
@@ -1118,7 +1146,8 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' as `lroot ~ s(root_day, by = site)`, is given for each of their values.
 #'
 #' @inheritParams epidisttree_prob_draws
-#' @param newdata Rows to evaluate the curve at. Defaults to one row per
+#' @param newdata Rows to evaluate the curve at. They need only the
+#'   covariates in the model's formulas. Defaults to one row per
 #'   stratum of the variables in the `lroot` formula, from
 #'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
 #'   day of the root window is returned.

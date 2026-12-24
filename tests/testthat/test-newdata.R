@@ -101,3 +101,42 @@ test_that("the Stan row log-likelihood of new data matches the fitted rows", {
   new <- newdata_prep(curve, d[rows, ])
   expect_equal(stan_ll(new), row_log_lik(new), tolerance = 1e-8)
 })
+
+test_that("draws of the parameters need only the covariates in new data", {
+  for (primary in c("curve", "uniform")) {
+    lroot <- if (primary == "curve") list(lroot ~ s(root_day, k = 5) + grp)
+    formula <- do.call(brms::bf, c(
+      list(mu ~ age + outcome, perror ~ grp, ppathdead ~ grp), lroot
+    ))
+    fit <- made_up_fit(open_sim(40, 3, primary), formula)
+    # The covariates of two people, the later one first.
+    rows <- fit$data[which(fit$data$n > 0)[c(7, 2)], ]
+    own <- as.data.frame(rows)[c("age", "grp", "outcome")]
+    # One person has each outcome.
+    own$outcome <- c("died", "lived")
+    full <- rows
+    full$outcome <- own$outcome
+    full$edt_paths <- c(2L, 1L)
+    full$edt_pathway <- 2:1
+    draws <- list(
+      epidisttree_delay_parameter_draws, epidisttree_prob_draws,
+      function(...) epidisttree_delay_summary_draws(..., method = "analytic"),
+      epidisttree_pathway_draws
+    )
+    if (primary == "curve") {
+      draws <- c(draws, epidisttree_root_draws)
+    }
+    for (f in draws) {
+      expect_identical(
+        f(fit, newdata = own), f(fit, newdata = full),
+        info = primary
+      )
+      expect_error(f(fit, newdata = own["age"]), "grp")
+      # Some of the model's columns, so the rest are not filled in.
+      expect_error(f(fit, newdata = cbind(own, n = 1)), "'y'")
+    }
+    # A date needs the records.
+    expect_error(epidisttree_date_draws(fit, newdata = own), "newdata")
+    expect_error(epidisttree_predicted_draws(fit, newdata = own), "newdata")
+  }
+})
