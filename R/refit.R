@@ -24,11 +24,14 @@
   if (!.edt_updating(data, args)) {
     if (is.environment(formula$family$edt_store)) {
       formula$family$edt_store$algorithm <- .edt_algorithm(args)
+      formula$family$edt_store$data2 <- args$data2
     }
     return(list(data = data, args = args, formula = formula))
   }
-  # `update()` does not pass on the algorithm of the fit, so the store keeps it.
+  # `update()` does not pass on the algorithm and `data2` of the fit, so the
+  # store keeps them.
   args$algorithm <- args$algorithm %||% family$edt_store$algorithm
+  args$data2 <- args$data2 %||% family$edt_store$data2
   change <- args[["formula."]]
   # A prior on the scale of an error kernel changes its reach.
   error_dpars <- .edt_family_info(family)$spec$error$dpars
@@ -36,11 +39,13 @@
     any(args$prior$dpar %in% error_dpars)
   if (
     !is.null(args$prior) ||
-      !identical(args$algorithm, family$edt_store$algorithm)
+      !identical(args$algorithm, family$edt_store$algorithm) ||
+      !identical(args$data2, family$edt_store$data2)
   ) {
     # The refit has its own store, so the fit keeps its settings.
     family$edt_store <- list2env(as.list(family$edt_store), parent = emptyenv())
     family$edt_store$algorithm <- args$algorithm
+    family$edt_store$data2 <- args$data2
     if (!is.null(args$prior)) {
       args$prior <- .edt_keep_priors(args$prior, family$edt_store$prior)
       family$edt_store$prior <- args$prior
@@ -96,7 +101,8 @@
   args$stanvars <- suppressMessages(
     epidist::epidist_stancode(
       data,
-      family = family, formula = formula, prior = args$prior
+      family = family, formula = formula, prior = args$prior,
+      data2 = args$data2
     ),
     classes = "epidisttree_flat_prior"
   )

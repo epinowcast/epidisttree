@@ -4,7 +4,7 @@
 \alias{.edt_flat_effects}
 \title{The covariate effects on the offsets with a flat prior}
 \usage{
-.edt_flat_effects(data, formula, prior)
+.edt_flat_effects(data, formula, prior, data2 = NULL)
 }
 \arguments{
 \item{data}{An \code{epidist_tree_model} after
@@ -13,6 +13,8 @@
 \item{formula}{The model formula.}
 
 \item{prior}{A \code{brmsprior}, or \code{NULL} for none.}
+
+\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
 }
 \value{
 The rows of \code{\link[brms:default_prior]{brms::default_prior()}} of the effects, as a data

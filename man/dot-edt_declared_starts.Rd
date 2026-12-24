@@ -9,7 +9,8 @@
   data,
   family,
   formula,
-  sdata = brms::make_standata(formula, data = data, family = family)
+  data2 = NULL,
+  sdata = brms::make_standata(formula, data = data, family = family, data2 = data2)
 )
 }
 \arguments{
@@ -22,6 +23,8 @@
 \item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
+
+\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
 
 \item{sdata}{The Stan data of the model.}
 }

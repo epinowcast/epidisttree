@@ -18,7 +18,8 @@ The model formula with those variables replaced.
 The curve's basis is built away from the user's environment, so a
 variable such as \code{k} in \code{s(root_day, k = k)} would not be found there.
 Numeric variables found in a formula's environment are replaced by
-their values, other than those with the name of a parameter. As in R's own
+their values, other than those with the name of a parameter and those
+\code{brms} looks up in \code{data2} (see \code{\link[=.edt_data2_names]{.edt_data2_names()}}). As in R's own
 formulas, a column of the data goes before a number of the same name,
 except in a setting of a smooth (see \code{\link[=.edt_put_settings]{.edt_put_settings()}}). The \code{y} and
 \code{n} the model adds are not columns the user gave, so they do not.
