@@ -374,6 +374,13 @@ fit_epidisttree <- function(sim, primary, formula = by_event, prior = NULL) {
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
+  # Test branch only: brms carries on when a chain is lost.
+  n_chains <- brms::nchains(fit)
+  n_draws <- brms::ndraws(fit)
+  cat("[chains]", n_chains, "chains", n_draws, "draws\n", file = stderr())
+  if (n_chains != 2 || n_draws != 2000) {
+    stop("A chain is missing: ", n_chains, " chains, ", n_draws, " draws")
+  }
   return(summarise_fit(fit, model_data, sim, primary))
 }
 # Test branch only: keep each fit's summary as it finishes, and reuse it.

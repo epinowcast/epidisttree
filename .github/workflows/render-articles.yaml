@@ -162,10 +162,32 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
 
+      # Test branch only: the versions the saved fits used.
+      - name: Pin primarycensored and epidist
+        run: |
+          pin() {
+            git clone --quiet "https://github.com/epinowcast/$1" \
+              "$RUNNER_TEMP/$1"
+            git -C "$RUNNER_TEMP/$1" checkout --quiet "$2"
+            R CMD INSTALL --no-docs "$RUNNER_TEMP/$1"
+            echo "[pin] $1 $(git -C "$RUNNER_TEMP/$1" rev-parse HEAD)"
+          }
+          pin primarycensored 1f4aa5d7e8aef50d552c7039258fc2598592570e
+          pin epidist a2d90be40f3d48234b98b90b2326a4ddd4a966aa
+          R CMD INSTALL --no-docs .
+          # The installed Stan code must be that of the pinned commit.
+          installed=$(Rscript -e \
+            'cat(system.file("stan", package = "primarycensored"))')
+          diff -r "$RUNNER_TEMP/primarycensored/inst/stan" "$installed"
+          echo "[pin] installed primarycensored Stan code matches"
+
       - name: Fit
         timeout-minutes: 320
         run: |
           mkdir -p "$GROWTH_FITS"
+          (while sleep 30; do
+            echo "[memory] $(free -m | awk '/^Mem/ {print $3 " of " $2 " MB"}')"
+          done) &
           Rscript .github/growth-fits.R
 
       - uses: actions/upload-artifact@v7
