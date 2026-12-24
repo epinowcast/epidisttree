@@ -13,23 +13,6 @@ sim <- function(n, seed, primary = "uniform") {
   return(open_sim(n, seed, primary, date_min = as.Date("2024-12-01")))
 }
 
-# `update()` reads the number of draws and chains of a fit, which an empty
-# one lacks.
-refit <- function(fit, newdata, ...) {
-  skip_if_not_installed("rstan")
-  draws <- list(structure(list(), args = list(control = list())))
-  fit$fit <- methods::new(
-    methods::getClass("stanfit", where = asNamespace("rstan")),
-    sim = list(
-      iter = 20, warmup = 10, chains = 1, thin = 1, samples = draws
-    )
-  )
-  return(suppressWarnings(suppressMessages(stats::update(
-    fit,
-    newdata = newdata, empty = TRUE, recompile = TRUE, ...
-  ))))
-}
-
 expect_same_stan_data <- function(got, want) {
   got <- brms::standata(got)
   want <- brms::standata(want)

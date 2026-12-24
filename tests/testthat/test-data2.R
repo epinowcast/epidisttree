@@ -1,0 +1,124 @@
+# Group effects with a known covariance matrix, `gr(site, cov = A)`. The models
+# are built in the steps of `epidist::epidist()`, with `data2` given to each.
+sites <- c("s1", "s2", "s3")
+known <- 0.5 + diag(0.5, 3)
+dimnames(known) <- list(sites, sites)
+
+site_model <- function(n = 40, seed = 3, latent = FALSE) {
+  delays <- epidisttree_delays(
+    c("onset", "onset"), c("death", "recovery"),
+    pathway = list("died", "recovered")
+  )
+  sim <- withr::with_seed(seed, simulate_epidisttree(
+    n, delays,
+    mean = c(4, 6), sd = c(2, 3), pathway_probs = c(0.4, 0.6),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+  ))
+  sim$observed$site <- rep_len(sites, nrow(sim$observed))
+  model <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    pathway = "pathway", obs_date = as.Date("2025-03-20"), max_delay = 20,
+    date_min = as.Date("2025-01-01")
+  ))
+  if (latent) class(model) <- c("epidist_tree_latent_model", class(model))
+  return(model)
+}
+
+# `term` is the group effect of a formula, with or without its covariance.
+site_formula <- function(on, term) {
+  # A matrix of this name can be found from the formula.
+  A <- known # nolint: object_name_linter, object_usage_linter.
+  rhs <- c(mu = "1", if (on == "lroot") c(lroot = "1 + s(root_day, k = 5)"))
+  if (!on %in% names(rhs)) rhs[on] <- "1"
+  rhs[on] <- paste(rhs[on], "+", term)
+  forms <- lapply(names(rhs), function(dpar) {
+    return(stats::as.formula(paste(dpar, "~", rhs[[dpar]])))
+  })
+  return(do.call(brms::bf, forms))
+}
+
+build <- function(model, formula, prior = NULL, data2 = NULL) {
+  family <- epidist::epidist_family(model, brms::lognormal())
+  formula <- epidist::epidist_formula(model, family, formula)
+  data <- suppressMessages(
+    epidist::epidist_transform_data_model(model, family, formula)
+  )
+  if (is.null(prior)) {
+    prior <- epidist::epidist_prior(data, family, formula, NULL)
+  }
+  stanvars <- suppressMessages(epidist::epidist_stancode(
+    data,
+    family = family, formula = formula, prior = prior, data2 = data2
+  ))
+  args <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+    data, list(chains = 2, data2 = data2),
+    family = family, formula = formula
+  )))
+  return(list(
+    data = data, family = family, formula = formula, prior = prior,
+    stanvars = stanvars, args = args
+  ))
+}
+
+unsampled <- function(built, data2) {
+  fit <- suppressWarnings(brms::brm(
+    built$formula,
+    data = built$data, family = built$family, prior = built$prior,
+    stanvars = built$stanvars, data2 = data2, backend = "rstan", empty = TRUE
+  ))
+  class(fit) <- c("epidist_fit", class(fit))
+  attr(fit, "epidist_model_class") <- class(built$data)
+  return(fit)
+}
+
+test_that("a known covariance matrix changes no start or setting", {
+  skip_on_cran()
+  for (latent in c(FALSE, TRUE)) {
+    model <- site_model(latent = latent)
+    for (on in c("mu", "sigmaonsetrecovery", "lroot", "ppathrecovered")) {
+      plain <- build(model, site_formula(on, "(1 | site)"))
+      formula <- site_formula(on, "(1 | gr(site, cov = A))")
+      got <- build(model, formula, plain$prior, list(A = known))
+      expect_identical(got$args$init, plain$args$init)
+      expect_identical(got$args$control, plain$args$control)
+      expect_identical(got$args$data2, list(A = known))
+      expect_identical(
+        lapply(got$stanvars, `[[`, "scode"),
+        lapply(plain$stanvars, `[[`, "scode")
+      )
+    }
+  }
+})
+
+test_that("update() keeps or replaces the known covariance matrix", {
+  skip_on_cran()
+  other <- diag(3)
+  dimnames(other) <- dimnames(known)
+  by_site <- "(1 | gr(site, cov = A))"
+  for (latent in c(FALSE, TRUE)) {
+    first <- site_model(latent = latent)
+    new <- site_model(50, 4, latent)
+    for (on in c("mu", "lroot")) {
+      plain <- build(first, site_formula(on, "(1 | site)"))
+      fit <- unsampled(
+        build(first, site_formula(on, by_site), plain$prior, list(A = known)),
+        list(A = known)
+      )
+      cov_of <- function(x) {
+        return(tcrossprod(brms::standata(x)$Lcov_1))
+      }
+      expect_equal(cov_of(refit(fit, new)), known, ignore_attr = TRUE)
+      changed <- refit(fit, new, data2 = list(A = other))
+      expect_equal(cov_of(changed), other, ignore_attr = TRUE)
+      expect_equal(cov_of(refit(fit, new)), known, ignore_attr = TRUE)
+      sigma <- refit(fit, new, formula. = brms::bf(. ~ ., sigma ~ site))
+      expect_equal(cov_of(sigma), known, ignore_attr = TRUE)
+    }
+  }
+})
+
+test_that("a matrix is not put into the formula of a root curve", {
+  curve <- site_formula("lroot", "(1 | gr(site, cov = A))")
+  got <- .edt_inline_curve_vars(curve, data.frame(site = "s1"))
+  expect_identical(got$pforms$lroot, curve$pforms$lroot)
+})
