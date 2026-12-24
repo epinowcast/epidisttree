@@ -378,6 +378,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   // Delays a slice never uses stay at zero.
   array[K] vector[D] pmf = rep_array(rep_vector(0, D), K);
   array[K] vector[D] cdf = pmf;
+  array[K] vector[D] ccdf = pmf;
   array[P] vector[2 * D - 1] conv = rep_array(rep_vector(0, 2 * D - 1), P);
   array[P] vector[2 * D - 1] cconv = conv;
   array[NT] vector[max(4 * D - 3, 2 * K + 2 * P)] tab;
@@ -518,6 +519,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
             k, r, edt_dpars_pack, Dk[k], primary_params
           );
           cdf[k] = cumulative_sum(pmf[k]);
+          ccdf[k] = epidisttree_tail(pmf[k]);
           held[k] = spmf[s, k];
           kstep[k] = step;
         }
@@ -665,7 +667,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               for (j in 1:nk) {
                 int e = root_children[gc, j];
                 kfree[all_wrong_key, j] = epidisttree_root_child_free(
-                  e, below[gc, e], gc, pair, pdelay, cfcol, ci, cf, cdf,
+                  e, below[gc, e], gc, pair, pdelay, cfcol, ci, cf, cdf, ccdf,
                   cconv, D
                 );
               }
@@ -813,13 +815,13 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               );
               if (ck[1] && cbuiltd[ck[2], ck[3], ck[4]] != step) {
                 ctabd[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
-                  e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, cconv,
+                  e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, ccdf, cconv,
                   dcap, entry, D
                 );
                 cbuiltd[ck[2], ck[3], ck[4]] = step;
               } else if (!ck[1] && cbuilt0[ck[2], ck[3], ck[4]] != step) {
                 ctab0[ck[2], ck[3], ck[4]] = epidisttree_cens_tab(
-                  e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, cconv,
+                  e, x, gc, pj, pdelay, cfcol, ci, cf, pmf, cdf, ccdf, cconv,
                   dcap, entry, D
                 );
                 cbuilt0[ck[2], ck[3], ck[4]] = step;

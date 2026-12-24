@@ -87,7 +87,7 @@ jobs:
           - group: root-curve
             filter: '^(root-curve|newdata|per-event)$'
           - group: last-contact
-            filter: '^last-contact$'
+            filter: '^(last-contact|pending-tail)$'
           - group: int-threading-fit
             filter: '^int-threading-fit$'
           - group: int-threading-open
@@ -115,7 +115,7 @@ jobs:
           - group: latent-kernels
             filter: '^latent-(kernels|lpmf)$'
           - group: latent-parts
-            filter: '^latent-(random|onset|stan|tref|upper-tail)$'
+            filter: '^latent-(all-happened|random|onset|stan|tref|upper-tail)$'
           - group: refit
             filter: '^refit$'
           - group: ranges
