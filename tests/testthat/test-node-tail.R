@@ -85,7 +85,7 @@ test_that("dates are drawn and predicted for a very long delay", {
       )
       draws <- fit$fit@sim$samples[[1]]
       sds <- grepl("sigma.*Intercept", names(draws))
-      means <- grepl("Intercept", names(draws)) & !sds
+      means <- grepl("Intercept", names(draws), fixed = TRUE) & !sds
       draws[sds] <- list(rep(log(0.2), 20))
       draws[means] <- list(rep(log(4) - 0.02, 20))
       fit$fit@sim$samples[[1]] <- draws
