@@ -83,33 +83,6 @@ array[,] int epidisttree_kernel_needs(array[,] int parent,
 }
 
 /**
-  * The softmax logits and kernel parameter of each error family
-  *
-  * @param i Row.
-  * @param error_theta_dp,error_size_dp Index of each family's mixing
-  *   weight and kernel parameter among the distributional parameters, 0
-  *   for none.
-  * @return A column of logits and one of kernel parameters, one row for
-  *   each family.
-  * @ingroup epidisttree
-  */
-matrix epidisttree_error_params(int i, edt_dpars_decl,
-                                data array[] int error_theta_dp,
-                                data array[] int error_size_dp) {
-  int NE = size(error_theta_dp);
-  matrix[NE, 2] out;
-  for (c in 1:NE) {
-    out[c, 1] = error_theta_dp[c] > 0
-                  ? epidisttree_dpar(error_theta_dp[c], i, edt_dpars_pack)
-                  : 0;
-    out[c, 2] = error_size_dp[c] > 0
-                  ? epidisttree_dpar(error_size_dp[c], i, edt_dpars_pack)
-                  : 0;
-  }
-  return out;
-}
-
-/**
   * The normalising constant of each pathway in a stratum
   *
   * @param gused Whether each pathway is in the stratum.
@@ -217,7 +190,6 @@ array[] int epidisttree_store_span(int r, int r_hi, int start,
   * @param start First row of the slice.
   * @param cmp,crow,unit,w,ppath_dp As in tree_lpmf_impl().
   * @param lpc,lnc Each component's likelihood and normalising constant.
-  * @param G Number of pathways.
   * @param u0 The component before the slice's first.
   * @return The log-likelihood of each row, times its number of
   *   individuals.
@@ -226,7 +198,7 @@ array[] int epidisttree_store_span(int r, int r_hi, int start,
 vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
                            array[,] int crow, array[] int unit,
                            array[] real w, vector lpc, vector lnc,
-                           array[] int ppath_dp, int G, int u0) {
+                           array[] int ppath_dp, int u0) {
   int N = size(w);
   vector[N] tgt = rep_vector(0, N);
   for (i in 1:N) {
@@ -242,10 +214,6 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
       tgt[i] = w[i] * (lpc[u] - lnc[u]);
       continue;
     }
-    vector[G] eta = rep_vector(0, G);
-    for (h in 2:G) {
-      eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
-    }
     array[n_u] int path;
     array[n_u] int possible;
     vector[n_u] lc;
@@ -258,7 +226,8 @@ vector epidisttree_row_mix(edt_dpars_decl, int start, array[,] int cmp,
       nc[j] = lnc[u - u0 + 1];
     }
     tgt[i] = w[i] * epidisttree_path_mix(
-      log_softmax(eta), path, possible, lc, nc
+      epidisttree_log_ppath(i, edt_dpars_pack, ppath_dp), path, possible, lc,
+      nc
     );
   }
   return tgt;
@@ -1044,7 +1013,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     }
   }
   return epidisttree_row_mix(
-    edt_dpars_pack, start, cmp, crow, unit, w, lpc, lnc, ppath_dp, G, u0
+    edt_dpars_pack, start, cmp, crow, unit, w, lpc, lnc, ppath_dp, u0
   );
 }
 
