@@ -105,7 +105,7 @@ print(
 )
 
 cat("\n## Declining lists: distance of delays from the truth (sds)\n")
-true <- c(
+simulated <- c(
   "report mean" = 15, "report sd" = 10, "hosp mean" = 20, "hosp sd" = 12,
   perror = 0.05
 )
@@ -113,7 +113,7 @@ distance <- bind_rows(
   filter(results("estimates"), kind == "decline", version == "new"),
   mutate(from_earlier("estimates"), what = sub("onset to ", "", what))
 ) |>
-  mutate(distance = abs(median - true[what]) / sd)
+  mutate(distance = abs(median - simulated[what]) / sd)
 stopifnot(!anyNA(distance$distance))
 inner_join(
   filter(distance, version == "new"), filter(distance, version == "S"),
