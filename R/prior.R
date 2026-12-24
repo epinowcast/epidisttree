@@ -89,7 +89,7 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   if (!"prior" %in% names(args)) {
     return(invisible(NULL))
   }
-  flat <- .edt_flat_effects(data, formula, args$prior)
+  flat <- .edt_flat_effects(data, formula, args$prior, args$data2)
   if (nrow(flat) == 0) {
     return(invisible(NULL))
   }
@@ -124,10 +124,11 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
 #' counts.
 #' @inheritParams .edt_inform_flat_prior
 #' @param prior A `brmsprior`, or `NULL` for none.
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @return The rows of [brms::default_prior()] of the effects, as a data
 #'   frame.
 #' @keywords internal
-.edt_flat_effects <- function(data, formula, prior) {
+.edt_flat_effects <- function(data, formula, prior, data2 = NULL) {
   spec <- .edt_dpar_spec(data)
   forms <- formula$pforms
   dpars <- intersect(
@@ -141,7 +142,9 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   if (length(covariates) == 0 && length(nlpars) == 0) {
     return(data.frame())
   }
-  known <- as.data.frame(brms::default_prior(formula, data = data))
+  known <- as.data.frame(
+    brms::default_prior(formula, data = data, data2 = data2)
+  )
   own <- known$dpar %in% dpars & known$coef != "Intercept"
   found <- known[
     known$class == "b" & nzchar(known$coef) & (own | known$nlpar %in% nlpars), ,

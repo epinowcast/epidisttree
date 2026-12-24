@@ -260,7 +260,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
   )
   sv <- .edt_data_stanvars(data, scalars, arrays)
   if (identical(attr(data, "primary"), "curve")) {
-    sv <- sv + .edt_stan_lq(data, formula, family)
+    sv <- sv + .edt_stan_lq(data, formula, family, list(...)$data2)
   }
   return(Reduce(`+`, list(
     sv, .edt_primary_params_stanvar(),

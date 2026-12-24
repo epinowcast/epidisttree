@@ -4,7 +4,7 @@
 \alias{.edt_with_intercept}
 \title{Parameters with an intercept}
 \usage{
-.edt_with_intercept(data, family, formula)
+.edt_with_intercept(data, family, formula, data2 = NULL)
 }
 \arguments{
 \item{data}{The transformed data, the output of
@@ -13,6 +13,8 @@
 \item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
+
+\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
 }
 \value{
 A list with the names \code{dpars} of the distributional parameters, with

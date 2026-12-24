@@ -67,7 +67,8 @@
 #' The curve's basis is built away from the user's environment, so a
 #' variable such as `k` in `s(root_day, k = k)` would not be found there.
 #' Numeric variables found in a formula's environment are replaced by
-#' their values, other than those with the name of a parameter. As in R's own
+#' their values, other than those with the name of a parameter and those
+#' `brms` looks up in `data2` (see [.edt_data2_names()]). As in R's own
 #' formulas, a column of the data goes before a number of the same name,
 #' except in a setting of a smooth (see [.edt_put_settings()]). The `y` and
 #' `n` the model adds are not columns the user gave, so they do not.
@@ -80,7 +81,7 @@
   columns <- setdiff(names(data), c("y", "n"))
   formula$pforms[used] <- lapply(formula$pforms[used], function(f) {
     vals <- Filter(is.numeric, mget(
-      setdiff(all.vars(f), c(used, "root_day")),
+      setdiff(all.vars(f), c(used, "root_day", .edt_data2_names(f))),
       envir = environment(f), inherits = TRUE, ifnotfound = list(NULL)
     ))
     out <- .edt_put_settings(f, vals)
@@ -91,6 +92,28 @@
     return(out)
   })
   return(formula)
+}
+
+#' The names in a formula that `brms` looks up in `data2`
+#'
+#' They are in the `cov` of `gr()` and `mm()`, and the matrix `M` of `car()`,
+#' `sar()` and `fcor()`.
+#' @param expr A formula or a part of one.
+#' @return A character vector of names.
+#' @keywords internal
+.edt_data2_names <- function(expr) {
+  if (!is.call(expr)) {
+    return(character(0))
+  }
+  term <- deparse1(expr[[1]])
+  found <- character(0)
+  if (term %in% c("gr", "mm")) {
+    found <- all.vars(expr$cov)
+  } else if (term %in% c("car", "sar", "fcor")) {
+    found <- all.vars(match.call(getExportedValue("brms", term), expr)$M)
+  }
+  inner <- lapply(as.list(expr)[-1], .edt_data2_names)
+  return(unique(c(found, unlist(inner))))
 }
 
 #' Put values into the settings of the smooths of a formula
@@ -291,8 +314,8 @@
     identical(attr(f, "decomp"), "QR") || isTRUE(attr(f, "nl"))) {
     return(structure(numeric(0), follows = logical(0)))
   }
-  sdata <- brms::make_standata(formula, data = data)
-  x <- cbind(sdata$X_lroot, sdata$Xs_lroot)
+  sdata <- brms::make_standata(.edt_growth_formula(formula), data = data)
+  x <- cbind(sdata$X, sdata$Xs)
   x <- x[, colnames(x) != "Intercept", drop = FALSE]
   change <- .edt_growth_change(x, .edt_window_grid(data))
   growth <- as.numeric(gsub("[^0-9.]", "", sub(
@@ -304,6 +327,25 @@
     growth / ifelse(follows, change, 1),
     names = colnames(x), follows = follows
   ))
+}
+
+#' The terms of the root curve whose coefficients get a growth prior
+#'
+#' These are its population-level terms and the smooths. The others, such as
+#' group effects, have no such coefficients, and may need `data2`, which a
+#' model's priors are set without.
+#' @inheritParams .edt_stan_lq
+#' @return A formula of those terms for the counts `n`.
+#' @keywords internal
+.edt_growth_formula <- function(formula) {
+  terms <- brms::brmsterms(formula)$dpars$lroot
+  out <- stats::reformulate("1", response = "n")
+  out[[3]] <- terms$fe[[2]]
+  if (!is.null(terms$sm)) {
+    out[[3]] <- call("+", out[[3]], terms$sm[[2]])
+  }
+  environment(out) <- environment(terms$fe)
+  return(brms::bf(out))
 }
 
 #' Largest change in a day of each column over the root window
@@ -405,9 +447,10 @@
 #'   [epidist::epidist_transform_data()].
 #' @param formula The model formula.
 #' @param family The model family.
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @return A `stanvars` object.
 #' @keywords internal
-.edt_stan_lq <- function(data, formula, family) {
+.edt_stan_lq <- function(data, formula, family, data2 = NULL) {
   W <- attr(data, "edt_W")
   sv <- brms::stanvar(x = W, name = "edt_W", scode = "int edt_W;")
   if (!.edt_smooth_curve(data)) {
@@ -419,7 +462,10 @@
   grid_rows <- .edt_window_grid(data)
   n_c <- nrow(grid_rows)
   lroot <- .edt_lroot_code(
-    brms::make_stancode(formula, data = data, family = family),
+    brms::make_stancode(
+      formula,
+      data = data, family = family, data2 = data2
+    ),
     .edt_curve_forms(formula)
   )
   code <- paste0(

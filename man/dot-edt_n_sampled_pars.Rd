@@ -4,7 +4,7 @@
 \alias{.edt_n_sampled_pars}
 \title{Count the parameters the sampler draws}
 \usage{
-.edt_n_sampled_pars(data, family, formula)
+.edt_n_sampled_pars(data, family, formula, data2 = NULL)
 }
 \arguments{
 \item{data}{The transformed data, the output of
@@ -13,6 +13,8 @@
 \item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
+
+\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
 }
 \value{
 The number of parameters, or \code{NA} with a warning if they could
