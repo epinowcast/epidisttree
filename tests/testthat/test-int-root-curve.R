@@ -189,6 +189,14 @@ test_that("a fitted Gaussian process per group is the curve brms predicts", {
   observed <- sim$observed
   # Groups of different sizes, whose rows are not together.
   observed$site <- rep_len(c("a", "b", "c", "a", "a"), nrow(observed))
+  # An exact process with a long length scale has a nearly singular covariance
+  # matrix, whose Cholesky factor in Stan and in R differs by rounding. These
+  # are short, and differ by group.
+  short <- brms::set_prior(
+    paste0("constant(", c(0.03, 0.04, 0.05), ")"),
+    class = "lscale", coef = paste0("gproot_daysite", c("a", "b", "c")),
+    dpar = "lroot"
+  )
   curves <- list(
     lroot ~ gp(root_day, by = site, k = 5),
     lroot ~ gp(root_day, by = site),
@@ -204,6 +212,7 @@ test_that("a fitted Gaussian process per group is the curve brms predicts", {
       fit <- suppressMessages(suppressWarnings(epidist::epidist(
         data,
         formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+        prior = short,
         backend = "cmdstanr", chains = 1, iter = 20, refresh = 0, seed = 1,
         init = 0.1, sig_figs = 18
       )))
@@ -215,7 +224,7 @@ test_that("a fitted Gaussian process per group is the curve brms predicts", {
         stan <- draws[, sprintf("edt_lq[%d,%d]", seq_len(W), c), drop = FALSE]
         stan <- matrix(as.numeric(stan), nrow(stan))
         expect_equal(stan, unname(.edt_root_curve(prep, i = i)),
-          tolerance = 1e-8, label = paste(deparse1(lroot), "curve", c)
+          tolerance = 1e-10, label = paste(deparse1(lroot), "curve", c)
         )
       }
     }
