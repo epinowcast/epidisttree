@@ -6,7 +6,12 @@ named as in the Stan code, for those the model estimates.
 ## Usage
 
 ``` r
-.edt_init_means(data, family, formula, data2 = NULL)
+.edt_init_means(
+  data,
+  family,
+  formula,
+  model = .edt_brms_model(data, family, formula)
+)
 ```
 
 ## Arguments
@@ -26,11 +31,10 @@ named as in the Stan code, for those the model estimates.
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
 
-- data2:
+- model:
 
-  The `data2` given to
-  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
-  `NULL`.
+  Output of
+  [`.edt_brms_model()`](https://epidisttree.epinowcast.org/reference/dot-edt_brms_model.md).
 
 ## Value
 

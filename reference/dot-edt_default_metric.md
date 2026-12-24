@@ -8,7 +8,13 @@ before this is called.
 ## Usage
 
 ``` r
-.edt_default_metric(data, args, family, formula)
+.edt_default_metric(
+  data,
+  args,
+  family,
+  formula,
+  model = .edt_brms_model(data, family, formula, args$data2)
+)
 ```
 
 ## Arguments
@@ -33,6 +39,11 @@ before this is called.
 
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
+
+- model:
+
+  Output of
+  [`.edt_brms_model()`](https://epidisttree.epinowcast.org/reference/dot-edt_brms_model.md).
 
 ## Value
 

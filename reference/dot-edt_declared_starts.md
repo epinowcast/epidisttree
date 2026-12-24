@@ -10,8 +10,7 @@ Keep the starts that the Stan code declares
   data,
   family,
   formula,
-  data2 = NULL,
-  sdata = brms::make_standata(formula, data = data, family = family, data2 = data2)
+  model = .edt_brms_model(data, family, formula)
 )
 ```
 
@@ -36,15 +35,10 @@ Keep the starts that the Stan code declares
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
 
-- data2:
+- model:
 
-  The `data2` given to
-  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
-  `NULL`.
-
-- sdata:
-
-  The Stan data of the model.
+  Output of
+  [`.edt_brms_model()`](https://epidisttree.epinowcast.org/reference/dot-edt_brms_model.md).
 
 ## Value
 

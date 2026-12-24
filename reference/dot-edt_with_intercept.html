@@ -81,28 +81,15 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_with_intercept</span><span class="op">(</span><span class="va">data</span>, <span class="va">family</span>, <span class="va">formula</span>, data2 <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_with_intercept</span><span class="op">(</span><span class="va">prior</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>The transformed data, the output of
-<code><a href="https://epidist.epinowcast.org/reference/epidist_transform_data_model.html" class="external-link">epidist_transform_data_model()</a></code>.</p></dd>
-
-
-<dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
-<dd><p>The model's family, from <code><a href="https://epidist.epinowcast.org/reference/epidist_family.html" class="external-link">epidist::epidist_family()</a></code>.</p></dd>
-
-
-<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>The model's formula, from <code><a href="https://epidist.epinowcast.org/reference/epidist_formula.html" class="external-link">epidist::epidist_formula()</a></code>.</p></dd>
-
-
-<dt id="arg-data-">data2<a class="anchor" aria-label="anchor" href="#arg-data-"></a></dt>
-<dd><p>The <code>data2</code> given to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brms::brm()</a></code>, or <code>NULL</code>.</p></dd>
+<dl><dt id="arg-prior">prior<a class="anchor" aria-label="anchor" href="#arg-prior"></a></dt>
+<dd><p>The default priors of the model, from <code>brms</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
