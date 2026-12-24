@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [pcd gamma]
+        job: [pcd suite 1, pcd suite 2, pcd suite 3]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -78,8 +78,7 @@ jobs:
       - if: startsWith(matrix.job, 'pcd')
         working-directory: pc
         run: |
-          Rscript -e 'r <- as.data.frame(testthat::test_dir("tests/testthat", filter = if ("${{ matrix.job }}" == "pcd gamma") "stan-gamma-cpp|pcd-stan-cpp-tools", package = "primarycensored", load_package = "installed", reporter = "check", stop_on_failure = FALSE)); print(r[grepl("stan|cpp", r$file), c("file", "test", "nb", "failed", "skipped", "error", "real")]); cat("TOTAL failed", sum(r$failed), "errors", sum(r$error), "skipped", sum(r$skipped), "passed", sum(r$passed), "\n")'
-          Rscript ../inst/dev/gamma-cpp/far.R
+          Rscript ../inst/dev/gamma-cpp/suite.R ${{ matrix.job }}
         env:
           NOT_CRAN: true
       - if: matrix.job == 'probe'
