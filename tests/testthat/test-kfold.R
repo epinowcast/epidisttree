@@ -211,9 +211,10 @@ test_that("a fold that leaves a coefficient without data stops and names it", {
   folds <- ifelse(people$site == "c", 1, 2)
   flat <- made_up_fit(people, brms::bf(mu ~ 1, perror ~ site))
   expect_error(
-    with_made_up_refits(brms::kfold(flat, folds = folds)), "perror_sitec"
+    with_made_up_refits(brms::kfold(flat, folds = folds)),
+    "perror_sitec.*no prior of their own"
   )
-  # A prior is enough for the fold to be proper.
+  # A prior on the coefficient is enough.
   with_prior <- flat
   with_prior$prior$prior[
     with_prior$prior$class == "b" & with_prior$prior$dpar == "perror" &
@@ -226,6 +227,39 @@ test_that("a fold that leaves a coefficient without data stops and names it", {
   first <- ifelse(people$site == "a", 1, 2)
   expect_error(
     with_made_up_refits(brms::kfold(flat, folds = first)), "perror_siteb"
+  )
+})
+
+test_that("a fold that leaves a monotonic effect without data stops", {
+  people <- fold_people()
+  people$ord <- match(people$site, c("a", "b", "c"))
+  # A fold keeps only the lowest level, where the effect is multiplied by 0.
+  lowest <- ifelse(people$ord == 1, 1, 2)
+  # Each fold keeps two levels or more.
+  mixed <- rep_len(c(1, 1, 1, 2, 2, 2), nrow(people))
+  formulas <- list(
+    moord = brms::bf(mu ~ mo(ord)),
+    perror_moord = brms::bf(mu ~ 1, perror ~ mo(ord)),
+    b_moord = brms::bf(mu ~ a + b, a ~ 1, b ~ mo(ord), nl = TRUE)
+  )
+  for (coef in names(formulas)) {
+    fit <- made_up_fit(people, formulas[[coef]])
+    expect_error(
+      with_made_up_refits(brms::kfold(fit, folds = lowest)), coef,
+      label = coef
+    )
+  }
+  fit <- made_up_fit(people, formulas[[1]])
+  expect_length(with_made_up_refits(brms::kfold(fit, folds = mixed))$n, 2)
+  # A prior is enough here too.
+  fit$prior$prior[fit$prior$class == "b" & !nzchar(fit$prior$coef)] <-
+    "normal(0, 1)"
+  expect_length(with_made_up_refits(brms::kfold(fit, folds = lowest))$n, 2)
+  # An effect whose part of the predictor cannot be worked out is named.
+  local_mocked_bindings(.edt_special_column = function(...) NULL)
+  fit <- made_up_fit(people, formulas[[1]])
+  expect_error(
+    with_made_up_refits(brms::kfold(fit, folds = mixed)), "Set a prior"
   )
 })
 
