@@ -76,7 +76,7 @@
   }
   if (!is.null(change)) {
     args$prior <- .edt_new_term_priors(
-      args$prior %||% family$edt_store$prior, data, formula
+      args$prior %||% family$edt_store$prior, data, family, formula
     )
   }
   if (is.null(change)) {
@@ -197,22 +197,25 @@
 }
 
 #' Join the model's priors for the terms a new formula adds
+#'
+#' They are those [epidist::epidist_prior()] gives a first fit, so the prior of
+#' an intercept follows how the formula writes it.
 #' @param prior The `brmsprior` of the fit, or `NULL` when it is not known.
 #' @param data The transformed data.
+#' @param family The family of the fit.
 #' @param formula The new formula.
 #' @return `prior`, with the model's default priors for other parameters. It
 #'   is returned as it is for a fit that does not use the model's defaults.
 #' @keywords internal
-.edt_new_term_priors <- function(prior, data, formula) {
+.edt_new_term_priors <- function(prior, data, family, formula) {
   if (is.null(prior)) {
     return(NULL)
   }
   if (!"model" %in% prior$source) {
     return(.edt_check_code_priors(prior))
   }
-  model <- epidist::epidist_model_prior(data, formula)
-  model$source <- "model"
-  return(.edt_keep_priors(prior, model))
+  first <- epidist::epidist_prior(data, family, formula, prior = NULL)
+  return(.edt_keep_priors(prior, first[first$source == "model", ]))
 }
 
 #' Join a prior given to `update()` to the priors of the fit
