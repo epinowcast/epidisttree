@@ -305,16 +305,15 @@ root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
 Its default formula is \code{lroot ~ s(root_day, k = 4, fx = TRUE)}, a thin
 plate spline with four basis functions. \code{fx = TRUE} means that its bends
-are not penalised, so there is no standard deviation to estimate. Each of
-its three terms has a prior on growth (see the priors below).
+are not penalised, so there is no standard deviation to estimate. Its
+three terms share a prior on growth (see the priors below).
 
 The default curve can rise and fall once. It cannot follow an outbreak with
 two waves, and shows them as one. For more than one wave, raise \code{k}, for
-example \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))}. Each
-basis function adds a term with its own prior on growth, so a larger \code{k}
-also allows faster growth. Near the end of the window the data say less
-about the curve. Just after a peak it can still rise when cases have
-started to fall.
+example \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE))}. The
+prior on growth stays the same, so each term has a tighter one. Near the
+end of the window the data say less about the curve. Just after a peak it
+can still rise when cases have started to fall.
 
 The whole formula can be replaced through the \code{formula} of
 \code{\link[epidist:epidist]{epidist::epidist()}}. Without \code{fx = TRUE} a smooth has a standard
@@ -366,21 +365,21 @@ value.
 \item Each \verb{ppath<pathway>} intercept, when the pathway probabilities are in
 the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
 probability of the second.
-\item \code{pgrowth}: \code{normal(0, 0.15)} per day. Growth of 0.15 a day doubles
-incidence every 4.6 days, and growth of 0.3, two standard deviations,
-every 2.3 days. For growth \code{r} the doubling time is \code{log(2) / r}.
+\item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
 \item The standard deviation of a root curve smooth without \code{fx = TRUE}:
 \code{normal(0, 1)}.
-\item Each term of the root curve that follows \code{root_day}: \code{normal(0, 0.15)},
-as for \code{pgrowth}, on the growth per day it adds where that is largest.
-This covers each term of a smooth with \code{fx = TRUE}, the slope of one
-without, \code{root_day} itself and each term of \code{poly()}. For a step, as in
-\code{cut(root_day, 4)}, it is on the size of the step, which is tight. Name the
-term in \code{coef} to change its prior.
-A curve with several such terms can grow faster, as each has its own
-prior. With the three terms of the default curve the standard deviation
-of growth on a day is about 0.2, and growth of 0.2 doubles incidence
-every 3.5 days. With \code{k = 8} it is 0.19 to 0.32.
+\item The growth per day of the root curve: \code{normal(0, 0.15)} on the day where
+the curve can be steepest, and tighter on the others. Growth of 0.15 a
+day doubles incidence every 4.6 days, and growth of 0.3, two standard
+deviations, every 2.3 days. For growth \code{r} the doubling time is
+\code{log(2) / r}. The prior is for the curve as a whole, whatever its basis
+or \code{k}. It is shared by \code{root_day}, \code{poly()}, the slope of a smooth and
+every term of a smooth with \code{fx = TRUE}. With more terms each has a
+tighter prior. With a curve per group from \code{by} it is for each curve.
+Terms that add up, as in \code{site * root_day}, share it, so it is for the
+curve with most terms and the others have less.
+It does not count the bends of a smooth without \code{fx = TRUE}, \code{gp()}
+terms or group effects, which have priors of their own and add growth.
 Terms of a non-linear \code{lroot} formula, \code{mo()} terms and those with
 \code{decomp = "QR"} have no default.
 \item A term that only moves the level of a root curve, such as \code{site} in
@@ -394,14 +393,14 @@ default, and a message names them. A special prior such as \code{horseshoe()}
 needs those defaults removed, and the error says how.
 
 If the outbreak could grow faster or slower than the default allows, set
-your own prior on growth. For \code{primary = "expgrowth"} it is
-\code{brms::prior(normal(0, 0.3), class = "Intercept", dpar = "pgrowth")}. The
-coefficient of a smooth or of \code{poly()} is not growth per day, so its default
-prior reads its standard deviation from the Stan data, under a name that
-\code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. A multiple of it changes the prior on
-growth by as much. This doubles it to 0.3 a day for the first term of the
-default curve, and \code{sroot_day_2} and \code{sroot_day_3} need the same:
-\code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}.
+your own prior on each term of the curve. The coefficient of a smooth or of
+\code{poly()} is not growth per day, so its default prior reads its standard
+deviation from the Stan data, under a name that
+\code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. Doubling it for every term doubles the
+prior on growth. For the first of the three terms of the default curve that
+is \code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}, and \code{sroot_day_2} and
+\code{sroot_day_3} need the same. For \code{primary = "expgrowth"} use
+\code{brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")}.
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set
 one. This holds for every parameter, and for each level in a formula with
