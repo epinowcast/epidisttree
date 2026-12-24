@@ -5,9 +5,11 @@ The
 quantile of the intercept prior of `dpar`. With predictors, each fixed
 effect adds the same quantile of the size of its coefficient times its
 largest centred value in `data`, as `brms` centres the predictors of the
-intercept. A coefficient with a flat prior, or a term that is not a
-fixed effect, cannot be bounded this way, so it is left out with a
-warning, as is a non-linear formula. A scale the formula fixes, such as
+intercept. With `center = FALSE`, the intercept is a coefficient at zero
+of the predictors, so their largest values are not centred. A
+coefficient with a flat prior, or a term that is not a fixed effect,
+cannot be bounded this way, so it is left out with a warning, as is a
+non-linear formula. A scale the formula fixes, such as
 `errorscale = 10`, is that value.
 
 ## Usage
