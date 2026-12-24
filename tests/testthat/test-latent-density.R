@@ -523,15 +523,16 @@ test_that("the latent quantile inverts the delay's distribution function", {
     ))
   )
   data <- latent_data(delays, Inf, 40L)
-  dp <- list(
+  value <- list(
     mu = 1.2, sigma = 0.6, muw = 1.2, shapew = 2.5, mug = 1.2, shapeg = 2.5,
     mue = 1.8, mugg = 1.8, sigmagg = 0.5, Qgg = 1.3, muwtwo = 1.8,
     shapewtwo = 1.7, mugtwo = 1.8, shapegtwo = 1.7, perror = 0.1, pmiss = 0.2
   )
   spec <- .edt_dpar_spec(data)
-  expect_setequal(names(dp), spec$dpars)
-  dp <- dp[spec$dpars]
   fixed <- spec$dpars %in% names(.edt_fixed(data))
+  expect_true(all(unlist(spec$delay) %in% names(value)))
+  dp <- stats::setNames(as.list(rep(0.1, length(spec$dpars))), spec$dpars)
+  dp[names(value)] <- value
   code <- paste(
     "real latent_test_quantile(int k, int i, edt_dpars_decl, real p,",
     "real lnorm, int D) {",
