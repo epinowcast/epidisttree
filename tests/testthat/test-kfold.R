@@ -389,7 +389,7 @@ test_that("a fold can leave out every person of a root curve", {
       flat$prior$dpar == "lroot" & flat$prior$class == "b"
     ] <- ""
     expect_error(.edt_check_informed(flat, list(rows$n)), "lroot_root_day")
-    # Rows without people are not taken for days of the window.
+    # A refit is given the Stan data of the fit and does not rebuild them.
     args <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
       structure(fit$data, class = class(people)),
       list(newdata = rows, stanvars = fit$stanvars, chains = 2),
