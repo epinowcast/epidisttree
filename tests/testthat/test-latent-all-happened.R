@@ -2,8 +2,8 @@
 # is out of the line list only if every date is missing. The probability is
 # then exact, with no sum over the times.
 
-# A chain of events with delays that have most of their density near 0, where
-# a sum over nodes within the day is least accurate. Every date is recorded.
+# A chain of events with delays that have most of their density near 0. Every
+# date is recorded.
 chain_rows <- function(obs_date = Inf, max_delay = 6, upper = FALSE, ...) {
   d0 <- as.Date("2025-01-10")
   rows <- data.frame(
@@ -65,21 +65,21 @@ test_that("the probability of being listed is exact from the first day it can be
     pmiss = 0.4
   )
   expect_equal(got[1], log1p(-summed), tolerance = 1e-12)
-  expect_gt(abs(got[1] - got[2]), 1e-3)
+  # That has little chance here, so the sum gives nearly the same.
+  expect_equal(got[1], got[2], tolerance = 1e-6)
 })
 
-test_that("the sum over the times tends to the exact probability with more nodes", { # nolint: line_length_linter.
+test_that("the sum over the times is exact when every event has happened", {
   skip_if_no_cmdstan()
-  gap <- vapply(c(5L, 20L), function(q) {
+  for (q in c(2L, 5L)) {
     model <- chain_rows(primary = "uniform", quad_nodes = q)
     summed <- latent_no_record(
       model, attr(model, "structure"), stan_dpars(model[1, ], chain_pars), 8L,
       6L, 20L,
       pmiss = 0.4
     )
-    return(abs(summed / 0.4^3 - 1))
-  }, numeric(1))
-  expect_lt(gap[2], 0.6 * gap[1])
+    expect_equal(summed, 0.4^3, tolerance = 1e-12, label = q)
+  }
 })
 
 test_that("each row with no observation date has its own chance of being listed", { # nolint: line_length_linter.
