@@ -803,9 +803,8 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @return The row-bound output of `fun`.
 #' @keywords internal
 .edt_date_rows <- function(prep, data, fun, strata = NULL) {
-  unit <- data[["edt_unit"]]
   # Rows of an individual under another pathway are read with its own row.
-  own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
+  own <- which(data$n > 0)
   out <- vector("list", length(own))
   for (j in seq_along(own)) {
     i <- own[j]
@@ -820,7 +819,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
     error <- .edt_picked(lapply(smps, `[[`, "error"), pick)
     anchor <- as.integer(data$.anchor[i])
     ev <- which(colSums(st$active[set, , drop = FALSE]) > 0)
-    id_row <- if (is.null(unit)) i else unit[i]
+    id_row <- data$edt_unit[i]
     out[[j]] <- fun(list(
       row = id_row,
       id = if (".id" %in% names(data)) data$.id[i] else id_row,
@@ -1291,7 +1290,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
     )
     needed <- as.integer(ceiling(s * .edt_error_kernels()[[kind]]$reach))
     if (needed > reach) {
-      cli::cli_warn(c(
+      cli_warn(c(
         "The posterior of {.code {size[[kind]]}} needs an error kernel
         reaching {needed} days, but the fit used {reach}.",
         i = "Wrong dates further from their true date than {reach} days
@@ -1331,7 +1330,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
     ))
     if (any(mass > tail, na.rm = TRUE)) {
       at_row <- which.max(mass)
-      cli::cli_warn(c(
+      cli_warn(c(
         "The fitted {.val {info$delays$name[[k]]}} delay has
         {round(100 * max(mass, na.rm = TRUE), 1)}% of its mass beyond its
         {.arg max_delay} of {mx} days, at most in row {at_row} of the data.",

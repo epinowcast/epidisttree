@@ -126,7 +126,7 @@
     max(data$edt_ewin) - 1L
   }
   if (!is.null(limit) && reach > limit) {
-    cli::cli_warn(c(
+    cli_warn(c(
       "The error kernel's prior extends {reach} days, longer than the
       window of wrong dates, so it is cut to {limit} days.",
       i = "Narrow the prior on the kernel's scale if wrong dates cannot
@@ -173,7 +173,7 @@
     return(bound)
   }
   if (isTRUE(attr(rhs, "nl"))) {
-    cli::cli_warn(c(
+    cli_warn(c(
       "The non-linear formula of {.code {dpar}} does not bound how far the
       error kernel extends.",
       i = "It can lengthen the kernel past the bound of a scale without
@@ -184,7 +184,7 @@
   parts <- .edt_formula_parts(rhs)
   fixed <- attr(stats::terms(parts$fe), "term.labels")
   if (any(c("sm", "re", "sp", "gp") %in% names(parts))) {
-    cli::cli_warn(c(
+    cli_warn(c(
       "Only the fixed effects of {.code {dpar}} bound how far the error
       kernel extends.",
       i = "Its other terms can lengthen the kernel past that."
@@ -203,7 +203,7 @@
       pr <- rows$prior[rows$class == "b" & !nzchar(rows$coef)]
     }
     if (length(pr) == 0L || !nzchar(pr)) {
-      cli::cli_warn(c(
+      cli_warn(c(
         "The coefficient {.val {coef}} of {.code {dpar}} has a flat prior,
         so it cannot bound how far the error kernel extends.",
         i = "Give it a proper prior, such as
@@ -242,7 +242,7 @@
   if (shape == "student_t") {
     return(pars[[2]] + pars[[3]] * stats::qt(p, pars[[1]]))
   }
-  return(cli::cli_abort(c(
+  return(cli_abort(c(
     "How far the error kernel extends is set from a normal, Student t or
     constant prior on its scale, not {.code {prior}}.",
     i = "Use {.code normal()}, {.code student_t()} or {.code constant()} for
@@ -280,7 +280,7 @@
   firsts <- format(sort(unique(from - data$edt_tref[bad])))
   ends <- format(range(from + data$edt_win[bad] - 1L))
   scale_dpar <- sizes[[1]]
-  return(cli::cli_abort(c(
+  return(cli_abort(c(
     "{n_bad} individual{?s} cannot be explained by the error kernel alone:
     a recorded date would have to be wrong by more than the {reach} days
     that it extends.",
@@ -313,10 +313,7 @@
   st <- attr(data, "structure")
   dates <- .edt_model_dates(data)
   recorded <- .edt_is_recorded(dates)
-  paths <- data[["edt_paths"]]
-  if (is.null(paths)) {
-    paths <- bitwShiftL(1L, data$edt_pathway - 1L)
-  }
+  paths <- data$edt_paths
   # A recorded date for an event a pathway does not have rules it out.
   for (g in seq_len(nrow(st$active))) {
     lacks <- rowSums(recorded[, st$active[g, ] == 0L, drop = FALSE]) > 0L
