@@ -550,7 +550,7 @@ test_that("the default priors are pinned", {
   for (dp in c("pmissonset", "perrorreport", "pmisshosp")) {
     expect_identical(prior_of(prior, dp), "normal(0, 1)")
   }
-  expect_identical(prior_of(prior, "lroot", "sds"), "normal(0, 1)")
+  expect_length(prior_of(prior, "lroot", "sds"), 0)
   expect_identical(prior_of(prior, "lroot"), "constant(0)")
   flat <- suppressMessages(
     as_epidist_tree_model(ll, delays, primary = "uniform", max_delay = 10)
@@ -1212,6 +1212,32 @@ test_that("the latent model has the same root window", {
     root_end(ll, delays)
   )
   expect_identical(unique(root_end(ll, delays)), 60)
+})
+
+test_that("the latent model has the rows that share covariates together", {
+  ll <- data.frame(onset = as.Date("2025-01-01") + 0:8)
+  ll$report <- ll$onset + 1:9
+  ll$age <- rep(c("old", "young", "mid"), 3)
+  ll$site <- rep(letters[1:3], c(1, 4, 4))
+  data <- as_epidist_tree_latent_model(
+    ll, epidisttree_delays("onset", "report"),
+    obs_date = as.Date("2025-02-01"), max_delay = 15, primary = "uniform"
+  )
+  rows_for <- function(formula, rows = data) {
+    fam <- epidist::epidist_family(rows)
+    return(epidist::epidist_transform_data_model(
+      rows, fam, epidist::epidist_formula(rows, fam, formula)
+    ))
+  }
+  rows <- rows_for(brms::bf(mu ~ age))
+  expect_identical(rows$age, rep(c("old", "young", "mid"), each = 3))
+  # Each person's row is the one with their dates.
+  delay <- rows$edt_d2 - rows$edt_d1
+  expect_identical(as.integer(delay[attr(rows, "edt_people")$row]), 1:9)
+  # A refit is given these rows, and keeps their order.
+  expect_identical(rows_for(brms::bf(mu ~ age), rows)$edt_d2, rows$edt_d2)
+  # Without covariates the rows are in the order of the data.
+  expect_identical(rows_for(brms::bf(mu ~ 1))$edt_d2, data$edt_d2)
 })
 
 test_that("the latent model has the class functions of an epidist model", {

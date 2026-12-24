@@ -20,6 +20,7 @@ epidist_stancode.epidist_tree_model <- function(
 ) {
   data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
+  .edt_inform_whole_prior(list(...)$prior)
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   rows <- .edt_row_arrays(data, seq_pairs)
@@ -293,6 +294,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' - `edt_perror_dp`, `edt_pmiss_dp` and `edt_pgrowth_dp`, the index of
 #'   `perror`, `pmiss` and `pgrowth` among the distributional parameters, 0
 #'   without growth;
+#' - `edt_lroot_dp`, the index of `lroot`, 0 without a root curve;
 #' - `edt_perror_off` and `edt_pmiss_off`, the index of each event's offset to
 #'   `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
 #'   never read, so the default model costs what a shared one does;
@@ -359,6 +361,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),
+    edt_lroot_dp = as.character(.edt_or_zero(dp_index("lroot"))),
     edt_mix_id = as.character(as.integer(.edt_mixing(data))),
     edt_ppath_count = as.character(length(spec$ppath)),
     edt_ppath_dp = if (length(spec$ppath) > 0) {
