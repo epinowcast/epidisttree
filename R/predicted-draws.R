@@ -112,7 +112,7 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   out <- lapply(which(counts > 0), function(i) {
     rw <- .edt_prep_row(i, prep)
     st <- rw$st
-    paths <- .edt_row_pathways(rw, prep)
+    paths <- .edt_node_pathways(rw, prep, sides = 0L)
     set <- paths$set
     ups <- .edt_pathway_ups(paths)
     reps <- Map(function(rw, up) {

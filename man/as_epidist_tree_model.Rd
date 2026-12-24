@@ -111,7 +111,10 @@ delays give when such events are common. It is slower. Each
 gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
 lists of 2000 people, and about 5 times as long on the Ebola line list.
 Giving every person in the Ebola line list a last contact date makes a
-gradient at 5 nodes take about 12 times as long again.}
+gradient at 5 nodes take about 12 times as long again.
+The draws of dates use the same nodes as the fit. The counts from
+\code{posterior_predict()} and \code{posterior_epred()} use daily delays, and
+differ very little.}
 
 \item{last_contact}{Optional name of a column of per-row dates. The last
 contact date is the last day a person's events can be recorded. It is

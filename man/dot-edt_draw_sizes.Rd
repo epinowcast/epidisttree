@@ -16,8 +16,7 @@ root window, normalised over it).
 With \code{nodes} (see \code{\link[=.edt_node_pars]{.edt_node_pars()}}) an event whose time within its
 day is shared by two or more delays and that is unrecorded between
 records is integrated over that time at the nodes, and its beliefs are
-a list with a matrix for each node. Only the log-likelihood is meant
-to use them.}
+a list with a matrix for each node.}
 
 \item{n_s}{Number of draws.}
 

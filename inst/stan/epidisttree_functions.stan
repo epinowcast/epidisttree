@@ -1614,9 +1614,12 @@ vector epidisttree_inner_msg(vector bel, vector pmf, vector cdf, int D,
                             int sub_obs) {
   int n = num_elements(bel);
   real m = max(bel);
-  // Nothing is possible, so no day of the parent is either.
   if (is_inf(m)) {
-    return rep_vector(negative_infinity(), n);
+    // No day on the grid is possible, so the event can only fall after it.
+    if (sub_obs) {
+      return rep_vector(negative_infinity(), n);
+    }
+    m = 0;
   }
   vector[n] conv = epidisttree_convolve(exp(bel - m), pmf);
   if (!sub_obs) {

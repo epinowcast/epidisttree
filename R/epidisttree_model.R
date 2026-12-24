@@ -375,6 +375,9 @@
 #'   lists of 2000 people, and about 5 times as long on the Ebola line list.
 #'   Giving every person in the Ebola line list a last contact date makes a
 #'   gradient at 5 nodes take about 12 times as long again.
+#'   The draws of dates use the same nodes as the fit. The counts from
+#'   `posterior_predict()` and `posterior_epred()` use daily delays, and
+#'   differ very little.
 #' @param id Optional name of an identifier column, carried through.
 #' @param ... Arguments passed to the method for `data`.
 #' @return A data frame of class `epidist_tree_model`.

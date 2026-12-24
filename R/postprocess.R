@@ -810,7 +810,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
     i <- own[j]
     rw <- .edt_prep_row(i, prep)
     st <- rw$st
-    paths <- .edt_row_pathways(rw, prep)
+    paths <- .edt_node_pathways(rw, prep, sides = 0L)
     set <- paths$set
     ups <- .edt_pathway_ups(paths)
     smps <- Map(.edt_sample, paths$rows[set], ups)

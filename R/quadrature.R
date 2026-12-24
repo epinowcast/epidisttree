@@ -87,9 +87,13 @@
 #' @param g Pathway index.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param obs Logical vector of the recorded events.
+#' @param sides On how many sides an event needs recorded dates. The
+#'   likelihood needs two, as with fewer the daily delays give the same
+#'   probability. Draws of the dates need none, as the time is also shared
+#'   with events that are not recorded.
 #' @return A logical vector, with one value per event.
 #' @keywords internal
-.edt_within_day_events <- function(g, st, obs) {
+.edt_within_day_events <- function(g, st, obs, sides = 2L) {
   on <- st$active[g, ] == 1L
   up <- st$parent[g, ]
   children <- function(e) {
@@ -105,10 +109,10 @@
     if (!shared) {
       next
     }
-    sides <- sum(vapply(ch, function(k) {
+    recorded <- sum(vapply(ch, function(k) {
       return(any(obs[subtree(k)]))
     }, logical(1))) + any(obs[setdiff(seq_along(obs), subtree(e))])
-    out[e] <- sides >= 2L
+    out[e] <- recorded >= sides
   }
   return(out)
 }
@@ -243,23 +247,28 @@
 #' Add the nodes of the time within the day to a row's parameters
 #'
 #' Only rows with an event that [.edt_within_day_events()] integrates get them.
+#' The number of nodes is the `quad_nodes` of the fit, or that of
+#' `.edt_latent_nodes` for a latent time model.
 #'
 #' @param rw A row, from [.edt_prep_row()] or [.edt_row_pathways()].
 #' @param prep A `brmsprep` object.
 #' @param cache An environment of delay pmfs, as for [.edt_row_pars()].
+#' @param sides As in [.edt_within_day_events()].
 #' @return `rw`, with `nodes` and `qspec` added to its parameters where they
 #'   apply.
 #' @keywords internal
-.edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep)) {
+.edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep),
+                           sides = 2L) {
   info <- .edt_family_info(prep)
-  n <- if (is.null(info$quad_nodes)) 1L else as.integer(info$quad_nodes)
+  n <- as.integer(info$r_nodes %||% info$quad_nodes %||% 1L)
   obs <- rw$st$active[rw$g, ] == 1L & !is.na(rw$dates)
-  if (n < 2L || !any(.edt_within_day_events(rw$g, rw$st, obs))) {
+  if (n < 2L || !any(.edt_within_day_events(rw$g, rw$st, obs, sides))) {
     return(rw)
   }
   spec <- info$spec
   pars <- rw$pars
   pars$nodes <- .edt_node_weights(n, pars$pgrowth)
+  pars$nodes$sides <- sides
   pars$qspec <- list(
     family = info$delays$dist,
     dpars = lapply(spec$delay, function(x) {

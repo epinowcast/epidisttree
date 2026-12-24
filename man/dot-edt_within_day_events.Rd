@@ -4,7 +4,7 @@
 \alias{.edt_within_day_events}
 \title{Events of a pathway integrated over their time within the day}
 \usage{
-.edt_within_day_events(g, st, obs)
+.edt_within_day_events(g, st, obs, sides = 2L)
 }
 \arguments{
 \item{g}{Pathway index.}
@@ -12,6 +12,11 @@
 \item{st}{The tree structure from \code{\link[=.edt_delay_structure]{.edt_delay_structure()}}.}
 
 \item{obs}{Logical vector of the recorded events.}
+
+\item{sides}{On how many sides an event needs recorded dates. The
+likelihood needs two, as with fewer the daily delays give the same
+probability. Draws of the dates need none, as the time is also shared
+with events that are not recorded.}
 }
 \value{
 A logical vector, with one value per event.
