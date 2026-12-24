@@ -171,7 +171,8 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
   formula <- .edt_fix_dpars(formula, .edt_fixed_dpars(data))
   if (.edt_smooth_curve(data)) {
     if (is.null(formula$pforms$lroot)) {
-      formula <- formula + brms::lf(.edt_default_lroot())
+      default <- .edt_default_lroot(as.numeric(attr(data, "edt_W")))
+      formula <- formula + brms::lf(default)
     }
     .edt_check_curve_day(formula)
     formula <- .edt_inline_curve_vars(formula, data)
