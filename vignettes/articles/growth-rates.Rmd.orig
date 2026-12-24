@@ -51,7 +51,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 
 ## What are we going to do in this article
 
-1. Simulate line lists that grow, decline, stay flat or peak.
+1. Simulate line lists that grow, decline, stay flat, peak or have two waves.
 2. Fit them with a flat prior, exponential growth and several kinds of curve.
 3. Compare imputed onsets and delays with the truth.
 4. Compare the fitted root curves with the true onsets, and how long each fit took.
@@ -61,7 +61,8 @@ So how much the root prior matters depends on the growth rate and on the length 
 - How to fit `epidisttree` with a flat or exponential growth root prior, and with several kinds of curve.
 - How each root prior imputes onsets in growing, declining, flat and peaked line lists.
 - How the root prior changes the delay estimates.
-- How the fits compare in speed.
+- How to let the curve follow more than one wave.
+- How well each fit samples, and how fast.
 
 ## What might I need to know before starting
 
@@ -516,6 +517,7 @@ fit_waves <- list(
 The default root curve is `lroot ~ s(root_day, k = 4)`.
 The whole formula can be replaced, for example by `lroot ~ s(root_day, k = 3)` for a smoother curve, or `lroot ~ root_day` for exponential growth.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
+With `k = 4` it has room for only one peak.
 
 <details><summary>Click to expand for code to combine the fits</summary>
 
@@ -529,6 +531,16 @@ by_model <- list(
   fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k
 ) |>
   set_names(models)
+# Each root prior keeps its colour in every figure.
+model_colours <- c(epidist_palette(), "black", "purple4") |>
+  set_names(c(
+    "curve", "unpenalised", "cubic", "natural spline", "Gaussian process",
+    "uniform", "curve, k = 5", "expgrowth", "curve, k = 15",
+    "unpenalised, k = 8"
+  ))
+scale_models <- scale_colour_manual(
+  values = model_colours, aesthetics = c("colour", "fill")
+)
 # Stack one part of every fit, labelled by line list and model.
 collect <- function(part) {
   out <- by_model |>
@@ -564,7 +576,7 @@ p_onset <- onset |>
   facet_wrap(~delays, labeller = label_both) +
   scale_y_discrete(limits = rev) +
   labs(x = "Error of imputed onsets (days)", y = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_models +
   theme_epidist()
 p_onset_when <- onset |>
   filter(window != "all", model %in% main_models) |>
@@ -577,7 +589,7 @@ p_onset_when <- onset |>
   ) +
   scale_y_discrete(limits = rev) +
   labs(x = "Error of imputed onsets (days)", y = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_models +
   theme_epidist()
 ```
 
@@ -597,11 +609,14 @@ rate <- function(l) {
 p_onset
 ```
 
-Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 90% intervals.
+Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 66% and 95% intervals.
 
 - A flat prior puts onsets too early in growth and too late in decline, most of all with long delays.
-- The default curve and exponential growth are close to the truth at 5% growth and decline.
-- With 3% growth and long delays all three fits are out, the flat prior too early and the other two too late.
+- The curves and exponential growth are close to the truth at 5% growth and decline.
+- The kinds of curve give nearly the same onsets as each other.
+- With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
+- On the peaked line list every fit is a little late, the flat prior least.
+  The Gaussian process fit to this line list sampled badly, so do not rely on it (see [which fits sampled well](#sampling)).
 
 Exponential growth assumes one growth rate over the whole root window.
 
@@ -618,12 +633,13 @@ p_onset_when
 Figure \@ref(fig:onset-when-plot) shows the error for each group.
 
 - The first two weeks of growth hold few people, so the intervals there are wide.
-- In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and close to the truth with the default curve.
-- In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior and too early with the other two.
+- In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and closer to the truth with the other three.
+- In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior and too early with the other three, most of all with the unpenalised curve.
   Few people are in that window, so the interval is wide.
-- When incidence is flat the three fits agree.
-- Near the peak the default curve and exponential growth are both close to the truth.
-- In a decline at 5% with short delays, people first recorded in the last two weeks have onsets too early with the default curve and exponential growth, with wide intervals, and a flat prior is close to the truth.
+- When incidence is flat the four fits agree.
+- On the peaked line list every fit is close to the truth near the peak.
+  People first recorded in its first two weeks have onsets too late with both curves, which put too few onsets there.
+- In a decline at 5% with short delays, people first recorded in the last two weeks have onsets too early with both curves and exponential growth, with wide intervals, and a flat prior is close to the truth.
 
 # Bias in the delays and the error probability
 
@@ -650,7 +666,7 @@ p_estimates <- ggplot(est, aes(x = value, y = growth, colour = model)) +
   ) +
   scale_y_discrete(limits = rev) +
   labs(x = "Posterior estimate", y = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_models +
   theme_epidist()
 ```
 
@@ -662,7 +678,7 @@ p_estimates
 
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little when they are short and more when they are long.
 In a decline with long delays a flat prior puts onsets too late, which shortens the delays from onset.
-With long delays and 3% growth the default curve and exponential growth give delays below the truth, and a flat prior is near it.
+With long delays and 3% growth both curves and exponential growth give delays below the truth, and a flat prior is near it.
 
 # How well the fitted curve follows true onsets
 
@@ -691,7 +707,7 @@ p_curve <- ggplot(onsets, aes(x = date)) +
   geom_line(data = root, aes(y = median, colour = model)) +
   facet_wrap(~line_list, ncol = 3) +
   labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
-  scale_colour_epidist() +
+  scale_models +
   theme_epidist()
 # The line lists with two waves and with a recent peak.
 wave_curves <- fit_waves |>
@@ -712,7 +728,7 @@ p_waves <- ggplot(wave_curves, aes(x = date)) +
   geom_line(aes(y = median, colour = model)) +
   facet_wrap(~line_list, scales = "free") +
   labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
-  scale_colour_epidist(aesthetics = c("colour", "fill")) +
+  scale_models +
   theme_epidist()
 # Median and 90% interval of the growth rate over the last week.
 late <- function(m, l) {
@@ -729,10 +745,10 @@ late <- function(m, l) {
 p_curve
 ```
 
-Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
+Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of the true onsets in each line list, and that they nearly overlap.
 
-- The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
-- In the week around the peak it holds a smaller share of onsets than the true share.
+- The curves smooth the sharpest changes, such as the end of growth at 5% a day and the peak (for its limits, see the [model vignette](model.html#root-limitations)).
+- In the week around the peak the default curve holds a smaller share of onsets than the true share.
 - A larger `k` holds slightly more of them.
 - The more flexible curve did not move the imputed onsets near the peak.
 
@@ -740,9 +756,19 @@ Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of t
 p_waves
 ```
 
-TEXT-WAVES
+Figure \@ref(fig:waves-plot) shows what `k = 4` cannot follow.
 
-# Which fits sampled well
+- With two waves, both curves with `k = 4` are nearly flat and miss both waves.
+  With `k = 8` the curve finds both, on about the right days, though it smooths their peaks.
+- After a recent peak, the curve with `k = 4` levels off but does not turn down.
+  Its growth rate over the last week is `r late("unpenalised", "just peaked")` a day, against a simulated rate of -0.05.
+- With `k = 8` that rate is `r late("unpenalised, k = 8", "just peaked")`.
+  The interval holds the truth but is too wide to tell growth from decline, and the curve has a small early wave that was not simulated.
+
+Use a larger `k` when an outbreak has more than one wave.
+In the last days of an outbreak that may have just peaked, do not read the direction of the curve as the direction of the outbreak.
+
+# Which fits sampled well {#sampling}
 
 ```{r limits-table, echo = FALSE}
 convergence <- conv |>
@@ -751,6 +777,8 @@ convergence <- conv |>
     model = factor(model, c(models, "unpenalised, k = 8")),
     good = rhat <= 1.01 & ess >= 400 & ess_tail >= 400 & divergent <= 20
   )
+within <- function(m) sum(pull(filter(convergence, model == m), good))
+fits_of <- function(m) nrow(filter(convergence, model == m))
 convergence |>
   summarise(
     Fits = n(), `Within the limits` = sum(good), `Largest R-hat` = max(rhat),
@@ -771,7 +799,15 @@ convergence |>
   )
 ```
 
-TEXT-LIMITS
+Table \@ref(tab:limits-table) covers every fit in this article, including those with two waves and a recent peak.
+
+- Every fit of the unpenalised curve, the cubic, the natural spline, the flat prior and exponential growth is within the limits, with no divergences.
+- `r within("curve")` of the `r fits_of("curve")` fits of the default curve are within them.
+  The others are the three line lists with long delays, where the slope and bends of the curve have too few effective samples.
+  The unpenalised curve does not estimate how much it bends, and it samples well on the same line lists.
+- `r within("Gaussian process")` of the `r fits_of("Gaussian process")` fits of the Gaussian process is within them.
+  The flat line list just misses on the R-hat of the length scale.
+  The peaked one misses by far, worst of all on the standard deviation and length scale that set how fast the Gaussian process can change, so its estimates cannot be relied on.
 
 # Fit time and sampling efficiency
 
@@ -812,9 +848,9 @@ conv |>
   theme_epidist()
 ```
 
-Figure \@ref(fig:cost) shows that a flat prior is the fastest root prior.
+Figure \@ref(fig:cost) shows that the unpenalised curve, the cubic and the natural spline take about as long as a flat prior.
 
-- The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior.
-- Exponential growth takes a similar time to the default curve, and the default curve has the lowest effective sample size per second of the three.
+- The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.
+- The Gaussian process is the slowest.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
 - On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 4` and `r round(cost("curve, k = 15"))` with `k = 15`.
