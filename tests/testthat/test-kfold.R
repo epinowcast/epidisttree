@@ -280,6 +280,41 @@ test_that("a fold that leaves a special term without data stops", {
   }
 })
 
+test_that("the check is right when the values of me() are not kept", {
+  withr::local_package("brms", warn.conflicts = FALSE, verbose = FALSE)
+  people <- fold_people()
+  people$ord <- match(people$site, c("a", "b", "c"))
+  people$age <- people$edt_d1 %% 7 + 1
+  people$se <- 0.1
+  fit <- made_up_fit(people, brms::bf(mu ~ mo(ord) + me(age, se)))
+  # A fit does not keep them by default, and brms draws them for each call.
+  fit$fit@sim$samples <- lapply(fit$fit@sim$samples, function(draws) {
+    return(draws[!startsWith(names(draws), "Xme_")])
+  })
+  predict_one <- function() brms::posterior_linpred(fit, draw_ids = 1)
+  expect_false(identical(predict_one(), predict_one()))
+  withr::local_seed(3)
+  before <- .Random.seed
+  column <- .edt_special_column(fit, "moord", "", "")
+  expect_identical(.Random.seed, before)
+  expect_identical(unique(column[fit$data$ord == 1]), 0)
+  expect_true(all(column[fit$data$ord > 1] != 0))
+  expect_null(.edt_special_column(fit, "meagese", "", ""))
+  # A session that has not used random numbers yet stays that way.
+  rm(".Random.seed", envir = globalenv())
+  .edt_special_column(fit, "moord", "", "")
+  expect_false(exists(".Random.seed", globalenv(), inherits = FALSE))
+  # Only the effect of `mo()` is left without data.
+  me_prior <- fit$prior$coef == "meagese"
+  fit$prior$prior[me_prior] <- "normal(0, 1)"
+  lowest <- ifelse(people$ord == 1, 1, 2)
+  expect_error(
+    with_made_up_refits(brms::kfold(fit, folds = lowest)), "moord"
+  )
+  mixed <- rep_len(rep(1:2, each = 12), nrow(people))
+  expect_length(with_made_up_refits(brms::kfold(fit, folds = mixed))$n, 2)
+})
+
 test_that("a fold that leaves a pathway without data stops and names it", {
   people <- fold_people()
   fit <- made_up_fit(people, brms::bf(mu ~ 0 + outcome))
