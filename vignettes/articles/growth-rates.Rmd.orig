@@ -475,21 +475,26 @@ With long delays it is `r limit_range("report", "long")` and `r limit_range("hos
 Each fit runs two chains in parallel.
 
 To let the curve change faster, give `lroot` its own formula with a larger `k`.
-We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with `k = 5` and `k = 15`.
-In both the model estimates how much the curve bends.
+We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with `k = 15`.
+We fit it both as in the default, with `fx = TRUE`, and with an estimated bend.
 
 ```{r fit-curve-k, eval = FALSE}
 peaked <- "peaked, short delays"
-bendy <- bf(
-  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 5)
+default_k15 <- bf(
+  mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1,
+  lroot ~ s(root_day, k = 15, fx = TRUE)
 )
-wiggly <- bf(
+bend_k15 <- bf(
   mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, lroot ~ s(root_day, k = 15)
 )
-fit_curve_k5 <- list(fit_epidisttree(pluck(sims, peaked), "curve", bendy)) |>
-  set_names(peaked)
-fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
-  set_names(peaked)
+fit_curve_k15 <- map(
+  sims[peaked], fit_epidisttree,
+  primary = "curve", formula = default_k15
+)
+fit_curve_bend_k15 <- map(
+  sims[peaked], fit_epidisttree,
+  primary = "curve", formula = bend_k15
+)
 ```
 
 We fit the default curve, and the same curve with `k = 8`, to the line lists with two waves and with a recent peak.
@@ -525,18 +530,18 @@ With `k = 4` it has room for only one peak.
 ```{r fit-all, eval = FALSE}
 models <- c(
   "curve", "estimated bend", "cubic", "natural spline", "Gaussian process",
-  "uniform", "expgrowth", "estimated bend, k = 5", "estimated bend, k = 15"
+  "uniform", "expgrowth", "curve, k = 15", "estimated bend, k = 15"
 )
 by_model <- list(
   fit_curve, fit_curve_bend, fit_curve_cubic, fit_curve_ns, fit_curve_gp,
-  fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k
+  fit_uniform, fit_expgrowth, fit_curve_k15, fit_curve_bend_k15
 ) |>
   set_names(models)
 # Each root prior keeps its colour in every figure.
 model_colours <- c(epidist_palette(), "black", "purple4") |>
   set_names(c(
     "curve", "estimated bend", "cubic", "natural spline",
-    "Gaussian process", "uniform", "estimated bend, k = 5", "expgrowth",
+    "Gaussian process", "uniform", "curve, k = 15", "expgrowth",
     "estimated bend, k = 15", "curve, k = 8"
   ))
 scale_models <- scale_colour_manual(
@@ -567,7 +572,7 @@ collect <- function(part) {
 onset <- collect("onset") |>
   mutate(window = factor(window, windows))
 all_models <- setdiff(
-  models, c("estimated bend, k = 5", "estimated bend, k = 15")
+  models, c("curve, k = 15", "estimated bend, k = 15")
 )
 # Four root priors, to keep the more detailed figures readable.
 main_models <- c("curve", "estimated bend", "uniform", "expgrowth")
@@ -700,7 +705,9 @@ onsets <- map(sims, "people") |>
     share = n / n_people,
     line_list = factor(line_list, pull(scenarios, line_list))
   )
-root <- mutate(root, line_list = factor(line_list, pull(scenarios, line_list)))
+root <- root |>
+  filter(model %in% all_models) |>
+  mutate(line_list = factor(line_list, pull(scenarios, line_list)))
 p_curve <- ggplot(onsets, aes(x = date)) +
   geom_col(aes(y = share), fill = "grey80", width = 1) +
   geom_ribbon(
@@ -712,24 +719,32 @@ p_curve <- ggplot(onsets, aes(x = date)) +
   labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
   scale_models +
   theme_epidist()
-# The line lists with two waves and with a recent peak.
-wave_curves <- fit_waves |>
-  map(\(fits) bind_rows(map(fits, "curve"), .id = "line_list")) |>
+# How far a curve can bend, with the default `k` and with a larger one.
+bend_sims <- c(sims[peaked], wave_sims)
+bend_models <- c("curve", "curve, k = 15", "estimated bend, k = 15")
+bend_fits <- list_modify(fit_waves, !!!map(
+  set_names(bend_models), \(m) c(by_model[[m]][peaked], fit_waves[[m]])
+))
+# Stack one table of every line list.
+stack_lists <- function(tables) {
+  out <- bind_rows(tables, .id = "line_list") |>
+    mutate(line_list = factor(line_list, names(bend_sims)))
+  return(out)
+}
+bend_curves <- bend_fits |>
+  map(\(fits) stack_lists(map(fits, "curve"))) |>
   bind_rows(.id = "model") |>
-  mutate(line_list = factor(line_list, names(wave_sims)))
-wave_onsets <- map(wave_sims, "people") |>
-  bind_rows(.id = "line_list") |>
+  mutate(model = factor(model, names(model_colours)))
+bend_onsets <- stack_lists(map(bend_sims, "people")) |>
   count(line_list, date = onset) |>
-  mutate(share = n / n_people, line_list = factor(line_list, names(wave_sims)))
-wave_truth <- map(wave_sims, "incidence") |>
-  bind_rows(.id = "line_list") |>
-  mutate(line_list = factor(line_list, names(wave_sims)))
-p_waves <- ggplot(wave_curves, aes(x = date)) +
-  geom_col(data = wave_onsets, aes(y = share), fill = "grey80", width = 1) +
-  geom_line(data = wave_truth, aes(y = incidence), linetype = "dashed") +
+  mutate(share = n / n_people)
+bend_truth <- stack_lists(map(bend_sims, "incidence"))
+p_waves <- ggplot(bend_curves, aes(x = date)) +
+  geom_col(data = bend_onsets, aes(y = share), fill = "grey80", width = 1) +
+  geom_line(data = bend_truth, aes(y = incidence), linetype = "dashed") +
   geom_ribbon(aes(ymin = lower, ymax = upper, fill = model), alpha = 0.2) +
   geom_line(aes(y = median, colour = model)) +
-  facet_wrap(~line_list, scales = "free") +
+  facet_wrap(~line_list, ncol = 2, scales = "free") +
   labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
   scale_models +
   theme_epidist()
@@ -755,11 +770,11 @@ Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of
 - A larger `k` holds slightly more of them.
 - The more flexible curve did not move the imputed onsets near the peak.
 
-```{r waves-plot, fig.height = 4, fig.cap = "Share of true onsets on each day (bars), the simulated share (dashed line) and the fitted root curves with 90% credible intervals (coloured lines), for the line lists with two waves and with a recent peak."}
+```{r waves-plot, fig.height = 6, fig.cap = "Share of true onsets on each day (bars), the simulated share (dashed line) and the fitted root curves with 90% credible intervals (coloured lines), for the line lists with a peak, two waves and a recent peak."}
 p_waves
 ```
 
-Figure \@ref(fig:waves-plot) shows what `k = 4` cannot follow.
+Figure \@ref(fig:waves-plot) shows how `k` changes what the curve can follow.
 
 - With two waves, both curves with `k = 4` are nearly flat and miss both waves.
   With `k = 8` the curve finds both, on about the right days, though it smooths their peaks.
