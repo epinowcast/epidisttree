@@ -153,18 +153,20 @@ Each is one simulated dataset, so the intervals below are posterior intervals fo
 
 ```{r fit-function, edtfit = TRUE}
 fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
-                           error = "uniform", obs = end, prior = NULL,
-                           threads = NULL) {
+                           error = "uniform", obs = end, prior = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
   )
-  fit <- epidist(
+  return(epidist(
     model_data,
     formula = formula, family = epidisttree_family(error = error),
     prior = prior, backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
-    threads = threads, refresh = 0, silent = 2
-  )
+    refresh = 0, silent = 2
+  ))
+}
+# The draws of a fit that the article shows.
+summarise_fit <- function(fit) {
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
@@ -183,18 +185,12 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
         weight = if (mixture) plogis(b_errorthetalaplace_Intercept) else 1
       )
   }
-  conv <- draws |>
-    subset_draws("^b_", regex = TRUE) |>
-    summarise_draws("rhat", "ess_bulk")
   return(list(
     delays = delay_draws,
     probs = select(probs, any_of(c("site", "event", ".draw", "pmiss", "perror"))),
     kernel = kernel,
-    max_delay = attr(model_data, "max_delay"),
     # Wall time of sampling, with the chains in parallel.
-    seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
-    rhat = max(pull(conv, rhat), na.rm = TRUE),
-    ess = min(pull(conv, ess_bulk), na.rm = TRUE)
+    seconds = max(rowSums(rstan::get_elapsed_time(fit$fit)))
   ))
 }
 ```
@@ -216,13 +212,11 @@ model_specs <- list(
     prior = prior(
       normal(log(10), 0.5),
       class = "Intercept", dpar = "errorscale"
-    ),
-    # Each chain takes two threads, so the fit uses the four cores of a runner.
-    threads = threading(2)
+    )
   ),
   `uniform + laplace` = list(error = c("uniform", "laplace"))
 )
-# One fit of a model to a line list, as its draws.
+# One fit of a model to a line list.
 fit_declared <- function(line_list, model) {
   retro_list <- line_list %in% c("retro default", "retro by event")
   sim <- if (retro_list) retro else pluck(sims, line_list)
@@ -230,8 +224,28 @@ fit_declared <- function(line_list, model) {
   if (retro_list) args$obs <- Inf
   return(do.call(fit_epidisttree, args))
 }
+# The same fit, as its draws.
+fit_draws <- function(line_list, model) {
+  return(summarise_fit(fit_declared(line_list, model)))
+}
+```
+
+```{r fit-check, edtfit = TRUE, include = FALSE}
+# As above, with the sampling diagnostics of the fit. They are logged here and
+# checked when the article reads the fit, so a fit outside the limits is still
+# stored.
+source(file.path("..", "fits", "_check-fit.R"))
+fit_draws <- function(line_list, model) {
+  fit <- fit_declared(line_list, model)
+  sampling <- fit_sampling(fit)
+  log_sampling(sampling, paste(line_list, model, sep = ", "))
+  return(c(summarise_fit(fit), list(sampling = sampling)))
+}
+```
+
+```{r fit-list, edtfit = TRUE}
 edt_fits <- list(
-  fn = fit_declared,
+  fn = fit_draws,
   dir = file.path("epidisttree-fits", "missing-and-wrong-dates"),
   args = c(
     map(names(sims), \(l) list(line_list = l, model = "default")),
@@ -309,7 +323,9 @@ Both fits use `obs_date = Inf`, which turns off right censoring and right trunca
 Onset takes the shared `pmiss` in the per-event fit, and the other events each have an offset.
 
 ```{r max-delay, include = FALSE}
-md <- pluck(fit_default, "shared", "max_delay")
+md <- pluck(sims, "shared") |>
+  as_epidist_tree_model(delays, obs_date = end, id = "id") |>
+  attr("max_delay")
 ```
 
 The default `max_delay` in the shared line list is `r pluck(md, "report")` days for onset to report, `r pluck(md, "hosp")` for onset to hospitalisation and `r pluck(md, "death")` for hospitalisation to death.
@@ -364,6 +380,17 @@ mi <- function(x, digits = 2) {
   q <- round(quantile(x, c(0.5, 0.05, 0.95)), digits)
   return(sprintf("%s (%s to %s)", q[1], q[2], q[3]))
 }
+```
+
+```{r fit-sampling, include = FALSE}
+# Stop the knit if a stored fit is outside the limits.
+pwalk(fits, \(line_list, fit, res) {
+  return(check_sampling(res$sampling, paste(line_list, fit, sep = ", ")))
+})
+list(
+  `retro default` = fit_retro_default, `retro by event` = fit_retro_event
+) |>
+  iwalk(\(res, label) check_sampling(res$sampling, label))
 ```
 
 </details>
@@ -601,7 +628,6 @@ p_cost
 
 Fits with an error kernel take much longer than the default, and the other fits take a similar time to it (Figure \@ref(fig:cost-plot)).
 The Laplace kernel alone takes longest, as its wide scale makes it sum over many days.
-It also ran on four cores where the other fits used two, so it needed still more computing time than that.
 Each fit is a single run, so small differences may be chance.
 
 # Which options to use
