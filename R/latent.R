@@ -53,7 +53,7 @@
 #' @param primary The root prior, `"curve"` (the default), `"uniform"` or
 #'   `"expgrowth"`, as in [as_epidist_tree_model()].
 #' @param quad_nodes Gauss-Legendre nodes a day for the probability of being
-#'   in the line list, 2 or more.
+#'   in the line list, 2 or more. The draws of dates use the same nodes.
 #' @return An `epidist_tree_latent_model`, which is an
 #'   `epidist_tree_model`.
 #' @family epidisttree_model

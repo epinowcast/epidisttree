@@ -4,7 +4,7 @@
 \alias{.edt_node_pars}
 \title{Add the nodes of the time within the day to a row's parameters}
 \usage{
-.edt_node_pars(rw, prep, cache = .edt_cache_of(prep))
+.edt_node_pars(rw, prep, cache = .edt_cache_of(prep), sides = 2L)
 }
 \arguments{
 \item{rw}{A row, from \code{\link[=.edt_prep_row]{.edt_prep_row()}} or \code{\link[=.edt_row_pathways]{.edt_row_pathways()}}.}
@@ -12,6 +12,8 @@
 \item{prep}{A \code{brmsprep} object.}
 
 \item{cache}{An environment of delay pmfs, as for \code{\link[=.edt_row_pars]{.edt_row_pars()}}.}
+
+\item{sides}{As in \code{\link[=.edt_within_day_events]{.edt_within_day_events()}}.}
 }
 \value{
 \code{rw}, with \code{nodes} and \code{qspec} added to its parameters where they

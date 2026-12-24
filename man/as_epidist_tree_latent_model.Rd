@@ -21,7 +21,7 @@ as_epidist_tree_latent_model(
 \code{"expgrowth"}, as in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.}
 
 \item{quad_nodes}{Gauss-Legendre nodes a day for the probability of being
-in the line list, 2 or more.}
+in the line list, 2 or more. The draws of dates use the same nodes.}
 
 \item{...}{Arguments passed to the method for \code{data}.}
 }

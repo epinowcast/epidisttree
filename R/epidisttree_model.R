@@ -328,7 +328,8 @@
 #'   integrated over its time rather than over each delay's own. The
 #'   default `1` keeps the daily delay pmfs for every event. Set `5` to
 #'   remove the downward bias in the delay sds that independent daily
-#'   delays give when such events are common. It is slower. Each
+#'   delays give when such events are common. The draws of dates use the same
+#'   nodes as the fit. It is slower. Each
 #'   gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
 #'   lists of 2000 people, and about 5 times as long on the Ebola line list.
 #'   Giving every person in the Ebola line list a last contact date makes a
