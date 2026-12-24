@@ -106,17 +106,25 @@ test_that("the Stan messages with nodes match the R reference", {
   for (Q in 2:3) {
     nodes <- .edt_node_weights(Q)
     kern <- within_day_kernels(fns, D, nodes, specs)
-    for (tobs_inf in c(TRUE, FALSE)) {
+    # Never censored, or censored this many days after the toy case is.
+    for (later in c(Inf, 0, 40)) {
       pars <- within_day_pars_toy(D, Q)
       # A wide root window leaves roots off the grid, whose message when
-      # every date is wrong takes the nodes too.
-      for (wt in list(c(0L, 1L), c(-20L, 40L))) {
+      # every date is wrong takes the nodes too. It matters most for the
+      # roots just before an observation time long after the records, when
+      # most dates are wrong.
+      if (later == 40) pars$perror <- 0.9
+      for (wt in list(c(0L, 1L), c(-20L, 70L))) {
         tref <- wt[1]
         win <- wt[2]
         for (case in c("hosp_missing", "onset_missing", "all_observed")) {
           x <- toy_cases()[[case]]
           dates <- x$dates[match(toy$st$events, ev)]
-          tobs <- if (tobs_inf) .edt_inf_time else x$tobs
+          tobs <- if (is.finite(later)) {
+            x$tobs + as.integer(later)
+          } else {
+            .edt_inf_time
+          }
           for (tc in unique(c(tobs, 2L))) {
             up <- upward_of(
               dates, 1L, tobs, tref, win, pars, toy$st, D,
@@ -150,7 +158,7 @@ test_that("the Stan messages with nodes match the R reference", {
             expect_equal(
               got, up$loglik + up$lnorm,
               tolerance = 1e-8,
-              label = paste(Q, tobs_inf, win, case, tc)
+              label = paste(Q, later, win, case, tc)
             )
           }
         }
