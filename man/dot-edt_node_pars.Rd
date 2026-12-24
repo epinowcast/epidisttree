@@ -21,5 +21,7 @@ apply.
 }
 \description{
 Only rows with an event that \code{\link[=.edt_within_day_events]{.edt_within_day_events()}} integrates get them.
+The number of nodes is the \code{quad_nodes} of the fit, or that of
+\code{.edt_latent_nodes} for a latent time model.
 }
 \keyword{internal}

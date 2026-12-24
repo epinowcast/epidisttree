@@ -247,6 +247,8 @@
 #' Add the nodes of the time within the day to a row's parameters
 #'
 #' Only rows with an event that [.edt_within_day_events()] integrates get them.
+#' The number of nodes is the `quad_nodes` of the fit, or that of
+#' `.edt_latent_nodes` for a latent time model.
 #'
 #' @param rw A row, from [.edt_prep_row()] or [.edt_row_pathways()].
 #' @param prep A `brmsprep` object.
@@ -258,7 +260,7 @@
 .edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep),
                            sides = 2L) {
   info <- .edt_family_info(prep)
-  n <- if (is.null(info$quad_nodes)) 1L else as.integer(info$quad_nodes)
+  n <- as.integer(info$r_nodes %||% info$quad_nodes %||% 1L)
   obs <- rw$st$active[rw$g, ] == 1L & !is.na(rw$dates)
   if (n < 2L || !any(.edt_within_day_events(rw$g, rw$st, obs, sides))) {
     return(rw)
