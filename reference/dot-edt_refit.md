@@ -6,13 +6,11 @@ and the reach of its error kernel. With new data, a new formula or a
 prior on an error kernel, the data are transformed as
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 does, and the `stanvars` built from the result. A fit stores its data
-transformed and without attributes, so rows of `fit$data`, which is what
-[`brms::kfold()`](https://mc-stan.org/loo/reference/kfold-generic.html)
-and
-[`brms::reloo()`](https://paulbuerkner.com/brms/reference/reloo.brmsfit.html)
-pass, take the settings of the fit. A new prior is joined to those of
-the fit (see
+transformed and without attributes, so rows of `fit$data` take the
+settings of the fit. A new prior is joined to those of the fit (see
 [`.edt_keep_priors()`](https://epidisttree.epinowcast.org/reference/dot-edt_keep_priors.md)).
+`kfold()` and `reloo()` give the `stanvars` of the fit, as only the
+counts of its rows change.
 
 ## Usage
 

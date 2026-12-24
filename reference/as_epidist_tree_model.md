@@ -377,14 +377,11 @@ To compare fits,
 [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) works for
 every model, with one value for each person (see
 [epidisttree-loo](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md)).
-[`brms::kfold()`](https://mc-stan.org/loo/reference/kfold-generic.html)
+[`loo::kfold()`](https://mc-stan.org/loo/reference/kfold-generic.html)
 and
 [`brms::reloo()`](https://paulbuerkner.com/brms/reference/reloo.brmsfit.html)
-refit the model without some rows. They work with `primary = "uniform"`
-or `"expgrowth"`, or a curve given as `root_curve`. They stop with an
-error for a fit with an estimated root curve, the default, or with a
-covariate that follows the pathway in a formula other than those of the
-pathway probabilities.
+refit the model without some people, and also work for every model (see
+[epidisttree-kfold](https://epidisttree.epinowcast.org/reference/epidisttree-kfold.md)).
 
 `epidisttree` computes the curve in Stan from the code `brms` writes for
 the `lroot` formula, as `brms` has no interface for a distributional
@@ -460,6 +457,7 @@ Other epidisttree_model:
 [`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
 [`epidist_stancode.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
 [`epidist_transform_data_model.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
+[`epidisttree-kfold`](https://epidisttree.epinowcast.org/reference/epidisttree-kfold.md),
 [`epidisttree-loo`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md),
 [`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
 [`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),

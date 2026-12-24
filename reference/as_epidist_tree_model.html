@@ -429,12 +429,9 @@ for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given i
 values, with no individuals, to the data <code>brms</code> sees. They add nothing to
 the likelihood, and <code>loo()</code> and <code>pp_check()</code> leave them out.</p>
 <p>To compare fits, <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> works for every model, with one value for
-each person (see <a href="epidisttree-loo.html">epidisttree-loo</a>). <code><a href="https://mc-stan.org/loo/reference/kfold-generic.html" class="external-link">brms::kfold()</a></code> and
-<code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> refit the model without some rows. They work with
-<code>primary = "uniform"</code> or <code>"expgrowth"</code>, or a curve given as <code>root_curve</code>.
-They stop with an error for a fit with an estimated root curve, the
-default, or with a covariate that follows the pathway in a formula other
-than those of the pathway probabilities.</p>
+each person (see <a href="epidisttree-loo.html">epidisttree-loo</a>). <code><a href="https://mc-stan.org/loo/reference/kfold-generic.html" class="external-link">loo::kfold()</a></code> and
+<code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> refit the model without some people, and also work for
+every model (see <a href="epidisttree-kfold.html">epidisttree-kfold</a>).</p>
 <p><code>epidisttree</code> computes the curve in Stan from the code <code>brms</code> writes for
 the <code>lroot</code> formula, as <code>brms</code> has no interface for a distributional
 parameter's predictor on chosen rows. The parser is tested with <code>brms</code>
@@ -488,6 +485,7 @@ prior each one got.</p>
 <code><a href="epidist_newdata.epidist_tree_model.html">epidist_newdata.epidist_tree_model()</a></code>,
 <code><a href="epidist_stancode.epidist_tree_model.html">epidist_stancode.epidist_tree_latent_model()</a></code>,
 <code><a href="epidist_transform_data_model.epidist_tree_model.html">epidist_transform_data_model.epidist_tree_latent_model()</a></code>,
+<code><a href="epidisttree-kfold.html">epidisttree-kfold</a></code>,
 <code><a href="epidisttree-loo.html">epidisttree-loo</a></code>,
 <code><a href="epidisttree-model.html">epidisttree-model</a></code>,
 <code><a href="is_epidist_tree_model.html">is_epidist_tree_model()</a></code>,

@@ -10,16 +10,16 @@ it was fitted to, its formula and the reach of its error kernel. With new
 data, a new formula or a prior on an error kernel, the data are
 transformed as epidist::epidist() does, and the stanvars built from
 the result. A fit stores its data transformed and without attributes, so
-rows of fit$data, which is what brms::kfold() and brms::reloo() pass,
-take the settings of the fit. A new prior is joined to those of the fit
-(see .edt_keep_priors())."><meta property="og:description" content="update() keeps the stanvars of the original fit, which follow the rows
+rows of fit$data take the settings of the fit. A new prior is joined to
+those of the fit (see .edt_keep_priors()). kfold() and reloo() give
+the stanvars of the fit, as only the counts of its rows change."><meta property="og:description" content="update() keeps the stanvars of the original fit, which follow the rows
 it was fitted to, its formula and the reach of its error kernel. With new
 data, a new formula or a prior on an error kernel, the data are
 transformed as epidist::epidist() does, and the stanvars built from
 the result. A fit stores its data transformed and without attributes, so
-rows of fit$data, which is what brms::kfold() and brms::reloo() pass,
-take the settings of the fit. A new prior is joined to those of the fit
-(see .edt_keep_priors())."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+rows of fit$data take the settings of the fit. A new prior is joined to
+those of the fit (see .edt_keep_priors()). kfold() and reloo() give
+the stanvars of the fit, as only the counts of its rows change."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -95,9 +95,9 @@ it was fitted to, its formula and the reach of its error kernel. With new
 data, a new formula or a prior on an error kernel, the data are
 transformed as <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> does, and the <code>stanvars</code> built from
 the result. A fit stores its data transformed and without attributes, so
-rows of <code>fit$data</code>, which is what <code><a href="https://mc-stan.org/loo/reference/kfold-generic.html" class="external-link">brms::kfold()</a></code> and <code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> pass,
-take the settings of the fit. A new prior is joined to those of the fit
-(see <code><a href="dot-edt_keep_priors.html">.edt_keep_priors()</a></code>).</p>
+rows of <code>fit$data</code> take the settings of the fit. A new prior is joined to
+those of the fit (see <code><a href="dot-edt_keep_priors.html">.edt_keep_priors()</a></code>). <code>kfold()</code> and <code>reloo()</code> give
+the <code>stanvars</code> of the fit, as only the counts of its rows change.</p>
     </div>
 
     <div class="section level2">

@@ -122,9 +122,6 @@ and gives identical people one row with their number, <code>n</code>.
 <span><span class="fu">waic</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, compare <span class="op">=</span> <span class="cn">TRUE</span>, model_names <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'epidist_fit'</span></span>
-<span><span class="fu">reloo</span><span class="op">(</span><span class="va">x</span>, loo <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'epidist_fit'</span></span>
 <span><span class="fu">loo_moment_match</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  loo <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -157,7 +154,8 @@ and gives identical people one row with their number, <code>n</code>.
 
 <dt id="arg-moment-match-reloo">moment_match, reloo<a class="anchor" aria-label="anchor" href="#arg-moment-match-reloo"></a></dt>
 <dd><p>Whether to use moment matching for the people
-with a Pareto k over <code>k_threshold</code>, or to refit without them.</p></dd>
+with a Pareto k over <code>k_threshold</code>, or to refit
+without them, as <code><a href="epidisttree-kfold.html">reloo()</a></code> does.</p></dd>
 
 
 <dt id="arg-k-threshold">k_threshold<a class="anchor" aria-label="anchor" href="#arg-k-threshold"></a></dt>
@@ -205,9 +203,7 @@ list.</p>
 the fits, and stop when they are not the same people in the same order.</p>
 <p>Moment matching needs a fit with <code>save_pars = brms::save_pars(all = TRUE)</code>.
 It also leaves out one person at a time.</p>
-<p><code><a href="https://paulbuerkner.com/brms/reference/reloo.brmsfit.html" class="external-link">brms::reloo()</a></code> leaves out a whole row, so it stops for a fit that has
-identical people in one row.
-<code><a href="https://mc-stan.org/loo/reference/loo_subsample.html" class="external-link">loo::loo_subsample()</a></code> is of the rows of the fit, so its results should not
+<p><code><a href="https://mc-stan.org/loo/reference/loo_subsample.html" class="external-link">loo::loo_subsample()</a></code> is of the rows of the fit, so its results should not
 be compared between fits.</p>
     </div>
     <div class="section level2">
@@ -223,6 +219,7 @@ be compared between fits.</p>
 <code><a href="epidist_newdata.epidist_tree_model.html">epidist_newdata.epidist_tree_model()</a></code>,
 <code><a href="epidist_stancode.epidist_tree_model.html">epidist_stancode.epidist_tree_latent_model()</a></code>,
 <code><a href="epidist_transform_data_model.epidist_tree_model.html">epidist_transform_data_model.epidist_tree_latent_model()</a></code>,
+<code><a href="epidisttree-kfold.html">epidisttree-kfold</a></code>,
 <code><a href="epidisttree-model.html">epidisttree-model</a></code>,
 <code><a href="is_epidist_tree_model.html">is_epidist_tree_model()</a></code>,
 <code><a href="new_epidist_tree_model.html">new_epidist_tree_model()</a></code>,

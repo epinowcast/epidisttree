@@ -33,9 +33,6 @@ loo(
 waic(x, ..., compare = TRUE, model_names = NULL)
 
 # S3 method for class 'epidist_fit'
-reloo(x, loo = NULL, ...)
-
-# S3 method for class 'epidist_fit'
 loo_moment_match(
   x,
   loo = NULL,
@@ -69,7 +66,9 @@ loo_model_weights(x, ..., model_names = NULL)
 - moment_match, reloo:
 
   Whether to use moment matching for the people with a Pareto k over
-  `k_threshold`, or to refit without them.
+  `k_threshold`, or to refit without them, as
+  [`reloo()`](https://epidisttree.epinowcast.org/reference/epidisttree-kfold.md)
+  does.
 
 - k_threshold:
 
@@ -123,9 +122,6 @@ Moment matching needs a fit with
 `save_pars = brms::save_pars(all = TRUE)`. It also leaves out one person
 at a time.
 
-[`brms::reloo()`](https://paulbuerkner.com/brms/reference/reloo.brmsfit.html)
-leaves out a whole row, so it stops for a fit that has identical people
-in one row.
 [`loo::loo_subsample()`](https://mc-stan.org/loo/reference/loo_subsample.html)
 is of the rows of the fit, so its results should not be compared between
 fits.
@@ -143,6 +139,7 @@ Other epidisttree_model:
 [`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
 [`epidist_stancode.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
 [`epidist_transform_data_model.epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
+[`epidisttree-kfold`](https://epidisttree.epinowcast.org/reference/epidisttree-kfold.md),
 [`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
 [`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
 [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md),
