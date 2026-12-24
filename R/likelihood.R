@@ -258,20 +258,18 @@
 #' later, with beliefs after the last day zero. The belief of a leaf takes few
 #' values over the days, as it changes only at its record and the observation
 #' time. Each run of days with one value then adds that value times the
-#' kernel's mass over the run. A belief with more than `max_runs` runs is
-#' summed over the lags, one lag at a time over every day and draw.
+#' kernel's mass over the run. A belief that changes on many days is summed
+#' over the lags, one lag at a time over every day and draw.
 #' @param kern Array of draws, lags, parent nodes and child nodes.
 #' @param bel List of draw by day matrices, one for each child node.
 #' @param n_p Number of parent nodes.
 #' @param D Number of lags in the kernel.
 #' @param n_s Number of draws.
 #' @param n Number of days.
-#' @param max_runs Most runs of days to sum by their mass.
 #' @return A list of draw by day matrices, one for each parent node.
 #' @keywords internal
-.edt_lag_messages <- function(kern, bel, n_p, D, n_s, n, max_runs = 8L) {
+.edt_lag_messages <- function(kern, bel, n_p, D, n_s, n) {
   n_d <- min(D, n)
-  kern <- kern[, seq_len(n_d), , , drop = FALSE]
   msg <- replicate(n_p, matrix(0, n_s, n), simplify = FALSE)
   for (j in seq_along(bel)) {
     b <- bel[[j]]
@@ -279,14 +277,15 @@
       b[, -1L, drop = FALSE] != b[, -n, drop = FALSE], n_s, n - 1L
     )
     from <- c(1L, which(changes > 0) + 1L)
-    by_run <- length(from) <= max_runs
-    for (i in seq_len(n_p)) {
-      k <- matrix(kern[, , i, j], n_s, n_d)
-      msg[[i]] <- msg[[i]] + if (by_run) {
-        .edt_run_messages(k, b, from)
-      } else {
-        .edt_day_messages(k, b)
-      }
+    len <- diff(c(from, n + 1L))
+    # The days added up over the runs, against those over the lags. A day
+    # takes about twice as long in a run.
+    by_run <- 2 * sum(len + n_d + len * pmax(n_d - len, 0L)) < n * n_d
+    k <- array(kern[, seq_len(n_d), , j], c(n_s, n_d, n_p))
+    msg <- if (by_run) {
+      .edt_run_messages(msg, k, b, from)
+    } else {
+      .edt_day_messages(msg, k, b)
     }
   }
   return(msg)
@@ -294,58 +293,70 @@
 
 #' Messages from a belief with few values
 #'
-#' @param k Draw by lag matrix of the kernel.
+#' @param msg List of draw by day matrices to add the messages to, one for
+#'   each parent node.
+#' @param k Array of draws, lags and parent nodes of the kernel.
 #' @param b Draw by day matrix of the belief.
 #' @param from The first day of each run of days on which `b` does not change.
-#' @return A draw by day matrix.
+#' @return `msg` with the messages added.
 #' @keywords internal
-.edt_run_messages <- function(k, b, from) {
+.edt_run_messages <- function(msg, k, b, from) {
   n_d <- ncol(k)
   to <- c(from[-1L] - 1L, ncol(b))
-  # The mass up to each lag and from each lag on. A mass between two lags is
-  # summed, as a difference would lose the digits of a far tail.
-  up <- down <- k
-  for (d in seq_len(n_d)[-1L]) {
-    up[, d] <- up[, d - 1L] + k[, d]
-    down[, n_d - d + 1L] <- down[, n_d - d + 2L] + k[, n_d - d + 1L]
-  }
-  out <- matrix(0, nrow(b), ncol(b))
-  for (q in seq_along(from)) {
+  # The days that reach each run, and the first and last lag that do so.
+  runs <- lapply(seq_along(from), function(q) {
     at <- max(1L, from[q] - n_d + 1L):to[q]
-    # The first and last lag that reach the run from each day.
     lo <- pmax(from[q] - at, 0L) + 1L
     hi <- pmin(to[q] - at + 1L, n_d)
-    mass <- matrix(0, nrow(k), length(at))
-    whole <- lo == 1L
-    tail_only <- !whole & hi == n_d
-    mass[, whole] <- up[, hi[whole]]
-    mass[, tail_only] <- down[, lo[tail_only]]
-    between <- which(!whole & !tail_only)
-    while (length(between) > 0) {
-      mass[, between] <- mass[, between] + k[, lo[between]]
-      lo[between] <- lo[between] + 1L
-      between <- between[lo[between] <= hi[between]]
+    return(list(at = at, lo = lo, hi = hi, value = b[, from[q]]))
+  })
+  return(lapply(seq_along(msg), function(i) {
+    x <- matrix(k[, , i], nrow(b), n_d)
+    # The mass up to each lag and from each lag on. A mass between two lags
+    # is summed, as a difference would lose the digits of a far tail.
+    up <- down <- x
+    for (d in seq_len(n_d)[-1L]) {
+      up[, d] <- up[, d - 1L] + x[, d]
+      down[, n_d - d + 1L] <- down[, n_d - d + 2L] + x[, n_d - d + 1L]
     }
-    out[, at] <- out[, at] + b[, from[q]] * mass
-  }
-  return(out)
+    out <- msg[[i]]
+    for (r in runs) {
+      lo <- r$lo
+      mass <- matrix(0, nrow(b), length(lo))
+      whole <- lo == 1L
+      tail_only <- !whole & r$hi == n_d
+      mass[, whole] <- up[, r$hi[whole]]
+      mass[, tail_only] <- down[, lo[tail_only]]
+      between <- which(!whole & !tail_only)
+      while (length(between) > 0) {
+        mass[, between] <- mass[, between] + x[, lo[between]]
+        lo[between] <- lo[between] + 1L
+        between <- between[lo[between] <= r$hi[between]]
+      }
+      out[, r$at] <- out[, r$at] + r$value * mass
+    }
+    return(out)
+  }))
 }
 
 #' Messages from a belief that changes on many days
 #'
 #' @inheritParams .edt_run_messages
-#' @return A draw by day matrix.
+#' @return `msg` with the messages added.
 #' @keywords internal
-.edt_day_messages <- function(k, b) {
+.edt_day_messages <- function(msg, k, b) {
   # The draws run fastest, then the days, so a lag is one slice and the
   # kernel of a draw recycles over the days.
-  pad <- c(b, numeric(length(k)))
-  out <- numeric(length(b))
+  len <- length(b)
+  pad <- c(b, numeric(nrow(b) * ncol(k)))
   for (d in seq_len(ncol(k))) {
     skip <- (d - 1L) * nrow(b)
-    out <- out + k[, d] * pad[skip + seq_along(b)]
+    later <- pad[(skip + 1L):(skip + len)]
+    for (i in seq_along(msg)) {
+      msg[[i]] <- msg[[i]] + k[, d, i] * later
+    }
   }
-  return(matrix(out, nrow(b), ncol(b)))
+  return(msg)
 }
 
 #' Probability of a wrong date given the true date

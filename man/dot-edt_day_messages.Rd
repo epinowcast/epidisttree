@@ -4,15 +4,18 @@
 \alias{.edt_day_messages}
 \title{Messages from a belief that changes on many days}
 \usage{
-.edt_day_messages(k, b)
+.edt_day_messages(msg, k, b)
 }
 \arguments{
-\item{k}{Draw by lag matrix of the kernel.}
+\item{msg}{List of draw by day matrices to add the messages to, one for
+each parent node.}
+
+\item{k}{Array of draws, lags and parent nodes of the kernel.}
 
 \item{b}{Draw by day matrix of the belief.}
 }
 \value{
-A draw by day matrix.
+\code{msg} with the messages added.
 }
 \description{
 Messages from a belief that changes on many days

@@ -4,7 +4,7 @@
 \alias{.edt_lag_messages}
 \title{Messages from a child event to its parent}
 \usage{
-.edt_lag_messages(kern, bel, n_p, D, n_s, n, max_runs = 8L)
+.edt_lag_messages(kern, bel, n_p, D, n_s, n)
 }
 \arguments{
 \item{kern}{Array of draws, lags, parent nodes and child nodes.}
@@ -18,8 +18,6 @@
 \item{n_s}{Number of draws.}
 
 \item{n}{Number of days.}
-
-\item{max_runs}{Most runs of days to sum by their mass.}
 }
 \value{
 A list of draw by day matrices, one for each parent node.
@@ -30,7 +28,7 @@ the lags \code{d} of \code{kern[, d + 1, i, j]} times the child's belief \code{d
 later, with beliefs after the last day zero. The belief of a leaf takes few
 values over the days, as it changes only at its record and the observation
 time. Each run of days with one value then adds that value times the
-kernel's mass over the run. A belief with more than \code{max_runs} runs is
-summed over the lags, one lag at a time over every day and draw.
+kernel's mass over the run. A belief that changes on many days is summed
+over the lags, one lag at a time over every day and draw.
 }
 \keyword{internal}
