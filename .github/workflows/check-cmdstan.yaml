@@ -87,7 +87,7 @@ jobs:
           - group: root-curve
             filter: '^(root-curve|newdata|per-event)$'
           - group: last-contact
-            filter: '^last-contact$'
+            filter: '^(last-contact|pending-tail)$'
           - group: int-threading-fit
             filter: '^int-threading-fit$'
           - group: int-threading-curve
