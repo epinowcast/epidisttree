@@ -21,6 +21,9 @@
 # - turn5, turn10, turn20, turn30: growth of 5% a day for 45 days and then a
 #   fall of 5% a day, collected 5, 10, 20 and 30 days after the peak. Short
 #   delays, five lists each, seeds 451, 501, 601 and 701 and the four after.
+# - long10: as turn10 with long delays, five lists, seeds 801 to 805. Most recent
+#   people then have no other date near their onset, so a wrong end of the curve
+#   is most likely to move onsets here. It was added before any fit.
 # Versions
 # - new: the new default, with the package's own prior.
 # - old: the same curve in the same package, with normal(0, 0.25) on the
@@ -31,7 +34,8 @@
 # - U: a flat prior. E: exponential growth, the shape simulated in grow20 and
 #   grow30, so its error there is what is left when the shape is right.
 # - A is new and old on decline, new, old, new8 and old8 on waves, and new, old
-#   and E on grow20 and grow30. B is new, new8, S and U on the turn lists.
+#   and E on grow20 and grow30. B is new, new8, S and U on the turn lists, and
+#   new, S and U on long10.
 # Settings: marginal model, 4 chains of 1000 + 1000, adapt_delta 0.8, the seed
 # of the list. A fit is good if R-hat < 1.01, bulk and tail ESS >= 400 for
 # every parameter and there are no divergences.
@@ -45,7 +49,7 @@
 #   truth in posterior sds, and whether the 90% interval holds the truth.
 # - Growth a day in the last week: the change in the log curve over its last 7
 #   steps, over 7. For turn5 the week includes two days of growth, so the
-#   truth is -0.021. It is -0.05 for the other turn lists.
+#   truth is -0.021. It is -0.05 for the other turn lists and long10.
 # - Growth a day over the whole window, and the share of onsets on the wrong
 #   day (half the summed difference from the true curve).
 #
@@ -78,6 +82,7 @@
 # - The delays and onsets are given again for the lists where the interval of
 #   the last week misses the truth, to show if they are right where the end of
 #   the curve is not.
+# - long10 is described beside these. It is not judged, and not in the 20 lists.
 # Every fit is reported, errors and misses too. No list, seed, prior or rule
 # changes after a fit, and the prior is not tuned to these results.
 eval(parse("inst/dev/bench/decline.R"))
@@ -102,7 +107,8 @@ kinds <- tribble(
   "turn20", c(0.05, -0.05), c(45, 20), "short", 601:605,
   c("new", "new8", "S", "U"),
   "turn30", c(0.05, -0.05), c(45, 30), "short", 701:705,
-  c("new", "new8", "S", "U")
+  c("new", "new8", "S", "U"),
+  "long10", c(0.05, -0.05), c(45, 10), "long", 801:805, c("new", "S", "U")
 )
 
 #' The true log curve of a kind of list, and growth over its last week

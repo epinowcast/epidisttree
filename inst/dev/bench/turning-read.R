@@ -106,7 +106,8 @@ pairs <- bind_rows(
   tidyr::expand_grid(
     group = c("turn, all", paste0("turn", c(5, 10, 20, 30))), one = "new",
     two = c("new8", "S", "U")
-  )
+  ),
+  tibble(group = "long10", one = "new", two = c("S", "U"))
 )
 good <- filter(checks, good)
 paired <- function(x, by, values) {
@@ -128,9 +129,10 @@ paired <- function(x, by, values) {
     out
   }))
 }
-verdict <- function(lower, average, upper, limit) {
+verdict <- function(group, lower, average, upper, limit) {
   case_when(
     is.na(lower) ~ "one list",
+    group == "long10" ~ "described only",
     average > limit & lower > 0 ~ "WORSE",
     upper < limit ~ "not worse",
     .default = "not settled"
@@ -143,7 +145,7 @@ judge_onsets <- function(x) {
       shift = mean(error), .by = c(group, pair, who)
     ) |>
     mutate(result = verdict(
-      lower, average, upper, if_else(who == "recent", 1, 0.25)
+      group, lower, average, upper, if_else(who == "recent", 1, 0.25)
     )) |>
     arrange(who)
 }
