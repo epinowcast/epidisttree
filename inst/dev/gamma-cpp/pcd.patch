@@ -1,0 +1,380 @@
+diff --git a/NEWS.md b/NEWS.md
+index a9d7e797..9b1d85a3 100644
+--- a/NEWS.md
++++ b/NEWS.md
+@@ -100,6 +100,8 @@
+ - Exponential, generalised gamma, chi-square, inverse gamma, inverse chi-square, scaled inverse chi-square, normal and Pareto delays with a uniform primary also have C++ versions of their log CDFs.
+   A gradient in `pcd_cmdstan_model()` is 1.6 times faster for exponential, normal and Pareto delays and 3.2 to 5.7 times faster for the others.
+   See #431.
++- The Stan functions `gamma_lcdf_logx()` and `gamma_lcdf_lccdf_logx()` have C++ versions with closed-form gradients.
++  Models that call these functions, or `gengamma_lcdf()`, use them when compiled with the header from `pcd_stan_header()`.
+ - The analytical `pcens_cdf()` methods for gamma, lognormal, Weibull and generalised gamma delays with a uniform primary are faster.
+   They cost less per call and, for 64 or more points on a lattice such as the one used by `dprimarycensored()` and `fitdistdoublecens()`, evaluate the delay terms once per distinct point.
+   They also return 1 for `q = Inf`, where they returned `NaN`, and are accurate far in the upper tail and for windows much narrower than the delay.
+diff --git a/R/pcd-stan-tools.R b/R/pcd-stan-tools.R
+index 78d28d81..7e0b41b1 100644
+--- a/R/pcd-stan-tools.R
++++ b/R/pcd-stan-tools.R
+@@ -129,7 +129,9 @@ pcd_stan_compile_args <- function(code = NULL,
+   c(
+     "primarycensored_uniform_lcdf",
+     "primarycensored_uniform_lcdf_vectorized",
+-    "primarycensored_tilt_pair"
++    "primarycensored_tilt_pair",
++    "gamma_lcdf_logx",
++    "gamma_lcdf_lccdf_logx"
+   )
+ }
+ 
+diff --git a/inst/include/primarycensored.hpp b/inst/include/primarycensored.hpp
+index d279dc60..16e8c601 100644
+--- a/inst/include/primarycensored.hpp
++++ b/inst/include/primarycensored.hpp
+@@ -6,5 +6,6 @@
+ // before the model code, for example as a cmdstanr user_header.
+ #include "primarycensored/uniform_lcdf.hpp"
+ #include "primarycensored/exptilt.hpp"
++#include "primarycensored/gamma_lcdf.hpp"
+ 
+ #endif
+diff --git a/inst/include/primarycensored/gamma_lcdf.hpp b/inst/include/primarycensored/gamma_lcdf.hpp
+new file mode 100644
+index 00000000..231b9ab8
+--- /dev/null
++++ b/inst/include/primarycensored/gamma_lcdf.hpp
+@@ -0,0 +1,177 @@
++#ifndef PRIMARYCENSORED_GAMMA_LCDF_HPP
++#define PRIMARYCENSORED_GAMMA_LCDF_HPP
++
++/**
++ * C++ versions, with closed-form gradients, of the primarycensored Stan
++ * functions gamma_lcdf_logx() and gamma_lcdf_lccdf_logx(): the log CDF, and
++ * the log CDF and log CCDF, of a unit rate gamma from log(x).
++ *
++ * Their Stan bodies, in primarycensored_ode.stan and
++ * primarycensored_exptilt.stan of inst/stan/functions, are the reference.
++ * Values match the Stan code.
++ *
++ * With f the unit rate gamma density, the partials in log x of log P and
++ * log Q are x f(x) / P and -x f(x) / Q. The partials in the shape are
++ * dlogP_da() of uniform_lcdf.hpp and those of gamma_lcdf_lccdf_logx() of
++ * exptilt.hpp. Each call is one autodiff node.
++ *
++ * The functions are put in stan::math, as in uniform_lcdf.hpp.
++ */
++
++#include "exptilt.hpp"
++#include "uniform_lcdf.hpp"
++#include <stan/math.hpp>
++#include <array>
++#include <cmath>
++#include <ostream>
++
++namespace primarycensored {
++namespace internal {
++
++/// Add to the adjoint of an argument, which does nothing for data.
++inline void add_adjoint(const stan::math::var& x, double adj) {
++  x.adj() += adj;
++}
++inline void add_adjoint(double /* x */, double /* adj */) {}
++
++/**
++ * Log of x f(x), with f the unit rate gamma density.
++ *
++ * @param log_x Log of the argument.
++ * @param a Shape.
++ * @return log(x f(x)), -inf where x overflows.
++ */
++inline double gamma_log_xf(double log_x, double a) {
++  const double x = std::exp(log_x);
++  return std::isinf(x) ? neg_inf : a * log_x - x - stan::math::lgamma(a);
++}
++
++/**
++ * d log P(a, x) / d log x, which tends to a as x falls to 0.
++ *
++ * @param log_x Log of the argument.
++ * @param a Shape.
++ * @param log_p log P(a, x).
++ * @return The derivative.
++ */
++inline double dlogP_dlogx(double log_x, double a, double log_p) {
++  return log_p == neg_inf ? a : std::exp(gamma_log_xf(log_x, a) - log_p);
++}
++
++/**
++ * gamma_lcdf_logx() for arguments of which at least one is a var.
++ *
++ * @param log_x Log of the argument (var or double).
++ * @param a Shape (var or double).
++ * @return log P(a, exp(log_x)).
++ */
++template <typename T_x, typename T_a>
++inline stan::math::var gamma_lcdf_logx_var(const T_x& log_x, const T_a& a) {
++  const double lx = stan::math::value_of(log_x);
++  const double av = stan::math::value_of(a);
++  const double log_p = gamma_lcdf_logx(lx, av);
++  const double dx = dlogP_dlogx(lx, av, log_p);
++  const double da = stan::is_var<T_a>::value && !std::isinf(std::exp(lx))
++                        ? dlogP_da(av, lx, log_p)
++                        : 0;
++  return stan::math::make_callback_var(
++      log_p, [log_x, a, dx, da](auto& vi) mutable {
++        add_adjoint(log_x, vi.adj() * dx);
++        add_adjoint(a, vi.adj() * da);
++      });
++}
++
++/**
++ * gamma_lcdf_lccdf_logx() for arguments of which at least one is a var.
++ *
++ * @param log_x Log of the argument (var or double).
++ * @param a Shape (var or double).
++ * @return [log P(a, x), log Q(a, x)].
++ */
++template <typename T_x, typename T_a>
++inline Eigen::Matrix<stan::math::var, -1, 1> gamma_lcdf_lccdf_logx_var(
++    const T_x& log_x, const T_a& a) {
++  const double lx = stan::math::value_of(log_x);
++  const double av = stan::math::value_of(a);
++  std::array<double, 2> da{{0, 0}};
++  const std::array<double, 2> pq
++      = gamma_lcdf_lccdf_logx(lx, av, stan::is_var<T_a>::value ? &da : nullptr);
++  const std::array<double, 2> dx{
++      {dlogP_dlogx(lx, av, pq[0]),
++       pq[1] == neg_inf ? 0 : -std::exp(gamma_log_xf(lx, av) - pq[1])}};
++  Eigen::VectorXd val(2);
++  val << pq[0], pq[1];
++  stan::arena_t<Eigen::Matrix<stan::math::var, -1, 1>> res
++      = val.template cast<stan::math::var>();
++  stan::math::reverse_pass_callback([res, log_x, a, dx, da]() mutable {
++    for (int i = 0; i < 2; ++i) {
++      const double adj = res(i).adj();
++      if (adj != 0) {
++        add_adjoint(log_x, adj * dx[i]);
++        add_adjoint(a, adj * da[i]);
++      }
++    }
++  });
++  return res;
++}
++
++}  // namespace internal
++
++/**
++ * Log CDF of a unit rate gamma from log(x).
++ *
++ * The last argument is the output stream of the Stan calling convention,
++ * which is not used. The overloads below take a var for either argument.
++ *
++ * @param log_x Log of the argument.
++ * @param a Shape, positive and finite.
++ * @return log P(a, exp(log_x)).
++ */
++inline double gamma_lcdf_logx(const double& log_x, const double& a,
++                              std::ostream* /* pstream__ */) {
++  return internal::gamma_lcdf_logx(log_x, a);
++}
++
++/**
++ * Log CDF and log CCDF of a unit rate gamma from log(x).
++ *
++ * @param log_x Log of the argument.
++ * @param a Shape, positive and finite.
++ * @return [log P(a, x), log Q(a, x)].
++ */
++inline Eigen::VectorXd gamma_lcdf_lccdf_logx(const double& log_x,
++                                             const double& a,
++                                             std::ostream* /* pstream__ */) {
++  const std::array<double, 2> pq
++      = internal::gamma_lcdf_lccdf_logx(log_x, a, nullptr);
++  Eigen::VectorXd out(2);
++  out << pq[0], pq[1];
++  return out;
++}
++
++// Non-template overloads win over the templates stanc generates for the
++// Stan bodies.
++#define PRIMARYCENSORED_GAMMA_LCDF(T_X, T_A)                              \
++  inline stan::math::var gamma_lcdf_logx(const T_X& log_x, const T_A& a,  \
++                                         std::ostream* /* pstream__ */) { \
++    return internal::gamma_lcdf_logx_var(log_x, a);                       \
++  }                                                                       \
++  inline Eigen::Matrix<stan::math::var, -1, 1> gamma_lcdf_lccdf_logx(     \
++      const T_X& log_x, const T_A& a, std::ostream* /* pstream__ */) {    \
++    return internal::gamma_lcdf_lccdf_logx_var(log_x, a);                 \
++  }
++PRIMARYCENSORED_GAMMA_LCDF(stan::math::var, stan::math::var)
++PRIMARYCENSORED_GAMMA_LCDF(stan::math::var, double)
++PRIMARYCENSORED_GAMMA_LCDF(double, stan::math::var)
++#undef PRIMARYCENSORED_GAMMA_LCDF
++
++}  // namespace primarycensored
++
++namespace stan {
++namespace math {
++using ::primarycensored::gamma_lcdf_lccdf_logx;
++using ::primarycensored::gamma_lcdf_logx;
++}  // namespace math
++}  // namespace stan
++
++#endif
+diff --git a/tests/testthat/test-stan-gamma-cpp.R b/tests/testthat/test-stan-gamma-cpp.R
+new file mode 100644
+index 00000000..6df7c714
+--- /dev/null
++++ b/tests/testthat/test-stan-gamma-cpp.R
+@@ -0,0 +1,140 @@
++skip_on_cran()
++
++# The C++ gamma_lcdf_logx() and gamma_lcdf_lccdf_logx() must return the same
++# values as their Stan bodies and the same gradients as Stan's autodiff
++# through those bodies. See helper-stan-cpp.R for the shared helpers.
++
++# nolint start: object_usage_linter.
++# Element i of `theta` moves log x and element N + i the log shape, so the
++# gradient has one element for each point and argument. `out` has log P from
++# each function and then log Q, and `which` picks the one in the target. Log
++# x or the shape is data with `x_data` or `a_data`.
++gamma_models <- function() {
++  out_code <- paste(
++    "  for (i in 1:N) {",
++    "    real lx = log_x[i] + theta[i];",
++    "    real s = a[i] * exp(theta[N + i]);",
++    "    vector[2] pq;",
++    "    if (x_data) {",
++    "      out[i] = gamma_lcdf_logx(log_x[i], s);",
++    "      pq = gamma_lcdf_lccdf_logx(log_x[i], s);",
++    "    } else if (a_data) {",
++    "      out[i] = gamma_lcdf_logx(lx, a[i]);",
++    "      pq = gamma_lcdf_lccdf_logx(lx, a[i]);",
++    "    } else {",
++    "      out[i] = gamma_lcdf_logx(lx, s);",
++    "      pq = gamma_lcdf_lccdf_logx(lx, s);",
++    "    }",
++    "    out[N + i] = pq[1];",
++    "    out[2 * N + i] = pq[2];",
++    "  }",
++    sep = "\n"
++  )
++  compile_cpp_and_stan(
++    paste0(
++      "data {\n  int N;\n  vector[N] log_x;\n  vector[N] a;\n",
++      "  int x_data;\n  int a_data;\n  int which;\n}\n",
++      "parameters {\n  vector[2 * N] theta;\n}\n",
++      "model {\n  vector[3 * N] out;\n", out_code, "\n",
++      "  target += sum(out[(which * N + 1):((which + 1) * N)]);\n}\n",
++      "generated quantities {\n  vector[3 * N] out;\n", out_code, "\n}\n"
++    ),
++    "pcdcppgamma"
++  )
++}
++
++# x is `ratio` times the shape, on both sides of each switch between the
++# series, gamma_lcdf() and the continued fraction
++gamma_grid <- function(shapes, ratios) {
++  pts <- expand.grid(ratio = ratios, a = shapes)
++  list(
++    N = nrow(pts), log_x = array(log(pts$a * pts$ratio)),
++    a = array(pts$a), x_data = 0L, a_data = 0L, which = 0L
++  )
++}
++gamma_ratios <- c(1e-6, 0.01, 0.3, 0.49, 0.51, 0.9, 1.1, 1.5, 2)
++# Whether log x and the shape are data
++gamma_args <- list(c(0L, 0L), c(1L, 0L), c(0L, 1L))
++
++test_that("C++ and Stan gamma log CDFs have the same values", {
++  models <- gamma_models()
++  data <- gamma_grid(c(0.01, 0.1, 0.5, 1, 2, 4, 10, 64, 300), gamma_ratios)
++  init <- list(theta = numeric(2 * data$N))
++  for (args in gamma_args) {
++    data$x_data <- args[1]
++    data$a_data <- args[2]
++    stan <- stan_gq(models$stan, data, init, "out")
++    cpp <- stan_gq(models$cpp, data, init, "out")
++    expect_true(all(is.finite(stan)))
++    expect_equal(cpp, stan, tolerance = 1e-13)
++  }
++})
++
++test_that("C++ gamma log CDF gradients match Stan's autodiff", {
++  skip_if_no_log_prob()
++  models <- gamma_models()
++  data <- gamma_grid(c(0.1, 0.5, 1, 2, 4, 10, 64), gamma_ratios)
++  upars <- list(theta = numeric(2 * data$N))
++  for (args in gamma_args) {
++    data$x_data <- args[1]
++    data$a_data <- args[2]
++    for (which in 0:2) {
++      data$which <- which
++      info <- toString(c(args, which))
++      stan <- stan_log_prob(models$stan, data, upars)
++      cpp <- stan_log_prob(models$cpp, data, upars)
++      expect_equal(cpp$lp, stan$lp, tolerance = 1e-12, info = info)
++      expect_true(all(is.finite(cpp$grad)), info = info)
++      # Each element on its own, relative to 1 where the gradient is small
++      gap <- abs(cpp$grad - stan$grad) / pmax(abs(stan$grad), 1)
++      expect_lt(max(gap), 1e-8, label = paste("largest gap for", info))
++    }
++  }
++})
++
++test_that("C++ gamma log CDF gradients are right for large shapes", {
++  skip_if_no_log_prob()
++  models <- gamma_models()
++  data <- gamma_grid(c(100, 300), c(0.7, 0.9, 1, 1.1))
++  element <- seq_len(data$N)
++  cpp <- stan_log_prob(
++    models$cpp, data, list(theta = numeric(2 * data$N))
++  )$grad
++  x <- as.vector(exp(data$log_x))
++  a <- as.vector(data$a)
++  log_p <- stats::pgamma(x, a, log.p = TRUE)
++  by_x <- x * exp(stats::dgamma(x, a, log = TRUE) - log_p)
++  expect_equal(cpp[element], by_x, tolerance = 1e-9)
++  # Central difference in the log of the shape
++  h <- 1e-4
++  at <- function(shift) stats::pgamma(x, a * exp(shift), log.p = TRUE)
++  by_a <- (8 * (at(h) - at(-h)) - (at(2 * h) - at(-2 * h))) / (12 * h)
++  expect_equal(cpp[data$N + element], by_a, tolerance = 1e-7)
++})
++
++test_that("C++ gamma log CDFs are flat where x overflows", {
++  skip_if_no_log_prob()
++  models <- gamma_models()
++  data <- gamma_grid(2, 1)
++  data$log_x <- array(800)
++  for (which in 0:1) {
++    data$which <- which
++    out <- stan_log_prob(models$cpp, data, list(theta = c(0, 0)))
++    expect_identical(abs(out$lp), 0)
++    expect_identical(abs(out$grad), c(0, 0))
++  }
++})
++
++test_that("C++ gamma log CDFs reject an invalid shape as Stan does", {
++  skip_if_no_log_prob()
++  data <- gamma_grid(1, 1)
++  for (model in gamma_models()) {
++    err <- tryCatch(
++      stan_log_prob(model, data, list(theta = c(0, 800))),
++      error = conditionMessage
++    )
++    expect_type(err, "character")
++    expect_match(err, "shape must be positive finite", fixed = TRUE)
++  }
++})
++# nolint end
+diff --git a/vignettes/using-stan-tools.Rmd b/vignettes/using-stan-tools.Rmd
+index 4ffd7615..5168021c 100644
+--- a/vignettes/using-stan-tools.Rmd
++++ b/vignettes/using-stan-tools.Rmd
+@@ -182,6 +182,7 @@ They cover lognormal, gamma, Weibull, exponential, generalised gamma, chi-square
+ Their gradients are 1.6 to 5.7 times faster than the Stan versions.
+ The tilt transforms behind the exponentially tilted primary solutions also have a C++ version, `primarycensored_tilt_pair()`.
+ It covers exponential, gamma, normal, Weibull, generalised gamma and log-logistic delays, and lognormal delays except the quadrature used for a positive tilt.
++So do the log CDF and log CCDF of a gamma delay, `gamma_lcdf_logx()` and `gamma_lcdf_lccdf_logx()`.
+ 
+ `pcd_load_stan_functions()` declares these functions without a body by default.
+ 

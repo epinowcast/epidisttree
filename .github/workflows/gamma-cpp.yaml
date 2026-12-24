@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [tests]
+        job: [tests, pcd, pcd merged]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -53,7 +53,31 @@ jobs:
         with:
           repository: epinowcast/primarycensored
           path: pc
-      - run: git -C pc log -1 --format='primarycensored %h %s'; bash inst/dev/gamma-cpp/headers.sh
+          fetch-depth: 0
+      - run: git -C pc log -1 --format='primarycensored %h %s'
+      - name: Apply the change, on main or on main with the two open fixes
+        run: |
+          cd pc
+          git config user.name bench; git config user.email bench@example.com
+          if [ "${{ matrix.job }}" = "pcd merged" ]; then
+            git merge --no-edit origin/combine-tail-fixes origin/fix/lognormal-large-sdlog || {
+              git merge --abort || true; git reset --hard
+              git merge --no-edit origin/combine-tail-fixes; git merge --no-edit origin/fix/lognormal-large-sdlog; }
+          fi
+          git apply --3way --index ../inst/dev/gamma-cpp/pcd.patch
+          git diff --cached --stat; git commit -qm patched
+      - if: startsWith(matrix.job, 'pcd')
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: pc
+          cache-version: pcd
+          extra-packages: local::.
+      - if: startsWith(matrix.job, 'pcd')
+        working-directory: pc
+        run: |
+          Rscript -e 'r <- as.data.frame(testthat::test_dir("tests/testthat", package = "primarycensored", load_package = "installed", reporter = "check", stop_on_failure = FALSE)); print(r[grepl("stan|cpp", r$file), c("file", "test", "nb", "failed", "skipped", "error", "real")]); cat("TOTAL failed", sum(r$failed), "errors", sum(r$error), "skipped", sum(r$skipped), "passed", sum(r$passed), "\n")'
+        env:
+          NOT_CRAN: true
       - if: matrix.job == 'probe'
         run: |
           Rscript inst/dev/gamma-cpp/probe.R
@@ -61,7 +85,7 @@ jobs:
           python3 inst/dev/gamma-cpp/exact.py
       - if: matrix.job == 'tests'
         run: |
-          R CMD INSTALL --no-docs pc-new
+          R CMD INSTALL --no-docs pc
           Rscript -e 'h <- primarycensored::pcd_stan_header(); stopifnot(file.exists(file.path(dirname(h), "primarycensored/gamma_lcdf.hpp"))); r <- as.data.frame(testthat::test_dir("tests/testthat", filter = "^(latent-density|latent-upper-tail|int-pcd-header|int-rstan)$", package = "epidisttree", load_package = "installed", reporter = "check", stop_on_failure = FALSE)); print(r[c("file", "test", "nb", "failed", "skipped", "error", "real")]); cat("TOTAL failed", sum(r$failed), "errors", sum(r$error), "skipped", sum(r$skipped), "\n")'
         env:
           NOT_CRAN: true
