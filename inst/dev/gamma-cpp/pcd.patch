@@ -245,10 +245,10 @@ index 00000000..231b9ab8
 +#endif
 diff --git a/tests/testthat/test-stan-gamma-cpp.R b/tests/testthat/test-stan-gamma-cpp.R
 new file mode 100644
-index 00000000..1855c02d
+index 00000000..841589f0
 --- /dev/null
 +++ b/tests/testthat/test-stan-gamma-cpp.R
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,176 @@
 +skip_on_cran()
 +
 +# The C++ gamma_lcdf_logx() and gamma_lcdf_lccdf_logx() must return the same
@@ -381,6 +381,21 @@ index 00000000..1855c02d
 +      gap <- abs(cpp$lp - exact[["log_p"]])
 +      expect_lt(gap, 1e-15 + 1e-12 * abs(exact[["log_p"]]), label = info)
 +      expect_lt(max(abs(cpp$grad / grad - 1)), 1e-8, label = info)
++    }
++  }
++})
++
++test_that("C++ gamma log CDFs are flat far in the upper tail", {
++  skip_if_no_log_prob()
++  models <- gamma_models()
++  # Stan's shape gradient of gamma_lcdf() is NaN at the first and does not
++  # converge at the second
++  for (pt in list(c(20, 2000), c(40, 40000))) {
++    data <- gamma_grid(pt[1], pt[2] / pt[1])
++    for (which in 0:1) {
++      data$which <- which
++      out <- stan_log_prob(models$cpp, data, list(theta = c(0, 0)))
++      expect_true(all(abs(c(out$lp, out$grad)) < 1e-300), info = toString(pt))
 +    }
 +  }
 +})
