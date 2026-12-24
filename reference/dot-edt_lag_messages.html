@@ -7,19 +7,17 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Messages from a child event to its parent — .edt_lag_messages"><meta name="description" content="For each node i of the parent, the sum over the child's nodes j and
 the lags d of kern[, d + 1, i, j] times the child's belief d days
-later, with beliefs after the last day zero. A belief that is the same
-on every day except for a few days, as the evidence of a recorded leaf is
-a floor and a spike on its recorded day, needs no sum over the lags. The
-floor adds the cumulative kernel to the last lag that falls in the grid,
-and each spike adds one lag. The other beliefs are summed over the lags,
-one lag at a time over every day and draw."><meta property="og:description" content="For each node i of the parent, the sum over the child's nodes j and
+later, with beliefs after the last day zero. The belief of a leaf takes few
+values over the days, as it changes only at its record and the observation
+time. Each run of days with one value then adds that value times the
+kernel's mass over the run. A belief that changes on many days is summed
+over the lags, one lag at a time over every day and draw."><meta property="og:description" content="For each node i of the parent, the sum over the child's nodes j and
 the lags d of kern[, d + 1, i, j] times the child's belief d days
-later, with beliefs after the last day zero. A belief that is the same
-on every day except for a few days, as the evidence of a recorded leaf is
-a floor and a spike on its recorded day, needs no sum over the lags. The
-floor adds the cumulative kernel to the last lag that falls in the grid,
-and each spike adds one lag. The other beliefs are summed over the lags,
-one lag at a time over every day and draw."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+later, with beliefs after the last day zero. The belief of a leaf takes few
+values over the days, as it changes only at its record and the observation
+time. Each run of days with one value then adds that value times the
+kernel's mass over the run. A belief that changes on many days is summed
+over the lags, one lag at a time over every day and draw."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -92,12 +90,11 @@ one lag at a time over every day and draw."><meta property="og:image" content="h
     <div class="ref-description section level2">
     <p>For each node <code>i</code> of the parent, the sum over the child's nodes <code>j</code> and
 the lags <code>d</code> of <code>kern[, d + 1, i, j]</code> times the child's belief <code>d</code> days
-later, with beliefs after the last day zero. A belief that is the same
-on every day except for a few days, as the evidence of a recorded leaf is
-a floor and a spike on its recorded day, needs no sum over the lags. The
-floor adds the cumulative kernel to the last lag that falls in the grid,
-and each spike adds one lag. The other beliefs are summed over the lags,
-one lag at a time over every day and draw.</p>
+later, with beliefs after the last day zero. The belief of a leaf takes few
+values over the days, as it changes only at its record and the observation
+time. Each run of days with one value then adds that value times the
+kernel's mass over the run. A belief that changes on many days is summed
+over the lags, one lag at a time over every day and draw.</p>
     </div>
 
     <div class="section level2">

@@ -2,12 +2,11 @@
 
 For each node `i` of the parent, the sum over the child's nodes `j` and
 the lags `d` of `kern[, d + 1, i, j]` times the child's belief `d` days
-later, with beliefs after the last day zero. A belief that is the same
-on every day except for a few days, as the evidence of a recorded leaf
-is a floor and a spike on its recorded day, needs no sum over the lags.
-The floor adds the cumulative kernel to the last lag that falls in the
-grid, and each spike adds one lag. The other beliefs are summed over the
-lags, one lag at a time over every day and draw.
+later, with beliefs after the last day zero. The belief of a leaf takes
+few values over the days, as it changes only at its record and the
+observation time. Each run of days with one value then adds that value
+times the kernel's mass over the run. A belief that changes on many days
+is summed over the lags, one lag at a time over every day and draw.
 
 ## Usage
 
