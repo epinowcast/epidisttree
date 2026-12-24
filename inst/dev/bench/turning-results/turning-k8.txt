@@ -1,0 +1,210 @@
+
+## Cost: lowest ESS of a fit, averaged over fits
+      kind version fits good gradients bulk tail bulk_per_1000 tail_per_1000
+   decline     new   10   10     27332 1629 2415          59.6          88.4
+   decline    new8   10   10     27887 1581 2243          56.7          80.4
+    turn10     new    5    5     27038 1723 2484          63.8          91.8
+    turn10    new8    5    5     27738 1593 2360          57.4          85.1
+    turn10       S    5    2     47166 1437 1314          35.0          34.1
+    turn20     new    5    5     27262 1561 2264          57.2          83.0
+    turn20    new8    5    5     27794 1639 2371          59.0          85.3
+    turn20       S    5    4     31459 1827 2222          58.6          71.8
+    turn30     new    5    5     27164 1665 2433          61.3          89.6
+    turn30    new8    5    5     27716 1627 2367          58.7          85.4
+    turn30       S    5    4     32887 1784 2247          54.8          69.2
+     turn5     new    5    5     27128 1667 2438          61.5          89.9
+     turn5    new8    5    5     27808 1511 2279          54.3          82.0
+     turn5       S    5    0     54768  938  564          17.5          10.5
+     waves     new    1    1     26168 1823 2581          69.7          98.6
+     waves    new8    1    1     27652 1483 2533          53.6          91.6
+   decline       S   10    0     55156 1330  982          24.4          18.1
+ turn, all     new   20   20     27148 1654 2405          60.9          88.6
+ turn, all    new8   20   20     27764 1593 2345          57.4          84.5
+ turn, all       S   20   10     41570 1497 1587          41.5          46.4
+
+## Fits of new8 that are not good
+ [1] kind          seed          version       rhat          bulk          tail          divergent     gradients     good          bulk_per_1000 tail_per_1000
+<0 rows> (or 0-length row.names)
+
+## Ratio of new8 to another version, paired
+      kind version lists average lower  upper higher_in          what
+   decline     new    10   1.020 1.016  1.025        10     gradients
+    turn10     new     5   1.026 1.011  1.041         5     gradients
+    turn10       S     5   0.610 0.412  0.904         0     gradients
+    turn20     new     5   1.020 1.011  1.029         5     gradients
+    turn20       S     5   0.888 0.768  1.027         0     gradients
+    turn30     new     5   1.020 1.011  1.029         5     gradients
+    turn30       S     5   0.848 0.726  0.991         0     gradients
+     turn5     new     5   1.025 1.020  1.030         5     gradients
+     turn5       S     5   0.509 0.471  0.549         0     gradients
+   decline       S    10   0.507 0.478  0.538         0     gradients
+ turn, all     new    20   1.023 1.019  1.026        20     gradients
+ turn, all       S    20   0.695 0.607  0.797         0     gradients
+   decline     new    10   0.948 0.862  1.044         3 bulk_per_1000
+    turn10     new     5   0.902 0.823  0.987         1 bulk_per_1000
+    turn10       S     5   1.926 0.868  4.277         4 bulk_per_1000
+    turn20     new     5   1.028 0.903  1.170         4 bulk_per_1000
+    turn20       S     5   1.008 0.829  1.226         1 bulk_per_1000
+    turn30     new     5   0.957 0.837  1.095         2 bulk_per_1000
+    turn30       S     5   1.074 0.898  1.283         4 bulk_per_1000
+     turn5     new     5   0.883 0.787  0.992         0 bulk_per_1000
+     turn5       S     5   3.519 1.726  7.174         5 bulk_per_1000
+   decline       S    10   2.427 1.820  3.238        10 bulk_per_1000
+ turn, all     new    20   0.941 0.895  0.989         7 bulk_per_1000
+ turn, all       S    20   1.646 1.209  2.241        14 bulk_per_1000
+   decline     new    10   0.910 0.843  0.982         1 tail_per_1000
+    turn10     new     5   0.925 0.743  1.152         2 tail_per_1000
+    turn10       S     5   3.684 0.915 14.822         5 tail_per_1000
+    turn20     new     5   1.029 0.853  1.242         2 tail_per_1000
+    turn20       S     5   1.206 0.881  1.652         3 tail_per_1000
+    turn30     new     5   0.952 0.846  1.073         2 tail_per_1000
+    turn30       S     5   1.242 0.983  1.570         4 tail_per_1000
+     turn5     new     5   0.911 0.818  1.013         0 tail_per_1000
+     turn5       S     5  10.270 3.316 31.801         5 tail_per_1000
+   decline       S    10   5.188 3.102  8.675        10 tail_per_1000
+ turn, all     new    20   0.953 0.897  1.014         6 tail_per_1000
+ turn, all       S    20   2.744 1.614  4.663        17 tail_per_1000
+
+## Growth in the last week
+      kind version lists    median    error    size  width held
+   decline     new    10 -0.077271 -0.02727 0.04208 0.1430    7
+   decline    new8    10 -0.063747 -0.01375 0.02519 0.1438   10
+    turn10     new     5 -0.018857  0.03114 0.03325 0.0594    2
+    turn10    new8     5 -0.027077  0.02292 0.02313 0.0943    5
+    turn10       S     5  0.012956  0.06296 0.06296 0.0436    0
+    turn20     new     5 -0.076698 -0.02670 0.02670 0.0576    3
+    turn20    new8     5 -0.031744  0.01826 0.01866 0.1141    5
+    turn20       S     5 -0.045859  0.00414 0.00414 0.0496    5
+    turn30     new     5 -0.077907 -0.02791 0.02791 0.0564    2
+    turn30    new8     5 -0.052105 -0.00210 0.01569 0.1190    5
+    turn30       S     5 -0.064116 -0.01412 0.01484 0.0473    4
+     turn5     new     5  0.031109  0.05254 0.05254 0.0615    0
+     turn5    new8     5  0.009706  0.03113 0.03509 0.0880    4
+     turn5       S     5  0.041281  0.06271 0.06271 0.0323    0
+     waves     new     1 -0.000634  0.07937 0.07937 0.0289    0
+     waves    new8     1 -0.048858  0.03114 0.03114 0.0883    1
+   decline       S    10 -0.053014 -0.00301 0.00362 0.0382   10
+ turn, all     new    20 -0.035588  0.00727 0.03510 0.0587    7
+ turn, all    new8    20 -0.025305  0.01755 0.02314 0.1038   19
+ turn, all       S    20 -0.013934  0.02892 0.03616 0.0432    9
+
+## Size of the error in it, new8 less another
+      kind version lists   average    lower     upper higher_in
+   decline     new    10 -0.016893 -0.03638  0.002597         3
+    turn10     new     5 -0.010118 -0.02425  0.004012         1
+    turn10       S     5 -0.039828 -0.05750 -0.022157         0
+    turn20     new     5 -0.008038 -0.02975  0.013675         1
+    turn20       S     5  0.014520 -0.00515  0.034194         4
+    turn30     new     5 -0.012219 -0.04397  0.019537         1
+    turn30       S     5  0.000853 -0.02109  0.022791         3
+     turn5     new     5 -0.017444 -0.03052 -0.004370         0
+     turn5       S     5 -0.027616 -0.04416 -0.011069         0
+   decline       S    10  0.021573  0.00635  0.036797        10
+ turn, all     new    20 -0.011955 -0.01958 -0.004328         3
+ turn, all       S    20 -0.013018 -0.02535 -0.000689         7
+
+## Onsets
+      kind version      who lists  average   lower  upper higher_in  size coverage
+   decline     new everyone    10 -0.25965  -0.627 0.1074         3  5.77    0.933
+   decline    new8 everyone    10 -0.25718  -0.625 0.1108         3  5.78    0.932
+    turn10     new everyone     5 -0.04765  -0.553 0.4577         2  2.46    0.940
+    turn10    new8 everyone     5 -0.03149  -0.535 0.4715         2  2.46    0.940
+    turn10       S everyone     5 -0.03528  -0.558 0.4873         2  2.45    0.941
+    turn20     new everyone     5 -0.01495  -0.220 0.1897         2  2.62    0.943
+    turn20    new8 everyone     5 -0.02588  -0.197 0.1454         2  2.63    0.943
+    turn20       S everyone     5 -0.00195  -0.204 0.2005         3  2.63    0.944
+    turn30     new everyone     5  0.08053  -0.419 0.5797         3  3.02    0.911
+    turn30    new8 everyone     5  0.07190  -0.383 0.5269         3  3.03    0.912
+    turn30       S everyone     5  0.07826  -0.409 0.5653         3  3.02    0.910
+     turn5     new everyone     5 -0.27204  -0.653 0.1085         1  2.47    0.943
+     turn5    new8 everyone     5 -0.27276  -0.633 0.0879         1  2.45    0.940
+     turn5       S everyone     5 -0.26718  -0.630 0.0956         1  2.46    0.938
+   decline       S everyone    10 -0.23483  -0.646 0.1766         2  5.74    0.932
+   decline     new   recent    10 -4.60543 -10.376 1.1656         3 13.94    0.935
+   decline    new8   recent    10 -4.47246 -10.246 1.3014         3 13.97    0.952
+    turn10     new   recent     5 -0.31594  -0.824 0.1922         2  1.88    0.955
+    turn10    new8   recent     5 -0.30428  -0.808 0.1997         2  1.87    0.955
+    turn10       S   recent     5 -0.20728  -0.730 0.3153         2  1.86    0.955
+    turn20     new   recent     5 -0.25187  -0.767 0.2634         1  2.19    0.958
+    turn20    new8   recent     5 -0.31835  -0.837 0.2003         1  2.21    0.958
+    turn20       S   recent     5 -0.10945  -0.636 0.4169         1  2.16    0.956
+    turn30     new   recent     5 -0.10373  -1.466 1.2589         1  2.80    0.905
+    turn30    new8   recent     5 -0.01041  -1.251 1.2298         3  2.77    0.910
+    turn30       S   recent     5  0.01118  -1.331 1.3536         2  2.77    0.901
+     turn5     new   recent     5 -0.20897  -0.511 0.0931         1  1.92    0.945
+     turn5    new8   recent     5 -0.18134  -0.464 0.1008         1  1.90    0.941
+     turn5       S   recent     5 -0.17739  -0.446 0.0909         1  1.91    0.939
+   decline       S   recent    10 -2.97961  -8.020 2.0609         4 12.96    0.952
+ turn, all     new everyone    20 -0.06353  -0.220 0.0931         8  2.64    0.934
+ turn, all    new8 everyone    20 -0.06456  -0.214 0.0846         8  2.64    0.934
+ turn, all       S everyone    20 -0.05654  -0.212 0.0991         9  2.64    0.933
+ turn, all     new   recent    20 -0.22013  -0.495 0.0543         5  2.20    0.947
+ turn, all    new8   recent    20 -0.20359  -0.464 0.0563         7  2.19    0.945
+ turn, all       S   recent    20 -0.12073  -0.393 0.1515         6  2.18    0.943
+
+## Size of onset error, new8 less another
+      kind version      who lists   average    lower    upper higher_in limit    result
+   decline     new everyone    10  1.67e-02 -0.00451  0.03793         7  0.25 not worse
+    turn10     new everyone     5 -5.17e-03 -0.01384  0.00351         1  0.25 not worse
+    turn10       S everyone     5  9.32e-03 -0.00589  0.02453         4  0.25 not worse
+    turn20     new everyone     5  1.05e-02 -0.00103  0.02199         5  0.25 not worse
+    turn20       S everyone     5  3.57e-03 -0.01800  0.02513         2  0.25 not worse
+    turn30     new everyone     5  7.13e-03 -0.00479  0.01904         5  0.25 not worse
+    turn30       S everyone     5  9.89e-03 -0.00789  0.02768         3  0.25 not worse
+     turn5     new everyone     5 -1.23e-02 -0.02544  0.00087         1  0.25 not worse
+     turn5       S everyone     5 -7.96e-03 -0.01913  0.00321         1  0.25 not worse
+   decline       S everyone    10  4.03e-02  0.01328  0.06738         9  0.25 not worse
+   decline     new   recent    10  2.76e-02 -0.39541  0.45055         6  1.00 not worse
+    turn10     new   recent     5 -5.58e-03 -0.02073  0.00957         1  1.00 not worse
+    turn10       S   recent     5  1.52e-02 -0.00991  0.04021         3  1.00 not worse
+    turn20     new   recent     5  2.19e-02 -0.01968  0.06343         4  1.00 not worse
+    turn20       S   recent     5  5.06e-02 -0.01582  0.11698         4  1.00 not worse
+    turn30     new   recent     5 -2.49e-02 -0.12540  0.07558         2  1.00 not worse
+    turn30       S   recent     5  1.17e-03 -0.07110  0.07343         3  1.00 not worse
+     turn5     new   recent     5 -1.50e-02 -0.02185 -0.00819         0  1.00 not worse
+     turn5       S   recent     5 -6.65e-03 -0.01113 -0.00216         0  1.00 not worse
+   decline       S   recent    10  1.00e+00  0.14049  1.86832         8  1.00     WORSE
+ turn, all     new everyone    20  3.93e-05 -0.00589  0.00597        12  0.25 not worse
+ turn, all       S everyone    20  3.71e-03 -0.00307  0.01048        10  0.25 not worse
+ turn, all     new   recent    20 -5.91e-03 -0.02669  0.01488         7  1.00 not worse
+ turn, all       S   recent    20  1.51e-02 -0.00539  0.03552        10  1.00 not worse
+
+## Signed onset error, new8 less another
+      kind version      who lists   average     lower    upper higher_in
+   decline     new everyone    10  0.002476 -0.067820  0.07277         5
+    turn10     new everyone     5  0.016161 -0.015220  0.04754         3
+    turn10       S everyone     5  0.003792 -0.039167  0.04675         3
+    turn20     new everyone     5 -0.010939 -0.047405  0.02553         3
+    turn20       S everyone     5 -0.023930 -0.062647  0.01479         1
+    turn30     new everyone     5 -0.008631 -0.057471  0.04021         2
+    turn30       S everyone     5 -0.006364 -0.047468  0.03474         1
+     turn5     new everyone     5 -0.000718 -0.031066  0.02963         2
+     turn5       S everyone     5 -0.005587 -0.037305  0.02613         2
+   decline       S everyone    10 -0.022345 -0.139704  0.09501         5
+   decline     new   recent    10  0.132976 -0.484573  0.75053         5
+    turn10     new   recent     5  0.011667 -0.000351  0.02369         5
+    turn10       S   recent     5 -0.096998 -0.117523 -0.07647         0
+    turn20     new   recent     5 -0.066482 -0.127149 -0.00582         0
+    turn20       S   recent     5 -0.208903 -0.294947 -0.12286         0
+    turn30     new   recent     5  0.093314 -0.094654  0.28128         4
+    turn30       S   recent     5 -0.021597 -0.203676  0.16048         3
+     turn5     new   recent     5  0.027633  0.000375  0.05489         4
+     turn5       S   recent     5 -0.003951 -0.038566  0.03066         1
+   decline       S   recent    10 -1.492847 -3.615226  0.62953         3
+ turn, all     new everyone    20 -0.001032 -0.014966  0.01290        10
+ turn, all       S everyone    20 -0.008022 -0.022298  0.00625         7
+ turn, all     new   recent    20  0.016533 -0.027500  0.06057        13
+ turn, all       S   recent    20 -0.082862 -0.135436 -0.03029         4
+
+## Declining lists: distance of delays (sds), new8 less another
+ version        what lists  average   lower  upper higher_in result
+     new report mean    10  0.02001 -0.0414 0.0814         7
+     new   report sd    10  0.00604 -0.0510 0.0631         6
+     new   hosp mean    10 -0.01282 -0.0680 0.0423         4
+     new     hosp sd    10 -0.01647 -0.0525 0.0196         3
+     new      perror    10  0.00789 -0.0129 0.0287         5
+       S   hosp mean    10 -0.07487 -0.1638 0.0141         3
+       S report mean    10 -0.06880 -0.2000 0.0624         4
+       S     hosp sd    10 -0.03150 -0.0860 0.0230         3
+       S   report sd    10 -0.00487 -0.1043 0.0946         4
+       S      perror    10 -0.01250 -0.0526 0.0276         4

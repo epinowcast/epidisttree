@@ -1,0 +1,1043 @@
+
+## Fits with no result
+[1] kind    seed    version
+<0 rows> (or 0-length row.names)
+
+## Fits that are not good
+    kind seed version rhat bulk   tail divergent gradients  good
+ small30  385     old 1.00 1747 1126.2         2     36912 FALSE
+   turn5  451       S 1.01  785  320.9        15     56823 FALSE
+   turn5  452       S 1.00 1329  844.9        45     50751 FALSE
+   turn5  453       S 1.01  341   99.9        46     56208 FALSE
+   turn5  454       S 1.00 1357  931.8        18     51614 FALSE
+   turn5  455       S 1.00  880  620.0        12     58444 FALSE
+  turn10  501       S 1.00 1570 1117.8         6     56013 FALSE
+  turn10  502       S 1.00 1337 1090.9         1     57871 FALSE
+  turn10  503       S 1.01  660  240.7        26     56588 FALSE
+  turn20  602       S 1.00 1836 2029.5         1     28920 FALSE
+  turn30  705       S 1.00 1821 2238.2         1     37372 FALSE
+  long10  801       S 1.00 1423 1050.8         7     62888 FALSE
+  long10  802       S 1.01  559  244.1        22     45968 FALSE
+  long10  803       S 1.00  763  366.5        22     53088 FALSE
+  long10  804       S 1.00  912  956.9         1     67924 FALSE
+  long10  805       S 1.00  889  558.6         8     64908 FALSE
+
+## Sampling
+     group version fits good divergences most_gradients
+   decline     new   10   10           0          27568
+   decline     old   10   10           0          30220
+   decline    new8   10   10           0          28016
+     waves     new    1    1           0          26168
+     waves     old    1    1           0          26560
+     waves    new8    1    1           0          27652
+     waves    old8    1    1           0          27664
+    grow20     new   10   10           0          27892
+    grow20     old   10   10           0          27768
+    grow20       E   10   10           0          27608
+    grow30     new   10   10           0          45868
+    grow30     old   10   10           0          38228
+    grow30       E   10   10           0          42036
+   small20     new   10   10           0          42100
+   small20     old   10   10           0          47444
+   small20       E   10   10           0          40812
+   small30     new   10   10           0          53904
+   small30     old   10    9           2          54316
+   small30       E   10   10           0          49428
+     turn5     new    5    5           0          27260
+     turn5    new8    5    5           0          27836
+     turn5       S    5    0         136          58444
+     turn5       U    5    5           0          25840
+    turn10     new    5    5           0          27264
+    turn10    new8    5    5           0          27876
+    turn10       S    5    2          33          57871
+    turn10       U    5    5           0          26640
+    turn20     new    5    5           0          27392
+    turn20    new8    5    5           0          27868
+    turn20       S    5    4           1          36384
+    turn20       U    5    5           0          26688
+    turn30     new    5    5           0          27276
+    turn30    new8    5    5           0          27804
+    turn30       S    5    4           1          37372
+    turn30       U    5    5           0          25914
+    long10     new    5    5           0          27700
+    long10       S    5    0          60          67924
+    long10       U    5    5           0          27268
+ turn, all     new   20   20           0          27392
+ turn, all    new8   20   20           0          27876
+ turn, all       S   20   10         171          58444
+ turn, all       U   20   20           0          26688
+
+## Onsets
+     group version      who lists  average     lower   upper  size people coverage
+   decline     new everyone    10 -0.25965  -0.62673  0.1074  5.77   2748    0.933
+   decline    new8 everyone    10 -0.25718  -0.62514  0.1108  5.78   2748    0.932
+   decline     old everyone    10 -0.29342  -0.67334  0.0865  5.77   2748    0.934
+    grow20       E everyone    10  0.04384  -0.13161  0.2193  1.84   1996    0.936
+    grow20     new everyone    10  0.02523  -0.14608  0.1965  1.84   1996    0.937
+    grow20     old everyone    10  0.04294  -0.13442  0.2203  1.84   1996    0.938
+    grow30       E everyone    10  0.15571   0.02666  0.2848  1.56   1657    0.919
+    grow30     new everyone    10  0.14751   0.01935  0.2757  1.56   1657    0.917
+    grow30     old everyone    10  0.17485   0.04239  0.3073  1.56   1657    0.914
+    long10     new everyone     5 -0.27189  -0.86501  0.3212  5.21   1162    0.911
+    long10       S everyone     5 -0.31611  -0.83763  0.2054  5.23   1162    0.913
+    long10       U everyone     5 -4.05670  -4.97804 -3.1354  6.54   1162    0.905
+   small20       E everyone    10  0.48588   0.05580  0.9160  1.79    241    0.913
+   small20     new everyone    10  0.40911  -0.00264  0.8209  1.81    241    0.929
+   small20     old everyone    10  0.51351   0.13359  0.8934  1.84    241    0.921
+   small30       E everyone    10  0.60636   0.10769  1.1050  1.63    220    0.877
+   small30     new everyone    10  0.45391  -0.02553  0.9333  1.64    220    0.886
+   small30     old everyone    10  0.65485   0.14838  1.1613  1.65    220    0.868
+ turn, all     new everyone    20 -0.06353  -0.22014  0.0931  2.64   5373    0.934
+ turn, all    new8 everyone    20 -0.06456  -0.21373  0.0846  2.64   5373    0.934
+ turn, all       S everyone    20 -0.05654  -0.21220  0.0991  2.64   5373    0.933
+ turn, all       U everyone    20 -0.91383  -1.10648 -0.7212  2.80   5373    0.934
+    turn10     new everyone     5 -0.04765  -0.55302  0.4577  2.46   1316    0.940
+    turn10    new8 everyone     5 -0.03149  -0.53450  0.4715  2.46   1316    0.940
+    turn10       S everyone     5 -0.03528  -0.55787  0.4873  2.45   1316    0.941
+    turn10       U everyone     5 -1.04537  -1.61759 -0.4731  2.63   1316    0.950
+    turn20     new everyone     5 -0.01495  -0.21959  0.1897  2.62   1375    0.943
+    turn20    new8 everyone     5 -0.02588  -0.19715  0.1454  2.63   1375    0.943
+    turn20       S everyone     5 -0.00195  -0.20441  0.2005  2.63   1375    0.944
+    turn20       U everyone     5 -0.96590  -1.07507 -0.8567  2.83   1375    0.943
+    turn30     new everyone     5  0.08053  -0.41862  0.5797  3.02   1382    0.911
+    turn30    new8 everyone     5  0.07190  -0.38315  0.5269  3.03   1382    0.912
+    turn30       S everyone     5  0.07826  -0.40882  0.5653  3.02   1382    0.910
+    turn30       U everyone     5 -0.50410  -1.06691  0.0587  3.09   1382    0.913
+     turn5     new everyone     5 -0.27204  -0.65260  0.1085  2.47   1300    0.943
+     turn5    new8 everyone     5 -0.27276  -0.63341  0.0879  2.45   1300    0.940
+     turn5       S everyone     5 -0.26718  -0.63000  0.0956  2.46   1300    0.938
+     turn5       U everyone     5 -1.13995  -1.49227 -0.7876  2.64   1300    0.931
+     waves     new everyone     1 -0.25341        NA      NA  2.98    279    0.928
+     waves    new8 everyone     1 -0.40364        NA      NA  2.80    279    0.928
+     waves     old everyone     1 -0.23767        NA      NA  2.97    279    0.925
+     waves    old8 everyone     1 -0.39512        NA      NA  2.78    279    0.925
+   decline     new   recent    10 -4.60543 -10.37648  1.1656 13.94     62    0.935
+   decline    new8   recent    10 -4.47246 -10.24636  1.3014 13.97     62    0.952
+   decline     old   recent    10 -5.30190 -11.47338  0.8696 14.42     62    0.919
+    grow20       E   recent    10 -0.07509  -0.22560  0.0754  1.64   1794    0.936
+    grow20     new   recent    10 -0.06361  -0.20844  0.0812  1.63   1794    0.938
+    grow20     old   recent    10 -0.05889  -0.20337  0.0856  1.64   1794    0.938
+    grow30       E   recent    10  0.15051   0.01453  0.2865  1.48   1585    0.919
+    grow30     new   recent    10  0.14746   0.01042  0.2845  1.48   1585    0.916
+    grow30     old   recent    10  0.15646   0.02120  0.2917  1.48   1585    0.914
+    long10     new   recent     5  0.02888  -0.57654  0.6343  4.77    629    0.924
+    long10       S   recent     5  0.07042  -0.47849  0.6193  4.78    629    0.927
+    long10       U   recent     5 -3.84834  -5.18250 -2.5142  6.40    629    0.932
+   small20       E   recent    10  0.43351  -0.06766  0.9347  1.69    224    0.920
+   small20     new   recent    10  0.39202  -0.12709  0.9111  1.71    224    0.933
+   small20     old   recent    10  0.46919  -0.02976  0.9682  1.71    224    0.924
+   small30       E   recent    10  0.60242   0.06686  1.1380  1.55    208    0.880
+   small30     new   recent    10  0.49693  -0.03753  1.0314  1.54    208    0.889
+   small30     old   recent    10  0.64092   0.08752  1.1943  1.58    208    0.870
+ turn, all     new   recent    20 -0.22013  -0.49455  0.0543  2.20   1907    0.947
+ turn, all    new8   recent    20 -0.20359  -0.46350  0.0563  2.19   1907    0.945
+ turn, all       S   recent    20 -0.12073  -0.39301  0.1515  2.18   1907    0.943
+ turn, all       U   recent    20 -0.38942  -0.71988 -0.0590  2.25   1907    0.950
+    turn10     new   recent     5 -0.31594  -0.82408  0.1922  1.88    606    0.955
+    turn10    new8   recent     5 -0.30428  -0.80826  0.1997  1.87    606    0.955
+    turn10       S   recent     5 -0.20728  -0.72985  0.3153  1.86    606    0.955
+    turn10       U   recent     5 -0.75045  -1.26751 -0.2334  2.01    606    0.972
+    turn20     new   recent     5 -0.25187  -0.76718  0.2634  2.19    405    0.958
+    turn20    new8   recent     5 -0.31835  -0.83696  0.2003  2.21    405    0.958
+    turn20       S   recent     5 -0.10945  -0.63582  0.4169  2.16    405    0.956
+    turn20       U   recent     5 -0.30408  -0.89292  0.2848  2.23    405    0.958
+    turn30     new   recent     5 -0.10373  -1.46637  1.2589  2.80    222    0.905
+    turn30    new8   recent     5 -0.01041  -1.25062  1.2298  2.77    222    0.910
+    turn30       S   recent     5  0.01118  -1.33125  1.3536  2.77    222    0.901
+    turn30       U   recent     5  0.25746  -1.03336  1.5483  2.69    222    0.887
+     turn5     new   recent     5 -0.20897  -0.51102  0.0931  1.92    674    0.945
+     turn5    new8   recent     5 -0.18134  -0.46353  0.1008  1.90    674    0.941
+     turn5       S   recent     5 -0.17739  -0.44563  0.0909  1.91    674    0.939
+     turn5       U   recent     5 -0.76061  -0.94383 -0.5774  2.08    674    0.945
+     waves     new   recent     1  1.40644        NA      NA  2.36     16    0.812
+     waves    new8   recent     1  0.86281        NA      NA  2.43     16    0.875
+     waves     old   recent     1  1.37306        NA      NA  2.37     16    0.812
+     waves    old8   recent     1  0.57225        NA      NA  2.55     16    0.938
+
+## Delays and perror
+     group version        what  true  median lists  average   lower    upper held
+   decline     new report mean 15.00 15.2151    10  0.20031 -0.4670  0.86764    9
+   decline     new   report sd 10.00 10.2167    10  0.16195 -0.4595  0.78339    9
+   decline     new   hosp mean 20.00 19.7208    10 -0.32283 -1.0581  0.41240    9
+   decline     new     hosp sd 12.00 11.7836    10 -0.27432 -0.8256  0.27699   10
+   decline     new      perror  0.05  0.0571    10  0.42009 -0.0610  0.90121    9
+   decline    new8 report mean 15.00 15.2018    10  0.18640 -0.4881  0.86090    9
+   decline    new8   report sd 10.00 10.2054    10  0.15609 -0.4737  0.78583    9
+   decline    new8   hosp mean 20.00 19.7093    10 -0.33670 -1.0599  0.38652    9
+   decline    new8     hosp sd 12.00 11.7686    10 -0.28330 -0.8226  0.25602   10
+   decline    new8      perror  0.05  0.0574    10  0.42829 -0.0582  0.91476    9
+   decline     old report mean 15.00 15.2358    10  0.22912 -0.4414  0.89967    8
+   decline     old   report sd 10.00 10.2168    10  0.17499 -0.4497  0.79970    9
+   decline     old   hosp mean 20.00 19.7339    10 -0.31704 -1.0518  0.41776    9
+   decline     old     hosp sd 12.00 11.7764    10 -0.26955 -0.8027  0.26355   10
+   decline     old      perror  0.05  0.0572    10  0.42902 -0.0508  0.90882    9
+    grow20       E report mean  5.00  5.0791    10 -0.00149 -0.8154  0.81239    9
+    grow20       E   report sd  3.00  3.0565    10 -0.12380 -1.0357  0.78806    9
+    grow20       E   hosp mean  8.00  8.2986    10  0.17720 -0.4693  0.82368   10
+    grow20       E     hosp sd  4.00  4.3452    10  0.20804 -0.4164  0.83244    8
+    grow20       E      perror  0.05  0.0515    10 -0.08238 -1.0817  0.91698    9
+    grow20     new report mean  5.00  5.1002    10  0.03936 -0.7765  0.85523    9
+    grow20     new   report sd  3.00  3.0569    10 -0.13946 -1.0631  0.78416    8
+    grow20     new   hosp mean  8.00  8.3110    10  0.17921 -0.4541  0.81255   10
+    grow20     new     hosp sd  4.00  4.3545    10  0.20215 -0.4079  0.81223    8
+    grow20     new      perror  0.05  0.0510    10 -0.09414 -1.0284  0.84009    9
+    grow20     old report mean  5.00  5.0972    10  0.03525 -0.7766  0.84712    9
+    grow20     old   report sd  3.00  3.0550    10 -0.12297 -1.0280  0.78203    9
+    grow20     old   hosp mean  8.00  8.3027    10  0.17791 -0.4587  0.81456   10
+    grow20     old     hosp sd  4.00  4.3442    10  0.20035 -0.4140  0.81469    8
+    grow20     old      perror  0.05  0.0514    10 -0.07510 -1.0397  0.88946    9
+    grow30       E report mean  5.00  4.4657    10 -1.29143 -2.2175 -0.36533    7
+    grow30       E   report sd  3.00  2.6346    10 -0.96456 -1.8343 -0.09484    7
+    grow30       E   hosp mean  8.00  7.5511    10 -0.49654 -1.0065  0.01344   10
+    grow30       E     hosp sd  4.00  3.9140    10 -0.24554 -0.7050  0.21389   10
+    grow30       E      perror  0.05  0.0499    10 -0.11048 -0.8591  0.63818    9
+    grow30     new report mean  5.00  4.4745    10 -1.26856 -2.1976 -0.33951    7
+    grow30     new   report sd  3.00  2.6056    10 -1.01022 -1.8805 -0.13992    8
+    grow30     new   hosp mean  8.00  7.5692    10 -0.49440 -0.9833 -0.00547   10
+    grow30     new     hosp sd  4.00  3.9008    10 -0.26016 -0.7296  0.20925   10
+    grow30     new      perror  0.05  0.0499    10 -0.11312 -0.8456  0.61931    9
+    grow30     old report mean  5.00  4.4747    10 -1.26660 -2.1936 -0.33961    6
+    grow30     old   report sd  3.00  2.6133    10 -1.01032 -1.9041 -0.11657    8
+    grow30     old   hosp mean  8.00  7.5760    10 -0.51026 -0.9848 -0.03575   10
+    grow30     old     hosp sd  4.00  3.9004    10 -0.29766 -0.7393  0.14402   10
+    grow30     old      perror  0.05  0.0507    10 -0.04580 -0.7655  0.67387    9
+    long10     new report mean 15.00 15.7489     5  0.46260 -0.4547  1.37992    5
+    long10     new   report sd 10.00 10.7922     5  0.42759 -0.4330  1.28818    4
+    long10     new   hosp mean 20.00 20.3816     5  0.07434 -0.8916  1.04029    5
+    long10     new     hosp sd 12.00 12.7949     5  0.24147 -0.7159  1.19886    5
+    long10     new      perror  0.05  0.0448     5 -0.56443 -2.1971  1.06824    4
+    long10       S report mean 15.00 15.7333     5  0.46641 -0.4416  1.37445    5
+    long10       S   report sd 10.00 10.8062     5  0.45020 -0.4243  1.32465    4
+    long10       S   hosp mean 20.00 20.5297     5  0.12803 -0.8333  1.08936    5
+    long10       S     hosp sd 12.00 13.0079     5  0.32521 -0.6382  1.28868    5
+    long10       S      perror  0.05  0.0435     5 -0.63649 -2.2059  0.93296    4
+    long10       U report mean 15.00 18.7303     5  1.69068  0.8729  2.50842    1
+    long10       U   report sd 10.00 13.1212     5  1.33318  0.5485  2.11787    2
+    long10       U   hosp mean 20.00 23.8627     5  1.10384  0.5067  1.70096    3
+    long10       U     hosp sd 12.00 15.1200     5  0.87905  0.1777  1.58040    3
+    long10       U      perror  0.05  0.0288     5 -2.17767 -3.8649 -0.49047    2
+   small20       E report mean  5.00  4.5457    10 -0.48064 -0.9387 -0.02263   10
+   small20       E   report sd  3.00  3.0657    10 -0.24243 -0.6087  0.12384   10
+   small20       E   hosp mean  8.00  8.5095    10 -0.08035 -0.3806  0.21994   10
+   small20       E     hosp sd  4.00  5.5709    10  0.10009 -0.1430  0.34314   10
+   small20       E      perror  0.05  0.0327    10 -0.93332 -1.5219 -0.34478   10
+   small20     new report mean  5.00  4.6037    10 -0.44198 -0.8937  0.00976   10
+   small20     new   report sd  3.00  3.0940    10 -0.23869 -0.6064  0.12897   10
+   small20     new   hosp mean  8.00  8.7318    10 -0.02780 -0.3146  0.25900   10
+   small20     new     hosp sd  4.00  5.6931    10  0.11996 -0.1230  0.36290    9
+   small20     new      perror  0.05  0.0319    10 -0.99685 -1.5888 -0.40489   10
+   small20     old report mean  5.00  4.5642    10 -0.50579 -0.9903 -0.02131   10
+   small20     old   report sd  3.00  3.0923    10 -0.27774 -0.6841  0.12860   10
+   small20     old   hosp mean  8.00  8.6266    10 -0.05420 -0.3242  0.21585   10
+   small20     old     hosp sd  4.00  5.6591    10  0.11802 -0.1146  0.35063    9
+   small20     old      perror  0.05  0.0332    10 -0.91983 -1.5194 -0.32027   10
+   small30       E report mean  5.00  4.7356    10 -0.51307 -1.1902  0.16406    9
+   small30       E   report sd  3.00  3.3123    10 -0.35070 -1.0430  0.34158    9
+   small30       E   hosp mean  8.00  7.8533    10 -0.17511 -0.5100  0.15975   10
+   small30       E     hosp sd  4.00  5.1419    10  0.01920 -0.2483  0.28675   10
+   small30       E      perror  0.05  0.0586    10  0.09471 -0.4756  0.66501   10
+   small30     new report mean  5.00  4.7992    10 -0.45555 -1.0814  0.17030    9
+   small30     new   report sd  3.00  3.3325    10 -0.33757 -1.0186  0.34343    9
+   small30     new   hosp mean  8.00  7.9757    10 -0.14002 -0.4653  0.18522   10
+   small30     new     hosp sd  4.00  5.1868    10  0.02685 -0.2383  0.29199   10
+   small30     new      perror  0.05  0.0558    10  0.01518 -0.5360  0.56636   10
+   small30     old report mean  5.00  4.7552    10 -0.46099 -1.0799  0.15793    9
+   small30     old   report sd  3.00  3.2632    10 -0.30172 -0.9170  0.31358    9
+   small30     old   hosp mean  8.00  7.8385    10 -0.17781 -0.5158  0.16014   10
+   small30     old     hosp sd  4.00  5.1253    10  0.01032 -0.2766  0.29727   10
+   small30     old      perror  0.05  0.0609    10  0.16830 -0.3995  0.73611   10
+    turn10     new report mean  5.00  5.0230     5  0.07254 -0.3789  0.52401    5
+    turn10     new   report sd  3.00  2.9866     5 -0.03178 -0.6014  0.53785    5
+    turn10     new   hosp mean  8.00  7.9754     5 -0.09413 -0.9615  0.77323    5
+    turn10     new     hosp sd  4.00  4.0470     5 -0.01603 -1.0339  1.00188    5
+    turn10     new      perror  0.05  0.0588     5  0.62454 -0.8415  2.09062    4
+    turn10    new8 report mean  5.00  5.0092     5  0.02819 -0.3864  0.44282    5
+    turn10    new8   report sd  3.00  2.9877     5 -0.03153 -0.6049  0.54183    5
+    turn10    new8   hosp mean  8.00  7.9719     5 -0.09116 -0.9738  0.79148    5
+    turn10    new8     hosp sd  4.00  4.0407     5 -0.01842 -1.0252  0.98841    5
+    turn10    new8      perror  0.05  0.0589     5  0.64702 -0.9153  2.20934    4
+    turn10       S report mean  5.00  5.0220     5  0.07400 -0.3752  0.52322    5
+    turn10       S   report sd  3.00  2.9871     5 -0.03263 -0.6403  0.57504    5
+    turn10       S   hosp mean  8.00  7.9746     5 -0.10929 -1.0174  0.79884    5
+    turn10       S     hosp sd  4.00  4.0536     5  0.00981 -1.0149  1.03456    5
+    turn10       S      perror  0.05  0.0587     5  0.65225 -0.8395  2.14396    4
+    turn10       U report mean  5.00  5.2730     5  0.86693  0.4529  1.28099    5
+    turn10       U   report sd  3.00  3.1541     5  0.47877 -0.1220  1.07960    5
+    turn10       U   hosp mean  8.00  8.2599     5  0.62399 -0.2506  1.49853    4
+    turn10       U     hosp sd  4.00  4.1447     5  0.20957 -0.9277  1.34684    4
+    turn10       U      perror  0.05  0.0543     5  0.25655 -1.2911  1.80416    4
+    turn20     new report mean  5.00  4.8908     5 -0.40436 -1.5631  0.75439    5
+    turn20     new   report sd  3.00  2.9346     5 -0.28335 -1.2127  0.64595    5
+    turn20     new   hosp mean  8.00  8.1141     5  0.29307 -0.3617  0.94783    5
+    turn20     new     hosp sd  4.00  4.2539     5  0.66681 -0.1023  1.43596    5
+    turn20     new      perror  0.05  0.0526     5  0.20365 -0.6197  1.02700    5
+    turn20    new8 report mean  5.00  4.8900     5 -0.42484 -1.6639  0.81421    5
+    turn20    new8   report sd  3.00  2.9405     5 -0.26001 -1.1697  0.64968    5
+    turn20    new8   hosp mean  8.00  8.1051     5  0.25896 -0.4158  0.93369    5
+    turn20    new8     hosp sd  4.00  4.2416     5  0.64585 -0.1538  1.44548    5
+    turn20    new8      perror  0.05  0.0526     5  0.20712 -0.5948  1.00905    5
+    turn20       S report mean  5.00  4.8889     5 -0.43396 -1.6318  0.76383    5
+    turn20       S   report sd  3.00  2.9342     5 -0.27981 -1.1918  0.63223    5
+    turn20       S   hosp mean  8.00  8.1082     5  0.27166 -0.3881  0.93138    5
+    turn20       S     hosp sd  4.00  4.2511     5  0.66203 -0.1377  1.46177    5
+    turn20       S      perror  0.05  0.0527     5  0.20868 -0.5774  0.99479    5
+    turn20       U report mean  5.00  5.1129     5  0.33197 -0.9091  1.57301    4
+    turn20       U   report sd  3.00  3.0646     5  0.16695 -0.6648  0.99869    5
+    turn20       U   hosp mean  8.00  8.3509     5  0.87381  0.1058  1.64180    4
+    turn20       U     hosp sd  4.00  4.3447     5  0.88072  0.1235  1.63793    4
+    turn20       U      perror  0.05  0.0503     5 -0.00497 -0.7962  0.78623    5
+    turn30     new report mean  5.00  4.9617     5 -0.31300 -3.3303  2.70434    4
+    turn30     new   report sd  3.00  2.8445     5 -0.74815 -3.0747  1.57844    2
+    turn30     new   hosp mean  8.00  8.3493     5  0.98083  0.2898  1.67187    4
+    turn30     new     hosp sd  4.00  4.3730     5  1.03388  0.2945  1.77329    4
+    turn30     new      perror  0.05  0.0494     5 -0.11210 -1.2601  1.03591    5
+    turn30    new8 report mean  5.00  4.9730     5 -0.26815 -3.2189  2.68259    4
+    turn30    new8   report sd  3.00  2.8509     5 -0.66466 -2.8454  1.51612    3
+    turn30    new8   hosp mean  8.00  8.3559     5  1.01217  0.3084  1.71598    4
+    turn30    new8     hosp sd  4.00  4.3708     5  1.03997  0.3323  1.74768    4
+    turn30    new8      perror  0.05  0.0495     5 -0.10228 -1.2310  1.02640    5
+    turn30       S report mean  5.00  4.9630     5 -0.32586 -3.3710  2.71933    4
+    turn30       S   report sd  3.00  2.8423     5 -0.74218 -3.0595  1.57517    2
+    turn30       S   hosp mean  8.00  8.3541     5  0.98725  0.2955  1.67904    4
+    turn30       S     hosp sd  4.00  4.3794     5  1.03158  0.3271  1.73606    4
+    turn30       S      perror  0.05  0.0493     5 -0.12687 -1.2667  1.01300    5
+    turn30       U report mean  5.00  5.1057     5  0.18632 -2.9247  3.29730    2
+    turn30       U   report sd  3.00  2.9054     5 -0.51209 -2.8438  1.81963    3
+    turn30       U   hosp mean  8.00  8.5159     5  1.37970  0.6240  2.13542    3
+    turn30       U     hosp sd  4.00  4.4396     5  1.17580  0.4458  1.90581    3
+    turn30       U      perror  0.05  0.0485     5 -0.20312 -1.3448  0.93858    5
+     turn5     new report mean  5.00  5.0031     5 -0.08674 -1.6149  1.44144    4
+     turn5     new   report sd  3.00  3.0607     5 -0.00934 -1.8340  1.81530    4
+     turn5     new   hosp mean  8.00  8.2150     5  0.45827 -0.7058  1.62236    4
+     turn5     new     hosp sd  4.00  4.3271     5  0.67674 -0.2161  1.56957    4
+     turn5     new      perror  0.05  0.0394     5 -1.06181 -1.9499 -0.17375    4
+     turn5    new8 report mean  5.00  5.0059     5 -0.07179 -1.5588  1.41518    4
+     turn5    new8   report sd  3.00  3.0621     5 -0.01665 -1.8884  1.85512    4
+     turn5    new8   hosp mean  8.00  8.2338     5  0.48513 -0.5848  1.55501    4
+     turn5    new8     hosp sd  4.00  4.3386     5  0.69694 -0.1251  1.51894    4
+     turn5    new8      perror  0.05  0.0393     5 -1.07572 -1.9802 -0.17124    4
+     turn5       S report mean  5.00  4.9995     5 -0.08129 -1.5819  1.41933    4
+     turn5       S   report sd  3.00  3.0618     5  0.02267 -1.8130  1.85833    4
+     turn5       S   hosp mean  8.00  8.2222     5  0.47402 -0.6740  1.62201    4
+     turn5       S     hosp sd  4.00  4.3319     5  0.69580 -0.1771  1.56876    4
+     turn5       S      perror  0.05  0.0394     5 -1.06800 -1.9637 -0.17233    4
+     turn5       U report mean  5.00  5.2196     5  0.59838 -0.8594  2.05611    5
+     turn5       U   report sd  3.00  3.1992     5  0.41052 -1.4406  2.26166    4
+     turn5       U   hosp mean  8.00  8.5626     5  1.19495  0.1360  2.25390    3
+     turn5       U     hosp sd  4.00  4.5207     5  1.04514  0.2172  1.87309    3
+     turn5       U      perror  0.05  0.0334     5 -1.85898 -2.9090 -0.80895    3
+     waves     new report mean  5.00  4.7170     1 -1.23307      NA       NA    1
+     waves     new   report sd  3.00  2.5880     1 -1.79279      NA       NA    1
+     waves     new   hosp mean  8.00  7.6370     1 -1.22993      NA       NA    1
+     waves     new     hosp sd  4.00  3.9743     1 -0.09381      NA       NA    1
+     waves     new      perror  0.05  0.0314     1 -2.44673      NA       NA    0
+     waves    new8 report mean  5.00  4.6696     1 -1.50021      NA       NA    1
+     waves    new8   report sd  3.00  2.5651     1 -1.93611      NA       NA    0
+     waves    new8   hosp mean  8.00  7.6169     1 -1.28166      NA       NA    1
+     waves    new8     hosp sd  4.00  3.9827     1 -0.06061      NA       NA    1
+     waves    new8      perror  0.05  0.0304     1 -2.70348      NA       NA    0
+     waves     old report mean  5.00  4.7184     1 -1.19757      NA       NA    1
+     waves     old   report sd  3.00  2.5896     1 -1.67566      NA       NA    1
+     waves     old   hosp mean  8.00  7.6383     1 -1.23819      NA       NA    1
+     waves     old     hosp sd  4.00  3.9732     1 -0.09769      NA       NA    1
+     waves     old      perror  0.05  0.0314     1 -2.46152      NA       NA    0
+     waves    old8 report mean  5.00  4.6588     1 -1.52620      NA       NA    1
+     waves    old8   report sd  3.00  2.5690     1 -1.96236      NA       NA    0
+     waves    old8   hosp mean  8.00  7.5940     1 -1.37213      NA       NA    1
+     waves    old8     hosp sd  4.00  3.9739     1 -0.09339      NA       NA    1
+     waves    old8      perror  0.05  0.0302     1 -2.75696      NA       NA    0
+ turn, all     new report mean  5.00  4.9697    20 -0.18289 -0.8126  0.44680   18
+ turn, all     new   report sd  3.00  2.9566    20 -0.26816 -0.8315  0.29522   16
+ turn, all     new   hosp mean  8.00  8.1635    20  0.40951  0.0567  0.76235   18
+ turn, all     new     hosp sd  4.00  4.2502    20  0.59035  0.2408  0.93990   18
+ turn, all     new      perror  0.05  0.0501    20 -0.08643 -0.5727  0.39982   18
+ turn, all    new8 report mean  5.00  4.9695    20 -0.18415 -0.8044  0.43609   18
+ turn, all    new8   report sd  3.00  2.9603    20 -0.24321 -0.7886  0.30215   17
+ turn, all    new8   hosp mean  8.00  8.1667    20  0.41628  0.0656  0.76696   18
+ turn, all    new8     hosp sd  4.00  4.2479    20  0.59109  0.2469  0.93530   18
+ turn, all    new8      perror  0.05  0.0501    20 -0.08096 -0.5782  0.41624   18
+ turn, all       S report mean  5.00  4.9683    20 -0.19178 -0.8265  0.44293   18
+ turn, all       S   report sd  3.00  2.9563    20 -0.25799 -0.8222  0.30623   16
+ turn, all       S   hosp mean  8.00  8.1648    20  0.40591  0.0488  0.76299   18
+ turn, all       S     hosp sd  4.00  4.2540    20  0.59981  0.2538  0.94584   18
+ turn, all       S      perror  0.05  0.0500    20 -0.08349 -0.5734  0.40641   18
+ turn, all       U report mean  5.00  5.1778    20  0.49590 -0.1521  1.14385   16
+ turn, all       U   report sd  3.00  3.0808    20  0.13604 -0.4401  0.71222   17
+ turn, all       U   hosp mean  8.00  8.4223    20  1.01811  0.6855  1.35073   14
+ turn, all       U     hosp sd  4.00  4.3624    20  0.82781  0.4754  1.18019   14
+ turn, all       U      perror  0.05  0.0467    20 -0.45263 -1.0187  0.11346   17
+
+## Growth a day
+     group version      what lists      true    median     lower    upper held
+   decline     new last week    10 -0.050000 -0.077271 -1.56e-01 -0.01336    7
+   decline    new8 last week    10 -0.050000 -0.063747 -1.38e-01  0.00542   10
+   decline     old last week    10 -0.050000 -0.092516 -1.93e-01 -0.01966    7
+    grow20       E last week    10  0.200000  0.197477  1.79e-01  0.21665    9
+    grow20     new last week    10  0.200000  0.191626  1.54e-01  0.22952    9
+    grow20     old last week    10  0.200000  0.197050  1.56e-01  0.23782    9
+    grow30       E last week    10  0.300000  0.300014  2.75e-01  0.32721    9
+    grow30     new last week    10  0.300000  0.283083  2.46e-01  0.32112    8
+    grow30     old last week    10  0.300000  0.284251  2.45e-01  0.32420    8
+    long10     new last week     5 -0.050000 -0.012280 -4.56e-02  0.02007    2
+    long10       S last week     5 -0.050000  0.026508  1.12e-04  0.04477    0
+   small20       E last week    10  0.200000  0.195628  1.49e-01  0.24990   10
+   small20     new last week    10  0.200000  0.174073  8.97e-02  0.25860   10
+   small20     old last week    10  0.200000  0.183439  8.37e-02  0.28306   10
+   small30       E last week    10  0.300000  0.292273  2.25e-01  0.37406   10
+   small30     new last week    10  0.300000  0.259718  1.72e-01  0.34943    8
+   small30     old last week    10  0.300000  0.268024  1.64e-01  0.37538    9
+ turn, all     new last week    20 -0.042857 -0.035588 -6.53e-02 -0.00659    7
+ turn, all    new8 last week    20 -0.042857 -0.025305 -7.78e-02  0.02605   19
+ turn, all       S last week    20 -0.042857 -0.013934 -3.75e-02  0.00570    9
+    turn10     new last week     5 -0.050000 -0.018857 -4.87e-02  0.01072    2
+    turn10    new8 last week     5 -0.050000 -0.027077 -7.47e-02  0.01957    5
+    turn10       S last week     5 -0.050000  0.012956 -1.17e-02  0.03185    0
+    turn20     new last week     5 -0.050000 -0.076698 -1.06e-01 -0.04854    3
+    turn20    new8 last week     5 -0.050000 -0.031744 -8.99e-02  0.02421    5
+    turn20       S last week     5 -0.050000 -0.045859 -7.17e-02 -0.02216    5
+    turn30     new last week     5 -0.050000 -0.077907 -1.07e-01 -0.05020    2
+    turn30    new8 last week     5 -0.050000 -0.052105 -1.12e-01  0.00730    5
+    turn30       S last week     5 -0.050000 -0.064116 -8.89e-02 -0.04163    4
+     turn5     new last week     5 -0.021429  0.031109  1.77e-04  0.06166    0
+     turn5    new8 last week     5 -0.021429  0.009706 -3.48e-02  0.05311    4
+     turn5       S last week     5 -0.021429  0.041281  2.24e-02  0.05472    0
+     waves     new last week     1 -0.080000 -0.000634 -1.53e-02  0.01358    0
+     waves    new8 last week     1 -0.080000 -0.048858 -9.42e-02 -0.00591    1
+     waves     old last week     1 -0.080000 -0.000714 -1.56e-02  0.01421    0
+     waves    old8 last week     1 -0.080000 -0.165514 -2.50e-01 -0.09038    0
+   decline     new     whole    10 -0.050000 -0.059177 -8.16e-02 -0.04199    8
+   decline    new8     whole    10 -0.050000 -0.057030 -7.89e-02 -0.04065    9
+   decline     old     whole    10 -0.050000 -0.063335 -9.24e-02 -0.04406    8
+    grow20       E     whole    10  0.200000  0.197477  1.79e-01  0.21665    9
+    grow20     new     whole    10  0.200000  0.182750  1.52e-01  0.21941    9
+    grow20     old     whole    10  0.200000  0.192557  1.53e-01  0.24324   10
+    grow30       E     whole    10  0.300000  0.300014  2.75e-01  0.32721    9
+    grow30     new     whole    10  0.300000  0.273996  2.20e-01  0.33854   10
+    grow30     old     whole    10  0.300000  0.312908  2.26e-01  0.43249   10
+    long10     new     whole     5  0.031481  0.032050  1.98e-02  0.04510    3
+    long10       S     whole     5  0.031481  0.040110  3.18e-02  0.04861    3
+   small20       E     whole    10  0.200000  0.195628  1.49e-01  0.24990   10
+   small20     new     whole    10  0.200000  0.178532  1.23e-01  0.24935    8
+   small20     old     whole    10  0.200000  0.219855  1.32e-01  0.34662   10
+   small30       E     whole    10  0.300000  0.292273  2.25e-01  0.37406   10
+   small30     new     whole    10  0.300000  0.236673  1.57e-01  0.33807   10
+   small30     old     whole    10  0.300000  0.318063  1.73e-01  0.53316   10
+ turn, all     new     whole    20  0.024872  0.026515  1.54e-02  0.03838   17
+ turn, all    new8     whole    20  0.024872  0.027447  1.51e-02  0.04019   18
+ turn, all       S     whole    20  0.024872  0.030390  2.18e-02  0.03899   13
+    turn10     new     whole     5  0.031481  0.035128  2.34e-02  0.04780    5
+    turn10    new8     whole     5  0.031481  0.035382  2.26e-02  0.04885    5
+    turn10       S     whole     5  0.031481  0.040832  3.22e-02  0.04916    2
+    turn20     new     whole     5  0.018750  0.017378  6.50e-03  0.02887    5
+    turn20    new8     whole     5  0.018750  0.023043  1.06e-02  0.03573    5
+    turn20       S     whole     5  0.018750  0.024835  1.56e-02  0.03404    4
+    turn30     new     whole     5  0.009459  0.010286 -9.91e-05  0.02112    3
+    turn30    new8     whole     5  0.009459  0.012317  2.81e-04  0.02445    4
+    turn30       S     whole     5  0.009459  0.011896  3.09e-03  0.02073    3
+     turn5     new     whole     5  0.039796  0.043266  3.17e-02  0.05574    4
+     turn5    new8     whole     5  0.039796  0.039047  2.70e-02  0.05174    4
+     turn5       S     whole     5  0.039796  0.043998  3.62e-02  0.05205    4
+     waves     new     whole     1 -0.000672  0.000283 -3.88e-03  0.00433    1
+     waves    new8     whole     1 -0.000672 -0.000351 -7.47e-03  0.00677    1
+     waves     old     whole     1 -0.000672  0.000245 -3.79e-03  0.00425    1
+     waves    old8     whole     1 -0.000672 -0.006942 -1.84e-02  0.00360    1
+
+## Share of onsets on the wrong day
+     group version misplaced
+   decline     new    0.0314
+   decline    new8    0.0501
+   decline     old    0.0349
+    grow20       E    0.0153
+    grow20     new    0.0228
+    grow20     old    0.0255
+    grow30       E    0.0149
+    grow30     new    0.0257
+    grow30     old    0.0260
+    long10     new    0.0648
+    long10       S    0.0802
+    long10       U    0.2562
+   small20       E    0.0360
+   small20     new    0.0678
+   small20     old    0.0751
+   small30       E    0.0403
+   small30     new    0.0609
+   small30     old    0.0686
+    turn10     new    0.0593
+    turn10    new8    0.0573
+    turn10       S    0.0675
+    turn10       U    0.2562
+    turn20     new    0.0470
+    turn20    new8    0.0437
+    turn20       S    0.0478
+    turn20       U    0.2267
+    turn30     new    0.0541
+    turn30    new8    0.0552
+    turn30       S    0.0559
+    turn30       U    0.2312
+     turn5     new    0.0469
+     turn5    new8    0.0538
+     turn5       S    0.0486
+     turn5       U    0.2688
+     waves     new    0.2772
+     waves    new8    0.0600
+     waves     old    0.2772
+     waves    old8    0.0616
+ turn, all     new    0.0518
+ turn, all    new8    0.0525
+ turn, all       S    0.0550
+ turn, all       U    0.2457
+
+## Size of onset error, paired (days)
+     group           pair      who lists   average     lower     upper     shift         result
+   decline   new less old everyone    10 -3.63e-03 -0.019684  0.012419  0.033765      not worse
+    grow20   new less old everyone    10 -2.01e-03 -0.010319  0.006306 -0.017715      not worse
+    grow30   new less old everyone    10  2.78e-03 -0.005320  0.010885 -0.027337      not worse
+   small20   new less old everyone    10 -2.84e-02 -0.056620 -0.000229 -0.104397      not worse
+   small30   new less old everyone    10 -1.66e-02 -0.052829  0.019600 -0.200945      not worse
+     waves   new less old everyone     1  4.85e-03        NA        NA -0.015738       one list
+     waves new8 less old8 everyone     1  1.41e-02        NA        NA -0.008523       one list
+     waves  old8 less old everyone     1 -1.87e-01        NA        NA -0.157448       one list
+    grow20     new less E everyone    10 -1.88e-03 -0.016364  0.012601 -0.018613      not worse
+    grow30     new less E everyone    10  8.44e-03 -0.002435  0.019322 -0.008201      not worse
+   small20     new less E everyone    10  1.96e-02 -0.044269  0.083563 -0.076767      not worse
+   small30     new less E everyone    10  4.48e-03 -0.027853  0.036816 -0.152453      not worse
+ turn, all  new less new8 everyone    20 -3.93e-05 -0.005967  0.005888  0.001032      not worse
+ turn, all     new less S everyone    20  3.67e-03 -0.002559  0.009893 -0.006990      not worse
+ turn, all     new less U everyone    20 -1.54e-01 -0.210490 -0.098337  0.850301      not worse
+     turn5  new less new8 everyone     5  1.23e-02 -0.000870  0.025438  0.000718      not worse
+     turn5     new less S everyone     5  4.32e-03 -0.003374  0.012023 -0.004869      not worse
+     turn5     new less U everyone     5 -1.74e-01 -0.266314 -0.082631  0.867904      not worse
+    turn10  new less new8 everyone     5  5.17e-03 -0.003507  0.013844 -0.016161      not worse
+    turn10     new less S everyone     5  1.45e-02  0.007473  0.021510 -0.012369      not worse
+    turn10     new less U everyone     5 -1.63e-01 -0.339620  0.012698  0.997711      not worse
+    turn20  new less new8 everyone     5 -1.05e-02 -0.021989  0.001026  0.010939      not worse
+    turn20     new less S everyone     5 -6.91e-03 -0.029491  0.015662 -0.012991      not worse
+    turn20     new less U everyone     5 -2.05e-01 -0.225567 -0.184141  0.950959      not worse
+    turn30  new less new8 everyone     5 -7.13e-03 -0.019044  0.004787  0.008631      not worse
+    turn30     new less S everyone     5  2.77e-03 -0.012528  0.018062  0.002268      not worse
+    turn30     new less U everyone     5 -7.49e-02 -0.292140  0.142408  0.584630      not worse
+    long10     new less S everyone     5 -1.75e-02 -0.067783  0.032725  0.044227 described only
+    long10     new less U everyone     5 -1.33e+00 -1.803941 -0.846287  3.784817 described only
+   decline   new less old   recent    10 -4.82e-01 -0.868409 -0.095355  0.696463      not worse
+    grow20   new less old   recent    10 -1.90e-03 -0.004472  0.000674 -0.004712      not worse
+    grow30   new less old   recent    10 -6.52e-04 -0.005258  0.003955 -0.008998      not worse
+   small20   new less old   recent    10 -9.74e-04 -0.035822  0.033873 -0.077172      not worse
+   small30   new less old   recent    10 -3.51e-02 -0.086510  0.016315 -0.143991      not worse
+     waves   new less old   recent     1 -1.04e-02        NA        NA  0.033375       one list
+     waves new8 less old8   recent     1 -1.20e-01        NA        NA  0.290562       one list
+     waves  old8 less old   recent     1  1.86e-01        NA        NA -0.800813       one list
+    grow20     new less E   recent    10 -2.78e-03 -0.011385  0.005819  0.011484      not worse
+    grow30     new less E   recent    10  1.89e-03 -0.003276  0.007060 -0.003055      not worse
+   small20     new less E   recent    10  2.32e-02 -0.028374  0.074847 -0.041486      not worse
+   small30     new less E   recent    10 -8.38e-03 -0.028662  0.011911 -0.105488      not worse
+ turn, all  new less new8   recent    20  5.91e-03 -0.014877  0.026693 -0.016533      not worse
+ turn, all     new less S   recent    20  2.10e-02  0.009247  0.032697 -0.099395      not worse
+ turn, all     new less U   recent    20 -5.41e-02 -0.115106  0.006858  0.169292      not worse
+     turn5  new less new8   recent     5  1.50e-02  0.008190  0.021847 -0.027633      not worse
+     turn5     new less S   recent     5  8.37e-03 -0.000264  0.017006 -0.031584      not worse
+     turn5     new less U   recent     5 -1.56e-01 -0.184705 -0.128000  0.551642      not worse
+    turn10  new less new8   recent     5  5.58e-03 -0.009570  0.020731 -0.011667      not worse
+    turn10     new less S   recent     5  2.07e-02 -0.001431  0.042897 -0.108665      not worse
+    turn10     new less U   recent     5 -1.28e-01 -0.240497 -0.015672  0.434503      not worse
+    turn20  new less new8   recent     5 -2.19e-02 -0.063425  0.019680  0.066482      not worse
+    turn20     new less S   recent     5  2.87e-02  0.001999  0.055421 -0.142421      not worse
+    turn20     new less U   recent     5 -3.84e-02 -0.067699 -0.009002  0.052214      not worse
+    turn30  new less new8   recent     5  2.49e-02 -0.075583  0.125396 -0.093314      not worse
+    turn30     new less S   recent     5  2.61e-02 -0.027272  0.079418 -0.114911      not worse
+    turn30     new less U   recent     5  1.06e-01 -0.064820  0.277400 -0.361191      not worse
+    long10     new less S   recent     5 -1.02e-02 -0.066101  0.045774 -0.041545 described only
+    long10     new less U   recent     5 -1.63e+00 -2.205558 -1.044772  3.877218 described only
+
+## The same, both fits good
+     group           pair      who lists   average    lower     upper     shift         result
+   decline   new less old everyone    10 -3.63e-03 -0.01968  0.012419  0.033765      not worse
+    grow20   new less old everyone    10 -2.01e-03 -0.01032  0.006306 -0.017715      not worse
+    grow30   new less old everyone    10  2.78e-03 -0.00532  0.010885 -0.027337      not worse
+   small20   new less old everyone    10 -2.84e-02 -0.05662 -0.000229 -0.104397      not worse
+   small30   new less old everyone     9 -9.94e-03 -0.04746  0.027575 -0.197661      not worse
+     waves   new less old everyone     1  4.85e-03       NA        NA -0.015738       one list
+     waves new8 less old8 everyone     1  1.41e-02       NA        NA -0.008523       one list
+     waves  old8 less old everyone     1 -1.87e-01       NA        NA -0.157448       one list
+    grow20     new less E everyone    10 -1.88e-03 -0.01636  0.012601 -0.018613      not worse
+    grow30     new less E everyone    10  8.44e-03 -0.00244  0.019322 -0.008201      not worse
+   small20     new less E everyone    10  1.96e-02 -0.04427  0.083563 -0.076767      not worse
+   small30     new less E everyone    10  4.48e-03 -0.02785  0.036816 -0.152453      not worse
+ turn, all  new less new8 everyone    20 -3.93e-05 -0.00597  0.005888  0.001032      not worse
+ turn, all     new less S everyone    10  1.29e-03 -0.01104  0.013625 -0.001855      not worse
+ turn, all     new less U everyone    20 -1.54e-01 -0.21049 -0.098337  0.850301      not worse
+     turn5  new less new8 everyone     5  1.23e-02 -0.00087  0.025438  0.000718      not worse
+     turn5     new less U everyone     5 -1.74e-01 -0.26631 -0.082631  0.867904      not worse
+    turn10  new less new8 everyone     5  5.17e-03 -0.00351  0.013844 -0.016161      not worse
+    turn10     new less S everyone     2  1.58e-02 -0.04426  0.075783 -0.014627      not worse
+    turn10     new less U everyone     5 -1.63e-01 -0.33962  0.012698  0.997711      not worse
+    turn20  new less new8 everyone     5 -1.05e-02 -0.02199  0.001026  0.010939      not worse
+    turn20     new less S everyone     4 -7.08e-03 -0.04048  0.026322 -0.006921      not worse
+    turn20     new less U everyone     5 -2.05e-01 -0.22557 -0.184141  0.950959      not worse
+    turn30  new less new8 everyone     5 -7.13e-03 -0.01904  0.004787  0.008631      not worse
+    turn30     new less S everyone     4  2.43e-03 -0.02016  0.025018  0.009597      not worse
+    turn30     new less U everyone     5 -7.49e-02 -0.29214  0.142408  0.584630      not worse
+    long10     new less U everyone     5 -1.33e+00 -1.80394 -0.846287  3.784817 described only
+   decline   new less old   recent    10 -4.82e-01 -0.86841 -0.095355  0.696463      not worse
+    grow20   new less old   recent    10 -1.90e-03 -0.00447  0.000674 -0.004712      not worse
+    grow30   new less old   recent    10 -6.52e-04 -0.00526  0.003955 -0.008998      not worse
+   small20   new less old   recent    10 -9.74e-04 -0.03582  0.033873 -0.077172      not worse
+   small30   new less old   recent     9 -3.05e-02 -0.08785  0.026894 -0.134379      not worse
+     waves   new less old   recent     1 -1.04e-02       NA        NA  0.033375       one list
+     waves new8 less old8   recent     1 -1.20e-01       NA        NA  0.290562       one list
+     waves  old8 less old   recent     1  1.86e-01       NA        NA -0.800813       one list
+    grow20     new less E   recent    10 -2.78e-03 -0.01139  0.005819  0.011484      not worse
+    grow30     new less E   recent    10  1.89e-03 -0.00328  0.007060 -0.003055      not worse
+   small20     new less E   recent    10  2.32e-02 -0.02837  0.074847 -0.041486      not worse
+   small30     new less E   recent    10 -8.38e-03 -0.02866  0.011911 -0.105488      not worse
+ turn, all  new less new8   recent    20  5.91e-03 -0.01488  0.026693 -0.016533      not worse
+ turn, all     new less S   recent    10  1.92e-02  0.00394  0.034427 -0.108667      not worse
+ turn, all     new less U   recent    20 -5.41e-02 -0.11511  0.006858  0.169292      not worse
+     turn5  new less new8   recent     5  1.50e-02  0.00819  0.021847 -0.027633      not worse
+     turn5     new less U   recent     5 -1.56e-01 -0.18470 -0.128000  0.551642      not worse
+    turn10  new less new8   recent     5  5.58e-03 -0.00957  0.020731 -0.011667      not worse
+    turn10     new less S   recent     2  1.87e-02 -0.02188  0.059271 -0.102491      not worse
+    turn10     new less U   recent     5 -1.28e-01 -0.24050 -0.015672  0.434503      not worse
+    turn20  new less new8   recent     5 -2.19e-02 -0.06343  0.019680  0.066482      not worse
+    turn20     new less S   recent     4  2.99e-02 -0.00931  0.069127 -0.132494      not worse
+    turn20     new less U   recent     5 -3.84e-02 -0.06770 -0.009002  0.052214      not worse
+    turn30  new less new8   recent     5  2.49e-02 -0.07558  0.125396 -0.093314      not worse
+    turn30     new less S   recent     4  8.70e-03 -0.02499  0.042381 -0.087928      not worse
+    turn30     new less U   recent     5  1.06e-01 -0.06482  0.277400 -0.361191      not worse
+    long10     new less U   recent     5 -1.63e+00 -2.20556 -1.044772  3.877218 described only
+
+## Distance of delays from the truth, paired (sds)
+     group           pair        what lists   average     lower    upper     shift result
+   decline   new less old report mean    10 -6.70e-03 -3.48e-02  0.02144 -2.29e-02
+   decline   new less old   report sd    10 -8.44e-03 -3.88e-02  0.02197  1.15e-04
+   decline   new less old   hosp mean    10 -5.95e-03 -3.24e-02  0.02050 -1.29e-02
+   decline   new less old     hosp sd    10  1.85e-02 -2.07e-03  0.03911  6.40e-03
+   decline   new less old      perror    10 -8.35e-03 -2.81e-02  0.01143 -7.09e-03
+    grow20   new less old report mean    10  9.35e-03 -1.56e-02  0.03434  4.91e-03
+    grow20   new less old   report sd    10  1.96e-02 -9.29e-03  0.04849  4.19e-03
+    grow20   new less old   hosp mean    10 -7.08e-03 -1.90e-02  0.00485  9.14e-03
+    grow20   new less old     hosp sd    10 -7.20e-03 -2.30e-02  0.00856  1.17e-02
+    grow20   new less old      perror    10 -3.13e-02 -5.89e-02 -0.00365 -3.23e-02
+    grow30   new less old report mean    10  9.76e-03 -5.95e-02  0.07900  4.94e-05
+    grow30   new less old   report sd    10  9.36e-04 -6.24e-02  0.06425 -1.18e-02
+    grow30   new less old   hosp mean    10  2.00e-02 -1.84e-02  0.05843  1.98e-03
+    grow30   new less old     hosp sd    10  1.85e-02 -3.73e-02  0.07441  7.33e-03
+    grow30   new less old      perror    10  2.45e-02 -3.63e-02  0.08525 -7.06e-02
+   small20   new less old report mean    10 -4.92e-02 -1.27e-01  0.02812  2.67e-02
+   small20   new less old   report sd    10 -2.13e-02 -9.96e-02  0.05703  1.07e-02
+   small20   new less old   hosp mean    10  8.01e-03 -4.38e-02  0.05982  1.31e-02
+   small20   new less old     hosp sd    10  6.47e-03 -3.25e-02  0.04543  3.58e-03
+   small20   new less old      perror    10  4.17e-02 -2.06e-02  0.10403 -4.90e-02
+   small30   new less old report mean    10 -7.07e-03 -1.00e-01  0.08615  3.90e-02
+   small30   new less old   report sd    10  2.58e-02 -7.66e-02  0.12825  2.40e-02
+   small30   new less old   hosp mean    10 -3.90e-02 -9.71e-02  0.01916  2.22e-02
+   small30   new less old     hosp sd    10 -2.43e-02 -6.89e-02  0.02023  1.04e-02
+   small30   new less old      perror    10 -6.26e-03 -1.28e-01  0.11531 -1.43e-01
+     waves   new less old report mean     1  3.55e-02        NA       NA -5.72e-03
+     waves   new less old   report sd     1  1.17e-01        NA       NA -6.46e-03
+     waves   new less old   hosp mean     1 -8.25e-03        NA       NA -4.61e-03
+     waves   new less old     hosp sd     1 -3.87e-03        NA       NA  3.81e-03
+     waves   new less old      perror     1 -1.48e-02        NA       NA  5.83e-04
+     waves new8 less old8 report mean     1 -2.60e-02        NA       NA  4.81e-02
+     waves new8 less old8   report sd     1 -2.62e-02        NA       NA -1.76e-02
+     waves new8 less old8   hosp mean     1 -9.05e-02        NA       NA  7.75e-02
+     waves new8 less old8     hosp sd     1 -3.28e-02        NA       NA  3.13e-02
+     waves new8 less old8      perror     1 -5.35e-02        NA       NA  3.29e-02
+     waves  old8 less old report mean     1  3.29e-01        NA       NA -2.53e-01
+     waves  old8 less old   report sd     1  2.87e-01        NA       NA -8.41e-02
+     waves  old8 less old   hosp mean     1  1.34e-01        NA       NA -1.52e-01
+     waves  old8 less old     hosp sd     1 -4.29e-03        NA       NA  2.67e-03
+     waves  old8 less old      perror     1  2.95e-01        NA       NA -1.55e-01
+    grow20     new less E report mean    10  1.21e-02 -2.90e-02  0.05314  4.09e-02
+    grow20     new less E   report sd    10  2.03e-02 -1.50e-02  0.05554 -2.46e-03
+    grow20     new less E   hosp mean    10 -1.75e-02 -3.96e-02  0.00471  1.03e-02
+    grow20     new less E     hosp sd    10 -1.28e-02 -3.82e-02  0.01249  5.96e-03
+    grow20     new less E      perror    10 -5.74e-02 -1.13e-01 -0.00192 -3.42e-02
+    grow30     new less E report mean    10 -4.15e-03 -5.00e-02  0.04166  1.74e-02
+    grow30     new less E   report sd    10  3.17e-02 -1.79e-02  0.08123 -5.72e-02
+    grow30     new less E   hosp mean    10  6.55e-03 -8.56e-02  0.09873  2.03e-02
+    grow30     new less E     hosp sd    10  2.65e-02 -4.37e-02  0.09680 -9.23e-03
+    grow30     new less E      perror    10 -2.65e-02 -5.84e-02  0.00546 -1.55e-03
+   small20     new less E report mean    10  1.85e-03 -1.05e-01  0.10848  2.06e-02
+   small20     new less E   report sd    10  2.30e-02 -3.73e-02  0.08319 -4.72e-03
+   small20     new less E   hosp mean    10  2.41e-03 -5.94e-02  0.06421  3.34e-02
+   small20     new less E     hosp sd    10  1.62e-02 -2.50e-02  0.05732  1.19e-02
+   small20     new less E      perror    10  6.17e-02  9.94e-03  0.11354 -2.84e-02
+   small30     new less E report mean    10 -5.59e-02 -1.59e-01  0.04713  3.82e-02
+   small30     new less E   report sd    10 -2.19e-02 -7.69e-02  0.03309  1.87e-02
+   small30     new less E   hosp mean    10 -2.76e-02 -7.33e-02  0.01803  2.02e-02
+   small30     new less E     hosp sd    10 -9.04e-03 -3.59e-02  0.01777  4.67e-03
+   small30     new less E      perror    10 -6.52e-03 -8.75e-02  0.07442 -7.74e-02
+ turn, all  new less new8 report mean    20  1.92e-03 -3.44e-02  0.03822 -1.70e-03
+ turn, all  new less new8   report sd    20  2.87e-02 -1.02e-02  0.06767 -1.39e-02
+ turn, all  new less new8   hosp mean    20 -5.73e-04 -2.98e-02  0.02866 -8.32e-03
+ turn, all  new less new8     hosp sd    20 -1.61e-03 -2.66e-02  0.02333  4.65e-03
+ turn, all  new less new8      perror    20 -7.27e-03 -2.96e-02  0.01506 -2.21e-03
+ turn, all     new less S report mean    20 -8.50e-03 -3.04e-02  0.01343  4.24e-03
+ turn, all     new less S   report sd    20  2.42e-04 -1.50e-02  0.01545  1.46e-03
+ turn, all     new less S   hosp mean    20 -4.27e-03 -2.74e-02  0.01881 -3.53e-03
+ turn, all     new less S     hosp sd    20 -5.07e-03 -2.38e-02  0.01362 -9.89e-03
+ turn, all     new less S      perror    20  2.09e-03 -1.87e-02  0.02293  1.04e-03
+ turn, all     new less U report mean    20 -2.50e-01 -5.39e-01  0.03902 -6.92e-01  moves
+ turn, all     new less U   report sd    20 -8.16e-02 -2.72e-01  0.10880 -3.96e-01  moves
+ turn, all     new less U   hosp mean    20 -3.45e-01 -5.70e-01 -0.12021 -6.30e-01  moves
+ turn, all     new less U     hosp sd    20 -1.79e-01 -2.63e-01 -0.09378 -2.60e-01
+ turn, all     new less U      perror    20 -1.26e-01 -3.55e-01  0.10271  3.40e-01  moves
+     turn5  new less new8 report mean     5  9.13e-05 -8.70e-02  0.08714 -7.94e-03
+     turn5  new less new8   report sd     5 -2.71e-02 -6.64e-02  0.01221 -7.12e-04
+     turn5  new less new8   hosp mean     5 -3.88e-04 -1.27e-01  0.12576 -4.31e-02
+     turn5  new less new8     hosp sd     5 -3.42e-03 -9.89e-02  0.09207 -2.71e-02
+     turn5  new less new8      perror     5 -1.39e-02 -5.07e-02  0.02291  8.77e-03
+     turn5     new less S report mean     5  1.56e-02 -2.14e-02  0.05260  1.22e-02
+     turn5     new less S   report sd     5 -1.16e-02 -7.12e-02  0.04787 -2.41e-03
+     turn5     new less S   hosp mean     5 -1.72e-02 -8.09e-02  0.04657 -1.76e-02
+     turn5     new less S     hosp sd     5 -6.84e-03 -5.51e-02  0.04145 -1.21e-02
+     turn5     new less S      perror     5 -6.19e-03 -8.14e-02  0.06906 -3.10e-03
+     turn5     new less U report mean     5 -3.05e-01 -1.10e+00  0.48901 -6.92e-01  moves
+     turn5     new less U   report sd     5 -9.24e-02 -6.70e-01  0.48550 -4.22e-01  moves
+     turn5     new less U   hosp mean     5 -4.88e-01 -1.21e+00  0.23453 -7.56e-01  moves
+     turn5     new less U     hosp sd     5 -3.46e-01 -5.99e-01 -0.09295 -3.97e-01  moves
+     turn5     new less U      perror     5 -7.97e-01 -1.27e+00 -0.32506  6.49e-01  moves
+    turn10  new less new8 report mean     5  3.19e-02 -4.37e-02  0.10746  4.68e-02
+    turn10  new less new8   report sd     5  2.92e-04 -2.33e-02  0.02387 -4.49e-03
+    turn10  new less new8   hosp mean     5  1.45e-02 -4.72e-02  0.07623  4.68e-03
+    turn10  new less new8     hosp sd     5  1.83e-03 -2.64e-02  0.03004  9.86e-03
+    turn10  new less new8      perror     5 -4.22e-02 -1.45e-01  0.06112 -3.32e-03
+    turn10     new less S report mean     5 -3.88e-03 -5.30e-02  0.04521  3.36e-03
+    turn10     new less S   report sd     5 -1.68e-02 -5.36e-02  0.02006 -2.44e-03
+    turn10     new less S   hosp mean     5 -1.66e-02 -8.27e-02  0.04947  2.13e-03
+    turn10     new less S     hosp sd     5 -1.25e-02 -7.03e-02  0.04527 -1.60e-02
+    turn10     new less S      perror     5 -1.28e-02 -8.00e-02  0.05448  5.03e-03
+    turn10     new less U report mean     5 -5.81e-01 -1.09e+00 -0.07571 -7.95e-01  moves
+    turn10     new less U   report sd     5 -2.70e-01 -7.96e-01  0.25604 -5.12e-01  moves
+    turn10     new less U   hosp mean     5 -1.19e-01 -9.00e-01  0.66279 -7.16e-01  moves
+    turn10     new less U     hosp sd     5 -9.30e-02 -3.23e-01  0.13676 -2.29e-01
+    turn10     new less U      perror     5  2.18e-01 -2.26e-01  0.66246  4.09e-01  moves
+    turn20  new less new8 report mean     5 -6.80e-02 -1.16e-01 -0.01945  4.11e-03
+    turn20  new less new8   report sd     5  1.94e-02 -1.64e-02  0.05508 -2.10e-02
+    turn20  new less new8   hosp mean     5  1.49e-02 -3.80e-02  0.06781  2.40e-02
+    turn20  new less new8     hosp sd     5  1.24e-03 -5.60e-02  0.05848  3.11e-02
+    turn20  new less new8      perror     5  1.34e-02 -6.05e-05  0.02686 -1.17e-03
+    turn20     new less S report mean     5 -3.90e-02 -1.20e-01  0.04210  7.03e-03
+    turn20     new less S   report sd     5  2.28e-02  4.06e-03  0.04163  1.79e-03
+    turn20     new less S   hosp mean     5  2.31e-02 -3.46e-02  0.08073  1.50e-02
+    turn20     new less S     hosp sd     5 -3.25e-03 -6.64e-02  0.05987  6.62e-03
+    turn20     new less S      perror     5  1.96e-02 -2.46e-02  0.06370 -7.95e-03
+    turn20     new less U report mean     5  5.52e-02 -9.71e-01  1.08101 -7.43e-01  moves
+    turn20     new less U   report sd     5 -2.47e-02 -6.29e-01  0.57963 -4.23e-01  moves
+    turn20     new less U   hosp mean     5 -3.76e-01 -1.01e+00  0.25859 -6.00e-01  moves
+    turn20     new less U     hosp sd     5 -1.34e-01 -3.45e-01  0.07741 -2.31e-01
+    turn20     new less U      perror     5  8.17e-02 -2.44e-01  0.40748  2.18e-01
+    turn30  new less new8 report mean     5  4.37e-02 -7.43e-02  0.16164 -4.97e-02
+    turn30  new less new8   report sd     5  1.22e-01 -2.81e-02  0.27291 -2.93e-02
+    turn30  new less new8   hosp mean     5 -3.13e-02 -8.90e-02  0.02632 -1.88e-02
+    turn30  new less new8     hosp sd     5 -6.09e-03 -9.28e-02  0.08064  4.69e-03
+    turn30  new less new8      perror     5  1.36e-02 -6.00e-03  0.03314 -1.31e-02
+    turn30     new less S report mean     5 -6.71e-03 -5.92e-02  0.04577 -5.67e-03
+    turn30     new less S   report sd     5  6.53e-03 -1.78e-02  0.03086  8.90e-03
+    turn30     new less S   hosp mean     5 -6.42e-03 -6.96e-02  0.05678 -1.36e-02
+    turn30     new less S     hosp sd     5  2.30e-03 -4.02e-02  0.04483 -1.82e-02
+    turn30     new less S      perror     5  7.77e-03 -2.66e-02  0.04211  1.02e-02
+    turn30     new less U report mean     5 -1.70e-01 -8.39e-01  0.49936 -5.37e-01  moves
+    turn30     new less U   report sd     5  6.07e-02 -2.89e-01  0.41034 -2.26e-01
+    turn30     new less U   hosp mean     5 -3.99e-01 -5.16e-01 -0.28206 -4.49e-01  moves
+    turn30     new less U     hosp sd     5 -1.42e-01 -2.10e-01 -0.07411 -1.82e-01
+    turn30     new less U      perror     5 -7.74e-03 -1.48e-01  0.13242  8.65e-02
+    long10     new less S report mean     5 -5.70e-03 -5.13e-02  0.03994  1.07e-02
+    long10     new less S   report sd     5 -3.76e-02 -8.18e-02  0.00660 -7.22e-03
+    long10     new less S   hosp mean     5 -5.17e-03 -8.94e-02  0.07911 -6.01e-02
+    long10     new less S     hosp sd     5 -2.05e-02 -1.53e-01  0.11247 -7.99e-02
+    long10     new less S      perror     5  1.44e-02 -1.52e-01  0.18091  8.37e-02
+    long10     new less U report mean     5 -1.06e+00 -1.34e+00 -0.78270 -1.34e+00  moves
+    long10     new less U   report sd     5 -8.22e-01 -1.21e+00 -0.43035 -9.78e-01  moves
+    long10     new less U   hosp mean     5 -4.31e-01 -1.06e+00  0.20173 -1.06e+00  moves
+    long10     new less U     hosp sd     5 -1.61e-01 -7.23e-01  0.40045 -6.95e-01  moves
+    long10     new less U      perror     5 -1.08e+00 -2.22e+00  0.06352  1.43e+00  moves
+
+## The same, both fits good
+     group           pair        what lists   average     lower    upper     shift result
+   decline   new less old report mean    10 -6.70e-03 -3.48e-02  0.02144 -2.29e-02
+   decline   new less old   report sd    10 -8.44e-03 -3.88e-02  0.02197  1.15e-04
+   decline   new less old   hosp mean    10 -5.95e-03 -3.24e-02  0.02050 -1.29e-02
+   decline   new less old     hosp sd    10  1.85e-02 -2.07e-03  0.03911  6.40e-03
+   decline   new less old      perror    10 -8.35e-03 -2.81e-02  0.01143 -7.09e-03
+    grow20   new less old report mean    10  9.35e-03 -1.56e-02  0.03434  4.91e-03
+    grow20   new less old   report sd    10  1.96e-02 -9.29e-03  0.04849  4.19e-03
+    grow20   new less old   hosp mean    10 -7.08e-03 -1.90e-02  0.00485  9.14e-03
+    grow20   new less old     hosp sd    10 -7.20e-03 -2.30e-02  0.00856  1.17e-02
+    grow20   new less old      perror    10 -3.13e-02 -5.89e-02 -0.00365 -3.23e-02
+    grow30   new less old report mean    10  9.76e-03 -5.95e-02  0.07900  4.94e-05
+    grow30   new less old   report sd    10  9.36e-04 -6.24e-02  0.06425 -1.18e-02
+    grow30   new less old   hosp mean    10  2.00e-02 -1.84e-02  0.05843  1.98e-03
+    grow30   new less old     hosp sd    10  1.85e-02 -3.73e-02  0.07441  7.33e-03
+    grow30   new less old      perror    10  2.45e-02 -3.63e-02  0.08525 -7.06e-02
+   small20   new less old report mean    10 -4.92e-02 -1.27e-01  0.02812  2.67e-02
+   small20   new less old   report sd    10 -2.13e-02 -9.96e-02  0.05703  1.07e-02
+   small20   new less old   hosp mean    10  8.01e-03 -4.38e-02  0.05982  1.31e-02
+   small20   new less old     hosp sd    10  6.47e-03 -3.25e-02  0.04543  3.58e-03
+   small20   new less old      perror    10  4.17e-02 -2.06e-02  0.10403 -4.90e-02
+   small30   new less old report mean     9 -1.29e-03 -1.06e-01  0.10391  2.49e-02
+   small30   new less old   report sd     9  3.94e-02 -7.19e-02  0.15076  1.09e-02
+   small30   new less old   hosp mean     9 -4.55e-02 -1.10e-01  0.01865  2.21e-02
+   small30   new less old     hosp sd     9 -2.86e-02 -7.82e-02  0.02095  9.35e-03
+   small30   new less old      perror     9  2.47e-02 -8.86e-02  0.13797 -1.22e-01
+     waves   new less old report mean     1  3.55e-02        NA       NA -5.72e-03
+     waves   new less old   report sd     1  1.17e-01        NA       NA -6.46e-03
+     waves   new less old   hosp mean     1 -8.25e-03        NA       NA -4.61e-03
+     waves   new less old     hosp sd     1 -3.87e-03        NA       NA  3.81e-03
+     waves   new less old      perror     1 -1.48e-02        NA       NA  5.83e-04
+     waves new8 less old8 report mean     1 -2.60e-02        NA       NA  4.81e-02
+     waves new8 less old8   report sd     1 -2.62e-02        NA       NA -1.76e-02
+     waves new8 less old8   hosp mean     1 -9.05e-02        NA       NA  7.75e-02
+     waves new8 less old8     hosp sd     1 -3.28e-02        NA       NA  3.13e-02
+     waves new8 less old8      perror     1 -5.35e-02        NA       NA  3.29e-02
+     waves  old8 less old report mean     1  3.29e-01        NA       NA -2.53e-01
+     waves  old8 less old   report sd     1  2.87e-01        NA       NA -8.41e-02
+     waves  old8 less old   hosp mean     1  1.34e-01        NA       NA -1.52e-01
+     waves  old8 less old     hosp sd     1 -4.29e-03        NA       NA  2.67e-03
+     waves  old8 less old      perror     1  2.95e-01        NA       NA -1.55e-01
+    grow20     new less E report mean    10  1.21e-02 -2.90e-02  0.05314  4.09e-02
+    grow20     new less E   report sd    10  2.03e-02 -1.50e-02  0.05554 -2.46e-03
+    grow20     new less E   hosp mean    10 -1.75e-02 -3.96e-02  0.00471  1.03e-02
+    grow20     new less E     hosp sd    10 -1.28e-02 -3.82e-02  0.01249  5.96e-03
+    grow20     new less E      perror    10 -5.74e-02 -1.13e-01 -0.00192 -3.42e-02
+    grow30     new less E report mean    10 -4.15e-03 -5.00e-02  0.04166  1.74e-02
+    grow30     new less E   report sd    10  3.17e-02 -1.79e-02  0.08123 -5.72e-02
+    grow30     new less E   hosp mean    10  6.55e-03 -8.56e-02  0.09873  2.03e-02
+    grow30     new less E     hosp sd    10  2.65e-02 -4.37e-02  0.09680 -9.23e-03
+    grow30     new less E      perror    10 -2.65e-02 -5.84e-02  0.00546 -1.55e-03
+   small20     new less E report mean    10  1.85e-03 -1.05e-01  0.10848  2.06e-02
+   small20     new less E   report sd    10  2.30e-02 -3.73e-02  0.08319 -4.72e-03
+   small20     new less E   hosp mean    10  2.41e-03 -5.94e-02  0.06421  3.34e-02
+   small20     new less E     hosp sd    10  1.62e-02 -2.50e-02  0.05732  1.19e-02
+   small20     new less E      perror    10  6.17e-02  9.94e-03  0.11354 -2.84e-02
+   small30     new less E report mean    10 -5.59e-02 -1.59e-01  0.04713  3.82e-02
+   small30     new less E   report sd    10 -2.19e-02 -7.69e-02  0.03309  1.87e-02
+   small30     new less E   hosp mean    10 -2.76e-02 -7.33e-02  0.01803  2.02e-02
+   small30     new less E     hosp sd    10 -9.04e-03 -3.59e-02  0.01777  4.67e-03
+   small30     new less E      perror    10 -6.52e-03 -8.75e-02  0.07442 -7.74e-02
+ turn, all  new less new8 report mean    20  1.92e-03 -3.44e-02  0.03822 -1.70e-03
+ turn, all  new less new8   report sd    20  2.87e-02 -1.02e-02  0.06767 -1.39e-02
+ turn, all  new less new8   hosp mean    20 -5.73e-04 -2.98e-02  0.02866 -8.32e-03
+ turn, all  new less new8     hosp sd    20 -1.61e-03 -2.66e-02  0.02333  4.65e-03
+ turn, all  new less new8      perror    20 -7.27e-03 -2.96e-02  0.01506 -2.21e-03
+ turn, all     new less S report mean    10 -7.41e-03 -4.26e-02  0.02782 -7.11e-03
+ turn, all     new less S   report sd    10  9.93e-03 -1.06e-02  0.03051  1.26e-03
+ turn, all     new less S   hosp mean    10  7.48e-04 -2.90e-02  0.03050 -8.51e-03
+ turn, all     new less S     hosp sd    10 -9.61e-03 -3.89e-02  0.01966 -1.41e-02
+ turn, all     new less S      perror    10 -5.07e-04 -3.32e-02  0.03222  8.14e-03
+ turn, all     new less U report mean    20 -2.50e-01 -5.39e-01  0.03902 -6.92e-01  moves
+ turn, all     new less U   report sd    20 -8.16e-02 -2.72e-01  0.10880 -3.96e-01  moves
+ turn, all     new less U   hosp mean    20 -3.45e-01 -5.70e-01 -0.12021 -6.30e-01  moves
+ turn, all     new less U     hosp sd    20 -1.79e-01 -2.63e-01 -0.09378 -2.60e-01
+ turn, all     new less U      perror    20 -1.26e-01 -3.55e-01  0.10271  3.40e-01  moves
+     turn5  new less new8 report mean     5  9.13e-05 -8.70e-02  0.08714 -7.94e-03
+     turn5  new less new8   report sd     5 -2.71e-02 -6.64e-02  0.01221 -7.12e-04
+     turn5  new less new8   hosp mean     5 -3.88e-04 -1.27e-01  0.12576 -4.31e-02
+     turn5  new less new8     hosp sd     5 -3.42e-03 -9.89e-02  0.09207 -2.71e-02
+     turn5  new less new8      perror     5 -1.39e-02 -5.07e-02  0.02291  8.77e-03
+     turn5     new less U report mean     5 -3.05e-01 -1.10e+00  0.48901 -6.92e-01  moves
+     turn5     new less U   report sd     5 -9.24e-02 -6.70e-01  0.48550 -4.22e-01  moves
+     turn5     new less U   hosp mean     5 -4.88e-01 -1.21e+00  0.23453 -7.56e-01  moves
+     turn5     new less U     hosp sd     5 -3.46e-01 -5.99e-01 -0.09295 -3.97e-01  moves
+     turn5     new less U      perror     5 -7.97e-01 -1.27e+00 -0.32506  6.49e-01  moves
+    turn10  new less new8 report mean     5  3.19e-02 -4.37e-02  0.10746  4.68e-02
+    turn10  new less new8   report sd     5  2.92e-04 -2.33e-02  0.02387 -4.49e-03
+    turn10  new less new8   hosp mean     5  1.45e-02 -4.72e-02  0.07623  4.68e-03
+    turn10  new less new8     hosp sd     5  1.83e-03 -2.64e-02  0.03004  9.86e-03
+    turn10  new less new8      perror     5 -4.22e-02 -1.45e-01  0.06112 -3.32e-03
+    turn10     new less S report mean     2 -3.02e-03 -5.59e-01  0.55335  1.02e-02
+    turn10     new less S   report sd     2 -1.16e-02 -5.26e-01  0.50311  6.04e-03
+    turn10     new less S   hosp mean     2  1.48e-02 -8.70e-04  0.03053  2.94e-03
+    turn10     new less S     hosp sd     2 -1.25e-03 -6.34e-01  0.63164 -2.26e-02
+    turn10     new less S      perror     2 -3.40e-02 -9.41e-01  0.87301 -4.95e-05
+    turn10     new less U report mean     5 -5.81e-01 -1.09e+00 -0.07571 -7.95e-01  moves
+    turn10     new less U   report sd     5 -2.70e-01 -7.96e-01  0.25604 -5.12e-01  moves
+    turn10     new less U   hosp mean     5 -1.19e-01 -9.00e-01  0.66279 -7.16e-01  moves
+    turn10     new less U     hosp sd     5 -9.30e-02 -3.23e-01  0.13676 -2.29e-01
+    turn10     new less U      perror     5  2.18e-01 -2.26e-01  0.66246  4.09e-01  moves
+    turn20  new less new8 report mean     5 -6.80e-02 -1.16e-01 -0.01945  4.11e-03
+    turn20  new less new8   report sd     5  1.94e-02 -1.64e-02  0.05508 -2.10e-02
+    turn20  new less new8   hosp mean     5  1.49e-02 -3.80e-02  0.06781  2.40e-02
+    turn20  new less new8     hosp sd     5  1.24e-03 -5.60e-02  0.05848  3.11e-02
+    turn20  new less new8      perror     5  1.34e-02 -6.05e-05  0.02686 -1.17e-03
+    turn20     new less S report mean     4 -2.43e-02 -1.28e-01  0.07931 -1.49e-02
+    turn20     new less S   report sd     4  2.38e-02 -3.75e-03  0.05131 -4.11e-03
+    turn20     new less S   hosp mean     4  9.65e-03 -5.54e-02  0.07466  5.74e-03
+    turn20     new less S     hosp sd     4 -1.32e-02 -9.72e-02  0.07076 -1.89e-03
+    turn20     new less S      perror     4  8.91e-03 -3.95e-02  0.05736  4.80e-03
+    turn20     new less U report mean     5  5.52e-02 -9.71e-01  1.08101 -7.43e-01  moves
+    turn20     new less U   report sd     5 -2.47e-02 -6.29e-01  0.57963 -4.23e-01  moves
+    turn20     new less U   hosp mean     5 -3.76e-01 -1.01e+00  0.25859 -6.00e-01  moves
+    turn20     new less U     hosp sd     5 -1.34e-01 -3.45e-01  0.07741 -2.31e-01
+    turn20     new less U      perror     5  8.17e-02 -2.44e-01  0.40748  2.18e-01
+    turn30  new less new8 report mean     5  4.37e-02 -7.43e-02  0.16164 -4.97e-02
+    turn30  new less new8   report sd     5  1.22e-01 -2.81e-02  0.27291 -2.93e-02
+    turn30  new less new8   hosp mean     5 -3.13e-02 -8.90e-02  0.02632 -1.88e-02
+    turn30  new less new8     hosp sd     5 -6.09e-03 -9.28e-02  0.08064  4.69e-03
+    turn30  new less new8      perror     5  1.36e-02 -6.00e-03  0.03314 -1.31e-02
+    turn30     new less S report mean     4  7.23e-03 -4.52e-02  0.05967 -8.00e-03
+    turn30     new less S   report sd     4  6.85e-03 -2.91e-02  0.04283  4.23e-03
+    turn30     new less S   hosp mean     4 -1.52e-02 -1.01e-01  0.07110 -2.85e-02
+    turn30     new less S     hosp sd     4 -1.02e-02 -4.65e-02  0.02613 -2.20e-02
+    turn30     new less S      perror     4  6.84e-03 -4.38e-02  0.05752  1.56e-02
+    turn30     new less U report mean     5 -1.70e-01 -8.39e-01  0.49936 -5.37e-01  moves
+    turn30     new less U   report sd     5  6.07e-02 -2.89e-01  0.41034 -2.26e-01
+    turn30     new less U   hosp mean     5 -3.99e-01 -5.16e-01 -0.28206 -4.49e-01  moves
+    turn30     new less U     hosp sd     5 -1.42e-01 -2.10e-01 -0.07411 -1.82e-01
+    turn30     new less U      perror     5 -7.74e-03 -1.48e-01  0.13242  8.65e-02
+    long10     new less U report mean     5 -1.06e+00 -1.34e+00 -0.78270 -1.34e+00  moves
+    long10     new less U   report sd     5 -8.22e-01 -1.21e+00 -0.43035 -9.78e-01  moves
+    long10     new less U   hosp mean     5 -4.31e-01 -1.06e+00  0.20173 -1.06e+00  moves
+    long10     new less U     hosp sd     5 -1.61e-01 -7.23e-01  0.40045 -6.95e-01  moves
+    long10     new less U      perror     5 -1.08e+00 -2.22e+00  0.06352  1.43e+00  moves
+
+## Growth a day, paired
+     group           pair      what lists   average     lower     upper result
+   decline   new less old last week    10  1.52e-02  0.002863  0.027627
+   decline   new less old     whole    10  4.16e-03  0.000684  0.007632
+    grow20   new less old last week    10 -5.42e-03 -0.008415 -0.002433
+    grow20   new less old     whole    10 -9.81e-03 -0.015046 -0.004568
+    grow30   new less old last week    10 -1.17e-03 -0.002911  0.000574
+    grow30   new less old     whole    10 -3.89e-02 -0.052759 -0.025067
+   small20   new less old last week    10 -9.37e-03 -0.022259  0.003528
+   small20   new less old     whole    10 -4.13e-02 -0.056887 -0.025759
+   small30   new less old last week    10 -8.31e-03 -0.023105  0.006494
+   small30   new less old     whole    10 -8.14e-02 -0.096443 -0.066337
+     waves   new less old last week     1  7.94e-05        NA        NA
+     waves   new less old     whole     1  3.78e-05        NA        NA
+     waves new8 less old8 last week     1  1.17e-01        NA        NA
+     waves new8 less old8     whole     1  6.59e-03        NA        NA
+     waves  old8 less old last week     1 -1.65e-01        NA        NA
+     waves  old8 less old     whole     1 -7.19e-03        NA        NA
+    grow20     new less E last week    10 -5.85e-03 -0.015915  0.004213
+    grow20     new less E     whole    10 -1.47e-02 -0.019972 -0.009481
+    grow30     new less E last week    10 -1.69e-02 -0.023212 -0.010649
+    grow30     new less E     whole    10 -2.60e-02 -0.034974 -0.017064
+   small20     new less E last week    10 -2.16e-02 -0.050602  0.007492
+   small20     new less E     whole    10 -1.71e-02 -0.035256  0.001065
+   small30     new less E last week    10 -3.26e-02 -0.043744 -0.021365
+   small30     new less E     whole    10 -5.56e-02 -0.080961 -0.030239
+ turn, all  new less new8 last week    20 -1.03e-02 -0.024306  0.003739
+ turn, all  new less new8     whole    20 -9.33e-04 -0.002852  0.000987
+ turn, all     new less S last week    20 -2.17e-02 -0.027725 -0.015583
+ turn, all     new less S     whole    20 -3.88e-03 -0.005960 -0.001792
+     turn5  new less new8 last week     5  2.14e-02  0.002074  0.040731
+     turn5  new less new8     whole     5  4.22e-03  0.002275  0.006163
+     turn5     new less S last week     5 -1.02e-02 -0.026719  0.006373
+     turn5     new less S     whole     5 -7.32e-04 -0.007104  0.005639
+    turn10  new less new8 last week     5  8.22e-03 -0.009692  0.026132
+    turn10  new less new8     whole     5 -2.55e-04 -0.002978  0.002469
+    turn10     new less S last week     5 -3.18e-02 -0.040318 -0.023310
+    turn10     new less S     whole     5 -5.70e-03 -0.009797 -0.001612
+    turn20  new less new8 last week     5 -4.50e-02 -0.060902 -0.029007
+    turn20  new less new8     whole     5 -5.66e-03 -0.006857 -0.004472
+    turn20     new less S last week     5 -3.08e-02 -0.038106 -0.023572
+    turn20     new less S     whole     5 -7.46e-03 -0.010640 -0.004273
+    turn30  new less new8 last week     5 -2.58e-02 -0.041598 -0.010007
+    turn30  new less new8     whole     5 -2.03e-03 -0.005649  0.001587
+    turn30     new less S last week     5 -1.38e-02 -0.023728 -0.003855
+    turn30     new less S     whole     5 -1.61e-03 -0.005812  0.002592
+    long10     new less S last week     5 -3.88e-02 -0.064213 -0.013362
+    long10     new less S     whole     5 -8.06e-03 -0.018282  0.002162
+
+## End of the curve
+ version lists held needed right
+     new    20    7     16 FALSE
+    new8    20   19     16  TRUE
+       S    20    9     16 FALSE
+       U    20    0     16 FALSE
+
+## Delays right? all lists
+ version        what lists held  signed right
+     new report mean    20   18 -0.1829  TRUE
+     new   report sd    20   16 -0.2682  TRUE
+     new   hosp mean    20   18  0.4095  TRUE
+     new     hosp sd    20   18  0.5904 FALSE
+     new      perror    20   18 -0.0864  TRUE
+    new8 report mean    20   18 -0.1841  TRUE
+    new8   report sd    20   17 -0.2432  TRUE
+    new8   hosp mean    20   18  0.4163  TRUE
+    new8     hosp sd    20   18  0.5911 FALSE
+    new8      perror    20   18 -0.0810  TRUE
+       S report mean    20   18 -0.1918  TRUE
+       S   report sd    20   16 -0.2580  TRUE
+       S   hosp mean    20   18  0.4059  TRUE
+       S     hosp sd    20   18  0.5998 FALSE
+       S      perror    20   18 -0.0835  TRUE
+       U report mean    20   16  0.4959  TRUE
+       U   report sd    20   17  0.1360  TRUE
+       U   hosp mean    20   14  1.0181 FALSE
+       U     hosp sd    20   14  0.8278 FALSE
+       U      perror    20   17 -0.4526  TRUE
+
+## Onsets right? all lists
+ version      who lists average  lower   upper coverage right
+     new everyone    20 -0.0635 -0.220  0.0931    0.934  TRUE
+    new8 everyone    20 -0.0646 -0.214  0.0846    0.934  TRUE
+       S everyone    20 -0.0565 -0.212  0.0991    0.933  TRUE
+       U everyone    20 -0.9138 -1.106 -0.7212    0.934 FALSE
+     new   recent    20 -0.2201 -0.495  0.0543    0.947  TRUE
+    new8   recent    20 -0.2036 -0.464  0.0563    0.945  TRUE
+       S   recent    20 -0.1207 -0.393  0.1515    0.943  TRUE
+       U   recent    20 -0.3894 -0.720 -0.0590    0.950  TRUE
+
+## Delays right? end of the curve wrong
+ version        what lists held signed right
+     new report mean    13   11 -0.357  TRUE
+     new   report sd    13   11 -0.165  TRUE
+     new   hosp mean    13   12  0.359  TRUE
+     new     hosp sd    13   11  0.569 FALSE
+     new      perror    13   12 -0.288  TRUE
+       S report mean    11    9 -0.412  TRUE
+       S   report sd    11    9 -0.294  TRUE
+       S   hosp mean    11   10  0.221  TRUE
+       S     hosp sd    11    9  0.474  TRUE
+       S      perror    11    9 -0.194  TRUE
+       U report mean    20   16  0.496  TRUE
+       U   report sd    20   17  0.136  TRUE
+       U   hosp mean    20   14  1.018 FALSE
+       U     hosp sd    20   14  0.828 FALSE
+       U      perror    20   17 -0.453  TRUE
+    new8 report mean     1    1  0.217  TRUE
+    new8   report sd     1    0  1.636 FALSE
+    new8   hosp mean     1    1  1.015 FALSE
+    new8     hosp sd     1    1  0.903 FALSE
+    new8      perror     1    1 -1.389 FALSE
+
+## Onsets right? end of the curve wrong
+ version      who lists average  lower    upper coverage right
+     new everyone    13  -0.117 -0.326  0.09272    0.936  TRUE
+       S everyone    11  -0.106 -0.358  0.14580    0.937  TRUE
+       U everyone    20  -0.914 -1.106 -0.72118    0.934 FALSE
+    new8 everyone     1   0.123     NA       NA    0.962  TRUE
+     new   recent    13  -0.219 -0.480  0.04276    0.943  TRUE
+       S   recent    11  -0.266 -0.527 -0.00613    0.948  TRUE
+       U   recent    20  -0.389 -0.720 -0.05896    0.950  TRUE
+    new8   recent     1   0.151     NA       NA    0.963  TRUE
+
+## Delays right? end right
+ version        what lists held  signed right
+    new8 report mean    19   17 -0.2053  TRUE
+    new8   report sd    19   17 -0.3421  TRUE
+    new8   hosp mean    19   17  0.3848  TRUE
+    new8     hosp sd    19   17  0.5746 FALSE
+    new8      perror    19   17 -0.0121  TRUE
+     new report mean     7    7  0.1410  TRUE
+     new   report sd     7    5 -0.4591 FALSE
+     new   hosp mean     7    6  0.5041 FALSE
+     new     hosp sd     7    7  0.6304 FALSE
+     new      perror     7    6  0.2875  TRUE
+       S report mean     9    9  0.0768  TRUE
+       S   report sd     9    7 -0.2141 FALSE
+       S   hosp mean     9    8  0.6321 FALSE
+       S     hosp sd     9    9  0.7533 FALSE
+       S      perror     9    9  0.0520  TRUE
+
+## Onsets right? end right
+ version      who lists  average  lower  upper coverage right
+    new8 everyone    19 -0.07442 -0.231 0.0819    0.932  TRUE
+     new everyone     7  0.03494 -0.254 0.3235    0.930  TRUE
+       S everyone     9  0.00419 -0.212 0.2206    0.928  TRUE
+    new8   recent    19 -0.22225 -0.494 0.0496    0.944  TRUE
+     new   recent     7 -0.22264 -1.004 0.5589    0.954  TRUE
+       S   recent     9  0.05733 -0.513 0.6281    0.934  TRUE

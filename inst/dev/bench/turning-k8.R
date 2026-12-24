@@ -29,7 +29,7 @@ earlier <- lapply(decline$seeds[[1]], function(seed) {
   m <- posterior::as_draws_matrix(readRDS(path(".rds")))
   m <- m[, grepl("^edt_lq", colnames(m))]
   lq <- matrix(as.numeric(m), nrow(m))
-  stopifnot(ncol(lq) == 90)
+  stopifnot(ncol(lq) %in% c(8, 90)) # the saved copy has the last 8 days
   tag <- function(x) mutate(x, kind = "decline", seed = !!seed, version = "S")
   list(
     growth = tag(data.frame(

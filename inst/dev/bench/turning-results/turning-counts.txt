@@ -1,0 +1,64 @@
+   kind seed onsets_last_week onset_recorded first_recorded_last_two_weeks
+  turn5  451               78             47                           214
+  turn5  452               81             45                           186
+  turn5  453               71             40                           204
+  turn5  454               78             31                           206
+  turn5  455               64             31                           203
+ turn10  501               67             34                           186
+ turn10  502               53             32                           162
+ turn10  503               47             27                           194
+ turn10  504               42             18                           178
+ turn10  505               42             24                           170
+ turn20  601               25             13                           105
+ turn20  602               20             11                           114
+ turn20  603               24             14                           101
+ turn20  604               25             11                           103
+ turn20  605               26             14                           114
+ turn30  701                9              2                            62
+ turn30  702               20             12                            59
+ turn30  703               12              4                            66
+ turn30  704               16              7                            58
+ turn30  705                8              5                            48
+ long10  801               53             48                           206
+ long10  802               44             39                           179
+ long10  803               56             40                           219
+ long10  804               28             21                           198
+ long10  805               34             30                           186
+ no_onset_date share_with_any_date
+           136                0.58
+           122                0.58
+           135                0.58
+           139                0.58
+           142                0.58
+           117                0.59
+           110                0.59
+           134                0.59
+           128                0.59
+           117                0.59
+            76                0.58
+            86                0.58
+            76                0.58
+            80                0.58
+            87                0.58
+            47                0.59
+            42                0.59
+            53                0.59
+            42                0.59
+            38                0.59
+           122                0.37
+           108                0.37
+           140                0.37
+           142                0.37
+           117                0.37
+   kind onsets_last_week onset_recorded first_recorded_last_two_weeks
+  turn5             74.4           38.8                         202.6
+ turn10             50.2           27.0                         178.0
+ turn20             24.0           12.6                         107.4
+ turn30             13.0            6.0                          58.6
+ long10             43.0           35.6                         197.6
+ no_onset_date share_with_any_date
+         134.8                0.58
+         121.2                0.59
+          81.0                0.58
+          44.4                0.59
+         125.8                0.37
