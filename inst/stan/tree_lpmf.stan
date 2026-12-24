@@ -1178,26 +1178,10 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       ". Give threading() the block size as its grainsize."
     );
   }
-  // The columns of `cix` that hold the tables of the children of the root.
-  int nm = dims(cix)[2] - 5 - dims(tree)[3];
-  return sum(tree_lpmf_impl(
-    edt_dpars_pack, {edt_dates_pack}, g, tobs, tcens, tref, win, ewin, stratum,
-    w,
-    tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,
-    strata[:, 1:3],
-    strata[:, 4:(3 + size(depth))],
-    strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D,
-    Dk, NF,
-    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
-    cix[:, (6 + nm):(5 + nm + dims(tree)[3])], cix[:, (4 + nm):(5 + nm)],
-    basis[:, 1:2],
-    basis[:, 3:4], crow, cix[:, 1:(3 + nm)], kb[:, 1], kb[:, 2], cmp,
-    uppers, crow[:, 6],
-    edt_ppath_dp,
-    start,
-    primary_params,
-    edt_lq_pass, edt_root_prior_id, edt_perror_dp, edt_pmiss_dp,
-    {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},
-    {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]
+  return sum(tree_rows(
+    y, edt_dpars_pack, g, tobs, tcens, tref, win, ewin, edt_dates_pack, stratum,
+    w, tree, depth, reach, strata, D, Dk, NF, entry_reach, pairs, pair, closed,
+    lags, tails, lagid, tailid, cix, basis, crow, kb, cmp, uppers, start,
+    primary_paramsedt_lq_arg
   ));
 }
