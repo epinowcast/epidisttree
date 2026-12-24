@@ -369,6 +369,10 @@ fit_uniform <- map(sims, fit_epidisttree, primary = "uniform")
 fit_expgrowth <- map(sims, fit_epidisttree, primary = "expgrowth")
 ```
 
+The prior on this growth rate is `normal(0, 0.25)` a day, as in `epidist`.
+It is wider than the prior on the default curve, whose growth has a standard deviation of 0.15 on the day it is largest.
+A difference between these two sets of fits can therefore come from the prior as well as from the shape of the curve.
+
 ```{r fit-curve, eval = FALSE}
 fit_curve <- map(sims, fit_epidisttree, primary = "curve")
 ```
@@ -430,14 +434,16 @@ gp_curve <- bf(
   lroot ~ root_day + gp(root_day, k = 9, c = 3 / 4, scale = FALSE)
 )
 gp_prior <- c(
+  # The growth per day of the straight line.
+  set_prior("normal(0, 0.11)", class = "b", coef = "root_day", dpar = "lroot"),
   # The length scale, in days.
   set_prior(
     "inv_gamma(3.793, 118.358)",
     class = "lscale", coef = "gproot_day", dpar = "lroot"
   ),
-  # The Gaussian process adds a growth rate per day on the scale of 0.15.
+  # Scaled by the length scale, so 0.11 is also a growth per day.
   set_prior(
-    "normal(0, 0.15 * lscale_lroot_1[1][1])",
+    "normal(0, 0.11 * lscale_lroot_1[1][1])",
     class = "sdgp", dpar = "lroot"
   )
 )
@@ -447,6 +453,9 @@ fit_curve_gp <- map(
   primary = "curve", formula = gp_curve, prior = gp_prior
 )
 ```
+
+The straight line and the Gaussian process each add growth with a prior standard deviation of about 0.1 a day.
+Together they give about 0.15 a day, as for the default curve.
 
 These seven sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
