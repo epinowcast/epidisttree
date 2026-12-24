@@ -1,14 +1,14 @@
 # Rscript turning.R KIND SEED VERSION... Two checks of the new default onset
 # curve, s(root_day, k = 4, fx = TRUE) with a normal(0, 0.15) prior on the
 # curve's largest daily growth, for the whole term. Issue 919. The simulated
-# lists and rules below were written before any of these fits ran, and before
-# the code of the new prior was read. turning-read.R applies the rules.
+# lists and rules below were written before any of these fits ran. The package
+# is feat/default-curve-fx at cb2f2261. turning-read.R applies the rules.
 #
 # A. Does the narrower prior pull fast growth down enough to move the delays or
 #    onsets, compared with 0.25 a day on each column?
 # B. Does the new default work in an outbreak that is turning over?
 #
-# Lists. All have 400 people, a report and a hospital date after onset, 70% of
+# Lists. All but two kinds have 400 people. Each has a report and a hospital date after onset, 70% of
 # onsets missing and 5% of dates wrong, and are collected on the last day.
 # "Short" delays have means of 5 and 8 days (sd 3 and 4), "long" 15 and 20 (10
 # and 12), as in the growth rates article.
@@ -18,6 +18,8 @@
 #   30 days, twice, short delays. One list, so it is only described.
 # - grow20, grow30: growth of 20% and 30% a day for 30 days, short delays, ten
 #   lists each, seeds 321 to 330 and 341 to 350.
+# - small20, small30: the same with 50 people, seeds 361 to 370 and 381 to 390. A
+#   prior matters most in small lists.
 # - turn5, turn10, turn20, turn30: growth of 5% a day for 45 days and then a
 #   fall of 5% a day, collected 5, 10, 20 and 30 days after the peak. Short
 #   delays, five lists each, seeds 451, 501, 601 and 701 and the four after.
@@ -27,14 +29,15 @@
 # Versions
 # - new: the new default, with the package's own prior.
 # - old: the same curve in the same package, with normal(0, 0.25) on the
-#   largest daily growth of each column. Only the prior differs from new.
+#   largest daily growth of each column. Only the prior differs from new. That is
+#   an sd of about 0.36 for the whole curve, against 0.15.
 # - new8, old8: the same two with k = 8.
 # - S: s(root_day, k = 4), the default before, fitted with the package at
 #   874086bf. Its line has the prior of 0.25 a day and its bends normal(0, 1).
-# - U: a flat prior. E: exponential growth, the shape simulated in grow20 and
-#   grow30, so its error there is what is left when the shape is right.
+# - U: a flat prior. E: exponential growth, the shape simulated in the
+#   growing lists, so its error there is what is left when the shape is right.
 # - A is new and old on decline, new, old, new8 and old8 on waves, and new, old
-#   and E on grow20 and grow30. B is new, new8, S and U on the turn lists, and
+#   and E on grow20, grow30, small20 and small30. B is new, new8, S and U on the turn lists, and
 #   new, S and U on long10.
 # Settings: marginal model, 4 chains of 1000 + 1000, adapt_delta 0.8, the seed
 # of the list. A fit is good if R-hat < 1.01, bulk and tail ESS >= 400 for
@@ -64,7 +67,10 @@
 # - The signed shifts in onsets, delays and growth are reported beside these. A
 #   delay that moves by 0.3 posterior sds or more is named.
 # - All fits are used. The same is given for the lists where both are good.
-# A, new against old, for each of decline, grow20 and grow30
+# A, new against old, for each of decline and the four kinds of growing list
+# - Fast growth is pulled down noticeably if growth in the last week is lower by
+#   more than 0.02 a day on average. At 0.3 a day that is a doubling time of 2.5
+#   days in place of 2.3.
 # - The prior matters if anything is worse or flagged. It does not if both
 #   groups of people are not worse and nothing is flagged. Otherwise it is not
 #   settled. Growth pulled down with neither moved is reported as just that.
@@ -100,6 +106,8 @@ kinds <- tribble(
   c("new", "old", "new8", "old8"),
   "grow20", 0.2, 30, "short", 321:330, c("new", "old", "E"),
   "grow30", 0.3, 30, "short", 341:350, c("new", "old", "E"),
+  "small20", 0.2, 30, "short", 361:370, c("new", "old", "E"),
+  "small30", 0.3, 30, "short", 381:390, c("new", "old", "E"),
   "turn5", c(0.05, -0.05), c(45, 5), "short", 451:455,
   c("new", "new8", "S", "U"),
   "turn10", c(0.05, -0.05), c(45, 10), "short", 501:505,
@@ -120,7 +128,7 @@ true_curve <- function(k) {
 last_week <- function(lq) (lq[length(lq)] - lq[length(lq) - 7]) / 7
 whole <- function(lq) (lq[length(lq)] - lq[1]) / (length(lq) - 1)
 
-#' A line list of 400 people whose onsets grow by `rate` over each of `days`,
+#' A line list of 400 people, or 50 if small, whose onsets grow by `rate` over each of `days`,
 #' as in the growth rates article
 simulate_phases <- function(k, seed) {
   set.seed(seed)
@@ -141,7 +149,7 @@ simulate_phases <- function(k, seed) {
     )
   })
   true <- bind_rows(lapply(sides, `[[`, "true"))
-  rows <- sort(sample(nrow(true), 400))
+  rows <- sort(sample(nrow(true), if (grepl("^small", k$kind)) 50 else 400))
   observed <- bind_rows(lapply(sides, `[[`, "observed")) |>
     slice(rows) |>
     mutate(id = row_number())
@@ -195,17 +203,26 @@ column_prior <- function(data, version) {
   a <- unclass(fit_version(data, version, brms::make_standata))
   x <- a$Xs_lroot[as.integer(a$edt_grid), , drop = FALSE]
   sds <- 0.25 / apply(abs(diff(x)), 2, max)
-  if (testing) {
-    # The package used for the test has this prior itself.
-    own <- as.numeric(unlist(a[grep("^edt_growth_sd_", names(a))]))
-    stopifnot(isTRUE(all.equal(unname(sds), own, tolerance = 1e-8)))
-  }
   Reduce(`+`, lapply(seq_along(sds), function(j) {
     set_prior(
       sprintf("normal(0, %.12g)", sds[j]),
       class = "b", coef = colnames(x)[j], dpar = "lroot"
     )
   }))
+}
+
+#' Prior sd of the curve's growth on its steepest day
+#' @param prior The prior set here, or `NULL` for that of the package.
+steepest <- function(data, version, prior) {
+  a <- unclass(fit_version(data, version, brms::make_standata))
+  x <- a$Xs_lroot[as.integer(a$edt_grid), , drop = FALSE]
+  sds <- if (is.null(prior)) {
+    unlist(a[paste0("edt_growth_sd_", colnames(x))])
+  } else {
+    as.numeric(sub(".*, (.*)[)]", "\\1", prior$prior))
+  }
+  stopifnot(length(sds) == ncol(x), !anyNA(sds))
+  sqrt(max(colSums((t(diff(x)) * as.numeric(sds))^2)))
 }
 
 #' The lines of Stan code with the prior of the curve
@@ -231,12 +248,18 @@ fit_list <- function(k, seed, version) {
   prior <- if (version %in% c("old", "old8")) column_prior(data, version)
   if (curved) {
     shown <- curve_prior_lines(data, version, prior)
-    cat("PRIOR", id, paste(shown, collapse = " "), "\n")
+    shown <- grep("lroot|edt_growth", shown, value = TRUE)
+    width <- steepest(data, version, prior)
+    cat(
+      "PRIOR", id, "| sd of growth on the steepest day", signif(width, 5), "|",
+      paste(shown, collapse = " "), "\n"
+    )
+    if (version %in% c("new", "new8")) stopifnot(abs(width - 0.15) < 1e-6)
     if (!is.null(prior)) {
       set <- sprintf("| 0, %s", sub(".*, (.*)[)]", "\\1", prior$prior))
       stopifnot(all(vapply(set, \(s) any(grepl(s, shown, fixed = TRUE)), NA)))
     }
-    if (version == "new" && !testing) {
+    if (version == "new") {
       # The formula written here is the package's default.
       for (fn in list(brms::make_stancode, brms::make_standata)) {
         stopifnot(isTRUE(all.equal(

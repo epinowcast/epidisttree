@@ -97,12 +97,13 @@ show("Share of onsets on the wrong day", results("misplaced") |>
   summarise(misplaced = mean(misplaced), .by = c(group, version)))
 
 # Paired differences, the first version less the second.
+fast <- c("grow20", "grow30", "small20", "small30")
 pairs <- bind_rows(
   tibble(
-    group = c("decline", "grow20", "grow30", "waves"), one = "new", two = "old"
+    group = c("decline", fast, "waves"), one = "new", two = "old"
   ),
   tibble(group = "waves", one = c("new8", "old8"), two = c("old8", "old")),
-  tibble(group = c("grow20", "grow30"), one = "new", two = "E"),
+  tibble(group = fast, one = "new", two = "E"),
   tidyr::expand_grid(
     group = c("turn, all", paste0("turn", c(5, 10, 20, 30))), one = "new",
     two = c("new8", "S", "U")
@@ -171,7 +172,11 @@ show("The same, both fits good", judge_delays(filter(d_delays, both_good)))
 show("Growth a day, paired", paired(
   filter(growth, version != "U"), "what", "median"
 ) |>
-  summarise(interval(median), .by = c(group, pair, what)))
+  summarise(interval(median), .by = c(group, pair, what)) |>
+  mutate(result = if_else(
+    group %in% fast & what == "last week" & average < -0.02 &
+      pair == "new less old", "PULLED DOWN", ""
+  )))
 
 # B: is each version right, on all lists, and where the end of the curve is not?
 turn <- function(x) filter(x, group == "turn, all")
