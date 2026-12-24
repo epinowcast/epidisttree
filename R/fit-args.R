@@ -93,10 +93,10 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   if (!is.null(args$init) || !.edt_takes_starts(args)) {
     return(args)
   }
-  means <- .edt_init_means(data, family, formula)
+  means <- .edt_init_means(data, family, formula, args$data2)
   delays <- .edt_init_delays(
     data, family, formula,
-    drop_unused_levels = args$drop_unused_levels %||% TRUE
+    data2 = args$data2, drop_unused_levels = args$drop_unused_levels %||% TRUE
   )
   if (length(means) + length(delays) == 0) {
     return(args)
@@ -193,7 +193,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   if (!is.null(.edt_user_metric(args)) || .edt_algorithm(args) != "sampling") {
     return(args)
   }
-  n_pars <- .edt_n_sampled_pars(data, family, formula)
+  n_pars <- .edt_n_sampled_pars(data, family, formula, args$data2)
   if (is.na(n_pars)) {
     return(args)
   }
@@ -267,15 +267,22 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' priors are those of `brms`, as a method for [epidist::epidist_fit_args()]
 #' is not given the prior.
 #' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @return The number of parameters, or `NA` with a warning if they could
 #'   not be counted.
 #' @keywords internal
-.edt_n_sampled_pars <- function(data, family, formula) {
+.edt_n_sampled_pars <- function(data, family, formula, data2 = NULL) {
   return(tryCatch(
     {
       data <- as.data.frame(data)
-      code <- brms::make_stancode(formula, data = data, family = family)
-      sdata <- brms::make_standata(formula, data = data, family = family)
+      code <- brms::make_stancode(
+        formula,
+        data = data, family = family, data2 = data2
+      )
+      sdata <- brms::make_standata(
+        formula,
+        data = data, family = family, data2 = data2
+      )
       sizes <- vapply(
         .edt_parameter_declarations(code), .edt_declared_size, numeric(1),
         sdata = sdata
@@ -371,13 +378,14 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 
 #' Parameters with an intercept
 #' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @return A list with the names `dpars` of the distributional parameters, with
 #'   `""` for the `mu` of the first delay, and `nlpars` of the non-linear ones.
 #' @keywords internal
-.edt_with_intercept <- function(data, family, formula) {
+.edt_with_intercept <- function(data, family, formula, data2 = NULL) {
   prior <- brms::default_prior(
     formula,
-    data = as.data.frame(data), family = family
+    data = as.data.frame(data), family = family, data2 = data2
   )
   prior <- prior[prior$class == "Intercept" & !nzchar(prior$coef), ]
   return(list(
@@ -395,21 +403,25 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' coefficients of a parameter together, so they are left out when one of them
 #' has no start (see [.edt_start_range()]).
 #' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @param ... Passed to [brms::make_standata()], such as `drop_unused_levels`.
 #' @return A list with an element for each start, named as in the Stan code.
 #'   Each has `median`, and `spread`, how far from it the first and last
 #'   chains start.
 #' @keywords internal
-.edt_init_delays <- function(data, family, formula, ...) {
+.edt_init_delays <- function(data, family, formula, data2 = NULL, ...) {
   prior <- formula$family$edt_store$prior
   if (is.null(prior)) {
     return(list())
   }
   dpars <- c("", setdiff(unlist(.edt_family_info(family)$spec$delay), "mu"))
   pars <- .edt_start_pars(setdiff(dpars, names(formula$pfix)), formula)
-  centred <- .edt_with_intercept(data, family, formula)
+  centred <- .edt_with_intercept(data, family, formula, data2)
   data <- as.data.frame(data)
-  sdata <- brms::make_standata(formula, data = data, family = family, ...)
+  sdata <- brms::make_standata(
+    formula,
+    data = data, family = family, data2 = data2, ...
+  )
   out <- lapply(pars, function(x) {
     of <- paste0(x$dpar, x$nlpar)
     # A non-linear parameter has no bounds of its own.
@@ -433,7 +445,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     return(stats::setNames(list(starts), .edt_stan_name("b", of)))
   })
   out <- Filter(length, do.call(c, out))
-  return(.edt_declared_starts(out, data, family, formula, sdata))
+  return(.edt_declared_starts(out, data, family, formula, data2, sdata))
 }
 
 #' Prior and bounds of each coefficient
@@ -457,20 +469,24 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' @param starts A list of starts, named as in the Stan code, each with a
 #'   `median`.
 #' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @param sdata The Stan data of the model.
 #' @return The elements of `starts` for which the Stan code has a parameter
 #'   with that name and length. `brms` starts the others.
 #' @keywords internal
 .edt_declared_starts <- function(
-  starts, data, family, formula,
-  sdata = brms::make_standata(formula, data = data, family = family)
+  starts, data, family, formula, data2 = NULL,
+  sdata = brms::make_standata(
+    formula,
+    data = data, family = family, data2 = data2
+  )
 ) {
   if (length(starts) == 0) {
     return(starts)
   }
   declared <- .edt_parameter_declarations(brms::make_stancode(
     formula,
-    data = as.data.frame(data), family = family
+    data = as.data.frame(data), family = family, data2 = data2
   ))
   names(declared) <- sub(".* ", "", declared)
   same <- vapply(names(starts), function(name) {
@@ -600,9 +616,10 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' The intercepts of `perror` and `pmiss` and of their per-event offsets,
 #' named as in the Stan code, for those the model estimates.
 #' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
 #' @return A named numeric vector.
 #' @keywords internal
-.edt_init_means <- function(data, family, formula) {
+.edt_init_means <- function(data, family, formula, data2 = NULL) {
   # From the family, as `update()` passes the fit's data without attributes.
   offsets <- .edt_offset_dpars(.edt_family_info(family)$structure$events)
   median_of <- function(dpar) {
@@ -615,7 +632,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     )
   )
   free <- intersect(
-    .edt_with_intercept(data, family, formula)$dpars, names(mean_of)
+    .edt_with_intercept(data, family, formula, data2)$dpars, names(mean_of)
   )
   return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }

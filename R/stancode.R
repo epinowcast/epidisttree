@@ -81,7 +81,7 @@ epidist_stancode.epidist_tree_model <- function(
       scode = "int start = 1;\n  int end = N;"
     )
   if (identical(attr(data, "primary"), "curve")) {
-    sv <- sv + .edt_stan_lq(data, formula, family)
+    sv <- sv + .edt_stan_lq(data, formula, family, list(...)$data2)
   }
   return(sv)
 }

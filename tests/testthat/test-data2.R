@@ -38,25 +38,25 @@ site_formula <- function(on, term) {
 }
 
 build <- function(model, formula, prior = NULL, data2 = NULL) {
-  family <- epidist::epidist_family(model, brms::lognormal())
-  formula <- epidist::epidist_formula(model, family, formula)
-  data <- suppressMessages(
-    epidist::epidist_transform_data_model(model, family, formula)
+  fam <- epidist::epidist_family(model, brms::lognormal())
+  form <- epidist::epidist_formula(model, fam, formula)
+  rows <- suppressMessages(
+    epidist::epidist_transform_data_model(model, fam, form)
   )
   if (is.null(prior)) {
-    prior <- epidist::epidist_prior(data, family, formula, NULL)
+    prior <- epidist::epidist_prior(rows, fam, form, NULL)
   }
   stanvars <- suppressMessages(epidist::epidist_stancode(
-    data,
-    family = family, formula = formula, prior = prior, data2 = data2
+    rows,
+    family = fam, formula = form, prior = prior, data2 = data2
   ))
-  args <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
-    data, list(chains = 2, data2 = data2),
-    family = family, formula = formula
+  given <- suppressWarnings(suppressMessages(epidist::epidist_fit_args(
+    rows, list(chains = 2, data2 = data2),
+    family = fam, formula = form
   )))
   return(list(
-    data = data, family = family, formula = formula, prior = prior,
-    stanvars = stanvars, args = args
+    data = rows, family = fam, formula = form, prior = prior,
+    stanvars = stanvars, args = given
   ))
 }
 
@@ -119,6 +119,6 @@ test_that("update() keeps or replaces the known covariance matrix", {
 
 test_that("a matrix is not put into the formula of a root curve", {
   curve <- site_formula("lroot", "(1 | gr(site, cov = A))")
-  got <- .edt_inline_curve_vars(curve, data.frame(site = "s1"))
+  got <- .edt_inline_curve_vars(curve, list(site = "s1"))
   expect_identical(got$pforms$lroot, curve$pforms$lroot)
 })
