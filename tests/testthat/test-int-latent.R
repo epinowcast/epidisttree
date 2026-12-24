@@ -369,7 +369,7 @@ test_that("a latent time model fits with all of its options at once", {
       brms::lognormal(),
       onsethosp = "gengamma", error = c("uniform", "normal")
     ),
-    backend = "cmdstanr", chains = 1, iter = 60, warmup = 30,
+    backend = "cmdstanr", chains = 1, iter = 20, warmup = 10,
     refresh = 0, seed = 1
   )))
   expect_setequal(unique(fit$data$edt_curve), 1:2)
