@@ -1,6 +1,6 @@
-# The upward pass of an individual under each possible pathway
+# The beliefs about an individual's dates under each possible pathway
 
-The upward pass of an individual under each possible pathway
+The beliefs about an individual's dates under each possible pathway
 
 ## Usage
 
@@ -18,5 +18,5 @@ The upward pass of an individual under each possible pathway
 ## Value
 
 A list of the output of
-[`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md)
+[`.edt_messages()`](https://epidisttree.epinowcast.org/reference/dot-edt_messages.md)
 for each pathway in `paths$set`.

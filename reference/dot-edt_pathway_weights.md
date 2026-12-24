@@ -18,7 +18,7 @@ likelihood under it.
 - ups:
 
   The output of
-  [`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md)
+  [`.edt_messages()`](https://epidisttree.epinowcast.org/reference/dot-edt_messages.md)
   for each pathway in `set`.
 
 - lpp:

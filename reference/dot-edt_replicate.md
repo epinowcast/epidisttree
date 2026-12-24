@@ -14,7 +14,7 @@ is in the line list. Draws still outside it are kept.
 ## Usage
 
 ``` r
-.edt_replicate(rw, up = .edt_upward(rw), copies = 1L)
+.edt_replicate(rw, up = .edt_messages(rw), copies = 1L)
 ```
 
 ## Arguments
@@ -27,7 +27,7 @@ is in the line list. Draws still outside it are kept.
 - up:
 
   Output of
-  [`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md).
+  [`.edt_messages()`](https://epidisttree.epinowcast.org/reference/dot-edt_messages.md).
 
 - copies:
 

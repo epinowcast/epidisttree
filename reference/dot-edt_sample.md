@@ -1,7 +1,7 @@
 # Sample true dates and error indicators for one individual
 
 Forward filtering, backward sampling from the beliefs of
-[`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md).
+[`.edt_messages()`](https://epidisttree.epinowcast.org/reference/dot-edt_messages.md).
 
 ## Usage
 
@@ -19,7 +19,7 @@ Forward filtering, backward sampling from the beliefs of
 - up:
 
   Output of
-  [`.edt_upward()`](https://epidisttree.epinowcast.org/reference/dot-edt_upward.md).
+  [`.edt_messages()`](https://epidisttree.epinowcast.org/reference/dot-edt_messages.md).
 
 ## Value
 
