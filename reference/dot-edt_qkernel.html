@@ -10,16 +10,18 @@ probability of each lag in days and child node. A parent that is not at
 a node has its time integrated out by the primary event distribution. A
 child that is not at a node falls in a day, and a child at a node in a
 small interval around each node, so a lag of nearly zero is a
-difference of the distribution function rather than a density. Each
-parent's row is divided by its sum over the lags below D, which
-truncates the delay. This is epidisttree_node_kernel() in Stan."><meta property="og:description" content="For a delay out of an event at a node and into an event at a node, the
+difference of the distribution function rather than a density. The nodes
+of a day share out its exact probability. Each parent's row is divided by
+its sum over the lags below D, which truncates the delay.
+This is epidisttree_node_kernel() and epidisttree_share_days() in Stan."><meta property="og:description" content="For a delay out of an event at a node and into an event at a node, the
 probability of each lag in days and child node. A parent that is not at
 a node has its time integrated out by the primary event distribution. A
 child that is not at a node falls in a day, and a child at a node in a
 small interval around each node, so a lag of nearly zero is a
-difference of the distribution function rather than a density. Each
-parent's row is divided by its sum over the lags below D, which
-truncates the delay. This is epidisttree_node_kernel() in Stan."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+difference of the distribution function rather than a density. The nodes
+of a day share out its exact probability. Each parent's row is divided by
+its sum over the lags below D, which truncates the delay.
+This is epidisttree_node_kernel() and epidisttree_share_days() in Stan."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -95,9 +97,10 @@ probability of each lag in days and child node. A parent that is not at
 a node has its time integrated out by the primary event distribution. A
 child that is not at a node falls in a day, and a child at a node in a
 small interval around each node, so a lag of nearly zero is a
-difference of the distribution function rather than a density. Each
-parent's row is divided by its sum over the lags below <code>D</code>, which
-truncates the delay. This is <code>epidisttree_node_kernel()</code> in Stan.</p>
+difference of the distribution function rather than a density. The nodes
+of a day share out its exact probability. Each parent's row is divided by
+its sum over the lags below <code>D</code>, which truncates the delay.
+This is <code>epidisttree_node_kernel()</code> and <code>epidisttree_share_days()</code> in Stan.</p>
     </div>
 
     <div class="section level2">
