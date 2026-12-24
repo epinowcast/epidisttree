@@ -35,3 +35,9 @@ error.
 
 Lines of Stan code that set `edt_lroot`, the predictor on the rows
 `edt_rows`, of which there are `edt_NW`.
+
+## Details
+
+`brms` adds the Gaussian process of a group to the rows of the data in
+that group. Those statements are run on every row, and the days of the
+window are then read from the result.
