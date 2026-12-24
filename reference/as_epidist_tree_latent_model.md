@@ -24,6 +24,12 @@ each day, and in that model from the daily delay pmfs, whatever its
 ## Usage
 
 ``` r
+as_epidist_tree_latent_model(data, ...)
+
+# Default S3 method
+as_epidist_tree_latent_model(data, ...)
+
+# S3 method for class 'data.frame'
 as_epidist_tree_latent_model(
   data,
   delays,
@@ -38,6 +44,12 @@ as_epidist_tree_latent_model(
 - data:
 
   A data frame with one row per individual.
+
+- ...:
+
+  Arguments passed to the method for `data`. The method for a data frame
+  passes them to
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 
 - delays:
 
@@ -55,10 +67,6 @@ as_epidist_tree_latent_model(
 
   Gauss-Legendre nodes a day for the probability of being in the line
   list, 2 or more.
-
-- ...:
-
-  Arguments passed to the method for `data`.
 
 ## Value
 
@@ -110,6 +118,30 @@ Other epidisttree_model:
 [`epidisttree-kfold`](https://epidisttree.epinowcast.org/reference/epidisttree-kfold.md),
 [`epidisttree-loo`](https://epidisttree.epinowcast.org/reference/epidisttree-loo.md),
 [`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
+[`is_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_latent_model.md),
 [`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
+[`new_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_latent_model.md),
 [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md),
 [`summary.epidist_fit()`](https://epidisttree.epinowcast.org/reference/summary.epidist_fit.md)
+
+## Examples
+
+``` r
+delays <- epidisttree_delays("onset", "report")
+ll <- data.frame(
+  onset = as.Date(c("2025-01-01", "2025-01-03")),
+  report = as.Date(c("2025-01-04", "2025-01-06"))
+)
+as_epidist_tree_latent_model(ll, delays, max_delay = 10)
+#> Starting the root window and the range of wrong dates on 2025-01-01, the
+#> earliest day a root can fall on.
+#> ℹ Give `date_min` to start it on another day.
+#> # A tibble: 2 × 19
+#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tcens edt_tref edt_win edt_ewin
+#>   <date>     <date>           <int>    <int>     <int>    <int>   <int>    <int>
+#> 1 2025-01-01 2025-01-06           1        5         5        0       6        6
+#> 2 2025-01-03 2025-01-06           1        3         3       -2       6        6
+#> # ℹ 11 more variables: root_day <int>, edt_d1 <int>, edt_u1 <int>,
+#> #   edt_d2 <int>, edt_u2 <int>, edt_stratum <int>, edt_curve <int>, y <int>,
+#> #   n <dbl>, edt_paths <int>, edt_unit <int>
+```
