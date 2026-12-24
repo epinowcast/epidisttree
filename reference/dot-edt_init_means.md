@@ -6,7 +6,7 @@ named as in the Stan code, for those the model estimates.
 ## Usage
 
 ``` r
-.edt_init_means(data, family, formula)
+.edt_init_means(data, family, formula, data2 = NULL)
 ```
 
 ## Arguments
@@ -25,6 +25,12 @@ named as in the Stan code, for those the model estimates.
 
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
+
+- data2:
+
+  The `data2` given to
+  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
+  `NULL`.
 
 ## Value
 

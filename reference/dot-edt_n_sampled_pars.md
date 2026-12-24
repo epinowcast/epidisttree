@@ -9,7 +9,7 @@ is not given the prior.
 ## Usage
 
 ``` r
-.edt_n_sampled_pars(data, family, formula)
+.edt_n_sampled_pars(data, family, formula, data2 = NULL)
 ```
 
 ## Arguments
@@ -28,6 +28,12 @@ is not given the prior.
 
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
+
+- data2:
+
+  The `data2` given to
+  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
+  `NULL`.
 
 ## Value
 

@@ -5,7 +5,7 @@ Parameters with an intercept
 ## Usage
 
 ``` r
-.edt_with_intercept(data, family, formula)
+.edt_with_intercept(data, family, formula, data2 = NULL)
 ```
 
 ## Arguments
@@ -24,6 +24,12 @@ Parameters with an intercept
 
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
+
+- data2:
+
+  The `data2` given to
+  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
+  `NULL`.
 
 ## Value
 

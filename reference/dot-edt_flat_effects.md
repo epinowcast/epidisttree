@@ -9,7 +9,7 @@ counts.
 ## Usage
 
 ``` r
-.edt_flat_effects(data, formula, prior)
+.edt_flat_effects(data, formula, prior, data2 = NULL)
 ```
 
 ## Arguments
@@ -26,6 +26,12 @@ counts.
 - prior:
 
   A `brmsprior`, or `NULL` for none.
+
+- data2:
+
+  The `data2` given to
+  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
+  `NULL`.
 
 ## Value
 

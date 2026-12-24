@@ -11,7 +11,7 @@ when one of them has no start (see
 ## Usage
 
 ``` r
-.edt_init_delays(data, family, formula, ...)
+.edt_init_delays(data, family, formula, data2 = NULL, ...)
 ```
 
 ## Arguments
@@ -30,6 +30,12 @@ when one of them has no start (see
 
   The model's formula, from
   [`epidist::epidist_formula()`](https://epidist.epinowcast.org/reference/epidist_formula.html).
+
+- data2:
+
+  The `data2` given to
+  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
+  `NULL`.
 
 - ...:
 

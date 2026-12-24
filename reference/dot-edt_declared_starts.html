@@ -86,7 +86,8 @@
 <span>  <span class="va">data</span>,</span>
 <span>  <span class="va">family</span>,</span>
 <span>  <span class="va">formula</span>,</span>
-<span>  sdata <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/standata.html" class="external-link">make_standata</a></span><span class="op">(</span><span class="va">formula</span>, data <span class="op">=</span> <span class="va">data</span>, family <span class="op">=</span> <span class="va">family</span><span class="op">)</span></span>
+<span>  data2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sdata <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/standata.html" class="external-link">make_standata</a></span><span class="op">(</span><span class="va">formula</span>, data <span class="op">=</span> <span class="va">data</span>, family <span class="op">=</span> <span class="va">family</span>, data2 <span class="op">=</span> <span class="va">data2</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -110,6 +111,10 @@
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
 <dd><p>The model's formula, from <code><a href="https://epidist.epinowcast.org/reference/epidist_formula.html" class="external-link">epidist::epidist_formula()</a></code>.</p></dd>
+
+
+<dt id="arg-data-">data2<a class="anchor" aria-label="anchor" href="#arg-data-"></a></dt>
+<dd><p>The <code>data2</code> given to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brms::brm()</a></code>, or <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-sdata">sdata<a class="anchor" aria-label="anchor" href="#arg-sdata"></a></dt>

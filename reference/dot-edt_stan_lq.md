@@ -13,7 +13,7 @@ as normalising removes it.
 ## Usage
 
 ``` r
-.edt_stan_lq(data, formula, family)
+.edt_stan_lq(data, formula, family, data2 = NULL)
 ```
 
 ## Arguments
@@ -30,6 +30,12 @@ as normalising removes it.
 - family:
 
   The model family.
+
+- data2:
+
+  The `data2` given to
+  [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html), or
+  `NULL`.
 
 ## Value
 
