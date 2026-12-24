@@ -777,6 +777,15 @@ at <- function(m, n, what = "ess_per_s") {
     pull(.data[[what]])
   return(out)
 }
+# How many times longer a fit took with the most known-pathway cases than
+# with the fewest.
+growth <- function(m) {
+  n <- speed |>
+    filter(model == m, n < nrow(ebola)) |>
+    pull(n)
+  times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
+  return(round(times, 1))
+}
 # Fail the knit if an epidisttree fit does not give more effective samples
 # per second than chronofix at some size.
 stopifnot(
@@ -804,10 +813,7 @@ run_times <- speed |>
   rename(Fit = model)
 speed_table <- tibble(
   Fit = speed_models,
-  `ESS per second relative to chronofix` = map_chr(speed_models, \(m) {
-    if (m == "chronofix") return("1")
-    return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
-  }),
+  `Run time growth` = map_chr(speed_models, \(m) sprintf("%sx", growth(m))),
   `Full line list, ESS per second` = map_chr(speed_models, \(m) {
     if (m == "chronofix") return("Not fitted")
     return(sprintf("%.2f", at(m, nrow(ebola))))
@@ -818,8 +824,7 @@ knitr::kable(
   speed_table,
   caption = paste(
     "Speed of each fit, and its run time by the number of cases.",
-    "The ESS per second ratio is the range over the", length(sizes),
-    "known-pathway sizes.",
+    "The run time growth is from", min(sizes), "to", max(sizes), "cases.",
     "The last column is the full line list."
   )
 )
