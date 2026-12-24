@@ -212,7 +212,7 @@ test_that("a fold that leaves a coefficient without data stops and names it", {
   flat <- made_up_fit(people, brms::bf(mu ~ 1, perror ~ site))
   expect_error(
     with_made_up_refits(brms::kfold(flat, folds = folds)),
-    "perror_sitec.*no prior of their own"
+    "perror_sitec.*flat prior"
   )
   # A prior on the coefficient is enough.
   with_prior <- flat
@@ -230,37 +230,54 @@ test_that("a fold that leaves a coefficient without data stops and names it", {
   )
 })
 
-test_that("a fold that leaves a monotonic effect without data stops", {
+test_that("a fold that leaves a special term without data stops", {
+  withr::local_package("brms", warn.conflicts = FALSE, verbose = FALSE)
   people <- fold_people()
   people$ord <- match(people$site, c("a", "b", "c"))
+  people$age <- people$edt_d1 %% 7 + 1
+  people$se <- 0.1
+  people$sex <- rep_len(c("f", "f", "m", "m"), nrow(people))
+  same <- nrow(people) - 1:0
+  people$sex[same] <- people$sex[1:2]
   # A fold keeps only the lowest level, where the effect is multiplied by 0.
   lowest <- ifelse(people$ord == 1, 1, 2)
-  # Each fold keeps two levels or more.
-  mixed <- rep_len(c(1, 1, 1, 2, 2, 2), nrow(people))
+  # Each fold keeps some people with every value.
+  mixed <- rep_len(rep(1:2, each = 12), nrow(people))
+  refits <- function(fit, folds) {
+    return(length(with_made_up_refits(brms::kfold(fit, folds = folds))$n))
+  }
   formulas <- list(
     moord = brms::bf(mu ~ mo(ord)),
+    `moord:age` = brms::bf(mu ~ mo(ord) * age),
+    `moord:sexm` = brms::bf(mu ~ mo(ord) * sex),
     perror_moord = brms::bf(mu ~ 1, perror ~ mo(ord)),
     b_moord = brms::bf(mu ~ a + b, a ~ 1, b ~ mo(ord), nl = TRUE)
   )
-  for (coef in names(formulas)) {
-    fit <- made_up_fit(people, formulas[[coef]])
+  fits <- lapply(formulas, function(f) made_up_fit(people, f))
+  for (coef in names(fits)) {
+    expect_error(refits(fits[[coef]], lowest), coef, label = coef)
+    expect_identical(refits(fits[[coef]], mixed), 2L, label = coef)
+  }
+  # The value of a measured covariate is estimated, so whether a refit has
+  # data on it is not known. With a prior that does not matter.
+  formulas <- list(
+    meagese = brms::bf(mu ~ me(age, se)),
+    `meagese:sexm` = brms::bf(mu ~ me(age, se) * sex),
+    perror_meagese = brms::bf(mu ~ 1, perror ~ me(age, se)),
+    b_meagese = brms::bf(mu ~ a + b, a ~ 1, b ~ me(age, se), nl = TRUE)
+  )
+  hidden <- lapply(formulas, function(f) made_up_fit(people, f))
+  for (coef in names(hidden)) {
     expect_error(
-      with_made_up_refits(brms::kfold(fit, folds = lowest)), coef,
+      refits(hidden[[coef]], mixed), paste0("Cannot tell.*", coef),
       label = coef
     )
   }
-  fit <- made_up_fit(people, formulas[[1]])
-  expect_length(with_made_up_refits(brms::kfold(fit, folds = mixed))$n, 2)
-  # A prior is enough here too.
-  fit$prior$prior[fit$prior$class == "b" & !nzchar(fit$prior$coef)] <-
-    "normal(0, 1)"
-  expect_length(with_made_up_refits(brms::kfold(fit, folds = lowest))$n, 2)
-  # An effect whose part of the predictor cannot be worked out is named.
-  local_mocked_bindings(.edt_special_column = function(...) NULL)
-  fit <- made_up_fit(people, formulas[[1]])
-  expect_error(
-    with_made_up_refits(brms::kfold(fit, folds = mixed)), "Set a prior"
-  )
+  for (fit in list(fits$moord, hidden$meagese)) {
+    fit$prior$prior[fit$prior$class == "b" & !nzchar(fit$prior$coef)] <-
+      "normal(0, 1)"
+    expect_identical(refits(fit, lowest), 2L)
+  }
 })
 
 test_that("a fold that leaves a pathway without data stops and names it", {
