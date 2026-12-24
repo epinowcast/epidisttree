@@ -264,9 +264,7 @@ test_that("a piecewise constant root curve has no linear term", {
 })
 
 test_that("the piecewise constant root curve model is valid Stan", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  skip_if_no_cmdstan()
   data <- curve_data(primary = "curve")
   code <- epidist::epidist(
     data,
@@ -330,9 +328,7 @@ test_that("a root curve formula with no day in it is an error", {
 })
 
 test_that("the root curve takes brms terms beyond smooths of the day", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  skip_if_no_cmdstan()
   terms <- list(
     lroot ~ root_day,
     lroot ~ poly(root_day, 2),
@@ -367,9 +363,7 @@ nl_curves <- function() {
 }
 
 test_that("a non-linear root curve is valid Stan", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  skip_if_no_cmdstan()
   curves <- nl_curves()
   for (name in names(curves)) {
     code <- suppressMessages(curve_build(curves[[name]]))
