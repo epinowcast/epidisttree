@@ -1,9 +1,9 @@
-# Temporary, never merged. The latent model with no sum over the times when
-# every event has happened, against main, with and without a covariate.
+# Temporary, never merged. The latent model with exact day probabilities,
+# against the branch it starts from (called main here), with and without a covariate.
 on:
   push:
-    branches: [bench/all-happened]
-name: all-happened
+    branches: [bench/day-mass]
+name: day-mass
 permissions:
   contents: read
 env:
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        setting: [finished, growing, flat]
+        setting: [growing, flat]
     steps:
       - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
@@ -38,7 +38,7 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
       - run: grep -m1 "model name" /proc/cpuinfo
-      - {uses: actions/checkout@v7, with: {ref: f76d8c6128dfcbaa47c8fec5aef866686e227226, path: main}}
+      - {uses: actions/checkout@v7, with: {ref: 9ba546175cb6e79d410cd93090f8dc3fa6d55a62, path: main}}
       - run: |
           mkdir main-lib; R CMD INSTALL --no-docs --no-test-load -l main-lib main
           EDT_LIB=main-lib Rscript inst/dev/covariate-cost/code.R ${{ matrix.setting }}
