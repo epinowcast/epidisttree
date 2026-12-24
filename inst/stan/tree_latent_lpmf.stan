@@ -931,7 +931,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
       // missing dates only. A root curve can go on past the row's window, and
       // the root is then not sure to be in it.
       if (tend >= win[n] + reach[h] && (!curved || rows(lqs) <= win[n])) {
-        nc[h] = log1m_exp(epidisttree_latent_all_missed(tree[h, 4], pm));
+        nc[h] = epidisttree_inf_lnorm(pm, tree[h, 1]);
         continue;
       }
       int at = epidisttree_latent_find(seen, nk, {h, win[n], tend, curve[n]});

@@ -340,27 +340,6 @@ int epidisttree_latent_reach(array[] int parent, array[] int pdelay,
 }
 
 /**
-  * Log probability that a pathway leaves no record once every event has
-  * happened
-  *
-  * Every date is then missing, whenever the events happened, so this is
-  * epidisttree_latent_no_record() with no sum over the times.
-  *
-  * @param order,pm As in epidisttree_latent_no_record().
-  * @return The log probability.
-  * @ingroup epidisttree
-  */
-real epidisttree_latent_all_missed(array[] int order, vector pm) {
-  real out = 1;
-  for (e in order) {
-    if (e > 0) {
-      out *= pm[e];
-    }
-  }
-  return epidisttree_log(out);
-}
-
-/**
   * Index of a pathway, root window, last day and root curve in a list, 0 if
   * absent
   *
