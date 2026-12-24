@@ -39,7 +39,16 @@ Rscript -e '
   for (p in c(
     "epidisttree", "epidist", "primarycensored", "brms", "cmdstanr", "rstan",
     "chronofix", "monty"
-  )) cat(p, as.character(packageVersion(p)), "\n")
+  )) {
+    sha <- packageDescription(p)$RemoteSha
+    if (is.null(sha)) sha <- "not recorded"
+    cat(p, as.character(packageVersion(p)), "commit", sha, "\n")
+  }
+  # A package installed from a source file has no commit. These identify the
+  # version of its Stan and C++ code instead.
+  dirs <- system.file(c("include", "stan"), package = "primarycensored")
+  sums <- tools::md5sum(list.files(dirs, recursive = TRUE, full.names = TRUE))
+  cat(paste(sums, sub(".*/primarycensored/(include|stan)", "\\1", names(sums))), sep = "\n")
 '
 
 # Compiled models load a library from the CmdStan they were compiled with, so
