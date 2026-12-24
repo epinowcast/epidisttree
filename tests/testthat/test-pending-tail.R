@@ -2,17 +2,15 @@
 # missing dates allowed, so that only the delay's upper tail explains it.
 
 # The log daily probabilities `p` of a delay and its log upper tail `s`, from
-# 0 days, with the time of day of the first event uniform.
-pending_delay <- function(mu, sigma, days) {
+# 0 days, with the time of day of the first event uniform. `upper_tail` is the
+# probability that the delay is longer than a number of days.
+delay_tail <- function(upper_tail, days) {
   rule <- latent_gauss(40)
-  upper <- function(x) {
-    return(sum(rule$w * stats::plnorm(
-      pmax(x - rule$x, 0), mu, sigma,
-      lower.tail = FALSE
-    )))
-  }
-  s <- vapply(seq_len(days), upper, numeric(1)) - upper(days)
-  total <- 1 - upper(days)
+  upper <- vapply(seq_len(days), function(x) {
+    return(sum(rule$w * upper_tail(pmax(x - rule$x, 0))))
+  }, numeric(1))
+  s <- upper - upper[days]
+  total <- 1 - upper[days]
   return(list(
     p = log(c(total - s[1], -diff(s)) / total), s = log(s / total)
   ))
@@ -50,7 +48,9 @@ test_that("a very long pending delay has the exact density on every route", {
   skip_if_no_cmdstan()
   sigma <- 0.2
   mu <- log(4) - sigma^2 / 2
-  exact <- pending_delay(mu, sigma, 60)
+  exact <- delay_tail(function(x) {
+    return(stats::plnorm(x, mu, sigma, lower.tail = FALSE))
+  }, 60)
   cases <- expand.grid(
     pathway = c("leaf", "chain", "two leaves", "long chain"),
     recorded = 1:4, last_contact = c(FALSE, TRUE), nodes = c(1L, 5L),
@@ -92,6 +92,36 @@ test_that("a very long pending delay has the exact density on every route", {
         "%s, %d recorded, last contact %s, %d nodes", case$pathway,
         case$recorded, case$last_contact, case$nodes
       )
+    )
+  }
+})
+
+test_that("a very long recorded delay has the exact density", {
+  skip_if_no_cmdstan()
+  day <- as.Date("2025-01-10")
+  for (case in list(c(delay = 20, shape = 16), c(delay = 40, shape = 8))) {
+    shape <- case[["shape"]]
+    exact <- delay_tail(function(x) {
+      return(stats::pgamma(x, shape, shape / 4, lower.tail = FALSE))
+    }, 60)
+    dat <- suppressMessages(as_epidist_tree_model(
+      data.frame(onset = day, report = day + c(case[["delay"]], 4)),
+      with_families(
+        epidisttree_delays("onset", "report"), epidisttree_family("gamma")
+      ),
+      obs_date = day + 43, date_min = day, max_delay = 60, primary = "uniform"
+    ))
+    fns <- compile_edt_functions(dat)
+    args <- edt_lpmf_args(
+      dat, list(mu = 4, shape = shape, perror = 0, pmiss = 0)
+    )
+    found <- vapply(order(-data_dates(dat)[, 2]), function(row) {
+      args$w <- as.numeric(seq_len(nrow(dat)) == row)
+      return(do.call(fns$tree_lpmf, args))
+    }, numeric(1))
+    expect_equal(
+      found[1] - found[2], exact$p[case[["delay"]] + 1] - exact$p[5],
+      tolerance = 1e-6, label = paste("a delay of", case[["delay"]], "days")
     )
   }
 })
