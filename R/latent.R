@@ -163,16 +163,29 @@ epidist_transform_data_model.epidist_tree_latent_model <- function(
     ))
   }
   # Each row keeps its own times within the day, so rows are not combined.
+  # Those that share covariates share every parameter, so they are put
+  # together and the likelihood builds what depends on the parameters once.
+  # The day of the root window is on rows of its own.
+  rows <- as.data.frame(data)
+  key <- .edt_key(setdiff(parts$covs, "root_day"), rows)
+  ord <- order(match(key, unique(key)))
+  people <- .edt_people(data, data)
+  people$row <- order(ord)[people$row]
+  rows <- rows[ord, , drop = FALSE]
+  rownames(rows) <- NULL
+  rows <- .edt_set_attrs(rows, .edt_extra_attrs(data))
+  class(rows) <- class(data)
+  data <- rows
   data$edt_stratum <- 1L
   data$edt_curve <- 1L
-  attr(data, "edt_people") <- .edt_people(data, data)
+  attr(data, "edt_people") <- people
   if (!.edt_smooth_curve(data)) {
     return(data)
   }
   # A smooth root curve is computed on rows that hold the days of the
   # window, which carry no individuals and come last.
   data$edt_curve <- .edt_curve_groups(data, .edt_curve_vars(formula, data))
-  out <- rbind(data, .edt_window_rows(data, attr(data, "edt_W")))
+  out <- .edt_add_window_rows(data, attr(data, "edt_W"))
   out <- .edt_set_attrs(out, .edt_extra_attrs(data))
   class(out) <- class(data)
   return(out)
@@ -305,6 +318,7 @@ epidist_stancode.epidist_tree_latent_model <- function(
 ) {
   data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
+  .edt_inform_whole_prior(list(...)$prior)
   st <- attr(data, "structure")
   scalars <- list(
     edt_G = nrow(st$active), edt_E = ncol(st$active),
