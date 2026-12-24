@@ -932,8 +932,8 @@ test_that("an uncentred intercept of a kernel's scale bounds the reach", {
     )
     f <- stats::as.formula(paste(scale, "~ x"))
     bound <- function(prior, ...) {
-      formula <- brms::bf(mu ~ 1) + brms::lf(f, ...)
-      return(.edt_scale_bound(scale, prior, data, formula))
+      form <- brms::bf(mu ~ 1) + brms::lf(f, ...)
+      return(.edt_scale_bound(scale, prior, data, form))
     }
     want <- stats::qnorm(p_hi, 2, 0.5) + size * 12
     expect_equal(bound(slope + level, center = FALSE), want, tolerance = 1e-12)
