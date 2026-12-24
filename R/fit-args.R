@@ -87,15 +87,15 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     }
     args$threads <- .edt_block_threading(args$threads, blocks)
   }
-  args <- .edt_default_metric(data, args, family, formula)
+  model <- .edt_brms_model(
+    data, family, formula, args$data2, args$drop_unused_levels %||% TRUE
+  )
+  args <- .edt_default_metric(data, args, family, formula, model)
   if (!is.null(args$init) || !.edt_takes_starts(args)) {
     return(args)
   }
-  means <- .edt_init_means(data, family, formula, args$data2)
-  delays <- .edt_init_delays(
-    data, family, formula,
-    data2 = args$data2, drop_unused_levels = args$drop_unused_levels %||% TRUE
-  )
+  means <- .edt_init_means(data, family, formula, model)
+  delays <- .edt_init_delays(data, family, formula, model)
   if (length(means) + length(delays) == 0) {
     return(args)
   }
@@ -107,6 +107,35 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     })))
   })
   return(args)
+}
+
+#' The model as `brms` writes it
+#'
+#' Each part takes `brms` a while to make, so it is made when it is first
+#' read and then kept.
+#' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param data2,drop_unused_levels As given to [brms::brm()].
+#' @return An environment with the Stan `code`, the Stan data as `sdata` and
+#'   the default `prior`.
+#' @keywords internal
+.edt_brms_model <- function(data, family, formula, data2 = NULL,
+                            drop_unused_levels = TRUE) {
+  data <- as.data.frame(data)
+  model <- new.env(parent = emptyenv())
+  delayedAssign("code", brms::make_stancode(
+    formula,
+    data = data, family = family, data2 = data2
+  ), assign.env = model)
+  delayedAssign("sdata", brms::make_standata(
+    formula,
+    data = data, family = family, data2 = data2,
+    drop_unused_levels = drop_unused_levels
+  ), assign.env = model)
+  delayedAssign("prior", brms::default_prior(
+    formula,
+    data = data, family = family, data2 = data2
+  ), assign.env = model)
+  return(model)
 }
 
 #' The algorithm that fits the model
@@ -184,14 +213,18 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' `brms` otherwise, with a message. The latent time model sets its own
 #' metric before this is called.
 #' @inheritParams epidist_fit_args.epidist_tree_model
+#' @param model Output of [.edt_brms_model()].
 #' @return `args`, with `metric`, or `control$metric` for the `rstan`
 #'   backend, set when the user gave none and the model is small enough.
 #' @keywords internal
-.edt_default_metric <- function(data, args, family, formula) {
+.edt_default_metric <- function(
+  data, args, family, formula,
+  model = .edt_brms_model(data, family, formula, args$data2)
+) {
   if (!is.null(.edt_user_metric(args)) || .edt_algorithm(args) != "sampling") {
     return(args)
   }
-  n_pars <- .edt_n_sampled_pars(data, family, formula, args$data2)
+  n_pars <- .edt_n_sampled_pars(data, family, formula, model)
   if (is.na(n_pars)) {
     return(args)
   }
@@ -265,25 +298,19 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' priors are those of `brms`, as a method for [epidist::epidist_fit_args()]
 #' is not given the prior.
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
+#' @param model Output of [.edt_brms_model()].
 #' @return The number of parameters, or `NA` with a warning if they could
 #'   not be counted.
 #' @keywords internal
-.edt_n_sampled_pars <- function(data, family, formula, data2 = NULL) {
+.edt_n_sampled_pars <- function(
+  data, family, formula, model = .edt_brms_model(data, family, formula)
+) {
   return(tryCatch(
     {
-      data <- as.data.frame(data)
-      code <- brms::make_stancode(
-        formula,
-        data = data, family = family, data2 = data2
-      )
-      sdata <- brms::make_standata(
-        formula,
-        data = data, family = family, data2 = data2
-      )
       sizes <- vapply(
-        .edt_parameter_declarations(code), .edt_declared_size, numeric(1),
-        sdata = sdata
+        .edt_parameter_declarations(model$code), .edt_declared_size,
+        numeric(1),
+        sdata = model$sdata
       )
       as.integer(sum(sizes))
     },
@@ -375,16 +402,11 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 }
 
 #' Parameters with an intercept
-#' @inheritParams epidist_fit_args.epidist_tree_model
-#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
+#' @param prior The default priors of the model, from `brms`.
 #' @return A list with the names `dpars` of the distributional parameters, with
 #'   `""` for the `mu` of the first delay, and `nlpars` of the non-linear ones.
 #' @keywords internal
-.edt_with_intercept <- function(data, family, formula, data2 = NULL) {
-  prior <- brms::default_prior(
-    formula,
-    data = as.data.frame(data), family = family, data2 = data2
-  )
+.edt_with_intercept <- function(prior) {
   prior <- prior[prior$class == "Intercept" & !nzchar(prior$coef), ]
   return(list(
     dpars = unique(prior$dpar[!nzchar(prior$nlpar)]),
@@ -401,25 +423,21 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' coefficients of a parameter together, so they are left out when one of them
 #' has no start (see [.edt_start_range()]).
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
-#' @param ... Passed to [brms::make_standata()], such as `drop_unused_levels`.
+#' @param model Output of [.edt_brms_model()].
 #' @return A list with an element for each start, named as in the Stan code.
 #'   Each has `median`, and `spread`, how far from it the first and last
 #'   chains start.
 #' @keywords internal
-.edt_init_delays <- function(data, family, formula, data2 = NULL, ...) {
+.edt_init_delays <- function(
+  data, family, formula, model = .edt_brms_model(data, family, formula)
+) {
   prior <- formula$family$edt_store$prior
   if (is.null(prior)) {
     return(list())
   }
   dpars <- c("", setdiff(unlist(.edt_family_info(family)$spec$delay), "mu"))
   pars <- .edt_start_pars(setdiff(dpars, names(formula$pfix)), formula)
-  centred <- .edt_with_intercept(data, family, formula, data2)
-  data <- as.data.frame(data)
-  sdata <- brms::make_standata(
-    formula,
-    data = data, family = family, data2 = data2, ...
-  )
+  centred <- .edt_with_intercept(model$prior)
   out <- lapply(pars, function(x) {
     of <- paste0(x$dpar, x$nlpar)
     # A non-linear parameter has no bounds of its own.
@@ -436,14 +454,15 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
       return(stats::setNames(list(starts), .edt_stan_name("Intercept", of)))
     }
     rows <- .edt_coef_priors(
-      rows[rows$class == "b", ], colnames(sdata[[.edt_stan_name("X", of)]])
+      rows[rows$class == "b", ],
+      colnames(model$sdata[[.edt_stan_name("X", of)]])
     )
     # Stan needs an array even for one coefficient.
     starts <- lapply(.edt_start_range(rows, dpar, family), as.array)
     return(stats::setNames(list(starts), .edt_stan_name("b", of)))
   })
   out <- Filter(length, do.call(c, out))
-  return(.edt_declared_starts(out, data, family, formula, data2, sdata))
+  return(.edt_declared_starts(out, data, family, formula, model))
 }
 
 #' Prior and bounds of each coefficient
@@ -467,30 +486,23 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' @param starts A list of starts, named as in the Stan code, each with a
 #'   `median`.
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
-#' @param sdata The Stan data of the model.
+#' @param model Output of [.edt_brms_model()].
 #' @return The elements of `starts` for which the Stan code has a parameter
 #'   with that name and length. `brms` starts the others.
 #' @keywords internal
 .edt_declared_starts <- function(
-  starts, data, family, formula, data2 = NULL,
-  sdata = brms::make_standata(
-    formula,
-    data = data, family = family, data2 = data2
-  )
+  starts, data, family, formula,
+  model = .edt_brms_model(data, family, formula)
 ) {
   if (length(starts) == 0) {
     return(starts)
   }
-  declared <- .edt_parameter_declarations(brms::make_stancode(
-    formula,
-    data = as.data.frame(data), family = family, data2 = data2
-  ))
+  declared <- .edt_parameter_declarations(model$code)
   names(declared) <- sub(".* ", "", declared)
   same <- vapply(names(starts), function(name) {
     return(
       name %in% names(declared) && length(starts[[name]]$median) ==
-        .edt_declared_size(declared[[name]], sdata)
+        .edt_declared_size(declared[[name]], model$sdata)
     )
   }, logical(1))
   return(starts[same])
@@ -614,10 +626,12 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' The intercepts of `perror` and `pmiss` and of their per-event offsets,
 #' named as in the Stan code, for those the model estimates.
 #' @inheritParams epidist_fit_args.epidist_tree_model
-#' @param data2 The `data2` given to [brms::brm()], or `NULL`.
+#' @param model Output of [.edt_brms_model()].
 #' @return A named numeric vector.
 #' @keywords internal
-.edt_init_means <- function(data, family, formula, data2 = NULL) {
+.edt_init_means <- function(
+  data, family, formula, model = .edt_brms_model(data, family, formula)
+) {
   # From the family, as `update()` passes the fit's data without attributes.
   offsets <- .edt_offset_dpars(.edt_family_info(family)$structure$events)
   median_of <- function(dpar) {
@@ -630,7 +644,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
     )
   )
   free <- intersect(
-    .edt_with_intercept(data, family, formula, data2)$dpars, names(mean_of)
+    .edt_with_intercept(model$prior)$dpars, names(mean_of)
   )
   return(stats::setNames(mean_of[free], sprintf("Intercept_%s", free)))
 }
