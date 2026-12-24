@@ -16,9 +16,12 @@
 # priors, 4 chains in parallel, 1000 + 1000, adapt_delta 0.8, the list's seed.
 #
 # Rules
-# - A fit is good if R-hat < 1.01, bulk and tail ESS >= 400 for every parameter,
-#   each person's times included, and there are no divergences. The same is
-#   given for the population parameters alone, but does not change "good".
+# - A fit is good if R-hat < 1.01, bulk and tail ESS >= 400 for every parameter
+#   of the model, and there are no divergences.
+# - The sampled times of each person (`edt_zu` and `edt_zw`) are not judged by
+#   those limits, as a few of hundreds have an R-hat over 1.01 by chance. The
+#   share over 1.01, the largest R-hat and the lowest ESS are given for them.
+#   This rule was set after the timing run started and before any fit here.
 # - Delay means and sds and perror: the move of the latent median from the
 #   marginal one, in marginal posterior sds. A move of 0.3 or more is named.
 # - Growth in the last week: the move of the median, named at 0.02 a day or more,
@@ -62,18 +65,41 @@ fit_version <- function(data, version, fn, ...) {
     s <- posterior::summarise_draws(
       posterior::as_draws_array(out), "rhat", "ess_bulk", "ess_tail"
     )
-    main <- s[grepl("^bs?_", s$variable), ]
+    is_time <- grepl("^edt_z[uw]\\[", s$variable)
+    stopifnot(any(is_time) == (model == "latent"))
     # Kept at once, in case a later step fails.
     cat("TIME", kind, seed, model, n_people, "people | warm-up", max(seconds[, 1]),
       "sampling", max(seconds[, 2]), "seconds, slowest chain\n")
-    cat("\nWorst parameters\n")
-    print(as.data.frame(head(arrange(s, ess_bulk), 8)), row.names = FALSE)
-    cat("\nPopulation parameters\n")
-    print(as.data.frame(main), row.names = FALSE)
+    judge <- function(x) {
+      data.frame(
+        rhat = max(x$rhat, na.rm = TRUE), bulk = min(x$ess_bulk, na.rm = TRUE),
+        tail = min(x$ess_tail, na.rm = TRUE)
+      )
+    }
+    nuts <- nuts_params(out)
+    divergent <- sum(nuts$Value[nuts$Parameter == "divergent__"])
+    main <- judge(s[!is_time, ])
+    good <- with(
+      main, rhat < 1.01 & bulk >= 400 & tail >= 400 & divergent == 0
+    )
+    cat("PARAMETERS", kind, seed, model, if (good) "good" else "MISS",
+      "rhat", main$rhat, "bulk", main$bulk, "tail", main$tail,
+      "divergences", divergent, "\n")
+    if (any(is_time)) {
+      x <- s[is_time, ]
+      times <- judge(x)
+      cat("TIMES", kind, seed, sum(!is.na(x$rhat)), "times, share over 1.01",
+        mean(x$rhat > 1.01, na.rm = TRUE), "largest", times$rhat,
+        "bulk", times$bulk, "tail", times$tail, "\n")
+    }
+    cat("\nParameters\n")
+    print(as.data.frame(s[!is_time, ]), row.names = FALSE)
   }
   out
 }
 
+# Its RESULT line judges every variable, sampled times too. PARAMETERS is the
+# line that applies the rule.
 fit_list(kinds[kinds$kind == kind, ], seed, "new8")
 file <- file.path("work", paste0(paste(kind, seed, "new8", sep = "-"), ".rds"))
 out <- readRDS(file)
