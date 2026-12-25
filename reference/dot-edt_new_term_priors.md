@@ -5,7 +5,7 @@ Join the model's priors for the terms a new formula adds
 ## Usage
 
 ``` r
-.edt_new_term_priors(prior, data, formula)
+.edt_new_term_priors(prior, data, formula, data2 = NULL)
 ```
 
 ## Arguments
@@ -21,6 +21,10 @@ Join the model's priors for the terms a new formula adds
 - formula:
 
   The new formula.
+
+- data2:
+
+  The `data2` of the refit, or `NULL`.
 
 ## Value
 
