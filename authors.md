@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/epinowcast/epidisttree/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/epinowcast/epidisttree/blob/chronofix-study-202612-k4/inst/CITATION)
 
 Abbott S (2026). *epidisttree: Real-Time Delay Estimation and Date
 Imputation from Error-Prone Line Lists*.
