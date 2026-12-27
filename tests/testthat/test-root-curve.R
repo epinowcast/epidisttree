@@ -79,7 +79,7 @@ curve_data <- function(...) {
 growth_prior_sd <- function(s, rows = as.integer(s$edt_grid)) {
   covs <- lapply(list(s$X_lroot, s$Xs_lroot), function(x) {
     x <- x[, colnames(x) != "Intercept", drop = FALSE]
-    if (NCOL(x) == 0) {
+    if (length(x) == 0) {
       return(0)
     }
     on <- do.call(rbind, s[.edt_growth_name(colnames(x), "on")])
