@@ -263,7 +263,7 @@
   growth_sd <- .edt_growth_sd(data, formula)
   on <- attr(growth_sd, "on")
   coefs <- names(growth_sd)
-  mean <- vapply(coefs, function(coef) {
+  means <- vapply(coefs, function(coef) {
     if (on[[coef]]$first) {
       return("0")
     }
@@ -273,7 +273,7 @@
   }, character(1))
   priors <- ifelse(
     attr(growth_sd, "follows"),
-    sprintf("normal(%s, %s)", mean, .edt_growth_name(coefs)),
+    sprintf("normal(%s, %s)", means, .edt_growth_name(coefs)),
     "constant(0)"
   )
   return(lapply(seq_along(priors), function(i) {

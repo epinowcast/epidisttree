@@ -78,15 +78,14 @@ curve_data <- function(...) {
 # from the means and standard deviations in the Stan data.
 growth_coef_cov <- function(s) {
   coefs <- c(setdiff(colnames(s$X_lroot), "Intercept"), colnames(s$Xs_lroot))
-  smooth <- coefs %in% colnames(s$Xs_lroot)
+  in_smooth <- coefs %in% colnames(s$Xs_lroot)
   sds <- unlist(s[.edt_growth_name(coefs)])
   # Each coefficient less its mean given those before it is independent.
   less <- diag(length(coefs))
   for (j in seq_along(coefs)) {
     on <- s[[.edt_growth_name(coefs[j], "on")]]
-    if (!is.null(on)) {
-      less[j, smooth == smooth[j]] <- less[j, smooth == smooth[j]] - on
-    }
+    same <- in_smooth == in_smooth[j]
+    if (!is.null(on)) less[j, same] <- less[j, same] - on
   }
   root <- solve(less, diag(sds, length(sds)))
   return(tcrossprod(root))
@@ -177,10 +176,12 @@ test_that("the default root curve has a growth prior on each term and no sd", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_stancode
   )
-  mean <- c("0", sprintf("dot_product(edt_growth_on_sroot_day_%d, bs_lroot)", 2:7))
+  means <- c("0", sprintf(
+    "dot_product(edt_growth_on_sroot_day_%d, bs_lroot)", 2:7
+  ))
   for (i in 1:7) {
     expect_match(code, sprintf(
-      "bs_lroot[%d] | %s, edt_growth_sd_sroot_day_%d", i, mean[i], i
+      "bs_lroot[%d] | %s, edt_growth_sd_sroot_day_%d", i, means[i], i
     ), fixed = TRUE)
   }
 })
@@ -949,11 +950,11 @@ test_that("the growth prior follows brms where it centres the columns", {
   code <- function(lroot) curve_build(lroot, fn = brms::make_stancode)
   centred <- code(lroot ~ poly(root_day, 2))
   expect_match(centred, "vector[K_lroot - 1] edt_growth_on_", fixed = TRUE)
-  for (lroot in list(
+  for (curve in list(
     lroot ~ 0 + root_day + poly(root_day, 2),
     brms::lf(lroot ~ poly(root_day, 2), center = FALSE)
   )) {
-    expect_match(code(lroot), "vector[K_lroot] edt_growth_on_", fixed = TRUE)
+    expect_match(code(curve), "vector[K_lroot] edt_growth_on_", fixed = TRUE)
   }
 })
 
