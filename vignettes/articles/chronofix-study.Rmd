@@ -31,8 +31,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-This article is for users who want to know how `epidisttree` and [chronofix](https://epic-ic.github.io/chronofix/) compare over many simulated line lists, rather than one.
-The [Ebola article](ebola.html) fits both to one real line list, and the [`epidisttree` and `chronofix` page](chronofix.html) lists how the two differ.
+This article is for users who want to know how `epidisttree` and [chronofix](https://epic-ic.github.io/chronofix/) compare over many simulated line lists, rather than one (see the [Ebola article](ebola.html) for one real line list, and [epidisttree and chronofix](chronofix.html) for how the two differ).
 This article checks that both recover the truth when `chronofix`'s assumptions hold, and how the estimates change when onsets follow an outbreak or the outbreak is still growing.
 It also compares how long each takes.
 
@@ -48,7 +47,7 @@ The fits take too long to run in this article, so it reads their saved results (
 ## What are we going to do in this article
 
 1. Simulate 30 line lists of each kind, with gamma delays and wrong and missing dates. The *flat* lists have 100, 300 or 1000 people, and the *finished* and *growing* lists have 300.
-2. Fit the marginal model of `epidisttree` and `chronofix` with the settings of the Ebola article to every list, and the latent model of `epidisttree` to the *flat* lists of 100 and 300 people and the first five lists of each other setting.
+2. Fit both packages to every list, and the latent model to some of them.
 3. Compare the bias and the 90% interval coverage of the delays by size of line list, and then by setting.
 4. Check that the latent and marginal models agree when onsets rise and fall.
 5. Compare the onset dates `epidisttree` and `chronofix` give to people with no recorded onset.
@@ -127,9 +126,8 @@ In the *growing* setting we give `epidisttree` the day of extraction as `obs_dat
 `epidisttree` warns on each of these line lists that its default `max_delay` may be too short, because few people have been followed for long.
 We keep the default, as in the other settings.
 `chronofix` is built for line lists where every event has happened and onsets are equally likely on every day, so it has no setting for either.
-The study says nothing about missingness that is not random.
+We do not simulate dates whose chance of being missing depends on the date.
 Every model fits the same list in each replicate.
-The latent model takes hours to fit, so we fitted it to only the first five *finished* and the first five *growing* lists.
 
 The results are one row per fit and parameter, and one row per fit for the onsets of people with no recorded onset.
 
@@ -174,15 +172,16 @@ delay_means <- paste0("mean_", c("report", "hosp", "death"))
 
 We fit three models.
 
-- *epidisttree, marginal*: `as_epidist_tree_model()` with its default priors and a gamma family, and the package defaults for sampling, which are a dense metric with `adapt_delta` 0.9 and 4 chains of 2000 iterations.
-- *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations, and its package defaults for sampling, which are a diagonal metric with `adapt_delta` 0.8 (see the [latent model page](latent-model.html)).
+- *epidisttree, marginal*: `as_epidist_tree_model()` with its default priors, a gamma family and its default sampling settings, with 4 chains of 2000 iterations.
+- *epidisttree, latent*: `as_epidist_tree_latent_model()` with the same priors, family, chains and iterations, and its own default sampling settings (see the [latent model page](latent-model.html)).
 - *chronofix*: `chronofix` 0.1.0 at commit `c6b8cdf` with the settings of the [Ebola article](ebola.html), 2 chains of 6000 steps with 2000 of burn-in and a thinning factor of 8.
 
-Both `epidisttree` models use the root curve `lroot ~ s(root_day, k = 4, fx = TRUE)`, where the package default has `k = 8`.
+Both `epidisttree` models use a smooth curve for when onsets happen, the *root curve*.
+Its formula is `lroot ~ s(root_day, k = 4, fx = TRUE)`, where the package default has `k = 8`.
 We use the settings of the Ebola article for `chronofix` because its package defaults are one chain of 1000 steps with no burn-in.
 Both packages are told the first day a date can take.
 In the *growing* setting `chronofix` can also place dates up to 15 days after the latest recorded one, as it has no censoring and needs room for events that have not happened.
-Every fit runs on one core with its chains one after another, and the time of a fit is the time spent sampling.
+The time of a fit is the time spent sampling, with its chains run one after another.
 We did not fit *epidisttree, latent* to the lists of 1000 people, as each fit would take too long.
 We do not compare `pmiss`, as `chronofix` has no parameter for it.
 
@@ -369,7 +368,7 @@ p_speed <- speed |>
 
 </details>
 
-```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit to flat onsets on one core, by size of line list. Each point is one line list and the bars mark the medians. The latent model was not fitted at 1000 people. The axis is on a log scale."}
+```{r speed-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit to flat onsets, by size of line list. Each point is one line list and the bars mark the medians. The latent model was not fitted at 1000 people. The axis is on a log scale."}
 p_speed
 ```
 
@@ -389,7 +388,7 @@ speed_medians |>
   knitr::kable(
     digits = c(0, 0, 0, 0, 2),
     caption = paste(
-      "Time and sampling of each fit on one core, as medians over 30 flat",
+      "Time and sampling of each fit, as medians over 30 flat",
       "line lists of each size."
     )
   )
@@ -429,7 +428,7 @@ p_bias_setting
 ```
 
 In the *finished* setting the errors of both models are centred near zero, as with flat onsets (Figure \@ref(fig:bias-setting-plot)).
-The wrong assumption of `chronofix` about onsets does little to its delays once every event has happened.
+`chronofix` takes every onset day as equally likely, which does little to its delays once every event has happened.
 In the *growing* setting `chronofix` gives means that are too short, most of all for the delay to death.
 At extraction the short delays of recent cases have been seen and their long ones have not, and `chronofix` does not account for that.
 *epidisttree, marginal* does, and its errors stay close to zero.
@@ -514,7 +513,7 @@ The latent model cuts the time between two events at `max_delay`, and the margin
 Two dates exactly `max_delay` days apart can therefore both be right in the latent model, while the marginal model takes at least one to be wrong.
 The three lists with the largest gaps each have one recorded delay of exactly that length, and the gap is in the standard deviation of that delay.
 We refitted the marginal model to these three lists with each `max_delay` one day longer, and the gaps closed (`max-delay-refits.csv` in the [saved results](https://github.com/epinowcast/epidisttree/releases/tag/chronofix-study-202612-k4)).
-A gap of this kind says that the default `max_delay` is close to a delay in the data, which is a reason to raise it if such a delay can be real.
+A gap of this kind means that the default `max_delay` is close to a delay in the data, which is a reason to raise it if such a delay can be real.
 
 ## Onset dates of people with no recorded onset
 
@@ -593,7 +592,7 @@ p_speed_setting <- all_speed |>
 
 </details>
 
-```{r speed-setting-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit on one core in each setting, for line lists of 300 people. Each point is one line list and the bars mark the medians. The latent model has 5 line lists in the finished and growing settings. The axis is on a log scale."}
+```{r speed-setting-plot, fig.height = 4, fig.cap = "Minimum bulk effective sample size per second of each fit in each setting, for line lists of 300 people. Each point is one line list and the bars mark the medians. The latent model has 5 line lists in the finished and growing settings. The axis is on a log scale."}
 p_speed_setting
 ```
 
