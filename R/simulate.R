@@ -238,6 +238,9 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   )
   start <- as.Date(start)
   end <- as.Date(end)
+  if (start > end) {
+    cli_abort("{.arg start} must be on or before {.arg end}.")
+  }
   if (!is.null(obs_date) && as.Date(obs_date) < start) {
     cli_abort("{.arg obs_date} must be on or after {.arg start}.")
   }

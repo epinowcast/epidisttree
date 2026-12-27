@@ -457,3 +457,15 @@ test_that("simulate_epidisttree() takes the error family from `family`", {
     "error.*family"
   )
 })
+
+test_that("simulate_epidisttree() stops when `start` is after `end`", {
+  sim_with <- function(end) {
+    return(simulate_epidisttree(
+      5, epidisttree_delays("onset", "report"),
+      mean = 3, sd = 2, start = as.Date("2025-02-01"), end = end
+    ))
+  }
+  expect_error(sim_with(as.Date("2025-01-31")), "start.*end")
+  # One day of onsets is allowed.
+  expect_no_error(sim_with(as.Date("2025-02-01")))
+})
