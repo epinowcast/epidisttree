@@ -6,7 +6,8 @@
 #' @inheritParams epidist::epidist_stancode
 #' @param family The model's family, from [epidist::epidist_family()].
 #' @param formula The model's formula, from [epidist::epidist_formula()].
-#' @param ... Not used.
+#' @param ... The `prior` and `data2` of the fit, which [epidist::epidist()]
+#'   passes on. Other arguments are not used.
 #' @returns A `stanvars` object.
 #' @family epidisttree_model
 #' @method epidist_stancode epidist_tree_model

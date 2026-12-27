@@ -45,8 +45,7 @@
 #' @return As the method of `brms` fits: a `loo` or `waic` object, a `loolist`
 #'   with several fits, or the weight of each fit.
 #' @family epidisttree_model
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -63,7 +62,6 @@
 #'   formula = mu ~ 1, family = stats::Gamma(link = "log")
 #' )
 #' loo::loo(fit, gamma_fit)
-#' }
 #' @name epidisttree-loo
 NULL
 

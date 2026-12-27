@@ -2,7 +2,7 @@
 % Please edit documentation in R/linelist-columns.R
 \name{.edt_upper_columns}
 \alias{.edt_upper_columns}
-\title{The last day of each recorded date of a line list}
+\title{The columns with the last day of each event's dates}
 \usage{
 .edt_upper_columns(data, events, upper)
 }
@@ -20,7 +20,6 @@ that has one. These are the columns \code{upper} names, and the column
 \verb{<event>_upr} of any other event, if \code{data} has it.
 }
 \description{
-A date that is a single day ends on itself. An interval ends on the day
-given in the column named by \code{upper}.
+An event without one has dates of a single day.
 }
 \keyword{internal}

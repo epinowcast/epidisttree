@@ -86,7 +86,7 @@ from \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Leave it out
 }
 
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -111,7 +111,7 @@ dplyr::count(
   dplyr::filter(projected, !is.na(projected)),
   .draw, event, projected
 )
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other postprocess:
