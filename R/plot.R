@@ -16,6 +16,8 @@
 #' @param x,object Output of [epidisttree_delay_summary_draws()] or
 #'   [epidisttree_delay_parameter_draws()].
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
+#' @param by Optional columns of the draws to colour by. Defaults to `.row`
+#'   when the draws have more than one row of `newdata`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
 #'   `sd`, such as the `true_delays` of [simulate_epidisttree()]. They are
 #'   drawn as dashed lines in the panels of the delays they give, one for each
@@ -24,8 +26,6 @@
 #'   one each row is for. `epidist`'s plot
 #'   takes a named vector of parameters for its one delay, while this takes
 #'   one row per delay.
-#' @param by Optional columns of the draws to colour by. Defaults to `.row`
-#'   when the draws have more than one row of `newdata`.
 #' @param ... Passed to `epidist`'s method, for example `ndraws`, `probs`
 #'   and `max_delay`.
 #' @return A `ggplot` object.
@@ -63,7 +63,7 @@ plot.epidisttree_delay_draws <- function(x, ...) {
 #' @exportS3Method ggplot2::autoplot
 autoplot.epidisttree_delay_draws <- function(object,
                                              type = c("parameters", "delay"),
-                                             true_values = NULL, by = NULL,
+                                             by = NULL, true_values = NULL,
                                              ...) {
   .edt_check_ggplot2()
   type <- match.arg(type)

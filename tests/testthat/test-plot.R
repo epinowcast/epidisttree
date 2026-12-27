@@ -233,6 +233,14 @@ test_that("subsetting delay draws keeps their class", {
   )
 })
 
+test_that("autoplot() takes its arguments in the order of epidist", {
+  ours <- names(formals(autoplot.epidisttree_delay_draws))
+  theirs <- names(formals(
+    utils::getFromNamespace("autoplot.epidist_delay_draws", "epidist")
+  ))
+  expect_identical(ours, theirs[theirs %in% ours])
+})
+
 test_that("autoplot() draws each delay in its own panel", {
   draws <- .edt_new_delay_draws(mock_delay_draws())
   p <- ggplot2::autoplot(draws, type = "delay")
