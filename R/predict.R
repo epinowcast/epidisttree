@@ -600,19 +600,6 @@ NULL
   return(invisible(NULL))
 }
 
-#' A distributional parameter on every row
-#' @inheritParams epidisttree-predict
-#' @param dpar Parameter name.
-#' @return A draws by rows matrix.
-#' @keywords internal
-.edt_dpar_rows <- function(prep, dpar) {
-  x <- .edt_whole_dpar(prep, dpar)
-  if (!is.matrix(x) || ncol(x) == 1L) {
-    x <- matrix(x, prep$ndraws, prep$nobs)
-  }
-  return(x)
-}
-
 #' The delay pmf of one row
 #'
 #' The pmfs of every row are built together on the first row, one for each
