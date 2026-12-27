@@ -210,6 +210,7 @@ We can also plot the delay distributions these parameters imply.
 plot(draws, type = "delay", true_values = sim$true_delays)
 ```
 
+The fitted delays are close to those we simulated (Figure \@ref(fig:delay-plot)).
 `type = "delay"` plots each delay before daily censoring.
 The draws are in the long format of `tidybayes`, so `ggdist` and `tidybayes` summaries work on them directly.
 
@@ -287,10 +288,15 @@ moved <- filter(person_dates, p_error >= 0.95)
 filled <- filter(person_dates, is.na(recorded))
 moved_event <- event_text[[as.character(first(pull(moved, event)))]]
 filled_event <- event_text[[as.character(first(pull(filled, event)))]]
+filled_when <- if (first(pull(filled, p_happened)) < 0.5) {
+  "after 1 March, so it has probably not happened yet"
+} else {
+  "on or before 1 March, so its date is probably missing"
+}
 ```
 
 The recorded `r moved_event` does not fit this person's other dates, so the draws move it (Figure \@ref(fig:linelist)).
-The `r filled_event` has no recorded date, and the draws put it after 1 March, so it has probably not happened yet.
+The `r filled_event` has no recorded date, and most draws put it `r filled_when`.
 The spread of the points shows how sure the model is of each date.
 
 Here is the summary of their dates.
@@ -521,5 +527,6 @@ The recorded share of every event is close to the replicates, so the model also 
 - See the [Ebola case study](https://epidisttree.epinowcast.org/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right censoring and truncation adjustment.
 - See the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#project) for `epidisttree_projected_draws()`, which projects the line list to a later date.
+- See the [README](https://epidisttree.epinowcast.org/#related-packages) for related packages.
 
 ## References {-}
