@@ -835,7 +835,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       id = if (".id" %in% names(data)) data$.id[i] else id_row,
       pathway = st$pathways[set[pick]],
       events = st$events[ev],
-      recorded = as.Date(anchor + rw$dates[ev]),
+      recorded = .Date(anchor + rw$dates[ev]),
       tobs = as.numeric(data$.obs_date[i]),
       tcens = if (.edt_is_inf(rw$tcens)) {
         Inf
@@ -918,7 +918,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
     id = s$id, pathway = rep(s$pathway, n_ev),
     event = rep(s$events, each = n_s),
     recorded = rep(s$recorded, each = n_s),
-    date = as.Date(as.vector(s$true)),
+    date = .Date(as.vector(s$true)),
     error = as.vector(s$error),
     stringsAsFactors = FALSE
   )
@@ -1004,7 +1004,7 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
     return(vapply(groups, fun, numeric(1)))
   }
   dates <- function(fun) {
-    return(as.Date(over(function(i) {
+    return(.Date(over(function(i) {
       x <- day[i[used[i]]]
       return(if (length(x) > 0) fun(x) else NA_real_)
     })))
@@ -1253,7 +1253,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
   out <- as.data.frame(rows)
   if (!".anchor" %in% names(out)) out$.anchor <- .edt_row_anchor(rows)
   if (!".obs_date" %in% names(out)) {
-    out$.obs_date <- as.Date(ifelse(
+    out$.obs_date <- .Date(ifelse(
       .edt_is_inf(out$edt_tobs), Inf, as.numeric(out$.anchor) + out$edt_tobs
     ))
   }

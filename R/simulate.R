@@ -329,7 +329,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     )
     for (e in st$events) {
       out[[e]] <- if (as_date) {
-        as.Date(m[keep, e])
+        .Date(m[keep, e])
       } else {
         m[keep, e]
       }
