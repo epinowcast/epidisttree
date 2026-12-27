@@ -61,7 +61,7 @@ test_that("the latent lpmf matches the direct calculation on random rows", {
       perror = stats::runif(1, 0.05, 0.3), pmiss = stats::runif(1, 0.1, 0.4),
       ppathdead = stats::rnorm(1)
     )
-    fns <- compile_edt_functions(latent, extra = latent_nodes_code(latent))
+    fns <- compile_edt_functions(latent)
     events <- attr(latent, "structure")$events
     got <- latent_lpmf_integrated(
       fns, latent, stan_dpars(latent, dp),
@@ -112,7 +112,7 @@ test_that("the latent lpmf with error kernels matches the direct calculation", {
     mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2, errorscale = 1.5,
     errorsd = 1.2, errorthetalaplace = 0.6, errorthetanormal = 0.3
   )
-  fns <- compile_edt_functions(latent, extra = latent_nodes_code(latent))
+  fns <- compile_edt_functions(latent)
   # The weight of a wrong date changes at each midnight, so its time needs many
   # nodes.
   got <- latent_lpmf_integrated(
@@ -142,14 +142,17 @@ test_that("the latent lpmf with error kernels matches the direct calculation", {
 test_that("the latent lpmf with a root curve matches the direct calculation", {
   skip_if_no_cmdstan()
   latent <- transform_with(kernel_model("curve"), brms::bf(mu ~ 1))
-  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
-  fns <- compile_edt_functions(latent, extra = latent_nodes_code(latent))
-  withr::local_seed(12)
-  lq <- toy_lroot(attr(latent, "edt_W"), n = 1)
+  # With many dates missing and most people late in the window, the probability
+  # of no record depends on the curve too.
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.6)
+  fns <- compile_edt_functions(latent)
+  days <- seq_len(attr(latent, "edt_W"))
+  lq <- 0.6 * days + 0.5 * cos(3 * days)
+  lq <- matrix(lq - log(sum(exp(lq))), 1)
   rows <- latent[latent$n > 0, ]
   got <- latent_lpmf_integrated(
     fns, rows, stan_dpars(rows, c(dp, list(lroot = 0))),
-    q = 40L, lq = t(lq)
+    q = 80L, lq = t(lq)
   )
   direct <- function(root) {
     return(vapply(
@@ -159,6 +162,6 @@ test_that("the latent lpmf with a root curve matches the direct calculation", {
   }
   want <- direct(exp(lq[1, ]))
   expect_true(all(is.finite(want)))
-  expect_lt(max(abs(got - want)), 0.02)
+  expect_lt(max(abs(got - want)), 0.01)
   expect_gt(max(abs(want - direct(NULL))), 0.2)
 })
