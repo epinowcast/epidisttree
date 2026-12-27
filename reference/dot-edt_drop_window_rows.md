@@ -4,7 +4,7 @@ A fit with a smooth root curve has one row per day of the root window,
 with no individuals (see
 [`.edt_window_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_window_rows.md)).
 They are dropped when such data, for example `fit$data`, are passed to
-the date functions.
+the functions that return draws.
 
 ## Usage
 

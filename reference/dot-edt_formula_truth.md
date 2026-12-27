@@ -49,12 +49,16 @@ predictions of a fit do.
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html),
   or the output of
   [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md)
-  to give some delays their own.
+  to give some delays their own or to set the error family.
 
 - error:
 
   The error family, or several for a mixture, as in
   [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md).
+  `NULL`, the default, uses the error family of `family`, which is
+  uniform unless
+  [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md)
+  sets another. It stops if both are given and differ.
 
 - simple:
 

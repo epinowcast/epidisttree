@@ -1,6 +1,6 @@
-# Point shapes for each plotted status
+# Point shapes for each status of a date
 
-Point shapes for each plotted status
+Point shapes for each status of a date
 
 ## Usage
 

@@ -6,7 +6,8 @@ for a line list with several events. Draws one row per individual,
 ordered by their earliest recorded date, with a point for each recorded
 date coloured by event and a line from the earliest to the latest.
 Missing dates are not drawn. A dashed vertical line marks the
-observation time when one is given.
+observation date when one is given, or a short line on each row when it
+differs between individuals.
 
 ## Usage
 
@@ -23,8 +24,9 @@ plot_epidisttree_events(data, obs_date = NULL, by = NULL, n = 200)
 
 - obs_date:
 
-  The observation time to mark with a dashed vertical line, as a date.
-  If `NULL`, the default, no line is drawn.
+  The date the line list was extracted, to mark in the plot, or the name
+  of a column of `data` with a date for each individual. `NULL`, the
+  default, and `Inf` draw no line.
 
 - by:
 

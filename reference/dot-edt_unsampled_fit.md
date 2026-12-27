@@ -32,7 +32,7 @@ day as their root date and no other date.
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html),
   or the output of
   [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md)
-  to give some delays their own.
+  to give some delays their own or to set the error family.
 
 - start, end:
 

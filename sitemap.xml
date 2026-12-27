@@ -271,6 +271,8 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_node_weights.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_none_recorded_root.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_obs_days.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_obs_marks.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_obs_time.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_offset_dpars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_one_draw.html</loc></url>
@@ -308,7 +310,6 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_pick_pathway.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_picked.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_place_intercepts.html</loc></url>
-<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_plot_status.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_pmf.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_pmiss_fixed.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_positive_family.html</loc></url>
@@ -391,6 +392,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_set_reach.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_sim_dist.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_sim_dpars.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_sim_error.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_simple_truth.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_simple_values.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_smooth_curve.html</loc></url>

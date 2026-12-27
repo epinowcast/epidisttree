@@ -28,8 +28,8 @@ epidisttree_delays(from, to, pathway = NULL, name = NULL)
   Optional names of the delays, used by
   [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md)
   and to suffix the distributional parameters of every delay but the
-  first. Lower case letters only. Defaults to the letters of
-  `paste0(from, to)`.
+  first. Every name, the first included, is lower case letters only.
+  Defaults to the letters of `paste0(from, to)`.
 
 ## Value
 

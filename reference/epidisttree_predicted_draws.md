@@ -75,6 +75,27 @@ date, so are the replicates. The model is fitted to unique patterns of
 recorded dates, so each row is expanded to one individual per count in
 `n`.
 
+## New data
+
+[`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md),
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),
+[`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
+[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
+and
+[`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
+take rows of covariates as `newdata`. They also take `fit$data`. That
+has rows with a count `n` of 0, such as those for the days of the root
+curve, which hold no individuals and are left out.
+
+[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
+and
+[`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
+need the recorded dates of each individual, so their `newdata` must be
+model data from
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
+Leave it out to use the data of the fit. `epidisttree_predicted_draws()`
+takes either model data or `fit$data`.
+
 ## See also
 
 Other postprocess:

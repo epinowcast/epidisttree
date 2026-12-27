@@ -110,7 +110,8 @@ of <code>tidybayes</code>, so summarise them afterwards, for example with
 <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code> with one row per individual. <code>NULL</code>,
 the default, uses the data the model was fitted to. These are
 aggregated to unique patterns of recorded dates, so each row is
-expanded to one individual per count, numbered in order.</p></dd>
+expanded to one individual per count, numbered in order. <code>fit$data</code> is
+not accepted, as it does not hold the calendar dates.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
@@ -139,6 +140,21 @@ and <code>error</code>, whether the recorded date is wrong in that draw (<code>N
 it is unrecorded). A variable with the name of another column is left
 out, with a message. A true date after the observation time means the
 event has not happened yet.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="new-data">New data<a class="anchor" aria-label="anchor" href="#new-data"></a></h2>
+
+
+<p><code><a href="epidisttree_delay_parameter_draws.html">epidisttree_delay_parameter_draws()</a></code>,
+<code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code>, <code><a href="epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code>,
+<code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code> and <code><a href="epidisttree_root_draws.html">epidisttree_root_draws()</a></code> take rows of
+covariates as <code>newdata</code>. They also take <code>fit$data</code>. That has rows with a
+count <code>n</code> of 0, such as those for the days of the root curve, which hold no
+individuals and are left out.</p>
+<p><code>epidisttree_date_draws()</code> and <code><a href="epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> need the
+recorded dates of each individual, so their <code>newdata</code> must be model data
+from <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>. Leave it out to use the data of the fit.
+<code><a href="epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code> takes either model data or <code>fit$data</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

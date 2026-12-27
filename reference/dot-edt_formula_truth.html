@@ -124,12 +124,15 @@ predictions of a fit do.</p>
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
 <dd><p>The family of every delay, as in <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>, or
-the output of <code><a href="epidisttree_family.html">epidisttree_family()</a></code> to give some delays their own.</p></dd>
+the output of <code><a href="epidisttree_family.html">epidisttree_family()</a></code> to give some delays their own or to
+set the error family.</p></dd>
 
 
 <dt id="arg-error">error<a class="anchor" aria-label="anchor" href="#arg-error"></a></dt>
 <dd><p>The error family, or several for a mixture, as in
-<code><a href="epidisttree_family.html">epidisttree_family()</a></code>.</p></dd>
+<code><a href="epidisttree_family.html">epidisttree_family()</a></code>. <code>NULL</code>, the default, uses the error family of
+<code>family</code>, which is uniform unless <code><a href="epidisttree_family.html">epidisttree_family()</a></code> sets another. It
+stops if both are given and differ.</p></dd>
 
 
 <dt id="arg-simple">simple<a class="anchor" aria-label="anchor" href="#arg-simple"></a></dt>

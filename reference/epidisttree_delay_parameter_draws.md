@@ -28,7 +28,7 @@ add_epidisttree_delay_parameter_draws(newdata, object, ...)
   in
   [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
   [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
-  defaults to one row per stratum.
+  defaults to one row per stratum. See the section on new data.
 
 - ...:
 
@@ -59,6 +59,28 @@ row of `newdata` and delay, so they work with `tidybayes` and `ggdist`
 summaries such as
 [`ggdist::median_qi()`](https://mjskay.github.io/ggdist/reference/point_interval.html).
 They are not grouped, as each row of `newdata` has one row per delay.
+
+## New data
+
+`epidisttree_delay_parameter_draws()`,
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),
+[`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
+[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
+and
+[`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
+take rows of covariates as `newdata`. They also take `fit$data`. That
+has rows with a count `n` of 0, such as those for the days of the root
+curve, which hold no individuals and are left out.
+
+[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
+and
+[`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
+need the recorded dates of each individual, so their `newdata` must be
+model data from
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
+Leave it out to use the data of the fit.
+[`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
+takes either model data or `fit$data`.
 
 ## See also
 

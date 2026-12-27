@@ -20,5 +20,8 @@ short of where it would fall below 1% of its peak.
 
 ## Value
 
-`NULL`, invisibly. It warns when the 99th percentile of a kernel's
-posterior scale needs a longer reach than the fit used.
+A `tibble`, invisibly, with one row per kernel and columns `parameter`,
+`reach`, `needed` and `flagged`, as in
+[`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md).
+It warns when the 99th percentile of a kernel's posterior scale needs a
+longer reach than the fit used.

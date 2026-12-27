@@ -32,9 +32,11 @@ A `brmssummary` object.
 
 ## Details
 
-It warns when a chain treats nearly every date as wrong, as
+It warns about each problem that
 [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md)
-does. R-hat does not show this when every chain does so.
+finds: a chain that treats nearly every date as wrong, an error kernel
+that is cut short and a delay that is longer than its `max_delay`. R-hat
+does not show these.
 
 The printed formula shows the variables the likelihood reads from the
 data as `vint(...)`. The formula and the draws in the fit are complete.

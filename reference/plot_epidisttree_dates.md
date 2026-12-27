@@ -1,12 +1,9 @@
 # Plot corrected dates against recorded dates
 
 A timeline of the corrected line list, with one row per individual and
-points coloured by event. Recorded dates that are kept are filled
-circles. A likely error is a grey cross at its recorded date, with an
-arrow to a diamond at the posterior median of its true date. Imputed
-dates are triangles. Medians have thin 95% intervals. Events that have
-probably not happened yet are open triangles at the observation time,
-when it is given.
+points coloured by event. The shape of a point is the `status` that
+[`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md)
+gives the date.
 
 ## Usage
 
@@ -16,7 +13,7 @@ plot_epidisttree_dates(
   ids = NULL,
   n = 30,
   obs_date = NULL,
-  threshold = 0.5
+  thresholds = c(0.05, 0.5, 0.95)
 )
 ```
 
@@ -31,7 +28,8 @@ plot_epidisttree_dates(
 
 - ids:
 
-  Individuals to show. Defaults to those with a likely error.
+  Individuals to show. Defaults to those with a likely or highly likely
+  error.
 
 - n:
 
@@ -39,17 +37,32 @@ plot_epidisttree_dates(
 
 - obs_date:
 
-  Optional observation time, drawn as a dashed line. An unrecorded event
-  with a true date after it has not happened yet.
+  The date the line list was extracted, drawn as a dashed line, or the
+  name of a column of `draws` with a date for each person, drawn as a
+  short line on each row. An unrecorded event with a true date after it
+  has not happened yet. `NULL`, the default, and `Inf` set no date.
 
-- threshold:
+- thresholds:
 
-  The probability of error at or above which a recorded date is drawn as
-  a likely error.
+  Three increasing probabilities of error, at or above which a recorded
+  date is a possible, a likely and a highly likely error, as in
+  [`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md).
+  A date at or above the second is drawn at its posterior median.
 
 ## Value
 
 A `ggplot` object.
+
+## Details
+
+Correct dates are filled circles and possible errors are open circles,
+both at the recorded date. A likely or highly likely error is a grey
+cross at its recorded date, with an arrow to a diamond at the posterior
+median of its true date. The diamond is open for a likely error and
+filled for a highly likely one. Imputed dates are filled triangles at
+their posterior median. Medians have thin 95% intervals. Events that
+have probably not happened yet are open triangles at the observation
+date, when it is given.
 
 ## See also
 

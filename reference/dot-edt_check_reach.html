@@ -103,8 +103,10 @@ its peak.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>NULL</code>, invisibly. It warns when the 99th percentile of a kernel's
-posterior scale needs a longer reach than the fit used.</p>
+    <p>A <code>tibble</code>, invisibly, with one row per kernel and columns
+<code>parameter</code>, <code>reach</code>, <code>needed</code> and <code>flagged</code>, as in
+<code><a href="epidisttree_check_fit.html">epidisttree_check_fit()</a></code>. It warns when the 99th percentile of a
+kernel's posterior scale needs a longer reach than the fit used.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

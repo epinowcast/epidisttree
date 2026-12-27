@@ -20,8 +20,8 @@ plot(x, ...)
 autoplot(
   object,
   type = c("parameters", "delay"),
-  true_values = NULL,
   by = NULL,
+  true_values = NULL,
   ...
 )
 ```
@@ -44,6 +44,11 @@ autoplot(
 
   `"parameters"` or `"delay"`, as in `epidist`.
 
+- by:
+
+  Optional columns of the draws to colour by. Defaults to `.row` when
+  the draws have more than one row of `newdata`.
+
 - true_values:
 
   Optional data frame with columns `delay`, `mean` and `sd`, such as the
@@ -54,11 +59,6 @@ autoplot(
   several delays run between the same events, a `delay_pathways` column
   says which one each row is for. `epidist`'s plot takes a named vector
   of parameters for its one delay, while this takes one row per delay.
-
-- by:
-
-  Optional columns of the draws to colour by. Defaults to `.row` when
-  the draws have more than one row of `newdata`.
 
 ## Value
 

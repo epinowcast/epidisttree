@@ -31,7 +31,7 @@ epidisttree_root_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
   the `lroot` formula, from
   [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
   The day, `root_day`, is left out, as every day of the root window is
-  returned.
+  returned. Rows of `fit$data` that hold no individuals are left out.
 
 - ndraws:
 
@@ -59,6 +59,27 @@ A `tibble` with the strata columns of `newdata` (the variables in the
 `newdata`), `.chain`, `.iteration` and `.draw`, then `date` and `prior`,
 the probability of the root falling on that date. Each draw's `prior`
 sums to one over the root window for each row of `newdata`.
+
+## New data
+
+[`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md),
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),
+[`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
+[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
+and `epidisttree_root_draws()` take rows of covariates as `newdata`.
+They also take `fit$data`. That has rows with a count `n` of 0, such as
+those for the days of the root curve, which hold no individuals and are
+left out.
+
+[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
+and
+[`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)
+need the recorded dates of each individual, so their `newdata` must be
+model data from
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
+Leave it out to use the data of the fit.
+[`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
+takes either model data or `fit$data`.
 
 ## See also
 

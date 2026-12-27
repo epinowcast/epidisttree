@@ -125,7 +125,8 @@ stratum of the variables in the model's formulas, from
 left out, as the curve is shared by every row. When a parameter uses a
 covariate derived from the pathway, the strata are those of the rows
 with individuals, so they hold only combinations of covariates that
-occur.</p></dd>
+occur. Rows of <code>fit$data</code> that hold no individuals are left out (see
+the section on new data).</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
@@ -149,6 +150,21 @@ Defaults to the variables in the model's formulas.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>tibble</code> with the strata columns of <code>newdata</code>, then <code>.row</code>,
 <code>.chain</code>, <code>.iteration</code> and <code>.draw</code>, then <code>pathway</code> and <code>prob</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="new-data">New data<a class="anchor" aria-label="anchor" href="#new-data"></a></h2>
+
+
+<p><code><a href="epidisttree_delay_parameter_draws.html">epidisttree_delay_parameter_draws()</a></code>,
+<code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code>, <code><a href="epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code>,
+<code>epidisttree_pathway_draws()</code> and <code><a href="epidisttree_root_draws.html">epidisttree_root_draws()</a></code> take rows of
+covariates as <code>newdata</code>. They also take <code>fit$data</code>. That has rows with a
+count <code>n</code> of 0, such as those for the days of the root curve, which hold no
+individuals and are left out.</p>
+<p><code><a href="epidisttree_date_draws.html">epidisttree_date_draws()</a></code> and <code><a href="epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> need the
+recorded dates of each individual, so their <code>newdata</code> must be model data
+from <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>. Leave it out to use the data of the fit.
+<code><a href="epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code> takes either model data or <code>fit$data</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

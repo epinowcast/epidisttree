@@ -24,5 +24,7 @@ of the data.
 
 ## Value
 
-`NULL`, invisibly. It warns for each delay with more mass beyond its
-maximum than `tail`.
+A `tibble`, invisibly, with one row per delay and columns `delay`,
+`max_delay`, `beyond`, `.row` and `flagged`, as in
+[`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md).
+It warns for each delay with more mass beyond its maximum than `tail`.

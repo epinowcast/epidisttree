@@ -34,4 +34,6 @@ Prepare draws for `newdata` without checking them
 ## Value
 
 As
-[`.edt_prepare()`](https://epidisttree.epinowcast.org/reference/dot-edt_prepare.md).
+[`.edt_prepare()`](https://epidisttree.epinowcast.org/reference/dot-edt_prepare.md),
+with `checks`, the last two checks of
+[`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md).

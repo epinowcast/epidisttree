@@ -118,9 +118,9 @@ or by a prior is kept.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>It warns when a chain treats nearly every date as wrong, as
-<code><a href="epidisttree_check_fit.html">epidisttree_check_fit()</a></code> does. R-hat does not show this when every chain
-does so.</p>
+    <p>It warns about each problem that <code><a href="epidisttree_check_fit.html">epidisttree_check_fit()</a></code> finds: a chain
+that treats nearly every date as wrong, an error kernel that is cut short
+and a delay that is longer than its <code>max_delay</code>. R-hat does not show these.</p>
 <p>The printed formula shows the variables the likelihood reads from the data
 as <code>vint(...)</code>. The formula and the draws in the fit are complete.</p>
     </div>

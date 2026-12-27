@@ -102,7 +102,8 @@ every delay's distributional parameters for the rows of <code>newdata</code>.</p
 <dd><p>Rows to evaluate the parameters at. They need only the
 covariates in the model's formulas. Defaults to the rows the model was
 fitted to, as in <code><a href="https://epidist.epinowcast.org/reference/delay_parameter_draws.html" class="external-link">epidist::delay_parameter_draws()</a></code>.
-<code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> defaults to one row per stratum.</p></dd>
+<code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> defaults to one row per stratum.
+See the section on new data.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -132,6 +133,21 @@ verbs keep and which gives it <a href="plot.epidisttree_delay_draws.html">plot()
 row of <code>newdata</code> and delay, so they work with <code>tidybayes</code> and <code>ggdist</code>
 summaries such as <code><a href="https://mjskay.github.io/ggdist/reference/point_interval.html" class="external-link">ggdist::median_qi()</a></code>. They are not grouped, as each
 row of <code>newdata</code> has one row per delay.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="new-data">New data<a class="anchor" aria-label="anchor" href="#new-data"></a></h2>
+
+
+<p><code>epidisttree_delay_parameter_draws()</code>,
+<code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code>, <code><a href="epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code>,
+<code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code> and <code><a href="epidisttree_root_draws.html">epidisttree_root_draws()</a></code> take rows of
+covariates as <code>newdata</code>. They also take <code>fit$data</code>. That has rows with a
+count <code>n</code> of 0, such as those for the days of the root curve, which hold no
+individuals and are left out.</p>
+<p><code><a href="epidisttree_date_draws.html">epidisttree_date_draws()</a></code> and <code><a href="epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> need the
+recorded dates of each individual, so their <code>newdata</code> must be model data
+from <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>. Leave it out to use the data of the fit.
+<code><a href="epidisttree_predicted_draws.html">epidisttree_predicted_draws()</a></code> takes either model data or <code>fit$data</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

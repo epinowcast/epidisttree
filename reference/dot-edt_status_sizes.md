@@ -1,4 +1,4 @@
-# Point sizes for each plotted status
+# Point sizes for each status of a date
 
 A filled diamond is drawn smaller than a circle of the same size, so
 likely errors have a larger size.

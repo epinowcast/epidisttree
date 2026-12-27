@@ -125,7 +125,7 @@ line list
   The delay family of the first delay of a `epidisttree` fit
 
 - [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md)
-  : Check a fit for a chain that treats every date as wrong
+  : Check a fit
 
 - [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
   : Posterior draws of the true dates of each individual
