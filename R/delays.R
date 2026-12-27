@@ -549,6 +549,16 @@ as_epidisttree_delays <- function(delay_map) {
   return(st$order[g, st$order[g, ] > 0])
 }
 
+#' Events of a pathway that start from an event
+#'
+#' @inheritParams .edt_pathway_events
+#' @param e An event.
+#' @return Indices of the events whose parent is `e`.
+#' @keywords internal
+.edt_children <- function(st, g, e) {
+  return(which(st$active[g, ] == 1L & st$parent[g, ] == e))
+}
+
 #' Maximum delay of each delay
 #'
 #' @param D One maximum delay for every delay, or one per delay.

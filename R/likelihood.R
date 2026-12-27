@@ -606,18 +606,16 @@
   root <- st$order[g, 1]
   limited <- .edt_is_limited(seq_len(n_e), entry, root)
   thr <- ifelse(limited, delta, 0)
-  children <- function(e) {
-    return(which(st$parent[g, ] == e & st$active[g, ] == 1L))
-  }
   # Whether the entry event is not at or below an event.
   clear <- function(e) {
-    return((e != entry) * prod(vapply(children(e), clear, numeric(1))))
+    below <- vapply(.edt_children(st, g, e), clear, numeric(1))
+    return((e != entry) * prod(below))
   }
   h <- function(e, y) {
     out <- matrix(1, n_s, length(y))
     rec <- y >= thr[e]
     out[, rec] <- pm[, e]
-    for (k in children(e)) {
+    for (k in .edt_children(st, g, e)) {
       out <- out * msg(k, y)
     }
     return(out)
