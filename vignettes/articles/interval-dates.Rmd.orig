@@ -228,12 +228,12 @@ p_delays
 
 Collapsing a week to its middle day adds the spread of the true onset within the week to every delay that starts at that onset.
 The delays then look more variable than they are.
-With the weeks as ranges, the delays and the root prior set where in the week each onset is likely to fall, so the spread is not added.
+With the weeks as ranges, the delays and the prior on onset dates set where in the week each onset is likely to fall, so the spread is not added.
 The fit with ranges has a slightly wider interval than the fit with exact onsets, as it holds less information.
 
 # What the model assumes
 
 - A range holds the true date if the record is right.
   The probability that a record is wrong is the same for a range as for a single date.
-- The model puts no prior on where the true date falls in the range, other than the delays and the root prior.
+- The model puts no prior on where the true date falls in the range, other than the delays and the prior on onset dates.
 - The last day of a range after the observation date is set to the observation date.

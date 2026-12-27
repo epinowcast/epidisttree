@@ -284,7 +284,8 @@ sim_cuts <- map(sim_days, \(day) {
 At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
 Each person's last contact is their recorded report date plus a Poisson number of days with a mean of 3, no later than the cut.
 It is the cut if the report is unrecorded.
-An event other than the report is recorded only if it happened on or before the last contact, and its wrong date falls uniformly up to the last contact, as the last contact is the last day a date is recorded.
+An event other than the report is recorded only if it happened on or before the last contact.
+Its wrong date falls uniformly up to the last contact.
 The last contact depends only on recorded information and not on when unrecorded events happened.
 The likelihood then treats it as fixed, and a last contact drawn from an unrecorded event time would bias the fit.
 Each cut holds the people reported by then, and the fits set the report as the entry event.

@@ -242,7 +242,7 @@ fit_draws <- function(line_list, model) {
 }
 ```
 
-```{r fit-list, edtfit = TRUE}
+```{r fit-list, edtfit = TRUE, include = FALSE}
 edt_fits <- list(
   fn = fit_draws,
   dir = file.path("epidisttree-fits", "missing-and-wrong-dates"),

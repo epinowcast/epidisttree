@@ -153,7 +153,6 @@ fit_nodes <- function(sd, nodes) {
 </details>
 
 ```{r fit, cache = TRUE, results = "hide"}
-# Any other model adds a row to `models` and a method to `fit_nodes()`.
 models <- tibble(
   model = factor(c("daily", "5 nodes"), c("daily", "5 nodes")),
   nodes = c(1L, 5L)

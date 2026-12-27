@@ -539,7 +539,7 @@ epidist(
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist` jointly and `epidisttree` give the same delays (Figure \@ref(fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces the bias but does not remove it (Figure \@ref(fig:estimates-plot)).
-- `epidist` is much faster (Figure \@ref(fig:speed-plot)), and it has more families, covariates and fitting backends.
+- `epidist` gives more effective samples per second (Figure \@ref(fig:speed-plot)).
 
 ## Reasons to model delays jointly
 
