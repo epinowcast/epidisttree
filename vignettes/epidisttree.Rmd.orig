@@ -178,7 +178,8 @@ summary(fit)
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
 Every R-hat is close to 1, so the chains agree.
 R-hat can also be close to 1 when every chain treats nearly every date as wrong, which puts `perror` near 1 and makes the delays too short.
-`summary()` warns when a chain does this, and [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html) gives the mean of `perror` for each chain.
+`summary()` warns when a chain does this, and also when a delay is longer than its `max_delay`.
+[`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html) returns these checks, such as the mean of `perror` for each chain.
 There is no warning here.
 The root curve usually has the lowest effective sample sizes, so check them there first.
 
@@ -335,7 +336,8 @@ plot_epidisttree_dates(draws, n = 20, obs_date = obs_date) +
 
 Of the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 20, each wrong date moved to its posterior median.
 `plot_epidisttree_dates()` summarises the draws itself.
-A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
+The labels are those of `epidisttree_summarise_dates()`.
+A likely error has an error probability of at least 0.5, a highly likely one of at least 0.95, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
 ## Imputed line lists {#imputed}
 
