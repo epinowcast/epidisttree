@@ -47,7 +47,16 @@ stan_session <- function() {
 # is an R function that calls the exposed function there. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
+#
+# A latent model has the test functions of helper-latent.R too, so that every
+# test of it uses one build.
 compile_edt_functions <- function(data, extra = "") {
+  if (inherits(data, "epidist_tree_latent_model")) {
+    extra <- paste(
+      latent_integrator(data), latent_nodes_code(data), extra,
+      sep = "\n"
+    )
+  }
   skip_if_not_installed("callr")
   path <- cmdstanr::write_stan_file(edt_functions_code(data, extra = extra))
   key <- basename(path)
@@ -61,6 +70,21 @@ compile_edt_functions <- function(data, extra = "") {
         if (length(fn_names) == 0) "none" else toString(fn_names), ".",
         call. = FALSE
       )
+    }
+    # Calls `name` once for each list of arguments in `calls`, all in one trip
+    # to the session.
+    run <- function(name, calls) {
+      # A session that has ended is started again, and the functions exposed in
+      # it again from the compiled file.
+      session <- stan_session()
+      if (!identical(stan_cache$pid[[key]], session$get_pid())) {
+        expose_in_session(path, key)
+      }
+      return(session$run(function(key, name, calls) {
+        return(lapply(calls, function(args) {
+          return(do.call(get(key, envir = globalenv())[[name]], args))
+        }))
+      }, list(key, name, calls)))
     }
     stan_cache[[key]] <- lapply(
       stats::setNames(fn_names, fn_names),
@@ -79,18 +103,11 @@ compile_edt_functions <- function(data, extra = "") {
               call. = FALSE
             )
           }
-          # A session that has ended is started again, and the functions
-          # exposed in it again from the compiled file.
-          session <- stan_session()
-          if (!identical(stan_cache$pid[[key]], session$get_pid())) {
-            expose_in_session(path, key)
-          }
-          return(session$run(function(key, name, args) {
-            return(do.call(get(key, envir = globalenv())[[name]], args))
-          }, list(key, name, list(...))))
+          return(run(name, list(list(...)))[[1]])
         })
       }
     )
+    stan_cache[[key]]$call_each <- run
   }
   return(stan_cache[[key]])
 }

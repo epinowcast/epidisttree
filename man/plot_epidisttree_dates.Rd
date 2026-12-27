@@ -50,8 +50,8 @@ Medians have thin 95\% intervals. Events that have probably not happened yet
 are open triangles at the observation date, when it is given.
 }
 \examples{
-\dontrun{
-# Fitting compiles a Stan model, so this is not run on CRAN.
+\dontshow{if (interactive() && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+# Fitting compiles a Stan model, so this only runs interactively.
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -72,7 +72,7 @@ plot_epidisttree_dates(
   epidisttree_date_draws(fit, data, ndraws = 100),
   obs_date = as.Date("2025-03-01")
 )
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other plot:

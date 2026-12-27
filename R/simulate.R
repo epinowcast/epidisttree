@@ -577,19 +577,19 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
 #'
 #' @param parent Continuous times of the parent, in days.
 #' @param family Delay family.
-#' @param mean,sd Mean and standard deviation, used when `dpars` is `NULL`.
+#' @param dpars A named list of the family's parameters, with the names in
+#'   `epidist::epidist_family_dist(family)$dpars`. Each has one value or one
+#'   for each parent.
 #' @param max_delay Daily delays are truncated to `0` to `max_delay - 1`.
-#' @param dpars `NULL`, or a named list of the family's parameters in the
-#'   names of [epidist::epidist_family_dist()], which replaces `mean` and
-#'   `sd`. Each has one value or one for each parent.
 #' @return The continuous times of the child, in days.
 #' @keywords internal
-.edt_rchild <- function(parent, family, mean = NA, sd = NA, max_delay = Inf,
-                        dpars = NULL) {
-  sim_dist <- .edt_sim_dist(family, mean, sd, dpars)
+.edt_rchild <- function(parent, family, dpars, max_delay = Inf) {
+  delay_dist <- epidist::epidist_family_dist(family)
+  assert_set_equal(names(dpars), delay_dist$dpars)
+  native <- delay_dist$args(dpars)
   draw <- function(at) {
-    dist_args <- lapply(sim_dist$args, .edt_take, rows = at)
-    return(do.call(sim_dist$rdist, c(list(length(at)), dist_args)))
+    dist_args <- lapply(native, .edt_take, rows = at)
+    return(do.call(delay_dist$r, c(list(length(at)), dist_args)))
   }
   child <- parent + draw(seq_along(parent))
   late <- which(floor(child) - floor(parent) >= max_delay)
@@ -610,28 +610,9 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   return(child)
 }
 
-#' A delay's random generator and native parameters
-#'
-#' The parameters are `dpars` when given, and otherwise follow from `mean`
-#' and `sd`. Only the families whose parameters the mean and standard
-#' deviation fix, see [.edt_from_moments()], can be given by moments.
-#'
+#' The parameters a mean and standard deviation fix
 #' @param family Delay family.
 #' @param mean,sd Mean and standard deviation.
-#' @param dpars `NULL`, or a named list of the family's parameters, with
-#'   the names in `epidist::epidist_family_dist(family)$dpars`.
-#' @return A list with `rdist`, a random generator, and `args`, its
-#'   parameters.
-#' @keywords internal
-.edt_sim_dist <- function(family, mean, sd, dpars = NULL) {
-  delay_dist <- epidist::epidist_family_dist(family)
-  dpars <- dpars %||% .edt_sim_dpars(family, mean, sd)
-  assert_set_equal(names(dpars), delay_dist$dpars, .var.name = "dpars")
-  return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
-}
-
-#' The parameters a mean and standard deviation fix
-#' @inheritParams .edt_sim_dist
 #' @return A named list. It aborts for a family they do not fix.
 #' @keywords internal
 .edt_sim_dpars <- function(family, mean, sd) {

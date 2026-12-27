@@ -11,10 +11,9 @@
   return(matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events)))
 }
 
-#' The last day of each recorded date of a line list
+#' The columns with the last day of each event's dates
 #'
-#' A date that is a single day ends on itself. An interval ends on the day
-#' given in the column named by `upper`.
+#' An event without one has dates of a single day.
 #' @param data The line list.
 #' @param events Event names, which are columns of `data`.
 #' @param upper `NULL`, or the `upper` argument of
@@ -442,9 +441,6 @@
   return(ifelse(given, pmin(cdate, row_obs), row_obs))
 }
 
-# The name of the argument for the last contact dates, for messages.
-.edt_censor_arg <- "last_contact"
-
 #' Censoring time of each row of a line list
 #'
 #' @param last_contact `NULL` or the name of a column of `data` of last contact
@@ -463,10 +459,9 @@
   if (is.null(last_contact)) {
     return(out$edt_tobs)
   }
-  arg <- .edt_censor_arg
   assert_string(last_contact)
   if (!last_contact %in% names(data)) {
-    cli_abort("{.arg {arg}} must name a column of the data.")
+    cli_abort("{.arg last_contact} must name a column of the data.")
   }
   cdate <- .edt_as_time(data[[last_contact]])
   if (any(is.infinite(cdate), na.rm = TRUE)) {
@@ -515,7 +510,6 @@
 #'   contact date, the number of rows and an example.
 #' @keywords internal
 .edt_check_after_contact <- function(cdate, date_mat, st, e) {
-  arg <- .edt_censor_arg
   exempt <- if (length(e) == 1L && !is.na(e) && e > 0L) {
     e
   } else {
@@ -540,7 +534,7 @@
     "A recorded date is after the row's last contact date.",
     stats::setNames(found, rep("x", length(found))),
     i = "Last contact is the last day a person's events can be recorded.
-    Set {.arg {arg}} on or after the date, or to {.code NA}."
+    Set {.arg last_contact} on or after the date, or to {.code NA}."
   )))
 }
 
