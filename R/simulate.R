@@ -96,6 +96,10 @@
 #' @param formula Optional formula of the model, as in [epidist::epidist()].
 #' @param values Named vector of the true values of the parameters in
 #'   `formula`. Leave it out to get an error that lists the names to copy.
+#' @param data2 Optional named list of the objects that terms of `formula` look
+#'   up, as in [brms::brm()], such as the matrix `A` of
+#'   `(1 | gr(district, cov = A))`. The group effects are then drawn with that
+#'   covariance.
 #' @return A list of data frames. `observed`, `true` and `error` have one row
 #'   per individual in the line list, with columns `id`, `pathway` and one per
 #'   event, and the covariates of `data`. The others hold the true values
@@ -170,7 +174,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
                                  obs_date = NULL, date_min = start,
                                  entry = NULL, max_delay = 30,
                                  data = NULL, formula = NULL,
-                                 values = NULL) {
+                                 values = NULL, data2 = NULL) {
   # The parameters the call itself gives, which a formula cannot also give.
   given <- c(
     pmiss = !missing(pmiss), perror = !missing(perror),
@@ -239,11 +243,12 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   }
   truth <- if (is.null(formula)) {
     if (!is.null(values)) cli_abort("{.arg values} needs {.arg formula}.")
+    if (!is.null(data2)) cli_abort("{.arg data2} needs {.arg formula}.")
     .edt_simple_truth(simple, delays, moments, st, kinds, n)
   } else {
     .edt_formula_truth(
       people$data, delays, formula, values, family, error, simple,
-      start, end, max_delay
+      start, end, max_delay, data2
     )
   }
   if (!is.null(people$g)) truth$true["true_pathways"] <- list(NULL)
