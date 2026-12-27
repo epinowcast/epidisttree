@@ -358,12 +358,12 @@
   sdata <- brms::make_standata(.edt_growth_formula(formula), data = data)
   # The columns of each term, among those of X or of the smooths.
   linear <- attr(sdata$X, "assign")
-  smooth <- attr(sdata$Xs, "smcols")
-  of_smooth <- rep(seq_along(smooth), lengths(smooth))
+  smooths <- attr(sdata$Xs, "smcols")
+  of_smooth <- rep(seq_along(smooths), lengths(smooths))
   term <- c(
     paste("b", linear),
     paste("bs", of_smooth, recycle0 = TRUE)[match(
-      seq_along(of_smooth), unlist(smooth)
+      seq_along(of_smooth), unlist(smooths)
     )]
   )
   x <- cbind(sdata$X, sdata$Xs)
