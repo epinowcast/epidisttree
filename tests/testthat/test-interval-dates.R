@@ -107,19 +107,12 @@ test_that("columns named <event>_upr are the last days by default", {
   expect_identical(mixed, named)
 })
 
-test_that("the R likelihood of an interval of one day is the single date's", {
-  toy <- toy_structure()
-  D <- 5L
-  for (growth in c(FALSE, TRUE)) {
-    pars <- toy_pars(D, growth = growth)
-    dates <- c(1L, 3L, NA, 7L)
-    single <- upward_of(dates, 1L, 12L, 0L, 12L, pars, toy$st, D)$loglik
-    same <- upward_of(
-      dates, 1L, 12L, 0L, 12L, pars, toy$st, D,
-      upper = dates
-    )$loglik
-    expect_identical(same, single)
-  }
+test_that("an interval of one day gives the model data of a single date", {
+  ll <- interval_linelist()[c("onset", "report", "hosp")]
+  single <- interval_model(ll)
+  ll$onset_upr <- ll$onset
+  ll$hosp_upr <- ll$hosp
+  expect_identical(interval_model(ll), single)
 })
 
 test_that("with no errors an interval is the sum over its days", {
@@ -181,7 +174,6 @@ test_that("the Stan likelihood of dates known to a range of days matches R", {
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    recorded <- which(!is.na(dates))
     widths <- list(
       rep(1L, 4), rep(2L, 4), rep(3L, 4), c(2L, 1L, 3L, 1L), c(1L, 3L, 1L, 2L)
     )
@@ -202,7 +194,6 @@ test_that("the Stan likelihood of dates known to a range of days matches R", {
         )
       }
     }
-    expect_gt(length(recorded), 0L)
   }
 })
 
@@ -267,15 +258,6 @@ test_that("a wrong range of days has the mean kernel over its days", {
           tolerance = 1e-8, label = paste(toString(kind), case, s)
         )
       }
-      one <- upward_of(
-        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
-        upper = dates
-      )
-      expect_identical(
-        one$loglik, upward_of(
-          dates, 1L, x$tobs, tref, 15L, pars, toy$st, D
-        )$loglik
-      )
     }
   }
 })

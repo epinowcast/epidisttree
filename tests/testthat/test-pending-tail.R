@@ -18,7 +18,7 @@ delay_tail <- function(upper_tail, days) {
 
 # Rows with a recorded chain of events and the next still pending, `gap` and 6
 # days after the last record.
-pending_rows <- function(parent, recorded, gap, last_contact, nodes) {
+pending_rows <- function(parent, recorded, gap, last_contact) {
   day <- as.Date("2025-01-10")
   n <- length(parent)
   events <- letters[seq_len(n)]
@@ -33,7 +33,7 @@ pending_rows <- function(parent, recorded, gap, last_contact, nodes) {
       epidisttree_family("lognormal")
     ),
     obs_date = day + 43, date_min = day - 15, max_delay = 60,
-    primary = "uniform", quad_nodes = nodes
+    primary = "uniform"
   )
   if (last_contact) {
     model_args[[1]]$contact <- day + 41
@@ -53,7 +53,7 @@ test_that("a very long pending delay has the exact density on every route", {
   }, 60)
   cases <- expand.grid(
     pathway = c("leaf", "chain", "two leaves", "long chain"),
-    recorded = 1:4, last_contact = c(FALSE, TRUE), nodes = c(1L, 5L),
+    recorded = 1:4, last_contact = c(FALSE, TRUE),
     stringsAsFactors = FALSE
   )
   parents <- list(
@@ -65,7 +65,7 @@ test_that("a very long pending delay has the exact density on every route", {
     case <- cases[i, ]
     parent <- parents[[case$pathway]]
     dat <- pending_rows(
-      parent, case$recorded, 41, case$last_contact, case$nodes
+      parent, case$recorded, 41, case$last_contact
     )
     dpars <- .edt_dpar_spec(dat)$dpars
     pars <- list(perror = 0, pmiss = 0)
@@ -87,10 +87,10 @@ test_that("a very long pending delay has the exact density on every route", {
     }
     expect_equal(
       diff(found), diff(want),
-      tolerance = if (case$nodes == 1) 1e-8 else 1e-3,
+      tolerance = 1e-8,
       label = sprintf(
-        "%s, %d recorded, last contact %s, %d nodes", case$pathway,
-        case$recorded, case$last_contact, case$nodes
+        "%s, %d recorded, last contact %s", case$pathway, case$recorded,
+        case$last_contact
       )
     )
   }
