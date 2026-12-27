@@ -16,7 +16,9 @@
 \value{
 A list with the \code{data}, the covariates \code{covs} the formula uses,
 checked and filled in where the pathway gives them, and those \code{derived}
-from the pathway, from \code{\link[=.edt_used_pathway_covariates]{.edt_used_pathway_covariates()}}.
+from the pathway, from \code{\link[=.edt_used_pathway_covariates]{.edt_used_pathway_covariates()}}. The attribute
+\code{edt_named_values} of \code{data} holds the values taken from the name of a
+pathway, for \code{\link[=.edt_inform_named_values]{.edt_inform_named_values()}}.
 }
 \description{
 The delay families are resolved with the family, and the prior and Stan

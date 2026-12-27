@@ -194,8 +194,7 @@
   delay_names <- names(max_delay)
   each <- paste0(delay_names, " = ", max_delay, collapse = ", ")
   msg <- "Using {.arg max_delay} of {each} days, set from the recorded
-    delays. Give {.arg max_delay} to change them, and lower them to fit
-    faster."
+    delays. Give {.arg max_delay} to change them."
   if (discounted > 0) {
     msg <- c(msg, i = "{discounted} of the longest recorded delay{?s}
       {?is/are} left out, as negative delays show that wrong dates likely
