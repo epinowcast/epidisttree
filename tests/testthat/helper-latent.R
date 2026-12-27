@@ -412,7 +412,7 @@ latent_happened <- function(st, entry) {
 # time of event `ev`, the others fixed in the middle of their ranges.
 latent_profile <- function(data, st, dp, dates, win, D, tend, b, ev, grid,
                            last = dates, wq = numeric(0)) {
-  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  fns <- compile_edt_functions(data)
   rec <- !is.na(dates)
   E <- length(dates)
   Dk <- rep(D, nrow(attr(data, "delays")))
@@ -484,7 +484,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
                               ewin = win, q = 6L, wq = numeric(0),
                               growth = 0, entry = 0L, tcl = tend,
                               last = dates, err = latent_no_error()) {
-  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  fns <- compile_edt_functions(data)
   quad <- latent_gauss(q)
   rec <- !is.na(dates)
   E <- length(dates)
@@ -526,7 +526,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
 # is 1 if the probability of being in the line list given the root time is
 # exact. Dates are days from 0 to `tend - 1`.
 latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
-  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  fns <- compile_edt_functions(data)
   quad <- latent_gauss(q)
   E <- length(st$events)
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
@@ -714,7 +714,6 @@ latent_nodes_code <- function(data) {
 # event takes, the root's and the one other event's of a pathway by default.
 # Events that are never on the same pathway can take the same time. Each branch
 # of the lpmf reads a time from `u` or from `wt`, so both hold the same value.
-# `fns` are compiled with `latent_nodes_code()` or without it, which is slower.
 latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   quad <- latent_gauss(q)
   n_e <- length(attr(data, "structure")$events)
@@ -724,17 +723,10 @@ latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   nodes <- as.matrix(expand.grid(rep(list(seq_len(q)), max(time))))
   wq <- apply(nodes, 1, function(k) prod(quad$w[k]))
   return(vapply(seq_len(nrow(data)), function(i) {
-    if ("tree_nodes" %in% names(fns)) {
-      call_args <- latent_lpmf_args(fns, one, pars, at = i, ...)$args
-      call_args$u <- matrix(quad$x[nodes[, time]], ncol = n_e)
-      call_args$wt <- call_args$u
-      dens <- do.call(fns$tree_nodes, call_args)
-      return(log(sum(wq * exp(dens))))
-    }
-    dens <- vapply(seq_len(nrow(nodes)), function(j) {
-      at <- matrix(quad$x[nodes[j, time]], 1, n_e)
-      return(latent_lpmf(fns, one, pars, u = at, w = at, at = i, ...))
-    }, numeric(1))
+    call_args <- latent_lpmf_args(fns, one, pars, at = i, ...)$args
+    call_args$u <- matrix(quad$x[nodes[, time]], ncol = n_e)
+    call_args$wt <- call_args$u
+    dens <- do.call(fns$tree_nodes, call_args)
     return(log(sum(wq * exp(dens))))
   }, numeric(1)))
 }
