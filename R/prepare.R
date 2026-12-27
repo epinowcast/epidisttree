@@ -202,7 +202,7 @@
   out <- as.data.frame(rows)
   if (!".anchor" %in% names(out)) out$.anchor <- .edt_row_anchor(rows)
   if (!".obs_date" %in% names(out)) {
-    out$.obs_date <- as.Date(ifelse(
+    out$.obs_date <- .Date(ifelse(
       .edt_is_inf(out$edt_tobs), Inf, as.numeric(out$.anchor) + out$edt_tobs
     ))
   }

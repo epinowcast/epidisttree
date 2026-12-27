@@ -64,7 +64,7 @@
 #' @export
 epidisttree_projected_draws <- function(object, newdata = NULL,
                                         obs_date = Inf, ndraws = NULL, ...) {
-  obs_date <- as.Date(.edt_obs_days(obs_date))
+  obs_date <- .Date(.edt_obs_days(obs_date))
   rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
   pp <- .edt_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {
@@ -102,7 +102,7 @@ epidisttree_projected_draws <- function(object, newdata = NULL,
   # A draw has only the events of its pathway.
   keep <- rep(TRUE, length(true))
   if (length(unique(s$pathway)) > 1L) keep <- !is.na(true)
-  out$projected <- as.Date(projected[keep])
+  out$projected <- .Date(projected[keep])
   out$new <- is_new[keep]
   out$error <- NULL
   return(out[c(

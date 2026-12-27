@@ -430,8 +430,8 @@ as_epidist_tree_model.default <- function(data, ...) {
                              quad_nodes, paths, root_curve) {
   attr(out, "delays") <- delays
   attr(out, "structure") <- st
-  attr(out, "obs_date") <- as.Date(win$end)
-  attr(out, "date_min") <- as.Date(win$start)
+  attr(out, "obs_date") <- .Date(win$end)
+  attr(out, "date_min") <- .Date(win$start)
   attr(out, "max_delay") <- max_delay
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
@@ -522,9 +522,10 @@ as_epidist_tree_model.data.frame <- function(
     paths, st, max_delay, upper_mat
   )
   if (is.null(date_min)) {
+    first <- .Date(win$start)
     cli_inform(c(
       "Starting the root window and the range of wrong dates on
-      {.val {as.Date(win$start)}}, the earliest day a root can fall on.",
+      {.val {first}}, the earliest day a root can fall on.",
       i = "Give {.arg date_min} to start it on another day."
     ))
   }
