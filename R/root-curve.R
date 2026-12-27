@@ -688,7 +688,7 @@
 #' @return A version string.
 #' @keywords internal
 .edt_brms_tested <- function() {
-  return("2.23.0")
+  return("2.24.1")
 }
 
 #' Stop when the root curve's `brms` code is not in a known form
