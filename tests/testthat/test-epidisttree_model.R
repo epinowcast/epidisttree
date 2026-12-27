@@ -1314,7 +1314,9 @@ test_that("`id` must name a column of the data", {
   day <- as.Date("2025-01-01")
   build <- function(id) {
     return(suppressMessages(as_epidist_tree_model(
-      data.frame(onset = day, report = day + 3, case = "a"),
+      data.frame(
+        onset = day, report = day + 3, case = "a", stringsAsFactors = FALSE
+      ),
       epidisttree_delays("onset", "report"),
       obs_date = Inf, max_delay = 8, primary = "uniform", id = id
     )))

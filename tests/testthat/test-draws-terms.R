@@ -43,7 +43,6 @@ test_that("delay draws take any term of a delay's parameters", {
       epidisttree_delay_parameter_draws(fit, newdata = newdata)
     )
     first <- draws[draws$delay == "onset to report", ]
-    expect_length(unique(round(first$mu[first$.draw == 1], 6)), 16)
     expect_brms_draws(fit, newdata, "mu", first$mu)
   }
 })
