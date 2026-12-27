@@ -35,17 +35,6 @@ test_that("the Stan normaliser matches R", {
   }
 })
 
-test_that("the closed-form Stan likelihood of an impossible row is -Inf", {
-  # A report before onset with no chance of error has zero likelihood.
-  st <- toy_structure()$st
-  D <- 6L
-  pars <- toy_pars(D, n = 1)
-  pars$perror <- 0
-  dates <- toy_dates(st, c(5L, 0L, NA, NA))
-  ll <- stan_closed(toy_fns(), dates, 1L, 12L, 0L, 1L, pars, st, D)
-  expect_identical(ll, -Inf)
-})
-
 test_that("impossible rows are -Inf in R, the grid and the closed form", {
   # A report before onset with no chance of error, and a report that falls
   # after the observation time.

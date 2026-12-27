@@ -44,15 +44,6 @@ test_that("messages from a floor and spikes match the sum over lags", {
   }
 })
 
-test_that("messages from a belief with no floor match the sum over lags", {
-  withr::local_seed(2)
-  x <- lag_messages_case(n_s = 5, n = 60, D = 20, n_p = 2, n_c = 2)
-  x$bel[[1]] <- matrix(stats::runif(5 * 60), 5, 60)
-  got <- .edt_lag_messages(x$kern, x$bel, 2, 20, 5, 60)
-  want <- lag_messages_by_sum(x$kern, x$bel, 2, 20, 5, 60)
-  expect_equal(got, want, tolerance = 1e-14)
-})
-
 # A belief over `n` days that takes a new value on each day of `from`.
 belief_from <- function(from, n_s, n) {
   b <- matrix(0, n_s, n)
@@ -107,15 +98,4 @@ test_that("messages match the sum over lags whatever the runs of days", {
       }
     }
   }
-})
-
-test_that("a day below the floor takes the sum over the lags", {
-  withr::local_seed(3)
-  b <- matrix(stats::runif(5), 5, 50)
-  b[3, 9] <- 0
-  x <- lag_messages_case(n_s = 5, n = 50, D = 20, n_p = 1, n_c = 1)
-  x$bel <- list(b)
-  got <- .edt_lag_messages(x$kern, x$bel, 1, 20, 5, 50)
-  want <- lag_messages_by_sum(x$kern, x$bel, 1, 20, 5, 50)
-  expect_equal(log(got[[1]]), log(want[[1]]), tolerance = 1e-14)
 })

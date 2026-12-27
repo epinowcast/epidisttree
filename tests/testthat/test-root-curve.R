@@ -124,19 +124,6 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "matrix edt_lq", fixed = TRUE)
 })
 
-test_that("the default root curve has eight basis functions", {
-  data <- curve_data(primary = "curve")
-  expect_gte(attr(data, "edt_W"), 8L)
-  sdata <- epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-    fn = brms::make_standata
-  )
-  # Eight basis functions, less the intercept, with no penalty.
-  expect_identical(ncol(sdata$Xs_lroot), 7L)
-  expect_false(any(startsWith(names(sdata), "Zs_lroot")))
-})
-
 test_that("the default root curve has a growth prior on each term and no sd", {
   data <- curve_data(primary = "curve")
   prior <- epidist::epidist_model_prior(data, NULL)
@@ -216,9 +203,11 @@ test_that("the growth prior hardly depends on the number of people", {
 test_that("users can change the root curve's basis size and sd prior", {
   data <- curve_data(primary = "curve")
   expect_gt(attr(data, "edt_W"), 8L)
+  # The size can be a variable.
+  k <- 8
   sdata <- epidist::epidist(
     data,
-    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8)),
+    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = k)),
     family = brms::lognormal(), fn = brms::make_standata
   )
   expect_identical(ncol(sdata$Zs_lroot_1_1), 6L)
@@ -230,19 +219,6 @@ test_that("users can change the root curve's basis size and sd prior", {
     fn = brms::make_stancode
   )
   expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 2)", fixed = TRUE)
-})
-
-test_that("the root curve's basis size can be a variable", {
-  data <- curve_data(primary = "curve")
-  fit_k <- function(k) {
-    return(epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = k)),
-      family = brms::lognormal(), fn = brms::make_standata
-    ))
-  }
-  sdata <- fit_k(8)
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 6L)
 })
 
 test_that("a piecewise constant root curve has no linear term", {
@@ -261,21 +237,6 @@ test_that("a piecewise constant root curve has no linear term", {
     fixed = TRUE
   )
   expect_no_match(code, "Xs_lroot", fixed = TRUE)
-})
-
-test_that("the piecewise constant root curve model is valid Stan", {
-  skip_if_no_cmdstan()
-  data <- curve_data(primary = "curve")
-  code <- epidist::epidist(
-    data,
-    formula = brms::bf(
-      mu ~ 1, lroot ~ s(root_day, bs = "ps", m = c(-1, 0), k = 4)
-    ),
-    family = brms::lognormal(), fn = brms::make_stancode
-  )
-  path <- withr::local_tempfile(fileext = ".stan")
-  writeLines(code, path)
-  expect_true(stan_syntax_ok(path))
 })
 
 # Stan code and data for a root curve formula, or a list of the formulas of a
@@ -336,7 +297,9 @@ test_that("the root curve takes brms terms beyond smooths of the day", {
     lroot ~ gp(root_day, k = 5),
     lroot ~ s(root_day, k = 3) + site,
     lroot ~ s(root_day, by = site, k = 3),
-    lroot ~ s(root_day, k = 3) + (1 | site)
+    lroot ~ s(root_day, k = 3) + (1 | site),
+    # A piecewise constant curve.
+    lroot ~ s(root_day, bs = "ps", m = c(-1, 0), k = 4)
   )
   for (lroot in terms) {
     code <- curve_build(lroot)
@@ -735,6 +698,8 @@ test_that("the default root curve has at most one basis function a day", {
       ))
       # The basis functions, less the intercept.
       expect_identical(ncol(sdata$Xs_lroot), min(W, 8L) - 1L)
+      # There is no penalty.
+      expect_false(any(startsWith(names(sdata), "Zs_lroot")))
     }
   }
 })

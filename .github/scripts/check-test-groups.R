@@ -48,6 +48,8 @@ needs <- vapply(file.path(tests, files), function(path) {
   return(uses(words(readLines(path)), helpers))
 }, logical(1), USE.NAMES = FALSE)
 files <- sub("^test-(.*)\\.R$", "\\1", files)
+# This file names cmdstanr as the backend of its fits and compiles nothing.
+needs[files == "refit"] <- FALSE
 hits <- vapply(files, function(f) {
   return(sum(vapply(filters, grepl, logical(1), x = f, perl = TRUE)))
 }, integer(1), USE.NAMES = FALSE)

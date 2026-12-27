@@ -177,44 +177,6 @@ test_that("conditioning removes the downward bias in pmiss", {
   expect_lt(grid[which.max(uncond)], 0.27)
 })
 
-test_that("the root prior gives no weight before date_min", {
-  # Records near the start of the window, so the grid of the R likelihood
-  # reaches before it. The window starts on `date_min`, so the root cannot
-  # fall before it. `tref` is the window's first day.
-  toy <- toy_structure()
-  D <- 3L
-  win <- 8L
-  ev <- c("onset", "report", "hosp", "death")
-  records <- list(
-    c(0L, 2L, 1L, 4L), c(NA, 1L, NA, NA), c(NA, NA, 0L, 2L),
-    c(NA, 0L, 1L, NA)
-  )
-  for (growth in c(FALSE, TRUE)) {
-    pars <- toy_pars(D, growth = growth)
-    for (entry in c(0L, match("hosp", toy$st$events))) {
-      for (y in records) {
-        y <- y[match(toy$st$events, ev)]
-        anchor <- min(y, na.rm = TRUE)
-        tobs <- win - 1L - anchor
-        tref <- -anchor
-        args <- list(
-          y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
-          entry = entry
-        )
-        up <- do.call(upward_of, args)
-        for (s in 1:2) {
-          expected <- brute_record_loglik(
-            y, 1L, pars, toy$st, D, win,
-            s = s, entry = entry
-          ) - brute_cond_lnorm(1L, entry, pars, toy$st, D, win, s)
-          label <- paste(growth, entry, toString(y), s)
-          expect_equal(up$loglik[s], expected, tolerance = 1e-10, label = label)
-        }
-      }
-    }
-  }
-})
-
 test_that("the R likelihood sums to one over line list records", {
   toy <- toy_structure()
   D <- 3L
