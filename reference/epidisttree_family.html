@@ -141,7 +141,10 @@ appear once.</p>
 <p>Any family that <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> supports and <code>primarycensored</code>
 implements can be used: <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">brms::lognormal()</a></code>, <code>Gamma(link = "log")</code>,
 <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">brms::weibull()</a></code>, <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">brms::exponential()</a></code> or <code><a href="https://epidist.epinowcast.org/reference/gengamma.html" class="external-link">epidist::gengamma()</a></code>.
-Character names (<code>"lognormal"</code>, <code>"gamma"</code>, ...) are also accepted.</p>
+Character names (<code>"lognormal"</code>, <code>"gamma"</code>, ...) are also accepted.
+The default priors are for the links of these families, so a parameter
+with another link needs its own <code>prior</code>. <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma()</a></code> without a link has the
+inverse link.</p>
     </div>
 
     <div class="section level2">

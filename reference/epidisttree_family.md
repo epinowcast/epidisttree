@@ -65,7 +65,11 @@ supports and `primarycensored` implements can be used:
 [`brms::exponential()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
 or
 [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html).
-Character names (`"lognormal"`, `"gamma"`, ...) are also accepted.
+Character names (`"lognormal"`, `"gamma"`, ...) are also accepted. The
+default priors are for the links of these families, so a parameter with
+another link needs its own `prior`.
+[`Gamma()`](https://rdrr.io/r/stats/family.html) without a link has the
+inverse link.
 
 ## Examples
 
