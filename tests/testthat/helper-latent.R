@@ -558,11 +558,11 @@ latent_no_record <- function(data, st, dp, win, D, tend, pmiss = dp$pmiss,
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
     list(i = 1L), dp, list(Dk = Dk)
   ))
-  lags <- do.call(fns$epidisttree_latent_lags, c(
-    list(i = 1L), dp, list(Dk = Dk, lagmax = Dk, lnorm = lnorm)
-  ))
   tails <- do.call(fns$epidisttree_latent_tails, c(
-    list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = tend)
+    list(i = 1L), dp, list(Dk = Dk, lnorm = lnorm, tend = max(Dk))
+  ))
+  lags <- do.call(fns$epidisttree_latent_lags, c(
+    list(i = 1L), dp, list(Dk = Dk, lagmax = Dk, tails = tails)
   ))
   return(exp(fns$epidisttree_latent_no_record(
     parent = as.integer(st$parent[1, ]),
@@ -644,9 +644,14 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
 # The latent lpmf of the rows `at` of `data`, with every event at the same
 # position in its range. `lq` holds the log root curves, a day by curve
 # matrix, for a model with one.
-latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
-                        uppers = .edt_model_dates(data, "edt_u"),
-                        lq = NULL, at = seq_len(nrow(data))) {
+latent_lpmf <- function(...) {
+  call_args <- latent_lpmf_args(...)
+  return(do.call(call_args$fns$tree_lpmf, call_args$args))
+}
+
+latent_lpmf_args <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
+                             uppers = .edt_model_dates(data, "edt_u"),
+                             lq = NULL, at = seq_len(nrow(data))) {
   st <- attr(data, "structure")
   n_e <- length(st$events)
   days <- lapply(seq_len(n_e), function(e) {
@@ -677,7 +682,31 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
       return(if (length(x) == nrow(data)) x[at] else x)
     })
   )
-  return(do.call(fns$tree_lpmf, call_args))
+  return(list(fns = fns, args = call_args))
+}
+
+# A Stan function `tree_nodes()` that takes the arguments of the latent lpmf
+# for one row, with a set of times in each row of `u` and `wt`, and returns the
+# density at each set. One call from R then covers every node.
+latent_nodes_code <- function(data) {
+  code <- .edt_stan_lpmf(data)
+  parts <- regmatches(code, regexec("real tree_lpmf\\(([^)]*)\\) \\{", code))
+  declared <- parts[[1]][2]
+  # The sizes of arrays hold commas too.
+  plain <- strsplit(gsub("\\[[^]]*\\]", "", declared), ",", fixed = TRUE)[[1]]
+  vars <- sub("^.*\\s", "", trimws(plain))
+  vars[vars %in% c("u", "wt")] <- sprintf(
+    "to_matrix(%s[j])", vars[vars %in% c("u", "wt")]
+  )
+  return(sprintf(
+    paste(
+      "vector tree_nodes(%s) {", "  vector[rows(u)] out;",
+      "  for (j in 1:rows(u)) {", "    out[j] = tree_lpmf(%s | %s);", "  }",
+      "  return out;", "}",
+      sep = "\n"
+    ),
+    declared, vars[1], toString(vars[-1])
+  ))
 }
 
 # The likelihood of each row of `data` with its times integrated out of the
@@ -685,6 +714,7 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
 # event takes, the root's and the one other event's of a pathway by default.
 # Events that are never on the same pathway can take the same time. Each branch
 # of the lpmf reads a time from `u` or from `wt`, so both hold the same value.
+# `fns` are compiled with `latent_nodes_code()` or without it, which is slower.
 latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   quad <- latent_gauss(q)
   n_e <- length(attr(data, "structure")$events)
@@ -694,6 +724,13 @@ latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   nodes <- as.matrix(expand.grid(rep(list(seq_len(q)), max(time))))
   wq <- apply(nodes, 1, function(k) prod(quad$w[k]))
   return(vapply(seq_len(nrow(data)), function(i) {
+    if ("tree_nodes" %in% names(fns)) {
+      call_args <- latent_lpmf_args(fns, one, pars, at = i, ...)$args
+      call_args$u <- matrix(quad$x[nodes[, time]], ncol = n_e)
+      call_args$wt <- call_args$u
+      dens <- do.call(fns$tree_nodes, call_args)
+      return(log(sum(wq * exp(dens))))
+    }
     dens <- vapply(seq_len(nrow(nodes)), function(j) {
       at <- matrix(quad$x[nodes[j, time]], 1, n_e)
       return(latent_lpmf(fns, one, pars, u = at, w = at, at = i, ...))
@@ -718,10 +755,12 @@ marginal_row_ll <- function(data, dpars) {
 
 # The log likelihood of row `i` of `data` in continuous time, worked out from
 # the definition of the model in plain R. It shares no code with either model.
-# The delays are lognormal, wrong dates are uniform and the root's time is
-# uniform over its window. Every event has one time, which the delays into and
+# The delays are lognormal. Every event has one time, which the delays into and
 # out of it share. `par` has `mu` and `sigma` for each delay, `perror`, `pmiss`
-# and `path`, the probability of each pathway. `q` nodes are used on each day.
+# and `path`, the probability of each pathway. Wrong dates are uniform, or have
+# the error families of `brute_wrong()` when `par` has them. The root is uniform
+# over its window, or has the weight `par$root` on each day of it. `q` nodes are
+# used on each day.
 direct_row_ll <- function(data, i, par, q = 10L) {
   st <- attr(data, "structure")
   most <- unname(attr(data, "max_delay"))
@@ -759,7 +798,12 @@ direct_row_ll <- function(data, i, par, q = 10L) {
       }
       until <- if (e == lists) horizon else min(seen, horizon)
       right <- day >= dates$first[e] & day <= dates$last[e]
-      wrong <- (day < until) / max(1, min(data$edt_ewin[i], until))
+      # A range of days that is wrong has the mean over its days.
+      wrong <- (day < until) * rowMeans(matrix(vapply(
+        seq(dates$first[e], dates$last[e]), brute_wrong, numeric(length(day)),
+        u = day, tref = 0, win = max(1, min(data$edt_ewin[i], until)),
+        pars = par
+      ), nrow = length(day)))
       return((1 - pmiss) * ((1 - par$perror) * right + par$perror * wrong))
     }
     # The same for the event and all below it, given its time.
@@ -788,7 +832,8 @@ direct_row_ll <- function(data, i, par, q = 10L) {
     }
     days <- seq_len(min(win, horizon)) - 1
     return(sum(vapply(days, function(day) {
-      return(sum(gauss$w * given(root, day + gauss$x)) / win)
+      weight <- if (is.null(par$root)) 1 / win else par$root[day + 1]
+      return(sum(gauss$w * given(root, day + gauss$x)) * weight)
     }, numeric(1))))
   }
 

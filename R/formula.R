@@ -171,7 +171,8 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
   formula <- .edt_fix_dpars(formula, .edt_fixed_dpars(data))
   if (.edt_smooth_curve(data)) {
     if (is.null(formula$pforms$lroot)) {
-      formula <- formula + brms::lf(.edt_default_lroot())
+      default <- .edt_default_lroot(as.numeric(attr(data, "edt_W")))
+      formula <- formula + brms::lf(default)
     }
     .edt_check_curve_day(formula)
     formula <- .edt_inline_curve_vars(formula, data)
@@ -203,15 +204,9 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
   }
   resp <- as.character(lhs)
   later <- delays$name[-1]
-  # The family's parameters when the delays have one, and those of the
-  # families epidist supports otherwise.
-  base <- if (is.null(delays$family)) {
-    c("mu", "sigma", "shape", "phi", "nu")
-  } else {
-    unique(unlist(lapply(delays$family, `[[`, "dpars")))
-  }
+  dpars <- .edt_supported_dpars()
   named <- later[vapply(
-    later, function(k) resp %in% paste0(base, k), logical(1)
+    later, function(k) resp %in% paste0(dpars, k), logical(1)
   )]
   if (length(named) > 0) {
     cli_abort(c(

@@ -13,7 +13,9 @@
 to warn.}
 }
 \value{
-\code{NULL}, invisibly. It warns for each delay with more mass beyond
+A \code{tibble}, invisibly, with one row per delay and columns \code{delay},
+\code{max_delay}, \code{beyond}, \code{.row} and \code{flagged}, as in
+\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}}. It warns for each delay with more mass beyond
 its maximum than \code{tail}.
 }
 \description{

@@ -22,6 +22,7 @@
 #' unique patterns of recorded dates, so each row is expanded to one individual
 #' per count in `n`.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
 #'   `epidist_tree_model` from [as_epidist_tree_model()].
@@ -112,7 +113,7 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   out <- lapply(which(counts > 0), function(i) {
     rw <- .edt_prep_row(i, prep)
     st <- rw$st
-    paths <- .edt_row_pathways(rw, prep)
+    paths <- .edt_node_pathways(rw, prep, sides = 0L)
     set <- paths$set
     ups <- .edt_pathway_ups(paths)
     reps <- Map(function(rw, up) {

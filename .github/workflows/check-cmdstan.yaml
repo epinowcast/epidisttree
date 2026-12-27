@@ -80,22 +80,16 @@ jobs:
             filter: '^stan-direct$'
           - group: open-pathways-1
             filter: '^open-pathways-1$'
-          - group: open-pathways-2
-            filter: '^open-pathways-2$'
           - group: open-pathways-3
             filter: '^open-pathways-3$'
-          - group: open-pathways-5
-            filter: '^open-pathways-5$'
           - group: int-latent
             filter: '^int-latent$'
           - group: root-curve
             filter: '^(root-curve|newdata|per-event)$'
           - group: last-contact
-            filter: '^last-contact$'
+            filter: '^(last-contact|pending-tail)$'
           - group: int-threading-fit
             filter: '^int-threading-fit$'
-          - group: int-threading-curve
-            filter: '^int-threading-curve$'
           - group: int-threading-open
             filter: '^int-threading-open$'
           - group: int-threading-pathway
@@ -121,13 +115,13 @@ jobs:
           - group: latent-kernels
             filter: '^latent-(kernels|lpmf)$'
           - group: latent-parts
-            filter: '^latent-(random|onset|stan|tref)$'
+            filter: '^latent-(all-happened|day-mass|random|onset|stan|tref|upper-tail)$'
           - group: refit
             filter: '^refit$'
           - group: ranges
             filter: '^(later-range|root-range|interval-dates|closed-form)$'
           - group: small
-            filter: '^(stan-parts|within-day-stan|fit-args|pmiss-uncensored|helper-stan|int-rstan|docs)$'
+            filter: '^(stan-parts|within-day-stan|node-(days|tail)|fit-args|pmiss-uncensored|helper-stan|int-rstan|docs)$'
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -153,9 +147,11 @@ jobs:
           PKG_SYSREQS: false
         with:
           install-pandoc: false
+          # RcppEigen 0.5 breaks rstan compiles with AVX (stan-dev/rstan#1204).
           extra-packages: |
             local::.
             any::testthat
+            RcppEigen@0.3.4.0.2
 
       - name: Install cmdstanr
         run: |

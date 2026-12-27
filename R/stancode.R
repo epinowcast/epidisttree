@@ -277,9 +277,11 @@ epidist_stancode.epidist_tree_model <- function(
 #' The placeholders are:
 #' - `edt_delay_pmf_cases`, one case per delay in
 #'   `epidisttree_delay_pmf_k()`, with its `primarycensored` parameters;
-#' - `edt_delay_lpdf_cases` and `edt_delay_lcdf_cases`, one case per delay
-#'   in `epidisttree_delay_lpdf_k()` and `epidisttree_delay_lcdf_k()`,
-#'   with the family's own density and distribution function;
+#' - `edt_delay_lpdf_cases`, `edt_delay_lcdf_cases` and
+#'   `edt_delay_lccdf_cases`, one case per delay in
+#'   `epidisttree_delay_lpdf_k()`, `epidisttree_delay_lcdf_k()` and
+#'   `epidisttree_delay_lccdf_k()`, with the family's own density,
+#'   distribution function and upper tail;
 #' - `edt_dpar_cases`, one case per distributional parameter in
 #'   `epidisttree_dpar()`;
 #' - `edt_dpars_decl` and `edt_dpars_pack`, the distributional parameters as
@@ -336,6 +338,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_delay_kernel_cases = .edt_delay_pmf_cases(data, spec, kernel = TRUE),
     edt_delay_lpdf_cases = .edt_delay_density_cases(data, spec, "lpdf"),
     edt_delay_lcdf_cases = .edt_delay_density_cases(data, spec, "lcdf"),
+    edt_delay_lccdf_cases = .edt_delay_lccdf_cases(data, spec),
     edt_delay_logq_cases = .edt_delay_logq_cases(data, spec),
     edt_delay_exact_cases = .edt_delay_exact_cases(data),
     edt_quad_nodes = .edt_quad_stan(.edt_quad_of(data)),

@@ -12,7 +12,12 @@ made_up_fit <- function(data, formula = brms::bf(mu ~ 1), seed = 1,
 # Give a fit made-up draws in place of any it has.
 add_made_up_draws <- function(fit, seed, ndraws = 60L) {
   withr::local_seed(seed)
-  at <- c(sigma = -0.7, perror = -3, pmiss = -1, mu = 1.5)
+  # The scales of smooths, group terms and Gaussian processes come first, as
+  # they must stay above zero whichever parameter they belong to.
+  at <- c(
+    "^(sd|sds|sdgp|lscale)_" = 1, sigma = -0.7, perror = -3, pmiss = -1,
+    mu = 1.5
+  )
   draws <- lapply(stats::setNames(nm = .edt_fit_variables(fit)), function(v) {
     centre <- at[vapply(names(at), grepl, logical(1), x = v)]
     return(c(centre, 0)[[1]] + stats::rnorm(ndraws, 0, 0.15))

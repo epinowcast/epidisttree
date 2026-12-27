@@ -475,8 +475,9 @@ rstan_binary <- function(stanmodel) {
 
 # A simulated line list of `n` cases with two delays from onset, as a
 # `epidisttree` model, for tests that fit or compile a small model.
-two_delay_data <- function(n = 40) {
-  withr::local_seed(1)
+two_delay_data <- function(n = 40, seed = 1, max_delay = 15,
+                           primary = "curve") {
+  withr::local_seed(seed)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   obs <- as.Date("2025-02-20")
   sim <- simulate_epidisttree(
@@ -486,8 +487,23 @@ two_delay_data <- function(n = 40) {
   )
   return(suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
-    obs_date = obs, max_delay = 15
+    obs_date = obs, max_delay = max_delay, primary = primary
   )))
+}
+
+# The kernel of a delay from a parent at `from` in its day, or at any time in it
+# if `from` is -1, as `tree_lpmf()` builds it. The child is at its nodes if `to`
+# is 1, and in its day in the first column if 0.
+stan_node_kernel <- function(fns, D, id, params, from, nodes, to) {
+  build <- function(to) {
+    return(fns$epidisttree_node_kernel(
+      D, id, params, 1L, numeric(0), from, nodes$u, nodes$glw, to
+    ))
+  }
+  if (to == 0L) {
+    return(unname(build(0L)))
+  }
+  return(unname(fns$epidisttree_share_days(build(1L), build(0L)[, 1])))
 }
 
 # The distributional parameters as the Stan functions take them, in the

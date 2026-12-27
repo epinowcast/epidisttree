@@ -110,6 +110,34 @@
   return(.edt_stan_cases("k", cases))
 }
 
+#' One case per delay of the log of the family's upper tail
+#'
+#' That of a lognormal delay is the distribution function of its inverse, and
+#' that of a gamma or generalised gamma delay is `primarycensored`'s. A
+#' Weibull and an exponential delay have a closed form. The Weibull's is held
+#' above `-exp(700)`, as its gradient is not finite once it overflows.
+#' @param data An `epidist_tree_model`.
+#' @param spec The model's parameters from [.edt_dpar_spec()].
+#' @return Stan code as a string.
+#' @keywords internal
+.edt_delay_lccdf_cases <- function(data, spec) {
+  delays <- attr(data, "delays")
+  cases <- vapply(seq_len(nrow(delays)), function(k) {
+    fam <- delays$family[[k]]
+    refs <- .edt_dpar_ref(spec$delay[[k]], data)
+    native <- .edt_with_refs(fam$pcd_param %||% fam$param, fam, refs)
+    pars <- paste0("(", strsplit(native, ", ", fixed = TRUE)[[1]], ")")
+    return(do.call(sprintf, as.list(c(switch(.edt_family_name(fam),
+      lognormal = "dist_lcdf(inv(x) | {-%s, %s}, 1)",
+      gamma = "gamma_lcdf_lccdf_logx(log(x) + log(%2$s), %1$s)[2]",
+      weibull = "-exp(fmin(700, %s * (log(x) - log(%s))))",
+      exponential = "-%s * x",
+      gengamma = "gamma_lcdf_lccdf_logx(%s * (log(x) - log(%s)), %s)[2]"
+    ), pars))))
+  }, character(1))
+  return(.edt_stan_cases("k", cases))
+}
+
 #' The family's closed form quantile or starting point for it
 #'
 #' One case per delay of the log of its lag at a probability `P`, with

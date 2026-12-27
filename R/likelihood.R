@@ -78,8 +78,7 @@
 #'   With `nodes` (see [.edt_node_pars()]) an event whose time within its
 #'   day is shared by two or more delays and that is unrecorded between
 #'   records is integrated over that time at the nodes, and its beliefs are
-#'   a list with a matrix for each node. Only the log-likelihood is meant
-#'   to use them.
+#'   a list with a matrix for each node.
 #' @param st The tree structure from [.edt_delay_structure()].
 #' @param D Maximum delay, one for every delay or one per delay. Each pmf in
 #'   `pars` covers the largest.
@@ -220,7 +219,7 @@
   within_day <- if (is.null(pars$nodes)) {
     rep(FALSE, length(dates))
   } else {
-    .edt_within_day_events(g, st, obs)
+    .edt_within_day_events(g, st, obs, pars$nodes$sides %||% 2L)
   }
   n_node <- function(e) {
     return(if (within_day[e]) length(pars$nodes$u) else 1L)
@@ -742,26 +741,34 @@
   n_s <- NROW(pars$perror)
   n_e <- length(dates)
   days <- up$grid
+  n <- length(days)
   true <- matrix(NA_integer_, n_s, n_e)
   error <- matrix(NA, n_s, n_e)
+  # An event at nodes is drawn with its node, which the delays out of it use.
+  node <- matrix(1L, n_s, n_e)
   r <- up$order[1]
-  pick <- function(w) {
-    w[!is.finite(w)] <- 0
-    if (sum(w) <= 0) {
-      return(NA_integer_)
-    }
-    return(sample.int(length(w), 1, prob = w))
-  }
+  root <- .edt_root_belief(rw, up)
+  kernels <- .edt_draw_kernels(rw, up)
+  bel <- lapply(up$bel, function(b) {
+    return(if (is.list(b)) b else list(b))
+  })
   for (s in seq_len(n_s)) {
-    true[s, r] <- days[pick(up$bel[[r]][s, ])]
+    at <- .edt_draw_one(root[s, ]) - 1L
+    true[s, r] <- days[at %% n + 1L]
+    node[s, r] <- at %/% n + 1L
     for (e in up$order[-1]) {
-      tp <- true[s, st$parent[g, e]]
-      pmf <- pars$pmf[[st$pdelay[g, e]]][s, ]
-      idx <- match(tp + seq_along(pmf) - 1L, days)
+      p <- st$parent[g, e]
+      kern <- kernels[[e]]
+      n_d <- ncol(kern)
+      idx <- match(true[s, p] + seq_len(n_d) - 1L, days)
       ok <- !is.na(idx)
-      w <- numeric(length(pmf))
-      w[ok] <- pmf[ok] * up$bel[[e]][s, idx[ok]]
-      true[s, e] <- tp + pick(w) - 1L
+      w <- matrix(0, n_d, length(bel[[e]]))
+      for (j in seq_along(bel[[e]])) {
+        w[ok, j] <- kern[s, ok, node[s, p], j] * bel[[e]][[j]][s, idx[ok]]
+      }
+      at <- .edt_draw_one(w) - 1L
+      true[s, e] <- true[s, p] + at %% n_d
+      node[s, e] <- at %/% n_d + 1L
     }
   }
   # A true date outside the record makes it wrong. One of its days can still
@@ -776,6 +783,53 @@
     error[is.na(true[, e]), e] <- NA
   }
   return(list(true = true, error = error))
+}
+
+#' The belief about the root's day and node
+#' @inheritParams .edt_sample
+#' @return A matrix with a row for each draw and a column for each day, the
+#'   days of each node in turn.
+#' @keywords internal
+.edt_root_belief <- function(rw, up) {
+  bel <- up$bel[[up$order[1]]]
+  if (!is.list(bel)) {
+    return(bel)
+  }
+  return(do.call(cbind, lapply(seq_along(bel), function(i) {
+    return(rw$pars$nodes$w[, i] * bel[[i]])
+  })))
+}
+
+#' The delay probabilities that dates are drawn with
+#' @inheritParams .edt_sample
+#' @return A list with the output of [.edt_kernel_of()] for the delay into
+#'   each event, `NULL` for the root and events outside the pathway.
+#' @keywords internal
+.edt_draw_kernels <- function(rw, up) {
+  at_nodes <- vapply(up$bel, is.list, logical(1))
+  limits <- .edt_limits(rw$D, rw$st)
+  out <- vector("list", length(up$bel))
+  for (e in up$order[-1]) {
+    k <- rw$st$pdelay[rw$g, e]
+    p <- rw$st$parent[rw$g, e]
+    out[[e]] <- .edt_kernel_of(
+      rw$pars, k, at_nodes[p], at_nodes[e], limits[k]
+    )
+  }
+  return(out)
+}
+
+#' Draw one value by its weight
+#' @param w Weights. Rounding can leave the probability of a delay to a node
+#'   just below zero, which counts as zero.
+#' @return The index drawn, or `NA` when every weight is zero.
+#' @keywords internal
+.edt_draw_one <- function(w) {
+  w[!is.finite(w) | w < 0] <- 0
+  if (sum(w) <= 0) {
+    return(NA_integer_)
+  }
+  return(sample.int(length(w), 1, prob = w))
 }
 
 #' Mixture likelihood of an individual with several possible pathways

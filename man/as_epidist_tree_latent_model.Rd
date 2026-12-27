@@ -59,6 +59,10 @@ Each individual is conditioned on being in the line list, as in
 The probability of that is computed here at \code{quad_nodes} nodes within each
 day, and in that model from the daily delay pmfs, whatever its
 \code{quad_nodes}.
+Each delay's probability of ending on each day after a node is exact, so
+the nodes only place an event within its day.
+Without an observation date every event has happened, and both use the
+probabilities of a missing date only.
 The root time has the density of the root prior.
 }
 \details{
@@ -67,6 +71,8 @@ the square root of the number of individuals.
 More individuals narrow the posterior of the delay parameters but not of
 the times, so this puts both on a similar scale and shortens warm-up.
 It does not change the model.
+Reading the time of a single event, from \code{edt_zu} or \code{edt_zw}, can need
+longer chains than the delay parameters do.
 
 The times start in the middle of their ranges, also when an \code{init} given
 as a list or a function leaves them out.
@@ -80,6 +86,7 @@ The model takes the arguments of \code{\link[=as_epidist_tree_model]{as_epidist_
 likelihood of the rows, whatever \code{quad_nodes} is.
 That includes its probability of being in the line list from the daily
 delay pmfs.
+The draws of dates use 5 nodes too.
 \code{posterior_predict()} and \code{posterior_epred()} are not supported.
 
 \code{max_delay} cuts the time between two events here, and the number of days

@@ -1,30 +1,48 @@
-#' Check a fit for a chain that treats every date as wrong
+#' Check a fit
 #'
-#' A chain can settle where every recorded date is treated as wrong.
-#' Its error probability, `perror`, is then near 1 and the delays are too
-#' short.
-#' The default starting values make this rare, but it can still happen with
-#' your own `init`, a wider prior or other data.
-#' R-hat does not show it when every chain does this.
+#' Looks for three problems that R-hat and the other diagnostics of `brms` do
+#' not show. It warns about each one it finds and returns what it looked at.
 #'
-#' The check evaluates the error probability of each event, from the
-#' shared `perror` and the event's offset, at one row per stratum of the
-#' fit, with the model's formulas.
-#' It averages the probability over the rows and then over the draws of
-#' each chain.
-#' It warns, with class `epidisttree_wrong_mode`, when any chain averages
-#' above 0.9 for any event, whether or not the other chains agree.
-#' The same warning comes from `summary()` of a fit, and from
-#' [epidisttree_prob_draws()] and the other functions that return draws.
-#' Muffle it with [suppressWarnings()] using that class.
+#' * `wrong_dates`: a chain can settle where every recorded date is treated as
+#'   wrong. Its error probability, `perror`, is then near 1 and the delays are
+#'   too short. The default starting values make this rare, but it can still
+#'   happen with your own `init`, a wider prior or other data. R-hat does not
+#'   show it when every chain does this.
+#' * `error_reach`: an error kernel (see [epidisttree_family()]) extends to a
+#'   distance set by the prior on its scale. When the posterior of the scale is
+#'   higher, the kernel is cut short.
+#' * `delay_tail`: a delay is cut at its `max_delay`, and a recorded delay
+#'   longer than that is read as a wrong date. When more than 0.1% of a fitted
+#'   delay is beyond its `max_delay`, the cut matters.
+#'
+#' The checks use one row per stratum of the fit, with the model's formulas.
+#' For `wrong_dates` the error probability of each event, from the shared
+#' `perror` and the event's offset, is averaged over the rows and then over the
+#' draws of each chain. A chain is flagged when it averages above 0.9 for any
+#' event, whether or not the other chains agree.
+#'
+#' The warnings have the classes `epidisttree_wrong_mode`,
+#' `epidisttree_error_reach` and `epidisttree_delay_tail`. The same warnings
+#' come from `summary()` of a fit, and from [epidisttree_prob_draws()] and the
+#' other functions that return draws. Muffle one with [suppressWarnings()]
+#' using its class.
 #'
 #' @param object A fit from [epidist::epidist()] with an
 #'   `epidist_tree_model`.
-#' @return A `tibble` with one row per chain and event, with columns
-#'   `.chain`, `event` (`"perror"` when every event shares one value, and
-#'   otherwise the event's key as in its `perror<event>` offset), `perror`
-#'   (the chain's mean probability) and `flagged`. It is returned invisibly.
-#'   `.chain` is `NA` when the draws are a subset.
+#' @return A list of three `tibble`s, returned invisibly. The column `flagged`
+#'   of each says which rows gave a warning.
+#'
+#'   * `wrong_dates` has one row per chain and event, with `.chain`, `event`
+#'     (`"perror"` when every event shares one value, and otherwise the
+#'     event's key as in its `perror<event>` offset) and `perror`, the chain's
+#'     mean probability.
+#'   * `error_reach` has one row per error kernel, with `parameter`, the name
+#'     of its scale, `reach`, the days the kernel extends to in the fit, and
+#'     `needed`, the days it needs. It has no rows with uniform errors alone.
+#'   * `delay_tail` has one row per delay, with `delay`, its name in
+#'     [epidisttree_delays()], `max_delay`, `beyond`, the largest share of the
+#'     delay beyond it over the strata, and `.row`, the stratum with that
+#'     share.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -50,7 +68,7 @@ epidisttree_check_fit <- function(object) {
   pp <- .edt_prepare_draws(object, .edt_default_newdata(object))
   means <- .edt_wrong_mode(pp$prep, pp$index)
   .edt_warn_wrong_mode(means)
-  return(invisible(means))
+  return(invisible(c(list(wrong_dates = means), pp$checks)))
 }
 
 # Mean error probability above which a chain treats every date as wrong.

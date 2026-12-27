@@ -146,6 +146,9 @@ test_that("summary() leaves out terms fixed as they only move a level", {
   expect_identical(.edt_fixed_terms(prior), character(0))
   prior$source <- c("model", "user")
   expect_identical(.edt_fixed_terms(prior), "lroot_siteb")
+  # The intercept of a formula with `center = FALSE` is a coefficient.
+  prior$coef[1] <- "Intercept"
+  expect_identical(.edt_fixed_terms(prior), "lroot_Intercept")
 })
 
 test_that("summary() leaves the formula of the fit as brms has it", {

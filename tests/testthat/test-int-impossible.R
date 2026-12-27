@@ -30,7 +30,7 @@ impossible_density <- function(body, a) {
       ))
       suppressWarnings(mod$sample(
         data = list(), chains = 1, iter_warmup = 5, iter_sampling = 1,
-        refresh = 0, show_messages = FALSE, init = 0.5
+        refresh = 0, seed = 1, show_messages = FALSE, init = 0.5
       )) -> fit
       u <- fit$unconstrain_draws(format = "draws_matrix")[1, ] * 0 + a
       return(list(

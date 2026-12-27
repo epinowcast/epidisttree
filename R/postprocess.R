@@ -14,6 +14,19 @@
 #'   covariates in the model's formulas. Defaults to the rows the model was
 #'   fitted to, as in [epidist::delay_parameter_draws()].
 #'   [epidisttree_delay_summary_draws()] defaults to one row per stratum.
+#'   See the section on new data.
+#' @section New data:
+#' [epidisttree_delay_parameter_draws()],
+#' [epidisttree_delay_summary_draws()], [epidisttree_prob_draws()],
+#' [epidisttree_pathway_draws()] and [epidisttree_root_draws()] take rows of
+#' covariates as `newdata`. They also take `fit$data`. That has rows with a
+#' count `n` of 0, such as those for the days of the root curve, which hold no
+#' individuals and are left out.
+#'
+#' [epidisttree_date_draws()] and [epidisttree_projected_draws()] need the
+#' recorded dates of each individual, so their `newdata` must be model data
+#' from [as_epidist_tree_model()]. Leave it out to use the data of the fit.
+#' [epidisttree_predicted_draws()] takes either model data or `fit$data`.
 #' @param ... Arguments passed to [brms::prepare_predictions()], such as
 #'   `ndraws`, `draw_ids` or `re_formula`. With a subset of draws, `.chain`
 #'   and `.iteration` are `NA`, as in `tidybayes`.
@@ -90,7 +103,9 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #'   left out, as the curve is shared by every row. When a parameter uses a
 #'   covariate derived from the pathway, the strata are those of the rows
 #'   with individuals, so they hold only combinations of covariates that
-#'   occur.
+#'   occur. Rows of `fit$data` that hold no individuals are left out (see
+#'   the section on new data).
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @param vars Variables to stratify by, passed to
 #'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
 #'   Defaults to the variables in the model's formulas.
@@ -135,6 +150,7 @@ epidisttree_delay_summary_draws <- function(object, newdata = NULL, # nolint
   method <- match.arg(method)
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  newdata <- .edt_drop_window_rows(newdata)
   pp <- .edt_prepare(object, newdata, ...)
   return(.edt_delay_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)), probs,
@@ -269,8 +285,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' @return A numeric vector with draws varying fastest, then rows.
 #' @keywords internal
 .edt_dpar_long <- function(prep, dpar, rows) {
-  x <- brms::get_dpar(prep, dpar, i = rows)
-  return(as.numeric(matrix(x, nrow = prep$ndraws, ncol = length(rows))))
+  return(as.numeric(.edt_dpar_rows(prep, dpar)[, rows, drop = FALSE]))
 }
 
 #' Long draws of each delay from a `brmsprep`
@@ -480,7 +495,8 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 
 #' Prepare draws for `newdata` without checking them
 #' @inheritParams .edt_prepare
-#' @return As [.edt_prepare()].
+#' @return As [.edt_prepare()], with `checks`, the last two checks of
+#'   [epidisttree_check_fit()].
 #' @keywords internal
 .edt_prepare_draws <- function(object, newdata, ndraws = NULL,
                                draw_ids = NULL, ...) {
@@ -492,15 +508,11 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   info <- object$family$epidisttree
   newdata <- .edt_pathway_data(object, newdata, copies = FALSE)
   newdata <- .edt_fill_newdata(object, newdata)
-  in_window <- newdata$n == 0
-  if (!is.null(newdata[["edt_unit"]])) {
-    in_window <- in_window & newdata[["edt_unit"]] == 0
-  }
   # Without the columns that the rows of the window set, `brms` stops and
   # names those that are missing.
   has_cols <- all(c("n", "edt_tref", "root_day") %in% names(newdata))
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
-    has_cols && !any(in_window)) {
+    has_cols && !any(.edt_in_window(newdata))) {
     # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
     newdata <- as.data.frame(newdata)
@@ -513,8 +525,10 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
     object,
     newdata = newdata, ndraws = ndraws, draw_ids = draw_ids, ...
   )
-  .edt_check_reach(prep)
-  .edt_check_delay_tail(prep)
+  checks <- list(
+    error_reach = .edt_check_reach(prep),
+    delay_tail = .edt_check_delay_tail(prep)
+  )
   index <- as.data.frame(
     epidist::epidist_draw_index(object, ndraws = prep$ndraws)
   )
@@ -526,7 +540,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   }
   # Rows of one call share their delay pmfs through this cache.
   prep$edt_cache <- new.env(parent = emptyenv())
-  return(list(prep = prep, index = index))
+  return(list(prep = prep, index = index, checks = checks))
 }
 
 #' Posterior draws of the pathway probabilities
@@ -539,6 +553,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' formula names a `ppath` parameter (see [as_epidist_tree_model()]).
 #' Covariates of the `ppath` formulas are taken from `newdata`.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @return A `tibble` with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `pathway` and `prob`.
@@ -578,6 +593,7 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
                                       vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  newdata <- .edt_drop_window_rows(newdata)
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   rows <- seq_len(nrow(newdata))
   pathways <- attr(fit_data, "structure")$pathways
@@ -609,6 +625,7 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' probability is the shared one moved by the event's offset on the logit
 #' scale. Without an offset every event has the shared value.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_delay_summary_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
 #'   them. With a subset, `.chain` and `.iteration` are `NA`, as in
@@ -652,6 +669,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
                                    vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  newdata <- .edt_drop_window_rows(newdata)
   # A `pmiss` the model fixes itself is not in the likelihood. One the user
   # fixes is shown.
   shown <- !"pmiss" %in% .edt_default_dpars(object)
@@ -730,6 +748,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' of `tidybayes`, so summarise them afterwards, for example with
 #' [epidisttree_summarise_dates()].
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
 #'   them, as in `epidist`. The time taken and the size of the output grow
@@ -740,7 +759,8 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   [as_epidist_tree_model()] with one row per individual. `NULL`,
 #'   the default, uses the data the model was fitted to. These are
 #'   aggregated to unique patterns of recorded dates, so each row is
-#'   expanded to one individual per count, numbered in order.
+#'   expanded to one individual per count, numbered in order. `fit$data` is
+#'   not accepted, as it does not hold the calendar dates.
 #' @return A `tibble` with one row per individual, event in their pathway
 #'   and draw. Columns are the strata columns (the variables in the model's
 #'   formulas, less any derived from the pathway, which follow the sampled
@@ -810,7 +830,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
     i <- own[j]
     rw <- .edt_prep_row(i, prep)
     st <- rw$st
-    paths <- .edt_row_pathways(rw, prep)
+    paths <- .edt_node_pathways(rw, prep, sides = 0L)
     set <- paths$set
     ups <- .edt_pathway_ups(paths)
     smps <- Map(.edt_sample, paths$rows[set], ups)
@@ -1055,21 +1075,7 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #'   each row of `draws`.
 #' @keywords internal
 .edt_summary_obs <- function(draws, obs_date) {
-  if (is.null(obs_date)) {
-    return(Inf)
-  }
-  if (is.character(obs_date) && length(obs_date) == 1L &&
-    is.na(suppressWarnings(as.Date(obs_date, optional = TRUE)))) {
-    assert_names(names(draws), must.include = obs_date)
-    obs_date <- draws[[obs_date]]
-  } else if (length(obs_date) != 1L) {
-    cli_abort("{.arg obs_date} must be one date or the name of a column.")
-  }
-  out <- as.numeric(as.Date(obs_date))
-  if (anyNA(out)) {
-    cli_abort("{.arg obs_date} must not be missing.")
-  }
-  return(out)
+  return(.edt_obs_days(obs_date %||% Inf, draws))
 }
 
 #' Status of each date, following `chronofix_linelist()`
@@ -1096,14 +1102,28 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' @return A numeric vector of draws.
 #' @keywords internal
 .edt_get_dpar <- function(prep, dpar, i) {
-  p <- prep$dpars[[dpar]]
-  x <- if (is.list(p) && length(p[["gp"]]) > 0) {
+  x <- if (.edt_has_gp(prep, prep$dpars[[dpar]])) {
     .edt_whole_dpar(prep, dpar)[, i]
   } else {
     brms::get_dpar(prep, dpar, i = i)
   }
   if (length(x) == 1) x <- rep(x, prep$ndraws)
   return(as.numeric(x))
+}
+
+#' Whether a parameter has a Gaussian process
+#' @param prep A `brmsprep` object.
+#' @param x An element of `prep$dpars` or `prep$nlpars`.
+#' @return `TRUE` or `FALSE`. A non-linear parameter has one when a parameter
+#'   it uses does.
+#' @keywords internal
+.edt_has_gp <- function(prep, x) {
+  if (!is.list(x)) {
+    return(FALSE)
+  }
+  used <- prep$nlpars[x$used_nlpars]
+  return(length(x[["gp"]]) > 0 ||
+    any(vapply(used, .edt_has_gp, logical(1), prep = prep)))
 }
 
 #' A distributional parameter on every row
@@ -1144,12 +1164,14 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' `newdata` and day of the root window. A curve that uses covariates, such
 #' as `lroot ~ s(root_day, by = site)`, is given for each of their values.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to evaluate the curve at. They need only the
 #'   covariates in the model's formulas. Defaults to one row per
 #'   stratum of the variables in the `lroot` formula, from
 #'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
-#'   day of the root window is returned.
+#'   day of the root window is returned. Rows of `fit$data` that hold no
+#'   individuals are left out.
 #' @param vars Variables to stratify by, passed to
 #'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
 #'   Defaults to the variables in the `lroot` formula.
@@ -1229,7 +1251,13 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @keywords internal
 .edt_individual_rows <- function(object, newdata = NULL) {
   if (!is.null(newdata)) {
-    assert_class(newdata, "epidist_tree_model")
+    if (!is_epidist_tree_model(newdata)) {
+      cli_abort(c(
+        "{.arg newdata} must be model data from
+        {.fn as_epidist_tree_model}.",
+        i = "Leave it out to use the data the model was fitted to."
+      ))
+    }
     return(.edt_drop_window_rows(newdata))
   }
   rows <- .edt_drop_window_rows(.edt_fit_data(object))
@@ -1253,12 +1281,14 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'
 #' A fit with a smooth root curve has one row per day of the root window,
 #' with no individuals (see [.edt_window_rows()]). They are dropped when such
-#' data, for example `fit$data`, are passed to the date functions.
+#' data, for example `fit$data`, are passed to the functions that return
+#' draws.
 #' @param data An `epidist_tree_model`.
 #' @return `data` without rows whose weight `n` is zero.
 #' @keywords internal
 .edt_drop_window_rows <- function(data) {
-  keep <- data$n != 0
+  # `$` would match the start of a name, and new data may have no count.
+  keep <- data[["n"]] != 0
   if (all(keep)) {
     return(data)
   }
@@ -1274,22 +1304,31 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' kernel the fit used was cut short of where it would fall below 1% of
 #' its peak.
 #' @param prep A `brmsprep` of a `epidisttree` fit.
-#' @return `NULL`, invisibly. It warns when the 99th percentile of a kernel's
-#'   posterior scale needs a longer reach than the fit used.
+#' @return A `tibble`, invisibly, with one row per kernel and columns
+#'   `parameter`, `reach`, `needed` and `flagged`, as in
+#'   [epidisttree_check_fit()]. It warns when the 99th percentile of a
+#'   kernel's posterior scale needs a longer reach than the fit used.
 #' @keywords internal
 .edt_check_reach <- function(prep) {
   info <- .edt_family_info(prep)
   reach <- prep$data$edt_error_reach %||% info$error_reach
   kinds <- info$error %||% "uniform"
   size <- .edt_kernel_sizes(kinds)
-  for (kind in names(size)) {
-    if (!size[[kind]] %in% info$spec$dpars) next
+  size <- size[size %in% info$spec$dpars]
+  out <- tibble::tibble(
+    parameter = unname(size), reach = rep(as.integer(reach), length(size)),
+    needed = NA_integer_, flagged = NA
+  )
+  for (k in seq_along(size)) {
+    kind <- names(size)[k]
     s <- stats::quantile(
       as.numeric(brms::get_dpar(prep, size[[kind]])), 0.99,
       names = FALSE
     )
     needed <- as.integer(ceiling(s * .edt_error_kernels()[[kind]]$reach))
-    if (needed > reach) {
+    out$needed[k] <- needed
+    out$flagged[k] <- needed > reach
+    if (out$flagged[k]) {
       cli_warn(c(
         "The posterior of {.code {size[[kind]]}} needs an error kernel
         reaching {needed} days, but the fit used {reach}.",
@@ -1299,7 +1338,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
       ), class = "epidisttree_error_reach")
     }
   }
-  return(invisible(NULL))
+  return(invisible(out))
 }
 
 #' Warn when a fitted delay has mass beyond its maximum delay
@@ -1312,12 +1351,14 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @param prep A `brmsprep` of a `epidisttree` fit.
 #' @param tail The share of a delay's mass beyond its maximum above which
 #'   to warn.
-#' @return `NULL`, invisibly. It warns for each delay with more mass beyond
+#' @return A `tibble`, invisibly, with one row per delay and columns `delay`,
+#'   `max_delay`, `beyond`, `.row` and `flagged`, as in
+#'   [epidisttree_check_fit()]. It warns for each delay with more mass beyond
 #'   its maximum than `tail`.
 #' @keywords internal
 .edt_check_delay_tail <- function(prep, tail = 0.001) {
   info <- .edt_family_info(prep)
-  for (k in seq_len(nrow(info$delays))) {
+  out <- lapply(seq_len(nrow(info$delays)), function(k) {
     fam <- info$delays$family[[k]]
     delay_dist <- epidist::epidist_family_dist(fam)
     pars <- lapply(info$spec$delay[[k]], function(dpar) {
@@ -1328,18 +1369,26 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
     mass <- 1 - do.call(delay_dist$p, c(
       list(mx), delay_dist$args(stats::setNames(pars, delay_dist$dpars))
     ))
-    if (any(mass > tail, na.rm = TRUE)) {
-      at_row <- which.max(mass)
+    # Empty when no row has a delay that can be evaluated.
+    at_row <- which.max(mass)
+    beyond <- if (length(at_row) > 0) mass[[at_row]] else NA_real_
+    flagged <- !is.na(beyond) && beyond > tail
+    if (flagged) {
       cli_warn(c(
         "The fitted {.val {info$delays$name[[k]]}} delay has
-        {round(100 * max(mass, na.rm = TRUE), 1)}% of its mass beyond its
+        {round(100 * beyond, 1)}% of its mass beyond its
         {.arg max_delay} of {mx} days, at most in row {at_row} of the data.",
         i = "Recorded delays that long were read as wrong dates. Refit
         with a higher {.arg max_delay} or {.arg obs_time_threshold}."
       ), class = "epidisttree_delay_tail")
     }
-  }
-  return(invisible(NULL))
+    return(tibble::tibble(
+      delay = info$delays$name[[k]], max_delay = mx, beyond = beyond,
+      .row = if (length(at_row) > 0) unname(at_row) else NA_integer_,
+      flagged = flagged
+    ))
+  })
+  return(invisible(do.call(rbind, out)))
 }
 
 #' Rows with no individuals left out of `log_lik`, `posterior_predict` and

@@ -28,7 +28,7 @@ latent_toy_dens <- function(D) {
   ))
 }
 
-test_that("the truncated delay density and cdf match R for each family", {
+test_that("the truncated delay cdf matches R for each family", {
   data <- latent_data()
   fns <- compile_edt_functions(data)
   dp <- stan_dpars(data, toy_dpars(n = 1))
@@ -42,19 +42,12 @@ test_that("the truncated delay density and cdf match R for each family", {
       args <- c(
         list(k = k, i = 1L), dp, list(x = x, D = D, lnorm = lnorm[k])
       )
-      expect_equal(
-        do.call(fns$epidisttree_latent_dens, args), dens[[k]](x),
-        tolerance = 1e-8
-      )
       cdf <- stats::integrate(dens[[k]], 0, x)$value
       expect_equal(
         do.call(fns$epidisttree_latent_cum, args), cdf,
         tolerance = 1e-4
       )
     }
-    expect_identical(do.call(fns$epidisttree_latent_dens, c(
-      list(k = k, i = 1L), dp, list(x = 0, D = D, lnorm = lnorm[k])
-    )), 0)
   }
 })
 

@@ -296,3 +296,78 @@ test_that("moment matching has the fit's own posterior and one person's data", {
   other <- quiet_loo(made_up_fit(people[-1, ]))
   expect_error(loo::loo_moment_match(fits$merged, other), "not of this fit")
 })
+
+# A fit of the marginal model of epidist, whose fits have the same class.
+epidist_marginal_fit <- function(seed = 1) {
+  withr::local_seed(3)
+  n <- 30
+  onset <- as.Date("2025-01-01") + sample(0:20, n, TRUE)
+  linelist <- data.frame(
+    onset = onset, report = onset + sample.int(9, n, TRUE),
+    end = as.Date("2025-02-10")
+  )
+  model <- suppressMessages(epidist::as_epidist_marginal_model(
+    epidist::as_epidist_linelist_data(
+      linelist,
+      pdate_lwr = "onset", sdate_lwr = "report", obs_date = "end"
+    )
+  ))
+  return(made_up_fit(model, seed = seed))
+}
+
+test_that("loo(), waic() and weights of another epidist model are of brms", {
+  fits <- list(epidist_marginal_fit(1), epidist_marginal_fit(2))
+  plain <- lapply(fits, function(fit) {
+    class(fit) <- setdiff(class(fit), "epidist_fit")
+    return(fit)
+  })
+  expect_false(identical(class(fits[[1]]), class(plain[[1]])))
+  each <- list(loo = loo::loo, waic = loo::waic)
+  for (name in names(each)) {
+    got <- suppressWarnings(each[[name]](fits[[1]], model_names = "one"))
+    want <- suppressWarnings(each[[name]](plain[[1]], model_names = "one"))
+    expect_identical(got$pointwise, want$pointwise, label = name)
+    got <- suppressWarnings(
+      each[[name]](fits[[1]], fits[[2]], model_names = c("one", "two"))
+    )
+    want <- suppressWarnings(
+      each[[name]](plain[[1]], plain[[2]], model_names = c("one", "two"))
+    )
+    expect_identical(got$diffs, want$diffs, label = name)
+  }
+  weigh <- function(x) {
+    return(suppressWarnings(
+      loo::loo_model_weights(x[[1]], x[[2]], model_names = c("one", "two"))
+    ))
+  }
+  expect_identical(weigh(fits), weigh(plain))
+})
+
+test_that("a fit of another epidist model goes on to the next method", {
+  fit <- epidist_marginal_fit()
+  class(fit) <- c("epidist_fit", "next_fit", "brmsfit")
+  asked <- function(x, ...) {
+    return(list(class = class(x), given = list(...)))
+  }
+  # Methods defined here are found from here.
+  loo.next_fit <- asked
+  waic.next_fit <- asked
+  kfold.next_fit <- asked
+  reloo.next_fit <- asked
+  loo_moment_match.next_fit <- asked
+  loo_model_weights.next_fit <- asked
+  a <- list(class = class(fit), given = list(k_threshold = 0.5, extra = 1))
+  loo <- loo::loo
+  waic <- loo::waic
+  kfold <- loo::kfold
+  reloo <- brms::reloo
+  loo_moment_match <- loo::loo_moment_match
+  loo_model_weights <- loo::loo_model_weights
+  expect_identical(loo(fit, k_threshold = 0.5, extra = 1), a)
+  expect_identical(waic(fit, k_threshold = 0.5, extra = 1), a)
+  expect_identical(reloo(fit, k_threshold = 0.5, extra = 1), a)
+  expect_identical(loo_moment_match(fit, k_threshold = 0.5, extra = 1), a)
+  expect_identical(loo_model_weights(fit, k_threshold = 0.5, extra = 1), a)
+  a$given <- list(K = 5, group = "age")
+  expect_identical(kfold(fit, K = 5, group = "age"), a)
+})

@@ -40,24 +40,12 @@ unsampled_prep <- function(data, formula = brms::bf(mu ~ 1), ndraws = 30L) {
   return(prep)
 }
 
-two_delay_data <- function(primary, seed) {
-  withr::local_seed(seed)
-  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_epidisttree(
-    60, delays,
-    mean = c(3, 5), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = as.Date("2025-02-20"),
-    obs_date = as.Date("2025-02-20")
-  )
-  return(suppressMessages(as_epidist_tree_model(
-    sim$observed, delays,
-    obs_date = as.Date("2025-02-20"), max_delay = 40, primary = primary
-  )))
-}
-
 test_that("the Stan row log-likelihood matches the R one", {
   skip_if_no_cmdstan()
-  prep <- unsampled_prep(two_delay_data("uniform", 1))
+  prep <- unsampled_prep(two_delay_data(
+    60,
+    seed = 1, max_delay = 40, primary = "uniform"
+  ))
   got <- stan_log_lik(prep)
   expect_false(is.null(got))
   expect_equal(
@@ -86,7 +74,10 @@ test_that("the Stan row log-likelihood matches the R one for open rows", {
 
 test_that("the Stan row log-likelihood matches with a root curve", {
   skip_if_no_cmdstan()
-  prep <- unsampled_prep(two_delay_data("curve", 2))
+  prep <- unsampled_prep(two_delay_data(
+    60,
+    seed = 2, max_delay = 40, primary = "curve"
+  ))
   expect_false(is.null(stan_log_lik(prep)))
   expect_equal(
     log_lik_with(prep, TRUE), log_lik_with(prep, FALSE),

@@ -53,6 +53,10 @@ expect_same_density <- function(data, formula, family, pars) {
   code <- as.character(build(brms::make_stancode))
   sdata <- unclass(build(brms::make_standata))
   attributes(sdata) <- attributes(sdata)["names"]
+  # A value for each term of the root curve, however many it has.
+  if (!is.null(sdata$Ks_lroot)) {
+    pars$bs_lroot <- as.array(rep_len(c(1, 0.3, -0.2), sdata$Ks_lroot))
+  }
   dims <- c(sdata$edt_Nu, sdata$edt_E)
   near_middle <- function(seed) {
     return(withr::with_seed(
@@ -101,7 +105,7 @@ test_that("sampling the logit of the positions leaves their density as it is", {
       Intercept = 1.2, Intercept_shape = 0.8, Intercept_muonsethosp = 1.6,
       Intercept_shapeonsethosp = 1, Intercept_perror = -2,
       Intercept_pmiss = -2, Intercept_errorscale = 1,
-      Intercept_errorthetalaplace = 0.2, bs_lroot = c(1, 0.3, -0.2)
+      Intercept_errorthetalaplace = 0.2
     )
   )
 })

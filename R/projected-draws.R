@@ -20,6 +20,7 @@
 #' already in it.
 #' The model must be fitted with an observation date.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_date_draws
 #' @param obs_date The date to project the line list to, a `Date`, or `Inf`
 #'   for the fully reported line list.
@@ -65,8 +66,7 @@
 #' @export
 epidisttree_projected_draws <- function(object, newdata = NULL,
                                         obs_date = Inf, ndraws = NULL, ...) {
-  assert_scalar(obs_date)
-  obs_date <- as.Date(obs_date)
+  obs_date <- as.Date(.edt_obs_days(obs_date))
   rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
   pp <- .edt_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {

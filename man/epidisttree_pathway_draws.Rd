@@ -23,7 +23,8 @@ stratum of the variables in the model's formulas, from
 left out, as the curve is shared by every row. When a parameter uses a
 covariate derived from the pathway, the strata are those of the rows
 with individuals, so they hold only combinations of covariates that
-occur.}
+occur. Rows of \code{fit$data} that hold no individuals are left out (see
+the section on new data).}
 
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
 them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
@@ -49,6 +50,21 @@ the model when some row has more than one possible pathway, or the
 formula names a \code{ppath} parameter (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}).
 Covariates of the \code{ppath} formulas are taken from \code{newdata}.
 }
+\section{New data}{
+
+\code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
+\code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}}, \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
+\code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}} and \code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}} take rows of
+covariates as \code{newdata}. They also take \code{fit$data}. That has rows with a
+count \code{n} of 0, such as those for the days of the root curve, which hold no
+individuals and are left out.
+
+\code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}} and \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}} need the
+recorded dates of each individual, so their \code{newdata} must be model data
+from \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Leave it out to use the data of the fit.
+\code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}} takes either model data or \code{fit$data}.
+}
+
 \examples{
 \dontrun{
 delays <- epidisttree_delays(

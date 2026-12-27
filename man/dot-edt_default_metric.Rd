@@ -4,7 +4,13 @@
 \alias{.edt_default_metric}
 \title{Set the sampler's metric when the user has not}
 \usage{
-.edt_default_metric(data, args, family, formula)
+.edt_default_metric(
+  data,
+  args,
+  family,
+  formula,
+  model = .edt_brms_model(data, family, formula, args$data2)
+)
 }
 \arguments{
 \item{data}{The transformed data, the output of
@@ -16,6 +22,8 @@ which are passed on to \code{fn}.}
 \item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
+
+\item{model}{Output of \code{\link[=.edt_brms_model]{.edt_brms_model()}}.}
 }
 \value{
 \code{args}, with \code{metric}, or \code{control$metric} for the \code{rstan}

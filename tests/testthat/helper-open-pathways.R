@@ -117,14 +117,11 @@ open_dpars <- function(data, ndraws, ppath) {
   )))
 }
 
-# The summed log_lik of a short fit at one draw, and the Stan lpmf at the
+# The summed log_lik of a fit at one draw, from the likelihood in R or with
+# `stan = TRUE` from the Stan program for log_lik, and the Stan lpmf at the
 # parameters `brms` gives each row for that draw.
-loglik_and_lpmf <- function(data, formula) {
-  fit <- suppressMessages(suppressWarnings(epidist::epidist(
-    data,
-    formula = formula, family = brms::lognormal(), backend = "cmdstanr",
-    chains = 1, iter = 40, warmup = 20, refresh = 0, seed = 1
-  )))
+loglik_and_lpmf <- function(data, formula, fit, stan = FALSE) {
+  withr::local_options(epidisttree.stan_log_lik = stan)
   prep <- brms::prepare_predictions(fit, draw_ids = 1)
   ll <- vapply(seq_len(prep$nobs), prep$family$log_lik, numeric(1),
     prep = prep
@@ -197,22 +194,19 @@ uncensored_pieces <- function(tdata, i, pm) {
   ))
 }
 
-# Checks that `log_lik` matches the Stan lpmf for each formula, and that
-# each individual has a row per pathway.
-expect_loglik_matches <- function(formulas) {
-  sim <- open_sim(40, 5)
-  expect_true(attr(sim, "edt_open"))
-  for (term in names(formulas)) {
-    res <- loglik_and_lpmf(sim, formulas[[term]])
-    # Each individual has a row for each pathway, and the rest are rows that
-    # hold nothing.
-    expect_identical(
-      sum(res$tdata$edt_unit > 0), 2L * sum(res$tdata$n > 0),
-      label = term
-    )
-    expect_equal(res$ll, res$lp, tolerance = 1e-8, label = term)
-  }
-  return(invisible(NULL))
+# Checks that `log_lik` matches the Stan lpmf, and that each individual has a
+# row for each of its two pathways. The other rows hold nothing.
+expect_loglik_matches <- function(data, formula,
+                                  fit = made_up_fit(data, formula),
+                                  stan = FALSE, label = NULL) {
+  res <- loglik_and_lpmf(data, formula, fit, stan)
+  expect_identical(
+    sum(res$tdata$edt_unit > 0), 2L * sum(res$tdata$n > 0),
+    label = label
+  )
+  expect_true(is.finite(res$ll), label = label)
+  expect_equal(res$ll, res$lp, tolerance = 1e-8, label = label)
+  return(invisible(res))
 }
 
 # Four pathways as in the Ebola line lists. No row is known to be on

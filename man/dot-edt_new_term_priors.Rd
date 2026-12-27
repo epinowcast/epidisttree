@@ -4,7 +4,7 @@
 \alias{.edt_new_term_priors}
 \title{Join the model's priors for the terms a new formula adds}
 \usage{
-.edt_new_term_priors(prior, data, formula)
+.edt_new_term_priors(prior, data, formula, data2 = NULL)
 }
 \arguments{
 \item{prior}{The \code{brmsprior} of the fit, or \code{NULL} when it is not known.}
@@ -12,6 +12,8 @@
 \item{data}{The transformed data.}
 
 \item{formula}{The new formula.}
+
+\item{data2}{The \code{data2} of the refit, or \code{NULL}.}
 }
 \value{
 \code{prior}, with the model's default priors for other parameters. It

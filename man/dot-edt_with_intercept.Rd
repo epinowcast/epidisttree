@@ -4,17 +4,10 @@
 \alias{.edt_with_intercept}
 \title{Parameters with an intercept}
 \usage{
-.edt_with_intercept(data, family, formula, data2 = NULL)
+.edt_with_intercept(prior)
 }
 \arguments{
-\item{data}{The transformed data, the output of
-\code{\link[epidist:epidist_transform_data_model]{epidist_transform_data_model()}}.}
-
-\item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
-
-\item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
-
-\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
+\item{prior}{The default priors of the model, from \code{brms}.}
 }
 \value{
 A list with the names \code{dpars} of the distributional parameters, with

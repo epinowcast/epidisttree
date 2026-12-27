@@ -29,6 +29,7 @@ individual_draws <- list(
 )
 
 test_that("date and projected draws have the strata of each individual", {
+  withr::local_seed(1)
   skip_on_cran()
   fit <- strata_fit(brms::bf(mu ~ age, perror ~ grp))
   local_date_draws()
@@ -42,6 +43,7 @@ test_that("date and projected draws have the strata of each individual", {
 })
 
 test_that("a covariate that follows the pathway is not a strata column", {
+  withr::local_seed(1)
   fit <- strata_fit(brms::bf(mu ~ outcome + grp))
   local_date_draws()
   for (draws in individual_draws) {
@@ -52,6 +54,7 @@ test_that("a covariate that follows the pathway is not a strata column", {
 })
 
 test_that("draws have no strata columns without covariates", {
+  withr::local_seed(1)
   fit <- strata_fit(brms::bf(mu ~ 1))
   local_date_draws()
   for (draws in individual_draws) {

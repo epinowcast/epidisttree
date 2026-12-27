@@ -512,12 +512,12 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
   if (length(bad) > 0) {
     coefs <- unique(unlist(lost))
     cli_abort(c(
-      "{length(bad)} refit{?s} would leave out everyone with data on
-      {.val {coefs}}.",
-      x = "{cli::qty(coefs)}The refit would have no data on {?it/them}, and
-      {?it has a flat prior/they have flat priors}.",
+      "{length(bad)} refit{?s} could not estimate {.val {coefs}} from the
+      people {cli::qty(length(bad))}{?it keeps/they keep}.",
+      x = "{cli::qty(coefs)}{?It has a flat prior, so it needs/They have flat
+      priors, so they need} people with different values of the covariates.",
       i = "Set a prior on {cli::qty(coefs)}{?it/each of them}, or use folds
-      that keep some of these people in every refit, for example with
+      that keep such people in every refit, for example with
       {.code folds = \"stratified\"}."
     ))
   }

@@ -4,7 +4,12 @@
 \alias{.edt_init_delays}
 \title{Prior medians of the delay parameters that start a \code{epidisttree} fit}
 \usage{
-.edt_init_delays(data, family, formula, data2 = NULL, ...)
+.edt_init_delays(
+  data,
+  family,
+  formula,
+  model = .edt_brms_model(data, family, formula)
+)
 }
 \arguments{
 \item{data}{The transformed data, the output of
@@ -14,9 +19,7 @@
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 
-\item{data2}{The \code{data2} given to \code{\link[brms:brm]{brms::brm()}}, or \code{NULL}.}
-
-\item{...}{Passed to \code{\link[brms:make_standata]{brms::make_standata()}}, such as \code{drop_unused_levels}.}
+\item{model}{Output of \code{\link[=.edt_brms_model]{.edt_brms_model()}}.}
 }
 \value{
 A list with an element for each start, named as in the Stan code.

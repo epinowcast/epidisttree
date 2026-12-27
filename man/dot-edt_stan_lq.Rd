@@ -25,8 +25,8 @@ the root window, are computed once per log density evaluation and passed
 to every slice of the likelihood, so they work with \code{reduce_sum}
 threading. A fixed curve is data. A curve with a formula is the \code{lroot}
 predictor on the rows that hold the days of the window, computed by the
-code \code{brms} writes for it (see \code{\link[=.edt_lroot_code]{.edt_lroot_code()}}), so any term \code{brms}
-allows there works. Its intercept is fixed at zero, as normalising
+code \code{brms} writes for it (see \code{\link[=.edt_lroot_code]{.edt_lroot_code()}}), so the \code{lroot} formula
+can use \code{brms} terms. Its intercept is fixed at zero, as normalising
 removes it.
 }
 \keyword{internal}

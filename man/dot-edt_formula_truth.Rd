@@ -28,10 +28,13 @@
 \code{formula}. Leave it out to get an error that lists the names to copy.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
-the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own.}
+the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own or to
+set the error family.}
 
 \item{error}{The error family, or several for a mixture, as in
-\code{\link[=epidisttree_family]{epidisttree_family()}}.}
+\code{\link[=epidisttree_family]{epidisttree_family()}}. \code{NULL}, the default, uses the error family of
+\code{family}, which is uniform unless \code{\link[=epidisttree_family]{epidisttree_family()}} sets another. It
+stops if both are given and differ.}
 
 \item{simple}{The values of the other arguments, as built by
 \code{\link[=simulate_epidisttree]{simulate_epidisttree()}}.}
