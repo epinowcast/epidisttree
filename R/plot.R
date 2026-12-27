@@ -390,10 +390,10 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
   }
   if (is.null(y)) {
     return(ggplot2::geom_vline(
-      xintercept = as.Date(obs), linetype = "dashed", colour = "grey30"
+      xintercept = .Date(obs), linetype = "dashed", colour = "grey30"
     ))
   }
-  marks <- data.frame(.obs = as.Date(obs), .y = y)[dated, ]
+  marks <- data.frame(.obs = .Date(obs), .y = y)[dated, ]
   return(ggplot2::geom_point(
     data = marks, ggplot2::aes(x = .data$.obs, y = .data$.y),
     shape = "|", size = 4, colour = "grey30", inherit.aes = FALSE
@@ -494,7 +494,7 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   own_obs <- is.character(obs_date) && obs_date %in% names(draws)
   if (own_obs) obs <- obs[match(d$.row, draws$.row)]
   late <- d$status == "Not yet happened"
-  at_obs <- as.Date(ifelse(is.infinite(obs), NA_real_, obs))
+  at_obs <- .Date(ifelse(is.infinite(obs), NA_real_, obs))
   d$shown[late] <- if (own_obs) at_obs[late] else at_obs
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))

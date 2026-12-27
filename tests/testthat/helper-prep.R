@@ -1,4 +1,4 @@
-# A minimal `brmsprep` for a `epidisttree` data set, so the family's
+# A minimal `brmsprep` for an `epidisttree` data set, so the family's
 # `log_lik` and `posterior_predict` can be called without a fit. `dpars` is a
 # named list of parameter values, each a vector over draws shared by every
 # row. Parameters the model fixes (see .edt_fixed()) that are not given keep

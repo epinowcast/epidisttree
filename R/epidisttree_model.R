@@ -44,9 +44,9 @@
 #'
 #' With a finite `obs_date`, delays still to be recorded are cut short. So
 #' the 95th percentile is a Kaplan-Meier estimate from the same recorded
-#' delays, less the longest as above, in which each row still waiting for
-#' the later date of a delay is censored at the days it has been followed, to
-#' `obs_date` or to its last contact date if that is earlier.
+#' delays, less the longest as above. Each row still waiting for the later
+#' date of a delay is censored at the days it has been followed. It is
+#' followed to `obs_date`, or to its last contact date if that is earlier.
 #' A row is waiting only if every pathway it may take reaches the event and
 #' no event after it is recorded. A row waiting longer than the delay's
 #' maximum is taken to have a missing date, and the maximum depends on the
@@ -55,16 +55,16 @@
 #' to come, so the estimate errs high. If fewer than 20 delays are
 #' recorded, or the estimate does not reach the 95th percentile, the
 #' percentile comes from the recorded delays alone, with a warning naming
-#' the delay. With an `entry` event after the root, the line list holds only
-#' those whose entry event has happened, so the delays up to it are cut
-#' short with no row waiting for them. The estimate does not allow for that,
-#' and a warning is given.
+#' the delay. The *root event* is the first event of every pathway, such as
+#' onset. With an `entry` event after it, the line list holds only those whose
+#' entry event has happened, so the delays up to it are cut short with no row
+#' waiting for them. The estimate does not allow for that, and a warning is
+#' given.
 #'
 #' Delays longer than their maximum less one
 #' day are treated as wrong dates. So set `max_delay` for any delay you
 #' expect to be longer than the line list shows. A value for each delay lets
-#' you raise one delay without slowing the others. Lower a value to fit
-#' faster.
+#' you raise one delay without slowing the others.
 #'
 #' A row is treated as not censored, as
 #' [epidist::as_epidist_marginal_model()] treats a row as not truncated,
@@ -105,11 +105,14 @@
 #' [epidisttree_pathway_draws()] returns them. A covariate derived from the
 #' pathway, such as the outcome, is constant within each pathway among the
 #' rows whose pathway is known, and may enter any term of any parameter. Each
-#' individual then has a row for each pathway in the fit.
+#' individual then has a row for each pathway in the fit. If no row gives the
+#' value for a pathway, it is taken from the pathway's name when every known
+#' value is the same word of its own pathway's name, such as the last. So with
+#' `dead` known for `hospital-dead` and `alive` for `hospital-alive`,
+#' `community-alive` takes `alive`, and a message says so.
 #'
 #' With `threads`, the rows of an individual stay together, so the grainsize
 #' is rounded up to whole individuals.
-#' Threading helps line lists of several thousand rows and slows small ones.
 #'
 #' With open pathways, the missingness of an event that only some pathways
 #' have is confounded with the pathway probabilities. A row with neither
@@ -138,10 +141,10 @@
 #'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
-#' For a row with `obs_date = Inf` the root window instead ends at the latest
-#' first recorded date of such rows that another date of the same row
-#' supports, or at the latest first recorded date when no row has one. A
-#' date supports another when both can be right with every delay below its
+#' For a row with `obs_date = Inf` the root window ends at the latest first
+#' recorded date of such rows that another date of the same row supports.
+#' When no row has one, it ends at the latest first recorded date. A date
+#' supports another when both can be right with every delay below its
 #' `max_delay`. Wrong dates can still fall up to the latest recorded date.
 #' A row whose only recorded date is after the end of the root window can
 #' have its date read as wrong when it is right.
@@ -160,8 +163,6 @@
 #' `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15, fx = TRUE))`. The prior on
 #' growth stays the same, so each term has a tighter one.
 #'
-#' In our simulations of outbreaks turning over or declining, the curve's
-#' intervals for growth in the last week nearly always held the true growth.
 #' The dates of the most recent people are less certain. In a steady decline
 #' with long delays, people first recorded in the last weeks with no root
 #' date can have it filled in several days too early on average.
@@ -200,24 +201,26 @@
 #' code it does not recognise stops with an error that names the `brms`
 #' version and the formula.
 #'
-#' The default priors are on the link scale of each parameter, and for its
-#' intercept unless the list says otherwise.
-#' - Delay parameters take `epidist`'s family priors. Any it leaves out take
-#'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
-#' - `perror`: `normal(-3, 1)`.
-#' - `errorscale` and `errorsd`, with an error kernel: `normal(log(3), 0.5)`.
-#' - Each mixing weight of an error mixture: `logistic(0, 1)`, as in `brms`.
-#' - `pmiss`, when some row is censored or the formula names it:
-#'   `normal(-2, 1.5)`.
-#' - The intercept of each `perror<event>` and `pmiss<event>` offset named by
-#'   the formula: `normal(0, 1)`, which shrinks the event towards the shared
-#'   value.
-#' - Each `ppath<pathway>` intercept, when the pathway probabilities are in
-#'   the model: `logistic(0, 1)`, which with two pathways is uniform on the
-#'   probability of the second.
-#' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
-#' - The standard deviation of a root curve smooth without `fx = TRUE`:
-#'   `normal(0, 1)`.
+#' @section Default priors:
+#' The priors are on the link scale, and for the intercept unless stated.
+#'
+#' | Parameter | Prior | When |
+#' |---|---|---|
+#' | Delay parameters | those of the `epidist` family | always |
+#' | Delay location, if `epidist` has none | `normal(1.5, 1)` | always |
+#' | Other delay parameters, if `epidist` has none | `normal(0, 1)` | always |
+#' | `perror` | `normal(-3, 1)` | always |
+#' | `pmiss` | `normal(-2, 1.5)` | a row is censored, or in the formula |
+#' | `perror<event>`, `pmiss<event>` | `normal(0, 1)` | in the formula |
+#' | `errorscale`, `errorsd` | `normal(log(3), 0.5)` | with that kernel |
+#' | `errortheta<family>` | `logistic(0, 1)` | with an error mixture |
+#' | `ppath<pathway>` | `logistic(0, 1)` | with pathway probabilities |
+#' | `pgrowth` | `normal(0, 0.25)` | `primary = "expgrowth"` |
+#' | `sds` of a root curve smooth | `normal(0, 1)` | without `fx = TRUE` |
+#'
+#' The prior of an offset shrinks the event towards the shared value. With two
+#' pathways the prior of `ppath<pathway>` is uniform on the probability of the
+#' second. The terms of the root curve have these priors.
 #' - The growth per day of the root curve: `normal(0, 0.15)` on the day where
 #'   the curve can be steepest, and tighter on the others. Growth of 0.15 a
 #'   day doubles incidence every 4.6 days, and growth of 0.3, two standard
@@ -234,7 +237,8 @@
 #'   `decomp = "QR"` have no default.
 #' - A term that only moves the level of a root curve, such as `site` in
 #'   `lroot ~ site * root_day`: fixed at zero, as is the curve's intercept.
-#'   Each curve is normalised, so the data say nothing about its level.
+#'   Each curve is normalised, so its level has no effect on the
+#'   likelihood.
 #'
 #' A prior you set for a term of the root curve replaces its default. One for
 #' `class = "b"` of `lroot` that names no term does not reach those with a
@@ -257,7 +261,7 @@
 #' no intercept, such as `pmissoutcome ~ 0 + place`. Always set a prior on the
 #' effects of a covariate on an offset, for example
 #' `brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")`. Without
-#' one the posterior can be improper when the data say little about a level.
+#' one the posterior can be improper when a level has few data.
 #' In real time this happens when every unrecorded outcome of a level could
 #' be still to come or belong to a pathway with no outcome. The estimates for
 #' that level then rest on the prior you set.
@@ -290,8 +294,8 @@
 #'   contact date is the last day a person's events can be recorded. It is
 #'   for follow-up data, where a person can leave contact before `obs_date`.
 #'   Events can still happen after it, but they are not recorded. An
-#'   unrecorded event after it may or may not have happened, so it says
-#'   nothing about the delays. An unrecorded event on or before it is
+#'   unrecorded event after it may or may not have happened, so it does
+#'   not inform the delays. An unrecorded event on or before it is
 #'   missing or has not happened, as for any row. Every recorded date must be
 #'   on or before it, and one after it is an error. The exception is the root
 #'   event when `entry` is not given, as it then puts the person in the line
@@ -307,8 +311,7 @@
 #'   It must not depend on when unrecorded events happened, or the delays are
 #'   biased. It must be on or before the row's `obs_date`, and on or after
 #'   its first recorded date and the recorded date of `entry`. A row censored
-#'   before its `obs_date` does not share its calculations with other rows,
-#'   so a column of distinct last contact dates is slower to fit.
+#'   before its `obs_date` does not share its calculations with other rows.
 #' @param upper Optional named character vector giving, for some events, the
 #'   name of a column of the last day of an interval. By default an event
 #'   takes the column `<event>_upr` if `data` has one, as `epidist` names
@@ -318,11 +321,12 @@
 #'   column, or a last day equal to the first, is a single date. The last
 #'   day is included in the interval, so it must be on or after the first.
 #'   A last day after the row's `obs_date` is set to it, with a message.
-#'   A row with a range does not share its calculations with other rows when
-#'   it is also censored by `last_contact` before its `obs_date`, when its
-#'   pathway has more than two delays in sequence or an event after the first
-#'   that starts two or more delays, or when `quad_nodes` applies to one of
-#'   its events. Many such rows are slower to fit. See Details.
+#'   A row with a range does not share its calculations with other rows (see
+#'   Details)
+#'   - when it is censored by `last_contact` before its `obs_date`.
+#'   - when its pathway has more than two delays in sequence.
+#'   - when an event after the first starts two or more delays.
+#'   - when `quad_nodes` applies to one of its events.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   day any row's root can fall on, or the earliest recorded date if that is
@@ -375,8 +379,8 @@
 #'   integrated over its time rather than over each delay's own. The
 #'   default `1` keeps the daily delay pmfs for every event. Set `5` to
 #'   remove the downward bias in the delay sds that independent daily
-#'   delays give when such events are common. It is slower. Each
-#'   gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
+#'   delays give when such events are common. Each gradient takes 2 to 5
+#'   times as long at 5 nodes as at 1 on simulated line
 #'   lists of 2000 people, and about 5 times as long on the Ebola line list.
 #'   Giving every person in the Ebola line list a last contact date makes a
 #'   gradient at 5 nodes take about 12 times as long again.
@@ -430,8 +434,8 @@ as_epidist_tree_model.default <- function(data, ...) {
                              quad_nodes, paths, root_curve) {
   attr(out, "delays") <- delays
   attr(out, "structure") <- st
-  attr(out, "obs_date") <- as.Date(win$end)
-  attr(out, "date_min") <- as.Date(win$start)
+  attr(out, "obs_date") <- .Date(win$end)
+  attr(out, "date_min") <- .Date(win$start)
   attr(out, "max_delay") <- max_delay
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
@@ -522,9 +526,10 @@ as_epidist_tree_model.data.frame <- function(
     paths, st, max_delay, upper_mat
   )
   if (is.null(date_min)) {
+    first <- .Date(win$start)
     cli_inform(c(
       "Starting the root window and the range of wrong dates on
-      {.val {as.Date(win$start)}}, the earliest day a root can fall on.",
+      {.val {first}}, the earliest day a root can fall on.",
       i = "Give {.arg date_min} to start it on another day."
     ))
   }
@@ -705,17 +710,22 @@ is_epidist_tree_model <- function(data) {
 #' sums over them, so the model
 #' can be fitted by `brms` with Hamiltonian Monte Carlo.
 #'
-#' The distributional parameters are, for each delay, its location and second
-#' parameter (see [epidisttree_delays()]), `perror` and `pmiss` (logit
-#' link), an offset to each for every event, `perror<event>` and
-#' `pmiss<event>` (identity link, on the logit scale), the parameters of the
-#' error family (`errorscale`, `errorsd` and the mixing weights
-#' `errortheta<family>`, see [epidisttree_family()]), `pgrowth` (identity
-#' link, with `primary = "expgrowth"`) and `lroot`, the log root curve (with
-#' `primary = "curve"`). Each takes a `brms` formula, for example
-#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror` and `pmiss`
-#' formulas apply to every event. An offset's formula adds terms for its
-#' event alone, for example `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`.
+#' The distributional parameters are:
+#' - the location and second parameter of each delay (see
+#'   [epidisttree_delays()]).
+#' - `perror` and `pmiss` (logit link).
+#' - an offset to each for every event, `perror<event>` and `pmiss<event>`
+#'   (identity link, on the logit scale).
+#' - the parameters of the error family, `errorscale`, `errorsd` and the mixing
+#'   weights `errortheta<family>` (see [epidisttree_family()]).
+#' - `pgrowth` (identity link, with `primary = "expgrowth"`).
+#' - `lroot`, the log root curve (with `primary = "curve"`).
+#'
+#' Each takes a `brms` formula, for example
+#' `brms::bf(mu ~ 1, muhospdeath ~ age, perror ~ site)`. The `perror` and
+#' `pmiss` formulas apply to every event. An offset's formula adds terms for
+#' its event alone, for example
+#' `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`.
 #' That age effect needs a prior from you (see [as_epidist_tree_model()]).
 #' An offset is fixed at `0` unless the formula names it.
 #'
@@ -739,7 +749,7 @@ NULL
   ))
 }
 
-#' The settings of a `epidisttree` model
+#' The settings of an `epidisttree` model
 #'
 #' The settings are the attributes named in [.edt_attrs()]. Data keep them
 #' as attributes. The family keeps them in `epidisttree`, as do a fit and a
@@ -764,7 +774,7 @@ NULL
 
 #' What the `epidisttree` family keeps of a model
 #'
-#' @param x A `epidisttree` family, or an object with one as its `family`,
+#' @param x An `epidisttree` family, or an object with one as its `family`,
 #'   such as a `brmsfit` or a `brmsprep`.
 #' @return The settings in [.edt_attrs()] and `spec`, the output of
 #'   [.edt_dpar_spec()].

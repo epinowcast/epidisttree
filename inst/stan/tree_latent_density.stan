@@ -155,6 +155,7 @@ edt_delay_lpdf_cases
   *
   * As epidisttree_delay_lpdf_k(), from the family's distribution function.
   *
+  * @param k,i Delay and row.
   * @param x Lag in days, above 0.
   * @return The log probability the delay is at most `x`.
   * @ingroup epidisttree
@@ -169,6 +170,7 @@ edt_delay_lcdf_cases
   * As epidisttree_delay_lcdf_k(), from the family's own upper tail, so it
   * keeps its precision where the distribution function is close to 1.
   *
+  * @param k,i Delay and row.
   * @param x Lag in days, above 0.
   * @return The log probability the delay is above `x`.
   * @ingroup epidisttree

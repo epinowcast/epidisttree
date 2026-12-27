@@ -61,9 +61,7 @@
 #'
 #' A row is censored unless its observation time is `Inf`, set by
 #' `obs_date = Inf`. With no row censored `pmiss` only adds a constant to
-#' the log likelihood,
-#' so the value it is fixed at does not matter. The model vignette's
-#' missingness section shows why.
+#' the log likelihood, so the value it is fixed at does not matter.
 #' @param data An `epidist_tree_model`.
 #' @return `TRUE` when every row has `obs_date = Inf` and no last contact date.
 #' @keywords internal
@@ -129,7 +127,7 @@
   return(is.numeric(x) && length(x) > 0 && all(x == 0))
 }
 
-#' Parameters a `epidisttree` model fixes
+#' Parameters an `epidisttree` model fixes
 #'
 #' @param data An `epidist_tree_model`. Its `edt_fixed` attribute,
 #'   set by [epidist::epidist_transform_data()] from the formula, holds the

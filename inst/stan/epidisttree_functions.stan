@@ -39,12 +39,11 @@
   *   date, or on a day of its recorded range.
   *
   * Sources:
-  * - The observation model (true dates on a tree of delays, a recorded date
-  *   that is correct or uniformly wrong, missing dates) is that of
-  *   chronofix by Ed Knock and Rebecca Nash (MIT licence,
-  *   https://github.com/epic-ic/chronofix). chronofix samples the true
-  *   dates and error indicators by MCMC. Here they are summed out instead,
-  *   and right censoring and truncation by the observation time are new.
+  * - Treating each recorded date as a mixture of right and wrong, with wrong
+  *   dates uniform, follows chronofix by Ed Knock and Rebecca Nash (MIT
+  *   licence, https://github.com/epic-ic/chronofix). chronofix samples the
+  *   true dates and error indicators by MCMC. Here they are summed out, with
+  *   right censoring and truncation by the observation time.
   * - Summing out the dates leaf to root is the sum-product algorithm on a
   *   tree (Pearl 1988, Probabilistic Reasoning in Intelligent Systems;
   *   Kschischang, Frey and Loeliger 2001, doi:10.1109/18.910572).
@@ -2478,6 +2477,7 @@ matrix epidisttree_cf_kinds(vector perror, real pu, vector pmiss, int win,
   // With no last contact every event's window is `win`.
   return epidisttree_cf_cens(perror, pu, pmiss, win, entry, 0, 0, 0, 0);
 }
+
 /**
   * Message from a leaf to its parent on one day, in closed form
   *
@@ -2504,9 +2504,9 @@ real epidisttree_leaf_at(int u, int x, array[] int dates, array[] int uppers,
                         array[,] int cfcol, int ri, matrix cf, vector pmf,
                         vector cdf, int D, int tlim, vector ks, int max_shift) {
   // The bounds checks of epidisttree_dcdf() and epidisttree_dpmf() are
-  // inline so a constant or zero term adds no autodiff node. This is on the
-  // hot path of every row, and the shared functions made the Ebola gradient
-  // about 2% slower.
+  // inline so a constant or zero term adds no autodiff node. Every row runs
+  // this, and calls to the shared functions would add about 2% to the Ebola
+  // gradient.
   int y = tlim - u;
   real b = cf[2, cfcol[ri, x]];
   real c = cf[3, cfcol[ri, x]];
@@ -3942,7 +3942,7 @@ vector epidisttree_pmf_lag(vector pmf, int len, int date, int s0, int n) {
 }
 
 /**
-  * Probability two delays in sequence end before a time, the first by a
+  * Probability two delays in sequence end before a time, the first by an
   * earlier time
   *
   * Entry `a + 1` is the probability that the first delay is at most `a`

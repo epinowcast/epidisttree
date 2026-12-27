@@ -33,8 +33,8 @@ real epidisttree_latent_root_logdens(real t, int win, real growth,
   * placed with the quantile of the distribution over the allowed times, and
   * the density of the root is the probability of those times. This is the
   * same density as placing it linearly and adding the density of the root
-  * at its time, which with a root curve jumps at each midnight. The sampler
-  * cannot see a jump in the gradient, and takes very short steps.
+  * at its time, which with a root curve jumps at each midnight. The gradient
+  * does not show such a jump, so the sampler takes very short steps.
   *
   * The probability is worked out from the first allowed time, as a difference
   * of the distribution function would round to 0 where the root is unlikely.
@@ -416,8 +416,8 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * probability of the range. The root, which has no parent, is placed in the
   * same way through the quantile of its own distribution, by
   * epidisttree_latent_root_place(), when it is unrecorded, wrong or known to
-  * a range of days. A wrong date of any other event, which the data say
-  * little about, and that of a root with an error kernel, are placed
+  * a range of days. A wrong date of any other event, which has little
+  * information on its time, and that of a root with an error kernel, are placed
   * linearly across their ranges, with the range's width as the Jacobian and
   * the delay's or the root's density at the time. A correct date is placed
   * linearly in its recorded days and has the density of its delay at its
@@ -435,6 +435,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * @param u,w Position of each event across the range of its branch.
   * @param parent,pdelay,order Parent and delay of each event, and the
   *   events in an order with each parent first and 0 after the last.
+  * @param i Row.
   * @param Dk,lnorm Maximum delay of each delay and its log normaliser.
   * @param win,ewin Days of the root window, and over which a wrong date
   *   is spread.
@@ -674,7 +675,9 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   *   It and the events before it have happened by the end of the record, so
   *   an unrecorded one was missed, or happened after the last contact.
   * @param pu,kth,kwt,kcs,max_shift As in epidisttree_latent_branch().
-  * @inheritParams epidisttree_latent_branch
+  * @param day,last,rec,u,w,parent,pdelay,order,i,Dk,lnorm,win,ewin,growth,wq
+  *   As in epidisttree_latent_branch().
+  * @param pe,pm,tend,tcl As in epidisttree_latent_branch().
   * @return The log of the sum of the densities of every branch.
   * @ingroup epidisttree
   */
