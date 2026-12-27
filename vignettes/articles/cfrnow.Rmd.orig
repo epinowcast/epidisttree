@@ -423,10 +423,8 @@ A case that stays without an outcome for long looks more likely to die (see its 
 Wrong death dates also lengthen its delay to death.
 `epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the truth on every day.
 
-::: {.alert .alert-warning}
 If outcome dates go missing more often than onsets, give the outcomes their own `pmiss` offset, with a prior.
 By default every event shares one probability of being missing, so missing onsets tell `epidisttree` how often an outcome date is missing.
-:::
 
 Cleaning the line list for `cfrnow` does not fix this.
 Its CFR and its delay to death stay about as far from the truth as before.
