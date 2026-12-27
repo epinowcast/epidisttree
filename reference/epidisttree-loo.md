@@ -149,7 +149,7 @@ Other epidisttree_model:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+if (FALSE) { # interactive()
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -166,5 +166,5 @@ gamma_fit <- epidist::epidist(
   formula = mu ~ 1, family = stats::Gamma(link = "log")
 )
 loo::loo(fit, gamma_fit)
-} # }
+}
 ```

@@ -41,7 +41,9 @@ epidist_stancode(
 
 - ...:
 
-  Not used.
+  The `prior` and `data2` of the fit, which
+  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+  passes on. Other arguments are not used.
 
 ## Value
 

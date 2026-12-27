@@ -98,7 +98,7 @@ Other postprocess:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+if (FALSE) { # interactive()
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -115,5 +115,5 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 head(epidisttree_date_draws(fit, data, ndraws = 20))
-} # }
+}
 ```

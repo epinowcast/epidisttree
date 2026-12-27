@@ -1,7 +1,6 @@
-# The last day of each recorded date of a line list
+# The columns with the last day of each event's dates
 
-A date that is a single day ends on itself. An interval ends on the day
-given in the column named by `upper`.
+An event without one has dates of a single day.
 
 ## Usage
 

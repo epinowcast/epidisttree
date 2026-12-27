@@ -22,6 +22,11 @@ parameters on row `i`.
   The model's parameters from
   [`.edt_dpar_spec()`](https://epidisttree.epinowcast.org/reference/dot-edt_dpar_spec.md).
 
+- kernel:
+
+  Whether to write the cases of `epidisttree_delay_kernel_k()`, for
+  events at nodes within the day.
+
 ## Value
 
 Stan code as a string.

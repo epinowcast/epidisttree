@@ -7,7 +7,7 @@ as in the model, by drawing again any that fall outside.
 ## Usage
 
 ``` r
-.edt_rchild(parent, family, mean = NA, sd = NA, max_delay = Inf, dpars = NULL)
+.edt_rchild(parent, family, dpars, max_delay = Inf)
 ```
 
 ## Arguments
@@ -20,20 +20,15 @@ as in the model, by drawing again any that fall outside.
 
   Delay family.
 
-- mean, sd:
+- dpars:
 
-  Mean and standard deviation, used when `dpars` is `NULL`.
+  A named list of the family's parameters, with the names in
+  `epidist::epidist_family_dist(family)$dpars`. Each has one value or
+  one for each parent.
 
 - max_delay:
 
   Daily delays are truncated to `0` to `max_delay - 1`.
-
-- dpars:
-
-  `NULL`, or a named list of the family's parameters in the names of
-  [`epidist::epidist_family_dist()`](https://epidist.epinowcast.org/reference/epidist_family_dist.html),
-  which replaces `mean` and `sd`. Each has one value or one for each
-  parent.
 
 ## Value
 

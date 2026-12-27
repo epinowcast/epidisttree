@@ -176,7 +176,7 @@ Other epidisttree_model:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+if (FALSE) { # interactive()
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -190,5 +190,5 @@ fit <- epidist::epidist(
 )
 loo::kfold(fit, K = 5)
 brms::reloo(fit)
-} # }
+}
 ```
