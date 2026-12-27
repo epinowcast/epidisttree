@@ -61,7 +61,7 @@ test_that("the latent lpmf matches the direct calculation on random rows", {
       perror = stats::runif(1, 0.05, 0.3), pmiss = stats::runif(1, 0.1, 0.4),
       ppathdead = stats::rnorm(1)
     )
-    fns <- compile_edt_functions(latent)
+    fns <- compile_edt_functions(latent, extra = latent_nodes_code(latent))
     events <- attr(latent, "structure")$events
     got <- latent_lpmf_integrated(
       fns, latent, stan_dpars(latent, dp),
@@ -80,4 +80,85 @@ test_that("the latent lpmf matches the direct calculation on random rows", {
     # Each row is checked on its own, as a wrong rule may move only one.
     expect_lt(max(abs(got - want)), random_row_tolerance)
   }
+})
+
+# Onset, with a day or a range of days, and report. Some reports are pending
+# or not recorded.
+kernel_rows <- function() {
+  d0 <- as.Date("2025-01-10")
+  return(data.frame(
+    onset = d0 + c(0, 1, 2, 3, NA, 1), onset_upr = d0 + c(0, 1, 3, 3, NA, 2),
+    report = d0 + c(2, 4, 3, NA, 4, 1)
+  ))
+}
+
+kernel_model <- function(primary = "uniform") {
+  d0 <- as.Date("2025-01-10")
+  return(suppressMessages(as_epidist_tree_latent_model(
+    kernel_rows(),
+    with_families(
+      epidisttree_delays("onset", "report"), epidisttree_family("lognormal")
+    ),
+    obs_date = d0 + 5, date_min = d0 - 1, max_delay = 30, primary = primary
+  )))
+}
+
+test_that("the latent lpmf with error kernels matches the direct calculation", {
+  skip_if_no_cmdstan()
+  reach <- 3L
+  error <- c("uniform", "laplace", "normal")
+  latent <- latent_with_error(kernel_model(), error, reach)
+  dp <- list(
+    mu = 0.8, sigma = 0.5, perror = 0.3, pmiss = 0.2, errorscale = 1.5,
+    errorsd = 1.2, errorthetalaplace = 0.6, errorthetanormal = 0.3
+  )
+  fns <- compile_edt_functions(latent, extra = latent_nodes_code(latent))
+  # The weight of a wrong date changes at each midnight, so its time needs many
+  # nodes.
+  got <- latent_lpmf_integrated(
+    fns, latent, stan_dpars(latent, dp),
+    q = 60L, reach = reach
+  )
+  weight <- exp(c(0, dp$errorthetalaplace, dp$errorthetanormal))
+  par <- c(dp[c("mu", "sigma", "perror", "pmiss")], list(
+    path = 1, error_kinds = error, errorscale = dp$errorscale,
+    errorsd = dp$errorsd, errortheta = matrix(weight / sum(weight), 1),
+    error_reach = reach
+  ))
+  direct <- function(par) {
+    return(vapply(
+      seq_len(nrow(latent)), direct_row_ll, numeric(1),
+      data = latent, par = par, q = 10L
+    ))
+  }
+  want <- direct(par)
+  expect_true(all(is.finite(want)))
+  expect_lt(max(abs(got - want)), 0.02)
+  # The kernels move the likelihood by much more than that.
+  uniform <- direct(par[c("mu", "sigma", "perror", "pmiss", "path")])
+  expect_gt(max(abs(want - uniform)), 0.1)
+})
+
+test_that("the latent lpmf with a root curve matches the direct calculation", {
+  skip_if_no_cmdstan()
+  latent <- transform_with(kernel_model("curve"), brms::bf(mu ~ 1))
+  dp <- list(mu = 0.8, sigma = 0.5, perror = 0.1, pmiss = 0.2)
+  fns <- compile_edt_functions(latent, extra = latent_nodes_code(latent))
+  withr::local_seed(12)
+  lq <- toy_lroot(attr(latent, "edt_W"), n = 1)
+  rows <- latent[latent$n > 0, ]
+  got <- latent_lpmf_integrated(
+    fns, rows, stan_dpars(rows, c(dp, list(lroot = 0))),
+    q = 40L, lq = t(lq)
+  )
+  direct <- function(root) {
+    return(vapply(
+      seq_len(nrow(rows)), direct_row_ll, numeric(1),
+      data = rows, par = c(dp, list(path = 1, root = root)), q = 10L
+    ))
+  }
+  want <- direct(exp(lq[1, ]))
+  expect_true(all(is.finite(want)))
+  expect_lt(max(abs(got - want)), 0.02)
+  expect_gt(max(abs(want - direct(NULL))), 0.2)
 })
