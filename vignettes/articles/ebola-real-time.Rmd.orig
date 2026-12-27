@@ -451,7 +451,7 @@ fit_cut_draws <- function(cut, fit) {
 
 The nine fits take too long to run in this article, so it reads their saved draws.
 
-```{r ebola-fit-declaration, edtfit = TRUE}
+```{r ebola-fit-declaration, edtfit = TRUE, include = FALSE}
 fit_grid <- expand_grid(cut = names(ebola_cuts), fit = fit_levels)
 edt_fits <- list(
   fn = fit_cut_draws,

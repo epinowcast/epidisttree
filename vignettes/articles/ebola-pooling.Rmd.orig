@@ -349,7 +349,7 @@ fit_pooled_draws <- function(cut, pooling) {
 
 The nine fits take too long to run in this article, so it reads their saved draws.
 
-```{r fit-declaration, edtfit = TRUE}
+```{r fit-declaration, edtfit = TRUE, include = FALSE}
 edt_fits <- list(
   fn = fit_pooled_draws,
   dir = file.path("epidisttree-fits", "ebola-pooling"),
@@ -389,7 +389,7 @@ pwalk(pooled_fits, \(cut, pooling, draws) {
 
 We take the mean of the delay from onset to case report and of the delay from onset to hospital admission for hospitalised survivors in each district.
 We do not show the delays to outcome.
-Some districts had recorded almost no outcomes by a cut, and the model gives every district the same chance of a missing outcome report, so it reads these districts as having very long delays to outcome.
+Some districts had recorded almost no outcomes by a cut, and the model gives every district the same chance of a missing outcome report, so the estimated delays to outcome in these districts are very long.
 We show the 8 districts with the fewest cases at the last cut and the 8 with the most.
 
 <details><summary>Click to expand for code to extract and plot the district means</summary>

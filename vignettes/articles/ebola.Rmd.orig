@@ -413,8 +413,8 @@ summarise_fit <- function(fit, main = FALSE) {
   }
   return(structure(out, seconds = attr(fit, "seconds")))
 }
-# One job fits either every size of line list of known-pathway cases, one
-# after the other on one machine, or the full line list with one setting.
+# Fits every size of line list of known-pathway cases, or the full line list
+# with one setting.
 fit_job <- function(job) {
   if (job == "known pathways") {
     out <- map(sizes, \(n) {
