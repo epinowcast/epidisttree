@@ -44,7 +44,7 @@ are in the long format of \code{tidybayes}, with one row per draw, row of
 as \code{lroot ~ s(root_day, by = site)}, is given for each of their values.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -61,7 +61,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 head(epidisttree_root_draws(fit, ndraws = 20))
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other postprocess:

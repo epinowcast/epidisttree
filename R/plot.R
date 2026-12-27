@@ -30,9 +30,8 @@
 #'   and `max_delay`.
 #' @return A `ggplot` object.
 #' @family plot
-#' @examples
-#' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' @examplesIf interactive() && requireNamespace("ggplot2", quietly = TRUE)
+#' # Fitting compiles a Stan model, so this only runs interactively.
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -51,7 +50,6 @@
 #' draws <- epidisttree_delay_summary_draws(fit)
 #' plot(draws)
 #' plot(draws, type = "delay")
-#' }
 #' @method plot epidisttree_delay_draws
 #' @export
 plot.epidisttree_delay_draws <- function(x, ...) {
@@ -159,9 +157,8 @@ autoplot.epidisttree_delay_draws <- function(object,
 #' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
-#' @examples
-#' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' @examplesIf interactive() && requireNamespace("ggplot2", quietly = TRUE)
+#' # Fitting compiles a Stan model, so this only runs interactively.
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -179,7 +176,6 @@ autoplot.epidisttree_delay_draws <- function(object,
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' plot_epidisttree_probs(epidisttree_prob_draws(fit))
-#' }
 #' @export
 plot_epidisttree_probs <- function(draws, true_values = NULL,
                                    .width = c(0.5, 0.9)) {
@@ -384,9 +380,9 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #'   events, `NA` where unrecorded.
 #' @keywords internal
 .edt_recorded_dates <- function(data, events) {
-  rel <- as.matrix(as.data.frame(data)[paste0("edt_d", seq_along(events))])
-  rel[rel == .edt_missing_date] <- NA
-  out <- as.numeric(data$.anchor) + rel
+  rel <- .edt_model_dates(data)
+  rel[!.edt_is_recorded(rel)] <- NA
+  out <- as.numeric(.edt_row_anchor(data)) + rel
   colnames(out) <- events
   return(out)
 }
@@ -411,9 +407,8 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #'   date is drawn as a likely error.
 #' @return A `ggplot` object.
 #' @family plot
-#' @examples
-#' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' @examplesIf interactive() && requireNamespace("ggplot2", quietly = TRUE)
+#' # Fitting compiles a Stan model, so this only runs interactively.
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -434,7 +429,6 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #'   epidisttree_date_draws(fit, data, ndraws = 100),
 #'   obs_date = as.Date("2025-03-01")
 #' )
-#' }
 #' @export
 plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
                                    obs_date = NULL,

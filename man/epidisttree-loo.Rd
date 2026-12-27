@@ -93,7 +93,7 @@ Moment matching needs a fit with \code{save_pars = brms::save_pars(all = TRUE)}.
 results should not be compared between fits.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -110,7 +110,7 @@ gamma_fit <- epidist::epidist(
   formula = mu ~ 1, family = stats::Gamma(link = "log")
 )
 loo::loo(fit, gamma_fit)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other epidisttree_model:

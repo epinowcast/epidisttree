@@ -47,7 +47,7 @@ summaries such as \code{ggdist::median_qi()}. They are not grouped, as each
 row of \code{newdata} has one row per delay.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -64,7 +64,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 epidisttree_delay_parameter_draws(fit, ndraws = 100)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}} for each delay's mean,

@@ -59,7 +59,7 @@ and any quantiles asked for, with \code{\link[epidist:add_summaries]{epidist::ad
 There is one row per draw, stratum and delay.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -76,7 +76,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 epidisttree_delay_summary_draws(fit, probs = c(0.05, 0.95), ndraws = 100)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}} for the parameters alone.

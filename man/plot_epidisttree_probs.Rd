@@ -31,8 +31,8 @@ The missingness probability is left out when it is not estimated, as when
 no row is censored.
 }
 \examples{
-\dontrun{
-# Fitting compiles a Stan model, so this is not run on CRAN.
+\dontshow{if (interactive() && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+# Fitting compiles a Stan model, so this only runs interactively.
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -50,7 +50,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 plot_epidisttree_probs(epidisttree_prob_draws(fit))
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other plot:

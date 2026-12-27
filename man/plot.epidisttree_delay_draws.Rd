@@ -55,8 +55,8 @@ delay's distributional parameters, mean and standard deviation.
 censoring.
 }
 \examples{
-\dontrun{
-# Fitting compiles a Stan model, so this is not run on CRAN.
+\dontshow{if (interactive() && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+# Fitting compiles a Stan model, so this only runs interactively.
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -75,7 +75,7 @@ fit <- epidist::epidist(
 draws <- epidisttree_delay_summary_draws(fit)
 plot(draws)
 plot(draws, type = "delay")
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other plot:

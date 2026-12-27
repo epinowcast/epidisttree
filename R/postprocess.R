@@ -32,8 +32,7 @@
 #' @seealso [epidisttree_delay_summary_draws()] for each delay's mean,
 #'   standard deviation and quantiles.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -50,7 +49,6 @@
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' epidisttree_delay_parameter_draws(fit, ndraws = 100)
-#' }
 #' @export
 # The name mirrors epidist::delay_parameter_draws().
 # nolint next: object_length_linter.
@@ -106,8 +104,7 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #'   `sd` and one column per element of `probs` added.
 #' @seealso [epidisttree_delay_parameter_draws()] for the parameters alone.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -124,7 +121,6 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' epidisttree_delay_summary_draws(fit, probs = c(0.05, 0.95), ndraws = 100)
-#' }
 #' @export
 epidisttree_delay_summary_draws <- function(object, newdata = NULL, # nolint
                                             vars = NULL, probs = NULL,
@@ -539,8 +535,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' @return A `tibble` with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `pathway` and `prob`.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(
 #'   c("onset", "onset"), c("death", "recovery"),
 #'   pathway = list("died", "recovered")
@@ -568,7 +563,6 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(epidisttree_pathway_draws(fit))
-#' }
 #' @export
 epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
                                       vars = NULL, ...) {
@@ -623,8 +617,7 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   names it or one of its offsets, and there is no `pmiss` column. A
 #'   `pmiss` fixed in the formula is shown at its value.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -642,7 +635,6 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(epidisttree_prob_draws(fit))
-#' }
 #' @export
 epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
                                    vars = NULL, ...) {
@@ -749,8 +741,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   out, with a message. A true date after the observation time means the
 #'   event has not happened yet.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -767,7 +758,6 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(epidisttree_date_draws(fit, data, ndraws = 20))
-#' }
 #' @export
 epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
                                    ...) {
@@ -1155,8 +1145,7 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #'   the probability of the root falling on that date. Each draw's `prior`
 #'   sums to one over the root window for each row of `newdata`.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -1173,7 +1162,6 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(epidisttree_root_draws(fit, ndraws = 20))
-#' }
 #' @export
 epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
                                    vars = NULL, ...) {

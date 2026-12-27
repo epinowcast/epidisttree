@@ -70,7 +70,7 @@ already in it.
 The model must be fitted with an observation date.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -95,7 +95,7 @@ dplyr::count(
   dplyr::filter(projected, !is.na(projected)),
   .draw, event, projected
 )
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other postprocess:

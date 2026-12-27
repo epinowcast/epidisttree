@@ -40,8 +40,7 @@
 #'   replicated date is wrong (`NA` where unrecorded). A variable with the
 #'   name of another column is left out, with a message.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -58,7 +57,6 @@
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(epidisttree_predicted_draws(fit, ndraws = 20))
-#' }
 #' @export
 epidisttree_predicted_draws <- function(object, newdata = NULL,
                                         ndraws = NULL, ...) {
