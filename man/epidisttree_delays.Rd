@@ -15,8 +15,8 @@ pathways it applies to. \code{NULL} means a single pathway with every delay.}
 
 \item{name}{Optional names of the delays, used by \code{\link[=epidisttree_family]{epidisttree_family()}}
 and to suffix the distributional parameters of every delay but the
-first. Lower case letters only. Defaults to the letters of
-\code{paste0(from, to)}.}
+first. Every name, the first included, is lower case letters only.
+Defaults to the letters of \code{paste0(from, to)}.}
 }
 \value{
 A data frame of class \code{epidisttree_delays}.

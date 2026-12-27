@@ -431,3 +431,41 @@ test_that("the observation date cannot be before the first root date", {
     "obs_date"
   )
 })
+
+test_that("simulate_epidisttree() takes the error family from `family`", {
+  sim_with <- function(...) {
+    withr::local_seed(5)
+    return(simulate_epidisttree(
+      200, epidisttree_delays("onset", "report"),
+      mean = 3, sd = 2, perror = 0.5,
+      start = as.Date("2025-01-01"), end = as.Date("2025-06-01"), ...
+    ))
+  }
+  mixture <- c("laplace", "uniform")
+  in_family <- sim_with(family = epidisttree_family(error = mixture))
+  expect_identical(in_family, sim_with(error = mixture))
+  expect_true("errorthetalaplace" %in% names(in_family$true_probs))
+  expect_identical(
+    sim_with(family = epidisttree_family(error = mixture), error = mixture),
+    in_family
+  )
+  # A family with no error family has uniform errors, as in a fit.
+  expect_identical(sim_with(), sim_with(error = "uniform"))
+  expect_identical(sim_with(family = "lognormal"), sim_with())
+  expect_error(
+    sim_with(family = epidisttree_family(error = mixture), error = "uniform"),
+    "error.*family"
+  )
+})
+
+test_that("simulate_epidisttree() stops when `start` is after `end`", {
+  sim_with <- function(end) {
+    return(simulate_epidisttree(
+      5, epidisttree_delays("onset", "report"),
+      mean = 3, sd = 2, start = as.Date("2025-02-01"), end = end
+    ))
+  }
+  expect_error(sim_with(as.Date("2025-01-31")), "start.*end")
+  # One day of onsets is allowed.
+  expect_no_error(sim_with(as.Date("2025-02-01")))
+})

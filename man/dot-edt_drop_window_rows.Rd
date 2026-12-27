@@ -15,6 +15,7 @@
 \description{
 A fit with a smooth root curve has one row per day of the root window,
 with no individuals (see \code{\link[=.edt_window_rows]{.edt_window_rows()}}). They are dropped when such
-data, for example \code{fit$data}, are passed to the date functions.
+data, for example \code{fit$data}, are passed to the functions that return
+draws.
 }
 \keyword{internal}

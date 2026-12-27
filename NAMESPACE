@@ -72,7 +72,6 @@ importFrom(checkmate,
   assert_names,
   assert_number,
   assert_numeric,
-  assert_scalar,
   assert_set_equal,
   assert_string,
   assert_subset

@@ -10,8 +10,9 @@ plot_epidisttree_events(data, obs_date = NULL, by = NULL, n = 200)
 \item{data}{An \code{epidist_tree_model} from
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}.}
 
-\item{obs_date}{The observation time to mark with a dashed vertical
-line, as a date. If \code{NULL}, the default, no line is drawn.}
+\item{obs_date}{The date the line list was extracted, to mark in the
+plot, or the name of a column of \code{data} with a date for each individual.
+\code{NULL}, the default, and \code{Inf} draw no line.}
 
 \item{by}{A string naming a column of \code{data} to colour the individuals
 by. Events then have their own shapes. If \code{NULL}, the default, events
@@ -28,7 +29,8 @@ The \code{epidisttree} version of \code{\link[epidist:plot_events]{epidist::plot
 several events. Draws one row per individual, ordered by their earliest
 recorded date, with a point for each recorded date coloured by event and
 a line from the earliest to the latest. Missing dates are not drawn. A
-dashed vertical line marks the observation time when one is given.
+dashed vertical line marks the observation date when one is given, or a
+short line on each row when it differs between individuals.
 }
 \details{
 When there are more than \code{n} individuals, \code{n} evenly spaced individuals

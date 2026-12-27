@@ -369,16 +369,55 @@
   if (is.null(obs_date)) {
     return(rep(max(date_mat, na.rm = TRUE), n))
   }
-  if (is.character(obs_date) && length(obs_date) == 1 &&
+  return(rep_len(.edt_obs_days(obs_date, data), n))
+}
+
+#' Read an observation date
+#'
+#' Every function with an `obs_date` argument reads it with this, so they
+#' take the same values and stop with the same messages.
+#' @param obs_date A date, as a `Date`, a time or text such as
+#'   `"2025-01-31"`, or `Inf` for none. With `data` it can also be the name of
+#'   a column of dates.
+#' @param data `NULL`, or a data frame that can hold a date for each row.
+#' @return Days since the epoch, `Inf` for no date. There is one value, or one
+#'   for each row of `data` when `obs_date` names a column.
+#' @keywords internal
+.edt_obs_days <- function(obs_date, data = NULL) {
+  days <- function(x) {
+    out <- tryCatch(.edt_as_time(x), error = function(e) NA_real_)
+    out[is.infinite(out) & out < 0] <- NA
+    return(out)
+  }
+  if (is.character(obs_date) && length(obs_date) == 1L &&
     obs_date %in% names(data)) {
-    out <- .edt_as_time(data[[obs_date]])
+    x <- data[[obs_date]]
+    out <- days(x)
+    if (length(out) != length(x) || any(is.na(out) & !is.na(x))) {
+      cli_abort("Column {.val {obs_date}}, given as {.arg obs_date}, must hold
+                dates or {.code Inf}.")
+    }
     if (anyNA(out)) {
-      cli_abort("Column {.val {obs_date}} has missing dates.")
+      cli_abort("Column {.val {obs_date}}, given as {.arg obs_date}, has
+                missing dates.")
     }
     return(out)
   }
-  assert_scalar(obs_date)
-  return(rep(.edt_as_time(obs_date), n))
+  out <- if (length(obs_date) == 1L && !is.list(obs_date)) days(obs_date)
+  if (length(out) != 1L || is.na(out)) {
+    cli_abort(c(
+      if (is.null(data)) {
+        "{.arg obs_date} must be one date or {.code Inf}."
+      } else {
+        "{.arg obs_date} must be one date, {.code Inf} or the name of a
+        column."
+      },
+      x = if (is.character(obs_date) && length(obs_date) == 1L) {
+        "{.val {obs_date}} is not one of these."
+      }
+    ))
+  }
+  return(out)
 }
 
 #' Time each row was followed

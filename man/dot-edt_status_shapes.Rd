@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{.edt_status_shapes}
 \alias{.edt_status_shapes}
-\title{Point shapes for each plotted status}
+\title{Point shapes for each status of a date}
 \usage{
 .edt_status_shapes()
 }
@@ -10,6 +10,6 @@
 A named integer vector.
 }
 \description{
-Point shapes for each plotted status
+Point shapes for each status of a date
 }
 \keyword{internal}

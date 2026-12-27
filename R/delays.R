@@ -29,8 +29,8 @@
 #'   pathways it applies to. `NULL` means a single pathway with every delay.
 #' @param name Optional names of the delays, used by [epidisttree_family()]
 #'   and to suffix the distributional parameters of every delay but the
-#'   first. Lower case letters only. Defaults to the letters of
-#'   `paste0(from, to)`.
+#'   first. Every name, the first included, is lower case letters only.
+#'   Defaults to the letters of `paste0(from, to)`.
 #' @return A data frame of class `epidisttree_delays`.
 #' @family delays
 #' @export
@@ -46,7 +46,7 @@ epidisttree_delays <- function(from, to, pathway = NULL, name = NULL) {
     name <- .edt_name_key(paste0(from, to))
   }
   assert_character(name, len = length(from), any.missing = FALSE)
-  if (!all(grepl("^[a-z]+$", name[-1]))) {
+  if (!all(grepl("^[a-z]+$", name))) {
     cli_abort("Delay {.arg name}s must be lower case letters only.")
   }
   if (anyDuplicated(name)) {
