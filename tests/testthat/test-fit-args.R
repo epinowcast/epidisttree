@@ -240,11 +240,15 @@ test_that("delay starts stay within the bounds of the parameter", {
   expect_null(bounded(ub = 1))
   expect_null(bounded(lb = "logit(0.6)"))
   # Without a log link sigma itself has to be positive.
-  identity <- brms::lognormal(link_sigma = "identity")
-  sigma <- function(prior = NULL) {
+  identity <- epidisttree_family(
+    brms::lognormal(link_sigma = "identity"),
+    onsethosp = brms::lognormal()
+  )
+  sigma <- function(prior) {
     return(first_inits(family = identity, prior = prior)[[1]]$Intercept_sigma)
   }
-  expect_null(sigma())
+  wide <- brms::set_prior("normal(0, 1)", class = "Intercept", dpar = "sigma")
+  expect_null(sigma(wide))
   positive <- brms::set_prior(
     "normal(2, 0.4)",
     class = "Intercept", dpar = "sigma"
@@ -260,7 +264,10 @@ test_that("a mean that has to be positive does not start below zero", {
     prior <- brms::set_prior(prior, class = "Intercept")
     return(first_inits(family = family, prior = prior)[[1]]$Intercept)
   }
-  gamma <- stats::Gamma(link = "identity")
+  gamma <- epidisttree_family(
+    stats::Gamma(link = "identity"),
+    onsethosp = brms::lognormal()
+  )
   expect_null(mean_start(gamma, "normal(0, 10)"))
   by_group <- first_inits(
     brms::bf(mu ~ 0 + grp),
@@ -272,6 +279,93 @@ test_that("a mean that has to be positive does not start below zero", {
   for (family in list(brms::lognormal(), stats::Gamma(link = "log"))) {
     expect_equal(mean_start(family, "normal(0, 10)"), -0.5)
   }
+})
+
+# A first fit up to the call to brm(), with the default priors but for `prior`.
+fit_with_family <- function(family, formula = brms::bf(mu ~ 1), ...) {
+  return(suppressWarnings(suppressMessages(epidist::epidist(
+    first_model(formula, ...),
+    formula = formula, family = family,
+    fn = function(...) list(...)
+  ))))
+}
+
+test_that("a default prior on a delay needs the link it was made for", {
+  for (latent in c(FALSE, TRUE)) {
+    # The link of stats::Gamma() is the inverse.
+    expect_error(
+      fit_with_family(stats::Gamma(), latent = latent),
+      "Gamma(link = \"log\")",
+      fixed = TRUE
+    )
+  }
+  expect_error(
+    fit_with_family(stats::Gamma(link = "identity")), "identity",
+    fixed = TRUE
+  )
+  expect_error(
+    fit_with_family(brms::weibull(link = "identity")), "brms::weibull()",
+    fixed = TRUE
+  )
+  expect_error(
+    fit_with_family(brms::lognormal(link_sigma = "identity")), "sigma",
+    fixed = TRUE
+  )
+  skip_if_not_installed("flexsurv")
+  expect_error(
+    fit_with_family(epidist::gengamma(link_Q = "identity")),
+    "epidist::gengamma()",
+    fixed = TRUE
+  )
+  # Only the second delay has another link.
+  expect_error(
+    fit_with_family(epidisttree_family(onsethosp = stats::Gamma())),
+    "muonsethosp",
+    fixed = TRUE
+  )
+})
+
+test_that("another link works with a prior for its parameter", {
+  inverse <- stats::Gamma()
+  own <- brms::set_prior("normal(0.2, 0.05)", class = "Intercept") +
+    brms::set_prior(
+      "normal(0.2, 0.05)",
+      class = "Intercept", dpar = "muonsethosp"
+    )
+  given <- function(...) {
+    return(suppressWarnings(suppressMessages(epidist::epidist(
+      first_model(),
+      formula = brms::bf(mu ~ 1), family = inverse,
+      fn = function(...) list(...), ...
+    ))))
+  }
+  expect_identical(given(prior = own)$formula$family$link, "inverse")
+  # The other delay still has its default prior.
+  expect_error(given(prior = own[1, ]), "muonsethosp", fixed = TRUE)
+  # Without the default priors there is nothing to check.
+  expect_no_error(given(prior = own[1, ], merge_priors = FALSE))
+})
+
+test_that("the default priors suit every documented family", {
+  skip_if_not_installed("flexsurv")
+  families <- list(
+    brms::lognormal(), brms::lognormal, "lognormal",
+    stats::Gamma(link = "log"), "gamma",
+    brms::brmsfamily("gamma", link = "log"),
+    brms::weibull(), "weibull",
+    brms::exponential(), "exponential",
+    epidist::gengamma(), "gengamma"
+  )
+  for (family in families) {
+    for (latent in c(FALSE, TRUE)) {
+      expect_no_error(
+        fit_with_family(epidisttree_family(family), latent = latent)
+      )
+    }
+  }
+  expect_no_error(fit_with_family(
+    epidisttree_family(stats::Gamma(link = "log"), onsethosp = "weibull")
+  ))
 })
 
 test_that("an algorithm is given only the settings and starts it takes", {
