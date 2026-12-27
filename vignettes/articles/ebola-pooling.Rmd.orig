@@ -211,8 +211,9 @@ ebola_prior <- c(
 
 </details>
 
+<details><summary>Click to expand for code to plot the cases of each district</summary>
 
-```{r district-counts-plot, include = FALSE}
+```{r district-counts-plot}
 district_counts <- map(ebola_cuts_dates, \(cut) {
   return(cut_ebola(cut) |> count(district))
 }) |>
@@ -232,6 +233,8 @@ p_counts <- district_counts |>
   labs(x = "Cases", y = NULL) +
   theme_epidist()
 ```
+
+</details>
 
 ```{r district-counts, echo = FALSE, fig.height = 6, fig.cap = "Cases of each district in the sample at each cut. The dashed line marks 20 cases."}
 p_counts
@@ -365,6 +368,8 @@ edt_fits <- list(
 ```{r fit-helper, include = FALSE, file = "../fits/_edt-fits.R"}
 ```
 
+<details><summary>Click to expand for code to read the fits</summary>
+
 ```{r fit, results = "hide"}
 fit_stored <- stored_edt_fits(
   edt_fits$fn, edt_fits$dir, "ebola-pooling.Rmd.orig"
@@ -377,6 +382,8 @@ pooled_fits <- expand_grid(
   }))
 pooled_draws <- mutate(pooled_fits, draws = map(draws, "means"))
 ```
+
+</details>
 
 ```{r fit-sampling, include = FALSE}
 # Stop the knit if a stored fit is outside the limits.

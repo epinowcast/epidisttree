@@ -269,7 +269,9 @@ no_outcome <- map(ebola_cuts, \(x) {
 Some people never get an outcome, even in the final data: `r pull(no_outcome, text)[1]`, `r pull(no_outcome, text)[2]` and `r pull(no_outcome, text)[3]`.
 The retrospective fit averages over the pathways still possible for them.
 
-```{r ebola-epicurve-plot, include = FALSE}
+<details><summary>Click to expand for code to plot the weekly cases</summary>
+
+```{r ebola-epicurve-plot}
 p_ebola_curve <- ebola_raw |>
   filter(!is.na(case_report)) |>
   ggplot(aes(x = case_report)) +
@@ -278,6 +280,8 @@ p_ebola_curve <- ebola_raw |>
   labs(x = "Report date", y = "Cases per week") +
   theme_epidist()
 ```
+
+</details>
 
 ```{r ebola-epicurve, echo = FALSE, fig.height = 3, fig.cap = "Weekly cases by report date in the sample of the Ebola line list. The dashed lines are the three cuts."}
 p_ebola_curve
@@ -463,6 +467,8 @@ edt_fits <- list(
 ```{r ebola-fit-helper, include = FALSE, file = "../fits/_edt-fits.R"}
 ```
 
+<details><summary>Click to expand for code to read the fits</summary>
+
 ```{r ebola-fit, results = "hide"}
 fit_stored <- stored_edt_fits(
   edt_fits$fn, edt_fits$dir, "ebola-real-time.Rmd.orig"
@@ -472,6 +478,8 @@ ebola_fits <- fit_grid |>
     return(fit_stored(cut = cut, fit = fit))
   }))
 ```
+
+</details>
 
 ```{r ebola-sampling, include = FALSE}
 # Stop the knit if a stored fit is outside the limits, unless it is named in
