@@ -61,7 +61,6 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-
 # A line list with weekly onsets
 
 The line list holds about 800 people with onsets over 90 days, growing by 2% a day.

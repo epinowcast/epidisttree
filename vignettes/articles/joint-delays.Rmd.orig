@@ -364,35 +364,6 @@ p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
 
 `delay_summary_draws()` gives draws of the `epidist` delays, and `epidisttree_delay_summary_draws()` those of the `epidisttree` delays.
 
-```{r speed-plot-code, eval = FALSE, include = FALSE}
-p_speed <- speed |>
-  mutate(
-    scenario = factor(scenario, scenario_levels),
-    model = factor(model, model_levels)
-  ) |>
-  rename(
-    `Seconds of sampling` = seconds,
-    `Effective samples per second` = ess_per_second
-  ) |>
-  pivot_longer(
-    c(`Seconds of sampling`, `Effective samples per second`),
-    names_to = "measure", values_to = "value"
-  ) |>
-  mutate(measure = factor(measure, unique(measure))) |>
-  ggplot(aes(x = value, y = model, colour = model)) +
-  geom_point(size = 2.5) +
-  facet_grid(
-    rows = vars(scenario), cols = vars(measure), scales = "free",
-    space = "free_y", labeller = label_wrap_gen(width = 20)
-  ) +
-  scale_x_log10() +
-  scale_y_discrete(limits = rev) +
-  scale_colour_epidist() +
-  labs(x = NULL, y = NULL) +
-  theme_epidist() +
-  theme(legend.position = "none")
-```
-
 ```{r numbers, eval = FALSE, include = FALSE}
 errors <- "Chain, missing and wrong dates"
 # Pairs dropped by the cleaning, by scenario and delay.
@@ -478,6 +449,39 @@ cleaning |>
 
 # How long each fit took {#speed}
 
+<details><summary>Click to expand for code to plot the speed</summary>
+
+```{r speed-plot-code, eval = FALSE}
+p_speed <- speed |>
+  mutate(
+    scenario = factor(scenario, scenario_levels),
+    model = factor(model, model_levels)
+  ) |>
+  rename(
+    `Seconds of sampling` = seconds,
+    `Effective samples per second` = ess_per_second
+  ) |>
+  pivot_longer(
+    c(`Seconds of sampling`, `Effective samples per second`),
+    names_to = "measure", values_to = "value"
+  ) |>
+  mutate(measure = factor(measure, unique(measure))) |>
+  ggplot(aes(x = value, y = model, colour = model)) +
+  geom_point(size = 2.5) +
+  facet_grid(
+    rows = vars(scenario), cols = vars(measure), scales = "free",
+    space = "free_y", labeller = label_wrap_gen(width = 20)
+  ) +
+  scale_x_log10() +
+  scale_y_discrete(limits = rev) +
+  scale_colour_epidist() +
+  labs(x = NULL, y = NULL) +
+  theme_epidist() +
+  theme(legend.position = "none")
+```
+
+</details>
+
 ```{r speed-plot, echo = FALSE, fig.height = 5, fig.cap = "Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale."}
 p_speed
 ```
@@ -545,8 +549,7 @@ epidist(
 
 - *A shared date is missing or wrong.*
   A missing hospitalisation date loses both the onset to hospitalisation and the hospitalisation to death pair.
-  A wrong one biases both delays, and cleaning reduces this but does not remove it (Figure \@ref(fig:estimates-plot)).
-  `epidisttree` uses every recorded date and gives each a probability of being wrong.
+  A wrong one biases both delays.
 - *Wrong dates look like long delays.*
   They are hard to clean where true delays are long (see hospitalisation to outcome report in the [Ebola article](ebola.html)).
 - *Delays are right truncated along a chain.*

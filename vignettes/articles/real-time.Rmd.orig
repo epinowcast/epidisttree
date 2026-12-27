@@ -623,7 +623,7 @@ p_contact <- ggplot(contact_draws, aes(x = fit, y = value, colour = fit)) +
 p_contact
 ```
 
-Without the last contact dates every unrecorded date after a contact counts as missing, so the missingness probability is too high (Figure \@ref(fig:contact-estimates)).
+Without the last contact dates the missingness probability is too high (Figure \@ref(fig:contact-estimates)).
 The hospitalisation to death delay is too long and the onset to hospitalisation delay too short.
 With the last contact dates all three are close to the truth.
 
