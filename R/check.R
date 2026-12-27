@@ -144,7 +144,7 @@ epidisttree_check_fit <- function(object) {
 #' (see [.edt_error_reach()]). If the posterior puts the scale higher, the
 #' kernel the fit used was cut short of where it would fall below 1% of
 #' its peak.
-#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @param prep A `brmsprep` of an `epidisttree` fit.
 #' @return A `tibble`, invisibly, with one row per kernel and columns
 #'   `parameter`, `reach`, `needed` and `flagged`, as in
 #'   [epidisttree_check_fit()]. It warns when the 99th percentile of a
@@ -153,7 +153,7 @@ epidisttree_check_fit <- function(object) {
 .edt_check_reach <- function(prep) {
   info <- .edt_family_info(prep)
   reach <- prep$data$edt_error_reach %||% info$error_reach
-  kinds <- info$error %||% "uniform"
+  kinds <- info$error
   size <- .edt_kernel_sizes(kinds)
   size <- size[size %in% info$spec$dpars]
   out <- tibble::tibble(
@@ -189,7 +189,7 @@ epidisttree_check_fit <- function(object) {
 #' mass beyond the maximum, the cut matters. The mass is that of the delay
 #' at the posterior median of its parameters, and the largest over the rows
 #' of the data.
-#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @param prep A `brmsprep` of an `epidisttree` fit.
 #' @param tail The share of a delay's mass beyond its maximum above which
 #'   to warn.
 #' @return A `tibble`, invisibly, with one row per delay and columns `delay`,

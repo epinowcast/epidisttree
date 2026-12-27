@@ -1,4 +1,4 @@
-#' Pointwise log-likelihood and posterior predictions of a `epidisttree` fit
+#' Pointwise log-likelihood and posterior predictions of an `epidisttree` fit
 #'
 #' The `log_lik` and `posterior_predict` methods of the `epidisttree` custom
 #' family, used by [brms::log_lik()], [loo::loo()],
@@ -243,19 +243,13 @@ NULL
     # An event the last contact limits is recorded only if it happened by
     # then, while the entry event has only to have happened by `tobs`.
     limited <- .edt_is_limited(on[j], rw$entry, r)
-    if (limited && rw$tcens < rw$tobs) {
-      xe <- as.integer(rw$tcens - up$grid)
-      delta <- as.integer(min(rw$tobs - rw$tcens, L))
-      happened <- .edt_lookup(
-        .edt_joint_happened(pars, g, on[j], rw$entry, st, L, delta), xe,
-        cdf = TRUE
-      )
-    } else {
-      happened <- .edt_lookup(
-        .edt_joint_happened(pars, g, on[j], rw$entry, st, L), x,
-        cdf = TRUE
-      )
-    }
+    until <- if (limited) min(rw$tcens, rw$tobs) else rw$tobs
+    delta <- as.integer(min(rw$tobs - until, L))
+    happened <- .edt_lookup(
+      .edt_joint_happened(pars, g, on[j], rw$entry, st, L, delta),
+      as.integer(until - up$grid),
+      cdf = TRUE
+    )
     kept <- kept + (1 - pmiss[, j]) * happened
   }
   # Entry into the line list needs the entry event and one recorded date.
@@ -690,8 +684,8 @@ NULL
   )
   perror <- .edt_event_prob(prep, "perror", spec$offsets$perror, i)
   n_s <- NROW(perror)
-  err <- spec$error %||% .edt_error_dpars("uniform")
-  kinds <- info$error %||% "uniform"
+  err <- spec$error
+  kinds <- info$error
   sizes <- intersect(.edt_kernel_sizes(), spec$dpars)
   sizes <- lapply(stats::setNames(nm = sizes), function(dp) {
     return(.edt_get_dpar(prep, dp, i))

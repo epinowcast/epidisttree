@@ -2,7 +2,7 @@
 % Please edit documentation in R/root-curve.R
 \name{.edt_smooth_curve}
 \alias{.edt_smooth_curve}
-\title{Whether a \code{epidisttree} model has a smooth root curve}
+\title{Whether an \code{epidisttree} model has a smooth root curve}
 \usage{
 .edt_smooth_curve(data)
 }
@@ -14,6 +14,6 @@
 fixed root curve.
 }
 \description{
-Whether a \code{epidisttree} model has a smooth root curve
+Whether an \code{epidisttree} model has a smooth root curve
 }
 \keyword{internal}

@@ -10,7 +10,7 @@
 \item{simple}{The values of the arguments, as built by
 \code{\link[=simulate_epidisttree]{simulate_epidisttree()}}.}
 
-\item{delays}{A \code{epidisttree_delays} object with families.}
+\item{delays}{An \code{epidisttree_delays} object with families.}
 
 \item{moments}{Output of \code{\link[=.edt_check_delay_moments]{.edt_check_delay_moments()}}.}
 

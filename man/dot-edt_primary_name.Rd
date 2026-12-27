@@ -7,7 +7,7 @@
 .edt_primary_name(data)
 }
 \arguments{
-\item{data}{A \code{epidisttree} model data set.}
+\item{data}{An \code{epidisttree} model data set.}
 }
 \value{
 \code{"expgrowth"} or \code{"uniform"}.

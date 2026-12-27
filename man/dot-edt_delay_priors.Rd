@@ -7,7 +7,7 @@
 .edt_delay_priors(delays)
 }
 \arguments{
-\item{delays}{A \code{epidisttree_delays} object.}
+\item{delays}{An \code{epidisttree_delays} object.}
 }
 \value{
 A \code{brmsprior}.

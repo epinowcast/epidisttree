@@ -18,7 +18,7 @@
 A coefficient with a flat prior needs data. It has them when its value
 can be told from the predictor on the rows with people, together with the
 intercept and the other coefficients with flat priors. The rows of a
-parameter are those that can say something about it (see
+parameter are those that hold information on it (see
 \code{\link[=.edt_informed_rows]{.edt_informed_rows()}}).
 }
 \keyword{internal}

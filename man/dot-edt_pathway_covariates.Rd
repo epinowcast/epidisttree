@@ -21,8 +21,10 @@
 \item{known}{Whether each row's covariates are those of its \code{edt_pathway}.}
 }
 \value{
-The derived covariates, with attribute \code{values}, a list with
-each derived covariate's value for each pathway, named by pathway.
+The derived covariates, with two attributes. \code{values} is a list
+with each derived covariate's value for each pathway, named by pathway.
+\code{named} holds those of them taken from the pathway's name (see
+\code{\link[=.edt_value_from_name]{.edt_value_from_name()}}), for the covariates with any.
 }
 \description{
 A covariate is derived from the pathway when it is the pathway column,

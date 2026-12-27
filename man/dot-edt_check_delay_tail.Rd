@@ -7,7 +7,7 @@
 .edt_check_delay_tail(prep, tail = 0.001)
 }
 \arguments{
-\item{prep}{A \code{brmsprep} of a \code{epidisttree} fit.}
+\item{prep}{A \code{brmsprep} of an \code{epidisttree} fit.}
 
 \item{tail}{The share of a delay's mass beyond its maximum above which
 to warn.}

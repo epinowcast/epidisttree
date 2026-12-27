@@ -9,14 +9,16 @@
 #' @param vars Covariate names to check.
 #' @param pathways The pathway names.
 #' @param known Whether each row's covariates are those of its `edt_pathway`.
-#' @return The derived covariates, with attribute `values`, a list with
-#'   each derived covariate's value for each pathway, named by pathway.
+#' @return The derived covariates, with two attributes. `values` is a list
+#'   with each derived covariate's value for each pathway, named by pathway.
+#'   `named` holds those of them taken from the pathway's name (see
+#'   [.edt_value_from_name()]), for the covariates with any.
 #' @keywords internal
 .edt_pathway_covariates <- function(
   data, vars, pathways = attr(data, "structure")$pathways,
   known = !.edt_is_open(data$edt_paths)
 ) {
-  values <- list()
+  values <- named <- list()
   for (v in intersect(vars, names(data))) {
     if (identical(v, attr(data, "edt_pathway_col"))) {
       values[[v]] <- stats::setNames(pathways, pathways)
@@ -31,14 +33,17 @@
     each <- lapply(seq_along(pathways), function(k) {
       return(unique(x[g == k]))
     })
+    given <- lengths(each) > 0L
     each <- .edt_value_from_name(each, pathways)
     if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
       next
     }
     values[[v]] <- stats::setNames(unlist(each), pathways)
+    if (!all(given)) named[[v]] <- values[[v]][!given]
   }
   out <- as.character(names(values))
   attr(out, "values") <- values
+  attr(out, "named") <- named
   return(out)
 }
 
@@ -137,7 +142,9 @@
 #' @param formula The model formula.
 #' @return A list with the `data`, the covariates `covs` the formula uses,
 #'   checked and filled in where the pathway gives them, and those `derived`
-#'   from the pathway, from [.edt_used_pathway_covariates()].
+#'   from the pathway, from [.edt_used_pathway_covariates()]. The attribute
+#'   `edt_named_values` of `data` holds the values taken from the name of a
+#'   pathway, for [.edt_inform_named_values()].
 #' @keywords internal
 .edt_model_covariates <- function(data, family, formula) {
   data <- .edt_set_attrs(data, .edt_info(data, family))
@@ -147,12 +154,46 @@
     c("y", "n", .edt_vint_cols(attr(data, "structure")))
   )
   covs <- intersect(vars, names(data))
+  # Filling a row hides that its value came from the name.
+  named <- attr(.edt_pathway_covariates(data, covs), "named")
   data <- .edt_fill_pathway_covariates(data, covs)
   .edt_check_covariates(data, covs)
-  return(list(
-    data = data, covs = covs,
-    derived = .edt_used_pathway_covariates(data, formula)
-  ))
+  derived <- .edt_used_pathway_covariates(data, formula)
+  if (isTRUE(attr(data, "edt_open")) || length(derived) > 0) {
+    attr(data, "edt_named_values") <- named
+  }
+  return(list(data = data, covs = covs, derived = derived))
+}
+
+#' Say which covariate values are taken from the name of a pathway
+#'
+#' No row gives these values, so the user is told what they are (see
+#' [.edt_value_from_name()]).
+#' @inheritParams .edt_inform_flat_prior
+#' @return `NULL`, called for its message, which has the class
+#'   `epidisttree_named_value`.
+#' @keywords internal
+.edt_inform_named_values <- function(data, args) {
+  named <- attr(data, "edt_named_values")
+  if (!"prior" %in% names(args) || length(named) == 0) {
+    return(invisible(NULL))
+  }
+  pathways <- unlist(lapply(named, names))
+  values <- unlist(named)
+  covs <- rep(names(named), lengths(named))
+  items <- sprintf(
+    "{.field {covs[%1$d]}} is {.val {values[[%1$d]]}} for pathway
+    {.val {pathways[[%1$d]]}}.",
+    seq_along(values)
+  )
+  cli_inform(c(
+    "No row gives the value of a covariate for some pathways, so it is taken
+    from the pathway's name.",
+    stats::setNames(items, rep("*", length(items))),
+    i = "To set a value yourself, give it to a row known to be on that
+    pathway."
+  ), class = "epidisttree_named_value")
+  return(invisible(NULL))
 }
 
 #' Covariates derived from the pathway that the parameters use

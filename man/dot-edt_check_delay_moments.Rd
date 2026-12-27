@@ -7,7 +7,7 @@
 .edt_check_delay_moments(delays, mean, sd, dpars, partial = FALSE)
 }
 \arguments{
-\item{delays}{A \code{epidisttree_delays} object with families.}
+\item{delays}{An \code{epidisttree_delays} object with families.}
 
 \item{mean, sd}{\code{NULL} or numeric vectors, named by delay or with one value
 per delay in order. A delay named in \code{dpars} is left out or \code{NA}.}

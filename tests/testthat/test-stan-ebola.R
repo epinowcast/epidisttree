@@ -16,7 +16,7 @@ test_that("Stan delay pmfs are finite and match R in the upper tail", {
 })
 
 test_that("Stan delay pmfs match primarycensored far into the tail", {
-  # Delays whose upper tail gave NaN in primarycensored's sone pmf (#126).
+  # Delays far into the upper tail, where a pmf can be NaN.
   fns <- ebola_fns()
   D <- 60L
   cases <- list(
