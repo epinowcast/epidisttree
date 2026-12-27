@@ -46,7 +46,9 @@ The standard deviation and `perror` are secondary.
 
 The settings of each tool are:
 
-- `epidisttree`: `mu ~ 1` for a gamma family and the onset curve `lroot ~ s(root_day, k = 4, fx = TRUE)`, with the default priors and `max_delay`, with the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
+- `epidisttree`: `mu ~ 1` for a gamma family and the onset curve `lroot ~ s(root_day, k = 4, fx = TRUE)`, with the default priors and `max_delay`.
+  It has the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
+  The package's default curve has `k = 8`.
 - `latent`: `as_epidist_tree_latent_model()`, which samples a time for every event, with the same priors, chains and iterations.
   Its default metric is diagonal.
 - `chronofix`: the settings of the Ebola article and chronofix-analysis, which are looser priors on the delays than the package defaults.
@@ -89,6 +91,7 @@ Those two fits are only for timing.
 They go to `timing/` in the results folder, and no table of estimates uses them.
 
 A `latent` fit takes hours at 300 people, and the study has none at 1000.
+The study fits `latent` to every `flat` line list of 100 and 300 people, and to the first five of `finished` and of `growing`.
 
 ## Run it locally
 
@@ -126,6 +129,13 @@ The fits start once the install has succeeded, and the summary starts once every
    At most 35 tasks run at once.
 3. `summarise.sbatch` runs `summarise.R`.
 
+These run the `latent` fits of the study, each once the jobs before it have ended.
+
+```sh
+CC_TOOLS=latent CC_SETTINGS=flat CC_SIZES=100,300 slurm/submit.sh
+CC_TOOLS=latent CC_SETTINGS=finished,growing CC_REPS=5 slurm/submit.sh
+```
+
 If a task fails or reaches its time limit, the summary still runs, and its job fails so that the gap is seen.
 Its log and `missing.csv` name each missing fit and how many of its chains finished.
 That count covers every attempt at the fit, as a new attempt leaves the earlier chains in place.
@@ -160,6 +170,8 @@ The log of each task names its processor.
 | `CC_LOGS` | Log folder | `$HOME/chronofix-comparison/logs` |
 | `SBATCH_PARTITION` | Partition of all three jobs | `normal` |
 
-The December 2026 run took `epidist` 1.0.0.1000, `primarycensored` 1.6.0.1000, `brms` 2.24.1, `rstan` 2.39.1 and `StanHeaders` 2.39.2 from `CC_EXTRA_LIB` (`~/R/4.4`), not from the pinned repository.
+The [saved results](https://github.com/epinowcast/epidisttree/releases/tag/chronofix-study-202612-k4) are from the December 2026 run, with `epidisttree` at commit 515372b8.
+Its `metadata.json` gives the versions of the main packages.
+That run took `epidist` 1.0.0.1000, `primarycensored` 1.6.0.1000, `brms` 2.24.1, `rstan` 2.39.1 and `StanHeaders` 2.39.2 from `CC_EXTRA_LIB` (`~/R/4.4`), not from the pinned repository.
 It used `chronofix` 0.1.0 at the commit in `prepare-chronofix.R` and `monty` 0.4.15.
 The branch `feat/chronofix-rerun-selfcontained` has a `prepare-chronofix.R` that pins `epidist` and `primarycensored` and builds every dependency into `CC_LIB`.
