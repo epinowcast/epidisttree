@@ -195,6 +195,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_growth_name.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_growth_priors.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_growth_sd.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_has_gp.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_has_pathway_rows.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_has_penalty.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_in_window.html</loc></url>
@@ -420,6 +421,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_strata_vars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_subtrees.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_summary_obs.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_supported_dpars.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_supported_families.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_supported_first.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_tables.html</loc></url>
