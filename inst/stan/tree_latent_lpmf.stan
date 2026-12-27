@@ -244,26 +244,6 @@ vector epidisttree_latent_place(real pos, real tlo, real thi, int y0, int y1,
 }
 
 /**
-  * Whether an event is the entry event or one before it on the pathway
-  *
-  * @param e The event.
-  * @param entry The event that puts a row in the line list, 0 for the root.
-  * @param parent Parent of each event.
-  * @return 1 if the entry event is `e` or follows from it, 0 otherwise.
-  * @ingroup epidisttree
-  */
-int epidisttree_latent_leads(int e, int entry, array[] int parent) {
-  int up = entry;
-  while (up > 0) {
-    if (up == e) {
-      return 1;
-    }
-    up = parent[up];
-  }
-  return 0;
-}
-
-/**
   * The lag that a delay is longer than with a given probability
   *
   * Found by Newton steps on the log of the delay's upper tail against the
@@ -488,6 +468,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   vector[E] first = rep_vector(0, E);
   vector[E] end = rep_vector(0, E);
   array[E] int meets = rep_array(0, E);
+  array[E] int happened = epidisttree_latent_before_entry(entry, parent);
   // The log density of a root with a correct date.
   real root_lp = 0;
   for (e in order) {
@@ -573,7 +554,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
         // Only a time after the last contact is left. The root and the events
         // up to the entry event have happened by the end of the record.
         tlo = fmax(tlo, tcl);
-        if (p == 0 || epidisttree_latent_leads(e, entry, parent)) {
+        if (p == 0 || happened[e]) {
           thi = fmin(thi, tend);
         }
       }
@@ -719,14 +700,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
     }
   }
   // The entry event and the events before it have happened by `tend`.
-  array[E] int happened = rep_array(0, E);
-  if (entry > 0 && parent[entry] > 0) {
-    int up = entry;
-    while (up > 0) {
-      happened[up] = 1;
-      up = parent[up];
-    }
-  }
+  array[E] int happened = epidisttree_latent_before_entry(entry, parent);
   vector[to_int(2^na)] lps;
   for (s in 0:(to_int(2^na) - 1)) {
     array[E] int b = rep_array(0, E);

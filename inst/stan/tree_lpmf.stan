@@ -724,14 +724,9 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   pks2[e] = kk[E + e];
                 }
               }
-              array[2] int ks = epidisttree_below_root_span(
-                di, ui, cfcol, ci, order[gc, 1]
-              );
-              if (ks[1] <= ks[2]) {
-                ks = {ks[1] - row_max_shift, ks[2] + row_max_shift};
-              }
-              array[2, 2] int iv = epidisttree_msg_runs(
-                ks[1], ks[2], t_ev, reach[gc], all_occurred_key == 0, tcut
+              array[2, 2] int iv = epidisttree_row_runs(
+                di, ui, cfcol, ci, order[gc, 1], row_max_shift, t_ev,
+                reach[gc], all_occurred_key == 0, tcut
               );
               int sz = epidisttree_msgs_size(iv, root_prior);
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {

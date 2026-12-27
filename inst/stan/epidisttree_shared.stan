@@ -72,6 +72,29 @@ array[,] int epidisttree_msg_runs(int kmin, int kmax, int tlim, int reach,
 }
 
 /**
+  * Root days on which a row's closed-form messages vary
+  *
+  * epidisttree_msg_runs() for the dates recorded below the root, widened by
+  * the largest shift of an error kernel.
+  *
+  * @param dates,uppers,cfcol,ri,r As in epidisttree_below_root_span().
+  * @param max_shift Largest shift of an error kernel, 0 without one.
+  * @param tlim,reach,pending,tcut As in epidisttree_msg_runs().
+  * @return As epidisttree_msg_runs().
+  * @ingroup epidisttree
+  */
+array[,] int epidisttree_row_runs(array[] int dates, array[] int uppers,
+                                 array[,] int cfcol, int ri, int r,
+                                 int max_shift, int tlim, int reach,
+                                 int pending, int tcut) {
+  array[2] int span = epidisttree_below_root_span(dates, uppers, cfcol, ri, r);
+  if (span[1] <= span[2]) {
+    span = {span[1] - max_shift, span[2] + max_shift};
+  }
+  return epidisttree_msg_runs(span[1], span[2], tlim, reach, pending, tcut);
+}
+
+/**
   * Number of values epidisttree_closed_msgs() returns
   *
   * @param iv Output of epidisttree_msg_runs().
