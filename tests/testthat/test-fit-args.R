@@ -245,7 +245,8 @@ test_that("delay starts stay within the bounds of the parameter", {
     onsethosp = brms::lognormal()
   )
   sigma <- function(prior) {
-    return(first_inits(family = identity, prior = prior)[[1]]$Intercept_sigma)
+    init <- first_inits(family = identity, prior = prior)[[1]]
+    return(init[["Intercept_sigma"]])
   }
   wide <- brms::set_prior("normal(0, 1)", class = "Intercept", dpar = "sigma")
   expect_null(sigma(wide))

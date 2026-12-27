@@ -72,6 +72,63 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   return(Reduce(`+`, prior))
 }
 
+#' Stop when a default prior is on another link than it was made for
+#'
+#' The default priors of the delays are on the link scale of each parameter,
+#' for the links a family has when it is given by name. A parameter with a
+#' prior from the user can have any link.
+#' @param delays The delays with their families, from [.edt_set_families()].
+#' @param prior The `brmsprior` of the fit, whose default priors have the
+#'   `source` `"model"`, or `NULL` when it is not known.
+#' @return `NULL`, invisibly, or an error naming the parameters.
+#' @keywords internal
+.edt_check_prior_links <- function(delays, prior) {
+  if (is.null(prior)) {
+    return(invisible(NULL))
+  }
+  default <- unique(prior$dpar[prior$source == "model"])
+  default[!nzchar(default)] <- "mu"
+  dpars <- .edt_delay_dpars(delays)
+  wrong <- lapply(seq_along(dpars), function(k) {
+    family <- delays$family[[k]]
+    suited <- .edt_family(.edt_brmsfamily(delays$dist[k]))
+    links <- c(family$link, family$other_links)
+    expected <- c(suited$link, suited$other_links)
+    at <- links != expected & dpars[[k]] %in% default
+    return(data.frame(
+      dpar = dpars[[k]][at], link = links[at], expected = expected[at],
+      family = rep(.edt_family_call(delays$dist[k]), sum(at))
+    ))
+  })
+  wrong <- do.call(rbind, wrong)
+  if (nrow(wrong) == 0) {
+    return(invisible(NULL))
+  }
+  items <- sprintf(
+    "{.code {wrong$dpar[%1$d]}} has the {.val {wrong$link[%1$d]}} link, and
+    its default prior is for {.val {wrong$expected[%1$d]}}.",
+    seq_len(nrow(wrong))
+  )
+  cli_abort(c(
+    "The default priors do not suit the links of the delay families.",
+    stats::setNames(items, rep("x", length(items))),
+    i = "Use {.code {unique(wrong$family)}}, or give {.code {wrong$dpar}}
+    your own {.arg prior}."
+  ))
+}
+
+#' The code for a delay family with the links its default priors are for
+#' @param name The name of the family.
+#' @return A string.
+#' @keywords internal
+.edt_family_call <- function(name) {
+  return(switch(name,
+    gamma = "Gamma(link = \"log\")",
+    gengamma = "epidist::gengamma()",
+    paste0("brms::", name, "()")
+  ))
+}
+
 #' Say which covariate effects on the offsets have a flat prior
 #'
 #' `brms` gives a covariate effect a flat prior unless the user sets one.
