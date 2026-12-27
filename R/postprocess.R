@@ -496,7 +496,8 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 
 #' Prepare draws for `newdata` without checking them
 #' @inheritParams .edt_prepare
-#' @return As [.edt_prepare()].
+#' @return As [.edt_prepare()], with `checks`, the last two checks of
+#'   [epidisttree_check_fit()].
 #' @keywords internal
 .edt_prepare_draws <- function(object, newdata, ndraws = NULL,
                                draw_ids = NULL, ...) {
@@ -525,8 +526,10 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
     object,
     newdata = newdata, ndraws = ndraws, draw_ids = draw_ids, ...
   )
-  .edt_check_reach(prep)
-  .edt_check_delay_tail(prep)
+  checks <- list(
+    error_reach = .edt_check_reach(prep),
+    delay_tail = .edt_check_delay_tail(prep)
+  )
   index <- as.data.frame(
     epidist::epidist_draw_index(object, ndraws = prep$ndraws)
   )
@@ -538,7 +541,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   }
   # Rows of one call share their delay pmfs through this cache.
   prep$edt_cache <- new.env(parent = emptyenv())
-  return(list(prep = prep, index = index))
+  return(list(prep = prep, index = index, checks = checks))
 }
 
 #' Posterior draws of the pathway probabilities
@@ -1287,22 +1290,31 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' kernel the fit used was cut short of where it would fall below 1% of
 #' its peak.
 #' @param prep A `brmsprep` of a `epidisttree` fit.
-#' @return `NULL`, invisibly. It warns when the 99th percentile of a kernel's
-#'   posterior scale needs a longer reach than the fit used.
+#' @return A `tibble`, invisibly, with one row per kernel and columns
+#'   `parameter`, `reach`, `needed` and `flagged`, as in
+#'   [epidisttree_check_fit()]. It warns when the 99th percentile of a
+#'   kernel's posterior scale needs a longer reach than the fit used.
 #' @keywords internal
 .edt_check_reach <- function(prep) {
   info <- .edt_family_info(prep)
   reach <- prep$data$edt_error_reach %||% info$error_reach
   kinds <- info$error %||% "uniform"
   size <- .edt_kernel_sizes(kinds)
-  for (kind in names(size)) {
-    if (!size[[kind]] %in% info$spec$dpars) next
+  size <- size[size %in% info$spec$dpars]
+  out <- tibble::tibble(
+    parameter = unname(size), reach = rep(as.integer(reach), length(size)),
+    needed = NA_integer_, flagged = NA
+  )
+  for (k in seq_along(size)) {
+    kind <- names(size)[k]
     s <- stats::quantile(
       as.numeric(brms::get_dpar(prep, size[[kind]])), 0.99,
       names = FALSE
     )
     needed <- as.integer(ceiling(s * .edt_error_kernels()[[kind]]$reach))
-    if (needed > reach) {
+    out$needed[k] <- needed
+    out$flagged[k] <- needed > reach
+    if (out$flagged[k]) {
       cli_warn(c(
         "The posterior of {.code {size[[kind]]}} needs an error kernel
         reaching {needed} days, but the fit used {reach}.",
@@ -1312,7 +1324,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
       ), class = "epidisttree_error_reach")
     }
   }
-  return(invisible(NULL))
+  return(invisible(out))
 }
 
 #' Warn when a fitted delay has mass beyond its maximum delay
@@ -1325,12 +1337,14 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @param prep A `brmsprep` of a `epidisttree` fit.
 #' @param tail The share of a delay's mass beyond its maximum above which
 #'   to warn.
-#' @return `NULL`, invisibly. It warns for each delay with more mass beyond
+#' @return A `tibble`, invisibly, with one row per delay and columns `delay`,
+#'   `max_delay`, `beyond`, `.row` and `flagged`, as in
+#'   [epidisttree_check_fit()]. It warns for each delay with more mass beyond
 #'   its maximum than `tail`.
 #' @keywords internal
 .edt_check_delay_tail <- function(prep, tail = 0.001) {
   info <- .edt_family_info(prep)
-  for (k in seq_len(nrow(info$delays))) {
+  out <- lapply(seq_len(nrow(info$delays)), function(k) {
     fam <- info$delays$family[[k]]
     delay_dist <- epidist::epidist_family_dist(fam)
     pars <- lapply(info$spec$delay[[k]], function(dpar) {
@@ -1341,18 +1355,26 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
     mass <- 1 - do.call(delay_dist$p, c(
       list(mx), delay_dist$args(stats::setNames(pars, delay_dist$dpars))
     ))
-    if (any(mass > tail, na.rm = TRUE)) {
-      at_row <- which.max(mass)
+    # Empty when no row has a delay that can be evaluated.
+    at_row <- which.max(mass)
+    beyond <- if (length(at_row) > 0) mass[[at_row]] else NA_real_
+    flagged <- !is.na(beyond) && beyond > tail
+    if (flagged) {
       cli_warn(c(
         "The fitted {.val {info$delays$name[[k]]}} delay has
-        {round(100 * max(mass, na.rm = TRUE), 1)}% of its mass beyond its
+        {round(100 * beyond, 1)}% of its mass beyond its
         {.arg max_delay} of {mx} days, at most in row {at_row} of the data.",
         i = "Recorded delays that long were read as wrong dates. Refit
         with a higher {.arg max_delay} or {.arg obs_time_threshold}."
       ), class = "epidisttree_delay_tail")
     }
-  }
-  return(invisible(NULL))
+    return(tibble::tibble(
+      delay = info$delays$name[[k]], max_delay = mx, beyond = beyond,
+      .row = if (length(at_row) > 0) unname(at_row) else NA_integer_,
+      flagged = flagged
+    ))
+  })
+  return(invisible(do.call(rbind, out)))
 }
 
 #' Rows with no individuals left out of `log_lik`, `posterior_predict` and

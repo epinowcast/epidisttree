@@ -18,7 +18,8 @@
 \item{...}{Other arguments for \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}.}
 }
 \value{
-As \code{\link[=.edt_prepare]{.edt_prepare()}}.
+As \code{\link[=.edt_prepare]{.edt_prepare()}}, with \code{checks}, the last two checks of
+\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}}.
 }
 \description{
 Prepare draws for \code{newdata} without checking them
