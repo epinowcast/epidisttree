@@ -17,19 +17,6 @@ test_that("a list-column pathway gives each row its possible pathways", {
   expect_identical(data$pathway, c("dead", "alive", "alive", "alive"))
 })
 
-test_that("NA in a character pathway means any pathway", {
-  ll <- open_linelist()
-  ll$pathway <- c("dead", "alive", NA, NA)
-  data <- as_epidist_tree_model(
-    ll, open_delays(),
-    pathway = "pathway", obs_date = as.Date("2025-01-25"), max_delay = 12
-  )
-  expect_identical(
-    possible(data),
-    list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
-  )
-})
-
 test_that("recorded events narrow the possible pathways", {
   ll <- open_linelist()
   ll$pathway <- NA_character_

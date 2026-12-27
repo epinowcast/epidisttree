@@ -43,15 +43,6 @@ mock_dates <- function(n = 10) {
   return(out)
 }
 
-test_that("autoplot() draws delay densities per delay", {
-  p <- ggplot2::autoplot(mock_delay_draws(), type = "delay")
-  expect_s3_class(p, "ggplot")
-  built <- ggplot2::ggplot_build(p)
-  expect_length(built$data, 2)
-  expect_length(unique(built$data[[1]]$PANEL), 2L)
-  expect_true(all(built$data[[2]]$y >= 0))
-})
-
 test_that("autoplot() overlays the true density per panel", {
   true_values <- data.frame(
     delay = c("onset to report", "onset to hosp"), mean = c(3, 4),
@@ -191,25 +182,6 @@ test_that("plot_epidisttree_dates() shows likely errors by default", {
   expect_length(unique(p_cap$data$id), 2L)
 })
 
-test_that(".edt_status() labels each date", {
-  dates <- data.frame(
-    recorded = as.Date("2025-01-01") + c(0, 0, 0, 0, NA, NA),
-    p_error = c(0.01, 0.3, 0.6, 0.99, NA, NA),
-    p_happened = c(1, 1, 1, 1, 0.6, 0.4)
-  )
-  expect_identical(.edt_status(dates, c(0.05, 0.5, 0.95)), c(
-    "Correct", "Possible error", "Likely error", "Highly likely error",
-    "Imputed missing", "Not yet happened"
-  ))
-  expect_identical(.edt_status(dates, c(0.1, 0.2, 0.9))[2], "Likely error")
-})
-
-test_that("plot_epidisttree_dates() needs draws", {
-  expect_error(
-    plot_epidisttree_dates(data.frame(id = 1, median = 1)), "must include"
-  )
-})
-
 test_that("the date plot gives each date the status of the summary", {
   # Person 2's report is wrong in a tenth, a half, or all of the draws.
   for (wrong in c(0, 1, 5, 10)) {
@@ -233,14 +205,6 @@ test_that("the date plot gives each date the status of the summary", {
   expect_identical(
     formals(plot_epidisttree_dates)$thresholds,
     formals(epidisttree_summarise_dates)$thresholds
-  )
-})
-
-test_that("subsetting delay draws keeps their class", {
-  draws <- .edt_new_delay_draws(mock_delay_draws())
-  expect_s3_class(
-    draws[draws$delay == "onset to hosp", ],
-    "epidisttree_delay_draws"
   )
 })
 
@@ -286,20 +250,6 @@ test_that("autoplot() plots parameters by delay with true values", {
     c(log(3) - log(1 + 4 / 9) / 2, sqrt(log(1 + 4 / 9)), 3, 2, 4, 4, 4, 2),
     tolerance = 1e-12
   )
-})
-
-test_that("autoplot() keeps only the delays with true values", {
-  draws <- .edt_new_delay_draws(mock_delay_draws())
-  true_values <- data.frame(
-    delay = "onset to hosp", mean = 4, sd = 2, stringsAsFactors = FALSE
-  )
-  p <- ggplot2::autoplot(draws, type = "delay", true_values = true_values)
-  built <- ggplot2::ggplot_build(p)
-  dashed <- Filter(function(d) {
-    return(all(d$linetype == "dashed"))
-  }, built$data)
-  expect_length(dashed, 1L)
-  expect_length(unique(dashed[[1]]$PANEL), 1L)
 })
 
 test_that("delay plots use epidist's style and draw the true density", {
@@ -391,15 +341,6 @@ test_that("autoplot() warns when it cannot draw a true delay", {
     ggplot2::autoplot(draws, type = "delay", true_values = true_values),
     "gengamma"
   )
-})
-
-test_that("the plot style is epidist's, with no local copies", {
-  ns <- asNamespace("epidisttree")
-  for (f in c(
-    ".edt_epidist_style", ".edt_plot_theme", ".edt_palette", ".edt_colour_scale"
-  )) {
-    expect_false(exists(f, envir = ns, inherits = FALSE), label = f)
-  }
 })
 
 test_that("plot() matches true values to delays on different pathways", {

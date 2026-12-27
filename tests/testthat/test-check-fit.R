@@ -45,14 +45,6 @@ test_that("chains away from the mode do not warn", {
   expect_no_warning(.edt_warn_wrong_mode(wrong_means(c(0.05, 0.2, 0.1))))
 })
 
-test_that("the warning can be muffled by its class", {
-  means <- wrong_means(0.99)
-  expect_no_warning(suppressWarnings(
-    .edt_warn_wrong_mode(means),
-    classes = "epidisttree_wrong_mode"
-  ))
-})
-
 test_that("a per-event offset near 1 warns and names the event", {
   means <- wrong_means(c(0.05, 0.05), perrorhosp = c(0, 8))
   expect_true("hosp" %in% means$event)

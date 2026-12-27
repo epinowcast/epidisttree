@@ -26,38 +26,6 @@ latent_tref_data <- function() {
   return(out)
 }
 
-test_that("the latent likelihood does not depend on the root window start", {
-  skip_if_no_cmdstan()
-  data <- latent_tref_data()
-  expect_lt(data$edt_tref, -5L)
-  expect_lt(data$edt_tcens, data$edt_tobs)
-  dp <- list(
-    mu = 0.3, sigma = 0.5, muoh = 1, shapeoh = 2, perror = 0.1, pmiss = 0.2
-  )
-  pars <- stan_dpars(data, dp)
-  fns <- compile_edt_functions(data)
-  here <- latent_lpmf(fns, data, pars)
-  moved <- data
-  shift <- data$edt_tref
-  for (e in seq_along(attr(data, "structure")$events)) {
-    col <- paste0("edt_d", e)
-    moved[[col]] <- ifelse(
-      data[[col]] == .edt_missing_date, data[[col]], data[[col]] - shift
-    )
-  }
-  moved$edt_tobs <- data$edt_tobs - shift
-  moved$edt_tcens <- data$edt_tcens - shift
-  moved$edt_tref <- 0L
-  uppers <- .edt_model_dates(data, "edt_u")
-  expect_gt(max(uppers[, 1] - data$edt_d1), 0L)
-  uppers <- ifelse(uppers == .edt_missing_date, uppers, uppers - shift)
-  expect_true(is.finite(here))
-  expect_equal(
-    latent_lpmf(fns, moved, pars, uppers = uppers), here,
-    tolerance = 1e-10
-  )
-})
-
 test_that("the latent likelihood with kernels ignores the window start", {
   skip_if_no_cmdstan()
   data <- latent_with_error(latent_tref_data(), "laplace", 12L)

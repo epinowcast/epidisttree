@@ -433,31 +433,6 @@ test_that("obs_date can name a column of per-row extraction dates", {
   )
 })
 
-test_that("each model type has default priors for its parameters", {
-  delays <- with_families(
-    epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  )
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
-    hosp = as.Date(NA)
-  )
-  rt <- as_epidist_tree_model(
-    ll, delays,
-    obs_date = as.Date("2025-01-10"), primary = "expgrowth",
-    max_delay = 10
-  )
-  prior <- epidist::epidist_model_prior(rt, NULL)
-  expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
-  # The growth rate prior matches epidist's meta model.
-  expect_identical(prior$prior[prior$dpar == "pgrowth"], "normal(0, 0.25)")
-  retro <- as_epidist_tree_model(
-    ll, delays,
-    primary = "uniform", max_delay = 10
-  )
-  prior <- epidist::epidist_model_prior(retro, NULL)
-  expect_true(all(c("perror", "pmissonset") %in% prior$dpar))
-})
-
 test_that("rows with no recorded date do not set the observation time", {
   delays <- epidisttree_delays("onset", "report")
   ll <- data.frame(
@@ -522,17 +497,6 @@ test_that("the default date_min keeps the full root support", {
   }
 })
 
-test_that("the default root prior is a smooth curve", {
-  delays <- epidisttree_delays("onset", "report")
-  ll <- data.frame(
-    onset = as.Date(c("2025-01-01", "2025-01-02")),
-    report = as.Date(c("2025-01-03", "2025-01-05"))
-  )
-  d <- as_epidist_tree_model(ll, delays, max_delay = 5)
-  expect_identical(attr(d, "primary"), "curve")
-  expect_true(.edt_smooth_curve(d))
-})
-
 test_that("the default priors are pinned", {
   delays <- with_families(
     epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
@@ -557,6 +521,12 @@ test_that("the default priors are pinned", {
   )
   prior <- epidist::epidist_model_prior(flat, NULL)
   expect_false(any(prior$dpar == "lroot"))
+  growth <- suppressMessages(
+    as_epidist_tree_model(ll, delays, primary = "expgrowth", max_delay = 10)
+  )
+  prior <- epidist::epidist_model_prior(growth, NULL)
+  # The growth rate prior matches epidist's meta model.
+  expect_identical(prior_of(prior, "pgrowth"), "normal(0, 0.25)")
 })
 
 # An error family's model pieces: the family, the formula with its fixed

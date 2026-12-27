@@ -61,6 +61,7 @@ test_that("probability and pathway draws take vars as epidist does", {
     expect_identical(unique(one$.row), 1L)
   }
   probs <- epidisttree_prob_draws(fit, vars = "grp")
+  expect_s3_class(probs, "tbl_df")
   expect_equal(
     probs$perror, ifelse(probs$grp == "a", 0.1, 0.2),
     tolerance = 1e-12

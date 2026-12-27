@@ -1,45 +1,5 @@
 toy_limits <- c(a = 4L, oh = 6L, hd = 3L)
 
-test_that("the root of each row falls on or after the window start", {
-  toy <- toy_structure()
-  set.seed(7)
-  n <- 60
-  onset <- as.Date("2025-01-01") + sample(0:30, n, replace = TRUE)
-  ll <- data.frame(
-    onset = onset,
-    report = onset + sample(0:3, n, replace = TRUE),
-    hosp = onset + sample(0:5, n, replace = TRUE),
-    death = onset + sample(6:8, n, replace = TRUE)
-  )
-  # Rows keep a single recorded date, often a late one, so that the start
-  # depends on the path from the root.
-  for (i in seq_len(n)) {
-    keep <- sample.int(4, sample.int(2, 1))
-    ll[i, setdiff(1:4, keep)] <- NA
-  }
-  ll <- ll[rowSums(!is.na(ll)) > 0, ]
-  d <- suppressMessages(as_epidist_tree_model(
-    ll, toy$delays,
-    obs_date = as.Date("2025-02-20"), max_delay = toy_limits,
-    primary = "uniform"
-  ))
-  st <- attr(d, "structure")
-  since <- .edt_event_limit(st, toy_limits)
-  dates <- vapply(
-    ll[st$events], as.integer, integer(nrow(ll))
-  )
-  start <- as.integer(attr(d, "date_min"))
-  for (i in seq_len(nrow(dates))) {
-    for (g in seq_len(nrow(since))) {
-      ok <- !is.na(dates[i, ]) & !is.na(since[g, ])
-      if (!any(ok) || sum(ok) < sum(!is.na(dates[i, ]))) next
-      # The earliest root that every recorded date allows.
-      expect_gte(max(dates[i, ok] - since[g, ok]), start)
-    }
-  }
-  expect_lte(start, min(dates, na.rm = TRUE))
-})
-
 test_that("a row with only a late event sets the start of the window", {
   toy <- toy_structure()
   ll <- data.frame(

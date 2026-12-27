@@ -1,34 +1,6 @@
 skip_on_cran()
 skip_if_no_cmdstan()
 
-test_that("a latent time model fits through brms", {
-  withr::local_seed(2)
-  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_epidisttree(
-    20, delays,
-    mean = c(3, 5), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = as.Date("2025-01-20"),
-    obs_date = as.Date("2025-01-25"), pmiss = 0.2, perror = 0.05
-  )
-  data <- suppressMessages(as_epidist_tree_latent_model(
-    sim$observed, delays,
-    obs_date = as.Date("2025-01-25"), max_delay = 10, primary = "uniform"
-  ))
-  fit <- suppressMessages(suppressWarnings(epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-    backend = "cmdstanr", chains = 1, iter = 40, warmup = 20,
-    refresh = 0, seed = 1
-  )))
-  draws <- posterior::as_draws_matrix(fit$fit)
-  expect_true(all(is.finite(draws[, "lp__"])))
-  # The logit of each event's time in its range is a parameter of the model.
-  u <- draws[, startsWith(colnames(draws), "edt_zu["), drop = FALSE]
-  expect_identical(ncol(u), 3L * sum(fit$data$n > 0))
-  w <- draws[, startsWith(colnames(draws), "edt_zw["), drop = FALSE]
-  expect_identical(ncol(w), ncol(u))
-})
-
 test_that("the latent time model passes each data column to its argument", {
   withr::local_seed(3)
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
@@ -282,6 +254,15 @@ test_that("a latent time model fit has the log likelihood of the marginal model"
     make(as_epidist_tree_latent_model, 3L),
     chains = 1, iter = 60, warmup = 30, refresh = 0, seed = 1
   )
+  sampled <- posterior::as_draws_matrix(latent$fit)
+  expect_true(all(is.finite(sampled[, "lp__"])))
+  # Each event of a row has two positions.
+  for (position in c("edt_zu[", "edt_zw[")) {
+    expect_identical(
+      sum(startsWith(colnames(sampled), position)),
+      3L * sum(latent$data$n > 0)
+    )
+  }
   ll <- brms::log_lik(latent)
   expect_identical(nrow(ll), 30L)
   expect_true(all(is.finite(ll)))
