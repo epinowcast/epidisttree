@@ -97,7 +97,6 @@ We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
 Give `simulate_epidisttree()` a `formula` and the true `values` of its parameters to simulate from the model you want to fit.
 
-Some dates are missing and, in the hospital pathway, some later events have not happened by 1 March.
 The simulation also returns the true dates and which recorded dates are wrong.
 
 ```{r sim-errors}
