@@ -2,7 +2,7 @@
 #'
 #' The name in `epidist`'s primary event registry (see
 #' [epidist::epidist_primary()]). A root curve is uniform within each day.
-#' @param data A `epidisttree` model data set.
+#' @param data An `epidisttree` model data set.
 #' @return `"expgrowth"` or `"uniform"`.
 #' @keywords internal
 .edt_primary_name <- function(data) {

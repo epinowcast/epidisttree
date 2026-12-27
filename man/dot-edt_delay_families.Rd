@@ -9,7 +9,7 @@
 \arguments{
 \item{family}{A family, or the output of \code{\link[=epidisttree_family]{epidisttree_family()}}.}
 
-\item{delays}{A \code{epidisttree_delays} object.}
+\item{delays}{An \code{epidisttree_delays} object.}
 }
 \value{
 A list with the resolved family of each delay.

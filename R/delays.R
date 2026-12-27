@@ -10,8 +10,8 @@
 #' their outcome follows onset directly. A delay that applies to several
 #' pathways has one set of parameters. Differences between pathways, or any
 #' other covariate, go in the `brms` formula of the delay's parameters, for
-#' example `muhd ~ pathway`. This replaces the separate per-group delays of
-#' `chronofix`.
+#' example `muhd ~ pathway`. `chronofix` instead has separate delays for each
+#' group.
 #'
 #' The delays' distribution families are set when fitting, as in `epidist`.
 #' The `family` of [epidist::epidist()] is shared by every delay, and
@@ -92,8 +92,9 @@ epidisttree_delays <- function(from, to, pathway = NULL, name = NULL) {
 #' (standard deviation `errorsd`), centred on the true date. A kernel
 #' extends to where it falls below 1% of its peak at the 90th percentile of
 #' the prior on its scale, 27 (Laplace) or 18 (normal) days under the
-#' default priors, so it is usually mixed with `"uniform"`. The model
-#' article gives the formulas.
+#' default priors, so it is usually mixed with `"uniform"` (see the
+#' [model article](https://epidisttree.epinowcast.org/articles/model.html) for
+#' the formulas).
 #'
 #' Several error families form a mixture, as in [brms::mixture()], such as
 #' `error = c("uniform", "laplace")`. Each family but the first has a
@@ -316,7 +317,7 @@ as_epidisttree_delays <- function(delay_map) {
 #' `family` is the family of every delay, except those named in its
 #' `delay_families` element (see [epidisttree_family()]).
 #' @param family A family, or the output of [epidisttree_family()].
-#' @param delays A `epidisttree_delays` object.
+#' @param delays An `epidisttree_delays` object.
 #' @return A list with the resolved family of each delay.
 #' @keywords internal
 .edt_delay_families <- function(family, delays) {
@@ -346,7 +347,7 @@ as_epidisttree_delays <- function(delay_map) {
 }
 
 #' Give each delay its family
-#' @param delays A `epidisttree_delays` object.
+#' @param delays An `epidisttree_delays` object.
 #' @param families A list with the resolved family of each delay, from
 #'   [.edt_delay_families()].
 #' @return `delays` with the family name in `dist` and the family in
@@ -370,7 +371,7 @@ as_epidisttree_delays <- function(delay_map) {
 }
 
 #' Distributional parameter names of each delay
-#' @param delays A `epidisttree_delays` object.
+#' @param delays An `epidisttree_delays` object.
 #' @return A list with, per delay, its parameter names in family order.
 #' @keywords internal
 .edt_delay_dpars <- function(delays) {
@@ -391,7 +392,7 @@ as_epidisttree_delays <- function(delay_map) {
 #' Takes [epidist::epidist_family_prior()] for each delay's family and
 #' renames its parameters to the delay's. Parameters it gives no prior take
 #' the defaults in [.edt_priors()].
-#' @param delays A `epidisttree_delays` object.
+#' @param delays An `epidisttree_delays` object.
 #' @return A `brmsprior`.
 #' @keywords internal
 .edt_delay_priors <- function(delays) {
@@ -483,7 +484,7 @@ as_epidisttree_delays <- function(delay_map) {
 #' Checks every pathway's delays form a tree with one root and returns, per
 #' pathway, the parent event and the delay into each event, the events in
 #' topological order (root first) and the depth of the tree.
-#' @param delays A `epidisttree_delays` object.
+#' @param delays An `epidisttree_delays` object.
 #' @return A list with `events`, `pathways` and integer matrices `active`,
 #'   `parent`, `pdelay` and `order` (pathways by events), and `depth`.
 #' @keywords internal

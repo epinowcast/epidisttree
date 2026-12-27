@@ -7,7 +7,7 @@
 .edt_drop_delay_draws_class(data)
 }
 \arguments{
-\item{data}{A \code{epidisttree_delay_draws} object.}
+\item{data}{An \code{epidisttree_delay_draws} object.}
 }
 \value{
 \code{data} without the class.

@@ -419,7 +419,7 @@ one. This holds for every parameter, and for each level in a formula with
 no intercept, such as \code{pmissoutcome ~ 0 + place}. Always set a prior on the
 effects of a covariate on an offset, for example
 \code{brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")}. Without
-one the posterior can be improper when the data say little about a level.
+one the posterior can be improper when a level has few data.
 In real time this happens when every unrecorded outcome of a level could
 be still to come or belong to a pathway with no outcome. The estimates for
 that level then rest on the prior you set.

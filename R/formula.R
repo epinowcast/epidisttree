@@ -127,7 +127,7 @@
   return(is.numeric(x) && length(x) > 0 && all(x == 0))
 }
 
-#' Parameters a `epidisttree` model fixes
+#' Parameters an `epidisttree` model fixes
 #'
 #' @param data An `epidist_tree_model`. Its `edt_fixed` attribute,
 #'   set by [epidist::epidist_transform_data()] from the formula, holds the

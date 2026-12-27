@@ -158,13 +158,13 @@ epidisttree_delay_summary_draws <- function(object, newdata = NULL, # nolint
   ))
 }
 
-#' The delay family of the first delay of a `epidisttree` fit
+#' The delay family of the first delay of an `epidisttree` fit
 #'
-#' `epidist` uses it to summarise a `epidisttree` fit, with
+#' `epidist` uses it to summarise an `epidisttree` fit, with
 #' [epidist::delay_summary_draws()] for example.
 #' [epidisttree_delay_summary_draws()] summarises every delay.
 #'
-#' @param family The family of a `epidisttree` fit.
+#' @param family The family of an `epidisttree` fit.
 #' @param ... Not used.
 #' @return The value of [epidist::epidist_delay_family()].
 #' @family postprocess
@@ -299,7 +299,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' @param summarise Whether to add each delay's summaries.
 #' @param ... Other arguments for [epidist::add_summaries()], such as
 #'   `method` and `nsim`, which keep its defaults when not given.
-#' @return A `epidisttree_delay_draws` object, as returned by
+#' @return An `epidisttree_delay_draws` object, as returned by
 #'   [epidisttree_delay_summary_draws()], or by
 #'   [epidisttree_delay_parameter_draws()] when `summarise` is `FALSE`.
 #' @keywords internal
@@ -1303,7 +1303,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' (see [.edt_error_reach()]). If the posterior puts the scale higher, the
 #' kernel the fit used was cut short of where it would fall below 1% of
 #' its peak.
-#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @param prep A `brmsprep` of an `epidisttree` fit.
 #' @return A `tibble`, invisibly, with one row per kernel and columns
 #'   `parameter`, `reach`, `needed` and `flagged`, as in
 #'   [epidisttree_check_fit()]. It warns when the 99th percentile of a
@@ -1348,7 +1348,7 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' mass beyond the maximum, the cut matters. The mass is that of the delay
 #' at the posterior median of its parameters, and the largest over the rows
 #' of the data.
-#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @param prep A `brmsprep` of an `epidisttree` fit.
 #' @param tail The share of a delay's mass beyond its maximum above which
 #'   to warn.
 #' @return A `tibble`, invisibly, with one row per delay and columns `delay`,

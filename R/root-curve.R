@@ -41,7 +41,7 @@
   return(log(inc) - log(sum(inc)))
 }
 
-#' Whether a `epidisttree` model has a smooth root curve
+#' Whether an `epidisttree` model has a smooth root curve
 #' @param data An `epidist_tree_model`.
 #' @return `TRUE` with `primary = "curve"`, and `FALSE` otherwise or for a
 #'   fixed root curve.

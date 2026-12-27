@@ -2,7 +2,7 @@
 % Please edit documentation in R/fit-args.R
 \name{.edt_init_delays}
 \alias{.edt_init_delays}
-\title{Prior medians of the delay parameters that start a \code{epidisttree} fit}
+\title{Prior medians of the delay parameters that start an \code{epidisttree} fit}
 \usage{
 .edt_init_delays(
   data,
