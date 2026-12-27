@@ -121,6 +121,17 @@ test_that("weibull and exponential delays match primarycensored's pmf", {
   expect_error(.edt_rdelay(10, "gengamma", 3, 2), "needs.*dpars")
 })
 
+test_that("generalised gamma delays are simulated from their parameters", {
+  withr::local_seed(8)
+  dpars <- list(mu = 1.2, sigma = 0.6, Q = 1.4)
+  natural <- epidist::epidist_family_dist("gengamma")$args(dpars)
+  expect_delays_match_dpcens(
+    .edt_rdelay(20000, "gengamma", dpars = dpars, max_delay = 15),
+    flexsurv::pgengamma.orig, natural,
+    D = 15, growth = 0
+  )
+})
+
 test_that("the Weibull shape is found for any coefficient of variation", {
   delay_dist <- epidist::epidist_family_dist("weibull")
   for (cv in c(0.005, 0.05, 1, 20, 1000)) {
@@ -138,7 +149,7 @@ test_that("simulate_epidisttree() takes family parameters for any delay", {
   start <- as.Date("2025-01-01")
   end <- as.Date("2025-03-01")
   sim <- simulate_epidisttree(
-    20000, delays,
+    3000, delays,
     mean = c(3, NA), sd = c(2, NA),
     dpars = list(onsethosp = list(mu = 1.2, sigma = 0.6, Q = 1.4)),
     family = epidisttree_family(onsethosp = epidist::gengamma()),
