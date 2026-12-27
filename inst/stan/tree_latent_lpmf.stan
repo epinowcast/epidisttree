@@ -679,7 +679,9 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       if (x <= 0 || x >= Dk[k]) {
         return negative_infinity();
       }
-      lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
+      profile("samp_edge") {
+        lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
+      }
     }
   }
   return lp;
