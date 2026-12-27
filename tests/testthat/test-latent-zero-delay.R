@@ -85,8 +85,8 @@ real zero_delay_branch(array[] int b, array[] int day, array[] int last,
   return epidisttree_latent_branch(
     b, day, last, rec, u, u, parent, pdelay, order, 1, edt_dpars_pack, Dk,
     epidisttree_latent_lnorm(1, edt_dpars_pack, Dk), win, ewin, 0,
-    rep_vector(0, 0), pe, pm, tend, tcl, 0, 1.0, rep_vector(0, 0),
-    rep_matrix(0, 0, 0), kcs, 0
+    rep_vector(0, 0), pe, pm, tend, tcl, 0, rep_array(0, size(parent)), 1.0,
+    rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
   );
 }
 "

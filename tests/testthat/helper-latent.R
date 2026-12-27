@@ -283,8 +283,8 @@ vector latent_test_profile(array[] int b, vector grid, int ev,
     at[ev] = grid[g];
     lp[g] = epidisttree_latent_branch(
       b, day, last, rec, at, at, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 0, 1.0,
-      rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 0,
+      rep_array(0, E), 1.0, rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
     );
   }
   return lp;
@@ -328,8 +328,9 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     }
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
-      kwt, kcs, max_shift
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry,
+      epidisttree_latent_before_entry(entry, parent), pu, kth, kwt, kcs,
+      max_shift
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
