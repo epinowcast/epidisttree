@@ -2,7 +2,9 @@ test_that("no number is turned into a date without an origin", {
   # R before 4.3 stops at `as.Date(<number>)` without `origin`.
   suppressMessages(trace(
     "as.Date.numeric",
-    tracer = quote(if (missing(origin)) stop("'origin' must be supplied")),
+    tracer = quote(
+      if (missing(origin)) stop("'origin' must be supplied", call. = FALSE)
+    ),
     where = baseenv(), print = FALSE
   ))
   withr::defer(suppressMessages(untrace("as.Date.numeric", where = baseenv())))

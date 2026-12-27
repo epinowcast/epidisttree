@@ -362,8 +362,8 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
       {.val {in_family}}.",
       i = "The error family of {.fn epidisttree_family} is uniform unless its
       {.arg error} says otherwise, so give it there and leave out
-      {.arg error} here.",
-      i = "The order of a mixture counts, as {.arg errortheta} follows it."
+      {.arg error} here. The order of a mixture counts, as
+      {.arg errortheta} follows it."
     ))
   }
   return(error)
