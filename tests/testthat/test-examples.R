@@ -1,0 +1,41 @@
+# The examples that need a fit only run in an interactive session. Here they
+# run with made-up draws in place of a fit, so nothing is compiled or sampled.
+
+test_that("the examples that need a fit run", {
+  skip_on_cran()
+  skip_if_not_installed("dplyr")
+  skip_if_not_installed("ggdist")
+  skip_if_not_installed("ggplot2")
+  man <- testthat::test_path("..", "..", "man")
+  skip_if_not(dir.exists(man))
+  original <- epidist::epidist
+  local_mocked_bindings(
+    epidist = function(data, formula, family, ...) {
+      fit <- original(data, formula = formula, family = family, empty = TRUE)
+      return(add_made_up_draws(fit, 1))
+    },
+    .package = "epidist"
+  )
+  withr::local_options(epidisttree.stan_log_lik = FALSE)
+  withr::local_pdf(NULL)
+  found <- character(0)
+  for (rd in list.files(man, "\\.Rd$", full.names = TRUE)) {
+    code <- utils::capture.output(tools::Rd2ex(rd))
+    if (!any(grepl("if (interactive()", code, fixed = TRUE))) next
+    found <- c(found, basename(rd))
+    calls <- parse(text = code)
+    block <- Filter(function(x) identical(x[[1]], quote(`if`)), calls)[[1]]
+    # Each fold is a fit of its own.
+    steps <- Filter(function(x) {
+      return(!any(c("kfold", "reloo") %in% all.names(x)))
+    }, as.list(block[[3]][[2]])[-1])
+    env <- new.env(parent = globalenv())
+    expect_no_error(suppressWarnings(suppressMessages(
+      for (step in steps) {
+        shown <- withVisible(eval(step, env))
+        if (shown$visible) utils::capture.output(print(shown$value))
+      }
+    )))
+  }
+  expect_length(found, 14)
+})
