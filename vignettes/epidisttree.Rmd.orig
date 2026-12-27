@@ -335,7 +335,8 @@ plot_epidisttree_dates(draws, n = 20, obs_date = obs_date) +
 
 Of the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 20, each wrong date moved to its posterior median.
 `plot_epidisttree_dates()` summarises the draws itself.
-A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
+The labels are those of `epidisttree_summarise_dates()`.
+A likely error has an error probability of at least 0.5, a highly likely one of at least 0.95, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
 ## Imputed line lists {#imputed}
 

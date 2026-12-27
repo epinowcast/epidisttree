@@ -99,7 +99,7 @@ test_that("the plots mark each person's own observation date", {
   marks <- last(p)
   expect_identical(sort(marks$x), seen)
   # An event that has not happened is drawn at the person's own date.
-  late <- p$data[p$data$kind == "Not yet happened", ]
+  late <- p$data[p$data$status == "Not yet happened", ]
   expect_identical(as.character(late$id), "2")
   expect_identical(late$shown, obs_day + 5)
 })
