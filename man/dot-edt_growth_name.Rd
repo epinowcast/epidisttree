@@ -9,8 +9,8 @@
 \arguments{
 \item{coef}{Names of coefficients of \code{lroot}.}
 
-\item{what}{\code{"sd"} for the standard deviation, or \code{"on"} for the weights on
-the coefficients before it.}
+\item{what}{\code{"sd"} for the standard deviation, or \code{"on"} for the weights of
+the mean.}
 }
 \value{
 A Stan name for each.

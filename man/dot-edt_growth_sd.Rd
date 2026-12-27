@@ -2,7 +2,7 @@
 % Please edit documentation in R/root-curve.R
 \name{.edt_growth_sd}
 \alias{.edt_growth_sd}
-\title{Means and standard deviations of the root curve's growth priors}
+\title{Standard deviation and mean of each root curve coefficient's growth prior}
 \usage{
 .edt_growth_sd(data, formula)
 }
@@ -13,19 +13,22 @@
 \item{formula}{The model formula.}
 }
 \value{
-The standard deviation of each coefficient given those before it in
-its term, named by coefficient. A column with no prior of its own only
-needs it if it had one in the data of a fit being updated. The attribute
-\code{follows} says which columns have a prior. The attribute \code{on} is a list
-named by coefficient, for the mean of each. It says whether it is the
-\code{first} of its term, whose mean is zero, and has the name of the \code{brms}
-vector of coefficients, \code{vector}, its length in Stan, \code{size}, and the
-\code{weights} on it that give the mean.
+The standard deviation of the prior of each coefficient given those
+before it, named by coefficient. A column that does not follow the day
+only needs it if it followed the day in the data of a fit being updated.
+The attribute \code{follows} says which do. The mean of each is a weighted sum
+of the vector of coefficients it is in. The attribute \code{on} is a list of
+the weights, and \code{vector} and \code{size} are the vector and its length in
+Stan.
 }
 \description{
-They are those of the joint prior of \code{\link[=.edt_growth_chain]{.edt_growth_chain()}}, scaled so that
-the standard deviation of the curve's growth on its steepest day is
-\code{lroot_growth} of \code{\link[=.edt_priors]{.edt_priors()}}, however many columns there are. With a
-curve per group it is that of the steepest curve.
+A coefficient adds itself times its column to the log curve, so its growth
+per day is itself times the column's change in a day. Each column is scaled
+by its largest change, so all count the same, and the prior is made the
+same forwards and backwards in time (see \code{\link[=.edt_growth_root]{.edt_growth_root()}}). One number
+then scales them together, so that the standard deviation of the curve's
+growth on its steepest day is \code{lroot_growth} of \code{\link[=.edt_priors]{.edt_priors()}}, however
+many columns there are. With a curve per group it is that of the steepest
+curve.
 }
 \keyword{internal}

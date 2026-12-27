@@ -227,11 +227,11 @@
 #'   deviations, every 2.3 days. For growth `r` the doubling time is
 #'   `log(2) / r`. The prior is for the curve as a whole, whatever its basis
 #'   or `k`. It is shared by `root_day`, `poly()`, the slope of a smooth and
-#'   every term of a smooth with `fx = TRUE`. The terms of a smooth or of
-#'   `poly()` have one joint normal prior, so the prior on growth is the same
-#'   for any basis that gives the same curves. For these, growth is most
-#'   uncertain on the first and last days, where it has the full 0.15. With a curve per group
-#'   from `by` it is for each curve.
+#'   every term of a smooth with `fx = TRUE`. With more terms each has a
+#'   tighter prior. With a curve per group from `by` it is for each curve.
+#'   The prior on growth is the same forwards and backwards in time, unless
+#'   the terms cannot make their own curves in reverse, as with
+#'   `log(root_day + 1)`.
 #'   Terms that add up, as in `site * root_day`, share it, so it is for the
 #'   curve with most terms and the others have less.
 #'   It does not count the bends of a smooth without `fx = TRUE`, `gp()`
@@ -250,18 +250,18 @@
 #'
 #' If the outbreak could grow faster or slower than the default allows, set
 #' your own prior on each term of the curve. The coefficient of a smooth or of
-#' `poly()` is not growth per day. Its default prior is for the coefficient
-#' given those before it, which is how the joint prior is written. It reads
-#' its numbers from the Stan data, under names that
-#' [epidist::epidist_prior()] shows. Doubling the standard deviation for every
-#' term doubles the prior on growth. For the second of the seven terms of the
-#' default curve that is
-#' `brms::set_prior("normal(dot_product(edt_growth_on_sroot_day_2, bs_lroot),
-#' 2 * edt_growth_sd_sroot_day_2)", class = "b", coef = "sroot_day_2",
-#' dpar = "lroot")`. The first is `"normal(0, 2 * edt_growth_sd_sroot_day_1)"`,
-#' and `sroot_day_3` to `sroot_day_7` are as the second. If you change the
-#' prior of only some, the others keep theirs given the ones you changed. For
-#' `primary = "expgrowth"` use
+#' `poly()` is not growth per day, so its default prior reads its numbers from
+#' the Stan data, under names that [epidist::epidist_prior()] shows. The
+#' coefficients can be correlated, so the mean of a prior can depend on the
+#' coefficients before it. Doubling the standard deviation for every term
+#' doubles the prior on growth. For the first of the seven terms of the default
+#' curve that is `brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)",
+#' class = "b", coef = "sroot_day_1", dpar = "lroot")`. For `sroot_day_2` to
+#' `sroot_day_7`, keep each mean shown and double the standard deviation in the
+#' same way. A prior you set for one term leaves those of the others as they
+#' are. With `sample_prior = "yes"`, `brms` gives no prior draws for a term
+#' whose prior mean depends on others. Use `sample_prior = "only"` for those.
+#' For `primary = "expgrowth"` use
 #' `brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")`.
 #'
 #' As in `brms`, the effect of a covariate has a flat prior unless you set

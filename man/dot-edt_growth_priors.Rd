@@ -17,24 +17,22 @@ A list of \code{brmsprior} objects, empty when \code{data} have no rows for
 the days of the window.
 }
 \description{
-The columns of a term that follows the day have one joint normal prior,
-for the growth per day of the log curve they make (see
-\code{\link[=.edt_growth_sd]{.edt_growth_sd()}}). It is written as a normal prior on each coefficient
-given those before it in the term, so \code{brms} lists every one of them and a
-user can replace any. The others keep theirs, given the one replaced.
+The terms that follow the day share a normal prior on the growth per day
+of the log curve, on the day where that is most uncertain.
 Without a prior the posterior is improper when every root can be on the
 first day of the window, or on the last, as the likelihood then does not
 fall to zero as growth gets steeper.
 }
 \details{
-Each prior reads its numbers from the Stan data by the name of the
-coefficient. \code{update()} rebuilds those data, so the prior stays right when
-the columns change.
+The columns of a smooth, of \code{poly()} and of \code{root_day} itself have
+different scales, so each prior reads its numbers from the Stan data by the
+name of the term (see \code{\link[=.edt_growth_sd]{.edt_growth_sd()}}). \code{update()} rebuilds those data,
+so the prior stays right when the columns change. The coefficients of a
+smooth are correlated, so the mean of each depends on those before it.
 
-A column that does not follow the day only moves the level of a curve,
-which normalising removes, and one that the columns before it in the term
-already give adds no new curve. Each is fixed at zero, as the intercept is,
-since it has no effect on the likelihood.
+A term that does not follow the day only moves the level of a curve,
+which normalising removes. It is fixed at zero, as the intercept is, since
+it has no effect on the likelihood.
 
 Terms \code{brms} does not build as columns, such as \code{mo()} and non-linear
 formulas, get no prior here, nor do the columns of \code{decomp = "QR"}, whose
