@@ -552,32 +552,6 @@ test_that("the latent time model keeps the diagonal metric", {
   expect_identical(args$metric, "dense_e")
 })
 
-test_that("a model with more sampled parameters keeps the diagonal metric", {
-  s <- fit_args_setup()
-  testthat::local_mocked_bindings(
-    .edt_n_sampled_pars = function(...) .edt_dense_max_pars + 1L
-  )
-  expect_message(
-    epidist::epidist_fit_args(
-      s$data, list(backend = "cmdstanr"),
-      family = s$family, formula = s$formula
-    ),
-    "diagonal metric"
-  )
-  args <- suppressMessages(epidist::epidist_fit_args(
-    s$data, list(backend = "cmdstanr"),
-    family = s$family, formula = s$formula
-  ))
-  expect_null(args$metric)
-  expect_message(
-    epidist::epidist_fit_args(
-      s$data, list(backend = "cmdstanr"),
-      family = s$family, formula = s$formula
-    ),
-    "dense_e"
-  )
-})
-
 test_that("a model at the threshold keeps the dense metric", {
   s <- fit_args_setup()
   testthat::local_mocked_bindings(
@@ -644,6 +618,8 @@ test_that("a large Gaussian process keeps the diagonal metric", {
     )
   })
   expect_match(count, "68 sampled parameters", all = FALSE)
+  expect_match(count, "diagonal metric", all = FALSE)
+  expect_match(count, "dense_e", all = FALSE)
   expect_null(args$metric)
 })
 

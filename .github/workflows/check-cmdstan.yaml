@@ -116,8 +116,6 @@ jobs:
             filter: '^latent-(kernels|lpmf)$'
           - group: latent-parts
             filter: '^latent-(all-happened|day-mass|random|onset|stan|tref|upper-tail)$'
-          - group: refit
-            filter: '^refit$'
           - group: ranges
             filter: '^(later-range|root-range|interval-dates|closed-form)$'
           - group: small

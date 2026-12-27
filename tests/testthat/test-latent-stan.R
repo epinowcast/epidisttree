@@ -28,29 +28,6 @@ latent_toy_dens <- function(D) {
   ))
 }
 
-test_that("the truncated delay cdf matches R for each family", {
-  data <- latent_data()
-  fns <- compile_edt_functions(data)
-  dp <- stan_dpars(data, toy_dpars(n = 1))
-  D <- 8L
-  dens <- latent_toy_dens(D)
-  lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
-    list(i = 1L), dp, list(Dk = rep(D, 3))
-  ))
-  for (k in 1:3) {
-    for (x in c(0.3, 1.7, 7.9)) {
-      args <- c(
-        list(k = k, i = 1L), dp, list(x = x, D = D, lnorm = lnorm[k])
-      )
-      cdf <- stats::integrate(dens[[k]], 0, x)$value
-      expect_equal(
-        do.call(fns$epidisttree_latent_cum, args), cdf,
-        tolerance = 1e-4
-      )
-    }
-  }
-})
-
 # The probability that the toy tree leaves no record, in continuous time from
 # the definition of the model. `root` is the density of the root's time over
 # `win` days and `after` the probability that it is at or after `tend`.

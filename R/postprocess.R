@@ -154,13 +154,13 @@ epidisttree_delay_summary_draws <- function(object, newdata = NULL, # nolint
   ))
 }
 
-#' The delay family of the first delay of a `epidisttree` fit
+#' The delay family of the first delay of an `epidisttree` fit
 #'
-#' `epidist` uses it to summarise a `epidisttree` fit, with
+#' `epidist` uses it to summarise an `epidisttree` fit, with
 #' [epidist::delay_summary_draws()] for example.
 #' [epidisttree_delay_summary_draws()] summarises every delay.
 #'
-#' @param family The family of a `epidisttree` fit.
+#' @param family The family of an `epidisttree` fit.
 #' @param ... Not used.
 #' @return The value of [epidist::epidist_delay_family()].
 #' @family postprocess
@@ -285,7 +285,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' @param summarise Whether to add each delay's summaries.
 #' @param ... Other arguments for [epidist::add_summaries()], such as
 #'   `method` and `nsim`, which keep its defaults when not given.
-#' @return A `epidisttree_delay_draws` object, as returned by
+#' @return An `epidisttree_delay_draws` object, as returned by
 #'   [epidisttree_delay_summary_draws()], or by
 #'   [epidisttree_delay_parameter_draws()] when `summarise` is `FALSE`.
 #' @keywords internal

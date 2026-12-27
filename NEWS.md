@@ -20,7 +20,5 @@ With `epidisttree` you can:
 - change a fit with `update()`.
 - simulate line lists from a model formula.
 
-On simulated line lists of 100 to 1000 people it samples faster than `chronofix`, as the [simulation study](https://epidisttree.epinowcast.org/articles/chronofix-study.html) shows.
-
 `epidisttree` is an [`epidist`](https://epidist.epinowcast.org/) model, so it follows `epidist` for priors, families, post-processing and plots.
-It builds on [`chronofix`](https://epic-ic.github.io/chronofix/) (see the [comparison](https://epidisttree.epinowcast.org/articles/chronofix.html)).
+Like [`chronofix`](https://epic-ic.github.io/chronofix/), it treats each recorded date as a mixture of right and wrong (see the [comparison](https://epidisttree.epinowcast.org/articles/chronofix.html)).

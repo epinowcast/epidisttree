@@ -75,7 +75,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
   return(fam)
 }
 
-#' Distributional parameters of a `epidisttree` model
+#' Distributional parameters of an `epidisttree` model
 #' @param data An `epidist_tree_model`.
 #' @return A list with `dpars`, `links`, `lb`, `ub`, `delay` (the
 #'   parameter names of each delay) and `offsets` (the per-event offsets of

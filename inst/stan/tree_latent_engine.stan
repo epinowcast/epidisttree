@@ -199,6 +199,28 @@ array[] vector epidisttree_latent_tails(int i, edt_dpars_decl,
 }
 
 /**
+  * The entry event and the events before it on the pathway
+  *
+  * @param entry The event that puts a row in the line list, 0 for the root.
+  * @param parent Parent of each event.
+  * @return 1 for the entry event and each event it follows from, and 0 for
+  *   the others. All 0 when the entry event is the root or not on the
+  *   pathway.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_latent_before_entry(int entry, array[] int parent) {
+  array[size(parent)] int out = rep_array(0, size(parent));
+  if (entry > 0 && parent[entry] > 0) {
+    int up = entry;
+    while (up > 0) {
+      out[up] = 1;
+      up = parent[up];
+    }
+  }
+  return out;
+}
+
+/**
   * Log probability that a pathway leaves no record
   *
   * The probability that every event of the pathway was missed or falls at
@@ -265,16 +287,9 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
   int M = L * nq;
   // The product of the messages from an event's children on the grid.
   array[E] vector[M] at_x = rep_array(rep_vector(1, M), E);
-  // Whether an event can fall at or after the end of the record. The entry
-  // event and the events before it cannot.
-  array[E] int pending = rep_array(1, E);
-  if (entry > 0 && parent[entry] > 0) {
-    int up = entry;
-    while (up > 0) {
-      pending[up] = 0;
-      up = parent[up];
-    }
-  }
+  // The entry event and the events before it have happened by the end of the
+  // record. The others can fall after it.
+  array[E] int happened = epidisttree_latent_before_entry(entry, parent);
   for (e in 1:n_act) {
     int ee = order[n_act - e + 1];
     int p = parent[ee];
@@ -285,7 +300,7 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
       int curve = num_elements(wq) > 0;
       real out = 0;
       // A root curve can go on past the end of a row's record.
-      if (pending[ee] && tend < num_elements(wq)) {
+      if (!happened[ee] && tend < num_elements(wq)) {
         out = 1 - sum(wq[1:tend]);
       }
       int nr = min(M, win * nq);
@@ -332,7 +347,7 @@ real epidisttree_latent_no_record(array[] int parent, array[] int pdelay,
         if (n_children[ee] == 0) {
           val[d * nq + a] *= cdf;
         }
-        if (pending[ee]) {
+        if (!happened[ee]) {
           val[d * nq + a] += 1 - cdf;
         }
       }

@@ -33,8 +33,8 @@ real epidisttree_latent_root_logdens(real t, int win, real growth,
   * placed with the quantile of the distribution over the allowed times, and
   * the density of the root is the probability of those times. This is the
   * same density as placing it linearly and adding the density of the root
-  * at its time, which with a root curve jumps at each midnight. The sampler
-  * cannot see a jump in the gradient, and takes very short steps.
+  * at its time, which with a root curve jumps at each midnight. The gradient
+  * does not show such a jump, so the sampler takes very short steps.
   *
   * The probability is worked out from the first allowed time, as a difference
   * of the distribution function would round to 0 where the root is unlikely.
@@ -244,26 +244,6 @@ vector epidisttree_latent_place(real pos, real tlo, real thi, int y0, int y1,
 }
 
 /**
-  * Whether an event is the entry event or one before it on the pathway
-  *
-  * @param e The event.
-  * @param entry The event that puts a row in the line list, 0 for the root.
-  * @param parent Parent of each event.
-  * @return 1 if the entry event is `e` or follows from it, 0 otherwise.
-  * @ingroup epidisttree
-  */
-int epidisttree_latent_leads(int e, int entry, array[] int parent) {
-  int up = entry;
-  while (up > 0) {
-    if (up == e) {
-      return 1;
-    }
-    up = parent[up];
-  }
-  return 0;
-}
-
-/**
   * The lag that a delay is longer than with a given probability
   *
   * Found by Newton steps on the log of the delay's upper tail against the
@@ -436,8 +416,8 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * probability of the range. The root, which has no parent, is placed in the
   * same way through the quantile of its own distribution, by
   * epidisttree_latent_root_place(), when it is unrecorded, wrong or known to
-  * a range of days. A wrong date of any other event, which the data say
-  * little about, and that of a root with an error kernel, are placed
+  * a range of days. A wrong date of any other event, which has little
+  * information on its time, and that of a root with an error kernel, are placed
   * linearly across their ranges, with the range's width as the Jacobian and
   * the delay's or the root's density at the time. A correct date is placed
   * linearly in its recorded days and has the density of its delay at its
@@ -455,6 +435,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * @param u,w Position of each event across the range of its branch.
   * @param parent,pdelay,order Parent and delay of each event, and the
   *   events in an order with each parent first and 0 after the last.
+  * @param i Row.
   * @param Dk,lnorm Maximum delay of each delay and its log normaliser.
   * @param win,ewin Days of the root window, and over which a wrong date
   *   is spread.
@@ -464,6 +445,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * @param tcl The first day after the last contact, at most `tend`. An
   *   unrecorded event after it is not recorded, however it happened.
   * @param entry The event that puts a row in the line list, 0 for the root.
+  * @param happened Output of epidisttree_latent_before_entry().
   * @param pu,kth,kwt,kcs,max_shift The error families, as in
   *   epidisttree_latent_kdens().
   * @return The log density, negative infinity where the branches are not
@@ -478,8 +460,9 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
                                 array[] int Dk, vector lnorm, int win,
                                 int ewin, real growth, vector wq,
                                 vector pe, vector pm, int tend, int tcl,
-                                int entry, real pu, vector kth,
-                                matrix kwt, matrix kcs, int max_shift) {
+                                int entry, array[] int happened, real pu,
+                                vector kth, matrix kwt, matrix kcs,
+                                int max_shift) {
   int E = size(parent);
   vector[E] t = rep_vector(0, E);
   real lp = 0;
@@ -573,7 +556,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
         // Only a time after the last contact is left. The root and the events
         // up to the entry event have happened by the end of the record.
         tlo = fmax(tlo, tcl);
-        if (p == 0 || epidisttree_latent_leads(e, entry, parent)) {
+        if (p == 0 || happened[e]) {
           thi = fmin(thi, tend);
         }
       }
@@ -678,9 +661,7 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
       if (x <= 0 || x >= Dk[k]) {
         return negative_infinity();
       }
-      profile("samp_edge") {
-        lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
-      }
+      lp += epidisttree_delay_lpdf_k(k, i, edt_dpars_pack, x) - lnorm[k];
     }
   }
   return lp;
@@ -694,7 +675,9 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   *   It and the events before it have happened by the end of the record, so
   *   an unrecorded one was missed, or happened after the last contact.
   * @param pu,kth,kwt,kcs,max_shift As in epidisttree_latent_branch().
-  * @inheritParams epidisttree_latent_branch
+  * @param day,last,rec,u,w,parent,pdelay,order,i,Dk,lnorm,win,ewin,growth,wq
+  *   As in epidisttree_latent_branch().
+  * @param pe,pm,tend,tcl As in epidisttree_latent_branch().
   * @return The log of the sum of the densities of every branch.
   * @ingroup epidisttree
   */
@@ -719,14 +702,7 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
     }
   }
   // The entry event and the events before it have happened by `tend`.
-  array[E] int happened = rep_array(0, E);
-  if (entry > 0 && parent[entry] > 0) {
-    int up = entry;
-    while (up > 0) {
-      happened[up] = 1;
-      up = parent[up];
-    }
-  }
+  array[E] int happened = epidisttree_latent_before_entry(entry, parent);
   vector[to_int(2^na)] lps;
   for (s in 0:(to_int(2^na) - 1)) {
     array[E] int b = rep_array(0, E);
@@ -742,8 +718,8 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
     lps[s + 1] = possible
       ? epidisttree_latent_branch(
           b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-          Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
-          kwt, kcs, max_shift
+          Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry,
+          happened, pu, kth, kwt, kcs, max_shift
         )
       : negative_infinity();
   }

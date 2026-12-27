@@ -34,7 +34,7 @@ the columns change.
 A column that does not follow the day only moves the level of a curve,
 which normalising removes, and one that the columns before it in the term
 already give adds no new curve. Each is fixed at zero, as the intercept is,
-since the likelihood says nothing about it.
+since it has no effect on the likelihood.
 
 Terms \code{brms} does not build as columns, such as \code{mo()} and non-linear
 formulas, get no prior here, nor do the columns of \code{decomp = "QR"}, whose

@@ -638,7 +638,7 @@
   since <- .edt_event_limit(st, D)[g, ]
   ord <- .edt_pathway_events(st, g)
   for (e in rev(ord)) {
-    members[[e]] <- c(e, unlist(members[which(parent == e)]))
+    members[[e]] <- c(e, unlist(members[.edt_children(st, g, e)]))
   }
   reach <- integer(n_e)
   for (e in ord[-1]) {

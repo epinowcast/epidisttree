@@ -1,4 +1,4 @@
-#' Default initial values for a `epidisttree` fit
+#' Default starting values and sampler settings for an `epidisttree` fit
 #'
 #' A chain that starts with a high probability of wrong dates or of missing
 #' events can stay where every recorded date is wrong, or every event is
@@ -408,7 +408,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   ))
 }
 
-#' Prior medians of the delay parameters that start a `epidisttree` fit
+#' Prior medians of the delay parameters that start an `epidisttree` fit
 #'
 #' From the prior the fit uses, which the formula's family keeps. The
 #' intercept of each delay parameter starts at its median. A parameter without
@@ -607,7 +607,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(out)
 }
 
-#' Prior means of the intercepts that start a `epidisttree` fit
+#' Prior means of the intercepts that start an `epidisttree` fit
 #'
 #' The intercepts of `perror` and `pmiss` and of their per-event offsets,
 #' named as in the Stan code, for those the model estimates.

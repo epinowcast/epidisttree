@@ -7,7 +7,7 @@
 .edt_check_reach(prep)
 }
 \arguments{
-\item{prep}{A \code{brmsprep} of a \code{epidisttree} fit.}
+\item{prep}{A \code{brmsprep} of an \code{epidisttree} fit.}
 }
 \value{
 A \code{tibble}, invisibly, with one row per kernel and columns

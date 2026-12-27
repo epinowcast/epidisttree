@@ -611,10 +611,10 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
         if (cmp[ri, 2] == 0) {
           continue;
         }
-        // Filled element by element: whole-array assignments allocate and
-        // check sizes once per row.
         // Whether any date is known only to a range of days.
         int ranged = 0;
+        // Filled element by element: whole-array assignments allocate and
+        // check sizes once per row.
         for (e in 1:E) {
           di[e] = dates[e, i];
           ui[e] = uppers[ri, e];
@@ -724,14 +724,9 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
                   pks2[e] = kk[E + e];
                 }
               }
-              array[2] int ks = epidisttree_below_root_span(
-                di, ui, cfcol, ci, order[gc, 1]
-              );
-              if (ks[1] <= ks[2]) {
-                ks = {ks[1] - row_max_shift, ks[2] + row_max_shift};
-              }
-              array[2, 2] int iv = epidisttree_msg_runs(
-                ks[1], ks[2], t_ev, reach[gc], all_occurred_key == 0, tcut
+              array[2, 2] int iv = epidisttree_row_runs(
+                di, ui, cfcol, ci, order[gc, 1], row_max_shift, t_ev,
+                reach[gc], all_occurred_key == 0, tcut
               );
               int sz = epidisttree_msgs_size(iv, root_prior);
               if (sz > mpat[ci, 3] - mpat[ci, 2]) {
@@ -904,7 +899,7 @@ vector tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
               // closed form does. A root at its nodes has a column of the
               // table for each node.
               array[E, 3] int gkt = rep_array(0, E, 3);
-              // A row whose events have all occurred sees no observation time.
+              // A row whose events have all occurred is summed with none.
               int t_g = crow[u, 4] > 0 ? epidisttree_inf_time() : tobs[i];
               array[E] int gobs = epidisttree_recorded(di, active[gc]);
               int ncol = 1;

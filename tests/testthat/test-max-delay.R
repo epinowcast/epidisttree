@@ -103,6 +103,8 @@ test_that("the default max_delay uses every delay of every pathway", {
     return(as_epidist_tree_model(ll, delays, pathway = "pathway"))
   }
   expect_warning(suppressMessages(build()), class = "epidisttree_few_delays")
+  # The message names every delay.
+  expect_message(suppressWarnings(build()), "hospdeath")
   d <- suppressWarnings(suppressMessages(build()))
   expect_identical(
     attr(d, "max_delay"), c(onsetreport = 3L, onsethosp = 5L, hospdeath = 21L)

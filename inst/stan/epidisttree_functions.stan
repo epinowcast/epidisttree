@@ -39,12 +39,11 @@
   *   date, or on a day of its recorded range.
   *
   * Sources:
-  * - The observation model (true dates on a tree of delays, a recorded date
-  *   that is correct or uniformly wrong, missing dates) is that of
-  *   chronofix by Ed Knock and Rebecca Nash (MIT licence,
-  *   https://github.com/epic-ic/chronofix). chronofix samples the true
-  *   dates and error indicators by MCMC. Here they are summed out instead,
-  *   and right censoring and truncation by the observation time are new.
+  * - Treating each recorded date as a mixture of right and wrong, with wrong
+  *   dates uniform, follows chronofix by Ed Knock and Rebecca Nash (MIT
+  *   licence, https://github.com/epic-ic/chronofix). chronofix samples the
+  *   true dates and error indicators by MCMC. Here they are summed out, with
+  *   right censoring and truncation by the observation time.
   * - Summing out the dates leaf to root is the sum-product algorithm on a
   *   tree (Pearl 1988, Probabilistic Reasoning in Intelligent Systems;
   *   Kschischang, Frey and Loeliger 2001, doi:10.1109/18.910572).
@@ -2478,6 +2477,7 @@ matrix epidisttree_cf_kinds(vector perror, real pu, vector pmiss, int win,
   // With no last contact every event's window is `win`.
   return epidisttree_cf_cens(perror, pu, pmiss, win, entry, 0, 0, 0, 0);
 }
+
 /**
   * Message from a leaf to its parent on one day, in closed form
   *
@@ -2504,9 +2504,9 @@ real epidisttree_leaf_at(int u, int x, array[] int dates, array[] int uppers,
                         array[,] int cfcol, int ri, matrix cf, vector pmf,
                         vector cdf, int D, int tlim, vector ks, int max_shift) {
   // The bounds checks of epidisttree_dcdf() and epidisttree_dpmf() are
-  // inline so a constant or zero term adds no autodiff node. This is on the
-  // hot path of every row, and the shared functions made the Ebola gradient
-  // about 2% slower.
+  // inline so a constant or zero term adds no autodiff node. Every row runs
+  // this, and calls to the shared functions would add about 2% to the Ebola
+  // gradient.
   int y = tlim - u;
   real b = cf[2, cfcol[ri, x]];
   real c = cf[3, cfcol[ri, x]];
@@ -2893,7 +2893,7 @@ vector epidisttree_root_msg_cached(int a, int n, int g,
       }
       if (at_record_e) {
         vector[n] t = cf[1, cfcol[ri, e]]
-                      * epidisttree_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+                      * epidisttree_pmf_lag(pmf[k], D, dates[e], a, n);
         mv = has_mv ? mv + t : t;
         has_mv = 1;
       }
@@ -2938,7 +2938,7 @@ vector epidisttree_root_msg_cached(int a, int n, int g,
       }
       if (at_record_x) {
         vector[n] t = b_e * cf[1, cfcol[ri, x]]
-                      * epidisttree_rev_seg(conv[p], dates[x] - a, n, 0, 0, L);
+                      * epidisttree_pmf_lag(conv[p], L, dates[x], a, n);
         mv = has_mv ? mv + t : t;
         has_mv = 1;
       }
@@ -2946,7 +2946,7 @@ vector epidisttree_root_msg_cached(int a, int n, int g,
         vector[n] t = cf[1, cfcol[ri, e]] * epidisttree_m_at_record(
           e, g, below, pdelay, dates, uppers, cfcol, ri, cf, pmf, cdf, D, tlim,
           ks, max_shift
-        ) * epidisttree_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+        ) * epidisttree_pmf_lag(pmf[k], D, dates[e], a, n);
         mv = has_mv ? mv + t : t;
         has_mv = 1;
       }
@@ -3097,6 +3097,22 @@ int epidisttree_basis_len(int b, int K, int D) {
 }
 
 /**
+  * The delays a closed-form basis function is built from
+  *
+  * @param b Basis function, numbered as in epidisttree_is_pmf().
+  * @param K Number of delays.
+  * @param pairs The two delays of each pair.
+  * @return The two delays of a pair, or a single delay twice.
+  * @ingroup epidisttree
+  */
+array[] int epidisttree_basis_delays(int b, int K, array[,] int pairs) {
+  if (b <= 2 * K) {
+    return rep_array((b - 1) % K + 1, 2);
+  }
+  return pairs[(b - 2 * K - 1) % size(pairs) + 1];
+}
+
+/**
   * Number of days a closed-form basis function varies over
   *
   * A pmf is zero, and a CDF constant, past its delay's own maximum, or the
@@ -3111,11 +3127,8 @@ int epidisttree_basis_len(int b, int K, int D) {
   */
 int epidisttree_basis_support(int b, int K, array[] int Dk,
                              array[,] int pairs) {
-  if (b <= 2 * K) {
-    return Dk[(b - 1) % K + 1];
-  }
-  int p = (b - 2 * K - 1) % size(pairs) + 1;
-  return Dk[pairs[p, 1]] + Dk[pairs[p, 2]] - 1;
+  array[2] int k = epidisttree_basis_delays(b, K, pairs);
+  return b <= 2 * K ? Dk[k[1]] : Dk[k[1]] + Dk[k[2]] - 1;
 }
 
 /**
@@ -3802,13 +3815,9 @@ real epidisttree_closed_ll(array[] int dates, array[] int uppers, int extra,
   );
   array[2, 2] int iv = {{1, 0}, {1, 0}};
   if (by_day) {
-    array[2] int span = epidisttree_below_root_span(
-      dates, uppers, cfcol, ri, r
+    iv = epidisttree_row_runs(
+      dates, uppers, cfcol, ri, r, max_shift, tobs, reach[g], pending, tcut
     );
-    if (span[1] <= span[2]) {
-      span = {span[1] - max_shift, span[2] + max_shift};
-    }
-    iv = epidisttree_msg_runs(span[1], span[2], tobs, reach[g], pending, tcut);
   }
   int shared = num_elements(msgs) > 0;
   int build = by_day && !shared;
@@ -3933,7 +3942,7 @@ vector epidisttree_pmf_lag(vector pmf, int len, int date, int s0, int n) {
 }
 
 /**
-  * Probability two delays in sequence end before a time, the first by a
+  * Probability two delays in sequence end before a time, the first by an
   * earlier time
   *
   * Entry `a + 1` is the probability that the first delay is at most `a`
@@ -4065,8 +4074,9 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   int ce = cfcol[ri, e];
   int rec_e = ce > E;
   // A recorded event's coefficient is a factor of its terms that
-  // epidisttree_cens_msg() applies, as it depends on the row's window.
-  real b_e = rec_e ? 1 : cf[2, ce];
+  // epidisttree_cens_msg() applies, as it depends on the row's window. So
+  // `b_e` and `b_x` are only used for events that are not recorded.
+  real b_e = cf[2, ce];
   real c_e = cf[3, ce];
   // The CDFs from 0 to `2 D - 1` days.
   vector[L + 1] f_h = append_row(cdf[k][1:(D - 1)], rep_vector(1, L + 2 - D));
@@ -4077,7 +4087,7 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   int lim_e = e == entry;
   if (x == 0) {
     if (rec_e) {
-      out[:, lim_e ? 2 : 1] = b_e * f_h;
+      out[:, lim_e ? 2 : 1] = f_h;
     } else {
       if (lim_e) {
         out[:, 1] = (b_e - 1) * f_h;
@@ -4090,7 +4100,7 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   }
   int cx = cfcol[ri, x];
   int rec_x = cx > E;
-  real b_x = rec_x ? 1 : cf[2, cx];
+  real b_x = cf[2, cx];
   real c_x = cf[3, cx];
   vector[L + 1] f_hx = append_row(cconv[p][1:(L - 1)], rep_vector(1, 2));
   int lim_x = x == entry;
@@ -4100,23 +4110,22 @@ matrix epidisttree_cens_tab(int e, int x, int g, int p, array[,] int pdelay,
   if (rec_e) {
     if (rec_x) {
       // The wrong records of both, each up to its own limit.
-      out[:, lim_e && lim_x ? 2 : 1]
-        = b_e * b_x * (!lim_e && lim_x ? q : f_hx);
+      out[:, lim_e && lim_x ? 2 : 1] = !lim_e && lim_x ? q : f_hx;
     } else {
-      out[:, 1] = b_e * (b_x - 1) * f_hx;
+      out[:, 1] = (b_x - 1) * f_hx;
       if (lim_e) {
-        out[:, 2] = b_e * ((1 - c_x) * f_hx + c_x * f_h);
+        out[:, 2] = (1 - c_x) * f_hx + c_x * f_h;
       } else {
-        out[:, 1] += b_e * ((1 - c_x) * q + c_x * f_h);
+        out[:, 1] += (1 - c_x) * q + c_x * f_h;
       }
     }
     return out;
   }
   if (rec_x && !lim_x) {
-    out[:, 1] = b_x * b_e * f_hx;
+    out[:, 1] = b_e * f_hx;
   } else if (rec_x) {
-    out[:, 1] = b_x * (b_e - 1) * q;
-    out[:, 2] = b_x * f_hx;
+    out[:, 1] = (b_e - 1) * q;
+    out[:, 2] = f_hx;
   } else if (!lim_e && !lim_x) {
     out[:, 1] = b_e * (b_x - 1) * f_hx + b_e + (1 - b_e) * s_h;
   } else {
@@ -4309,16 +4318,11 @@ real epidisttree_cens_ll(array[] int dates, int g, int tobs, int tcens,
   * @ingroup epidisttree
   */
 int epidisttree_basis_used(int b, array[] int used, array[,] int pairs) {
-  int K = size(used);
-  int P = size(pairs);
   if (b == 0) {
     return 1;
   }
-  if (b <= 2 * K) {
-    return used[b <= K ? b : b - K];
-  }
-  int p = b <= 2 * K + P ? b - 2 * K : b - 2 * K - P;
-  return used[pairs[p, 1]] && used[pairs[p, 2]];
+  array[2] int k = epidisttree_basis_delays(b, size(used), pairs);
+  return used[k[1]] && used[k[2]];
 }
 
 /**
@@ -4357,16 +4361,11 @@ array[] int epidisttree_paths_delays(array[] int gused, array[,] int active,
   * @ingroup epidisttree
   */
 int epidisttree_basis_step(int b, array[] int kstep, array[,] int pairs) {
-  int K = size(kstep);
-  int P = size(pairs);
   if (b == 0) {
     return 0;
   }
-  if (b <= 2 * K) {
-    return kstep[b <= K ? b : b - K];
-  }
-  int p = b <= 2 * K + P ? b - 2 * K : b - 2 * K - P;
-  return max(kstep[pairs[p, 1]], kstep[pairs[p, 2]]);
+  array[2] int k = epidisttree_basis_delays(b, size(kstep), pairs);
+  return max(kstep[k[1]], kstep[k[2]]);
 }
 
 /**

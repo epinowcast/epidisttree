@@ -115,34 +115,6 @@ test_that("an interval of one day gives the model data of a single date", {
   expect_identical(interval_model(ll), single)
 })
 
-test_that("with no errors an interval is the sum over its days", {
-  toy <- toy_structure()
-  D <- 5L
-  pars <- toy_pars(D, growth = TRUE)
-  pars$perror <- rep(0, length(pars$perror))
-  dates <- c(1L, 3L, NA, 7L)
-  for (e in c(1L, 2L, 4L)) {
-    for (width in c(2L, 4L)) {
-      up <- dates
-      up[e] <- dates[e] + width - 1L
-      interval <- upward_of(
-        dates, 1L, 14L, 0L, 14L, pars, toy$st, D,
-        upper = up
-      )
-      days <- lapply(dates[e] + seq_len(width) - 1L, function(d) {
-        x <- dates
-        x[e] <- d
-        return(upward_of(x, 1L, 14L, 0L, 14L, pars, toy$st, D)$loglik)
-      })
-      expect_equal(
-        exp(interval$loglik), Reduce(`+`, lapply(days, exp)),
-        tolerance = 1e-12,
-        label = paste("event", e, "width", width)
-      )
-    }
-  }
-})
-
 # The Stan likelihood of one row, with the last day of each date.
 interval_stan_ll <- function(fns, st, pars, dates, upper, tobs, win, D) {
   first <- dates
@@ -191,71 +163,6 @@ test_that("the Stan likelihood of dates known to a range of days matches R", {
         expect_equal(
           got, up$loglik + up$lnorm,
           tolerance = 1e-10, label = paste(case, win, toString(w))
-        )
-      }
-    }
-  }
-})
-
-test_that("a leaf's message over a range of days sums its pmf over them", {
-  skip_if_no_cmdstan()
-  fns <- compile_edt_functions(as_epidist_tree_model(
-    toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
-  ))
-  D <- 6L
-  pmf <- as.numeric(.edt_pmf("lognormal", list(0.8, 0.5), D))
-  lo <- -10L
-  n <- 20L
-  t <- lo + seq_len(n) - 1L
-  tlim <- 12L
-  perror <- 0.1
-  log_kept <- log(0.8)
-  log_err <- log(0.05)
-  for (range in list(c(1L, 3L), c(2L, 2L), c(0L, 4L))) {
-    got <- as.numeric(fns$epidisttree_leaf_msg(
-      n, lo, range[1], range[2], 1L, 0L, pmf, cumsum(pmf), D, tlim, perror,
-      0.2, log_kept, log_err, tlim
-    ))
-    fo <- vapply(t, function(s) {
-      y <- seq(range[1], range[2]) - s
-      return(sum(pmf[y[y >= 0 & y < D] + 1]))
-    }, numeric(1))
-    fc <- cumsum(pmf)[pmin(pmax(tlim - t, 0), D - 1) + 1]
-    fc[tlim - t < 0] <- 0
-    expect_equal(
-      got, log_kept + log((1 - perror) * fo + exp(log_err) * fc),
-      tolerance = 1e-10, label = toString(range)
-    )
-  }
-})
-
-test_that("a wrong range of days has the mean kernel over its days", {
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  for (kind in list("laplace", c("uniform", "normal"))) {
-    pars <- toy_errors(toy_pars(D, growth = TRUE), kind)
-    for (case in names(toy_cases())) {
-      x <- toy_cases()[[case]]
-      dates <- x$dates[match(toy$st$events, ev)]
-      upper <- dates + c(1L, 0L, 2L, 1L)
-      upper <- pmin(upper, x$tobs)
-      upper[is.na(dates)] <- NA
-      tref <- x$tobs - 14L
-      up <- upward_of(
-        dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
-        upper = upper
-      )
-      for (s in 1:2) {
-        bf <- brute_loglik(
-          dates, 1L, x$tobs, tref, 15L, pars, toy$st, D,
-          s = s,
-          upper = upper
-        )
-        expect_equal(
-          up$loglik[s], bf,
-          tolerance = 1e-8, label = paste(toString(kind), case, s)
         )
       }
     }

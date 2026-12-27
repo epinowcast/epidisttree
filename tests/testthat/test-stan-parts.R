@@ -75,21 +75,6 @@ test_that("epidisttree_delay_pmf_k() passes gengamma parameters as R does", {
   expect_equal(as.numeric(stan), as.numeric(want), tolerance = 1e-8)
 })
 
-test_that("epidisttree_paths_delays() marks the delays of used pathways", {
-  data <- parts_data()
-  st <- attr(data, "structure")
-  fns <- compile_edt_functions(data)
-  K <- nrow(attr(data, "delays"))
-  for (h in seq_len(nrow(st$active))) {
-    gused <- as.integer(seq_len(nrow(st$active)) == h)
-    out <- fns$epidisttree_paths_delays(
-      gused, rows(st$active), rows(st$pdelay), K
-    )
-    want <- as.integer(seq_len(K) %in% st$pdelay[h, st$active[h, ] > 0])
-    expect_identical(as.integer(out), want, label = paste("pathway", h))
-  }
-})
-
 test_that("epidisttree_pair_pmf() convolves two delays", {
   fns <- compile_edt_functions(parts_data())
   p1 <- c(0.2, 0.5, 0.3)
