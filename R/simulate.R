@@ -20,7 +20,7 @@
 #'
 #' To recover the true values, give the fit the same `date_min` and `obs_date`
 #' in [as_epidist_tree_model()], as wrong dates fall between them. Otherwise
-#' the model finds its own range, and `perror` is a little too low.
+#' the range is set from the recorded dates, and `perror` is a little too low.
 #'
 #' @section Simulating from a formula:
 #' `formula` takes the formula of a fit and `values` the true value of each of
@@ -329,7 +329,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     )
     for (e in st$events) {
       out[[e]] <- if (as_date) {
-        as.Date(m[keep, e])
+        .Date(m[keep, e])
       } else {
         m[keep, e]
       }
@@ -360,8 +360,10 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
       "{.arg error} and the error family of {.arg family} must be the same.",
       x = "{.arg error} is {.val {error}} and {.arg family} has
       {.val {in_family}}.",
-      i = "Give the error family in one of them. The order of a mixture
-      counts, as {.arg errortheta} follows it."
+      i = "The error family of {.fn epidisttree_family} is uniform unless its
+      {.arg error} says otherwise, so give it there and leave out
+      {.arg error} here. The order of a mixture counts, as
+      {.arg errortheta} follows it."
     ))
   }
   return(error)
@@ -407,7 +409,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
 }
 
 #' The parameters each delay's moments fix
-#' @param delays A `epidisttree_delays` object with families.
+#' @param delays An `epidisttree_delays` object with families.
 #' @param moments Output of [.edt_check_delay_moments()].
 #' @return A list with the named parameters of each delay, those given or
 #'   those its mean and standard deviation fix.
@@ -424,7 +426,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
 #' True values without a formula, for each person
 #' @param simple The values of the arguments, as built by
 #'   [simulate_epidisttree()].
-#' @param delays A `epidisttree_delays` object with families.
+#' @param delays An `epidisttree_delays` object with families.
 #' @param moments Output of [.edt_check_delay_moments()].
 #' @param st The delay structure.
 #' @param kinds The error families.
@@ -481,7 +483,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
 #' A delay given by its parameters takes the moments they imply, from
 #' [epidist::add_summaries()]. An exponential delay's standard deviation is
 #' its mean.
-#' @param delays A `epidisttree_delays` object with families.
+#' @param delays An `epidisttree_delays` object with families.
 #' @param mean,sd,dpars Output of [.edt_check_delay_moments()].
 #' @return A data frame with one row per delay and columns `delay`,
 #'   `delay_pathways`, `mean` and `sd`.
@@ -656,7 +658,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
 #' Each delay takes its parameters from `dpars` when it is named there.
 #' Otherwise it takes its mean and standard deviation. Giving a delay both
 #' ways is an error.
-#' @param delays A `epidisttree_delays` object with families.
+#' @param delays An `epidisttree_delays` object with families.
 #' @param mean,sd `NULL` or numeric vectors, named by delay or with one value
 #'   per delay in order. A delay named in `dpars` is left out or `NA`.
 #' @param dpars `NULL`, or a list named by delay of named lists of family

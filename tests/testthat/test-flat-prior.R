@@ -28,11 +28,11 @@ toy_flat_linelist <- function(n) {
   ))
 }
 
-# The flat prior messages of a call.
-flat_messages <- function(expr) {
+# The messages of a call with a class, by default those on a flat prior.
+flat_messages <- function(expr, class = "epidisttree_flat_prior") {
   said <- new.env()
   withCallingHandlers(expr, message = function(m) {
-    if (inherits(m, "epidisttree_flat_prior")) {
+    if (inherits(m, class)) {
       said$text <- c(said$text, cli::ansi_strip(conditionMessage(m)))
     }
     invokeRestart("muffleMessage")
@@ -191,4 +191,35 @@ test_that("a refit does not repeat the message", {
   formula <- epidist::epidist_formula(data, family, formula)
   args <- list(newdata = data, prior = brms::empty_prior())
   expect_length(flat_messages(.edt_refit(data, args, family, formula)), 0L)
+})
+
+# The messages of a fit on values taken from the name of a pathway.
+named_fit <- function(data, formula) {
+  return(flat_messages(
+    epidist::epidist(
+      data,
+      formula = formula, family = brms::lognormal(),
+      fn = function(...) list()
+    ),
+    "epidisttree_named_value"
+  ))
+}
+
+test_that("one message names each value taken from a pathway's name", {
+  said <- named_fit(four_data(), brms::bf(mu ~ 0 + outcome))
+  expect_length(said, 1L)
+  expect_match(
+    said, "outcome is \"alive\" for pathway \"community-alive\"",
+    fixed = TRUE
+  )
+  # The other three pathways have a row that gives the value.
+  expect_length(gregexpr("for pathway", said, fixed = TRUE)[[1]], 1L)
+})
+
+test_that("there is no message when every value is known or none is used", {
+  known <- c("died", "lived", NA, NA)
+  expect_length(
+    named_fit(doubled_data(c(known, known)), brms::bf(mu ~ 0 + outcome)), 0L
+  )
+  expect_length(named_fit(four_data(), brms::bf(mu ~ 1)), 0L)
 })

@@ -320,8 +320,8 @@
   out <- data[setdiff(names(data), c(events, unname(upper)))]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
-  out$.anchor <- as.Date(anchor)
-  out$.obs_date <- as.Date(win$row_obs)
+  out$.anchor <- .Date(anchor)
+  out$.obs_date <- .Date(win$row_obs)
   out$edt_pathway <- g
   out$edt_tobs <- as.integer(
     ifelse(win$inf, .edt_inf_time, win$row_end - anchor)
@@ -527,7 +527,7 @@
       "%s is after it in %d row%s, for example row %d (%s after %s).",
       encodeString(st$events[j], quote = "\""), length(rows),
       if (length(rows) == 1L) "" else "s", rows[1],
-      format(as.Date(date_mat[rows[1], j])), format(as.Date(cdate[rows[1]]))
+      format(.Date(date_mat[rows[1], j])), format(.Date(cdate[rows[1]]))
     ))
   }, character(1))
   return(cli_abort(c(
@@ -547,7 +547,7 @@
     out <- rep(NA_real_, length(x))
     out[is.infinite(x) & x > 0] <- Inf
     fin <- is.finite(x)
-    out[fin] <- as.numeric(as.Date(x[fin]))
+    out[fin] <- as.numeric(x[fin])
     return(out)
   }
   return(as.numeric(as.Date(x)))

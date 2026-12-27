@@ -4,7 +4,7 @@
 #' `epidisttree_delay_draws` class, and with it the
 #' [plot()][plot.epidisttree_delay_draws] method.
 #'
-#' @param x,.data,data A `epidisttree_delay_draws` object.
+#' @param x,.data,data An `epidisttree_delay_draws` object.
 #' @param template,i,cols,value,...,.add,.drop Passed to the underlying
 #'   method.
 #' @return The modified object with the `epidisttree_delay_draws` class.
@@ -93,7 +93,7 @@ ungroup.epidisttree_delay_draws <- function(x, ...) {
 }
 
 #' Drop the `epidisttree_delay_draws` class
-#' @param data A `epidisttree_delay_draws` object.
+#' @param data An `epidisttree_delay_draws` object.
 #' @return `data` without the class.
 #' @keywords internal
 .edt_drop_delay_draws_class <- function(data) {

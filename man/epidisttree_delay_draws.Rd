@@ -26,7 +26,7 @@
 \method{ungroup}{epidisttree_delay_draws}(x, ...)
 }
 \arguments{
-\item{x, .data, data}{A \code{epidisttree_delay_draws} object.}
+\item{x, .data, data}{An \code{epidisttree_delay_draws} object.}
 
 \item{template, i, cols, value, ..., .add, .drop}{Passed to the underlying
 method.}

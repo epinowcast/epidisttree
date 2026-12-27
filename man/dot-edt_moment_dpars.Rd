@@ -7,7 +7,7 @@
 .edt_moment_dpars(delays, moments)
 }
 \arguments{
-\item{delays}{A \code{epidisttree_delays} object with families.}
+\item{delays}{An \code{epidisttree_delays} object with families.}
 
 \item{moments}{Output of \code{\link[=.edt_check_delay_moments]{.edt_check_delay_moments()}}.}
 }

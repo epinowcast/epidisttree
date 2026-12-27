@@ -16,7 +16,7 @@ test_that("obs_date = Inf turns censoring off but keeps the error range", {
   expect_identical(attr(inf, "obs_date"), attr(data, "obs_date"))
   # Per row: a column with `Inf` for some rows.
   ll$obs <- as.Date(c("2025-01-09", "2025-01-12", NA))
-  ll$obs[3] <- as.Date(Inf)
+  ll$obs[3] <- .Date(Inf)
   mixed <- as_epidist_tree_model(
     ll, toy$delays,
     max_delay = 6L, obs_date = "obs"
