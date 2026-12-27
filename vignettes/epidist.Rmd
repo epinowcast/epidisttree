@@ -60,7 +60,7 @@ It also models when first events happen, which `epidist` does not.
 
 With several delays, `epidist` cannot use one date to check another, whether they are fitted separately or together.
 `epidisttree` can, because a wrong date may not fit the person's other dates.
-It takes longer to fit, as it sums over every possible set of true dates (see the [joint delays article](https://epidisttree.epinowcast.org/articles/joint-delays.html)).
+It sums over every possible set of true dates (see the [joint delays article](https://epidisttree.epinowcast.org/articles/joint-delays.html) for how long each takes to fit).
 
 # What epidisttree uses from other packages {#packages}
 

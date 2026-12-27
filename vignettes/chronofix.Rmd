@@ -93,7 +93,6 @@ They also agree on which dates are likely to be wrong (see the [Ebola article](h
 `chronofix` has no term for when first events happen, so a missing onset is equally likely on any day before the delays are taken into account.
 This puts imputed onsets too early while cases grow and too late while they fall.
 By default `epidisttree` estimates a smooth curve of first events with the delays, which follows growth and decline.
-In simulations the marginal model took 2.7 times as long to fit with the curve as with a flat prior.
 The choice moves the delays little, except when cases fall and delays are long (see the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 ## Line lists from an ongoing outbreak {#censoring}
