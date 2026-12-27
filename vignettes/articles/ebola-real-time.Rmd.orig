@@ -117,8 +117,6 @@ fit_levels <- c(
 
 # The Ebola line list {#ebola}
 
-We cut the line list on three dates and compare the three fits at each.
-
 ## Data {#ebola-model}
 
 The line list, pathways, delays, formula and priors are those of the [Ebola article](ebola.html#data).
@@ -289,8 +287,7 @@ Weekly case reports rise up to the September cut and stay high until the Novembe
 
 ## Fits {#ebola-fits}
 
-We fit the three models at each cut, which is nine fits.
-Each runs four chains of 1000 warmup and 2000 sampling iterations.
+We fit the three models at each cut, each with four chains of 1000 warmup and 2000 sampling iterations.
 
 The adjusted fit does not work at the November cut, as the data there fit more than one explanation of the missing outcome reports of community cases about equally well.
 Its chains disagree about how likely each explanation is, so its interval for the case fatality ratio of community cases should not be relied on (see [what would separate them](#ebola-other)).
@@ -618,8 +615,7 @@ p_ebola_other
 
 At a cut a case's pathway is known only once its outcome is reported, or it is hospitalised if its admission is recorded.
 The fits average over the pathways still possible for each case, and the retrospective fit uses each case's final pathway where the final data hold it.
-Gaps between the adjusted and retrospective fits show what the cut hides about each probability (Figure \@ref(fig:ebola-other)).
-The adjusted fit puts the probabilities of being hospitalised and of a wrong date below the retrospective fit at every cut.
+The adjusted fit puts the probabilities of being hospitalised and of a wrong date below the retrospective fit at every cut (Figure \@ref(fig:ebola-other)).
 At a cut, a person outside hospital with no outcome could have survived or died unreported, and the data cannot tell these apart.
 So the CFR of community cases cannot be estimated from these data at a cut, and the adjusted fit's estimate of it should not be used.
 In September the interval for this CFR is much narrower than in November, but that comes from the prior on missing outcome reports, not from the data.
