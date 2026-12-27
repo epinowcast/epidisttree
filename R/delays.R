@@ -68,6 +68,16 @@ epidisttree_delays <- function(from, to, pathway = NULL, name = NULL) {
   return(delays)
 }
 
+#' The parameters of the delay families `epidist` supports
+#' @return A character vector of the names of their distributional parameters.
+#' @keywords internal
+.edt_supported_dpars <- function() {
+  families <- c("lognormal", "gamma", "weibull", "exponential", "gengamma")
+  return(unique(unlist(lapply(families, function(family) {
+    return(epidist::epidist_family_dist(family)$dpars)
+  }))))
+}
+
 #' Choose the families of the delays and of wrong dates
 #'
 #' The `family` of [epidist::epidist()] is shared by every delay.

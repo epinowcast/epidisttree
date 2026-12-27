@@ -265,8 +265,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' @return A numeric vector with draws varying fastest, then rows.
 #' @keywords internal
 .edt_dpar_long <- function(prep, dpar, rows) {
-  x <- brms::get_dpar(prep, dpar, i = rows)
-  return(as.numeric(matrix(x, nrow = prep$ndraws, ncol = length(rows))))
+  return(as.numeric(.edt_dpar_rows(prep, dpar)[, rows, drop = FALSE]))
 }
 
 #' Long draws of each delay from a `brmsprep`
@@ -1082,14 +1081,28 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' @return A numeric vector of draws.
 #' @keywords internal
 .edt_get_dpar <- function(prep, dpar, i) {
-  p <- prep$dpars[[dpar]]
-  x <- if (is.list(p) && length(p[["gp"]]) > 0) {
+  x <- if (.edt_has_gp(prep, prep$dpars[[dpar]])) {
     .edt_whole_dpar(prep, dpar)[, i]
   } else {
     brms::get_dpar(prep, dpar, i = i)
   }
   if (length(x) == 1) x <- rep(x, prep$ndraws)
   return(as.numeric(x))
+}
+
+#' Whether a parameter has a Gaussian process
+#' @param prep A `brmsprep` object.
+#' @param x An element of `prep$dpars` or `prep$nlpars`.
+#' @return `TRUE` or `FALSE`. A non-linear parameter has one when a parameter
+#'   it uses does.
+#' @keywords internal
+.edt_has_gp <- function(prep, x) {
+  if (!is.list(x)) {
+    return(FALSE)
+  }
+  used <- prep$nlpars[x$used_nlpars]
+  return(length(x[["gp"]]) > 0 ||
+    any(vapply(used, .edt_has_gp, logical(1), prep = prep)))
 }
 
 #' A distributional parameter on every row

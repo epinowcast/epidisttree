@@ -204,15 +204,9 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
   }
   resp <- as.character(lhs)
   later <- delays$name[-1]
-  # The family's parameters when the delays have one, and those of the
-  # families epidist supports otherwise.
-  base <- if (is.null(delays$family)) {
-    c("mu", "sigma", "shape", "phi", "nu")
-  } else {
-    unique(unlist(lapply(delays$family, `[[`, "dpars")))
-  }
+  dpars <- .edt_supported_dpars()
   named <- later[vapply(
-    later, function(k) resp %in% paste0(base, k), logical(1)
+    later, function(k) resp %in% paste0(dpars, k), logical(1)
   )]
   if (length(named) > 0) {
     cli_abort(c(
