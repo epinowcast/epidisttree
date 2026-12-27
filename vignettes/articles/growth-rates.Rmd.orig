@@ -38,7 +38,7 @@ knitr::opts_chunk$set(
 This article is for users who want to know when the prior on onset dates matters, and which prior to use (for a first fit, see the [getting started article](epidisttree.html)).
 
 When a person's onset date is missing, `epidisttree` imputes it from their later dates.
-Where it lands depends on the prior on the *root date*, the date of the first event, here the onset.
+Where it lands depends on the *root prior*, the prior on the date of the first event, here the onset.
 By default we assume that onset dates follow the *root curve*, a smooth curve over calendar time (see the [model vignette](model.html#root)).
 A flat prior makes onsets equally likely on every day.
 It is also the prior of [`chronofix`](chronofix.html#root), so the flat-prior fits here show how `chronofix` behaves (see the [Ebola article](ebola.html) for both packages fitted to one line list).
@@ -83,7 +83,6 @@ library(purrr)
 library(ggplot2)
 library(tidybayes)
 ```
-
 
 # Line lists with growth, decline and a peak {#simulated-line-lists}
 
@@ -241,7 +240,7 @@ One has two waves, each growing by 8% a day for 30 days and then declining by 8%
 The other has only just peaked: it is the outbreak with a peak, collected 10 days after it.
 
 The outbreak starts on the first day of the period.
-The default window starts before the first recorded date, so a growth or curve prior would put onsets on days before the outbreak began.
+By default onsets can fall before the first recorded date, so a growth or curve prior would put onsets on days before the outbreak began.
 We therefore set `date_min` to the first day of the period.
 Each line list is collected on the last day of the period, and the fits set `obs_date` to it.
 The model accounts for events not yet recorded, so the root prior is still the only thing that differs between fits (see the [real-time article](real-time.html) for right censoring).
@@ -460,6 +459,7 @@ fit_curve_gp <- map(
 
 The priors on the straight line and on the Gaussian process each have a scale of 0.11 a day.
 Together they give growth a standard deviation of about 0.15 a day, as for the default curve.
+The prior on the length scale has a 95% interval of 14 to 120 days, as we assume that growth does not turn round within two weeks.
 
 These seven sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
@@ -621,7 +621,7 @@ p_onset
   A likely reason is that a line list with steady growth holds little information on how much the curve bends.
   Their onsets are close to those of the default curve, but the one with 3% growth and short delays sampled too badly to rely on.
 
-Exponential growth assumes one growth rate over the whole root window.
+Exponential growth assumes one growth rate over the whole period.
 It comes close to the simulated rate in both growth and decline at 5% a day with long delays.
 
 The growth rate differs between the start, the middle and the end of the period, so the effect of the root prior does too.
