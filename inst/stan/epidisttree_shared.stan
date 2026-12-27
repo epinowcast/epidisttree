@@ -689,9 +689,9 @@ array[] int epidisttree_subtree_window(int e, int g, array[] int dates,
   * The grid pass of epidisttree_grid_msgs() for the subtree of one child of the
   * root, on the days of its table. A pending row has its grid end at its
   * observation time, as in epidisttree_grid_msgs(). Otherwise the grid runs a
-  * reach past the table, so no message at a table day sees its end. Days of the
-  * table past the grid take the last value, as roots later than the observation
-  * time are not summed.
+  * reach past the table, so no message at a table day depends on its end. Days
+  * of the table past the grid take the last value, as roots later than the
+  * observation time are not summed.
   *
   * @param e The child of the root.
   * @param start,len First day of the table and its length.

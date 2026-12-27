@@ -118,6 +118,70 @@ test_that("every function that prepares draws runs the check", {
   )
 })
 
+# A fit with made-up draws. The first delay has a median of about one day, and
+# the other two have means of about four days. `errorscale` is the log of the
+# kernel's scale.
+check_fit_with <- function(max_delay, errorscale = 0) {
+  skip_if_not_installed("rstan")
+  model <- suppressMessages(as_epidist_tree_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = max_delay, obs_date = as.Date("2025-01-10"),
+    primary = "uniform"
+  ))
+  fit <- suppressWarnings(suppressMessages(epidist::epidist(
+    model,
+    family = epidisttree_family(error = c("uniform", "laplace")), empty = TRUE
+  )))
+  fit <- add_made_up_draws(fit, seed = 1, ndraws = 20L)
+  draws <- fit$fit@sim$samples[[1]]
+  draws$b_errorscale_Intercept <- rep(errorscale, 20)
+  # `summary()` also reads the settings and divergences of the sampler.
+  attr(draws, "args") <- list(control = list(adapt_delta = 0.8))
+  attr(draws, "sampler_params") <- list(divergent__ = rep(0, 20))
+  fit$fit@sim$samples[[1]] <- draws
+  return(fit)
+}
+
+test_that("epidisttree_check_fit() returns each of its checks", {
+  fit <- check_fit_with(60)
+  expect_no_warning(epidisttree_check_fit(fit))
+  good <- epidisttree_check_fit(fit)
+  expect_named(good, c("wrong_dates", "error_reach", "delay_tail"))
+  for (check in good) {
+    expect_s3_class(check, "tbl_df")
+    expect_false(any(check$flagged))
+  }
+  expect_named(
+    good$error_reach, c("parameter", "reach", "needed", "flagged")
+  )
+  expect_identical(good$error_reach$parameter, "errorscale")
+  expect_named(
+    good$delay_tail, c("delay", "max_delay", "beyond", ".row", "flagged")
+  )
+  expect_identical(good$delay_tail$delay, toy_structure()$delays$name)
+  expect_true(all(good$delay_tail$max_delay == 60))
+
+  bad <- suppressWarnings(epidisttree_check_fit(check_fit_with(6, 4)))
+  expect_identical(bad$delay_tail$flagged, c(FALSE, TRUE, TRUE))
+  expect_identical(bad$delay_tail$flagged, bad$delay_tail$beyond > 0.001)
+  expect_true(bad$error_reach$flagged)
+  expect_gt(bad$error_reach$needed, bad$error_reach$reach)
+})
+
+test_that("a fit with uniform errors has no kernel to check", {
+  checks <- suppressWarnings(
+    epidisttree_check_fit(made_up_fit(wrong_data(), ndraws = 4L))
+  )
+  expect_identical(nrow(checks$error_reach), 0L)
+  expect_type(checks$error_reach$flagged, "logical")
+})
+
+test_that("summary() gives the warning of every check once", {
+  warned <- testthat::capture_warnings(summary(check_fit_with(6, 4)))
+  expect_length(grep("needs an error kernel", warned, fixed = TRUE), 1L)
+  expect_length(grep("of its mass beyond its", warned, fixed = TRUE), 2L)
+})
+
 test_that("a fit that does not treat every date as wrong passes", {
   skip_if_no_cmdstan()
   withr::local_seed(1)
@@ -138,9 +202,9 @@ test_that("a fit that does not treat every date as wrong passes", {
     iter = 200, refresh = 0, seed = 1
   ))
   expect_no_warning(epidisttree_check_fit(fit))
-  means <- epidisttree_check_fit(fit)
-  expect_identical(sort(unique(means$.chain)), 1:2)
-  expect_false(any(means$flagged))
+  checks <- epidisttree_check_fit(fit)
+  expect_identical(sort(unique(checks$wrong_dates$.chain)), 1:2)
+  for (check in checks) expect_false(any(check$flagged))
 })
 
 test_that("checking a fit warns when a delay outgrows its maximum", {

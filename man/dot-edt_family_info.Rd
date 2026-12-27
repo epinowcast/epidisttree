@@ -7,7 +7,7 @@
 .edt_family_info(x)
 }
 \arguments{
-\item{x}{A \code{epidisttree} family, or an object with one as its \code{family},
+\item{x}{An \code{epidisttree} family, or an object with one as its \code{family},
 such as a \code{brmsfit} or a \code{brmsprep}.}
 }
 \value{

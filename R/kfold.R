@@ -74,8 +74,7 @@
 #' @return `kfold()` returns a `kfold` object, or a `loolist` with several
 #'   fits. `reloo()` returns `loo` with new values for the people it left out.
 #' @family epidisttree_model
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -89,7 +88,6 @@
 #' )
 #' loo::kfold(fit, K = 5)
 #' brms::reloo(fit)
-#' }
 #' @name epidisttree-kfold
 NULL
 
@@ -481,7 +479,7 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
 #' A coefficient with a flat prior needs data. It has them when its value
 #' can be told from the predictor on the rows with people, together with the
 #' intercept and the other coefficients with flat priors. The rows of a
-#' parameter are those that can say something about it (see
+#' parameter are those that hold information on it (see
 #' [.edt_informed_rows()]).
 #' @param x A fit.
 #' @param counts A list with the `n` of every row for each refit.
@@ -495,7 +493,7 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
   lost <- lapply(counts, function(n) {
     return(unlist(lapply(linear, function(term) {
       # Both with everyone and with those of a known pathway only, as
-      # someone who may be on another pathway says little about this one.
+      # someone who may be on another pathway gives little information on it.
       found <- lapply(c(FALSE, TRUE), function(known) {
         told <- function(n) {
           return(.edt_told_apart(
@@ -649,7 +647,7 @@ reloo.epidist_fit <- function(x, loo = NULL, k_threshold = 0.7, check = TRUE,
   return(colnames(x)[size > 0 & share > 1 - 1e-8])
 }
 
-#' The rows with something to say about a parameter
+#' The rows with information on a parameter
 #'
 #' For a parameter of a delay these are the rows of people with a record of
 #' the event it ends in. With a covariate that follows the pathway they are

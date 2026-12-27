@@ -2,7 +2,7 @@
 % Please edit documentation in R/error-kernels.R
 \name{.edt_error}
 \alias{.edt_error}
-\title{The error family of a \code{epidisttree} model}
+\title{The error family of an \code{epidisttree} model}
 \usage{
 .edt_error(data)
 }
@@ -14,6 +14,6 @@ The error family, as in \code{\link[=epidisttree_family]{epidisttree_family()}}.
 have uniform errors.
 }
 \description{
-The error family of a \code{epidisttree} model
+The error family of an \code{epidisttree} model
 }
 \keyword{internal}

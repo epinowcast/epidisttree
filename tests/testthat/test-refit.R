@@ -389,11 +389,15 @@ test_that("update() with a prior keeps the other priors of the fit", {
   }
   for (as_model in list(identity, latent)) {
     data <- as_model(sim(40, 3, primary = "curve"))
-    fit <- quiet_fit(data)
+    # A curve with a penalty, as the default one has no `sds`.
+    smooth <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 6))
+    fit <- quiet_fit(data, smooth)
     # One parameter, and every smooth of the root curve.
     curve <- brms::set_prior("normal(0, 3)", class = "sds", dpar = "lroot")
     for (prior in list(sigma_prior, curve)) {
-      want <- quiet_fit(data, prior = prior)
+      want <- quiet_fit(data, smooth, prior = prior)
+      set <- fit_prior(want)
+      expect_true(prior$prior %in% set$prior[set$class == prior$class])
       expect_same_prior(refit(fit, NULL, prior = prior), want)
       expect_same_prior(refit(fit, data, prior = prior), want)
     }

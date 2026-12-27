@@ -18,7 +18,7 @@ test_that("projected counts from a fit cover the fully reported line list", {
   withr::local_seed(6)
   counts <- epidisttree_projected_draws(
     fit,
-    obs_date = as.Date(x$final_date), ndraws = 200
+    obs_date = .Date(x$final_date), ndraws = 200
   ) |>
     dplyr::filter(!is.na(projected)) |>
     dplyr::count(.draw, event)

@@ -23,9 +23,9 @@ as the level of the curve has no effect. A value fixed in the model formula
 or by a prior is kept.
 }
 \details{
-It warns when a chain treats nearly every date as wrong, as
-\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}} does. R-hat does not show this when every chain
-does so.
+It warns about each problem that \code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}} finds: a chain
+that treats nearly every date as wrong, an error kernel that is cut short
+and a delay that is longer than its \code{max_delay}. R-hat does not show these.
 
 The printed formula shows the variables the likelihood reads from the data
 as \code{vint(...)}. The formula and the draws in the fit are complete.

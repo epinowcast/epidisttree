@@ -15,7 +15,7 @@ nor one it uses reads \code{root_day}.
 }
 \description{
 Each curve is normalised over the window, so a formula that does not read
-the day gives a flat curve whatever its terms are, and the data say
-nothing about them. \code{primary = "uniform"} is the same curve.
+the day gives a flat curve whatever its terms are, and they have no effect
+on the likelihood. \code{primary = "uniform"} is the same curve.
 }
 \keyword{internal}

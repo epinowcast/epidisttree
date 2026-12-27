@@ -107,8 +107,8 @@ with recorded dates on at least two sides of it. Its delays are then
 integrated over its time rather than over each delay's own. The
 default \code{1} keeps the daily delay pmfs for every event. Set \code{5} to
 remove the downward bias in the delay sds that independent daily
-delays give when such events are common. It is slower. Each
-gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
+delays give when such events are common. Each gradient takes 2 to 5
+times as long at 5 nodes as at 1 on simulated line
 lists of 2000 people, and about 5 times as long on the Ebola line list.
 Giving every person in the Ebola line list a last contact date makes a
 gradient at 5 nodes take about 12 times as long again.
@@ -120,8 +120,8 @@ differ very little.}
 contact date is the last day a person's events can be recorded. It is
 for follow-up data, where a person can leave contact before \code{obs_date}.
 Events can still happen after it, but they are not recorded. An
-unrecorded event after it may or may not have happened, so it says
-nothing about the delays. An unrecorded event on or before it is
+unrecorded event after it may or may not have happened, so it does
+not inform the delays. An unrecorded event on or before it is
 missing or has not happened, as for any row. Every recorded date must be
 on or before it, and one after it is an error. The exception is the root
 event when \code{entry} is not given, as it then puts the person in the line
@@ -137,8 +137,7 @@ date must depend only on recorded information, such as a recorded date.
 It must not depend on when unrecorded events happened, or the delays are
 biased. It must be on or before the row's \code{obs_date}, and on or after
 its first recorded date and the recorded date of \code{entry}. A row censored
-before its \code{obs_date} does not share its calculations with other rows,
-so a column of distinct last contact dates is slower to fit.}
+before its \code{obs_date} does not share its calculations with other rows.}
 
 \item{upper}{Optional named character vector giving, for some events, the
 name of a column of the last day of an interval. By default an event
@@ -149,11 +148,14 @@ has its first and last day in the two columns. \code{NA} in the last day
 column, or a last day equal to the first, is a single date. The last
 day is included in the interval, so it must be on or after the first.
 A last day after the row's \code{obs_date} is set to it, with a message.
-A row with a range does not share its calculations with other rows when
-it is also censored by \code{last_contact} before its \code{obs_date}, when its
-pathway has more than two delays in sequence or an event after the first
-that starts two or more delays, or when \code{quad_nodes} applies to one of
-its events. Many such rows are slower to fit. See Details.}
+A row with a range does not share its calculations with other rows (see
+Details)
+\itemize{
+\item when it is censored by \code{last_contact} before its \code{obs_date}.
+\item when its pathway has more than two delays in sequence.
+\item when an event after the first starts two or more delays.
+\item when \code{quad_nodes} applies to one of its events.
+}}
 }
 \value{
 A data frame of class \code{epidist_tree_model}.
@@ -202,9 +204,9 @@ maximum of the others.
 
 With a finite \code{obs_date}, delays still to be recorded are cut short. So
 the 95th percentile is a Kaplan-Meier estimate from the same recorded
-delays, less the longest as above, in which each row still waiting for
-the later date of a delay is censored at the days it has been followed, to
-\code{obs_date} or to its last contact date if that is earlier.
+delays, less the longest as above. Each row still waiting for the later
+date of a delay is censored at the days it has been followed. It is
+followed to \code{obs_date}, or to its last contact date if that is earlier.
 A row is waiting only if every pathway it may take reaches the event and
 no event after it is recorded. A row waiting longer than the delay's
 maximum is taken to have a missing date, and the maximum depends on the
@@ -213,16 +215,16 @@ for good on a row followed less than the maximum is also read as still
 to come, so the estimate errs high. If fewer than 20 delays are
 recorded, or the estimate does not reach the 95th percentile, the
 percentile comes from the recorded delays alone, with a warning naming
-the delay. With an \code{entry} event after the root, the line list holds only
-those whose entry event has happened, so the delays up to it are cut
-short with no row waiting for them. The estimate does not allow for that,
-and a warning is given.
+the delay. The \emph{root event} is the first event of every pathway, such as
+onset. With an \code{entry} event after it, the line list holds only those whose
+entry event has happened, so the delays up to it are cut short with no row
+waiting for them. The estimate does not allow for that, and a warning is
+given.
 
 Delays longer than their maximum less one
 day are treated as wrong dates. So set \code{max_delay} for any delay you
 expect to be longer than the line list shows. A value for each delay lets
-you raise one delay without slowing the others. Lower a value to fit
-faster.
+you raise one delay without slowing the others.
 
 A row is treated as not censored, as
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats a row as not truncated,
@@ -262,11 +264,14 @@ row has several possible pathways, or when the formula names one, and
 \code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}} returns them. A covariate derived from the
 pathway, such as the outcome, is constant within each pathway among the
 rows whose pathway is known, and may enter any term of any parameter. Each
-individual then has a row for each pathway in the fit.
+individual then has a row for each pathway in the fit. If no row gives the
+value for a pathway, it is taken from the pathway's name when every known
+value is the same word of its own pathway's name, such as the last. So with
+\code{dead} known for \code{hospital-dead} and \code{alive} for \code{hospital-alive},
+\code{community-alive} takes \code{alive}, and a message says so.
 
 With \code{threads}, the rows of an individual stay together, so the grainsize
 is rounded up to whole individuals.
-Threading helps line lists of several thousand rows and slows small ones.
 
 With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither
@@ -295,10 +300,10 @@ model.
 
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 finite observation time, or to the latest recorded date if that is later.
-For a row with \code{obs_date = Inf} the root window instead ends at the latest
-first recorded date of such rows that another date of the same row
-supports, or at the latest first recorded date when no row has one. A
-date supports another when both can be right with every delay below its
+For a row with \code{obs_date = Inf} the root window ends at the latest first
+recorded date of such rows that another date of the same row supports.
+When no row has one, it ends at the latest first recorded date. A date
+supports another when both can be right with every delay below its
 \code{max_delay}. Wrong dates can still fall up to the latest recorded date.
 A row whose only recorded date is after the end of the root window can
 have its date read as wrong when it is right.
@@ -317,8 +322,6 @@ A long outbreak with several waves may need a larger \code{k}, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15, fx = TRUE))}. The prior on
 growth stays the same, so each term has a tighter one.
 
-In our simulations of outbreaks turning over or declining, the curve's
-intervals for growth in the last week nearly always held the true growth.
 The dates of the most recent people are less certain. In a steady decline
 with long delays, people first recorded in the last weeks with no root
 date can have it filled in several days too early on average.
@@ -356,26 +359,29 @@ the \code{lroot} formula, as \code{brms} has no interface for a distributional
 parameter's predictor on chosen rows. A formula whose
 code it does not recognise stops with an error that names the \code{brms}
 version and the formula.
+}
+\section{Default priors}{
 
-The default priors are on the link scale of each parameter, and for its
-intercept unless the list says otherwise.
+The priors are on the link scale, and for the intercept unless stated.\tabular{lll}{
+   Parameter \tab Prior \tab When \cr
+   Delay parameters \tab those of the \code{epidist} family \tab always \cr
+   Delay location, if \code{epidist} has none \tab \code{normal(1.5, 1)} \tab always \cr
+   Other delay parameters, if \code{epidist} has none \tab \code{normal(0, 1)} \tab always \cr
+   \code{perror} \tab \code{normal(-3, 1)} \tab always \cr
+   \code{pmiss} \tab \code{normal(-2, 1.5)} \tab a row is censored, or in the formula \cr
+   \verb{perror<event>}, \verb{pmiss<event>} \tab \code{normal(0, 1)} \tab in the formula \cr
+   \code{errorscale}, \code{errorsd} \tab \code{normal(log(3), 0.5)} \tab with that kernel \cr
+   \verb{errortheta<family>} \tab \code{logistic(0, 1)} \tab with an error mixture \cr
+   \verb{ppath<pathway>} \tab \code{logistic(0, 1)} \tab with pathway probabilities \cr
+   \code{pgrowth} \tab \code{normal(0, 0.25)} \tab \code{primary = "expgrowth"} \cr
+   \code{sds} of a root curve smooth \tab \code{normal(0, 1)} \tab without \code{fx = TRUE} \cr
+}
+
+
+The prior of an offset shrinks the event towards the shared value. With two
+pathways the prior of \verb{ppath<pathway>} is uniform on the probability of the
+second. The terms of the root curve have these priors.
 \itemize{
-\item Delay parameters take \code{epidist}'s family priors. Any it leaves out take
-\code{normal(1.5, 1)} for the location and \code{normal(0, 1)} otherwise.
-\item \code{perror}: \code{normal(-3, 1)}.
-\item \code{errorscale} and \code{errorsd}, with an error kernel: \code{normal(log(3), 0.5)}.
-\item Each mixing weight of an error mixture: \code{logistic(0, 1)}, as in \code{brms}.
-\item \code{pmiss}, when some row is censored or the formula names it:
-\code{normal(-2, 1.5)}.
-\item The intercept of each \verb{perror<event>} and \verb{pmiss<event>} offset named by
-the formula: \code{normal(0, 1)}, which shrinks the event towards the shared
-value.
-\item Each \verb{ppath<pathway>} intercept, when the pathway probabilities are in
-the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
-probability of the second.
-\item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
-\item The standard deviation of a root curve smooth without \code{fx = TRUE}:
-\code{normal(0, 1)}.
 \item The growth per day of the root curve: \code{normal(0, 0.15)} on the day where
 the curve can be steepest, and tighter on the others. Growth of 0.15 a
 day doubles incidence every 4.6 days, and growth of 0.3, two standard
@@ -392,7 +398,8 @@ Terms of a non-linear \code{lroot} formula, \code{mo()} terms and those with
 \code{decomp = "QR"} have no default.
 \item A term that only moves the level of a root curve, such as \code{site} in
 \code{lroot ~ site * root_day}: fixed at zero, as is the curve's intercept.
-Each curve is normalised, so the data say nothing about its level.
+Each curve is normalised, so its level has no effect on the
+likelihood.
 }
 
 A prior you set for a term of the root curve replaces its default. One for
@@ -415,7 +422,7 @@ one. This holds for every parameter, and for each level in a formula with
 no intercept, such as \code{pmissoutcome ~ 0 + place}. Always set a prior on the
 effects of a covariate on an offset, for example
 \code{brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")}. Without
-one the posterior can be improper when the data say little about a level.
+one the posterior can be improper when a level has few data.
 In real time this happens when every unrecorded outcome of a level could
 be still to come or belong to a pathway with no outcome. The estimates for
 that level then rest on the prior you set.
@@ -431,6 +438,7 @@ set a prior for each, for example \code{brms::prior(normal(0, 0.5), class = "sd"
 which is very wide on the log scale. \code{\link[brms:prior_summary]{brms::prior_summary()}} shows the
 prior each one got.
 }
+
 \examples{
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 ll <- data.frame(

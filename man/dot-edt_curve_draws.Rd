@@ -13,9 +13,6 @@
 A draw by day by curve array.
 }
 \description{
-Each curve is the \code{lroot} predictor on the rows that hold its days (see
-\code{\link[=.edt_window_days]{.edt_window_days()}}), normalised over the window by draw, as
-\code{\link[=.edt_root_curve]{.edt_root_curve()}}
-does for the R likelihood.
+The curves of \code{\link[=.edt_root_curve]{.edt_root_curve()}} in one array.
 }
 \keyword{internal}

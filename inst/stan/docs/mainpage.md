@@ -4,8 +4,12 @@
 
 `epidisttree` fits line lists with several event dates per individual, allowing for wrong, missing and not yet happened dates, as an `epidist` model fitted with `brms`.
 This documentation covers its Stan functions.
-They compute one individual's log-likelihood by summing out the true event dates on a daily grid.
-The vectorised lpmf that calls them is in `tree_lpmf.stan`, which the R package fills in for each model's delays and events. It builds each delay's daily pmf with the [primarycensored](https://primarycensored.epinowcast.org/stan/) Stan functions.
+The marginal model sums over the true event dates of each individual.
+Its vectorised lpmf is in `tree_lpmf.stan`.
+The latent model samples a time for every event.
+Its lpmf is in `tree_latent_lpmf.stan`.
+The R package fills in both for each model's delays and events.
+The daily delay pmfs come from the [primarycensored](https://primarycensored.epinowcast.org/stan/) Stan functions.
 
 Each function page gives its purpose, parameters, return value and call graph.
 The sources the functions draw on are listed on the group page.

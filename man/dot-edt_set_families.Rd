@@ -7,7 +7,7 @@
 .edt_set_families(delays, families)
 }
 \arguments{
-\item{delays}{A \code{epidisttree_delays} object.}
+\item{delays}{An \code{epidisttree_delays} object.}
 
 \item{families}{A list with the resolved family of each delay, from
 \code{\link[=.edt_delay_families]{.edt_delay_families()}}.}

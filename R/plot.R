@@ -16,6 +16,8 @@
 #' @param x,object Output of [epidisttree_delay_summary_draws()] or
 #'   [epidisttree_delay_parameter_draws()].
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
+#' @param by Optional columns of the draws to colour by. Defaults to `.row`
+#'   when the draws have more than one row of `newdata`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
 #'   `sd`, such as the `true_delays` of [simulate_epidisttree()]. They are
 #'   drawn as dashed lines in the panels of the delays they give, one for each
@@ -24,15 +26,12 @@
 #'   one each row is for. `epidist`'s plot
 #'   takes a named vector of parameters for its one delay, while this takes
 #'   one row per delay.
-#' @param by Optional columns of the draws to colour by. Defaults to `.row`
-#'   when the draws have more than one row of `newdata`.
 #' @param ... Passed to `epidist`'s method, for example `ndraws`, `probs`
 #'   and `max_delay`.
 #' @return A `ggplot` object.
 #' @family plot
-#' @examples
-#' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' @examplesIf interactive() && requireNamespace("ggplot2", quietly = TRUE)
+#' # Fitting compiles a Stan model, so this only runs interactively.
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -51,7 +50,6 @@
 #' draws <- epidisttree_delay_summary_draws(fit)
 #' plot(draws)
 #' plot(draws, type = "delay")
-#' }
 #' @method plot epidisttree_delay_draws
 #' @export
 plot.epidisttree_delay_draws <- function(x, ...) {
@@ -63,7 +61,7 @@ plot.epidisttree_delay_draws <- function(x, ...) {
 #' @exportS3Method ggplot2::autoplot
 autoplot.epidisttree_delay_draws <- function(object,
                                              type = c("parameters", "delay"),
-                                             true_values = NULL, by = NULL,
+                                             by = NULL, true_values = NULL,
                                              ...) {
   .edt_check_ggplot2()
   type <- match.arg(type)
@@ -159,9 +157,8 @@ autoplot.epidisttree_delay_draws <- function(object,
 #' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
-#' @examples
-#' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' @examplesIf interactive() && requireNamespace("ggplot2", quietly = TRUE)
+#' # Fitting compiles a Stan model, so this only runs interactively.
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -179,7 +176,6 @@ autoplot.epidisttree_delay_draws <- function(object,
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' plot_epidisttree_probs(epidisttree_prob_draws(fit))
-#' }
 #' @export
 plot_epidisttree_probs <- function(draws, true_values = NULL,
                                    .width = c(0.5, 0.9)) {
@@ -269,7 +265,8 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
 #' several events. Draws one row per individual, ordered by their earliest
 #' recorded date, with a point for each recorded date coloured by event and
 #' a line from the earliest to the latest. Missing dates are not drawn. A
-#' dashed vertical line marks the observation time when one is given.
+#' dashed vertical line marks the observation date when one is given, or a
+#' short line on each row when it differs between individuals.
 #'
 #' When there are more than `n` individuals, `n` evenly spaced individuals
 #' in that order are drawn, which keeps the shape of the outbreak without
@@ -278,8 +275,9 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
 #'
 #' @param data An `epidist_tree_model` from
 #'   [as_epidist_tree_model()].
-#' @param obs_date The observation time to mark with a dashed vertical
-#'   line, as a date. If `NULL`, the default, no line is drawn.
+#' @param obs_date The date the line list was extracted, to mark in the
+#'   plot, or the name of a column of `data` with a date for each individual.
+#'   `NULL`, the default, and `Inf` draw no line.
 #' @param by A string naming a column of `data` to colour the individuals
 #'   by. Events then have their own shapes. If `NULL`, the default, events
 #'   are coloured.
@@ -311,6 +309,7 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
   assert_string(by, null.ok = TRUE)
   assert_number(n, lower = 1)
   if (!is.null(by)) assert_names(names(data), must.include = by)
+  obs <- .edt_obs_days(obs_date %||% Inf, data)
   events <- attr(data, "structure")$events
   dates <- .edt_recorded_dates(data, events)
   recorded <- which(rowSums(!is.na(dates)) > 0)
@@ -367,14 +366,38 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
       epidist::scale_colour_epidist() +
       ggplot2::labs(colour = by, shape = "Event")
   }
-  if (!is.null(obs_date)) {
-    p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
-    )
+  # One date for everyone has no position of its own.
+  marks <- if (is.character(obs_date) && obs_date %in% names(data)) {
+    .edt_obs_marks(obs[keep], case)
+  } else {
+    .edt_obs_marks(obs)
   }
-  return(p +
+  return(p + marks +
     ggplot2::labs(x = "Date", y = "Individual") +
     epidist::theme_epidist())
+}
+
+#' Mark observation dates in a plot with a row for each individual
+#' @param obs Observation dates as days since the epoch, `Inf` for none.
+#' @param y The position of the individual of each date, or `NULL` for one
+#'   date shared by everyone.
+#' @return A layer, or `NULL` without a date.
+#' @keywords internal
+.edt_obs_marks <- function(obs, y = NULL) {
+  dated <- is.finite(obs)
+  if (!any(dated)) {
+    return(NULL)
+  }
+  if (is.null(y)) {
+    return(ggplot2::geom_vline(
+      xintercept = .Date(obs), linetype = "dashed", colour = "grey30"
+    ))
+  }
+  marks <- data.frame(.obs = .Date(obs), .y = y)[dated, ]
+  return(ggplot2::geom_point(
+    data = marks, ggplot2::aes(x = .data$.obs, y = .data$.y),
+    shape = "|", size = 4, colour = "grey30", inherit.aes = FALSE
+  ))
 }
 
 #' Recorded dates of each row of the model data
@@ -384,9 +407,9 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #'   events, `NA` where unrecorded.
 #' @keywords internal
 .edt_recorded_dates <- function(data, events) {
-  rel <- as.matrix(as.data.frame(data)[paste0("edt_d", seq_along(events))])
-  rel[rel == .edt_missing_date] <- NA
-  out <- as.numeric(data$.anchor) + rel
+  rel <- .edt_model_dates(data)
+  rel[!.edt_is_recorded(rel)] <- NA
+  out <- as.numeric(.edt_row_anchor(data)) + rel
   colnames(out) <- events
   return(out)
 }
@@ -394,26 +417,35 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' Plot corrected dates against recorded dates
 #'
 #' A timeline of the corrected line list, with one row per individual and
-#' points coloured by event. Recorded dates that are kept are filled
-#' circles. A likely error is a grey cross at its recorded date, with an
-#' arrow to a diamond at the posterior median of its true date. Imputed
-#' dates are triangles. Medians have thin 95% intervals. Events that have
-#' probably not happened yet are open triangles at the observation time,
-#' when it is given.
+#' points coloured by event. The shape of a point is the `status` that
+#' [epidisttree_summarise_dates()] gives the date.
+#'
+#' Correct dates are filled circles and possible errors are open circles, both
+#' at the recorded date. A likely or highly likely error is a grey cross at
+#' its recorded date, with an arrow to a diamond at the posterior median of its
+#' true date. The diamond is open for a likely error and filled for a highly
+#' likely one. Imputed dates are filled triangles at their posterior median.
+#' Medians have thin 95% intervals. Events that have probably not happened yet
+#' are open triangles at the observation date, when it is given.
 #'
 #' @param draws Output of [epidisttree_date_draws()]. The plot summarises
 #'   them with [epidisttree_summarise_dates()].
-#' @param ids Individuals to show. Defaults to those with a likely error.
+#' @param ids Individuals to show. Defaults to those with a likely or highly
+#'   likely error.
 #' @param n Maximum number of individuals to show.
-#' @param obs_date Optional observation time, drawn as a dashed line. An
-#'   unrecorded event with a true date after it has not happened yet.
-#' @param threshold The probability of error at or above which a recorded
-#'   date is drawn as a likely error.
+#' @param obs_date The date the line list was extracted, drawn as a dashed
+#'   line, or the name of a column of `draws` with a date for each person,
+#'   drawn as a short line on each row. An unrecorded event with a true date
+#'   after it has not happened yet. `NULL`, the default, and `Inf` set no
+#'   date.
+#' @param thresholds Three increasing probabilities of error, at or above
+#'   which a recorded date is a possible, a likely and a highly likely error,
+#'   as in [epidisttree_summarise_dates()]. A date at or above the second is
+#'   drawn at its posterior median.
 #' @return A `ggplot` object.
 #' @family plot
-#' @examples
-#' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' @examplesIf interactive() && requireNamespace("ggplot2", quietly = TRUE)
+#' # Fitting compiles a Stan model, so this only runs interactively.
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -434,18 +466,19 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #'   epidisttree_date_draws(fit, data, ndraws = 100),
 #'   obs_date = as.Date("2025-03-01")
 #' )
-#' }
 #' @export
 plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
                                    obs_date = NULL,
-                                   threshold = 0.5) {
+                                   thresholds = c(0.05, 0.5, 0.95)) {
   .edt_check_ggplot2()
-  assert_number(threshold, lower = 0, upper = 1)
   assert_count(n, positive = TRUE)
-  dates <- epidisttree_summarise_dates(draws, obs_date)
-  dates$kind <- .edt_plot_status(dates, threshold)
+  dates <- epidisttree_summarise_dates(
+    draws, obs_date,
+    thresholds = thresholds
+  )
+  likely <- c("Likely error", "Highly likely error")
   if (is.null(ids)) {
-    ids <- unique(dates$id[dates$kind == "Likely error"])
+    ids <- unique(dates$id[dates$status %in% likely])
     if (length(ids) == 0) {
       cli_inform("No likely errors, so showing every individual.")
       ids <- unique(dates$id)
@@ -455,16 +488,21 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   d <- dates[dates$id %in% ids, , drop = FALSE]
   d$event <- factor(d$event, levels = unique(dates$event))
   d$shown <- d$median
-  d$shown[d$kind == "Recorded"] <- d$recorded[d$kind == "Recorded"]
-  late <- d$kind == "Not yet happened"
-  d$shown[late] <- if (is.null(obs_date)) NA else as.Date(obs_date)
+  kept <- d$status %in% c("Correct", "Possible error")
+  d$shown[kept] <- d$recorded[kept]
+  obs <- .edt_summary_obs(draws, obs_date)
+  own_obs <- is.character(obs_date) && obs_date %in% names(draws)
+  if (own_obs) obs <- obs[match(d$.row, draws$.row)]
+  late <- d$status == "Not yet happened"
+  at_obs <- .Date(ifelse(is.infinite(obs), NA_real_, obs))
+  d$shown[late] <- if (own_obs) at_obs[late] else at_obs
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
-  d$kind <- factor(d$kind, levels = names(.edt_status_shapes()))
-  medians <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
+  d$status <- factor(d$status, levels = names(.edt_status_shapes()))
+  medians <- d[d$status %in% c(likely, "Imputed missing"), , drop = FALSE]
   wrong <- medians[!is.na(medians$recorded), , drop = FALSE]
   # Likely errors are larger, so they go under other dates on the same day.
-  drawn <- d[order(d$kind != "Likely error"), , drop = FALSE]
+  drawn <- d[order(!d$status %in% likely), , drop = FALSE]
   p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$id, colour = .data$event)) +
     ggplot2::geom_linerange(
       data = medians, ggplot2::aes(xmin = .data$q2.5, xmax = .data$q97.5),
@@ -481,17 +519,18 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
     ) +
     ggplot2::geom_point(
       data = drawn, ggplot2::aes(
-        x = .data$shown, shape = .data$kind, size = .data$kind
+        x = .data$shown, shape = .data$status, size = .data$status
       ),
       na.rm = TRUE
     ) +
     ggplot2::scale_shape_manual(values = .edt_status_shapes(), drop = TRUE) +
     ggplot2::scale_size_manual(values = .edt_status_sizes(), drop = TRUE) +
     epidist::scale_colour_epidist()
-  if (!is.null(obs_date)) {
-    p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
-    )
+  p <- p + if (own_obs) {
+    first_row <- !duplicated(d$.row)
+    .edt_obs_marks(obs[first_row], d$id[first_row])
+  } else {
+    .edt_obs_marks(obs)
   }
   p <- p +
     ggplot2::labs(
@@ -502,31 +541,18 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   return(p)
 }
 
-#' How each date is drawn
-#' @param dates Output of [epidisttree_summarise_dates()].
-#' @inheritParams plot_epidisttree_dates
-#' @return A character vector: `"Recorded"`, `"Likely error"`, `"Imputed"`
-#'   or `"Not yet happened"`.
-#' @keywords internal
-.edt_plot_status <- function(dates, threshold) {
-  out <- rep("Recorded", nrow(dates))
-  out[!is.na(dates$recorded) & dates$p_error >= threshold] <- "Likely error"
-  out[dates$status == "Imputed missing"] <- "Imputed"
-  out[dates$status == "Not yet happened"] <- "Not yet happened"
-  return(out)
-}
-
-#' Point shapes for each plotted status
+#' Point shapes for each status of a date
 #' @return A named integer vector.
 #' @keywords internal
 .edt_status_shapes <- function() {
   return(c(
-    Recorded = 16L, "Likely error" = 18L, Imputed = 17L,
+    Correct = 16L, "Possible error" = 1L, "Likely error" = 5L,
+    "Highly likely error" = 18L, "Imputed missing" = 17L,
     "Not yet happened" = 2L
   ))
 }
 
-#' Point sizes for each plotted status
+#' Point sizes for each status of a date
 #'
 #' A filled diamond is drawn smaller than a circle of the same size, so
 #' likely errors have a larger size.
@@ -534,7 +560,8 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
 #' @keywords internal
 .edt_status_sizes <- function() {
   return(c(
-    Recorded = 2, "Likely error" = 3.5, Imputed = 2, "Not yet happened" = 2
+    Correct = 2, "Possible error" = 2, "Likely error" = 2.5,
+    "Highly likely error" = 3.5, "Imputed missing" = 2, "Not yet happened" = 2
   ))
 }
 

@@ -1088,6 +1088,13 @@ test_that("a main formula that names another delay's parameter errors", {
     "lf(sigmahosp ~ x)",
     fixed = TRUE
   )
+  # Every family's parameters are known, whichever the model has.
+  flexible <- epidist::epidist_family(d, epidist::gengamma())
+  expect_error(
+    epidist::epidist_formula(d, flexible, brms::bf(Qhosp ~ x)),
+    "lf(Qhosp ~ x)",
+    fixed = TRUE
+  )
   # The first delay's own parameter and the lf() form are fine.
   expect_s3_class(
     epidist::epidist_formula(d, fam, brms::bf(mu ~ x)), "brmsformula"
@@ -1301,4 +1308,20 @@ test_that("the latent model has the class functions of an epidist model", {
   expect_identical(new_epidist_tree_latent_model(latent), latent)
   expect_error(new_epidist_tree_latent_model(1), "data.frame")
   expect_error(as_epidist_tree_latent_model(1), "must be a data frame")
+})
+
+test_that("`id` must name a column of the data", {
+  day <- as.Date("2025-01-01")
+  build <- function(id) {
+    return(suppressMessages(as_epidist_tree_model(
+      data.frame(
+        onset = day, report = day + 3, case = "a", stringsAsFactors = FALSE
+      ),
+      epidisttree_delays("onset", "report"),
+      obs_date = Inf, max_delay = 8, primary = "uniform", id = id
+    )))
+  }
+  expect_identical(build("case")$.id, "a")
+  expect_error(build("cases"), "cases", fixed = TRUE)
+  expect_error(build(c("case", "onset")), "id", fixed = TRUE)
 })

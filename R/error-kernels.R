@@ -52,7 +52,7 @@
   return(invisible(error))
 }
 
-#' The error family of a `epidisttree` model
+#' The error family of an `epidisttree` model
 #' @param data An `epidist_tree_model`.
 #' @return The error family, as in [epidisttree_family()]. Data without one
 #'   have uniform errors.

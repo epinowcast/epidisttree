@@ -89,7 +89,7 @@ test_that("projected counts cover the fully reported line list", {
     muonsethosp = rep(1.5, nd), sigmaonsethosp = rep(0.5, nd),
     perror = rep(0.05, nd), pmiss = rep(0.2, nd)
   )
-  out <- proj_draws(data, dp, as.Date(x$final_date))
+  out <- proj_draws(data, dp, .Date(x$final_date))
   counts <- out |>
     dplyr::filter(!is.na(projected)) |>
     dplyr::count(.draw, event)

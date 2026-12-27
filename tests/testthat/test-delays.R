@@ -282,3 +282,16 @@ test_that("a delay family must cover all positive times", {
     expect_true(.edt_positive_family(.edt_family(family)))
   }
 })
+
+test_that("the first delay's name follows the same rule as the others", {
+  expect_error(
+    epidisttree_delays("onset", "report", name = "Onset 1"), "lower case"
+  )
+  expect_error(
+    epidisttree_delays(
+      c("onset", "onset"), c("report", "hosp"),
+      name = c("", "hosp")
+    ),
+    "lower case"
+  )
+})

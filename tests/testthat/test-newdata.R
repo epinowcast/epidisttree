@@ -140,3 +140,33 @@ test_that("draws of the parameters need only the covariates in new data", {
     expect_error(epidisttree_predicted_draws(fit, newdata = own), "newdata")
   }
 })
+
+test_that("draws at `fit$data` leave out the days of the root curve", {
+  skip_if_not_installed("rstan")
+  fit <- made_up_fit(open_sim(40, 3, "curve"), ndraws = 4L)
+  people <- which(fit$data$n > 0)
+  expect_lt(length(people), nrow(fit$data))
+  for (draws in list(
+    epidisttree_delay_parameter_draws, epidisttree_delay_summary_draws,
+    epidisttree_prob_draws, epidisttree_pathway_draws, epidisttree_root_draws
+  )) {
+    all_rows <- suppressWarnings(draws(fit, newdata = fit$data))
+    expect_identical(unique(all_rows$.row), seq_along(people))
+    expect_identical(
+      suppressWarnings(draws(fit, newdata = fit$data[people, ])), all_rows
+    )
+  }
+})
+
+test_that("draws of dates say that they need the data of the model", {
+  skip_if_not_installed("rstan")
+  fit <- made_up_fit(open_sim(40, 3), ndraws = 4L)
+  for (draws in list(epidisttree_date_draws, epidisttree_projected_draws)) {
+    expect_error(draws(fit, newdata = fit$data), "as_epidist_tree_model")
+  }
+})
+
+test_that("a covariate whose name starts with n is not read as the count", {
+  rows <- data.frame(nights = c(0, 2))
+  expect_identical(.edt_drop_window_rows(rows), rows)
+})
