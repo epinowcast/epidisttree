@@ -137,3 +137,97 @@ epidisttree_check_fit <- function(object) {
   )
   return(invisible(NULL))
 }
+
+#' Warn when a fit's error kernel may be cut by its reach
+#'
+#' The reach is set before fitting from the prior on each kernel's scale
+#' (see [.edt_error_reach()]). If the posterior puts the scale higher, the
+#' kernel the fit used was cut short of where it would fall below 1% of
+#' its peak.
+#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @return A `tibble`, invisibly, with one row per kernel and columns
+#'   `parameter`, `reach`, `needed` and `flagged`, as in
+#'   [epidisttree_check_fit()]. It warns when the 99th percentile of a
+#'   kernel's posterior scale needs a longer reach than the fit used.
+#' @keywords internal
+.edt_check_reach <- function(prep) {
+  info <- .edt_family_info(prep)
+  reach <- prep$data$edt_error_reach %||% info$error_reach
+  kinds <- info$error %||% "uniform"
+  size <- .edt_kernel_sizes(kinds)
+  size <- size[size %in% info$spec$dpars]
+  out <- tibble::tibble(
+    parameter = unname(size), reach = rep(as.integer(reach), length(size)),
+    needed = NA_integer_, flagged = NA
+  )
+  for (k in seq_along(size)) {
+    kind <- names(size)[k]
+    s <- stats::quantile(
+      as.numeric(brms::get_dpar(prep, size[[kind]])), 0.99,
+      names = FALSE
+    )
+    needed <- as.integer(ceiling(s * .edt_error_kernels()[[kind]]$reach))
+    out$needed[k] <- needed
+    out$flagged[k] <- needed > reach
+    if (out$flagged[k]) {
+      cli_warn(c(
+        "The posterior of {.code {size[[kind]]}} needs an error kernel
+        reaching {needed} days, but the fit used {reach}.",
+        i = "Wrong dates further from their true date than {reach} days
+        were read as uniform. Refit with a wider prior on
+        {.code {size[[kind]]}}."
+      ), class = "epidisttree_error_reach")
+    }
+  }
+  return(invisible(out))
+}
+
+#' Warn when a fitted delay has mass beyond its maximum delay
+#'
+#' A delay is cut at its `max_delay`, and a recorded delay longer than that
+#' is read as a wrong date. If the fitted delay puts more than 0.1% of its
+#' mass beyond the maximum, the cut matters. The mass is that of the delay
+#' at the posterior median of its parameters, and the largest over the rows
+#' of the data.
+#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @param tail The share of a delay's mass beyond its maximum above which
+#'   to warn.
+#' @return A `tibble`, invisibly, with one row per delay and columns `delay`,
+#'   `max_delay`, `beyond`, `.row` and `flagged`, as in
+#'   [epidisttree_check_fit()]. It warns for each delay with more mass beyond
+#'   its maximum than `tail`.
+#' @keywords internal
+.edt_check_delay_tail <- function(prep, tail = 0.001) {
+  info <- .edt_family_info(prep)
+  out <- lapply(seq_len(nrow(info$delays)), function(k) {
+    fam <- info$delays$family[[k]]
+    delay_dist <- epidist::epidist_family_dist(fam)
+    pars <- lapply(info$spec$delay[[k]], function(dpar) {
+      draws <- as.matrix(brms::get_dpar(prep, dpar))
+      return(apply(draws, 2, stats::median))
+    })
+    mx <- unname(info$max_delay[[k]])
+    mass <- 1 - do.call(delay_dist$p, c(
+      list(mx), delay_dist$args(stats::setNames(pars, delay_dist$dpars))
+    ))
+    # Empty when no row has a delay that can be evaluated.
+    at_row <- which.max(mass)
+    beyond <- if (length(at_row) > 0) mass[[at_row]] else NA_real_
+    flagged <- !is.na(beyond) && beyond > tail
+    if (flagged) {
+      cli_warn(c(
+        "The fitted {.val {info$delays$name[[k]]}} delay has
+        {round(100 * beyond, 1)}% of its mass beyond its
+        {.arg max_delay} of {mx} days, at most in row {at_row} of the data.",
+        i = "Recorded delays that long were read as wrong dates. Refit
+        with a higher {.arg max_delay} or {.arg obs_time_threshold}."
+      ), class = "epidisttree_delay_tail")
+    }
+    return(tibble::tibble(
+      delay = info$delays$name[[k]], max_delay = mx, beyond = beyond,
+      .row = if (length(at_row) > 0) unname(at_row) else NA_integer_,
+      flagged = flagged
+    ))
+  })
+  return(invisible(do.call(rbind, out)))
+}
