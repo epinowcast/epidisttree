@@ -12,7 +12,7 @@ Drop the `epidisttree_delay_draws` class
 
 - data:
 
-  A `epidisttree_delay_draws` object.
+  An `epidisttree_delay_draws` object.
 
 ## Value
 

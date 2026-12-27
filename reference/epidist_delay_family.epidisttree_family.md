@@ -1,6 +1,6 @@
-# The delay family of the first delay of a `epidisttree` fit
+# The delay family of the first delay of an `epidisttree` fit
 
-`epidist` uses it to summarise a `epidisttree` fit, with
+`epidist` uses it to summarise an `epidisttree` fit, with
 [`epidist::delay_summary_draws()`](https://epidist.epinowcast.org/reference/delay_summary_draws.html)
 for example.
 [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
@@ -17,7 +17,7 @@ epidist_delay_family(family, ...)
 
 - family:
 
-  The family of a `epidisttree` fit.
+  The family of an `epidisttree` fit.
 
 - ...:
 

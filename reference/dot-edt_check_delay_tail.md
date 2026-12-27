@@ -16,7 +16,7 @@ of the data.
 
 - prep:
 
-  A `brmsprep` of a `epidisttree` fit.
+  A `brmsprep` of an `epidisttree` fit.
 
 - tail:
 

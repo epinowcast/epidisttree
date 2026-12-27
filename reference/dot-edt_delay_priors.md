@@ -16,7 +16,7 @@ Parameters it gives no prior take the defaults in
 
 - delays:
 
-  A `epidisttree_delays` object.
+  An `epidisttree_delays` object.
 
 ## Value
 

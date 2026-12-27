@@ -212,8 +212,8 @@ takes `true_probs`.
 To recover the true values, give the fit the same `date_min` and
 `obs_date` in
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
-as wrong dates fall between them. Otherwise the model finds its own
-range, and `perror` is a little too low.
+as wrong dates fall between them. Otherwise the range is set from the
+recorded dates, and `perror` is a little too low.
 
 ## Simulating from a formula
 

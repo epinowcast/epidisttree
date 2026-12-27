@@ -129,8 +129,9 @@ window, and the kernels <code>"laplace"</code> (scale <code>errorscale</code>) a
 (standard deviation <code>errorsd</code>), centred on the true date. A kernel
 extends to where it falls below 1% of its peak at the 90th percentile of
 the prior on its scale, 27 (Laplace) or 18 (normal) days under the
-default priors, so it is usually mixed with <code>"uniform"</code>. The model
-article gives the formulas.</p>
+default priors, so it is usually mixed with <code>"uniform"</code> (see the
+<a href="https://epidisttree.epinowcast.org/articles/model.html">model article</a> for
+the formulas).</p>
 <p>Several error families form a mixture, as in <code><a href="https://paulbuerkner.com/brms/reference/mixture.html" class="external-link">brms::mixture()</a></code>, such as
 <code>error = c("uniform", "laplace")</code>. Each family but the first has a
 mixing weight named after it, such as <code>errorthetalaplace</code>, as its log-odds

@@ -17,8 +17,9 @@ Estimates the delays between events in an epidemiological line list,
 such as onset to hospital admission and admission to death, while
 allowing for recorded dates that are wrong, dates that are missing and
 events that have not happened yet. True event dates are linked by delays
-on a tree, and each recorded date may be wrong or missing. It draws on
-Knock and Nash (2026) <https://github.com/epic-ic/chronofix>, Ward et
+on a tree, in which each event after the first follows one earlier
+event, and each recorded date may be wrong or missing. It draws on Knock
+and Nash (2026) <https://github.com/epic-ic/chronofix>, Ward et
 al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153),
 Funk (2026) <https://github.com/epiforecasts/cfrnow>, Funk and Abbott
@@ -44,10 +45,10 @@ reported for each person already in it.
 
 ## Why epidisttree?
 
-- Line lists miss dates, and dropping incomplete records throws away
-  what the other dates say.
-- Some recorded dates are wrong, and fitting a wrong date as a delay
-  lengthens and widens it.
+- Line lists miss dates, and dropping incomplete records throws away the
+  dates that were recorded.
+- Some recorded dates are wrong, and fitting a wrong date as a delay can
+  bias it.
 - During an outbreak recent cases have not had time for long delays, so
   estimates that ignore this are too short.
 - You can nowcast the line list itself, with the events still to be
@@ -139,8 +140,10 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 
 ## Related packages
 
-- [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list
-  dates and estimates delays by data augmentation (see the [comparison
+- [`chronofix`](https://epic-ic.github.io/chronofix/) estimates delays,
+  finds dates that are likely to be wrong and fills in missing ones. It
+  treats each recorded date as a mixture of right and wrong, and
+  `epidisttree` does the same (see the [comparison
   article](https://epidisttree.epinowcast.org/articles/chronofix.html)).
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
   line lists without date errors, and `epidisttree` is an `epidist`
@@ -154,8 +157,8 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
   and missing dates, but from counts by date of event and date of
   report. It models incidence and reporting together, and gives
   nowcasts, forecasts, delays and reproduction numbers.
-- [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates reproduction
-  numbers and forecasts from case counts, given the delays.
+- [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates infections,
+  reproduction numbers and growth rates from case counts, and forecasts.
 - [EpiAware](https://epiaware.org/) builds composable models in Julia.
 
 ## Contributing
@@ -208,6 +211,9 @@ If using our methodology, or the methodology on which ours is based,
 please cite the relevant work. This may include:
 
 - [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
+- [Transmission dynamics of monkeypox in the United
+  Kingdom](https://doi.org/10.1136/bmj-2022-073153) by Ward *et al.*
+  (2022).
 - [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes
   virus line list
   analysis](https://github.com/epiforecasts/andv-linelist-analysis).

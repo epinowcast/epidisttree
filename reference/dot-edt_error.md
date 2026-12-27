@@ -1,6 +1,6 @@
-# The error family of a `epidisttree` model
+# The error family of an `epidisttree` model
 
-The error family of a `epidisttree` model
+The error family of an `epidisttree` model
 
 ## Usage
 

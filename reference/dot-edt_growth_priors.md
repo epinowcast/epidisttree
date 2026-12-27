@@ -40,7 +40,7 @@ so the prior stays right when the columns change.
 
 A term that does not follow the day only moves the level of a curve,
 which normalising removes. It is fixed at zero, as the intercept is,
-since the likelihood says nothing about it.
+since it has no effect on the likelihood.
 
 Terms `brms` does not build as columns, such as `mo()` and non-linear
 formulas, get no prior here, nor do the columns of `decomp = "QR"`,

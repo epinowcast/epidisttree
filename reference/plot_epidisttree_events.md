@@ -71,7 +71,7 @@ data <- as_epidist_tree_model(
   obs_date = Inf, date_min = as.Date("2025-01-01")
 )
 #> Using `max_delay` of onsetreport = 11, onsethosp = 25 days, set from the
-#> recorded delays. Give `max_delay` to change them, and lower them to fit faster.
+#> recorded delays. Give `max_delay` to change them.
 #> ℹ 3 of the longest recorded delays are left out, as negative delays show that
 #>   wrong dates likely give some of them.
 #> Some recorded delays are at or over their `max_delay`, so the model takes at

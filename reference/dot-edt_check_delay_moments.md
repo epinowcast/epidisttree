@@ -14,7 +14,7 @@ ways is an error.
 
 - delays:
 
-  A `epidisttree_delays` object with families.
+  An `epidisttree_delays` object with families.
 
 - mean, sd:
 

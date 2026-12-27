@@ -59,7 +59,7 @@ Long draws of each delay from a `brmsprep`
 
 ## Value
 
-A `epidisttree_delay_draws` object, as returned by
+An `epidisttree_delay_draws` object, as returned by
 [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),
 or by
 [`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md)

@@ -1,6 +1,6 @@
-# Distributional parameters of a `epidisttree` model
+# Distributional parameters of an `epidisttree` model
 
-Distributional parameters of a `epidisttree` model
+Distributional parameters of an `epidisttree` model
 
 ## Usage
 

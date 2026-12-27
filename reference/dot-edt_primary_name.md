@@ -14,7 +14,7 @@ A root curve is uniform within each day.
 
 - data:
 
-  A `epidisttree` model data set.
+  An `epidisttree` model data set.
 
 ## Value
 

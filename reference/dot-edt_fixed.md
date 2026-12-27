@@ -1,6 +1,6 @@
-# Parameters a `epidisttree` model fixes
+# Parameters an `epidisttree` model fixes
 
-Parameters a `epidisttree` model fixes
+Parameters an `epidisttree` model fixes
 
 ## Usage
 

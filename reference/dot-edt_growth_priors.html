@@ -122,7 +122,7 @@ data by the name of the term (see <code><a href="dot-edt_growth_sd.html">.edt_gr
 those data, so the prior stays right when the columns change.</p>
 <p>A term that does not follow the day only moves the level of a curve,
 which normalising removes. It is fixed at zero, as the intercept is, since
-the likelihood says nothing about it.</p>
+it has no effect on the likelihood.</p>
 <p>Terms <code>brms</code> does not build as columns, such as <code>mo()</code> and non-linear
 formulas, get no prior here, nor do the columns of <code>decomp = "QR"</code>, whose
 coefficients are not those of the terms.</p>

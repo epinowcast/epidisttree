@@ -17,7 +17,7 @@ True values without a formula, for each person
 
 - delays:
 
-  A `epidisttree_delays` object with families.
+  An `epidisttree_delays` object with families.
 
 - moments:
 

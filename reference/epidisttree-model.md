@@ -13,19 +13,28 @@ indicators, the likelihood sums over them, so the model can be fitted by
 
 ## Details
 
-The distributional parameters are, for each delay, its location and
-second parameter (see
-[`epidisttree_delays()`](https://epidisttree.epinowcast.org/reference/epidisttree_delays.md)),
-`perror` and `pmiss` (logit link), an offset to each for every event,
-`perror<event>` and `pmiss<event>` (identity link, on the logit scale),
-the parameters of the error family (`errorscale`, `errorsd` and the
-mixing weights `errortheta<family>`, see
-[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md)),
-`pgrowth` (identity link, with `primary = "expgrowth"`) and `lroot`, the
-log root curve (with `primary = "curve"`). Each takes a `brms` formula,
-for example `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror`
-and `pmiss` formulas apply to every event. An offset's formula adds
-terms for its event alone, for example
+The distributional parameters are:
+
+- the location and second parameter of each delay (see
+  [`epidisttree_delays()`](https://epidisttree.epinowcast.org/reference/epidisttree_delays.md)).
+
+- `perror` and `pmiss` (logit link).
+
+- an offset to each for every event, `perror<event>` and `pmiss<event>`
+  (identity link, on the logit scale).
+
+- the parameters of the error family, `errorscale`, `errorsd` and the
+  mixing weights `errortheta<family>` (see
+  [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md)).
+
+- `pgrowth` (identity link, with `primary = "expgrowth"`).
+
+- `lroot`, the log root curve (with `primary = "curve"`).
+
+Each takes a `brms` formula, for example
+`brms::bf(mu ~ 1, muhospdeath ~ age, perror ~ site)`. The `perror` and
+`pmiss` formulas apply to every event. An offset's formula adds terms
+for its event alone, for example
 `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`. That age effect needs
 a prior from you (see
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)).

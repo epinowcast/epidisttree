@@ -1,6 +1,6 @@
-# Whether a `epidisttree` model has a smooth root curve
+# Whether an `epidisttree` model has a smooth root curve
 
-Whether a `epidisttree` model has a smooth root curve
+Whether an `epidisttree` model has a smooth root curve
 
 ## Usage
 

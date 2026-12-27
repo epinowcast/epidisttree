@@ -12,7 +12,7 @@ The parameters each delay's moments fix
 
 - delays:
 
-  A `epidisttree_delays` object with families.
+  An `epidisttree_delays` object with families.
 
 - moments:
 

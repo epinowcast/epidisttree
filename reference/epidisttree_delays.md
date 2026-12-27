@@ -42,8 +42,8 @@ who are never hospitalised, for example, have no hospitalisation event
 and their outcome follows onset directly. A delay that applies to
 several pathways has one set of parameters. Differences between
 pathways, or any other covariate, go in the `brms` formula of the
-delay's parameters, for example `muhd ~ pathway`. This replaces the
-separate per-group delays of `chronofix`.
+delay's parameters, for example `muhd ~ pathway`. `chronofix` instead
+has separate delays for each group.
 
 The delays' distribution families are set when fitting, as in `epidist`.
 The `family` of

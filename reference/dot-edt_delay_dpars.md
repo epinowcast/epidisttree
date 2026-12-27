@@ -12,7 +12,7 @@ Distributional parameter names of each delay
 
 - delays:
 
-  A `epidisttree_delays` object.
+  An `epidisttree_delays` object.
 
 ## Value
 

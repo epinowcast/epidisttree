@@ -44,7 +44,7 @@ Preparing a line list for the model, and the model’s methods for the
   [`epidist_fit_args(`*`<epidist_tree_latent_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md)
   :
 
-  Default initial values for a `epidisttree` fit
+  Default starting values and sampler settings for an `epidisttree` fit
 
 - [`epidist_formula_model(`*`<epidist_tree_model>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md)
   :
@@ -122,7 +122,7 @@ line list
 - [`epidist_delay_family(`*`<epidisttree_family>`*`)`](https://epidisttree.epinowcast.org/reference/epidist_delay_family.epidisttree_family.md)
   :
 
-  The delay family of the first delay of a `epidisttree` fit
+  The delay family of the first delay of an `epidisttree` fit
 
 - [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md)
   : Check a fit

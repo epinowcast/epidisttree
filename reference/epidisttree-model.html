@@ -103,17 +103,20 @@ can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
 
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The distributional parameters are, for each delay, its location and second
-parameter (see <code><a href="epidisttree_delays.html">epidisttree_delays()</a></code>), <code>perror</code> and <code>pmiss</code> (logit
-link), an offset to each for every event, <code>perror&lt;event&gt;</code> and
-<code>pmiss&lt;event&gt;</code> (identity link, on the logit scale), the parameters of the
-error family (<code>errorscale</code>, <code>errorsd</code> and the mixing weights
-<code>errortheta&lt;family&gt;</code>, see <code><a href="epidisttree_family.html">epidisttree_family()</a></code>), <code>pgrowth</code> (identity
-link, with <code>primary = "expgrowth"</code>) and <code>lroot</code>, the log root curve (with
-<code>primary = "curve"</code>). Each takes a <code>brms</code> formula, for example
-<code>brms::bf(mu ~ 1, muhd ~ age, perror ~ site)</code>. The <code>perror</code> and <code>pmiss</code>
-formulas apply to every event. An offset's formula adds terms for its
-event alone, for example <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code>.
+    <p>The distributional parameters are:</p><ul><li><p>the location and second parameter of each delay (see
+<code><a href="epidisttree_delays.html">epidisttree_delays()</a></code>).</p></li>
+<li><p><code>perror</code> and <code>pmiss</code> (logit link).</p></li>
+<li><p>an offset to each for every event, <code>perror&lt;event&gt;</code> and <code>pmiss&lt;event&gt;</code>
+(identity link, on the logit scale).</p></li>
+<li><p>the parameters of the error family, <code>errorscale</code>, <code>errorsd</code> and the mixing
+weights <code>errortheta&lt;family&gt;</code> (see <code><a href="epidisttree_family.html">epidisttree_family()</a></code>).</p></li>
+<li><p><code>pgrowth</code> (identity link, with <code>primary = "expgrowth"</code>).</p></li>
+<li><p><code>lroot</code>, the log root curve (with <code>primary = "curve"</code>).</p></li>
+</ul><p>Each takes a <code>brms</code> formula, for example
+<code>brms::bf(mu ~ 1, muhospdeath ~ age, perror ~ site)</code>. The <code>perror</code> and
+<code>pmiss</code> formulas apply to every event. An offset's formula adds terms for
+its event alone, for example
+<code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code>.
 That age effect needs a prior from you (see <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>).
 An offset is fixed at <code>0</code> unless the formula names it.</p>
 <p>Every delay is discretised to daily dates with the double censored

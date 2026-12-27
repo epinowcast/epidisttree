@@ -1,4 +1,4 @@
-# Pointwise log-likelihood and posterior predictions of a `epidisttree` fit
+# Pointwise log-likelihood and posterior predictions of an `epidisttree` fit
 
 The `log_lik` and `posterior_predict` methods of the `epidisttree`
 custom family, used by

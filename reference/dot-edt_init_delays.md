@@ -1,4 +1,4 @@
-# Prior medians of the delay parameters that start a `epidisttree` fit
+# Prior medians of the delay parameters that start an `epidisttree` fit
 
 From the prior the fit uses, which the formula's family keeps. The
 intercept of each delay parameter starts at its median. A parameter

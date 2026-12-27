@@ -1,4 +1,4 @@
-# Prior means of the intercepts that start a `epidisttree` fit
+# Prior means of the intercepts that start an `epidisttree` fit
 
 The intercepts of `perror` and `pmiss` and of their per-event offsets,
 named as in the Stan code, for those the model estimates.

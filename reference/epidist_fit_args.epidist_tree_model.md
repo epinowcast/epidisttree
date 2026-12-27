@@ -1,4 +1,4 @@
-# Default initial values for a `epidisttree` fit
+# Default starting values and sampler settings for an `epidisttree` fit
 
 A chain that starts with a high probability of wrong dates or of missing
 events can stay where every recorded date is wrong, or every event is

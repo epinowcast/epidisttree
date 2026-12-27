@@ -38,5 +38,8 @@ pathway's value (see
 
 ## Value
 
-The derived covariates, with attribute `values`, a list with each
-derived covariate's value for each pathway, named by pathway.
+The derived covariates, with two attributes. `values` is a list with
+each derived covariate's value for each pathway, named by pathway.
+`named` holds those of them taken from the pathway's name (see
+[`.edt_value_from_name()`](https://epidisttree.epinowcast.org/reference/dot-edt_value_from_name.md)),
+for the covariates with any.

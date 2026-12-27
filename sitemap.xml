@@ -80,6 +80,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_root_curve.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_settings.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_check_values.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_children.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_closed_ok.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_coef_priors.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_components.html</loc></url>
@@ -206,6 +207,7 @@
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_individual_strata.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_info.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_inform_flat_prior.html</loc></url>
+<url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_inform_named_values.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_inform_over_max.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_inform_uncensored.html</loc></url>
 <url><loc>https://epidisttree.epinowcast.org/reference/dot-edt_inform_whole_prior.html</loc></url>

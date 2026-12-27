@@ -216,8 +216,8 @@ with recorded dates on at least two sides of it. Its delays are then
 integrated over its time rather than over each delay's own. The
 default <code>1</code> keeps the daily delay pmfs for every event. Set <code>5</code> to
 remove the downward bias in the delay sds that independent daily
-delays give when such events are common. It is slower. Each
-gradient takes 2 to 5 times as long at 5 nodes as at 1 on simulated line
+delays give when such events are common. Each gradient takes 2 to 5
+times as long at 5 nodes as at 1 on simulated line
 lists of 2000 people, and about 5 times as long on the Ebola line list.
 Giving every person in the Ebola line list a last contact date makes a
 gradient at 5 nodes take about 12 times as long again.
@@ -231,8 +231,8 @@ differ very little.</p></dd>
 contact date is the last day a person's events can be recorded. It is
 for follow-up data, where a person can leave contact before <code>obs_date</code>.
 Events can still happen after it, but they are not recorded. An
-unrecorded event after it may or may not have happened, so it says
-nothing about the delays. An unrecorded event on or before it is
+unrecorded event after it may or may not have happened, so it does
+not inform the delays. An unrecorded event on or before it is
 missing or has not happened, as for any row. Every recorded date must be
 on or before it, and one after it is an error. The exception is the root
 event when <code>entry</code> is not given, as it then puts the person in the line
@@ -248,8 +248,7 @@ date must depend only on recorded information, such as a recorded date.
 It must not depend on when unrecorded events happened, or the delays are
 biased. It must be on or before the row's <code>obs_date</code>, and on or after
 its first recorded date and the recorded date of <code>entry</code>. A row censored
-before its <code>obs_date</code> does not share its calculations with other rows,
-so a column of distinct last contact dates is slower to fit.</p></dd>
+before its <code>obs_date</code> does not share its calculations with other rows.</p></dd>
 
 
 <dt id="arg-upper">upper<a class="anchor" aria-label="anchor" href="#arg-upper"></a></dt>
@@ -262,11 +261,12 @@ has its first and last day in the two columns. <code>NA</code> in the last day
 column, or a last day equal to the first, is a single date. The last
 day is included in the interval, so it must be on or after the first.
 A last day after the row's <code>obs_date</code> is set to it, with a message.
-A row with a range does not share its calculations with other rows when
-it is also censored by <code>last_contact</code> before its <code>obs_date</code>, when its
-pathway has more than two delays in sequence or an event after the first
-that starts two or more delays, or when <code>quad_nodes</code> applies to one of
-its events. Many such rows are slower to fit. See Details.</p></dd>
+A row with a range does not share its calculations with other rows (see
+Details)</p><ul><li><p>when it is censored by <code>last_contact</code> before its <code>obs_date</code>.</p></li>
+<li><p>when its pathway has more than two delays in sequence.</p></li>
+<li><p>when an event after the first starts two or more delays.</p></li>
+<li><p>when <code>quad_nodes</code> applies to one of its events.</p></li>
+</ul></dd>
 
 </dl></div>
     <div class="section level2">
@@ -308,9 +308,9 @@ the largest
 maximum of the others.</p>
 <p>With a finite <code>obs_date</code>, delays still to be recorded are cut short. So
 the 95th percentile is a Kaplan-Meier estimate from the same recorded
-delays, less the longest as above, in which each row still waiting for
-the later date of a delay is censored at the days it has been followed, to
-<code>obs_date</code> or to its last contact date if that is earlier.
+delays, less the longest as above. Each row still waiting for the later
+date of a delay is censored at the days it has been followed. It is
+followed to <code>obs_date</code>, or to its last contact date if that is earlier.
 A row is waiting only if every pathway it may take reaches the event and
 no event after it is recorded. A row waiting longer than the delay's
 maximum is taken to have a missing date, and the maximum depends on the
@@ -319,15 +319,15 @@ for good on a row followed less than the maximum is also read as still
 to come, so the estimate errs high. If fewer than 20 delays are
 recorded, or the estimate does not reach the 95th percentile, the
 percentile comes from the recorded delays alone, with a warning naming
-the delay. With an <code>entry</code> event after the root, the line list holds only
-those whose entry event has happened, so the delays up to it are cut
-short with no row waiting for them. The estimate does not allow for that,
-and a warning is given.</p>
+the delay. The <em>root event</em> is the first event of every pathway, such as
+onset. With an <code>entry</code> event after it, the line list holds only those whose
+entry event has happened, so the delays up to it are cut short with no row
+waiting for them. The estimate does not allow for that, and a warning is
+given.</p>
 <p>Delays longer than their maximum less one
 day are treated as wrong dates. So set <code>max_delay</code> for any delay you
 expect to be longer than the line list shows. A value for each delay lets
-you raise one delay without slowing the others. Lower a value to fit
-faster.</p>
+you raise one delay without slowing the others.</p>
 <p>A row is treated as not censored, as
 <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> treats a row as not truncated,
 when its observation time is at least its pathway's longest possible
@@ -364,10 +364,13 @@ row has several possible pathways, or when the formula names one, and
 <code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code> returns them. A covariate derived from the
 pathway, such as the outcome, is constant within each pathway among the
 rows whose pathway is known, and may enter any term of any parameter. Each
-individual then has a row for each pathway in the fit.</p>
+individual then has a row for each pathway in the fit. If no row gives the
+value for a pathway, it is taken from the pathway's name when every known
+value is the same word of its own pathway's name, such as the last. So with
+<code>dead</code> known for <code>hospital-dead</code> and <code>alive</code> for <code>hospital-alive</code>,
+<code>community-alive</code> takes <code>alive</code>, and a message says so.</p>
 <p>With <code>threads</code>, the rows of an individual stay together, so the grainsize
-is rounded up to whole individuals.
-Threading helps line lists of several thousand rows and slows small ones.</p>
+is rounded up to whole individuals.</p>
 <p>With open pathways, the missingness of an event that only some pathways
 have is confounded with the pathway probabilities. A row with neither
 outcome recorded could be a death with its date missing, or a recovery
@@ -393,10 +396,10 @@ number of events unrecorded, so it is estimated whenever they are in the
 model.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
 finite observation time, or to the latest recorded date if that is later.
-For a row with <code>obs_date = Inf</code> the root window instead ends at the latest
-first recorded date of such rows that another date of the same row
-supports, or at the latest first recorded date when no row has one. A
-date supports another when both can be right with every delay below its
+For a row with <code>obs_date = Inf</code> the root window ends at the latest first
+recorded date of such rows that another date of the same row supports.
+When no row has one, it ends at the latest first recorded date. A date
+supports another when both can be right with every delay below its
 <code>max_delay</code>. Wrong dates can still fall up to the latest recorded date.
 A row whose only recorded date is after the end of the root window can
 have its date read as wrong when it is right.</p>
@@ -412,9 +415,7 @@ the priors below).</p>
 <p>A long outbreak with several waves may need a larger <code>k</code>, for example
 <code>brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15, fx = TRUE))</code>. The prior on
 growth stays the same, so each term has a tighter one.</p>
-<p>In our simulations of outbreaks turning over or declining, the curve's
-intervals for growth in the last week nearly always held the true growth.
-The dates of the most recent people are less certain. In a steady decline
+<p>The dates of the most recent people are less certain. In a steady decline
 with long delays, people first recorded in the last weeks with no root
 date can have it filled in several days too early on average.</p>
 <p>The whole formula can be replaced through the <code>formula</code> of
@@ -448,24 +449,14 @@ the <code>lroot</code> formula, as <code>brms</code> has no interface for a dist
 parameter's predictor on chosen rows. A formula whose
 code it does not recognise stops with an error that names the <code>brms</code>
 version and the formula.</p>
-<p>The default priors are on the link scale of each parameter, and for its
-intercept unless the list says otherwise.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
-<code>normal(1.5, 1)</code> for the location and <code>normal(0, 1)</code> otherwise.</p></li>
-<li><p><code>perror</code>: <code>normal(-3, 1)</code>.</p></li>
-<li><p><code>errorscale</code> and <code>errorsd</code>, with an error kernel: <code>normal(log(3), 0.5)</code>.</p></li>
-<li><p>Each mixing weight of an error mixture: <code>logistic(0, 1)</code>, as in <code>brms</code>.</p></li>
-<li><p><code>pmiss</code>, when some row is censored or the formula names it:
-<code>normal(-2, 1.5)</code>.</p></li>
-<li><p>The intercept of each <code>perror&lt;event&gt;</code> and <code>pmiss&lt;event&gt;</code> offset named by
-the formula: <code>normal(0, 1)</code>, which shrinks the event towards the shared
-value.</p></li>
-<li><p>Each <code>ppath&lt;pathway&gt;</code> intercept, when the pathway probabilities are in
-the model: <code>logistic(0, 1)</code>, which with two pathways is uniform on the
-probability of the second.</p></li>
-<li><p><code>pgrowth</code>: <code>normal(0, 0.25)</code>, as in <code>epidist</code>.</p></li>
-<li><p>The standard deviation of a root curve smooth without <code>fx = TRUE</code>:
-<code>normal(0, 1)</code>.</p></li>
-<li><p>The growth per day of the root curve: <code>normal(0, 0.15)</code> on the day where
+    </div>
+    <div class="section level2">
+    <h2 id="default-priors">Default priors<a class="anchor" aria-label="anchor" href="#default-priors"></a></h2>
+
+
+<p>The priors are on the link scale, and for the intercept unless stated.</p><table class="table table"><tr><td>Parameter</td><td>Prior</td><td>When</td></tr><tr><td>Delay parameters</td><td>those of the <code>epidist</code> family</td><td>always</td></tr><tr><td>Delay location, if <code>epidist</code> has none</td><td><code>normal(1.5, 1)</code></td><td>always</td></tr><tr><td>Other delay parameters, if <code>epidist</code> has none</td><td><code>normal(0, 1)</code></td><td>always</td></tr><tr><td><code>perror</code></td><td><code>normal(-3, 1)</code></td><td>always</td></tr><tr><td><code>pmiss</code></td><td><code>normal(-2, 1.5)</code></td><td>a row is censored, or in the formula</td></tr><tr><td><code>perror&lt;event&gt;</code>, <code>pmiss&lt;event&gt;</code></td><td><code>normal(0, 1)</code></td><td>in the formula</td></tr><tr><td><code>errorscale</code>, <code>errorsd</code></td><td><code>normal(log(3), 0.5)</code></td><td>with that kernel</td></tr><tr><td><code>errortheta&lt;family&gt;</code></td><td><code>logistic(0, 1)</code></td><td>with an error mixture</td></tr><tr><td><code>ppath&lt;pathway&gt;</code></td><td><code>logistic(0, 1)</code></td><td>with pathway probabilities</td></tr><tr><td><code>pgrowth</code></td><td><code>normal(0, 0.25)</code></td><td><code>primary = "expgrowth"</code></td></tr><tr><td><code>sds</code> of a root curve smooth</td><td><code>normal(0, 1)</code></td><td>without <code>fx = TRUE</code></td></tr></table><p>The prior of an offset shrinks the event towards the shared value. With two
+pathways the prior of <code>ppath&lt;pathway&gt;</code> is uniform on the probability of the
+second. The terms of the root curve have these priors.</p><ul><li><p>The growth per day of the root curve: <code>normal(0, 0.15)</code> on the day where
 the curve can be steepest, and tighter on the others. Growth of 0.15 a
 day doubles incidence every 4.6 days, and growth of 0.3, two standard
 deviations, every 2.3 days. For growth <code>r</code> the doubling time is
@@ -481,7 +472,8 @@ Terms of a non-linear <code>lroot</code> formula, <code>mo()</code> terms and th
 <code>decomp = "QR"</code> have no default.</p></li>
 <li><p>A term that only moves the level of a root curve, such as <code>site</code> in
 <code>lroot ~ site * root_day</code>: fixed at zero, as is the curve's intercept.
-Each curve is normalised, so the data say nothing about its level.</p></li>
+Each curve is normalised, so its level has no effect on the
+likelihood.</p></li>
 </ul><p>A prior you set for a term of the root curve replaces its default. One for
 <code>class = "b"</code> of <code>lroot</code> that names no term does not reach those with a
 default, and a message names them. A special prior such as <code>horseshoe()</code>
@@ -500,7 +492,7 @@ one. This holds for every parameter, and for each level in a formula with
 no intercept, such as <code>pmissoutcome ~ 0 + place</code>. Always set a prior on the
 effects of a covariate on an offset, for example
 <code>brms::prior(normal(0, 1), class = "b", dpar = "pmissoutcome")</code>. Without
-one the posterior can be improper when the data say little about a level.
+one the posterior can be improper when a level has few data.
 In real time this happens when every unrecorded outcome of a level could
 be still to come or belong to a pathway with no outcome. The estimates for
 that level then rest on the prior you set.

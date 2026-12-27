@@ -16,7 +16,7 @@ short of where it would fall below 1% of its peak.
 
 - prep:
 
-  A `brmsprep` of a `epidisttree` fit.
+  A `brmsprep` of an `epidisttree` fit.
 
 ## Value
 

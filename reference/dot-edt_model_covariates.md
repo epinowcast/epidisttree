@@ -30,3 +30,6 @@ A list with the `data`, the covariates `covs` the formula uses, checked
 and filled in where the pathway gives them, and those `derived` from the
 pathway, from
 [`.edt_used_pathway_covariates()`](https://epidisttree.epinowcast.org/reference/dot-edt_used_pathway_covariates.md).
+The attribute `edt_named_values` of `data` holds the values taken from
+the name of a pathway, for
+[`.edt_inform_named_values()`](https://epidisttree.epinowcast.org/reference/dot-edt_inform_named_values.md).

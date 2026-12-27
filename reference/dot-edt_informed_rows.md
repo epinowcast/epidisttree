@@ -1,4 +1,4 @@
-# The rows with something to say about a parameter
+# The rows with information on a parameter
 
 For a parameter of a delay these are the rows of people with a record of
 the event it ends in. With a covariate that follows the pathway they are

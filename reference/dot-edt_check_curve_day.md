@@ -1,8 +1,8 @@
 # Check that the root curve changes over its window
 
 Each curve is normalised over the window, so a formula that does not
-read the day gives a flat curve whatever its terms are, and the data say
-nothing about them. `primary = "uniform"` is the same curve.
+read the day gives a flat curve whatever its terms are, and they have no
+effect on the likelihood. `primary = "uniform"` is the same curve.
 
 ## Usage
 

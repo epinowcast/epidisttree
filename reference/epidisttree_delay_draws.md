@@ -34,7 +34,7 @@ ungroup(x, ...)
 
 - x, .data, data:
 
-  A `epidisttree_delay_draws` object.
+  An `epidisttree_delay_draws` object.
 
 - template, i, cols, value, ..., .add, .drop:
 

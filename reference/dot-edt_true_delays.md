@@ -14,7 +14,7 @@ An exponential delay's standard deviation is its mean.
 
 - delays:
 
-  A `epidisttree_delays` object with families.
+  An `epidisttree_delays` object with families.
 
 - mean, sd, dpars:
 

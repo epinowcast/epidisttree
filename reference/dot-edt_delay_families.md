@@ -19,7 +19,7 @@
 
 - delays:
 
-  A `epidisttree_delays` object.
+  An `epidisttree_delays` object.
 
 ## Value
 

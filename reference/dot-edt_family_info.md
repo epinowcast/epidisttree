@@ -12,8 +12,8 @@ What the `epidisttree` family keeps of a model
 
 - x:
 
-  A `epidisttree` family, or an object with one as its `family`, such as
-  a `brmsfit` or a `brmsprep`.
+  An `epidisttree` family, or an object with one as its `family`, such
+  as a `brmsfit` or a `brmsprep`.
 
 ## Value
 

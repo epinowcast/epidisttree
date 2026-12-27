@@ -1,4 +1,4 @@
-# The settings of a `epidisttree` model
+# The settings of an `epidisttree` model
 
 The settings are the attributes named in
 [`.edt_attrs()`](https://epidisttree.epinowcast.org/reference/dot-edt_attrs.md).
