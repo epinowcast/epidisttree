@@ -383,3 +383,74 @@
 .edt_may_take <- function(paths, g) {
   return(bitwAnd(paths, 2L^(g - 1L)) > 0L)
 }
+
+#' Covariates of a fit derived from the pathway
+#'
+#' A fit whose parameters use covariates derived from the pathway has a row
+#' for each pathway of each individual (see [.edt_pathway_rows()]), and
+#' each row holds the covariates of its own pathway. So these covariates
+#' are those the parameters other than the pathway probabilities use that
+#' are constant within each pathway and differ between pathways, as
+#' [.edt_pathway_covariates()] finds them in the data. The fitted data
+#' hold only the model's columns, so they are read from these.
+#' @param object A fit of an `epidist_tree_model`.
+#' @return As [.edt_pathway_covariates()].
+#' @keywords internal
+.edt_fit_pathway_covariates <- function(object) {
+  return(.edt_data_pathway_covariates(
+    object$data, object$formula, .edt_info(object)$structure$pathways
+  ))
+}
+
+#' Covariates derived from the pathway in data with a pathway column
+#'
+#' As [.edt_fit_pathway_covariates()], from the data and formula, for data
+#' such as a fit's that hold `edt_pathway` but not the individual of each
+#' row.
+#' @param data Data with an `edt_pathway` column.
+#' @param formula The model formula.
+#' @param pathways The pathway names.
+#' @return As [.edt_pathway_covariates()].
+#' @keywords internal
+.edt_data_pathway_covariates <- function(data, formula, pathways) {
+  fd <- as.data.frame(data)
+  none <- character(0)
+  attr(none, "values") <- list()
+  if (is.null(formula) || is.null(fd[["edt_pathway"]])) {
+    return(none)
+  }
+  # Each row of a fit holds the covariates of its own pathway.
+  return(.edt_used_pathway_covariates(
+    fd, formula, pathways,
+    known = rep(TRUE, nrow(fd))
+  ))
+}
+
+#' Data with the pathway covariates of a fit
+#'
+#' Rows with several possible pathways take their first possible
+#' pathway's value of each covariate derived from the pathway. With
+#' `copies`, each individual then has a row for each pathway, as in the
+#' fit (see [.edt_pathway_rows()]).
+#' @param object A fit of an `epidist_tree_model`.
+#' @param data An `epidist_tree_model`.
+#' @param copies Whether to add a row for each pathway.
+#' @return `data` with these covariates.
+#' @keywords internal
+.edt_pathway_data <- function(object, data, copies = TRUE) {
+  derived <- .edt_fit_pathway_covariates(object)
+  if (length(derived) == 0 || is.null(data$edt_paths)) {
+    return(data)
+  }
+  data <- .edt_first_pathway_values(data, derived)
+  if (!copies) {
+    return(data)
+  }
+  n_g <- length(.edt_info(object)$structure$pathways)
+  attrs <- .edt_extra_attrs(data)
+  out <- .edt_pathway_rows(as.data.frame(data), derived, n_g)
+  rownames(out) <- NULL
+  out <- .edt_set_attrs(out, attrs)
+  class(out) <- class(data)
+  return(out)
+}
