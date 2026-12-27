@@ -20,7 +20,7 @@ bibliography: references.bib
 This page is for users who know `epidist` and are choosing between its models and `epidisttree` (for a first fit, see the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 `epidist` [@epidist] estimates delays from pairs of dates.
-`epidisttree` is an `epidist` model for several linked delays, where dates can be wrong or missing.
+`epidisttree` is an `epidist` model for several linked delays, where dates can be wrong or missing (Table \@ref(tab:compare)).
 
 # The models side by side {#side-by-side}
 

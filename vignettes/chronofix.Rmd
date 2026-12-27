@@ -25,15 +25,13 @@ It treats each recorded date as a mixture of right and wrong, and `epidisttree` 
 The *marginal model*, `as_epidist_tree_model()`, sums over the true dates.
 The *latent model*, `as_epidist_tree_latent_model()`, samples them, as `chronofix` does.
 
-With the settings of `chronofix`, the marginal model gives nearly the same delays on an Ebola line list (Section \@ref(chronofix-settings)).
-
 # The models side by side {#side-by-side}
 
 ```{r side-by-side, echo = FALSE, fig.cap = "One person's onset and hospital admission in each model. A: chronofix samples one time for each event and whether its recorded date is wrong. B: the latent model samples a time for each case, right and wrong, and sums over the two. C: the marginal model sums over whole days, and dates are drawn after the fit.", fig.alt = "Three panels, each with a row of days for onset and one for hospital admission, and the recorded day of each marked. Panel A has one dot in each row, inside the recorded day where z is 0 and outside it where z is 1. Panel B has two dots in each row, a filled one inside the recorded day and an open one outside it. Panel C has a bar on every day, tallest on the recorded day.", out.width = "100%"}
 knitr::include_graphics(file.path("figures", "chronofix-epidisttree.svg"))
 ```
 
-All three models link a person's true dates by delays, and use each recorded date to check the others (Figure \@ref(fig:side-by-side)).
+All three models link a person's true dates by delays, and use each recorded date to check the others (Figure \@ref(fig:side-by-side) and Table \@ref(tab:compare)).
 The `chronofix` sampler updates the true times, the error indicators and the delay parameters in turn.
 
 | | `chronofix` | `epidisttree` |
