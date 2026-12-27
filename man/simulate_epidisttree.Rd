@@ -86,7 +86,7 @@ deviation of the normal kernel, in days.}
 
 \item{obs_date}{The date the line list is extracted. Defaults to the
 latest true date, so every event has happened. \code{Inf} is the same as
-\code{NULL}.}
+\code{NULL}. It is one date for every individual.}
 
 \item{date_min}{Earliest date an erroneous date can take. Defaults to
 \code{start}.}

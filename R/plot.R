@@ -269,7 +269,8 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
 #' several events. Draws one row per individual, ordered by their earliest
 #' recorded date, with a point for each recorded date coloured by event and
 #' a line from the earliest to the latest. Missing dates are not drawn. A
-#' dashed vertical line marks the observation time when one is given.
+#' dashed vertical line marks the observation date when one is given, or a
+#' short line on each row when it differs between individuals.
 #'
 #' When there are more than `n` individuals, `n` evenly spaced individuals
 #' in that order are drawn, which keeps the shape of the outbreak without
@@ -278,8 +279,9 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
 #'
 #' @param data An `epidist_tree_model` from
 #'   [as_epidist_tree_model()].
-#' @param obs_date The observation time to mark with a dashed vertical
-#'   line, as a date. If `NULL`, the default, no line is drawn.
+#' @param obs_date The date the line list was extracted, to mark in the
+#'   plot, or the name of a column of `data` with a date for each individual.
+#'   `NULL`, the default, and `Inf` draw no line.
 #' @param by A string naming a column of `data` to colour the individuals
 #'   by. Events then have their own shapes. If `NULL`, the default, events
 #'   are coloured.
@@ -311,6 +313,7 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
   assert_string(by, null.ok = TRUE)
   assert_number(n, lower = 1)
   if (!is.null(by)) assert_names(names(data), must.include = by)
+  obs <- .edt_obs_days(obs_date %||% Inf, data)
   events <- attr(data, "structure")$events
   dates <- .edt_recorded_dates(data, events)
   recorded <- which(rowSums(!is.na(dates)) > 0)
@@ -367,14 +370,38 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
       epidist::scale_colour_epidist() +
       ggplot2::labs(colour = by, shape = "Event")
   }
-  if (!is.null(obs_date)) {
-    p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
-    )
+  # One date for everyone has no position of its own.
+  marks <- if (is.character(obs_date) && obs_date %in% names(data)) {
+    .edt_obs_marks(obs[keep], case)
+  } else {
+    .edt_obs_marks(obs)
   }
-  return(p +
+  return(p + marks +
     ggplot2::labs(x = "Date", y = "Individual") +
     epidist::theme_epidist())
+}
+
+#' Mark observation dates in a plot with a row for each individual
+#' @param obs Observation dates as days since the epoch, `Inf` for none.
+#' @param y The position of the individual of each date, or `NULL` for one
+#'   date shared by everyone.
+#' @return A layer, or `NULL` without a date.
+#' @keywords internal
+.edt_obs_marks <- function(obs, y = NULL) {
+  dated <- is.finite(obs)
+  if (!any(dated)) {
+    return(NULL)
+  }
+  if (is.null(y)) {
+    return(ggplot2::geom_vline(
+      xintercept = as.Date(obs), linetype = "dashed", colour = "grey30"
+    ))
+  }
+  marks <- data.frame(.obs = as.Date(obs), .y = y)[dated, ]
+  return(ggplot2::geom_point(
+    data = marks, ggplot2::aes(x = .data$.obs, y = .data$.y),
+    shape = "|", size = 4, colour = "grey30", inherit.aes = FALSE
+  ))
 }
 
 #' Recorded dates of each row of the model data
@@ -398,15 +425,18 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' circles. A likely error is a grey cross at its recorded date, with an
 #' arrow to a diamond at the posterior median of its true date. Imputed
 #' dates are triangles. Medians have thin 95% intervals. Events that have
-#' probably not happened yet are open triangles at the observation time,
+#' probably not happened yet are open triangles at the observation date,
 #' when it is given.
 #'
 #' @param draws Output of [epidisttree_date_draws()]. The plot summarises
 #'   them with [epidisttree_summarise_dates()].
 #' @param ids Individuals to show. Defaults to those with a likely error.
 #' @param n Maximum number of individuals to show.
-#' @param obs_date Optional observation time, drawn as a dashed line. An
-#'   unrecorded event with a true date after it has not happened yet.
+#' @param obs_date The date the line list was extracted, drawn as a dashed
+#'   line, or the name of a column of `draws` with a date for each person,
+#'   drawn as a short line on each row. An unrecorded event with a true date
+#'   after it has not happened yet. `NULL`, the default, and `Inf` set no
+#'   date.
 #' @param threshold The probability of error at or above which a recorded
 #'   date is drawn as a likely error.
 #' @return A `ggplot` object.
@@ -456,8 +486,12 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
   d$event <- factor(d$event, levels = unique(dates$event))
   d$shown <- d$median
   d$shown[d$kind == "Recorded"] <- d$recorded[d$kind == "Recorded"]
+  obs <- .edt_summary_obs(draws, obs_date)
+  own_obs <- is.character(obs_date) && obs_date %in% names(draws)
+  if (own_obs) obs <- obs[match(d$.row, draws$.row)]
   late <- d$kind == "Not yet happened"
-  d$shown[late] <- if (is.null(obs_date)) NA else as.Date(obs_date)
+  at_obs <- as.Date(ifelse(is.infinite(obs), NA_real_, obs))
+  d$shown[late] <- if (own_obs) at_obs[late] else at_obs
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
   d$kind <- factor(d$kind, levels = names(.edt_status_shapes()))
@@ -488,10 +522,11 @@ plot_epidisttree_dates <- function(draws, ids = NULL, n = 30,
     ggplot2::scale_shape_manual(values = .edt_status_shapes(), drop = TRUE) +
     ggplot2::scale_size_manual(values = .edt_status_sizes(), drop = TRUE) +
     epidist::scale_colour_epidist()
-  if (!is.null(obs_date)) {
-    p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
-    )
+  p <- p + if (own_obs) {
+    first_row <- !duplicated(d$.row)
+    .edt_obs_marks(obs[first_row], d$id[first_row])
+  } else {
+    .edt_obs_marks(obs)
   }
   p <- p +
     ggplot2::labs(

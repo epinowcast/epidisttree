@@ -20,8 +20,11 @@ them with \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates(
 
 \item{n}{Maximum number of individuals to show.}
 
-\item{obs_date}{Optional observation time, drawn as a dashed line. An
-unrecorded event with a true date after it has not happened yet.}
+\item{obs_date}{The date the line list was extracted, drawn as a dashed
+line, or the name of a column of \code{draws} with a date for each person,
+drawn as a short line on each row. An unrecorded event with a true date
+after it has not happened yet. \code{NULL}, the default, and \code{Inf} set no
+date.}
 
 \item{threshold}{The probability of error at or above which a recorded
 date is drawn as a likely error.}
@@ -35,7 +38,7 @@ points coloured by event. Recorded dates that are kept are filled
 circles. A likely error is a grey cross at its recorded date, with an
 arrow to a diamond at the posterior median of its true date. Imputed
 dates are triangles. Medians have thin 95\% intervals. Events that have
-probably not happened yet are open triangles at the observation time,
+probably not happened yet are open triangles at the observation date,
 when it is given.
 }
 \examples{

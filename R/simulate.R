@@ -82,7 +82,7 @@
 #'   `error` and summing to one. Defaults to equal weights.
 #' @param obs_date The date the line list is extracted. Defaults to the
 #'   latest true date, so every event has happened. `Inf` is the same as
-#'   `NULL`.
+#'   `NULL`. It is one date for every individual.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
 #'   `start`.
 #' @param entry Optional name of the event that puts an individual in the
@@ -241,7 +241,8 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   if (start > end) {
     cli_abort("{.arg start} must be on or before {.arg end}.")
   }
-  if (!is.null(obs_date) && as.Date(obs_date) < start) {
+  obs_time <- .edt_obs_days(obs_date %||% Inf)
+  if (obs_time < as.numeric(start)) {
     cli_abort("{.arg obs_date} must be on or after {.arg start}.")
   }
   truth <- if (is.null(formula)) {
@@ -295,10 +296,10 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
   }
   true_day[] <- floor(cont)
   # The observation time is numeric, as days since the epoch.
-  obs_time <- if (is.null(obs_date) || identical(obs_date, Inf)) {
+  obs_time <- if (is.infinite(obs_time)) {
     max(true_day, na.rm = TRUE)
   } else {
-    as.integer(as.Date(obs_date))
+    as.integer(obs_time)
   }
   date_min <- as.integer(as.Date(date_min))
   happened <- !is.na(true_day) & true_day <= obs_time

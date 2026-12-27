@@ -1073,21 +1073,7 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #'   each row of `draws`.
 #' @keywords internal
 .edt_summary_obs <- function(draws, obs_date) {
-  if (is.null(obs_date)) {
-    return(Inf)
-  }
-  if (is.character(obs_date) && length(obs_date) == 1L &&
-    is.na(suppressWarnings(as.Date(obs_date, optional = TRUE)))) {
-    assert_names(names(draws), must.include = obs_date)
-    obs_date <- draws[[obs_date]]
-  } else if (length(obs_date) != 1L) {
-    cli_abort("{.arg obs_date} must be one date or the name of a column.")
-  }
-  out <- as.numeric(as.Date(obs_date))
-  if (anyNA(out)) {
-    cli_abort("{.arg obs_date} must not be missing.")
-  }
-  return(out)
+  return(.edt_obs_days(obs_date %||% Inf, draws))
 }
 
 #' Status of each date, following `chronofix_linelist()`
