@@ -1,5 +1,5 @@
 ---
-title: "Epidemic phase and the root-date prior"
+title: "The prior on onset dates when incidence grows or declines"
 description: "How the prior on the date of the first event biases imputed dates and delays when incidence grows or declines"
 output:
   bookdown::html_vignette2:
@@ -62,7 +62,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 - How each root prior imputes onsets in growing, declining, flat and peaked line lists.
 - How the root prior changes the delay estimates.
 - How `k` sets how many waves the curve can follow.
-- How well each fit samples, and how fast.
+- How long each fit takes, and how many effective samples it gives per second.
 
 ## What might I need to know before starting
 
@@ -616,8 +616,9 @@ p_onset
   They differ more among the few people recorded at the quiet end of an outbreak (Figure \@ref(fig:onset-when-plot)).
 - With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
 - On the peaked line list every fit is a little late, the flat prior least.
-- The Gaussian process gives the same onsets as the other curves, but its fits to the flat and peaked line lists had too few effective samples (see [which fits sampled well](#sampling)).
-- The fits with an estimated bend to the line lists that grow or decline steadily missed our limits too.
+- The Gaussian process gives the same onsets as the other curves, but its fits to the flat and peaked line lists had too few effective samples.
+- The fits with an estimated bend to the line lists that grow or decline steadily had too few as well.
+  A likely reason is that a line list with steady growth holds little information on how much the curve bends.
   Their onsets are close to those of the default curve, but the one with 3% growth and short delays sampled too badly to rely on.
 
 Exponential growth assumes one growth rate over the whole root window.
@@ -774,7 +775,6 @@ Figure \@ref(fig:curve-plot) shows that every kind of curve follows the shape of
 - In the week around the peak the default curve is close to the share we simulated.
   By chance more of these 400 people had their onset that week, so the curve is below the bars.
 - In the last week the default curve is uncertain.
-  In further simulated line lists of outbreaks in decline, its 90% intervals for growth in that week nearly always held the simulated rate, but were too wide to tell slow decline from fast.
 
 ```{r recent-onsets, include = FALSE}
 recent_onsets <- function() {
@@ -800,59 +800,14 @@ Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it 
 - After a recent peak no curve turns down, though the simulated outbreak falls by 5% a day in the last week.
   The default curve and the same curve with `k = 4` level off, while the Gaussian process and the estimated bend keep growing.
   Only the 95% interval of the default curve for growth in that week includes the simulated rate, and only just.
-  In further simulated line lists seen ten days after a peak, the curve with `k = 4` did start to turn down, but too slowly, and the default was closer with wider intervals.
 - Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
 - Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
   The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
 
 Use a larger `k` when an outbreak has more than two waves, and `k = 4` when you know it has a single peak and want a smoother curve.
 If a larger `k` follows bends you do not believe, leave out `fx = TRUE` to make the curve smoother, though the fit takes longer.
-Check that such a fit sampled well, as some of those here did not (see [which fits sampled well](#sampling)).
+Check that such a fit sampled well, as some of those here did not.
 In the last days of an outbreak that may have just peaked, do not read the direction of the curve as the direction of the outbreak.
-
-# Which fits sampled well {#sampling}
-
-```{r limits-table, echo = FALSE}
-convergence <- conv |>
-  bind_rows(wave_conv) |>
-  mutate(
-    model = factor(model, c(models, "curve, k = 4")),
-    good = rhat <= 1.01 & ess >= 400 & ess_tail >= 400 & divergent <= 20
-  )
-within <- function(m) sum(pull(filter(convergence, model == m), good))
-fits_of <- function(m) sum(pull(convergence, model) == m)
-convergence |>
-  summarise(
-    Fits = n(), `Within the limits` = sum(good), `Largest R-hat` = max(rhat),
-    `Smallest bulk ESS` = min(ess), `Smallest tail ESS` = min(ess_tail),
-    Divergences = sum(divergent), `Most in one fit` = max(divergent),
-    .by = model
-  ) |>
-  arrange(model) |>
-  rename(`Root prior` = model) |>
-  knitr::kable(
-    digits = c(0, 0, 0, 3, 0, 0, 0, 0),
-    caption = paste(
-      "Convergence of the fits with each root prior. A fit is within the",
-      "limits if every parameter has an R-hat of at most 1.01 and bulk and",
-      "tail effective sample sizes (ESS) of at least 400, and at most 1% of",
-      "its 2000 draws diverge."
-    )
-  )
-```
-
-Table \@ref(tab:limits-table) covers every fit in this article, including those with two waves and a recent peak.
-
-- Every fit of the default curve, the cubic, the natural spline, the flat prior and exponential growth is within the limits, with no divergences.
-- `r within("estimated bend")` of the `r fits_of("estimated bend")` fits of the curve with an estimated bend are within them.
-  The others are the six line lists that grow or decline steadily, where the slope and bends of the curve have too few effective samples.
-  A likely reason is that steady growth says little about how much the curve bends, which makes that amount hard to estimate.
-  The fit to 3% growth with short delays is the worst, and also has too many divergences.
-  The default curve does not estimate how much it bends, and it samples well on the same line lists.
-- `r within("Gaussian process")` of the `r fits_of("Gaussian process")` fits of the Gaussian process are within them.
-  The flat line list has too many divergences and too few effective samples.
-  The peaked one has too few effective samples, fewest for the standard deviation of the Gaussian process.
-- Both curves with `k = 15`, and the curve with `k = 4` and `fx = TRUE`, are within them.
 
 # Fit time and sampling efficiency
 
@@ -872,6 +827,22 @@ conv <- by_model |>
 wave_conv <- fit_waves |>
   map(fit_measures) |>
   bind_rows(.id = "model")
+# Stop the knit if a fit misses the sampling limits, other than those the text
+# says sampled badly.
+missed <- conv |>
+  bind_rows(wave_conv) |>
+  filter(rhat > 1.01 | ess < 400 | ess_tail < 400 | divergent > 20) |>
+  filter(
+    !(model == "estimated bend" & grepl("growing|declining", line_list)),
+    !(model == "Gaussian process" & grepl("^(flat|peaked)", line_list))
+  )
+if (nrow(missed) > 0) {
+  stop(
+    "Fits outside the sampling limits: ",
+    paste(missed$model, missed$line_list, sep = ", ", collapse = "; "),
+    call. = FALSE
+  )
+}
 # Mean over line lists, by model and optionally delay length.
 cost <- function(m, d = NULL, what = "seconds") {
   x <- filter(conv, model == m)

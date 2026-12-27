@@ -58,7 +58,7 @@ navbar:
         href: articles/interval-dates.html
       - text: "Events shared by several delays"
         href: articles/shared-events.html
-      - text: "Epidemic phase and the root-date prior"
+      - text: "The prior on onset dates when incidence grows or declines"
         href: articles/growth-rates.html
       - text: "Recovery and speed against chronofix"
         href: articles/chronofix-study.html
