@@ -90,9 +90,9 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
   default[!nzchar(default)] <- "mu"
   dpars <- .edt_delay_dpars(delays)
   wrong <- lapply(seq_along(dpars), function(k) {
-    family <- delays$family[[k]]
+    fam <- delays$family[[k]]
     suited <- .edt_family(.edt_brmsfamily(delays$dist[k]))
-    links <- c(family$link, family$other_links)
+    links <- c(fam$link, fam$other_links)
     expected <- c(suited$link, suited$other_links)
     at <- links != expected & dpars[[k]] %in% default
     return(data.frame(
@@ -109,12 +109,12 @@ epidist_model_prior.epidist_tree_model <- function(data, formula, ...) {
     its default prior is for {.val {wrong$expected[%1$d]}}.",
     seq_len(nrow(wrong))
   )
-  cli_abort(c(
+  return(cli_abort(c(
     "The default priors do not suit the links of the delay families.",
     stats::setNames(items, rep("x", length(items))),
     i = "Use {.code {unique(wrong$family)}}, or give {.code {wrong$dpar}}
     your own {.arg prior}."
-  ))
+  )))
 }
 
 #' The code for a delay family with the links its default priors are for
