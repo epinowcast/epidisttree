@@ -44,8 +44,7 @@
 #'     delay beyond it over the strata, and `.row`, the stratum with that
 #'     share.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -62,7 +61,6 @@
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' epidisttree_check_fit(fit)
-#' }
 #' @export
 epidisttree_check_fit <- function(object) {
   pp <- .edt_prepare_draws(object, .edt_default_newdata(object))

@@ -36,8 +36,7 @@
 #'   Count the rows with a `projected` date by report date and event to
 #'   give the projected reports in each draw.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -62,7 +61,6 @@
 #'   dplyr::filter(projected, !is.na(projected)),
 #'   .draw, event, projected
 #' )
-#' }
 #' @export
 epidisttree_projected_draws <- function(object, newdata = NULL,
                                         obs_date = Inf, ndraws = NULL, ...) {

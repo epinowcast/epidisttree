@@ -26,7 +26,8 @@
 
 \item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 
-\item{...}{Not used.}
+\item{...}{The \code{prior} and \code{data2} of the fit, which \code{\link[epidist:epidist]{epidist::epidist()}}
+passes on. Other arguments are not used.}
 }
 \value{
 A \code{stanvars} object.

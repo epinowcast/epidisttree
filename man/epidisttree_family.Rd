@@ -49,6 +49,9 @@ Any family that \code{\link[epidist:epidist]{epidist::epidist()}} supports and \
 implements can be used: \code{\link[brms:lognormal]{brms::lognormal()}}, \code{Gamma(link = "log")},
 \code{\link[brms:weibull]{brms::weibull()}}, \code{\link[brms:exponential]{brms::exponential()}} or \code{\link[epidist:gengamma]{epidist::gengamma()}}.
 Character names (\code{"lognormal"}, \code{"gamma"}, ...) are also accepted.
+The default priors are for the links of these families, so a parameter
+with another link needs its own \code{prior}. \code{Gamma()} without a link has the
+inverse link.
 }
 \examples{
 delays <- epidisttree_delays(

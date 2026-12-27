@@ -520,23 +520,15 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #'   parameters in it, and in the formulas of those.
 #' @keywords internal
 .edt_start_pars <- function(dpars, formula) {
-  bterms <- brms::brmsterms(formula)
-  nlpars <- names(bterms$nlpars)
+  forms <- c(list(mu = formula$formula), formula$pforms)
   out <- lapply(dpars, function(dpar) {
-    term <- bterms$dpars[[if (nzchar(dpar)) dpar else "mu"]]
-    if (!inherits(term, "btnl")) {
+    name <- if (nzchar(dpar)) dpar else "mu"
+    if (!isTRUE(attr(forms[[name]], "nl"))) {
       return(list(list(dpar = dpar, nlpar = "")))
     }
-    used <- character(0)
-    found <- intersect(all.vars(term$formula), nlpars)
-    while (length(found) > 0) {
-      used <- c(used, found)
-      found <- setdiff(intersect(
-        unlist(lapply(bterms$nlpars[found], function(x) all.vars(x$formula))),
-        nlpars
-      ), used)
-    }
-    return(lapply(used, function(nlpar) list(dpar = "", nlpar = nlpar)))
+    return(lapply(.edt_nlpars(forms, name), function(nlpar) {
+      return(list(dpar = "", nlpar = nlpar))
+    }))
   })
   return(unique(unlist(out, recursive = FALSE)))
 }

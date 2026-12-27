@@ -59,7 +59,7 @@ other functions that return draws. Muffle one with \code{\link[=suppressWarnings
 using its class.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -76,7 +76,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 epidisttree_check_fit(fit)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other postprocess:

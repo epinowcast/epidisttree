@@ -74,8 +74,7 @@
 #' @return `kfold()` returns a `kfold` object, or a `loolist` with several
 #'   fits. `reloo()` returns `loo` with new values for the people it left out.
 #' @family epidisttree_model
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -89,7 +88,6 @@
 #' )
 #' loo::kfold(fit, K = 5)
 #' brms::reloo(fit)
-#' }
 #' @name epidisttree-kfold
 NULL
 
