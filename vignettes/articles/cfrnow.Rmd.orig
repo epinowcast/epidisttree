@@ -22,6 +22,7 @@ knitr::opts_chunk$set(
   error = FALSE,
   fig.width = 8
 )
+source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 # Introduction
@@ -46,7 +47,7 @@ We fit a line list with no missing or wrong dates and one with missing and wrong
 3. Fit each on day 40, day 60 and at the final cut, with and without missing and wrong dates.
 4. Compare the CFR and the delay from onset to death with the truth.
 
-```{r analysis, ref.label = c("packages", "sim", "linelists", "fit-cfrnow", "fit-cfrnow-fast", "fit-epidisttree", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
+```{r analysis, ref.label = c("packages", "sim", "linelists", "fit-cfrnow", "fit-cfrnow-fast", "fit-epidisttree", "fit", "check-fits", "draws", "numbers", "estimates-plot-code"), include = FALSE}
 ```
 
 ## What you will learn
@@ -202,8 +203,8 @@ fit_cfrnow <- function(sim, day, clean = FALSE) {
     recovery_delay = LogNormal(
       meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)
     ),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 101, refresh = 0,
-    silent = 2
+    backend = "cmdstanr", chains = 2, cores = 2, warmup = 1000, iter = 5000,
+    seed = 101, refresh = 0, silent = 2
   )
   return(fit)
 }
@@ -274,6 +275,21 @@ fits <- scenarios |>
     cfrnow_cleaned = map2(sim, day, \(sim, day) fit_cfrnow(sim, day, TRUE)),
     epidisttree = map2(sim, day, fit_epidisttree)
   )
+```
+
+```{r check-fits, eval = FALSE, include = FALSE}
+# Stop the knit if a fit has not converged. The lower settings for local
+# knits are too short to pass.
+if (!nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
+  fits |>
+    pivot_longer(
+      c(cfrnow, cfrnow_cleaned, epidisttree),
+      names_to = "model", values_to = "fit"
+    ) |>
+    mutate(label = paste(model, "day", day, tolower(scenario))) |>
+    select(fit, label) |>
+    pwalk(check_fit)
+}
 ```
 
 Every fit is on the line list of its day, so the real-time fits use only what was known then.

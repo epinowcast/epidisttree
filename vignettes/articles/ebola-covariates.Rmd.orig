@@ -20,6 +20,7 @@ knitr::opts_chunk$set(
   fig.width = 8,
   fig.path = file.path("figures", "ebola-covariates-")
 )
+source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 # Introduction
@@ -186,9 +187,13 @@ model_data <- as_epidist_tree_model(
 fit <- epidist(
   model_data,
   formula = formula, family = Gamma(link = "log"), prior = prior,
-  backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
-  refresh = 0, silent = 2
+  backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
+  silent = 2
 )
+```
+
+```{r check-fit, include = FALSE}
+check_fit(fit, "covariates")
 ```
 
 ```{r max-delay, include = FALSE}
