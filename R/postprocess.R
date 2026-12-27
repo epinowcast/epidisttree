@@ -14,6 +14,19 @@
 #'   covariates in the model's formulas. Defaults to the rows the model was
 #'   fitted to, as in [epidist::delay_parameter_draws()].
 #'   [epidisttree_delay_summary_draws()] defaults to one row per stratum.
+#'   See the section on new data.
+#' @section New data:
+#' [epidisttree_delay_parameter_draws()],
+#' [epidisttree_delay_summary_draws()], [epidisttree_prob_draws()],
+#' [epidisttree_pathway_draws()] and [epidisttree_root_draws()] take rows of
+#' covariates as `newdata`. They also take `fit$data`. That has rows with a
+#' count `n` of 0, such as those for the days of the root curve, which hold no
+#' individuals and are left out.
+#'
+#' [epidisttree_date_draws()] and [epidisttree_projected_draws()] need the
+#' recorded dates of each individual, so their `newdata` must be model data
+#' from [as_epidist_tree_model()]. Leave it out to use the data of the fit.
+#' [epidisttree_predicted_draws()] takes either model data or `fit$data`.
 #' @param ... Arguments passed to [brms::prepare_predictions()], such as
 #'   `ndraws`, `draw_ids` or `re_formula`. With a subset of draws, `.chain`
 #'   and `.iteration` are `NA`, as in `tidybayes`.
@@ -90,7 +103,9 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #'   left out, as the curve is shared by every row. When a parameter uses a
 #'   covariate derived from the pathway, the strata are those of the rows
 #'   with individuals, so they hold only combinations of covariates that
-#'   occur.
+#'   occur. Rows of `fit$data` that hold no individuals are left out (see
+#'   the section on new data).
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @param vars Variables to stratify by, passed to
 #'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
 #'   Defaults to the variables in the model's formulas.
@@ -135,6 +150,7 @@ epidisttree_delay_summary_draws <- function(object, newdata = NULL, # nolint
   method <- match.arg(method)
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  newdata <- .edt_drop_window_rows(newdata)
   pp <- .edt_prepare(object, newdata, ...)
   return(.edt_delay_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)), probs,
@@ -535,6 +551,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' formula names a `ppath` parameter (see [as_epidist_tree_model()]).
 #' Covariates of the `ppath` formulas are taken from `newdata`.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @return A `tibble` with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `pathway` and `prob`.
@@ -574,6 +591,7 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
                                       vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  newdata <- .edt_drop_window_rows(newdata)
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   rows <- seq_len(nrow(newdata))
   pathways <- attr(fit_data, "structure")$pathways
@@ -605,6 +623,7 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' probability is the shared one moved by the event's offset on the logit
 #' scale. Without an offset every event has the shared value.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_delay_summary_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
 #'   them. With a subset, `.chain` and `.iteration` are `NA`, as in
@@ -648,6 +667,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
                                    vars = NULL, ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  newdata <- .edt_drop_window_rows(newdata)
   # A `pmiss` the model fixes itself is not in the likelihood. One the user
   # fixes is shown.
   shown <- !"pmiss" %in% .edt_default_dpars(object)
@@ -726,6 +746,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' of `tidybayes`, so summarise them afterwards, for example with
 #' [epidisttree_summarise_dates()].
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
 #'   them, as in `epidist`. The time taken and the size of the output grow
@@ -736,7 +757,8 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   [as_epidist_tree_model()] with one row per individual. `NULL`,
 #'   the default, uses the data the model was fitted to. These are
 #'   aggregated to unique patterns of recorded dates, so each row is
-#'   expanded to one individual per count, numbered in order.
+#'   expanded to one individual per count, numbered in order. `fit$data` is
+#'   not accepted, as it does not hold the calendar dates.
 #' @return A `tibble` with one row per individual, event in their pathway
 #'   and draw. Columns are the strata columns (the variables in the model's
 #'   formulas, less any derived from the pathway, which follow the sampled
@@ -1140,12 +1162,14 @@ epidisttree_summarise_dates <- function(draws, obs_date = NULL,
 #' `newdata` and day of the root window. A curve that uses covariates, such
 #' as `lroot ~ s(root_day, by = site)`, is given for each of their values.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to evaluate the curve at. They need only the
 #'   covariates in the model's formulas. Defaults to one row per
 #'   stratum of the variables in the `lroot` formula, from
 #'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
-#'   day of the root window is returned.
+#'   day of the root window is returned. Rows of `fit$data` that hold no
+#'   individuals are left out.
 #' @param vars Variables to stratify by, passed to
 #'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
 #'   Defaults to the variables in the `lroot` formula.
@@ -1225,7 +1249,13 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @keywords internal
 .edt_individual_rows <- function(object, newdata = NULL) {
   if (!is.null(newdata)) {
-    assert_class(newdata, "epidist_tree_model")
+    if (!is_epidist_tree_model(newdata)) {
+      cli_abort(c(
+        "{.arg newdata} must be model data from
+        {.fn as_epidist_tree_model}.",
+        i = "Leave it out to use the data the model was fitted to."
+      ))
+    }
     return(.edt_drop_window_rows(newdata))
   }
   rows <- .edt_drop_window_rows(.edt_fit_data(object))
@@ -1249,7 +1279,8 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'
 #' A fit with a smooth root curve has one row per day of the root window,
 #' with no individuals (see [.edt_window_rows()]). They are dropped when such
-#' data, for example `fit$data`, are passed to the date functions.
+#' data, for example `fit$data`, are passed to the functions that return
+#' draws.
 #' @param data An `epidist_tree_model`.
 #' @return `data` without rows whose weight `n` is zero.
 #' @keywords internal

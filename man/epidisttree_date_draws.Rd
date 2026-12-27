@@ -14,7 +14,8 @@ epidisttree_date_draws(object, newdata = NULL, ndraws = NULL, ...)
 \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}} with one row per individual. \code{NULL},
 the default, uses the data the model was fitted to. These are
 aggregated to unique patterns of recorded dates, so each row is
-expanded to one individual per count, numbered in order.}
+expanded to one individual per count, numbered in order. \code{fit$data} is
+not accepted, as it does not hold the calendar dates.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
 them, as in \code{epidist}. The time taken and the size of the output grow
@@ -45,6 +46,21 @@ missingness probabilities of that draw. The draws are in the long format
 of \code{tidybayes}, so summarise them afterwards, for example with
 \code{\link[=epidisttree_summarise_dates]{epidisttree_summarise_dates()}}.
 }
+\section{New data}{
+
+\code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
+\code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}}, \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
+\code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}} and \code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}} take rows of
+covariates as \code{newdata}. They also take \code{fit$data}. That has rows with a
+count \code{n} of 0, such as those for the days of the root curve, which hold no
+individuals and are left out.
+
+\code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}} and \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}} need the
+recorded dates of each individual, so their \code{newdata} must be model data
+from \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Leave it out to use the data of the fit.
+\code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}} takes either model data or \code{fit$data}.
+}
+
 \examples{
 \dontrun{
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))

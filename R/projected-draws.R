@@ -20,6 +20,7 @@
 #' already in it.
 #' The model must be fitted with an observation date.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_date_draws
 #' @param obs_date The date to project the line list to, a `Date`, or `Inf`
 #'   for the fully reported line list.

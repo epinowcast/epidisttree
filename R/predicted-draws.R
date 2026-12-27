@@ -22,6 +22,7 @@
 #' unique patterns of recorded dates, so each row is expanded to one individual
 #' per count in `n`.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
 #'   `epidist_tree_model` from [as_epidist_tree_model()].
