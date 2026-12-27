@@ -25,7 +25,8 @@ knitr::opts_chunk$set(
 # Introduction
 
 This article is for people choosing how `epidisttree` models dates that are missing or wrong.
-By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event, and we assume that a wrong date is equally likely to fall on any day from `date_min` to the extraction date.
+By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event.
+We also assume that a wrong date is equally likely to fall on any day from `date_min` to the extraction date.
 Each can be made richer: an *offset* gives an event its own probability, a formula lets a probability vary with a covariate, and an *error family* puts wrong dates near the true date (see the [model article](model.html#missing)).
 
 ## What are we going to do in this article
@@ -38,7 +39,7 @@ Each can be made richer: an *offset* gives an event its own probability, a formu
 ## What you will learn
 
 - How to set the probabilities of missing and wrong dates by event or covariate.
-- How to use a Laplace or mixture kernel for wrong dates.
+- How to use a Laplace or mixture error family for wrong dates.
 - How these choices change the estimated probabilities and delays.
 
 ## What might I need to know before starting
@@ -297,7 +298,8 @@ fit_mixture <- fit_stored(
 
 </details>
 
-A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
+A Laplace family is a *kernel*, a curve that is highest next to the true date and falls away on each side.
+It can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
 With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
 The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.
 
