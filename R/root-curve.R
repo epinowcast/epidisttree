@@ -372,8 +372,9 @@
   centred <- any(level) && !isFALSE(attr(f, "center"))
   in_bs <- seq_along(term) > length(linear)
   in_b <- !in_bs & !(level & centred)
+  days <- .edt_window_grid(data)
   chain <- .edt_growth_chain(
-    .edt_growth_changes(x, .edt_window_grid(data)), term
+    .edt_growth_changes(x, days), term, nrow(days)
   )
   # Written for every column, as the ones before it can go in an update.
   on <- lapply(which(!level), function(j) {
@@ -399,14 +400,13 @@
 
 #' The joint growth prior as a chain of normal priors
 #'
-#' The coefficients of a term, `b`, have a multivariate normal prior with
-#' covariance `solve(crossprod(G))`, where `G` is the change of the term's
-#' columns from day to day. The covariance of the growth `G %*% b` is then the
-#' projection onto the columns of `G`. That depends only on the curves the
-#' term can make and not on which columns make them, such as the basis `mgcv`
-#' picks for a smooth. Each term is scaled so that growth on its steepest day
-#' has a standard deviation of one, and then all of them by one number so that
-#' their sum does.
+#' Independent normal priors, each scaled by its column's largest change from
+#' day to day, give the growth of a term a covariance. The prior here has the
+#' average of that covariance and the same one with the days of each curve
+#' reversed, so it is the same when `mgcv` returns the basis of a smooth in
+#' reverse day order. Where the term cannot make the reversed curves, their
+#' projection onto those it can is used. All terms are scaled by one number so
+#' that growth on the steepest day has a standard deviation of one.
 #'
 #' The prior of a coefficient given those before it in the term is normal,
 #' with a mean that is a weighted sum of them. The weights and standard
@@ -414,11 +414,14 @@
 #' that is a sum of those before it, up to a constant, is left out.
 #' @param changes Output of [.edt_growth_changes()].
 #' @param term A label for each column that says which term it is of.
+#' @param curves Number of root curves, whose rows alternate in `changes`.
 #' @return A list of `sd`, a standard deviation for each column, `on`, a matrix
 #'   with a row of weights for each, and `follows`, whether each is kept.
 #' @keywords internal
-.edt_growth_chain <- function(changes, term) {
+.edt_growth_chain <- function(changes, term, curves = 1) {
   p <- ncol(changes)
+  back <- matrix(seq_len(nrow(changes)), nrow = curves)
+  back <- as.vector(back[, rev(seq_len(ncol(back)))])
   on <- matrix(0, p, p)
   sds <- rep(1, p)
   follows <- logical(p)
@@ -435,15 +438,16 @@
     }
     fit <- qr(unit[, kept, drop = FALSE])
     at <- at[kept]
-    leverage <- rowSums(qr.Q(fit)^2)
-    root <- t(chol(chol2inv(qr.R(fit)))) / sqrt(max(leverage))
+    half <- cbind(qr.coef(fit, unit), qr.coef(fit, unit[back, , drop = FALSE]))
+    root <- t(chol(tcrossprod(half) / 2))
+    spread <- rowSums((unit[, kept, drop = FALSE] %*% root)^2)
     given <- diag(length(at)) - forwardsolve(root, diag(length(at))) *
       diag(root)
     # Back to the scale of each column.
     on[at, at] <- given * outer(1 / size[at], size[at])
     sds[at] <- diag(root) / size[at]
     follows[at] <- TRUE
-    total <- total + leverage / max(leverage)
+    total <- total + spread
   }
   other <- !follows & size > 0
   sds[other] <- 1 / size[other]
