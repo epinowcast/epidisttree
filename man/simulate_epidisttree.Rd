@@ -18,7 +18,7 @@ simulate_epidisttree(
   pathway_probs = NULL,
   pmiss = 0.2,
   perror = 0.05,
-  error = "uniform",
+  error = NULL,
   errorscale = 3,
   errorsd = 3,
   errortheta = NULL,
@@ -54,7 +54,8 @@ is given here or by \code{mean} and \code{sd}, not both. This simulates any
 family \code{epidist} supports.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
-the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own.}
+the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own or to
+set the error family.}
 
 \item{start, end}{First and last possible dates of the root event.}
 
@@ -73,7 +74,9 @@ event, or one per event, named by event or in the event order of
 \code{delays}.}
 
 \item{error}{The error family, or several for a mixture, as in
-\code{\link[=epidisttree_family]{epidisttree_family()}}.}
+\code{\link[=epidisttree_family]{epidisttree_family()}}. \code{NULL}, the default, uses the error family of
+\code{family}, which is uniform unless \code{\link[=epidisttree_family]{epidisttree_family()}} sets another. It
+stops if both are given and differ.}
 
 \item{errorscale, errorsd}{Scale of the Laplace kernel and standard
 deviation of the normal kernel, in days.}

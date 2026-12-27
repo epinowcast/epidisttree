@@ -58,7 +58,8 @@
 #'   is given here or by `mean` and `sd`, not both. This simulates any
 #'   family `epidist` supports.
 #' @param family The family of every delay, as in [epidist::epidist()], or
-#'   the output of [epidisttree_family()] to give some delays their own.
+#'   the output of [epidisttree_family()] to give some delays their own or to
+#'   set the error family.
 #' @param start,end First and last possible dates of the root event.
 #' @param pgrowth Daily exponential growth rate of root events. It is also the
 #'   growth rate of the root event within its day, as with
@@ -72,7 +73,9 @@
 #'   event, or one per event, named by event or in the event order of
 #'   `delays`.
 #' @param error The error family, or several for a mixture, as in
-#'   [epidisttree_family()].
+#'   [epidisttree_family()]. `NULL`, the default, uses the error family of
+#'   `family`, which is uniform unless [epidisttree_family()] sets another. It
+#'   stops if both are given and differ.
 #' @param errorscale,errorsd Scale of the Laplace kernel and standard
 #'   deviation of the normal kernel, in days.
 #' @param errortheta Mixing weights of the error families, in the order of
@@ -165,7 +168,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
                                  start, end,
                                  pgrowth = 0, pathway_probs = NULL,
                                  pmiss = 0.2, perror = 0.05,
-                                 error = "uniform", errorscale = 3,
+                                 error = NULL, errorscale = 3,
                                  errorsd = 3, errortheta = NULL,
                                  obs_date = NULL, date_min = start,
                                  entry = NULL, max_delay = 30,
@@ -189,6 +192,7 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     perror,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
+  error <- .edt_sim_error(error, family)
   kinds <- .edt_check_error(error)
   # A zero scale has no kernel, as under the log link of the model.
   assert_number(errorscale, lower = .Machine$double.eps)
@@ -336,6 +340,27 @@ simulate_epidisttree <- function(n = nrow(data), delays, mean = NULL, sd = NULL,
     true = to_df(true_day),
     error = to_df(error, as_date = FALSE)
   ), truth$true))
+}
+
+#' The error family to simulate from
+#' @param error,family As in [simulate_epidisttree()].
+#' @return The error family, that of `family` when `error` is `NULL`.
+#' @keywords internal
+.edt_sim_error <- function(error, family) {
+  in_family <- if (is.list(family)) family$error
+  if (is.null(error)) {
+    return(in_family %||% "uniform")
+  }
+  if (!is.null(in_family) && !identical(error, in_family)) {
+    cli_abort(c(
+      "{.arg error} and the error family of {.arg family} must be the same.",
+      x = "{.arg error} is {.val {error}} and {.arg family} has
+      {.val {in_family}}.",
+      i = "Give the error family in one of them. The order of a mixture
+      counts, as {.arg errortheta} follows it."
+    ))
+  }
+  return(error)
 }
 
 #' Check the people to simulate
