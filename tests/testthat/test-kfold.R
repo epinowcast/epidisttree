@@ -421,7 +421,8 @@ test_that("a fold can leave out every person of a root curve", {
       list(newdata = rows, stanvars = fit$stanvars, chains = 2),
       family = fit$family, formula = fit$formula
     )))
-    expect_length(growth(fit$stanvars), 5)
+    # A standard deviation and the weights of its mean for each of five.
+    expect_length(growth(fit$stanvars), 10)
     expect_identical(growth(args$stanvars), growth(fit$stanvars))
   }
 })

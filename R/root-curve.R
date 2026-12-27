@@ -234,20 +234,23 @@
 
 #' Priors on how fast each term of the root curve grows
 #'
-#' The terms that follow the day share a normal prior on the growth per day
-#' of the log curve, on the day where that is most uncertain.
+#' The columns of a term that follows the day have one joint normal prior,
+#' for the growth per day of the log curve they make (see
+#' [.edt_growth_sd()]). It is written as a normal prior on each coefficient
+#' given those before it in the term, so `brms` lists every one of them and a
+#' user can replace any. The others keep theirs, given the one replaced.
 #' Without a prior the posterior is improper when every root can be on the
 #' first day of the window, or on the last, as the likelihood then does not
 #' fall to zero as growth gets steeper.
 #'
-#' The columns of a smooth, of `poly()` and of `root_day` itself have
-#' different scales, so each prior reads its standard deviation from the Stan
-#' data by the name of the term (see [.edt_growth_sd()]). `update()` rebuilds
-#' those data, so the prior stays right when the columns change.
+#' Each prior reads its numbers from the Stan data by the name of the
+#' coefficient. `update()` rebuilds those data, so the prior stays right when
+#' the columns change.
 #'
-#' A term that does not follow the day only moves the level of a curve,
-#' which normalising removes. It is fixed at zero, as the intercept is, since
-#' the likelihood says nothing about it.
+#' A column that does not follow the day only moves the level of a curve,
+#' which normalising removes, and one that the columns before it in the term
+#' already give adds no new curve. Each is fixed at zero, as the intercept is,
+#' since the likelihood says nothing about it.
 #'
 #' Terms `brms` does not build as columns, such as `mo()` and non-linear
 #' formulas, get no prior here, nor do the columns of `decomp = "QR"`, whose
@@ -258,15 +261,25 @@
 #' @keywords internal
 .edt_growth_priors <- function(data, formula) {
   growth_sd <- .edt_growth_sd(data, formula)
+  on <- attr(growth_sd, "on")
+  coefs <- names(growth_sd)
+  mean <- vapply(coefs, function(coef) {
+    if (on[[coef]]$first) {
+      return("0")
+    }
+    return(sprintf(
+      "dot_product(%s, %s)", .edt_growth_name(coef, "on"), on[[coef]]$vector
+    ))
+  }, character(1))
   priors <- ifelse(
     attr(growth_sd, "follows"),
-    paste0("normal(0, ", .edt_growth_name(names(growth_sd)), ")"),
+    sprintf("normal(%s, %s)", mean, .edt_growth_name(coefs)),
     "constant(0)"
   )
   return(lapply(seq_along(priors), function(i) {
     return(brms::prior_string(
       priors[i],
-      class = "b", coef = names(growth_sd)[i], dpar = "lroot"
+      class = "b", coef = coefs[i], dpar = "lroot"
     ))
   }))
 }
@@ -320,39 +333,122 @@
   return(invisible(NULL))
 }
 
-#' Standard deviation of each root curve coefficient's growth prior
+#' Means and standard deviations of the root curve's growth priors
 #'
-#' A coefficient adds itself times its column to the log curve, so its growth
-#' per day is itself times the column's change in a day. Each column is scaled
-#' by its largest change, so all count the same. One number then scales them
-#' together, so that the standard deviation of the curve's growth on its
-#' steepest day is `lroot_growth` of [.edt_priors()], however many columns
-#' there are. With a curve per group it is that of the steepest curve.
+#' They are those of the joint prior of [.edt_growth_chain()], scaled so that
+#' the standard deviation of the curve's growth on its steepest day is
+#' `lroot_growth` of [.edt_priors()], however many columns there are. With a
+#' curve per group it is that of the steepest curve.
 #' @inheritParams .edt_stan_lq
-#' @return The standard deviation of the prior of each coefficient, named by
-#'   coefficient. A column that does not follow the day only needs it if it
-#'   followed the day in the data of a fit being updated. The attribute
-#'   `follows` says which do.
+#' @return The standard deviation of each coefficient given those before it in
+#'   its term, named by coefficient. A column with no prior of its own only
+#'   needs it if it had one in the data of a fit being updated. The attribute
+#'   `follows` says which columns have a prior. The attribute `on` is a list
+#'   named by coefficient, for the mean of each. It says whether it is the
+#'   `first` of its term, whose mean is zero, and has the name of the `brms`
+#'   vector of coefficients, `vector`, its length in Stan, `size`, and the
+#'   `weights` on it that give the mean.
 #' @keywords internal
 .edt_growth_sd <- function(data, formula) {
   f <- formula$pforms$lroot
   if (is.null(f) || is.null(data[["n"]]) || !any(data$n == 0) ||
     identical(attr(f, "decomp"), "QR") || isTRUE(attr(f, "nl"))) {
-    return(structure(numeric(0), follows = logical(0)))
+    return(structure(numeric(0), follows = logical(0), on = list()))
   }
   sdata <- brms::make_standata(.edt_growth_formula(formula), data = data)
+  # The columns of each term, among those of X or of the smooths.
+  linear <- attr(sdata$X, "assign")
+  smooth <- attr(sdata$Xs, "smcols")
+  of_smooth <- rep(seq_along(smooth), lengths(smooth))
+  term <- c(
+    paste("b", linear),
+    paste("bs", of_smooth, recycle0 = TRUE)[match(
+      seq_along(of_smooth), unlist(smooth)
+    )]
+  )
   x <- cbind(sdata$X, sdata$Xs)
-  x <- x[, colnames(x) != "Intercept", drop = FALSE]
-  changes <- .edt_growth_changes(x, .edt_window_grid(data))
-  change <- apply(abs(changes), 2, max, 0)
-  follows <- change > 0
-  # The terms share the prior, so growth on the steepest day has its sd.
-  steps <- sweep(changes[, follows, drop = FALSE], 2, change[follows], "/")
-  total <- sqrt(max(rowSums(steps^2), 1))
+  # brms leaves the intercept out of `b_lroot` when it centres the columns.
+  level <- colnames(x) == "Intercept"
+  centred <- any(level) && !isFALSE(attr(f, "center"))
+  in_bs <- seq_along(term) > length(linear)
+  in_b <- !in_bs & !(level & centred)
+  chain <- .edt_growth_chain(
+    .edt_growth_changes(x, .edt_window_grid(data)), term
+  )
+  # Written for every column, as the ones before it can go in an update.
+  on <- lapply(which(!level), function(j) {
+    return(list(
+      first = !duplicated(term)[j],
+      vector = if (in_bs[j]) "bs_lroot" else "b_lroot",
+      size = if (in_bs[j]) {
+        "Ks_lroot"
+      } else if (centred) {
+        "K_lroot - 1"
+      } else {
+        "K_lroot"
+      },
+      weights = as.array(unname(chain$on[j, if (in_bs[j]) in_bs else in_b]))
+    ))
+  })
+  names(on) <- colnames(x)[!level]
   return(structure(
-    .edt_priors()$lroot_growth / ifelse(follows, change, 1) / total,
-    names = colnames(x), follows = follows
+    .edt_priors()$lroot_growth * chain$sd[!level],
+    names = colnames(x)[!level], follows = chain$follows[!level], on = on
   ))
+}
+
+#' The joint growth prior as a chain of normal priors
+#'
+#' The coefficients of a term, `b`, have a multivariate normal prior with
+#' covariance `solve(crossprod(G))`, where `G` is the change of the term's
+#' columns from day to day. The covariance of the growth `G %*% b` is then the
+#' projection onto the columns of `G`. That depends only on the curves the
+#' term can make and not on which columns make them, such as the basis `mgcv`
+#' picks for a smooth. Each term is scaled so that growth on its steepest day
+#' has a standard deviation of one, and then all of them by one number so that
+#' their sum does.
+#'
+#' The prior of a coefficient given those before it in the term is normal,
+#' with a mean that is a weighted sum of them. The weights and standard
+#' deviations are read from the Cholesky factor of the covariance. A column
+#' that is a sum of those before it, up to a constant, is left out.
+#' @param changes Output of [.edt_growth_changes()].
+#' @param term A label for each column that says which term it is of.
+#' @return A list of `sd`, a standard deviation for each column, `on`, a matrix
+#'   with a row of weights for each, and `follows`, whether each is kept.
+#' @keywords internal
+.edt_growth_chain <- function(changes, term) {
+  p <- ncol(changes)
+  on <- matrix(0, p, p)
+  sds <- rep(1, p)
+  follows <- logical(p)
+  total <- numeric(nrow(changes))
+  size <- pmax(apply(abs(changes), 2, max, 0), 0)
+  for (at in split(seq_len(p), factor(term, unique(term)))) {
+    at <- at[size[at] > 0]
+    unit <- sweep(changes[, at, drop = FALSE], 2, size[at], "/")
+    fit <- qr(unit)
+    # LINPACK moves a column that depends on those before it to the end.
+    kept <- sort(fit$pivot[seq_len(fit$rank)])
+    if (length(kept) == 0) {
+      next
+    }
+    fit <- qr(unit[, kept, drop = FALSE])
+    at <- at[kept]
+    leverage <- rowSums(qr.Q(fit)^2)
+    root <- t(chol(chol2inv(qr.R(fit)))) / sqrt(max(leverage))
+    given <- diag(length(at)) - forwardsolve(root, diag(length(at))) *
+      diag(root)
+    # Back to the scale of each column.
+    on[at, at] <- given * outer(1 / size[at], size[at])
+    sds[at] <- diag(root) / size[at]
+    follows[at] <- TRUE
+    total <- total + leverage / max(leverage)
+  }
+  other <- !follows & size > 0
+  sds[other] <- 1 / size[other]
+  on[upper.tri(on, diag = TRUE)] <- 0
+  return(list(sd = sds / sqrt(max(total, 1)), on = on, follows = follows))
 }
 
 #' The terms of the root curve whose coefficients get a growth prior
@@ -390,16 +486,18 @@
   return(out)
 }
 
-#' Name of a growth prior's standard deviation in the Stan data
+#' Name of a growth prior's numbers in the Stan data
 #'
 #' A Stan name can only have letters, digits and `_`, so any other character
 #' becomes its Unicode code point between `_u` and `_`. An underscore is kept
 #' unless it could be read as part of a code or ends the name, so two terms
 #' never share a name, and the name of a term depends on that term alone.
 #' @param coef Names of coefficients of `lroot`.
+#' @param what `"sd"` for the standard deviation, or `"on"` for the weights on
+#'   the coefficients before it.
 #' @return A Stan name for each.
 #' @keywords internal
-.edt_growth_name <- function(coef) {
+.edt_growth_name <- function(coef, what = "sd") {
   coef <- gsub("_(?=u|$)", "_u5f_", enc2utf8(coef), perl = TRUE)
   return(vapply(coef, function(x) {
     chars <- strsplit(x, "", fixed = TRUE)[[1]]
@@ -408,7 +506,7 @@
       chars[other],
       collapse = ""
     )))
-    return(paste0("edt_growth_sd_", paste(chars, collapse = "")))
+    return(paste0("edt_growth_", what, "_", paste(chars, collapse = "")))
   }, character(1), USE.NAMES = FALSE))
 }
 
@@ -522,6 +620,14 @@
     name <- .edt_growth_name(coef)
     sv <- sv + brms::stanvar(
       x = growth_sd[[coef]], name = name, scode = paste0("real ", name, ";")
+    )
+  }
+  on <- attr(growth_sd, "on")
+  for (coef in names(on)) {
+    name <- .edt_growth_name(coef, "on")
+    sv <- sv + brms::stanvar(
+      x = on[[coef]]$weights, name = name,
+      scode = sprintf("vector[%s] %s;", on[[coef]]$size, name)
     )
   }
   store <- formula$family$edt_store
