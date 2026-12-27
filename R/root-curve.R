@@ -381,15 +381,15 @@
   # The terms share the prior, so growth on the steepest day has its sd.
   total <- if (any(follows)) sqrt(max(rowSums((steps %*% root)^2))) else 1
   # Each coefficient given those before it, from the triangular root.
-  weights <- diag(ncol(x)) - diag(root) * forwardsolve(root, diag(ncol(x)))
-  weights[abs(weights) < 1e-10] <- 0
-  weights <- weights * outer(1 / size, size)
+  means <- diag(ncol(x)) - diag(root) * forwardsolve(root, diag(ncol(x)))
+  means[abs(means) < 1e-10] <- 0
+  means <- means * outer(1 / size, size)
   own <- which(!level)
   return(structure(
     .edt_priors()$lroot_growth * (diag(root) / size / total)[own],
     names = colnames(x)[own], follows = follows[own],
     on = lapply(own, function(j) {
-      return(as.array(weights[j, in_bs == in_bs[j]]))
+      return(as.array(means[j, in_bs == in_bs[j]]))
     }),
     vector = ifelse(in_bs, "bs_lroot", "b_lroot")[own],
     size = ifelse(
