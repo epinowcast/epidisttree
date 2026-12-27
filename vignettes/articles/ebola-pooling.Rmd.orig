@@ -247,6 +247,7 @@ The three models differ only in how the district terms are tied together.
 
 - With **no pooling**, `(1 | district)` has its standard deviation fixed at 1, so each district's effect has an independent normal(0, 1) prior and districts do not inform one another.
 - With **partial pooling**, `(1 | district)` draws district effects from a normal distribution whose standard deviation is estimated, as in the epidist Ebola article.
+  Each standard deviation has a normal(0, 0.5) prior, truncated at zero, so where the typical mean delay is 5 days the prior puts 90% of district means between about 2.2 and 11 days.
 - With **complete pooling**, there is no district term, which is the formula of the [Ebola real-time article](ebola-real-time.html).
 
 <details><summary>Click to expand for code to build the three formulas and priors</summary>
@@ -270,18 +271,23 @@ pooled_formula <- function(pooling) {
   )
   return(do.call(bf, unname(c(delays, rest))))
 }
+# The same prior for the district standard deviation of every delay parameter.
+# A prior with no `dpar` would only reach `mu`.
+district_sd_prior <- function(prior) {
+  return(do.call(c, lapply(names(delay_params), \(par) {
+    return(prior_string(
+      prior, class = "sd", dpar = if (par == "mu") "" else par
+    ))
+  })))
+}
 pooled_prior <- function(pooling) {
   out <- ebola_prior
   if (pooling == "partial pooling") {
-    out <- c(out, prior(normal(0, 0.5), class = "sd"))
+    out <- c(out, district_sd_prior("normal(0, 0.5)"))
   }
   if (pooling == "no pooling") {
     # A fixed standard deviation keeps the districts independent.
-    out <- c(out, do.call(c, lapply(names(delay_params), \(par) {
-      return(prior_string(
-        "constant(1)", class = "sd", dpar = if (par == "mu") "" else par
-      ))
-    })))
+    out <- c(out, district_sd_prior("constant(1)"))
   }
   return(out)
 }
@@ -289,15 +295,15 @@ pooled_prior <- function(pooling) {
 
 </details>
 
-Each fit runs two chains of 500 warmup and 500 sampling iterations.
+Each fit runs four chains of 1,000 warmup and 1,500 sampling iterations.
 
 ```{r fit-function, edtfit = TRUE}
 fit_pooled <- function(model_data, pooling) {
   return(epidist(
     model_data,
     formula = pooled_formula(pooling), family = Gamma(link = "log"),
-    prior = pooled_prior(pooling), backend = "cmdstanr", chains = 2,
-    cores = 2, warmup = 500, iter = 1000, seed = 101, refresh = 0, silent = 2
+    prior = pooled_prior(pooling), backend = "cmdstanr", chains = 4,
+    cores = 4, warmup = 1000, iter = 2500, seed = 101, refresh = 0, silent = 2
   ))
 }
 # The draws of the mean delays of hospitalised survivors in each district.
@@ -313,15 +319,32 @@ pooled_means <- function(fit) {
   }
   return(select(out, .draw, district, delay, mean))
 }
-# One fit of one cut and pooling model, as its draws.
-fit_pooled_draws <- function(cut, pooling) {
+# One fit of one cut and pooling model.
+fit_cut <- function(cut, pooling) {
   cut_date <- ebola_cuts_dates[match(cut, format(ebola_cuts_dates, "%B"))]
   model_data <- as_epidist_tree_model(
     cut_ebola(cut_date), ebola_delays,
     pathway = "pathway", obs_date = cut_date, entry = "case_report",
     id = "id"
   )
-  return(pooled_means(fit_pooled(model_data, pooling)))
+  return(fit_pooled(model_data, pooling))
+}
+# The same fit, as its draws.
+fit_pooled_draws <- function(cut, pooling) {
+  return(list(means = pooled_means(fit_cut(cut, pooling))))
+}
+```
+
+```{r fit-check, edtfit = TRUE, include = FALSE}
+# As above, with the sampling diagnostics of the fit. They are logged here and
+# checked when the article reads the fit, so a fit outside the limits is still
+# stored.
+source(file.path("..", "fits", "_check-fit.R"))
+fit_pooled_draws <- function(cut, pooling) {
+  fit <- fit_cut(cut, pooling)
+  sampling <- fit_sampling(fit)
+  log_sampling(sampling, paste(cut, pooling, sep = ", "))
+  return(list(means = pooled_means(fit), sampling = sampling))
 }
 ```
 
@@ -347,17 +370,27 @@ edt_fits <- list(
 fit_stored <- stored_edt_fits(
   edt_fits$fn, edt_fits$dir, "ebola-pooling.Rmd.orig"
 )
-pooled_draws <- expand_grid(
+pooled_fits <- expand_grid(
   cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels
 ) |>
   mutate(draws = map2(cut, pooling, \(cut, pooling) {
     return(fit_stored(cut = cut, pooling = pooling))
   }))
+pooled_draws <- mutate(pooled_fits, draws = map(draws, "means"))
+```
+
+```{r fit-sampling, include = FALSE}
+# Stop the knit if a stored fit is outside the limits.
+pwalk(pooled_fits, \(cut, pooling, draws) {
+  return(check_sampling(draws$sampling, paste(cut, pooling, sep = ", ")))
+})
 ```
 
 # District delays {#estimates}
 
 We take the mean of the delay from onset to case report and of the delay from onset to hospital admission for hospitalised survivors in each district.
+We do not show the delays to outcome.
+Some districts had recorded almost no outcomes by a cut, and the model gives every district the same chance of a missing outcome report, so it reads these districts as having very long delays to outcome.
 We show the 8 districts with the fewest cases at the last cut and the 8 with the most.
 
 <details><summary>Click to expand for code to extract and plot the district means</summary>
