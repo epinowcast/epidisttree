@@ -53,7 +53,7 @@ The fits take too long to run in this article, so it reads their saved results (
 5. Compare the onset dates `epidisttree` and `chronofix` give to people with no recorded onset.
 6. Compare how many effective samples each fit gives per second.
 
-## What will you learn from this article
+## What you will learn
 
 - With flat onsets all three models recover the delays, and their 90% intervals cover the truth about 90% of the time.
 - When onsets rise and fall and every event has happened, both still recover the delays.
@@ -222,15 +222,7 @@ misses |>
   )
 ```
 
-- *Flat*, 100 people, list 11: the two chains differ slightly on the mean delay to death, so its R-hat is just over the limit.
-- *Flat*, 1000 people, list 14: the same happens for the standard deviation of the delay to report.
-- *Growing*, list 26: the same happens for the standard deviation of the delay to report.
-- *Growing*, lists 20 and 30: the chains move slowly through the mean delay to death, so its draws are too alike to give 400 effective samples.
-
-The three R-hat values are close to the limit and come from two chains of 500 kept draws, so they may be chance.
-The slow mixing is not limited to two lists.
-The mean delay to death has the lowest effective sample size in most `chronofix` fits to *growing* lists.
-More steps would raise it.
+In three of them the two chains differ slightly on that parameter, and in the other two they move slowly through the mean delay to death.
 
 # Flat onsets, by size of line list
 
