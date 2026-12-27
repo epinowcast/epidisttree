@@ -166,7 +166,8 @@ test_that("plot_epidisttree_dates() draws likely errors larger", {
     ids = 1:3, obs_date = as.Date("2025-01-11")
   )
   points <- ggplot2::ggplot_build(p)$data[[4]]
-  wrong <- points$shape == .edt_status_shapes()[["Likely error"]]
+  # Person 2's report is wrong in every draw.
+  wrong <- points$shape == .edt_status_shapes()[["Highly likely error"]]
   expect_identical(sum(wrong), 1L)
   # A filled diamond is drawn smaller than a circle of the same size.
   expect_gt(points$size[wrong], max(points$size[!wrong]))
@@ -209,20 +210,30 @@ test_that("plot_epidisttree_dates() needs draws", {
   )
 })
 
-test_that("`threshold` sets which dates are drawn as likely errors", {
-  draws <- mock_dates()
-  # Person 2's report is wrong in 3 of 10 draws.
-  at <- draws$id == 2 & draws$event == "report"
-  draws$error[at] <- rep(c(TRUE, FALSE), c(3, 7))
-  kind <- function(...) {
-    p <- plot_epidisttree_dates(draws, ids = 1:3, ...)
-    d <- p$data[p$data$id == "2" & p$data$event == "report", ]
-    return(as.character(d$kind))
+test_that("the date plot gives each date the status of the summary", {
+  # Person 2's report is wrong in a tenth, a half, or all of the draws.
+  for (wrong in c(0, 1, 5, 10)) {
+    draws <- mock_dates()
+    at <- draws$id == 2 & draws$event == "report"
+    draws$error[at] <- rep(c(TRUE, FALSE), c(wrong, 10 - wrong))
+    for (thresholds in list(c(0.05, 0.5, 0.95), c(0.2, 0.6, 0.7))) {
+      p <- plot_epidisttree_dates(draws, ids = 1:3, thresholds = thresholds)
+      status <- epidisttree_summarise_dates(draws, thresholds = thresholds)
+      expect_identical(as.character(p$data$status), status$status)
+      expect_setequal(names(.edt_status_shapes()), levels(p$data$status))
+      expect_no_error(ggplot2::ggplot_build(p))
+      # Only likely errors are moved to their median.
+      row <- p$data[p$data$id == "2" & p$data$event == "report", ]
+      moved <- row$status %in% c("Likely error", "Highly likely error")
+      expect_identical(moved, wrong / 10 >= thresholds[2])
+      expect_identical(row$shown, if (moved) row$median else row$recorded)
+    }
   }
-  expect_identical(kind(), "Recorded")
-  expect_identical(kind(threshold = 0.3), "Likely error")
-  expect_identical(kind(threshold = 0.31), "Recorded")
-  expect_error(kind(threshold = c(0.05, 0.5, 0.95)), "threshold")
+  expect_error(plot_epidisttree_dates(draws, thresholds = 0.5), "thresholds")
+  expect_identical(
+    formals(plot_epidisttree_dates)$thresholds,
+    formals(epidisttree_summarise_dates)$thresholds
+  )
 })
 
 test_that("subsetting delay draws keeps their class", {
@@ -231,6 +242,14 @@ test_that("subsetting delay draws keeps their class", {
     draws[draws$delay == "onset to hosp", ],
     "epidisttree_delay_draws"
   )
+})
+
+test_that("autoplot() takes its arguments in the order of epidist", {
+  ours <- names(formals(autoplot.epidisttree_delay_draws))
+  theirs <- names(formals(
+    utils::getFromNamespace("autoplot.epidist_delay_draws", "epidist")
+  ))
+  expect_identical(ours, theirs[theirs %in% ours])
 })
 
 test_that("autoplot() draws each delay in its own panel", {

@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{.edt_status_sizes}
 \alias{.edt_status_sizes}
-\title{Point sizes for each plotted status}
+\title{Point sizes for each status of a date}
 \usage{
 .edt_status_sizes()
 }

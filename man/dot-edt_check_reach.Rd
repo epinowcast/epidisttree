@@ -10,8 +10,10 @@
 \item{prep}{A \code{brmsprep} of a \code{epidisttree} fit.}
 }
 \value{
-\code{NULL}, invisibly. It warns when the 99th percentile of a kernel's
-posterior scale needs a longer reach than the fit used.
+A \code{tibble}, invisibly, with one row per kernel and columns
+\code{parameter}, \code{reach}, \code{needed} and \code{flagged}, as in
+\code{\link[=epidisttree_check_fit]{epidisttree_check_fit()}}. It warns when the 99th percentile of a
+kernel's posterior scale needs a longer reach than the fit used.
 }
 \description{
 The reach is set before fitting from the prior on each kernel's scale
