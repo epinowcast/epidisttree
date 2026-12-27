@@ -18,6 +18,7 @@ epidist_stancode.epidist_tree_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
+  .edt_check_prior_links(attr(data, "delays"), list(...)$prior)
   data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
   .edt_inform_whole_prior(list(...)$prior)

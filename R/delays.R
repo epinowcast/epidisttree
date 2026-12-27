@@ -107,6 +107,9 @@ epidisttree_delays <- function(from, to, pathway = NULL, name = NULL) {
 #' implements can be used: [brms::lognormal()], `Gamma(link = "log")`,
 #' [brms::weibull()], [brms::exponential()] or [epidist::gengamma()].
 #' Character names (`"lognormal"`, `"gamma"`, ...) are also accepted.
+#' The default priors are for the links of these families, so a parameter
+#' with another link needs its own `prior`. `Gamma()` without a link has the
+#' inverse link.
 #'
 #' @param family The family of the first delay, and of every delay not
 #'   named in `...`.
