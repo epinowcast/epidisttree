@@ -444,6 +444,7 @@ int epidisttree_latent_meets(int e, array[] int b, array[] int day,
   * @param tcl The first day after the last contact, at most `tend`. An
   *   unrecorded event after it is not recorded, however it happened.
   * @param entry The event that puts a row in the line list, 0 for the root.
+  * @param happened Output of epidisttree_latent_before_entry().
   * @param pu,kth,kwt,kcs,max_shift The error families, as in
   *   epidisttree_latent_kdens().
   * @return The log density, negative infinity where the branches are not
@@ -458,8 +459,9 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
                                 array[] int Dk, vector lnorm, int win,
                                 int ewin, real growth, vector wq,
                                 vector pe, vector pm, int tend, int tcl,
-                                int entry, real pu, vector kth,
-                                matrix kwt, matrix kcs, int max_shift) {
+                                int entry, array[] int happened, real pu,
+                                vector kth, matrix kwt, matrix kcs,
+                                int max_shift) {
   int E = size(parent);
   vector[E] t = rep_vector(0, E);
   real lp = 0;
@@ -468,7 +470,6 @@ real epidisttree_latent_branch(array[] int b, array[] int day,
   vector[E] first = rep_vector(0, E);
   vector[E] end = rep_vector(0, E);
   array[E] int meets = rep_array(0, E);
-  array[E] int happened = epidisttree_latent_before_entry(entry, parent);
   // The log density of a root with a correct date.
   real root_lp = 0;
   for (e in order) {
@@ -714,8 +715,8 @@ real epidisttree_latent_row_ll(array[] int day, array[] int last,
     lps[s + 1] = possible
       ? epidisttree_latent_branch(
           b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-          Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
-          kwt, kcs, max_shift
+          Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry,
+          happened, pu, kth, kwt, kcs, max_shift
         )
       : negative_infinity();
   }
