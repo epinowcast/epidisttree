@@ -165,3 +165,8 @@ test_that("draws of dates say that they need the data of the model", {
     expect_error(draws(fit, newdata = fit$data), "as_epidist_tree_model")
   }
 })
+
+test_that("a covariate whose name starts with n is not read as the count", {
+  rows <- data.frame(nights = c(0, 2))
+  expect_identical(.edt_drop_window_rows(rows), rows)
+})

@@ -1274,7 +1274,8 @@ epidisttree_root_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @return `data` without rows whose weight `n` is zero.
 #' @keywords internal
 .edt_drop_window_rows <- function(data) {
-  keep <- data$n != 0
+  # `$` would match the start of a name, and new data may have no count.
+  keep <- data[["n"]] != 0
   if (all(keep)) {
     return(data)
   }
