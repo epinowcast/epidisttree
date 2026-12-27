@@ -461,7 +461,7 @@ The priors on the straight line and on the Gaussian process each have a scale of
 Together they give growth a standard deviation of about 0.15 a day, as for the default curve.
 The prior on the length scale has a 95% interval of 14 to 120 days, as we assume that growth does not turn round within two weeks.
 
-These seven sets of fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
+These fits differ only in the root prior, so any difference in imputed onsets between them comes from it.
 
 Each delay uses its default `max_delay`, set from the recorded delays, wrong dates included.
 With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
