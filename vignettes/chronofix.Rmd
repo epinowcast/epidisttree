@@ -73,7 +73,7 @@ fit <- epidist::epidist(
 ```
 
 - `as_epidisttree_delays()` converts a `chronofix` delay map. It drops the distributions, so give the families again when fitting.
-- `obs_date = Inf` says that every event has happened.
+- `obs_date = Inf` is for a line list where every event has happened.
 - `primary = "uniform"` makes every date of the first event equally likely.
 - `date_min` starts the range of wrong dates 30 days before the earliest recorded date. The range ends at the latest recorded date, not 30 days after it.
 - `0 + group` gives each group its own delay. Use `1` for a delay whose groups share a row of the delay map. Later delays have their own parameters, such as `muonsethosp`.

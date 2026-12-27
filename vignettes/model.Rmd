@@ -543,7 +543,7 @@ Equation \@ref(eq:msg) then multiplies $b_e(t)$ by the probability of a delay of
 An event that ends one delay and starts another, or starts several, has one time within its day, which those delays share.
 By default (`quad_nodes = 1`) each delay has its own time within the day.
 The estimated standard deviations of short delays are then too low when the shared event is often unrecorded.
-Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and a shared event is often unrecorded (see the [shared events article](https://epidisttree.epinowcast.org/articles/shared-events.html) for the size of the bias and how much longer the fit takes).
+Set `quad_nodes = 5` when delays have a standard deviation of about a day or less and shared events are often unrecorded (see the [shared events article](https://epidisttree.epinowcast.org/articles/shared-events.html) for the size of the bias and how much longer the fit takes).
 
 The bias arises because each daily pmf averages over the time within the day on its own.
 If the shared event is unrecorded and dates on at least two sides of it are recorded, this adds variance to the total delay (Figure \@ref(fig:nodes)A).
