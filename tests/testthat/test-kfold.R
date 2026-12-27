@@ -401,7 +401,7 @@ test_that("a fold can leave out every person of a root curve", {
   )
   curve <- brms::bf(mu ~ 1, lroot ~ site * root_day)
   growth <- function(stanvars) {
-    found <- stanvars[startsWith(names(stanvars), "edt_growth_sd_")]
+    found <- stanvars[startsWith(names(stanvars), "edt_growth_")]
     return(lapply(found, `[[`, "sdata"))
   }
   for (people in list(marginal, latent)) {

@@ -152,11 +152,11 @@ test_that("the default root curve has a growth prior on each term and no sd", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_stancode
   )
+  mean <- c("0", sprintf("dot_product(edt_growth_on_sroot_day_%d, bs_lroot)", 2:7))
   for (i in 1:7) {
-    expect_match(
-      code, paste0("bs_lroot[", i, "] | 0, edt_growth_sd_sroot_day_", i),
-      fixed = TRUE
-    )
+    expect_match(code, sprintf(
+      "bs_lroot[%d] | %s, edt_growth_sd_sroot_day_%d", i, mean[i], i
+    ), fixed = TRUE)
   }
 })
 
@@ -190,7 +190,7 @@ test_that("people's rows are spread over the window once they are merged", {
 test_that("the growth prior hardly depends on the number of people", {
   delays <- epidisttree_delays("onset", "report")
   start <- as.Date("2025-01-01")
-  growth_sd <- function(n, curve) {
+  growth_of <- function(n, curve) {
     onset <- start + round(seq(0, 70, length.out = n))
     model <- suppressMessages(as_epidist_tree_model(
       data.frame(onset, report = onset + seq_len(n) %% 7), delays,
@@ -201,14 +201,12 @@ test_that("the growth prior hardly depends on the number of people", {
       formula = brms::bf(mu ~ 1, curve), family = brms::lognormal(),
       fn = brms::make_standata
     )))
-    x <- cbind(s$X_lroot, s$Xs_lroot)[as.integer(s$edt_grid), -1]
-    sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
-    return(sqrt(as.numeric(diff(as.matrix(x))^2 %*% sds^2)))
+    return(sqrt(diag(growth_prior_cov(s))))
   }
   for (curve in list(.edt_default_lroot(70), lroot ~ poly(root_day, 3))) {
-    want <- growth_sd(300, curve)
+    want <- growth_of(300, curve)
     for (n in c(20, 295, 303, 1000)) {
-      expect_lt(max(abs(growth_sd(n, curve) - want)), 0.001)
+      expect_lt(max(abs(growth_of(n, curve) - want)), 0.001)
     }
   }
 })
@@ -792,6 +790,31 @@ test_that("epidist_stancode() takes epidist's family and formula defaults", {
   expect_identical(out, epidist::epidist_stancode(prepped, family, formula))
 })
 
+# The prior covariance of the root curve's coefficients that follow the day,
+# from the means and standard deviations in the Stan data.
+growth_coef_cov <- function(s) {
+  coefs <- c(setdiff(colnames(s$X_lroot), "Intercept"), colnames(s$Xs_lroot))
+  smooth <- coefs %in% colnames(s$Xs_lroot)
+  sds <- unlist(s[.edt_growth_name(coefs)])
+  # Each coefficient less its mean given those before it is independent.
+  less <- diag(length(coefs))
+  for (j in seq_along(coefs)) {
+    on <- s[[.edt_growth_name(coefs[j], "on")]]
+    if (!is.null(on)) {
+      less[j, smooth == smooth[j]] <- less[j, smooth == smooth[j]] - on
+    }
+  }
+  root <- solve(less, diag(sds, length(sds)))
+  return(tcrossprod(root))
+}
+
+# The prior covariance of growth on each day of the one root curve.
+growth_prior_cov <- function(s, rows = as.integer(s$edt_grid)) {
+  x <- cbind(s$X_lroot, s$Xs_lroot)
+  x <- x[rows, colnames(x) != "Intercept", drop = FALSE]
+  return(diff(x) %*% growth_coef_cov(s) %*% t(diff(x)))
+}
+
 # The growth priors in a model's Stan code, and their scales in its data.
 growth_priors <- function(lroot, ...) {
   code <- curve_build(lroot, fn = brms::make_stancode, ...)
@@ -838,23 +861,15 @@ test_that("the prior on growth is for the whole curve", {
     ), delays,
     obs_date = Inf, date_min = start, max_delay = 10
   ))
-  # The sd of growth on the steepest day of each curve, from prior draws.
+  # The sd of growth on the steepest day of each curve.
   steepest <- function(lroot) {
     s <- unclass(suppressMessages(epidist::epidist(
       model,
       formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
       fn = brms::make_standata
     )))
-    x <- cbind(s$X_lroot, s$Xs_lroot)
-    x <- x[, colnames(x) != "Intercept", drop = FALSE]
-    sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
-    x <- x[, match(names(sds), .edt_growth_name(colnames(x))), drop = FALSE]
-    draws <- withr::with_seed(
-      1, matrix(stats::rnorm(4000 * length(sds)), length(sds))
-    )
     return(apply(s$edt_grid, 1, function(rows) {
-      growth <- diff(x[rows, , drop = FALSE]) %*% (sds * draws)
-      return(max(apply(growth, 1, stats::sd)))
+      return(sqrt(max(diag(growth_prior_cov(s, rows)))))
     }))
   }
   curves <- list(
@@ -869,15 +884,98 @@ test_that("the prior on growth is for the whole curve", {
     lroot ~ root_day + poly(root_day, 2)
   )
   for (lroot in curves) {
-    expect_equal(steepest(lroot), 0.15, tolerance = 0.05)
+    expect_equal(steepest(lroot), 0.15, tolerance = 1e-8)
   }
   # One curve per site gives each the same prior.
   by_site <- steepest(lroot ~ s(root_day, k = 4, fx = TRUE, by = site))
-  expect_equal(by_site, rep(0.15, 3), tolerance = 0.05)
+  expect_equal(by_site, rep(0.15, 3), tolerance = 1e-8)
   # A shared slope and one that sites add share it, so the first site, with
   # the shared slope alone, has less.
   added <- steepest(lroot ~ site * root_day)
-  expect_equal(added, 0.15 * c(1 / sqrt(2), 1, 1), tolerance = 0.05)
+  expect_equal(added, 0.15 * c(1 / sqrt(2), 1, 1), tolerance = 1e-8)
+})
+
+test_that("the growth prior is the same for any columns of the same curves", {
+  days <- cbind(1:30)
+  x <- cbind(poly(1:30, 5), sin(1:30 / 5))
+  cov <- function(x, term = rep(1, ncol(x))) {
+    chain <- .edt_growth_chain(diff(x), term)
+    less <- diag(ncol(x)) - chain$on
+    root <- diff(x) %*% solve(less, diag(chain$sd * chain$follows))
+    return(tcrossprod(root))
+  }
+  want <- cov(x)
+  expect_equal(max(diag(want)), 1, tolerance = 1e-10)
+  mix <- withr::with_seed(1, matrix(stats::rnorm(36), 6))
+  for (other in list(x[, 6:1], x %*% mix, sweep(x, 2, 10^(-2:3), "*"))) {
+    expect_equal(cov(other), want, tolerance = 1e-7)
+  }
+  # The basis of a smooth, and its mirror image in time.
+  smooth <- mgcv::smoothCon(
+    mgcv::s(day, k = 8, fx = TRUE), data.frame(day = 1:30),
+    absorb.cons = TRUE
+  )[[1]]$X
+  expect_equal(cov(smooth[30:1, ]), cov(smooth), tolerance = 1e-7)
+  # A column the others already give adds nothing, so it is fixed at zero.
+  extra <- cbind(x, x[, 1] + 2 * x[, 3] + 5)
+  expect_identical(.edt_growth_chain(diff(extra), rep(1, 7))$follows, c(
+    rep(TRUE, 6), FALSE
+  ))
+  expect_equal(cov(extra), want, tolerance = 1e-7)
+  # Terms that overlap each have their own prior and share the total.
+  both <- cbind(days, x)
+  both_cov <- cov(both, c(1, rep(2, 6)))
+  expect_equal(max(diag(both_cov)), 1, tolerance = 1e-10)
+  expect_equal(
+    cov(both[, c(1, 7:2)], c(1, rep(2, 6))), both_cov,
+    tolerance = 1e-7
+  )
+})
+
+test_that("a factor of the day with a column for every level has a prior", {
+  # The columns add up to one, so the last one adds nothing to the others.
+  prior <- curve_build(
+    lroot ~ 0 + cut(root_day, 3),
+    fn = brms::brm, empty = TRUE
+  )$prior
+  prior <- prior$prior[
+    prior$dpar == "lroot" & prior$class == "b" & nzchar(prior$coef)
+  ]
+  expect_length(prior, 3)
+  expect_identical(prior == "constant(0)", c(FALSE, FALSE, TRUE))
+})
+
+test_that("the growth prior follows brms where it centres the columns", {
+  code <- function(lroot) curve_build(lroot, fn = brms::make_stancode)
+  centred <- code(lroot ~ poly(root_day, 2))
+  expect_match(centred, "vector[K_lroot - 1] edt_growth_on_", fixed = TRUE)
+  for (lroot in list(
+    lroot ~ 0 + Intercept + poly(root_day, 2),
+    brms::lf(lroot ~ poly(root_day, 2), center = FALSE)
+  )) {
+    expect_match(code(lroot), "vector[K_lroot] edt_growth_on_", fixed = TRUE)
+  }
+})
+
+test_that("a user's prior on one column leaves the others with a prior", {
+  own <- brms::set_prior(
+    "normal(0, 9)",
+    class = "b", coef = "sroot_day_2", dpar = "lroot"
+  )
+  prior <- curve_build(
+    lroot ~ s(root_day, k = 4, fx = TRUE),
+    fn = brms::brm, empty = TRUE, prior = own
+  )$prior
+  prior <- prior[
+    prior$dpar == "lroot" & prior$class == "b" & nzchar(prior$coef),
+  ]
+  expect_identical(prior$prior, c(
+    "normal(0, edt_growth_sd_sroot_day_1)", "normal(0, 9)",
+    paste0(
+      "normal(dot_product(edt_growth_on_sroot_day_3, bs_lroot), ",
+      "edt_growth_sd_sroot_day_3)"
+    )
+  ))
 })
 
 test_that("a user's prior can be a multiple of the default growth prior", {
