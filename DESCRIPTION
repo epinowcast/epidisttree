@@ -38,7 +38,7 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1.0)
 Imports:
-    brms (>= 2.23.0),
+    brms (>= 2.24.1),
     checkmate,
     cli,
     epidist (>= 1.0.0.1000),
