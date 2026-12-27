@@ -15,10 +15,16 @@ test_that("the examples that need a fit run", {
   }
   skip_if(length(pages) == 0, "No help pages are installed")
   original <- epidist::epidist
+  # Most examples simulate the same people, so they share a fit.
+  fits <- new.env()
   local_mocked_bindings(
     epidist = function(data, formula, family, ...) {
-      fit <- original(data, formula = formula, family = family, empty = TRUE)
-      return(add_made_up_draws(fit, 1))
+      key <- rlang::hash(list(as.list(data), deparse1(formula), family$family))
+      if (is.null(fits[[key]])) {
+        fit <- original(data, formula = formula, family = family, empty = TRUE)
+        fits[[key]] <- add_made_up_draws(fit, 1, 20L)
+      }
+      return(fits[[key]])
     },
     .package = "epidist"
   )
@@ -36,6 +42,7 @@ test_that("the examples that need a fit run", {
       return(!any(c("kfold", "reloo") %in% all.names(x)))
     }, as.list(block[[3]][[2]])[-1])
     env <- new.env(parent = globalenv())
+    withr::local_seed(1)
     expect_no_error(suppressWarnings(suppressMessages(
       for (step in steps) {
         shown <- withVisible(eval(step, env))
