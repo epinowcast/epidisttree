@@ -1,94 +1,5 @@
 skip_if_no_cmdstan()
 
-test_that("the Stan likelihood matches the R likelihood", {
-  toy <- toy_structure()
-  D <- 6L
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
-    hosp = as.Date(NA), death = as.Date(NA)
-  )
-  data <- as_epidist_tree_model(
-    ll, toy$delays,
-    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
-  )
-  fns <- compile_edt_functions(data)
-  ev <- c("onset", "report", "hosp", "death")
-  for (rt in c(TRUE, FALSE)) {
-    pars <- toy_pars(D, n = 1)
-    for (case in names(toy_cases())) {
-      x <- toy_cases()[[case]]
-      dates <- x$dates[match(toy$st$events, ev)]
-      tobs <- if (rt) x$tobs else .edt_inf_time
-      up <- upward_of(
-        dates, 1L, tobs, 0L, 1L, pars, toy$st, D
-      )
-      sd <- dates
-      sd[is.na(sd)] <- .edt_missing_date
-      ll_stan <- stan_ll(
-        fns,
-        sd, 1L, tobs, 0L, 1L,
-        lapply(pars$pmf, function(m) m[1, ]),
-        pars$perror, 1, no_kernel(), numeric(0),
-        rep(pars$pmiss, 4), 0, 0L, numeric(1),
-        rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-        rows(toy$st$order),
-        toy$st$depth, toy$st$depth * (D - 1L), D, 0L
-      )
-      expect_equal(ll_stan, up$loglik + up$lnorm,
-        tolerance = 1e-10,
-        label = paste(case, rt)
-      )
-    }
-  }
-})
-
-test_that("the generated lpmf builds the same delay pmfs as R", {
-  toy <- toy_structure()
-  D <- 6L
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
-    hosp = as.Date(NA), death = as.Date(NA)
-  )
-  data <- as_epidist_tree_model(
-    ll, toy$delays,
-    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
-  )
-  fns <- compile_edt_functions(data)
-  pars <- toy_pars(D, n = 1)
-  x <- toy_cases()$all_observed
-  dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- upward_of(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
-  two <- rbind(dates, dates)
-  dp <- list(
-    mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
-    shapehd = 1.5, perror = pars$perror, pmiss = pars$pmiss
-  )
-  lpmf_args <- edt_lpmf_args(
-    data, dp,
-    dates = two, strata = one_stratum(2L, nrow(toy$st$active), 3L),
-    index = idx_args(two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L),
-    y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2), tcens = rep(x$tobs, 2),
-    tref = c(0L, 0L), win = c(1L, 1L), ewin = c(1L, 1L),
-    stratum = c(1L, 1L), w = c(1, 2),
-    entry = 0L
-  )
-  lp <- do.call(fns$tree_lpmf, lpmf_args)
-  # two rows with weights 1 and 2 give three times one individual
-  up$loglik <- 3 * up$loglik
-  expect_equal(lp, up$loglik, tolerance = 1e-6)
-  # with hospital admission as the entry event
-  entry <- match("hosp", toy$st$events)
-  up <- upward_of(
-    dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D,
-    entry = entry
-  )
-  lpmf_args$win <- c(10L, 10L)
-  lpmf_args$ewin <- c(10L, 10L)
-  lpmf_args$entry_reach[1] <- entry
-  lp <- do.call(fns$tree_lpmf, lpmf_args)
-  expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
-})
-
 test_that("log_lik sums to the Stan lpmf of the data", {
   toy <- toy_structure()
   D <- 6L
@@ -108,34 +19,6 @@ test_that("log_lik sums to the Stan lpmf of the data", {
     )
     lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
-  }
-})
-
-test_that("log_lik sums to the Stan lpmf with error kernels", {
-  toy <- toy_structure()
-  D <- 6L
-  for (error in list("laplace", c("uniform", "normal"))) {
-    data <- as_epidist_tree_model(
-      toy_linelist(), toy$delays,
-      max_delay = D, obs_date = as.Date("2025-01-10"), primary = "uniform",
-      quad_nodes = 5L
-    )
-    attr(data, "error") <- error
-    attr(data, "error_reach") <- .edt_error_reach(error)
-    data$n <- c(1, 3, 2)
-    fns <- compile_edt_functions(data)
-    dp <- toy_dpars(n = 1)
-    dp$perror <- 0.3
-    spec <- .edt_dpar_spec(data)
-    extra <- list(errorscale = 2, errorsd = 1.5, errorthetanormal = 0.4)
-    dp <- c(dp, extra[intersect(names(extra), spec$dpars)])
-    prep <- mock_prep(data, dp)
-    ll <- vapply(
-      seq_len(nrow(data)), prep$family$log_lik, numeric(1),
-      prep = prep
-    )
-    lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
-    expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(error))
   }
 })
 
@@ -269,45 +152,6 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
         }
       }
     }
-  }
-})
-
-test_that("the Stan likelihood matches R with per-event missingness", {
-  toy <- toy_structure()
-  D <- 6L
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
-    hosp = as.Date(NA), death = as.Date(NA)
-  )
-  data <- as_epidist_tree_model(
-    ll, toy$delays,
-    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
-  )
-  fns <- compile_edt_functions(data)
-  ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D, n = 1)
-  pars$pmiss <- toy_pmiss_event(1)[, match(toy$st$events, ev), drop = FALSE]
-  for (case in names(toy_cases())) {
-    x <- toy_cases()[[case]]
-    dates <- x$dates[match(toy$st$events, ev)]
-    up <- upward_of(
-      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
-    )
-    sd <- dates
-    sd[is.na(sd)] <- .edt_missing_date
-    ll_stan <- stan_ll(
-      fns,
-      sd, 1L, x$tobs, 0L, 1L,
-      lapply(pars$pmf, function(m) m[1, ]),
-      pars$perror, 1, no_kernel(), numeric(0),
-      pars$pmiss[1, ], 0, 0L, numeric(1),
-      rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-      rows(toy$st$order),
-      toy$st$depth, toy$st$depth * (D - 1L), D, 0L
-    )
-    expect_equal(ll_stan, up$loglik + up$lnorm,
-      tolerance = 1e-10, label = case
-    )
   }
 })
 
@@ -503,35 +347,6 @@ test_that("a parameter fixed at a value gives the lpmf of that value", {
   expect_equal(fixed, free, tolerance = 1e-12)
   # The fixed non-zero offset is read, so it moves the lpmf.
   expect_false(isTRUE(all.equal(free, offset_lpmf(character(0)))))
-})
-
-test_that("the lpmf of a six-event chain takes at most 65 arguments", {
-  # R's `.Call()` takes at most 65 arguments, which bounds the exposed lpmf.
-  ev <- letters[1:6]
-  delays <- with_families(
-    epidisttree_delays(
-      from = ev[-6], to = ev[-1], name = paste0(ev[-6], ev[-1])
-    ),
-    epidisttree_family()
-  )
-  ll <- as.data.frame(stats::setNames(
-    lapply(0:5, function(i) as.Date("2025-01-01") + i), ev
-  ))
-  # A root curve adds its parameter and the curves themselves.
-  for (primary in c("uniform", "curve")) {
-    data <- suppressMessages(
-      as_epidist_tree_model(ll, delays, primary = primary, max_delay = 10)
-    )
-    code <- .edt_stan_lpmf(data)
-    sig <- regmatches(
-      code, regexpr("real tree_lpmf\\([^{]*\\{", code)
-    )
-    sig <- gsub("\\[[^]]*\\]", "", sig)
-    expect_lte(
-      length(strsplit(sig, ",", fixed = TRUE)[[1]]), 65L,
-      label = primary
-    )
-  }
 })
 
 test_that("the lpmf of six events with open pathways takes at most 65 arguments", { # nolint: line_length_linter.

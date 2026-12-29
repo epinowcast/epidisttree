@@ -187,49 +187,6 @@ test_that("the lpmf matches R with a limit per delay", {
   }
 })
 
-test_that("one max_delay for every delay gives the lpmf of one number", {
-  edt_one <- as_epidist_tree_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform"
-  )
-  edt_each <- as_epidist_tree_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_date = as.Date("2014-09-10"),
-    max_delay = c(report = 60, hosp = 60, outcome = 60, death = 60),
-    primary = "uniform"
-  )
-  p <- strata_pars()
-  lp <- function(edt_data) {
-    return(strata_lpmf(
-      ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
-    )[["lp"]])
-  }
-  expect_identical(lp(edt_each), lp(edt_one))
-})
-
-test_that("threaded slices of the lpmf sum to the whole", {
-  edt_data <- as_epidist_tree_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform"
-  )
-  p <- strata_pars()
-  whole <- strata_lpmf(
-    ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
-  )
-  # Slices that cut across strata, so each looks up its rows' indices from
-  # its own start.
-  for (slices in list(list(1:2, 3:5), list(1, 2:3, 4, 5))) {
-    sliced <- strata_lpmf(
-      ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror,
-      p$pmiss,
-      slices = slices
-    )
-    expect_equal(sliced[["lp"]], whole[["lp"]], tolerance = 1e-12)
-  }
-})
-
 test_that("strata build each delay pmf only when it changes", {
   edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),

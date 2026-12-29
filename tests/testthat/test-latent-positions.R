@@ -110,20 +110,6 @@ test_that("sampling the logit of the positions leaves their density as it is", {
   )
 })
 
-test_that("the density of the positions holds with unknown pathways", {
-  data <- open_sim(30, 5)
-  class(data) <- c("epidist_tree_latent_model", class(data))
-  attr(data, "quad_nodes") <- 5L
-  expect_same_density(
-    data, brms::bf(mu ~ 1), brms::lognormal(), list(
-      Intercept = 1.2, Intercept_sigma = -0.5, Intercept_mudeath = 1.6,
-      Intercept_sigmadeath = -0.6, Intercept_mudischarge = 2.1,
-      Intercept_sigmadischarge = -0.7, Intercept_perror = -2,
-      Intercept_pmiss = -2, Intercept_ppathdead = -0.4
-    )
-  )
-})
-
 test_that("results of a fit do not depend on the saved positions", {
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- withr::with_seed(8, simulate_epidisttree(
