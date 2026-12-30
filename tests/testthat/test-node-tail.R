@@ -159,6 +159,59 @@ test_that("the Stan delay probabilities between nodes match the R ones", {
   }
 })
 
+test_that("the probabilities of a day's nodes have a gradient near 0", {
+  skip_if_no_cmdstan()
+  # A child at a node just after its parent's has almost no probability on the
+  # first day when the delay is narrow. Its square is then below the smallest
+  # number a double can hold.
+  dat <- node_person("middle", 8)
+  log_sigma <- seq(-2.8, -1.4, by = 0.1)
+  days <- 7L
+  code <- paste(
+    edt_functions_code(dat),
+    "data { int n; int days; }",
+    "transformed data { matrix[5, 2] nodes = epidisttree_quad_nodes(); }",
+    "parameters { real mu; vector[n] log_sigma; }",
+    "model {",
+    "  for (i in 1:n) {",
+    "    for (from in 4:5) {",
+    "      array[2] matrix[days, 5] kern;",
+    "      for (child in 0:1) {",
+    "        kern[child + 1] = epidisttree_node_kernel(",
+    "          days, 1, {mu, exp(log_sigma[i])}, 1, rep_array(0.0, 0),",
+    "          nodes[from, 1], nodes[:, 1], nodes[:, 2], child",
+    "        );",
+    "      }",
+    "      target += sum(",
+    "        epidisttree_share_days(kern[2], kern[1][:, 1])[:, 4]",
+    "      );",
+    "    }",
+    "  }",
+    "}",
+    sep = "\n"
+  )
+  model <- compile_cmdstan_model(
+    code,
+    user_header = primarycensored::pcd_stan_header()
+  )
+  # A gradient that is not finite stops `diagnose()`.
+  gradients <- model$diagnose(
+    data = list(n = length(log_sigma), days = days), seed = 1, error = 1e6,
+    init = list(list(mu = log(2), log_sigma = log_sigma))
+  )$gradients()$model
+  nodes <- .edt_node_weights(5L)
+  share <- function(log_sigma) {
+    dpars <- list(mu = log(2), sigma = exp(log_sigma))
+    kern <- .edt_qkernel("lognormal", dpars, days, nodes, TRUE, TRUE)
+    return(sum(kern[1, , 4:5, 4]))
+  }
+  step <- 1e-5
+  slope <- vapply(log_sigma, function(x) {
+    return((share(x + step) - share(x - step)) / (2 * step))
+  }, numeric(1))
+  expect_equal(gradients[-1], slope, tolerance = 1e-6)
+})
+
 test_that("an unrecorded event between far apart records has a density", {
   skip_if_no_cmdstan()
   log_lik <- vapply(c(40, 8), function(gap) {
