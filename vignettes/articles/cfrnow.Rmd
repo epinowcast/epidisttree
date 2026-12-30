@@ -32,7 +32,7 @@ We fit a line list with no missing or wrong dates and one with missing and wrong
 ## What are we going to do in this article
 
 1. Simulate a growing outbreak with known delays and a known CFR.
-2. Estimate the CFR with the naive ratio, `cfrnow` and `epidisttree`.
+2. Estimate the CFR with the naive ratio of deaths to cases, `cfrnow` and `epidisttree`.
 3. Fit each on day 40, day 60 and at the final cut, with and without missing and wrong dates.
 4. Compare the CFR and the delay from onset to death with the truth.
 
@@ -192,8 +192,8 @@ fit_cfrnow <- function(sim, day, clean = FALSE) {
     recovery_delay = LogNormal(
       meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)
     ),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 101, refresh = 0,
-    silent = 2
+    backend = "cmdstanr", chains = 2, cores = 2, warmup = 1000, iter = 5000,
+    seed = 101, refresh = 0, silent = 2
   )
   return(fit)
 }
@@ -248,6 +248,8 @@ fits <- scenarios |>
     epidisttree = map2(sim, day, fit_epidisttree)
   )
 ```
+
+
 
 Every fit is on the line list of its day, so the real-time fits use only what was known then.
 
@@ -353,21 +355,17 @@ p_estimates <- ggplot(
 <p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values and the crosses the naive CFR, deaths over cases.</p>
 </div>
 
-Figure \@ref(fig:estimates-plot) shows the estimates on each day, with and without missing and wrong dates.
-
-With no missing or wrong dates, `cfrnow` and `epidisttree` agree on every day.
+With no missing or wrong dates, `cfrnow` and `epidisttree` agree on every day (Figure \@ref(fig:estimates-plot)).
 Both correct the naive CFR, which is too low while outcomes are still to come, and their intervals narrow as outcomes become known.
 
-With missing and wrong dates the two part.
-`cfrnow` reads a death with a missing date as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
+With missing and wrong dates the two differ.
+In `cfrnow` a death with a missing date counts as a case with no outcome, so its CFR is too low at the final cut and too high in real time.
 A case that stays without an outcome for long looks more likely to die (see its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death.
 `epidisttree` keeps such cases open and gives each recorded date a probability of being wrong, so its CFR stays near the truth on every day.
 
-::: {.alert .alert-warning}
 If outcome dates go missing more often than onsets, give the outcomes their own `pmiss` offset, with a prior.
 By default every event shares one probability of being missing, so missing onsets tell `epidisttree` how often an outcome date is missing.
-:::
 
 Cleaning the line list for `cfrnow` does not fix this.
 Its CFR and its delay to death stay about as far from the truth as before.
