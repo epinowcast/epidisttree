@@ -2,7 +2,7 @@
 % Please edit documentation in R/formula.R
 \name{.edt_fixed}
 \alias{.edt_fixed}
-\title{Parameters a \code{epidisttree} model fixes}
+\title{Parameters an \code{epidisttree} model fixes}
 \usage{
 .edt_fixed(data)
 }
@@ -16,6 +16,6 @@ parameters fixed and their values. Without it, the defaults of
 A named list of fixed values.
 }
 \description{
-Parameters a \code{epidisttree} model fixes
+Parameters an \code{epidisttree} model fixes
 }
 \keyword{internal}

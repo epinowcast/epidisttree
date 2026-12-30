@@ -25,13 +25,14 @@ fall to zero as growth gets steeper.
 }
 \details{
 The columns of a smooth, of \code{poly()} and of \code{root_day} itself have
-different scales, so each prior reads its standard deviation from the Stan
-data by the name of the term (see \code{\link[=.edt_growth_sd]{.edt_growth_sd()}}). \code{update()} rebuilds
-those data, so the prior stays right when the columns change.
+different scales, so each prior reads its numbers from the Stan data by the
+name of the term (see \code{\link[=.edt_growth_sd]{.edt_growth_sd()}}). \code{update()} rebuilds those data,
+so the prior stays right when the columns change. The coefficients of a
+smooth are correlated, so the mean of each depends on those before it.
 
 A term that does not follow the day only moves the level of a curve,
 which normalising removes. It is fixed at zero, as the intercept is, since
-the likelihood says nothing about it.
+it has no effect on the likelihood.
 
 Terms \code{brms} does not build as columns, such as \code{mo()} and non-linear
 formulas, get no prior here, nor do the columns of \code{decomp = "QR"}, whose

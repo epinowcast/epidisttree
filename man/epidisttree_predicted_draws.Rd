@@ -76,7 +76,7 @@ from \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Leave it out
 }
 
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -93,7 +93,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 head(epidisttree_predicted_draws(fit, ndraws = 20))
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other postprocess:

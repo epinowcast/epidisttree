@@ -2,7 +2,7 @@
 % Please edit documentation in R/epidisttree_model.R
 \name{.edt_info}
 \alias{.edt_info}
-\title{The settings of a \code{epidisttree} model}
+\title{The settings of an \code{epidisttree} model}
 \usage{
 .edt_info(x, fit = NULL)
 }

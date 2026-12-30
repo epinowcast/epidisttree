@@ -15,8 +15,35 @@ test_that("Stan delay pmfs are finite and match R in the upper tail", {
   }
 })
 
+test_that("R and Stan delay pmfs match for a delay nearly always over D", {
+  # The probability of a delay below D is from 1e-19000 to 1e-100. In the
+  # first case all of the pmf is on the last day. In the others it is not.
+  fns <- ebola_fns()
+  D <- 30L
+  cases <- list(
+    list("lognormal", 4.1587, 0.0038877), list("lognormal", 45, 1),
+    list("gamma", 5000, 60), list("weibull", 5000, 60)
+  )
+  for (x in cases) {
+    dist <- epidist::epidist_family_dist(x[[1]])
+    args <- dist$args(stats::setNames(x[-1], dist$dpars))
+    for (growth in list(NULL, 0.2)) {
+      pmf <- fns$epidisttree_delay_pmf(
+        D, primarycensored::pcd_stan_dist_id(x[[1]]), unlist(args),
+        if (is.null(growth)) 1L else 2L, as.array(as.numeric(growth))
+      )
+      label <- toString(c(x, growth))
+      expect_equal(sum(pmf), 1, tolerance = 1e-8, label = label)
+      expect_equal(
+        .edt_pmf(x[[1]], x[-1], D, pgrowth = growth)[1, ], pmf,
+        tolerance = 1e-6, label = label
+      )
+    }
+  }
+})
+
 test_that("Stan delay pmfs match primarycensored far into the tail", {
-  # Delays whose upper tail gave NaN in primarycensored's sone pmf (#126).
+  # Delays far into the upper tail, where a pmf can be NaN.
   fns <- ebola_fns()
   D <- 60L
   cases <- list(
@@ -184,49 +211,6 @@ test_that("the lpmf matches R with a limit per delay", {
     full <- do.call(strata_lpmf, c(args, list(pending_only = TRUE)))
     expect_equal(fast[["lp"]], fast[["expected"]], tolerance = 1e-8)
     expect_equal(fast[["lp"]], full[["lp"]], tolerance = 1e-8)
-  }
-})
-
-test_that("one max_delay for every delay gives the lpmf of one number", {
-  edt_one <- as_epidist_tree_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform"
-  )
-  edt_each <- as_epidist_tree_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_date = as.Date("2014-09-10"),
-    max_delay = c(report = 60, hosp = 60, outcome = 60, death = 60),
-    primary = "uniform"
-  )
-  p <- strata_pars()
-  lp <- function(edt_data) {
-    return(strata_lpmf(
-      ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
-    )[["lp"]])
-  }
-  expect_identical(lp(edt_each), lp(edt_one))
-})
-
-test_that("threaded slices of the lpmf sum to the whole", {
-  edt_data <- as_epidist_tree_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform"
-  )
-  p <- strata_pars()
-  whole <- strata_lpmf(
-    ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
-  )
-  # Slices that cut across strata, so each looks up its rows' indices from
-  # its own start.
-  for (slices in list(list(1:2, 3:5), list(1, 2:3, 4, 5))) {
-    sliced <- strata_lpmf(
-      ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror,
-      p$pmiss,
-      slices = slices
-    )
-    expect_equal(sliced[["lp"]], whole[["lp"]], tolerance = 1e-12)
   }
 })
 

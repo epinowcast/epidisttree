@@ -469,3 +469,17 @@ test_that("simulate_epidisttree() stops when `start` is after `end`", {
   # One day of onsets is allowed.
   expect_no_error(sim_with(as.Date("2025-02-01")))
 })
+
+test_that("an error family that `family` lacks says where to give it", {
+  delays <- epidisttree_delays("onset", "report")
+  # The family's errors are uniform here, though the call does not say so.
+  expect_error(
+    simulate_epidisttree(
+      5, delays,
+      mean = c(onsetreport = 3), sd = c(onsetreport = 2),
+      start = "2025-01-01", end = "2025-01-10", error = "laplace",
+      family = epidisttree_family(onsetreport = Gamma(link = "log"))
+    ),
+    "uniform unless its `error` says otherwise"
+  )
+})

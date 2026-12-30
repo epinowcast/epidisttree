@@ -2,7 +2,7 @@
 % Please edit documentation in R/family.R
 \name{.edt_dpar_spec}
 \alias{.edt_dpar_spec}
-\title{Distributional parameters of a \code{epidisttree} model}
+\title{Distributional parameters of an \code{epidisttree} model}
 \usage{
 .edt_dpar_spec(data)
 }
@@ -15,6 +15,6 @@ parameter names of each delay) and \code{offsets} (the per-event offsets of
 \code{perror} and \code{pmiss}, from \code{\link[=.edt_offset_dpars]{.edt_offset_dpars()}}).
 }
 \description{
-Distributional parameters of a \code{epidisttree} model
+Distributional parameters of an \code{epidisttree} model
 }
 \keyword{internal}

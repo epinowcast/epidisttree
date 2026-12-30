@@ -11,10 +11,9 @@
   return(matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events)))
 }
 
-#' The last day of each recorded date of a line list
+#' The columns with the last day of each event's dates
 #'
-#' A date that is a single day ends on itself. An interval ends on the day
-#' given in the column named by `upper`.
+#' An event without one has dates of a single day.
 #' @param data The line list.
 #' @param events Event names, which are columns of `data`.
 #' @param upper `NULL`, or the `upper` argument of
@@ -321,8 +320,8 @@
   out <- data[setdiff(names(data), c(events, unname(upper)))]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
-  out$.anchor <- as.Date(anchor)
-  out$.obs_date <- as.Date(win$row_obs)
+  out$.anchor <- .Date(anchor)
+  out$.obs_date <- .Date(win$row_obs)
   out$edt_pathway <- g
   out$edt_tobs <- as.integer(
     ifelse(win$inf, .edt_inf_time, win$row_end - anchor)
@@ -442,9 +441,6 @@
   return(ifelse(given, pmin(cdate, row_obs), row_obs))
 }
 
-# The name of the argument for the last contact dates, for messages.
-.edt_censor_arg <- "last_contact"
-
 #' Censoring time of each row of a line list
 #'
 #' @param last_contact `NULL` or the name of a column of `data` of last contact
@@ -463,10 +459,9 @@
   if (is.null(last_contact)) {
     return(out$edt_tobs)
   }
-  arg <- .edt_censor_arg
   assert_string(last_contact)
   if (!last_contact %in% names(data)) {
-    cli_abort("{.arg {arg}} must name a column of the data.")
+    cli_abort("{.arg last_contact} must name a column of the data.")
   }
   cdate <- .edt_as_time(data[[last_contact]])
   if (any(is.infinite(cdate), na.rm = TRUE)) {
@@ -515,7 +510,6 @@
 #'   contact date, the number of rows and an example.
 #' @keywords internal
 .edt_check_after_contact <- function(cdate, date_mat, st, e) {
-  arg <- .edt_censor_arg
   exempt <- if (length(e) == 1L && !is.na(e) && e > 0L) {
     e
   } else {
@@ -533,14 +527,14 @@
       "%s is after it in %d row%s, for example row %d (%s after %s).",
       encodeString(st$events[j], quote = "\""), length(rows),
       if (length(rows) == 1L) "" else "s", rows[1],
-      format(as.Date(date_mat[rows[1], j])), format(as.Date(cdate[rows[1]]))
+      format(.Date(date_mat[rows[1], j])), format(.Date(cdate[rows[1]]))
     ))
   }, character(1))
   return(cli_abort(c(
     "A recorded date is after the row's last contact date.",
     stats::setNames(found, rep("x", length(found))),
     i = "Last contact is the last day a person's events can be recorded.
-    Set {.arg {arg}} on or after the date, or to {.code NA}."
+    Set {.arg last_contact} on or after the date, or to {.code NA}."
   )))
 }
 
@@ -553,7 +547,7 @@
     out <- rep(NA_real_, length(x))
     out[is.infinite(x) & x > 0] <- Inf
     fin <- is.finite(x)
-    out[fin] <- as.numeric(as.Date(x[fin]))
+    out[fin] <- as.numeric(x[fin])
     return(out)
   }
   return(as.numeric(as.Date(x)))

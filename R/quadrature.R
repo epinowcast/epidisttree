@@ -96,15 +96,12 @@
 .edt_within_day_events <- function(g, st, obs, sides = 2L) {
   on <- st$active[g, ] == 1L
   up <- st$parent[g, ]
-  children <- function(e) {
-    return(which(on & up == e))
-  }
   subtree <- function(e) {
-    return(c(e, unlist(lapply(children(e), subtree))))
+    return(c(e, unlist(lapply(.edt_children(st, g, e), subtree))))
   }
   out <- rep(FALSE, length(obs))
   for (e in which(on & !obs)) {
-    ch <- children(e)
+    ch <- .edt_children(st, g, e)
     shared <- if (up[e] == 0L) length(ch) >= 2L else length(ch) >= 1L
     if (!shared) {
       next
@@ -296,7 +293,7 @@
 .edt_node_pars <- function(rw, prep, cache = .edt_cache_of(prep),
                            sides = 2L) {
   info <- .edt_family_info(prep)
-  n <- as.integer(info$r_nodes %||% info$quad_nodes %||% 1L)
+  n <- as.integer(info$r_nodes %||% info$quad_nodes)
   obs <- rw$st$active[rw$g, ] == 1L & !is.na(rw$dates)
   if (n < 2L || !any(.edt_within_day_events(rw$g, rw$st, obs, sides))) {
     return(rw)

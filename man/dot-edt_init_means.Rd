@@ -2,7 +2,7 @@
 % Please edit documentation in R/fit-args.R
 \name{.edt_init_means}
 \alias{.edt_init_means}
-\title{Prior means of the intercepts that start a \code{epidisttree} fit}
+\title{Prior means of the intercepts that start an \code{epidisttree} fit}
 \usage{
 .edt_init_means(
   data,

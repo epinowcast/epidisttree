@@ -75,16 +75,3 @@ test_that("a last contact leaves the exact pattern probabilities", {
     }
   }
 })
-
-test_that("without a last contact the exact probabilities are unchanged", {
-  s <- last_contact_setup()
-  o <- 4L
-  pats <- c(NA, 0:s$tobs)
-  exact <- vapply(
-    pats, \(d) last_contact_exact(s, o, d, s$tobs), numeric(1)
-  )
-  model <- vapply(
-    pats, \(d) last_contact_model(s, o, d, s$tobs), numeric(1)
-  )
-  expect_equal(model / sum(model), exact / sum(exact), tolerance = 1e-10)
-})

@@ -155,7 +155,7 @@ whose entry event is on or before \code{obs_date} are in the line list.
 \details{
 To recover the true values, give the fit the same \code{date_min} and \code{obs_date}
 in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, as wrong dates fall between them. Otherwise
-the model finds its own range, and \code{perror} is a little too low.
+the range is set from the recorded dates, and \code{perror} is a little too low.
 }
 \section{Simulating from a formula}{
 

@@ -1,4 +1,4 @@
-#' Default initial values for a `epidisttree` fit
+#' Default starting values and sampler settings for an `epidisttree` fit
 #'
 #' A chain that starts with a high probability of wrong dates or of missing
 #' events can stay where every recorded date is wrong, or every event is
@@ -408,7 +408,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   ))
 }
 
-#' Prior medians of the delay parameters that start a `epidisttree` fit
+#' Prior medians of the delay parameters that start an `epidisttree` fit
 #'
 #' From the prior the fit uses, which the formula's family keeps. The
 #' intercept of each delay parameter starts at its median. A parameter without
@@ -520,23 +520,15 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #'   parameters in it, and in the formulas of those.
 #' @keywords internal
 .edt_start_pars <- function(dpars, formula) {
-  bterms <- brms::brmsterms(formula)
-  nlpars <- names(bterms$nlpars)
+  forms <- c(list(mu = formula$formula), formula$pforms)
   out <- lapply(dpars, function(dpar) {
-    term <- bterms$dpars[[if (nzchar(dpar)) dpar else "mu"]]
-    if (!inherits(term, "btnl")) {
+    name <- if (nzchar(dpar)) dpar else "mu"
+    if (!isTRUE(attr(forms[[name]], "nl"))) {
       return(list(list(dpar = dpar, nlpar = "")))
     }
-    used <- character(0)
-    found <- intersect(all.vars(term$formula), nlpars)
-    while (length(found) > 0) {
-      used <- c(used, found)
-      found <- setdiff(intersect(
-        unlist(lapply(bterms$nlpars[found], function(x) all.vars(x$formula))),
-        nlpars
-      ), used)
-    }
-    return(lapply(used, function(nlpar) list(dpar = "", nlpar = nlpar)))
+    return(lapply(.edt_nlpars(forms, name), function(nlpar) {
+      return(list(dpar = "", nlpar = nlpar))
+    }))
   })
   return(unique(unlist(out, recursive = FALSE)))
 }
@@ -615,7 +607,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
   return(out)
 }
 
-#' Prior means of the intercepts that start a `epidisttree` fit
+#' Prior means of the intercepts that start an `epidisttree` fit
 #'
 #' The intercepts of `perror` and `pmiss` and of their per-event offsets,
 #' named as in the Stan code, for those the model estimates.

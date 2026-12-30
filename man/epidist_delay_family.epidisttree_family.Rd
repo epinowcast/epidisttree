@@ -2,12 +2,12 @@
 % Please edit documentation in R/postprocess.R
 \name{epidist_delay_family.epidisttree_family}
 \alias{epidist_delay_family.epidisttree_family}
-\title{The delay family of the first delay of a \code{epidisttree} fit}
+\title{The delay family of the first delay of an \code{epidisttree} fit}
 \usage{
 \method{epidist_delay_family}{epidisttree_family}(family, ...)
 }
 \arguments{
-\item{family}{The family of a \code{epidisttree} fit.}
+\item{family}{The family of an \code{epidisttree} fit.}
 
 \item{...}{Not used.}
 }
@@ -15,7 +15,7 @@
 The value of \code{\link[epidist:epidist_delay_family]{epidist::epidist_delay_family()}}.
 }
 \description{
-\code{epidist} uses it to summarise a \code{epidisttree} fit, with
+\code{epidist} uses it to summarise an \code{epidisttree} fit, with
 \code{\link[epidist:delay_summary_draws]{epidist::delay_summary_draws()}} for example.
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}} summarises every delay.
 }

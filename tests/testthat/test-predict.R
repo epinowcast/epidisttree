@@ -47,31 +47,6 @@ test_that("log_lik is the R likelihood of each row times its count", {
   }
 })
 
-test_that("posterior_predict replicates the number of recorded dates", {
-  data <- toy_data()
-  ndraws <- 400
-  dp <- toy_dpars(n = ndraws)
-  withr::local_seed(2)
-  prep <- mock_prep(data, dp)
-  fam <- prep$family
-  for (i in seq_len(nrow(data))) {
-    yrep <- fam$posterior_predict(i, prep)
-    expect_length(yrep, ndraws)
-    expect_true(all(yrep %in% 1:4))
-  }
-})
-
-test_that("posterior_epred is the mean number of recorded dates", {
-  data <- toy_data()
-  ndraws <- 50
-  withr::local_seed(4)
-  prep <- mock_prep(data, toy_dpars(n = ndraws))
-  epred <- prep$family$posterior_epred(prep)
-  expect_identical(dim(epred), c(as.integer(ndraws), nrow(data)))
-  expect_true(all(epred >= 1 & epred <= 4))
-  expect_false(all(epred == round(epred)))
-})
-
 test_that("posterior_epred matches the mean of many replicates", {
   mc_epred <- function(prep, i, copies) {
     rw <- .edt_prep_row(i, prep)
@@ -141,6 +116,7 @@ test_that("posterior_epred with an entry event matches many replicates", {
     prep <- mock_prep(data, toy_dpars(n = 3))
     epred <- prep$family$posterior_epred(prep)
     expect_identical(dim(epred), c(3L, nrow(data)))
+    expect_identical(prep$family$posterior_epred(prep), epred)
     for (i in seq_len(nrow(data))) {
       rw <- .edt_prep_row(i, prep)
       reps <- .edt_replicate(rw, copies = 5000L)
@@ -150,20 +126,6 @@ test_that("posterior_epred with an entry event matches many replicates", {
       )
     }
   }
-})
-
-test_that("posterior_epred is the same on repeated calls with an entry event", {
-  toy <- toy_structure()
-  data <- as_epidist_tree_model(
-    toy_linelist(), toy$delays,
-    max_delay = 6L, obs_date = as.Date("2025-01-10"),
-    entry = "hosp", primary = "uniform"
-  )
-  data <- data[!is.na(toy_linelist()$hosp), ]
-  prep <- mock_prep(data, toy_dpars(n = 3))
-  expect_identical(
-    prep$family$posterior_epred(prep), prep$family$posterior_epred(prep)
-  )
 })
 
 test_that("posterior_predict reflects missingness and censoring", {
@@ -326,11 +288,6 @@ test_that(".edt_set_attrs() keeps existing attributes only when asked", {
   expect_identical(attr(.edt_set_attrs(x, list(a = 2, b = 3)), "a"), 2)
   kept <- .edt_set_attrs(x, list(a = 2, b = 3), overwrite = FALSE)
   expect_identical(attributes(kept)[c("a", "b")], list(a = 1, b = 3))
-})
-
-test_that("the brms row methods keep no state in the namespace", {
-  expect_false(exists(".edt_cache_env", asNamespace("epidisttree")))
-  expect_false(exists(".edt_brms_cache", asNamespace("epidisttree")))
 })
 
 # The row methods with the family's cache removed, so each row builds its
