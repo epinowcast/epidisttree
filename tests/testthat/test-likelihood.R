@@ -298,3 +298,34 @@ test_that(".edt_pmf() matches dpcens() called once per draw", {
     expect_equal(flat[i, ], one, tolerance = 1e-12)
   }
 })
+
+test_that(".edt_pmf() keeps the order of draws with some over the maximum", {
+  D <- 30L
+  mu <- c(1.5, 45, 2, 4.1587)
+  sigma <- c(0.5, 1, 0.3, 0.0038877)
+  for (pgrowth in list(NULL, c(0.1, 0.2, -0.2, 0))) {
+    pmf <- .edt_pmf("lognormal", list(mu, sigma), D, D + 5L, pgrowth)
+    expect_equal(rowSums(pmf), rep(1, 4), tolerance = 1e-10)
+    expect_identical(pmf[, D + 1:5], matrix(0, 4, 5))
+    for (i in seq_along(mu)) {
+      one <- .edt_pmf("lognormal", list(mu[i], sigma[i]), D, D + 5L, pgrowth[i])
+      expect_identical(pmf[i, ], one[1, ])
+    }
+  }
+})
+
+test_that("the log scale pmf matches dpcens() where that has enough digits", {
+  D <- 30L
+  for (r in c(-0.2, 0.2)) {
+    got <- .edt_log_scale_pmf(
+      stats::plnorm, list(meanlog = 12, sdlog = 1), D, r
+    )
+    want <- primarycensored::dpcens(
+      0:(D - 1), stats::plnorm,
+      pwindow = 1, swindow = 1, L = 0, D = D,
+      dprimary = primarycensored::dexpgrowth, primary_args = list(r = r),
+      meanlog = 12, sdlog = 1
+    )
+    expect_equal(got, want, tolerance = 1e-8)
+  }
+})
