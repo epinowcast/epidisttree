@@ -1,12 +1,15 @@
 # Draw group effects from their standard deviations and correlations
 
 `brms` can draw them for new levels, but afresh for each prediction, so
-a person's delays and the true values would not share them.
+a person's delays and the true values would not share them. A known
+covariance of the levels is applied where the Stan code of `brms` does.
+That is before the standard deviations of `by`, unless the effects of a
+level are correlated.
 
 ## Usage
 
 ``` r
-.edt_draw_groups(ranef, values, variables)
+.edt_draw_groups(ranef, values, variables, known = NULL)
 ```
 
 ## Arguments
@@ -23,6 +26,11 @@ a person's delays and the true values would not share them.
 - variables:
 
   Names of the group effects.
+
+- known:
+
+  A list with the Cholesky factor of each known covariance, named
+  `Lcov_` and the `id` of its effects, such as the Stan data.
 
 ## Value
 

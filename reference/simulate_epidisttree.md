@@ -46,7 +46,8 @@ simulate_epidisttree(
   max_delay = 30,
   data = NULL,
   formula = NULL,
-  values = NULL
+  values = NULL,
+  data2 = NULL
 )
 ```
 
@@ -175,6 +176,13 @@ simulate_epidisttree(
 
   Named vector of the true values of the parameters in `formula`. Leave
   it out to get an error that lists the names to copy.
+
+- data2:
+
+  Optional named list of the objects that terms of `formula` look up, as
+  in [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html),
+  such as the matrix `A` of `(1 | gr(district, cov = A))`. The group
+  effects are then drawn with that covariance.
 
 ## Value
 

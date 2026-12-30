@@ -6,7 +6,16 @@ day as their root date and no other date.
 ## Usage
 
 ``` r
-.edt_unsampled_fit(data, delays, formula, family, start, end, max_delay = 30)
+.edt_unsampled_fit(
+  data,
+  delays,
+  formula,
+  family,
+  start,
+  end,
+  max_delay = 30,
+  data2 = NULL
+)
 ```
 
 ## Arguments
@@ -45,6 +54,13 @@ day as their root date and no other date.
   [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
   Delays are truncated to `0` to `max_delay - 1` days. `Inf` leaves a
   delay untruncated, for every delay or for some.
+
+- data2:
+
+  Optional named list of the objects that terms of `formula` look up, as
+  in [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html),
+  such as the matrix `A` of `(1 | gr(district, cov = A))`. The group
+  effects are then drawn with that covariance.
 
 ## Value
 

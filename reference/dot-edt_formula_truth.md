@@ -17,7 +17,8 @@ predictions of a fit do.
   simple,
   start,
   end,
-  max_delay
+  max_delay,
+  data2 = NULL
 )
 ```
 
@@ -76,6 +77,13 @@ predictions of a fit do.
   [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
   Delays are truncated to `0` to `max_delay - 1` days. `Inf` leaves a
   delay untruncated, for every delay or for some.
+
+- data2:
+
+  Optional named list of the objects that terms of `formula` look up, as
+  in [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html),
+  such as the matrix `A` of `(1 | gr(district, cov = A))`. The group
+  effects are then drawn with that covariance.
 
 ## Value
 

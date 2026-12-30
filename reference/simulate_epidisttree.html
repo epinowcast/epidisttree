@@ -149,7 +149,8 @@ whose entry event is on or before <code>obs_date</code> are in the line list.</p
 <span>  max_delay <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  values <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  values <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -271,6 +272,13 @@ covariate depends on the pathway. An <code>id</code> column names the people.</p
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
 <dd><p>Named vector of the true values of the parameters in
 <code>formula</code>. Leave it out to get an error that lists the names to copy.</p></dd>
+
+
+<dt id="arg-data-">data2<a class="anchor" aria-label="anchor" href="#arg-data-"></a></dt>
+<dd><p>Optional named list of the objects that terms of <code>formula</code> look
+up, as in <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brms::brm()</a></code>, such as the matrix <code>A</code> of
+<code>(1 | gr(district, cov = A))</code>. The group effects are then drawn with that
+covariance.</p></dd>
 
 </dl></div>
     <div class="section level2">

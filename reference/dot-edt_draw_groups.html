@@ -6,8 +6,14 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Draw group effects from their standard deviations and correlations — .edt_draw_groups"><meta name="description" content="brms can draw them for new levels, but afresh for each prediction, so a
-person's delays and the true values would not share them."><meta property="og:description" content="brms can draw them for new levels, but afresh for each prediction, so a
-person's delays and the true values would not share them."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+person's delays and the true values would not share them. A known
+covariance of the levels is applied where the Stan code of brms does. That
+is before the standard deviations of by, unless the effects of a level are
+correlated."><meta property="og:description" content="brms can draw them for new levels, but afresh for each prediction, so a
+person's delays and the true values would not share them. A known
+covariance of the levels is applied where the Stan code of brms does. That
+is before the standard deviations of by, unless the effects of a level are
+correlated."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -79,12 +85,15 @@ person's delays and the true values would not share them."><meta property="og:im
 
     <div class="ref-description section level2">
     <p><code>brms</code> can draw them for new levels, but afresh for each prediction, so a
-person's delays and the true values would not share them.</p>
+person's delays and the true values would not share them. A known
+covariance of the levels is applied where the Stan code of <code>brms</code> does. That
+is before the standard deviations of <code>by</code>, unless the effects of a level are
+correlated.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_draw_groups</span><span class="op">(</span><span class="va">ranef</span>, <span class="va">values</span>, <span class="va">variables</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_draw_groups</span><span class="op">(</span><span class="va">ranef</span>, <span class="va">values</span>, <span class="va">variables</span>, known <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -102,6 +111,11 @@ coefficients it has are kept.</p></dd>
 
 <dt id="arg-variables">variables<a class="anchor" aria-label="anchor" href="#arg-variables"></a></dt>
 <dd><p>Names of the group effects.</p></dd>
+
+
+<dt id="arg-known">known<a class="anchor" aria-label="anchor" href="#arg-known"></a></dt>
+<dd><p>A list with the Cholesky factor of each known covariance, named
+<code>Lcov_</code> and the <code>id</code> of its effects, such as the Stan data.</p></dd>
 
 </dl></div>
     <div class="section level2">

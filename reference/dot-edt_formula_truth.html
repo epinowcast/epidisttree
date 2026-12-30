@@ -97,7 +97,8 @@ predictions of a fit do.</p>
 <span>  <span class="va">simple</span>,</span>
 <span>  <span class="va">start</span>,</span>
 <span>  <span class="va">end</span>,</span>
-<span>  <span class="va">max_delay</span></span>
+<span>  <span class="va">max_delay</span>,</span>
+<span>  data2 <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -149,6 +150,13 @@ stops if both are given and differ.</p></dd>
 per delay named by delay, as in <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>. Delays
 are truncated to <code>0</code> to <code>max_delay - 1</code> days. <code>Inf</code> leaves a delay
 untruncated, for every delay or for some.</p></dd>
+
+
+<dt id="arg-data-">data2<a class="anchor" aria-label="anchor" href="#arg-data-"></a></dt>
+<dd><p>Optional named list of the objects that terms of <code>formula</code> look
+up, as in <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brms::brm()</a></code>, such as the matrix <code>A</code> of
+<code>(1 | gr(district, cov = A))</code>. The group effects are then drawn with that
+covariance.</p></dd>
 
 </dl></div>
     <div class="section level2">
