@@ -1,0 +1,29 @@
+name: Set up CmdStan
+description: Install the latest CmdStan, after cmdstanr is installed.
+inputs:
+  expose-functions:
+    description: >
+      Whether Stan functions will be exposed in R, which needs SUNDIALS built
+      with -fPIC.
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: epinowcast/actions/install-cmdstan@v1
+      with:
+        cmdstan-version: 'latest'
+        num-cores: 2
+
+    # Only SUNDIALS is built again, as nothing else depends on the flag.
+    - name: Build SUNDIALS with -fPIC
+      if: inputs.expose-functions == 'true'
+      run: |
+        cd "$(Rscript -e 'cat(cmdstanr::cmdstan_path())')"
+        if ! grep -qs -- "-fPIC" make/local; then
+          echo "CPPFLAGS_SUNDIALS += -fPIC" >> make/local
+          find stan/lib/stan_math/lib/sundials_* \
+            \( -name "*.o" -o -name "*.a" \) -delete
+          make -j2 build
+        fi
+      shell: bash

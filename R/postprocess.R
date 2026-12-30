@@ -19,9 +19,11 @@
 #' [epidisttree_delay_parameter_draws()],
 #' [epidisttree_delay_summary_draws()], [epidisttree_prob_draws()],
 #' [epidisttree_pathway_draws()] and [epidisttree_root_draws()] take rows of
-#' covariates as `newdata`. They also take `fit$data`. That has rows with a
-#' count `n` of 0, such as those for the days of the root curve, which hold no
-#' individuals and are left out.
+#' covariates as `newdata`. They also take `fit$data` or some of its rows.
+#' Its rows for the days of the root curve hold no individuals and are left
+#' out. When a parameter uses a covariate derived from the pathway,
+#' `fit$data` has a row for each pathway of each individual, and draws are
+#' given at all of them.
 #'
 #' [epidisttree_date_draws()] and [epidisttree_projected_draws()] need the
 #' recorded dates of each individual, so their `newdata` must be model data
@@ -101,8 +103,8 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #'   left out, as the curve is shared by every row. When a parameter uses a
 #'   covariate derived from the pathway, the strata are those of the rows
 #'   with individuals, so they hold only combinations of covariates that
-#'   occur. Rows of `fit$data` that hold no individuals are left out (see
-#'   the section on new data).
+#'   occur. Rows of `fit$data` for the days of the root curve are left out
+#'   (see the section on new data).
 #' @inheritSection epidisttree_delay_parameter_draws New data
 #' @param vars Variables to stratify by, passed to
 #'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.

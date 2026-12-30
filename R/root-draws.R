@@ -14,8 +14,8 @@
 #'   covariates in the model's formulas. Defaults to one row per
 #'   stratum of the variables in the `lroot` formula, from
 #'   [epidist::epidist_strata()]. The day, `root_day`, is left out, as every
-#'   day of the root window is returned. Rows of `fit$data` that hold no
-#'   individuals are left out.
+#'   day of the root window is returned. Rows of `fit$data` for the
+#'   days of the root curve are left out.
 #' @param vars Variables to stratify by, passed to
 #'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
 #'   Defaults to the variables in the `lroot` formula.

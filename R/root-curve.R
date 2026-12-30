@@ -527,7 +527,8 @@
 #' @return A logical vector over the rows.
 #' @keywords internal
 .edt_in_window <- function(data) {
-  in_window <- data$n == 0
+  # `$` would match the start of a name, and new data may have no count.
+  in_window <- data[["n"]] == 0
   if (!is.null(data[["edt_unit"]])) {
     in_window <- in_window & data[["edt_unit"]] == 0
   }

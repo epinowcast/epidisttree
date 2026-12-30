@@ -51,10 +51,7 @@ jobs:
               --title "chronofix fits" \
               --notes "Summaries of the chronofix fits used by the articles. Written by the fit-chronofix workflow."
 
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+      - uses: ./.github/actions/setup-r
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -104,10 +101,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+      - uses: ./.github/actions/setup-r
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:

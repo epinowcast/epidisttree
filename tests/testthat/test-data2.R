@@ -90,6 +90,24 @@ test_that("a known covariance matrix changes no start or setting", {
   }
 })
 
+test_that("epidist() fits a known covariance matrix", {
+  skip_on_cran()
+  for (latent in c(FALSE, TRUE)) {
+    model <- site_model(latent = latent)
+    for (on in c("mu", "lroot")) {
+      fit <- suppressWarnings(suppressMessages(epidist::epidist(
+        model,
+        formula = site_formula(on, "(1 | gr(site, cov = A))"),
+        data2 = list(A = known), backend = "rstan", empty = TRUE
+      )))
+      expect_equal(
+        tcrossprod(brms::standata(fit)$Lcov_1), known,
+        ignore_attr = TRUE, tolerance = 1e-8
+      )
+    }
+  }
+})
+
 test_that("update() keeps or replaces the known covariance matrix", {
   skip_on_cran()
   other <- diag(3)

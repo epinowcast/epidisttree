@@ -25,15 +25,13 @@ It treats each recorded date as a mixture of right and wrong, and `epidisttree` 
 The *marginal model*, `as_epidist_tree_model()`, sums over the true dates.
 The *latent model*, `as_epidist_tree_latent_model()`, samples them, as `chronofix` does.
 
-With the settings of `chronofix`, the marginal model gives nearly the same delays on an Ebola line list (Section \@ref(chronofix-settings)).
-
 # The models side by side {#side-by-side}
 
 ```{r side-by-side, echo = FALSE, fig.cap = "One person's onset and hospital admission in each model. A: chronofix samples one time for each event and whether its recorded date is wrong. B: the latent model samples a time for each case, right and wrong, and sums over the two. C: the marginal model sums over whole days, and dates are drawn after the fit.", fig.alt = "Three panels, each with a row of days for onset and one for hospital admission, and the recorded day of each marked. Panel A has one dot in each row, inside the recorded day where z is 0 and outside it where z is 1. Panel B has two dots in each row, a filled one inside the recorded day and an open one outside it. Panel C has a bar on every day, tallest on the recorded day.", out.width = "100%"}
 knitr::include_graphics(file.path("figures", "chronofix-epidisttree.svg"))
 ```
 
-All three models link a person's true dates by delays, and use each recorded date to check the others (Figure \@ref(fig:side-by-side)).
+All three models link a person's true dates by delays, and use each recorded date to check the others (Figure \@ref(fig:side-by-side) and Table \@ref(tab:compare)).
 The `chronofix` sampler updates the true times, the error indicators and the delay parameters in turn.
 
 | | `chronofix` | `epidisttree` |
@@ -75,7 +73,7 @@ fit <- epidist::epidist(
 ```
 
 - `as_epidisttree_delays()` converts a `chronofix` delay map. It drops the distributions, so give the families again when fitting.
-- `obs_date = Inf` says that every event has happened.
+- `obs_date = Inf` is for a line list where every event has happened.
 - `primary = "uniform"` makes every date of the first event equally likely.
 - `date_min` starts the range of wrong dates 30 days before the earliest recorded date. The range ends at the latest recorded date, not 30 days after it.
 - `0 + group` gives each group its own delay. Use `1` for a delay whose groups share a row of the delay map. Later delays have their own parameters, such as `muonsethosp`.
@@ -93,7 +91,6 @@ They also agree on which dates are likely to be wrong (see the [Ebola article](h
 `chronofix` has no term for when first events happen, so a missing onset is equally likely on any day before the delays are taken into account.
 This puts imputed onsets too early while cases grow and too late while they fall.
 By default `epidisttree` estimates a smooth curve of first events with the delays, which follows growth and decline.
-In simulations the marginal model took 2.7 times as long to fit with the curve as with a flat prior.
 The choice moves the delays little, except when cases fall and delays are long (see the [growth-rates article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 ## Line lists from an ongoing outbreak {#censoring}

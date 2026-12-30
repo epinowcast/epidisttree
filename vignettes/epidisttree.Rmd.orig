@@ -25,11 +25,12 @@ knitr::opts_chunk$set(
   error = FALSE,
   fig.path = file.path("figures", "epidisttree-")
 )
+source(file.path("fits", "_check-fit.R"))
 ```
 
 Line lists record several dates for each person, such as symptom onset, report, hospital admission and death.
 Some of these dates are missing and some are wrong.
-During an outbreak, some events have not happened by the extraction date, so delays into them are cut off (*right censoring*), and people whose entry event is after it are left out (*right truncation*).
+During an outbreak, some events have not happened by the extraction date, so delays into them are cut off (*right censoring*), and people who would enter the line list after it are left out (*right truncation*).
 `epidisttree` estimates the delays between events while allowing for all three (see the [model schematic](https://epidisttree.epinowcast.org/articles/model.html#overview)).
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
@@ -94,8 +95,8 @@ We draw each wrong date uniformly over the outbreak.
 The line list is extracted on 1 March, so some events have not happened yet.
 We simulate lognormal delays, but [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html) supports any family that `epidist` supports.
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) sets a different family for each delay.
+Give `simulate_epidisttree()` a `formula` and the true `values` of its parameters to simulate from the model you want to fit.
 
-Some dates are missing and, in the hospital pathway, some later events have not happened by 1 March.
 The simulation also returns the true dates and which recorded dates are wrong.
 
 ```{r sim-errors}
@@ -133,7 +134,7 @@ max_delay_text <- paste(
 
 By default we assume that a wrong date is equally likely to fall on any day from `date_min` to `obs_date`.
 We also assume that the date of each person's first event follows a smooth curve over time, which is estimated with the delays.
-By default this curve can rise and fall once, so an outbreak with more than one wave needs a [more flexible curve](https://epidisttree.epinowcast.org/articles/model.html#root).
+By default this curve can follow two waves, and an outbreak with more may need a [more flexible curve](https://epidisttree.epinowcast.org/articles/model.html#root).
 Each delay has a longest possible value, `max_delay`, set by default from its recorded delays.
 Here these are `r max_delay_text`.
 
@@ -146,28 +147,30 @@ To read more:
 
 # Fit the model {#fit}
 
-We now fit the model.
-It estimates every delay, and the probabilities that a date is missing or wrong, at the same time.
+The fit estimates every delay, and the probabilities that a date is missing or wrong, at the same time.
 
 ```{r fit, results = "hide"}
 fit <- epidist(
   data,
   formula = mu ~ 1,
   family = lognormal(),
-  chains = 2, cores = 2, iter = 1000, refresh = 0
+  chains = 2, cores = 2, refresh = 0
 )
 ```
 
+```{r check-fit, include = FALSE}
+check_fit(fit, "getting started")
+```
+
 We fit lognormal delays, with an intercept for each parameter (`mu ~ 1`).
-We run two short chains to keep this vignette quick.
-For an analysis, run more chains and iterations.
+We run two chains to keep this vignette quick.
+For an analysis, run more chains.
 
 To read more:
 
 - [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html) to give each delay its own family;
 - the [README](https://epidisttree.epinowcast.org/#installation) for the `cmdstanr` backend, which needs CmdStan;
 - `brms::threading()` to run each chain on several cores.
-  It helps for large line lists, about 1.3 times faster at 7000 cases in our runs, and slows small ones, about 0.6 times as fast at 500 cases.
 
 We then check that the chains agree.
 
@@ -178,9 +181,9 @@ summary(fit)
 The parameters of the second and third delays are suffixed with their names, `onsethosp` and `hospdeath`.
 Every R-hat is close to 1, so the chains agree.
 R-hat can also be close to 1 when every chain treats nearly every date as wrong, which puts `perror` near 1 and makes the delays too short.
-`summary()` warns when a chain does this, and [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html) gives the mean of `perror` for each chain.
+`summary()` warns when a chain does this, and also when a delay is longer than its `max_delay`.
+[`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html) returns these checks, such as the mean of `perror` for each chain.
 There is no warning here.
-The root curve usually has the lowest effective sample sizes, so check them there first.
 
 # Delays {#delay-estimates}
 
@@ -206,6 +209,7 @@ We can also plot the delay distributions these parameters imply.
 plot(draws, type = "delay", true_values = sim$true_delays)
 ```
 
+The fitted delays are close to those we simulated (Figure \@ref(fig:delay-plot)).
 `type = "delay"` plots each delay before daily censoring.
 The draws are in the long format of `tidybayes`, so `ggdist` and `tidybayes` summaries work on them directly.
 
@@ -283,10 +287,15 @@ moved <- filter(person_dates, p_error >= 0.95)
 filled <- filter(person_dates, is.na(recorded))
 moved_event <- event_text[[as.character(first(pull(moved, event)))]]
 filled_event <- event_text[[as.character(first(pull(filled, event)))]]
+filled_when <- if (first(pull(filled, p_happened)) < 0.5) {
+  "after 1 March, so it has probably not happened yet"
+} else {
+  "on or before 1 March, so its date is probably missing"
+}
 ```
 
 The recorded `r moved_event` does not fit this person's other dates, so the draws move it (Figure \@ref(fig:linelist)).
-The `r filled_event` has no recorded date, and the draws put it after 1 March, so it has probably not happened yet.
+The `r filled_event` has no recorded date, and most draws put it `r filled_when`.
 The spread of the points shows how sure the model is of each date.
 
 Here is the summary of their dates.
@@ -335,7 +344,8 @@ plot_epidisttree_dates(draws, n = 20, obs_date = obs_date) +
 
 Of the `r dates |> filter(p_error >= 0.5) |> pull(id) |> n_distinct()` people with at least one likely error, Figure \@ref(fig:dates-plot) shows the first 20, each wrong date moved to its posterior median.
 `plot_epidisttree_dates()` summarises the draws itself.
-A likely error has an error probability of at least 0.5, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
+The labels are those of `epidisttree_summarise_dates()`.
+A likely error has an error probability of at least 0.5, a highly likely one of at least 0.95, and *not yet happened* marks unrecorded events that probably had not happened by the observation time.
 
 ## Imputed line lists {#imputed}
 
@@ -510,9 +520,12 @@ The recorded share of every event is close to the replicates, so the model also 
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
 - Every event shares one error and one missingness probability by default.
   Name an event's offset in the formula to let it differ, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
+- Compare fits with `loo()`, or with `kfold()`, which refits the model without some of the people.
+- `update()` refits with a new formula, prior or data.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_tree_model()`.
 - See the [Ebola case study](https://epidisttree.epinowcast.org/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right censoring and truncation adjustment.
 - See the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html#project) for `epidisttree_projected_draws()`, which projects the line list to a later date.
+- See the [README](https://epidisttree.epinowcast.org/#related-packages) for related packages.
 
 ## References {-}
