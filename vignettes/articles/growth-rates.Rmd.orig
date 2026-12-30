@@ -653,7 +653,7 @@ p_onset_when
 - In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and closer to the truth with the other three.
 - In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior.
   The other three put them `r late_error()` days too early, most with the default curve and least with exponential growth.
-  Only `r late_people()` people are in that window, so the intervals are wide, and every one includes zero error.
+  Only `r late_people()` people are in that window, so the intervals are wide.
 - When incidence is flat the four fits agree.
 - On the peaked line list every fit is close to the truth near the peak.
   People first recorded in its first two weeks have onsets too late with both curves, which put too few onsets there.
@@ -836,11 +836,17 @@ missed <- conv |>
     !(model == "estimated bend" & grepl("growing|declining", line_list)),
     !(model == "Gaussian process" & grepl("^(flat|peaked)", line_list))
   )
-message(paste(utils::capture.output(print(
-  as.data.frame(select(bind_rows(conv, wave_conv), model, line_list, rhat, ess, ess_tail, divergent, seconds)),
-  digits = 4
-)), collapse = "\n"))
-message("MISSED: ", paste(missed$model, missed$line_list, sep = ", ", collapse = "; "))
+# Written past knitr, which drops the output of a hidden chunk.
+bind_rows(conv, wave_conv) |>
+  select(model, line_list, rhat, ess, ess_tail, divergent, seconds) |>
+  as.data.frame() |>
+  print(digits = 4) |>
+  utils::capture.output() |>
+  writeLines(con = stderr())
+writeLines(
+  paste("MISSED:", pull(missed, model), pull(missed, line_list)),
+  con = stderr()
+)
 # Mean over line lists, by model and optionally delay length.
 cost <- function(m, d = NULL, what = "seconds") {
   x <- filter(conv, model == m)
