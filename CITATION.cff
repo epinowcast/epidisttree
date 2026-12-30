@@ -13,9 +13,10 @@ version: 0.1.0
 abstract: Estimates the delays between events in an epidemiological line list, such
   as onset to hospital admission and admission to death, while allowing for recorded
   dates that are wrong, dates that are missing and events that have not happened yet.
-  True event dates are linked by delays on a tree, and each recorded date may be wrong
-  or missing. It draws on Knock and Nash (2026) <https://github.com/epic-ic/chronofix>,
-  Ward et al. (2022) <https://doi.org/10.1136/bmj-2022-073153>, Funk (2026) <https://github.com/epiforecasts/cfrnow>,
+  True event dates are linked by delays on a tree, in which each event after the first
+  follows one earlier event, and each recorded date may be wrong or missing. It draws
+  on Knock and Nash (2026) <https://github.com/epic-ic/chronofix>, Ward et al. (2022)
+  <https://doi.org/10.1136/bmj-2022-073153>, Funk (2026) <https://github.com/epiforecasts/cfrnow>,
   Funk and Abbott (2026) <https://github.com/epiforecasts/andv-linelist-analysis>
   and Abbott (2026) <https://github.com/EpiAware/ComposedDistributions.jl>. By default
   the true dates and error indicators are marginalised out of the likelihood, using
@@ -46,7 +47,7 @@ preferred-citation:
     orcid: https://orcid.org/0000-0001-8057-8037
   year: '2026'
   url: https://github.com/epinowcast/epidisttree
-repository: https://epinowcast.r-universe.dev/src/contrib/epidisttree_0.1.0.tar.gz?sha256=4d42d168067abab269724fd6fda1124ab809d2b056f5b29c9e9ba6bfc24a11bf&file=
+repository: https://epinowcast.r-universe.dev/src/contrib/epidisttree_0.1.0.tar.gz?sha256=8e14058eccf66ef7419a023722f230883043702a15b7786ce376cbc4ade62bc3&file=
 repository-code: https://github.com/epinowcast/epidisttree
 url: https://epidisttree.epinowcast.org/
 contact:
