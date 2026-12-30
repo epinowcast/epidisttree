@@ -23,7 +23,6 @@ Availability using Additional_repositories specification:
 This is a new submission.
 'cmdstanr' is suggested for an optional backend and is only used by tests that are skipped on CRAN.
 
-The examples that fit a model are wrapped in `\dontrun{}`, as in 'epidist'.
-Each compiles a Stan model and takes about a minute, so running them under `\donttest{}` would add several minutes of Stan fits to the check.
+The examples that fit a model are wrapped in `@examplesIf interactive()`, as each compiles a Stan model and takes about a minute.
 All other examples run.
 Tests that compile or fit Stan models are skipped on CRAN.

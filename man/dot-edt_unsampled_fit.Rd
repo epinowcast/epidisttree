@@ -23,7 +23,8 @@
 \item{formula}{Optional formula of the model, as in \code{\link[epidist:epidist]{epidist::epidist()}}.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
-the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own.}
+the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own or to
+set the error family.}
 
 \item{start, end}{First and last possible dates of the root event.}
 

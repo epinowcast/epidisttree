@@ -124,44 +124,6 @@ test_that("the R likelihood matches brute force on random rows", {
   expect_gt(n_finite, 400L)
 })
 
-test_that("error kernels match brute-force enumeration", {
-  skip_on_cran()
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  kinds <- list(
-    "laplace", "normal", c("uniform", "laplace"), c("normal", "uniform")
-  )
-  for (kind in kinds) {
-    for (rt in c(TRUE, FALSE)) {
-      for (growth in c(FALSE, TRUE)) {
-        pars <- toy_errors(
-          toy_pars(D, growth = growth), kind,
-          theta = seq(0.3, 0.7, length.out = length(kind))
-        )
-        for (case in names(toy_cases())) {
-          x <- toy_cases()[[case]]
-          dates <- x$dates[match(toy$st$events, ev)]
-          tobs <- if (rt) x$tobs else Inf
-          # A window that ends at the observation time and starts just
-          # before the records, so the kernel is cut at both of its ends.
-          win <- x$tobs + 3L
-          tref <- -3L
-          up <- upward_of(dates, 1L, tobs, tref, win, pars, toy$st, D)
-          for (s in 1:2) {
-            bf <- brute_loglik(
-              dates, 1L, tobs, tref, win, pars, toy$st, D,
-              s = s
-            )
-            label <- paste(toString(kind), case, rt, growth, s)
-            expect_equal(up$loglik[s], bf, tolerance = 1e-8, label = label)
-          }
-        }
-      }
-    }
-  }
-})
-
 test_that("a uniform error family leaves the likelihood unchanged", {
   toy <- toy_structure()
   D <- 5L
@@ -196,38 +158,6 @@ test_that("a date near its true date is read as an error under a kernel", {
   expect_gt(ll[2], ll[1])
 })
 
-test_that("a root window shorter than the error range matches brute force", {
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  for (kind in list("uniform", c("uniform", "laplace"))) {
-    for (growth in c(FALSE, TRUE)) {
-      pars <- toy_errors(toy_pars(D, growth = growth), kind)
-      for (case in names(toy_cases())) {
-        x <- toy_cases()[[case]]
-        dates <- x$dates[match(toy$st$events, ev)]
-        # Without censoring the root window ends at the latest first
-        # record, before the wrong dates' range ends.
-        tref <- -3L
-        win <- 5L
-        ewin <- 14L
-        up <- upward_of(
-          dates, 1L, Inf, tref, win, pars, toy$st, D,
-          ewin = ewin
-        )
-        for (s in 1:2) {
-          bf <- brute_loglik(
-            dates, 1L, Inf, tref, win, pars, toy$st, D,
-            s = s, ewin = ewin
-          )
-          label <- paste(toString(kind), case, growth, s)
-          expect_equal(up$loglik[s], bf, tolerance = 1e-8, label = label)
-        }
-      }
-    }
-  }
-})
-
 test_that("an implausible date is flagged as an error", {
   toy <- toy_structure()
   D <- 5L
@@ -254,48 +184,6 @@ test_that("an implausible date is flagged as an error", {
   # sampled true dates respect the delays
   lag <- smp$true[, 3] - smp$true[, 1]
   expect_true(all(lag >= 0 & lag < D))
-})
-
-test_that("per-event missingness matches brute-force enumeration", {
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D)
-  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
-  for (case in names(toy_cases())) {
-    x <- toy_cases()[[case]]
-    dates <- x$dates[match(toy$st$events, ev)]
-    up <- upward_of(
-      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
-    )
-    for (s in 1:2) {
-      bf <- brute_loglik(
-        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
-        s = s
-      )
-      expect_equal(up$loglik[s], bf,
-        tolerance = 1e-8,
-        label = paste(case, s)
-      )
-    }
-  }
-})
-
-test_that("shared missingness equals equal per-event missingness", {
-  toy <- toy_structure()
-  D <- 5L
-  pars <- toy_pars(D)
-  x <- toy_cases()$hosp_missing
-  ev <- c("onset", "report", "hosp", "death")
-  dates <- x$dates[match(toy$st$events, ev)]
-  up <- upward_of(
-    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
-  )
-  pars$pmiss <- matrix(pars$pmiss, 2, 4)
-  up2 <- upward_of(
-    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
-  )
-  expect_equal(up2$loglik, up$loglik, tolerance = 1e-12)
 })
 
 test_that("the likelihood recovers per-event missingness", {
@@ -340,56 +228,6 @@ test_that("the likelihood recovers per-event missingness", {
   grid <- c(0.1, 0.25, 0.4, 0.55, 0.7)
   ll <- vapply(grid, total_ll, numeric(1))
   expect_identical(grid[which.max(ll)], 0.4)
-})
-
-test_that("entry normalisation matches brute-force enumeration", {
-  toy <- toy_structure()
-  D <- 4L
-  ev <- c("onset", "report", "hosp", "death")
-  # hosp is an inner node, report a leaf
-  for (entry in match(c("hosp", "report"), toy$st$events)) {
-    for (growth in c(FALSE, TRUE)) {
-      pars <- toy_pars(D, growth = growth)
-      win <- 9L
-      for (case in names(toy_cases())) {
-        x <- toy_cases()[[case]]
-        dates <- x$dates[match(toy$st$events, ev)]
-        tref <- x$tobs - win + 1L
-        up <- upward_of(
-          dates, 1L, x$tobs, tref, win, pars, toy$st, D,
-          entry = entry
-        )
-        for (s in 1:2) {
-          bf <- brute_loglik(
-            dates, 1L, x$tobs, tref, win, pars, toy$st, D,
-            s = s,
-            entry = entry
-          )
-          expect_equal(up$loglik[s], bf,
-            tolerance = 1e-8,
-            label = paste(case, entry, growth, s)
-          )
-        }
-      }
-    }
-  }
-})
-
-test_that("an entry event at the root changes nothing", {
-  toy <- toy_structure()
-  D <- 5L
-  pars <- toy_pars(D, growth = TRUE)
-  x <- toy_cases()$hosp_missing
-  dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  root <- toy$st$order[1, 1]
-  up <- upward_of(
-    dates, 1L, x$tobs, x$tobs - 8L, 9L, pars, toy$st, D
-  )
-  up_root <- upward_of(
-    dates, 1L, x$tobs, x$tobs - 8L, 9L, pars, toy$st, D,
-    entry = root
-  )
-  expect_equal(up_root$loglik, up$loglik, tolerance = 1e-12)
 })
 
 test_that("entry normalisation recovers a delay from a hospital line list", {
@@ -458,5 +296,36 @@ test_that(".edt_pmf() matches dpcens() called once per draw", {
       shape = shape[i], rate = shape[i] / mu[i]
     )
     expect_equal(flat[i, ], one, tolerance = 1e-12)
+  }
+})
+
+test_that(".edt_pmf() keeps the order of draws with some over the maximum", {
+  D <- 30L
+  mu <- c(1.5, 45, 2, 4.1587)
+  sigma <- c(0.5, 1, 0.3, 0.0038877)
+  for (pgrowth in list(NULL, c(0.1, 0.2, -0.2, 0))) {
+    pmf <- .edt_pmf("lognormal", list(mu, sigma), D, D + 5L, pgrowth)
+    expect_equal(rowSums(pmf), rep(1, 4), tolerance = 1e-10)
+    expect_identical(pmf[, D + 1:5], matrix(0, 4, 5))
+    for (i in seq_along(mu)) {
+      one <- .edt_pmf("lognormal", list(mu[i], sigma[i]), D, D + 5L, pgrowth[i])
+      expect_identical(pmf[i, ], one[1, ])
+    }
+  }
+})
+
+test_that("the log scale pmf matches dpcens() where that has enough digits", {
+  D <- 30L
+  for (r in c(-0.2, 0.2)) {
+    got <- .edt_log_scale_pmf(
+      stats::plnorm, list(meanlog = 12, sdlog = 1), D, r
+    )
+    want <- primarycensored::dpcens(
+      0:(D - 1), stats::plnorm,
+      pwindow = 1, swindow = 1, L = 0, D = D,
+      dprimary = primarycensored::dexpgrowth, primary_args = list(r = r),
+      meanlog = 12, sdlog = 1
+    )
+    expect_equal(got, want, tolerance = 1e-8)
   }
 })

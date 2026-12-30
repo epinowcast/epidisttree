@@ -35,7 +35,7 @@ of \code{prep}, put first.}
 \code{method} and \code{nsim}, which keep its defaults when not given.}
 }
 \value{
-A \code{epidisttree_delay_draws} object, as returned by
+An \code{epidisttree_delay_draws} object, as returned by
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}}, or by
 \code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}} when \code{summarise} is \code{FALSE}.
 }

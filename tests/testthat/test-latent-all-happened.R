@@ -8,7 +8,7 @@ chain_rows <- function(obs_date = Inf, max_delay = 6, upper = FALSE, ...) {
   d0 <- as.Date("2025-01-10")
   rows <- data.frame(
     onset = d0 + c(0, 1, 3), report = d0 + c(2, 2, 4), hosp = d0 + c(4, 3, 6),
-    contact = d0 + c(4, 5, 7), seen = as.Date(c(Inf, d0 + 7, Inf))
+    contact = d0 + c(4, 5, 7), seen = .Date(c(Inf, d0 + 7, Inf))
   )
   if (upper) rows$report_upr <- rows$report + c(0, 1, 2)
   model <- suppressMessages(as_epidist_tree_latent_model(

@@ -10,6 +10,9 @@
 \item{data}{An \code{epidist_tree_model}.}
 
 \item{spec}{The model's parameters from \code{\link[=.edt_dpar_spec]{.edt_dpar_spec()}}.}
+
+\item{kernel}{Whether to write the cases of
+\code{epidisttree_delay_kernel_k()}, for events at nodes within the day.}
 }
 \value{
 Stan code as a string.

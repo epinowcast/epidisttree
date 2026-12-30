@@ -14,17 +14,24 @@ sums over them, so the model
 can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 }
 \details{
-The distributional parameters are, for each delay, its location and second
-parameter (see \code{\link[=epidisttree_delays]{epidisttree_delays()}}), \code{perror} and \code{pmiss} (logit
-link), an offset to each for every event, \verb{perror<event>} and
-\verb{pmiss<event>} (identity link, on the logit scale), the parameters of the
-error family (\code{errorscale}, \code{errorsd} and the mixing weights
-\verb{errortheta<family>}, see \code{\link[=epidisttree_family]{epidisttree_family()}}), \code{pgrowth} (identity
-link, with \code{primary = "expgrowth"}) and \code{lroot}, the log root curve (with
-\code{primary = "curve"}). Each takes a \code{brms} formula, for example
-\code{brms::bf(mu ~ 1, muhd ~ age, perror ~ site)}. The \code{perror} and \code{pmiss}
-formulas apply to every event. An offset's formula adds terms for its
-event alone, for example \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)}.
+The distributional parameters are:
+\itemize{
+\item the location and second parameter of each delay (see
+\code{\link[=epidisttree_delays]{epidisttree_delays()}}).
+\item \code{perror} and \code{pmiss} (logit link).
+\item an offset to each for every event, \verb{perror<event>} and \verb{pmiss<event>}
+(identity link, on the logit scale).
+\item the parameters of the error family, \code{errorscale}, \code{errorsd} and the mixing
+weights \verb{errortheta<family>} (see \code{\link[=epidisttree_family]{epidisttree_family()}}).
+\item \code{pgrowth} (identity link, with \code{primary = "expgrowth"}).
+\item \code{lroot}, the log root curve (with \code{primary = "curve"}).
+}
+
+Each takes a \code{brms} formula, for example
+\code{brms::bf(mu ~ 1, muhospdeath ~ age, perror ~ site)}. The \code{perror} and
+\code{pmiss} formulas apply to every event. An offset's formula adds terms for
+its event alone, for example
+\code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)}.
 That age effect needs a prior from you (see \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}).
 An offset is fixed at \code{0} unless the formula names it.
 

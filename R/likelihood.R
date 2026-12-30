@@ -2,7 +2,7 @@
 #'
 #' The name in `epidist`'s primary event registry (see
 #' [epidist::epidist_primary()]). A root curve is uniform within each day.
-#' @param data A `epidisttree` model data set.
+#' @param data An `epidisttree` model data set.
 #' @return `"expgrowth"` or `"uniform"`.
 #' @keywords internal
 .edt_primary_name <- function(data) {
@@ -38,22 +38,56 @@
 #' @return A matrix with one row per draw and `width` columns.
 #' @keywords internal
 .edt_pmf <- function(family, dpars, D, width = D, pgrowth = NULL) {
-  each <- function(x) rep(x, each = D)
-  primary <- .edt_primary(pgrowth)
   n <- length(dpars[[1]])
   delay_dist <- epidist::epidist_family_dist(family)
+  pars_d <- delay_dist$args(stats::setNames(dpars, delay_dist$dpars))
+  p_exact <- if (delay_dist$name == "gengamma") .edt_pgengamma else delay_dist$p
+  below <- do.call(p_exact, c(list(rep(D, n)), pars_d, list(log.p = TRUE)))
+  rare <- !is.na(below) & below < log(1e-100)
+  pmf <- matrix(0, n, width)
+  for (s in which(rare)) {
+    pmf[s, seq_len(D)] <- .edt_log_scale_pmf(
+      p_exact, lapply(pars_d, function(x) x[s]), D, pgrowth[s]
+    )
+  }
+  if (all(rare)) {
+    return(pmf)
+  }
+  each <- function(x) rep(x[!rare], each = D)
+  primary <- .edt_primary(pgrowth)
   # The input checks draw random numbers, which would make the draws of a
   # call depend on how many pmfs it had already built.
-  pmf <- do.call(primarycensored::dpcens, c(
+  common <- do.call(primarycensored::dpcens, c(
     list(
-      x = rep(0:(D - 1), n), pdist = delay_dist$p, pwindow = 1,
+      x = rep(0:(D - 1), sum(!rare)), pdist = delay_dist$p, pwindow = 1,
       swindow = 1, L = 0, D = D, dprimary = primary$ddist,
       primary_args = lapply(primary$values, each), check = FALSE
     ),
-    lapply(delay_dist$args(stats::setNames(dpars, delay_dist$dpars)), each)
+    lapply(pars_d, each)
   ))
-  pmf <- matrix(pmf, nrow = n, ncol = D, byrow = TRUE)
-  return(cbind(pmf, matrix(0, n, width - D)))
+  pmf[!rare, seq_len(D)] <- matrix(common, ncol = D, byrow = TRUE)
+  return(pmf)
+}
+
+#' Daily delay pmf of a delay that is nearly always over its maximum
+#'
+#' The probability of a delay below `D` can be too small for a difference of
+#' distribution functions, or for a number at all, though the pmf given that
+#' the delay is below `D` is not. As in Stan, this works with logs.
+#' @param p Distribution function of the delay, with a `log.p` argument.
+#' @param args Named list of the parameters of `p`, one value each.
+#' @inheritParams .edt_pmf
+#' @param pgrowth Growth rate of the primary event, or `NULL`.
+#' @return A vector of `D` probabilities.
+#' @keywords internal
+.edt_log_scale_pmf <- function(p, args, D, pgrowth = NULL) {
+  nodes <- .edt_node_weights(20L, pgrowth)
+  # The log probability of a delay below each day from each time in the day.
+  lp <- outer(seq_len(D), nodes$u, function(d, u) {
+    return(do.call(p, c(list(d - u), args, list(log.p = TRUE))))
+  })
+  lcdf <- .edt_row_log_sum_exp(sweep(lp, 2, log(nodes$w[1, ]), "+"))
+  return(diff(c(0, exp(lcdf - lcdf[D]))))
 }
 
 #' One row of the data under one pathway, as the likelihood reads it
@@ -606,18 +640,16 @@
   root <- st$order[g, 1]
   limited <- .edt_is_limited(seq_len(n_e), entry, root)
   thr <- ifelse(limited, delta, 0)
-  children <- function(e) {
-    return(which(st$parent[g, ] == e & st$active[g, ] == 1L))
-  }
   # Whether the entry event is not at or below an event.
   clear <- function(e) {
-    return((e != entry) * prod(vapply(children(e), clear, numeric(1))))
+    below <- vapply(.edt_children(st, g, e), clear, numeric(1))
+    return((e != entry) * prod(below))
   }
   h <- function(e, y) {
     out <- matrix(1, n_s, length(y))
     rec <- y >= thr[e]
     out[, rec] <- pm[, e]
-    for (k in children(e)) {
+    for (k in .edt_children(st, g, e)) {
       out <- out * msg(k, y)
     }
     return(out)

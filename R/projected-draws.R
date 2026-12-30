@@ -20,6 +20,7 @@
 #' already in it.
 #' The model must be fitted with an observation date.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_date_draws
 #' @param obs_date The date to project the line list to, a `Date`, or `Inf`
 #'   for the fully reported line list.
@@ -35,8 +36,7 @@
 #'   Count the rows with a `projected` date by report date and event to
 #'   give the projected reports in each draw.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -61,12 +61,10 @@
 #'   dplyr::filter(projected, !is.na(projected)),
 #'   .draw, event, projected
 #' )
-#' }
 #' @export
 epidisttree_projected_draws <- function(object, newdata = NULL,
                                         obs_date = Inf, ndraws = NULL, ...) {
-  assert_scalar(obs_date)
-  obs_date <- as.Date(obs_date)
+  obs_date <- .Date(.edt_obs_days(obs_date))
   rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
   pp <- .edt_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {
@@ -104,7 +102,7 @@ epidisttree_projected_draws <- function(object, newdata = NULL,
   # A draw has only the events of its pathway.
   keep <- rep(TRUE, length(true))
   if (length(unique(s$pathway)) > 1L) keep <- !is.na(true)
-  out$projected <- as.Date(projected[keep])
+  out$projected <- .Date(projected[keep])
   out$new <- is_new[keep]
   out$error <- NULL
   return(out[c(

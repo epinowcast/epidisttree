@@ -213,6 +213,7 @@ test_that("a call without values lists every name needed", {
   )) {
     expect_match(text, paste0(nm, " = "), fixed = TRUE)
   }
+  expect_match(text, "intercept for mu of onset to report")
   expect_no_match(text, "r_district")
   expect_no_match(text, "b_pmiss")
   expect_error(
@@ -539,13 +540,6 @@ test_that("names the model uses cannot be covariates", {
   data <- cbind(form_people(), root_day = 1)
   expect_error(
     one_formula(mu ~ 1, c(b_Intercept = 1), data = data), "root_day"
-  )
-})
-
-test_that("each value says which delay it is for", {
-  skip_on_cran()
-  expect_error(
-    one_formula(mu ~ age), "intercept for mu of onset to report"
   )
 })
 

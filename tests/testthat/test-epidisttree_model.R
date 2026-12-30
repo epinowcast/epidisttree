@@ -433,31 +433,6 @@ test_that("obs_date can name a column of per-row extraction dates", {
   )
 })
 
-test_that("each model type has default priors for its parameters", {
-  delays <- with_families(
-    epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  )
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
-    hosp = as.Date(NA)
-  )
-  rt <- as_epidist_tree_model(
-    ll, delays,
-    obs_date = as.Date("2025-01-10"), primary = "expgrowth",
-    max_delay = 10
-  )
-  prior <- epidist::epidist_model_prior(rt, NULL)
-  expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
-  # The growth rate prior matches epidist's meta model.
-  expect_identical(prior$prior[prior$dpar == "pgrowth"], "normal(0, 0.25)")
-  retro <- as_epidist_tree_model(
-    ll, delays,
-    primary = "uniform", max_delay = 10
-  )
-  prior <- epidist::epidist_model_prior(retro, NULL)
-  expect_true(all(c("perror", "pmissonset") %in% prior$dpar))
-})
-
 test_that("rows with no recorded date do not set the observation time", {
   delays <- epidisttree_delays("onset", "report")
   ll <- data.frame(
@@ -522,17 +497,6 @@ test_that("the default date_min keeps the full root support", {
   }
 })
 
-test_that("the default root prior is a smooth curve", {
-  delays <- epidisttree_delays("onset", "report")
-  ll <- data.frame(
-    onset = as.Date(c("2025-01-01", "2025-01-02")),
-    report = as.Date(c("2025-01-03", "2025-01-05"))
-  )
-  d <- as_epidist_tree_model(ll, delays, max_delay = 5)
-  expect_identical(attr(d, "primary"), "curve")
-  expect_true(.edt_smooth_curve(d))
-})
-
 test_that("the default priors are pinned", {
   delays <- with_families(
     epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
@@ -557,6 +521,12 @@ test_that("the default priors are pinned", {
   )
   prior <- epidist::epidist_model_prior(flat, NULL)
   expect_false(any(prior$dpar == "lroot"))
+  growth <- suppressMessages(
+    as_epidist_tree_model(ll, delays, primary = "expgrowth", max_delay = 10)
+  )
+  prior <- epidist::epidist_model_prior(growth, NULL)
+  # The growth rate prior matches epidist's meta model.
+  expect_identical(prior_of(prior, "pgrowth"), "normal(0, 0.25)")
 })
 
 # An error family's model pieces: the family, the formula with its fixed
@@ -1088,6 +1058,13 @@ test_that("a main formula that names another delay's parameter errors", {
     "lf(sigmahosp ~ x)",
     fixed = TRUE
   )
+  # Every family's parameters are known, whichever the model has.
+  flexible <- epidist::epidist_family(d, epidist::gengamma())
+  expect_error(
+    epidist::epidist_formula(d, flexible, brms::bf(Qhosp ~ x)),
+    "lf(Qhosp ~ x)",
+    fixed = TRUE
+  )
   # The first delay's own parameter and the lf() form are fine.
   expect_s3_class(
     epidist::epidist_formula(d, fam, brms::bf(mu ~ x)), "brmsformula"
@@ -1301,4 +1278,20 @@ test_that("the latent model has the class functions of an epidist model", {
   expect_identical(new_epidist_tree_latent_model(latent), latent)
   expect_error(new_epidist_tree_latent_model(1), "data.frame")
   expect_error(as_epidist_tree_latent_model(1), "must be a data frame")
+})
+
+test_that("`id` must name a column of the data", {
+  day <- as.Date("2025-01-01")
+  build <- function(id) {
+    return(suppressMessages(as_epidist_tree_model(
+      data.frame(
+        onset = day, report = day + 3, case = "a", stringsAsFactors = FALSE
+      ),
+      epidisttree_delays("onset", "report"),
+      obs_date = Inf, max_delay = 8, primary = "uniform", id = id
+    )))
+  }
+  expect_identical(build("case")$.id, "a")
+  expect_error(build("cases"), "cases", fixed = TRUE)
+  expect_error(build(c("case", "onset")), "id", fixed = TRUE)
 })

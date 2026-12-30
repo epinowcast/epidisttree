@@ -16,7 +16,8 @@ add_epidisttree_delay_parameter_draws(newdata, object, ...)
 \item{newdata}{Rows to evaluate the parameters at. They need only the
 covariates in the model's formulas. Defaults to the rows the model was
 fitted to, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.
-\code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}} defaults to one row per stratum.}
+\code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}} defaults to one row per stratum.
+See the section on new data.}
 
 \item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
 \code{ndraws}, \code{draw_ids} or \code{re_formula}. With a subset of draws, \code{.chain}
@@ -46,8 +47,23 @@ row of \code{newdata} and delay, so they work with \code{tidybayes} and \code{gg
 summaries such as \code{ggdist::median_qi()}. They are not grouped, as each
 row of \code{newdata} has one row per delay.
 }
+\section{New data}{
+
+\code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
+\code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}}, \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
+\code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}} and \code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}} take rows of
+covariates as \code{newdata}. They also take \code{fit$data}. That has rows with a
+count \code{n} of 0, such as those for the days of the root curve, which hold no
+individuals and are left out.
+
+\code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}} and \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}} need the
+recorded dates of each individual, so their \code{newdata} must be model data
+from \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Leave it out to use the data of the fit.
+\code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}} takes either model data or \code{fit$data}.
+}
+
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -64,7 +80,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 epidisttree_delay_parameter_draws(fit, ndraws = 100)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}} for each delay's mean,

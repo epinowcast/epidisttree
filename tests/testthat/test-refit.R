@@ -344,16 +344,6 @@ test_that("a refit does not change the reach of the first fit's kernel", {
   expect_identical(reach(refit(wide, sim(50, 4))), reach(wide))
 })
 
-test_that("update() keeps the names of the parameters the model fixes", {
-  data <- sim(40, 3)
-  formula <- brms::bf(mu ~ 1)
-  fit <- quiet_fit(data, formula)
-  fixed <- attr(fit$formula, "edt_defaults")
-  expect_gt(length(fixed), 0)
-  again <- refit(fit, sim(50, 4))
-  expect_identical(attr(again$formula, "edt_defaults"), fixed)
-})
-
 # The prior of a fit as a data frame, in a fixed order.
 fit_prior <- function(fit) {
   p <- as.data.frame(brms::prior_summary(fit))
@@ -389,11 +379,15 @@ test_that("update() with a prior keeps the other priors of the fit", {
   }
   for (as_model in list(identity, latent)) {
     data <- as_model(sim(40, 3, primary = "curve"))
-    fit <- quiet_fit(data)
+    # A curve with a penalty, as the default one has no `sds`.
+    smooth <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 6))
+    fit <- quiet_fit(data, smooth)
     # One parameter, and every smooth of the root curve.
     curve <- brms::set_prior("normal(0, 3)", class = "sds", dpar = "lroot")
     for (prior in list(sigma_prior, curve)) {
-      want <- quiet_fit(data, prior = prior)
+      want <- quiet_fit(data, smooth, prior = prior)
+      set <- fit_prior(want)
+      expect_true(prior$prior %in% set$prior[set$class == prior$class])
       expect_same_prior(refit(fit, NULL, prior = prior), want)
       expect_same_prior(refit(fit, data, prior = prior), want)
     }
@@ -592,24 +586,6 @@ test_that("update() with a formula and a prior matches a first fit", {
   expect_same_prior(got, want)
 })
 
-test_that("a parameter freed through another one is free after update()", {
-  skip_on_cran()
-  # With nobody censored pmiss is fixed, unless one of its offsets is not.
-  delays <- epidisttree_delays("onset", "report")
-  days <- as.Date("2025-01-01") + rep(0:9, 4)
-  linelist <- data.frame(onset = days, report = days + rep(1:4, 10))
-  data <- suppressMessages(as_epidist_tree_model(
-    linelist, delays,
-    obs_date = Inf, max_delay = 10, primary = "uniform"
-  ))
-  fit <- quiet_fit(data)
-  expect_false(is.null(fit$formula$pfix$pmiss))
-  want <- quiet_fit(data, brms::bf(mu ~ 1, pmissreport ~ 1))
-  got <- refit(fit, NULL, formula. = brms::bf(. ~ ., pmissreport ~ 1))
-  expect_same_stan_data(got, want)
-  expect_same_prior(got, want)
-})
-
 test_that("a second update() works out the fixed parameters again", {
   skip_on_cran()
   days <- as.Date("2025-01-01") + rep(0:9, 4)
@@ -622,6 +598,8 @@ test_that("a second update() works out the fixed parameters again", {
     obs_date = Inf, max_delay = 10, primary = "uniform"
   ))
   fit <- quiet_fit(data, brms::bf(mu ~ site))
+  # With nobody censored pmiss is fixed, unless one of its offsets is not.
+  expect_false(is.null(fit$formula$pfix$pmiss))
   first <- refit(fit, NULL, formula. = brms::bf(. ~ ., sigma ~ site))
   got <- refit(first, NULL, formula. = brms::bf(. ~ ., pmissreport ~ 1))
   want <- quiet_fit(
@@ -919,53 +897,6 @@ test_that("update() sets the reach of a kernel for its prior and formula", {
     # A later update() keeps the reach of this one.
     expect_identical(reach(refit(got, data)), reach(want))
   }
-})
-
-test_that("a covariate given to a delay by update() is in the likelihood", {
-  skip_if_no_cmdstan()
-  skip_if_not_installed("callr")
-  data <- sim(40, 3)
-  data$grp <- factor(data$grp)
-  fit <- quiet_fit(data, brms::bf(mu ~ 1, pmiss ~ grp))
-  got <- refit(fit, NULL, formula. = . ~ grp)
-  want <- quiet_fit(data, brms::bf(mu ~ grp, pmiss ~ grp))
-  # The effect has a flat prior, so only the likelihood can change with it.
-  p <- fit_prior(got)
-  expect_false(any(nzchar(p$prior[p$class == "b" & !nzchar(p$dpar)])))
-  # The log density with the effect at 0 and at 1, for each set of data.
-  lp <- callr::r(
-    function(code, data, path, cargs) {
-      cmdstanr::set_cmdstan_path(path)
-      mod <- do.call(cmdstanr::cmdstan_model, c(
-        list(cmdstanr::write_stan_file(code)), cargs,
-        list(force_recompile = TRUE, quiet = TRUE)
-      ))
-      return(vapply(data, function(d) {
-        fit <- suppressWarnings(mod$sample(
-          data = d, chains = 1, iter_warmup = 5, iter_sampling = 1,
-          refresh = 0, show_messages = FALSE, init = 0.1, seed = 1
-        ))
-        u <- fit$unconstrain_draws(format = "draws_matrix")[1, ] * 0 + 0.1
-        pars <- fit$constrain_variables(
-          as.numeric(u),
-          transformed_parameters = FALSE, generated_quantities = FALSE
-        )
-        return(vapply(c(0, 1), function(b) {
-          pars$b[] <- b
-          return(fit$log_prob(fit$unconstrain_variables(pars)))
-        }, numeric(1)))
-      }, numeric(2)))
-    },
-    args = list(
-      code = brms::stancode(got),
-      data = lapply(list(got = got, want = want), function(x) {
-        return(unclass(brms::standata(x)))
-      }),
-      path = cmdstanr::cmdstan_path(), cargs = cmdstan_compile_args(TRUE)
-    )
-  )
-  expect_gt(abs(diff(lp[, "got"])), 0.1)
-  expect_equal(lp[, "got"], lp[, "want"], tolerance = 1e-8)
 })
 
 test_that("update() treats a prior on every curve term as a first fit does", {

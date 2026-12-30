@@ -44,6 +44,8 @@
 #' parameters on row `i`.
 #' @param data An `epidist_tree_model`.
 #' @param spec The model's parameters from [.edt_dpar_spec()].
+#' @param kernel Whether to write the cases of
+#'   `epidisttree_delay_kernel_k()`, for events at nodes within the day.
 #' @return Stan code as a string.
 #' @keywords internal
 .edt_delay_pmf_cases <- function(data, spec, kernel = FALSE) {

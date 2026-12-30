@@ -1,88 +1,3 @@
-# Reference likelihood of a line list record when the within-day time of
-# each recorded event is given. Event times are continuous. A recorded
-# date `d` that is correct puts the event at `d + u`, and a wrong date puts
-# no constraint on it. Unrecorded events are integrated out numerically.
-# The root falls in `win` days from 0, uniformly or with growth rate
-# `growth` per day. A delay has the density `dens[[k]]` of the edge into
-# event `k + 1`, zero outside `(0, D)`.
-#
-# `parent[e]` is the parent of event `e`, `0` for the root, `-1` for an
-# event the pathway does not have, and events are in topological order.
-#
-# With `tend` finite the record is seen at time `tend`. An event after it
-# has not happened and is never recorded, and one before it is unrecorded
-# with probability `pm[e]`. With `tend` infinite and `pm` `NULL`, unrecorded
-# events are missing at random and nothing is censored.
-
-# The weight of an event's own record given its time `x` and status, one of
-# "fixed" (a correct recorded date), "wrong" or "none" (unrecorded).
-latent_ref_weight <- function(x, status, e, pe, pm, tend, ewin) {
-  seen <- if (is.null(pm)) 1 else (1 - pm[e]) * (x < tend)
-  if (status == "wrong") {
-    return(pe[e] / ewin * seen)
-  }
-  if (status == "fixed") {
-    return((1 - pe[e]) * seen)
-  }
-  if (is.null(pm)) {
-    return(rep(1, length(x)))
-  }
-  return(ifelse(x < tend, pm[e], 1))
-}
-
-# Density of the tree with some event times fixed and the rest integrated.
-# `status[e]` is "fixed" (time in `fixed[e]`), "wrong" or "none".
-latent_ref_tree <- function(fixed, status, parent, dens, win, pe, pm, tend,
-                            ewin, growth) {
-  children <- function(e) which(parent == e)
-  own <- function(e, x) {
-    return(latent_ref_weight(x, status[e], e, pe, pm, tend, ewin))
-  }
-  # The subtree below event `e` at time `s`, with its own record.
-  below <- function(e, s) {
-    out <- own(e, s)
-    for (cc in children(e)) {
-      out <- out * edge(cc, s)
-    }
-    return(out)
-  }
-  edge <- function(cc, s) {
-    f <- dens[[cc - 1L]]
-    if (status[cc] == "fixed") {
-      return(f(fixed[cc] - s) * below(cc, fixed[cc]))
-    }
-    if (length(children(cc)) == 0) {
-      # Nothing is below the event, so its weight is constant on each side of
-      # the observation time and the integral is the delay's cdf.
-      before <- attr(f, "cdf")(tend - s)
-      return(own(cc, -Inf) * before + own(cc, tend) * (1 - before))
-    }
-    g <- Vectorize(function(x) f(x - s) * below(cc, x))
-    return(latent_ref_integrate(g, s, s + attr(f, "D"), tend))
-  }
-  root <- function(x) {
-    return(latent_ref_root(x, win, growth))
-  }
-  if (status[1] == "fixed") {
-    return(root(fixed[1]) * below(1, fixed[1]))
-  }
-  g <- Vectorize(function(x) root(x) * below(1, x))
-  return(latent_ref_integrate(g, 0, win, tend))
-}
-
-# Integrate, splitting at the observation time where the integrand jumps.
-latent_ref_integrate <- function(g, lower, upper, tend) {
-  cuts <- sort(unique(c(lower, upper, if (tend > lower && tend < upper) tend)))
-  total <- 0
-  for (i in seq_len(length(cuts) - 1L)) {
-    total <- total + stats::integrate(
-      g, cuts[i], cuts[i + 1L],
-      subdivisions = 400L, rel.tol = 1e-9, abs.tol = 0
-    )$value
-  }
-  return(total)
-}
-
 # The root prior density at time `x`.
 latent_ref_root <- function(x, win, growth) {
   inside <- x >= 0 & x < win
@@ -90,63 +5,6 @@ latent_ref_root <- function(x, win, growth) {
     return(inside / win)
   }
   return(inside * growth * exp(growth * x) / (exp(growth * win) - 1))
-}
-
-# Likelihood of the record. Each recorded date is correct or wrong, and each
-# term is as above, with the time within its day of each correct recorded
-# event integrated out by Gauss-Legendre with `q` nodes.
-latent_ref_marginal_p <- function(dates, parent, dens, win, pe, ewin = win,
-                                  pm = NULL, tend = Inf, growth = 0,
-                                  q = 12L) {
-  quad <- latent_gauss(q)
-  rec <- which(!is.na(dates))
-  total <- 0
-  for (code in 0:(2^length(rec) - 1)) {
-    correct <- rec[bitwAnd(code, 2^(seq_along(rec) - 1)) > 0]
-    status <- rep("none", length(parent))
-    status[setdiff(rec, correct)] <- "wrong"
-    status[correct] <- "fixed"
-    nodes <- if (length(correct) == 0) {
-      data.frame(row.names = 1L)
-    } else {
-      expand.grid(rep(list(seq_len(q)), length(correct)))
-    }
-    for (i in seq_len(nrow(nodes))) {
-      fixed <- rep(NA_real_, length(parent))
-      weight <- 1
-      for (j in seq_along(correct)) {
-        fixed[correct[j]] <- dates[correct[j]] + quad$x[nodes[i, j]]
-        weight <- weight * quad$w[nodes[i, j]]
-      }
-      total <- total + weight * latent_ref_tree(
-        fixed, status, parent, dens, win, pe, pm, tend, ewin, growth
-      )
-    }
-  }
-  return(total)
-}
-
-# Log likelihood of the record given it is in the line list: at least one
-# date is recorded. Without `pm` nothing is conditioned on.
-latent_ref_marginal <- function(dates, parent, dens, win, pe, ewin = win,
-                                pm = NULL, tend = Inf, growth = 0,
-                                q = 12L) {
-  p <- latent_ref_marginal_p(
-    dates, parent, dens, win, pe, ewin, pm, tend, growth, q
-  )
-  return(log(p) - latent_ref_lnorm(parent, dens, win, pm, tend, growth))
-}
-
-# Log probability that at least one date is recorded.
-latent_ref_lnorm <- function(parent, dens, win, pm, tend, growth) {
-  if (is.null(pm)) {
-    return(0)
-  }
-  none <- latent_ref_tree(
-    rep(NA_real_, length(parent)), rep("none", length(parent)), parent,
-    dens, win, rep(0, length(parent)), pm, tend, win, growth
-  )
-  return(log1p(-none))
 }
 
 # Gauss-Legendre nodes and weights on [0, 1].
@@ -189,16 +47,6 @@ latent_gamma <- function(shape, rate, D) {
     return(stats::pgamma(pmin(x, D), shape, rate) / z)
   }
   return(f)
-}
-
-# The unnormalised log probability of the record, with `latent_ref_lnorm()`
-# the log probability of being in the line list.
-latent_ref_marginal_log <- function(dates, parent, dens, win, pe, pm, tend,
-                                    growth = 0, q = 12L) {
-  return(log(latent_ref_marginal_p(
-    dates, parent, dens, win, pe,
-    ewin = win, pm = pm, tend = tend, growth = growth, q = q
-  )))
 }
 
 # The marginal model's log likelihood of one record, for delays in any order
@@ -283,8 +131,8 @@ vector latent_test_profile(array[] int b, vector grid, int ev,
     at[ev] = grid[g];
     lp[g] = epidisttree_latent_branch(
       b, day, last, rec, at, at, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 0, 1.0,
-      rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, 0,
+      rep_array(0, E), 1.0, rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
     );
   }
   return lp;
@@ -328,8 +176,9 @@ real latent_test_integral(array[] int b, array[] int act, vector nodes,
     }
     real lp = epidisttree_latent_branch(
       b, day, last, rec, u, w, parent, pdelay, order, i, edt_dpars_pack,
-      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry, pu, kth,
-      kwt, kcs, max_shift
+      Dk, lnorm, win, ewin, growth, wq, pe, pm, tend, tcl, entry,
+      epidisttree_latent_before_entry(entry, parent), pu, kth, kwt, kcs,
+      max_shift
     );
     if (!is_inf(lp)) {
       total += wt * exp(lp);
@@ -412,7 +261,7 @@ latent_happened <- function(st, entry) {
 # time of event `ev`, the others fixed in the middle of their ranges.
 latent_profile <- function(data, st, dp, dates, win, D, tend, b, ev, grid,
                            last = dates, wq = numeric(0)) {
-  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  fns <- compile_edt_functions(data)
   rec <- !is.na(dates)
   E <- length(dates)
   Dk <- rep(D, nrow(attr(data, "delays")))
@@ -484,7 +333,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
                               ewin = win, q = 6L, wq = numeric(0),
                               growth = 0, entry = 0L, tcl = tend,
                               last = dates, err = latent_no_error()) {
-  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  fns <- compile_edt_functions(data)
   quad <- latent_gauss(q)
   rec <- !is.na(dates)
   E <- length(dates)
@@ -526,7 +375,7 @@ latent_integrated <- function(data, st, dp, dates, win, D, tend,
 # is 1 if the probability of being in the line list given the root time is
 # exact. Dates are days from 0 to `tend - 1`.
 latent_total <- function(data, st, dp, win, D, tend, q = 6L, entry = 0L) {
-  fns <- compile_edt_functions(data, extra = latent_integrator(data))
+  fns <- compile_edt_functions(data)
   quad <- latent_gauss(q)
   E <- length(st$events)
   lnorm <- do.call(fns$epidisttree_latent_lnorm, c(
@@ -644,9 +493,14 @@ latent_vs_marginal <- function(delays, dates, dp, D = 20L, win = 12L,
 # The latent lpmf of the rows `at` of `data`, with every event at the same
 # position in its range. `lq` holds the log root curves, a day by curve
 # matrix, for a model with one.
-latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
-                        uppers = .edt_model_dates(data, "edt_u"),
-                        lq = NULL, at = seq_len(nrow(data))) {
+latent_lpmf <- function(...) {
+  call_args <- latent_lpmf_args(...)
+  return(do.call(call_args$fns$tree_lpmf, call_args$args))
+}
+
+latent_lpmf_args <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
+                             uppers = .edt_model_dates(data, "edt_u"),
+                             lq = NULL, at = seq_len(nrow(data))) {
   st <- attr(data, "structure")
   n_e <- length(st$events)
   days <- lapply(seq_len(n_e), function(e) {
@@ -677,7 +531,31 @@ latent_lpmf <- function(fns, data, pars, u = 0.4, w = 0.6, reach = 0L,
       return(if (length(x) == nrow(data)) x[at] else x)
     })
   )
-  return(do.call(fns$tree_lpmf, call_args))
+  return(list(fns = fns, args = call_args))
+}
+
+# A Stan function `tree_nodes()` that takes the arguments of the latent lpmf
+# for one row, with a set of times in each row of `u` and `wt`, and returns the
+# density at each set. One call from R then covers every node.
+latent_nodes_code <- function(data) {
+  code <- .edt_stan_lpmf(data)
+  parts <- regmatches(code, regexec("real tree_lpmf\\(([^)]*)\\) \\{", code))
+  declared <- parts[[1]][2]
+  # The sizes of arrays hold commas too.
+  plain <- strsplit(gsub("\\[[^]]*\\]", "", declared), ",", fixed = TRUE)[[1]]
+  vars <- sub("^.*\\s", "", trimws(plain))
+  vars[vars %in% c("u", "wt")] <- sprintf(
+    "to_matrix(%s[j])", vars[vars %in% c("u", "wt")]
+  )
+  return(sprintf(
+    paste(
+      "vector tree_nodes(%s) {", "  vector[rows(u)] out;",
+      "  for (j in 1:rows(u)) {", "    out[j] = tree_lpmf(%s | %s);", "  }",
+      "  return out;", "}",
+      sep = "\n"
+    ),
+    declared, vars[1], toString(vars[-1])
+  ))
 }
 
 # The likelihood of each row of `data` with its times integrated out of the
@@ -694,10 +572,10 @@ latent_lpmf_integrated <- function(fns, data, pars, q = 12L, time = NULL, ...) {
   nodes <- as.matrix(expand.grid(rep(list(seq_len(q)), max(time))))
   wq <- apply(nodes, 1, function(k) prod(quad$w[k]))
   return(vapply(seq_len(nrow(data)), function(i) {
-    dens <- vapply(seq_len(nrow(nodes)), function(j) {
-      at <- matrix(quad$x[nodes[j, time]], 1, n_e)
-      return(latent_lpmf(fns, one, pars, u = at, w = at, at = i, ...))
-    }, numeric(1))
+    call_args <- latent_lpmf_args(fns, one, pars, at = i, ...)$args
+    call_args$u <- matrix(quad$x[nodes[, time]], ncol = n_e)
+    call_args$wt <- call_args$u
+    dens <- do.call(fns$tree_nodes, call_args)
     return(log(sum(wq * exp(dens))))
   }, numeric(1)))
 }
@@ -718,10 +596,12 @@ marginal_row_ll <- function(data, dpars) {
 
 # The log likelihood of row `i` of `data` in continuous time, worked out from
 # the definition of the model in plain R. It shares no code with either model.
-# The delays are lognormal, wrong dates are uniform and the root's time is
-# uniform over its window. Every event has one time, which the delays into and
+# The delays are lognormal. Every event has one time, which the delays into and
 # out of it share. `par` has `mu` and `sigma` for each delay, `perror`, `pmiss`
-# and `path`, the probability of each pathway. `q` nodes are used on each day.
+# and `path`, the probability of each pathway. Wrong dates are uniform, or have
+# the error families of `brute_wrong()` when `par` has them. The root is uniform
+# over its window, or has the weight `par$root` on each day of it. `q` nodes are
+# used on each day.
 direct_row_ll <- function(data, i, par, q = 10L) {
   st <- attr(data, "structure")
   most <- unname(attr(data, "max_delay"))
@@ -759,7 +639,12 @@ direct_row_ll <- function(data, i, par, q = 10L) {
       }
       until <- if (e == lists) horizon else min(seen, horizon)
       right <- day >= dates$first[e] & day <= dates$last[e]
-      wrong <- (day < until) / max(1, min(data$edt_ewin[i], until))
+      # A range of days that is wrong has the mean over its days.
+      wrong <- (day < until) * rowMeans(matrix(vapply(
+        seq(dates$first[e], dates$last[e]), brute_wrong, numeric(length(day)),
+        u = day, tref = 0, win = max(1, min(data$edt_ewin[i], until)),
+        pars = par
+      ), nrow = length(day)))
       return((1 - pmiss) * ((1 - par$perror) * right + par$perror * wrong))
     }
     # The same for the event and all below it, given its time.
@@ -788,7 +673,8 @@ direct_row_ll <- function(data, i, par, q = 10L) {
     }
     days <- seq_len(min(win, horizon)) - 1
     return(sum(vapply(days, function(day) {
-      return(sum(gauss$w * given(root, day + gauss$x)) / win)
+      weight <- if (is.null(par$root)) 1 / win else par$root[day + 1]
+      return(sum(gauss$w * given(root, day + gauss$x)) * weight)
     }, numeric(1))))
   }
 

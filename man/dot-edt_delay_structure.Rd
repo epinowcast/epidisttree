@@ -7,7 +7,7 @@
 .edt_delay_structure(delays)
 }
 \arguments{
-\item{delays}{A \code{epidisttree_delays} object.}
+\item{delays}{An \code{epidisttree_delays} object.}
 }
 \value{
 A list with \code{events}, \code{pathways} and integer matrices \code{active},

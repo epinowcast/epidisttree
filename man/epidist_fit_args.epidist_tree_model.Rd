@@ -3,7 +3,7 @@
 \name{epidist_fit_args.epidist_tree_model}
 \alias{epidist_fit_args.epidist_tree_model}
 \alias{epidist_fit_args.epidist_tree_latent_model}
-\title{Default initial values for a \code{epidisttree} fit}
+\title{Default starting values and sampler settings for an \code{epidisttree} fit}
 \usage{
 \method{epidist_fit_args}{epidist_tree_model}(data, args, family, formula, ...)
 

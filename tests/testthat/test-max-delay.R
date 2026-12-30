@@ -95,14 +95,16 @@ test_that("the default max_delay uses every delay of every pathway", {
     pathway = rep(c("a", "b"), 10),
     onset = onset,
     report = onset + 1,
-    hosp = as.Date(ifelse(seq_len(20) %% 2 == 0, onset + 2, NA)),
-    death = as.Date(ifelse(seq_len(20) %% 2 == 0, onset + 12, NA)),
+    hosp = .Date(ifelse(seq_len(20) %% 2 == 0, onset + 2, NA)),
+    death = .Date(ifelse(seq_len(20) %% 2 == 0, onset + 12, NA)),
     stringsAsFactors = FALSE
   )
   build <- function() {
     return(as_epidist_tree_model(ll, delays, pathway = "pathway"))
   }
   expect_warning(suppressMessages(build()), class = "epidisttree_few_delays")
+  # The message names every delay.
+  expect_message(suppressWarnings(build()), "hospdeath")
   d <- suppressWarnings(suppressMessages(build()))
   expect_identical(
     attr(d, "max_delay"), c(onsetreport = 3L, onsethosp = 5L, hospdeath = 21L)
@@ -121,7 +123,7 @@ test_that("delays into the same event are kept apart", {
   ll <- data.frame(
     pathway = ifelse(b, "b", "a"),
     onset = onset,
-    hosp = as.Date(ifelse(b, onset + 1, NA)),
+    hosp = .Date(ifelse(b, onset + 1, NA)),
     death = onset + ifelse(b, 2, 20),
     stringsAsFactors = FALSE
   )

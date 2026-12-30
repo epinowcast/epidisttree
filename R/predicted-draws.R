@@ -22,6 +22,7 @@
 #' unique patterns of recorded dates, so each row is expanded to one individual
 #' per count in `n`.
 #'
+#' @inheritSection epidisttree_delay_parameter_draws New data
 #' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
 #'   `epidist_tree_model` from [as_epidist_tree_model()].
@@ -40,8 +41,7 @@
 #'   replicated date is wrong (`NA` where unrecorded). A variable with the
 #'   name of another column is left out, with a message.
 #' @family postprocess
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -58,7 +58,6 @@
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(epidisttree_predicted_draws(fit, ndraws = 20))
-#' }
 #' @export
 epidisttree_predicted_draws <- function(object, newdata = NULL,
                                         ndraws = NULL, ...) {
@@ -137,8 +136,8 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
       id = rep(rep(ids, each = n_s), length(ev)),
       pathway = rep(st$pathways[set[pick]], length(ev)),
       event = rep(st$events[ev], each = n_rep),
-      recorded = rep(as.Date(anchor[i] + rw$dates[ev]), each = n_rep),
-      .prediction = as.Date(anchor[i] + as.vector(rep_dates[, ev])),
+      recorded = rep(.Date(anchor[i] + rw$dates[ev]), each = n_rep),
+      .prediction = .Date(anchor[i] + as.vector(rep_dates[, ev])),
       error = as.vector(err[, ev]),
       stringsAsFactors = FALSE
     )
@@ -176,5 +175,5 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   if (".anchor" %in% names(data)) {
     return(data$.anchor)
   }
-  return(as.Date(as.numeric(attr(data, "date_min")) - data$edt_tref))
+  return(.Date(as.numeric(attr(data, "date_min")) - data$edt_tref))
 }

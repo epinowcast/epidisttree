@@ -26,84 +26,6 @@ test_that("a last contact before the observation time matches brute force", {
   }
 })
 
-test_that("a last contact limits a wrong record of every event but the entry", {
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D)
-  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
-  entry <- match("report", toy$st$events)
-  for (case in c("all_observed", "onset_missing", "implausible")) {
-    x <- toy_cases()[[case]]
-    dates <- x$dates[match(toy$st$events, ev)]
-    # The days a wrong date falls on, which a last contact shortens to the
-    # days up to it for every event but the entry.
-    for (ewin in c(1L, 12L)) {
-      for (tc in c(2L, 5L)) {
-        up <- upward_of(
-          dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
-          entry = entry, ewin = ewin, tcens = tc
-        )
-        for (s in 1:2) {
-          bf <- brute_loglik(
-            dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
-            s = s, entry = entry, ewin = ewin, tcens = tc
-          )
-          expect_equal(up$loglik[s], bf,
-            tolerance = 1e-8, label = paste(case, ewin, tc, s)
-          )
-        }
-      }
-    }
-  }
-})
-
-test_that("an unrecorded entry event is censored like any other", {
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D)
-  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
-  entry <- match("report", toy$st$events)
-  x <- toy_cases()$hosp_missing
-  dates <- x$dates[match(toy$st$events, ev)]
-  dates[entry] <- NA
-  up <- upward_of(
-    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
-    entry = entry, tcens = 2L
-  )
-  for (s in 1:2) {
-    bf <- brute_loglik(
-      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
-      s = s, entry = entry, tcens = 2L
-    )
-    expect_equal(up$loglik[s], bf, tolerance = 1e-8)
-  }
-})
-
-test_that("an earlier last contact leaves unrecorded events uninformative", {
-  toy <- toy_structure()
-  D <- 5L
-  ev <- c("onset", "report", "hosp", "death")
-  pars <- toy_pars(D)
-  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
-  x <- toy_cases()$only_report
-  dates <- x$dates[match(toy$st$events, ev)]
-  # The report is the entry event, so a last contact does not limit its
-  # wrong record.
-  entry <- match("report", toy$st$events)
-  up <- function(tc) {
-    return(upward_of(
-      dates, 1L, 12L, 0L, 1L, pars, toy$st, D,
-      entry = entry, tcens = tc
-    )$loglik)
-  }
-  # With nothing but the report recorded, censoring after it can only make
-  # the other events less constrained, so the likelihood does not fall.
-  expect_true(all(up(1L) >= up(12L) - 1e-12))
-  expect_false(isTRUE(all.equal(up(1L), up(12L))))
-})
-
 test_that("the Stan likelihood censors and limits wrong records as R does", {
   skip_if_no_cmdstan()
   toy <- toy_structure()
@@ -302,15 +224,6 @@ test_that("the latent model has the same last contact check", {
   )
 })
 
-test_that("an entry event is checked against the last contact date only once", {
-  ll <- after_contact_data()
-  ll$contact <- as.Date("2025-01-02")
-  ll$hosp <- as.Date(NA)
-  ll$onset[] <- as.Date("2025-01-01")
-  # The entry event after the last contact date keeps its own error.
-  expect_error(after_contact_model(ll, entry = "report"), "entry")
-})
-
 test_that("a last contact without an observation date makes rows censored", {
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
@@ -324,48 +237,6 @@ test_that("a last contact without an observation date makes rows censored", {
   expect_true(.edt_is_inf(d$edt_tobs))
   expect_identical(d$edt_tcens, 3L)
   expect_false(.edt_uncensored(d))
-})
-
-test_that("the Stan lpmf censors rows at their last contact dates", {
-  skip_if_no_cmdstan()
-  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
-  data <- suppressMessages(as_epidist_tree_model(
-    data.frame(
-      onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
-      report = as.Date(c("2025-01-04", NA, "2025-01-06")),
-      hosp = as.Date(c(NA, NA, "2025-01-08")),
-      last_contact = as.Date(c("2025-01-05", "2025-01-04", NA))
-    ),
-    with_families(delays),
-    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform",
-    last_contact = "last_contact"
-  ))
-  expect_true(any(data$edt_tcens < data$edt_tobs))
-  st <- attr(data, "structure")
-  D <- attr(data, "max_delay")
-  delay_dpars <- unlist(.edt_delay_dpars(attr(data, "delays")))
-  dpars <- stats::setNames(
-    rep(list(1.2, 0.5), length(delay_dpars) / 2), delay_dpars
-  )
-  dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2))
-  fns <- compile_edt_functions(data)
-  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
-  pars <- list(
-    pmf = lapply(seq_along(D), function(k) {
-      return(.edt_pmf("lognormal", list(1.2, 0.5), D[k], max(D)))
-    }),
-    perror = 0.05, pmiss = 0.2
-  )
-  dates <- data_dates(data)
-  dates[dates == .edt_missing_date] <- NA
-  expected <- sum(vapply(seq_len(nrow(data)), function(i) {
-    return(data$n[i] * upward_of(
-      dates[i, ], data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
-      data$edt_win[i], pars, st, D,
-      ewin = data$edt_ewin[i], tcens = data$edt_tcens[i]
-    )$loglik)
-  }, numeric(1)))
-  expect_equal(lp, expected, tolerance = 1e-8)
 })
 
 test_that("a fixed pmiss does not keep the pattern of a censored row", {

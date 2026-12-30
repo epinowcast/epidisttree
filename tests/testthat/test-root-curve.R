@@ -74,6 +74,23 @@ curve_data <- function(...) {
   )))
 }
 
+# The prior sd of growth on each day of a root curve, from the numbers in the
+# Stan data.
+growth_prior_sd <- function(s, rows = as.integer(s$edt_grid)) {
+  covs <- lapply(list(s$X_lroot, s$Xs_lroot), function(x) {
+    x <- x[, colnames(x) != "Intercept", drop = FALSE]
+    if (length(x) == 0) {
+      return(0)
+    }
+    on <- do.call(rbind, s[.edt_growth_name(colnames(x), "on")])
+    sds <- unlist(s[.edt_growth_name(colnames(x))])
+    # Each coefficient less its mean is independent of those before it.
+    root <- solve(diag(ncol(x)) - on, diag(sds, ncol(x)))
+    return(tcrossprod(diff(x[rows, , drop = FALSE]) %*% root))
+  })
+  return(sqrt(diag(covs[[1]] + covs[[2]])))
+}
+
 test_that("a root curve spans date_min to obs_date", {
   data <- curve_data(primary = "curve")
   # The window starts on date_min, by default the earliest day a root can
@@ -124,19 +141,6 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "matrix edt_lq", fixed = TRUE)
 })
 
-test_that("the default root curve has eight basis functions", {
-  data <- curve_data(primary = "curve")
-  expect_gte(attr(data, "edt_W"), 8L)
-  sdata <- epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-    fn = brms::make_standata
-  )
-  # Eight basis functions, less the intercept, with no penalty.
-  expect_identical(ncol(sdata$Xs_lroot), 7L)
-  expect_false(any(startsWith(names(sdata), "Zs_lroot")))
-})
-
 test_that("the default root curve has a growth prior on each term and no sd", {
   data <- curve_data(primary = "curve")
   prior <- epidist::epidist_model_prior(data, NULL)
@@ -152,11 +156,14 @@ test_that("the default root curve has a growth prior on each term and no sd", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_stancode
   )
+  # The last is a straight line, which is its own mirror image in time.
+  means <- c(
+    "0", sprintf("dot_product(edt_growth_on_sroot_day_%d, bs_lroot)", 2:6), "0"
+  )
   for (i in 1:7) {
-    expect_match(
-      code, paste0("bs_lroot[", i, "] | 0, edt_growth_sd_sroot_day_", i),
-      fixed = TRUE
-    )
+    expect_match(code, sprintf(
+      "bs_lroot[%d] | %s, edt_growth_sd_sroot_day_%d", i, means[i], i
+    ), fixed = TRUE)
   }
 })
 
@@ -201,9 +208,7 @@ test_that("the growth prior hardly depends on the number of people", {
       formula = brms::bf(mu ~ 1, curve), family = brms::lognormal(),
       fn = brms::make_standata
     )))
-    x <- cbind(s$X_lroot, s$Xs_lroot)[as.integer(s$edt_grid), -1]
-    sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
-    return(sqrt(as.numeric(diff(as.matrix(x))^2 %*% sds^2)))
+    return(growth_prior_sd(s))
   }
   for (curve in list(.edt_default_lroot(70), lroot ~ poly(root_day, 3))) {
     want <- growth_sd(300, curve)
@@ -216,9 +221,11 @@ test_that("the growth prior hardly depends on the number of people", {
 test_that("users can change the root curve's basis size and sd prior", {
   data <- curve_data(primary = "curve")
   expect_gt(attr(data, "edt_W"), 8L)
+  # The size can be a variable.
+  k <- 8
   sdata <- epidist::epidist(
     data,
-    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8)),
+    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = k)),
     family = brms::lognormal(), fn = brms::make_standata
   )
   expect_identical(ncol(sdata$Zs_lroot_1_1), 6L)
@@ -230,19 +237,6 @@ test_that("users can change the root curve's basis size and sd prior", {
     fn = brms::make_stancode
   )
   expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 2)", fixed = TRUE)
-})
-
-test_that("the root curve's basis size can be a variable", {
-  data <- curve_data(primary = "curve")
-  fit_k <- function(k) {
-    return(epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = k)),
-      family = brms::lognormal(), fn = brms::make_standata
-    ))
-  }
-  sdata <- fit_k(8)
-  expect_identical(ncol(sdata$Zs_lroot_1_1), 6L)
 })
 
 test_that("a piecewise constant root curve has no linear term", {
@@ -261,21 +255,6 @@ test_that("a piecewise constant root curve has no linear term", {
     fixed = TRUE
   )
   expect_no_match(code, "Xs_lroot", fixed = TRUE)
-})
-
-test_that("the piecewise constant root curve model is valid Stan", {
-  skip_if_no_cmdstan()
-  data <- curve_data(primary = "curve")
-  code <- epidist::epidist(
-    data,
-    formula = brms::bf(
-      mu ~ 1, lroot ~ s(root_day, bs = "ps", m = c(-1, 0), k = 4)
-    ),
-    family = brms::lognormal(), fn = brms::make_stancode
-  )
-  path <- withr::local_tempfile(fileext = ".stan")
-  writeLines(code, path)
-  expect_true(stan_syntax_ok(path))
 })
 
 # Stan code and data for a root curve formula, or a list of the formulas of a
@@ -336,7 +315,9 @@ test_that("the root curve takes brms terms beyond smooths of the day", {
     lroot ~ gp(root_day, k = 5),
     lroot ~ s(root_day, k = 3) + site,
     lroot ~ s(root_day, by = site, k = 3),
-    lroot ~ s(root_day, k = 3) + (1 | site)
+    lroot ~ s(root_day, k = 3) + (1 | site),
+    # A piecewise constant curve.
+    lroot ~ s(root_day, bs = "ps", m = c(-1, 0), k = 4)
   )
   for (lroot in terms) {
     code <- curve_build(lroot)
@@ -735,6 +716,8 @@ test_that("the default root curve has at most one basis function a day", {
       ))
       # The basis functions, less the intercept.
       expect_identical(ncol(sdata$Xs_lroot), min(W, 8L) - 1L)
+      # There is no penalty.
+      expect_false(any(startsWith(names(sdata), "Zs_lroot")))
     }
   }
 })
@@ -838,24 +821,14 @@ test_that("the prior on growth is for the whole curve", {
     ), delays,
     obs_date = Inf, date_min = start, max_delay = 10
   ))
-  # The sd of growth on the steepest day of each curve, from prior draws.
+  # The sd of growth on the steepest day of each curve.
   steepest <- function(lroot) {
     s <- unclass(suppressMessages(epidist::epidist(
       model,
       formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
       fn = brms::make_standata
     )))
-    x <- cbind(s$X_lroot, s$Xs_lroot)
-    x <- x[, colnames(x) != "Intercept", drop = FALSE]
-    sds <- unlist(s[grep("^edt_growth_sd_", names(s))])
-    x <- x[, match(names(sds), .edt_growth_name(colnames(x))), drop = FALSE]
-    draws <- withr::with_seed(
-      1, matrix(stats::rnorm(4000 * length(sds)), length(sds))
-    )
-    return(apply(s$edt_grid, 1, function(rows) {
-      growth <- diff(x[rows, , drop = FALSE]) %*% (sds * draws)
-      return(max(apply(growth, 1, stats::sd)))
-    }))
+    return(apply(s$edt_grid, 1, function(rows) max(growth_prior_sd(s, rows))))
   }
   curves <- list(
     lroot ~ root_day,
@@ -866,18 +839,98 @@ test_that("the prior on growth is for the whole curve", {
     lroot ~ poly(root_day, 3),
     lroot ~ splines::ns(root_day, knots = max(root_day) * 1:2 / 3),
     lroot ~ cut(root_day, 4),
-    lroot ~ root_day + poly(root_day, 2)
+    lroot ~ root_day + poly(root_day, 2),
+    # It cannot make its own curve in reverse.
+    lroot ~ log(root_day + 1)
   )
   for (lroot in curves) {
-    expect_equal(steepest(lroot), 0.15, tolerance = 0.05)
+    expect_equal(steepest(lroot), 0.15, tolerance = 1e-8)
   }
   # One curve per site gives each the same prior.
   by_site <- steepest(lroot ~ s(root_day, k = 4, fx = TRUE, by = site))
-  expect_equal(by_site, rep(0.15, 3), tolerance = 0.05)
+  expect_equal(by_site, rep(0.15, 3), tolerance = 1e-8)
   # A shared slope and one that sites add share it, so the first site, with
   # the shared slope alone, has less.
   added <- steepest(lroot ~ site * root_day)
-  expect_equal(added, 0.15 * c(1 / sqrt(2), 1, 1), tolerance = 0.05)
+  expect_equal(added, 0.15 * c(1 / sqrt(2), 1, 1), tolerance = 1e-8)
+})
+
+test_that("the growth prior is the same forwards and backwards in time", {
+  basis <- brms::make_standata(
+    y ~ s(day, k = 8, fx = TRUE), data.frame(y = 0, day = 1:30)
+  )$Xs
+  cov <- function(x, in_bs = rep(TRUE, ncol(x)), curves = 1) {
+    steps <- .edt_growth_changes(
+      x, matrix(seq_len(nrow(x)), nrow = curves, byrow = TRUE)
+    )
+    steps <- sweep(steps, 2, apply(abs(steps), 2, max), "/")
+    return(tcrossprod(steps %*% .edt_growth_root(steps, in_bs, curves)))
+  }
+  want <- cov(basis)
+  expect_equal(want[29:1, 29:1], want, tolerance = 1e-8)
+  # `mgcv` may return either of these.
+  expect_equal(cov(basis[30:1, ]), want, tolerance = 1e-8)
+  # It is the average of independent priors and their mirror image.
+  steps <- diff(basis)
+  alone <- tcrossprod(sweep(steps, 2, apply(abs(steps), 2, max), "/"))
+  expect_equal(want, (alone + alone[29:1, 29:1]) / 2, tolerance = 1e-8)
+  # A column that others already give, and columns outside the smooth.
+  extra <- cbind(basis, basis[, 1] + 2 * basis[, 3], 1:30)
+  in_bs <- c(rep(TRUE, 8), FALSE)
+  expect_equal(
+    cov(extra[30:1, ], in_bs), cov(extra, in_bs),
+    tolerance = 1e-7
+  )
+  # Each of two curves is reversed on its own.
+  two <- rbind(cbind(basis, 0 * basis), cbind(0 * basis, basis))
+  both <- cov(two, rep(TRUE, 14), curves = 2)
+  first <- seq(1, 58, by = 2)
+  expect_equal(both[first, first], want, tolerance = 1e-8)
+  expect_equal(both[first + 1, first + 1], want, tolerance = 1e-8)
+})
+
+test_that("a term that is its own mirror image has a prior with no mean", {
+  prior <- curve_build(
+    lroot ~ site * root_day,
+    fn = brms::brm, empty = TRUE
+  )$prior$prior
+  expect_no_match(prior, "dot_product", fixed = TRUE)
+})
+
+test_that("the growth prior follows brms where it centres the columns", {
+  centred <- curve_build(lroot ~ cut(root_day, 4))
+  expect_match(centred, "vector[K_lroot - 1] edt_growth_on_", fixed = TRUE)
+  for (curve in list(
+    lroot ~ 0 + root_day + cut(root_day, 4),
+    brms::lf(lroot ~ cut(root_day, 4), center = FALSE)
+  )) {
+    expect_match(
+      curve_build(curve), "vector[K_lroot] edt_growth_on_",
+      fixed = TRUE
+    )
+    s <- unclass(curve_build(curve, fn = brms::make_standata))
+    on <- s[startsWith(names(s), "edt_growth_on_")]
+    expect_identical(unique(lengths(on)), ncol(s$X_lroot))
+  }
+})
+
+test_that("a user's prior on one term leaves those of the others", {
+  priors <- function(...) {
+    prior <- curve_build(
+      lroot ~ s(root_day, k = 4, fx = TRUE),
+      fn = brms::brm, empty = TRUE, ...
+    )$prior
+    return(prior$prior[
+      prior$dpar == "lroot" & prior$class == "b" & nzchar(prior$coef)
+    ])
+  }
+  want <- priors()
+  want[2] <- "normal(0, 9)"
+  own <- brms::set_prior(
+    want[2],
+    class = "b", coef = "sroot_day_2", dpar = "lroot"
+  )
+  expect_identical(priors(prior = own), want)
 })
 
 test_that("a user's prior can be a multiple of the default growth prior", {

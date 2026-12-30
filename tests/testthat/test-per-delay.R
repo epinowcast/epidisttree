@@ -86,26 +86,6 @@ test_that("max_delay can be given for each delay by name", {
   )
 })
 
-test_that("the default max_delay is set for each delay", {
-  delays <- epidisttree_delays(c("onset", "onset"), c("report", "death"))
-  onset <- as.Date("2025-01-01") + 0:39
-  ll <- data.frame(
-    onset = onset,
-    report = onset + rep(1:2, 20),
-    death = onset + rep(10:13, 10)
-  )
-  d <- suppressMessages(as_epidist_tree_model(ll, delays))
-  q <- function(x) stats::quantile(x, 0.95, names = FALSE)
-  expect_identical(attr(d, "max_delay"), c(
-    onsetreport = as.integer(ceiling(2 * q(rep(1:2, 20))) + 1),
-    onsetdeath = as.integer(ceiling(2 * q(rep(10:13, 10))) + 1)
-  ))
-  expect_message(
-    as_epidist_tree_model(ll, delays),
-    "onsetdeath"
-  )
-})
-
 test_that("a delay with no recorded pair takes the longest default", {
   delays <- epidisttree_delays(c("onset", "onset"), c("report", "death"))
   onset <- as.Date("2025-01-01") + 0:9

@@ -2,7 +2,7 @@
 % Please edit documentation in R/check.R
 \name{epidisttree_check_fit}
 \alias{epidisttree_check_fit}
-\title{Check a fit for a chain that treats every date as wrong}
+\title{Check a fit}
 \usage{
 epidisttree_check_fit(object)
 }
@@ -11,34 +11,55 @@ epidisttree_check_fit(object)
 \code{epidist_tree_model}.}
 }
 \value{
-A \code{tibble} with one row per chain and event, with columns
-\code{.chain}, \code{event} (\code{"perror"} when every event shares one value, and
-otherwise the event's key as in its \verb{perror<event>} offset), \code{perror}
-(the chain's mean probability) and \code{flagged}. It is returned invisibly.
-\code{.chain} is \code{NA} when the draws are a subset.
+A list of three \code{tibble}s, returned invisibly. The column \code{flagged}
+of each says which rows gave a warning.
+\itemize{
+\item \code{wrong_dates} has one row per chain and event, with \code{.chain}, \code{event}
+(\code{"perror"} when every event shares one value, and otherwise the
+event's key as in its \verb{perror<event>} offset) and \code{perror}, the chain's
+mean probability.
+\item \code{error_reach} has one row per error kernel, with \code{parameter}, the name
+of its scale, \code{reach}, the days the kernel extends to in the fit, and
+\code{needed}, the days it needs. It has no rows with uniform errors alone.
+\item \code{delay_tail} has one row per delay, with \code{delay}, its name in
+\code{\link[=epidisttree_delays]{epidisttree_delays()}}, \code{max_delay}, \code{beyond}, the largest share of the
+delay beyond it over the strata, and \code{.row}, the stratum with that
+share.
+}
 }
 \description{
-A chain can settle where every recorded date is treated as wrong.
-Its error probability, \code{perror}, is then near 1 and the delays are too
-short.
-The default starting values make this rare, but it can still happen with
-your own \code{init}, a wider prior or other data.
-R-hat does not show it when every chain does this.
+Looks for three problems that R-hat and the other diagnostics of \code{brms} do
+not show. It warns about each one it finds and returns what it looked at.
 }
 \details{
-The check evaluates the error probability of each event, from the
-shared \code{perror} and the event's offset, at one row per stratum of the
-fit, with the model's formulas.
-It averages the probability over the rows and then over the draws of
-each chain.
-It warns, with class \code{epidisttree_wrong_mode}, when any chain averages
-above 0.9 for any event, whether or not the other chains agree.
-The same warning comes from \code{summary()} of a fit, and from
-\code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}} and the other functions that return draws.
-Muffle it with \code{\link[=suppressWarnings]{suppressWarnings()}} using that class.
+\itemize{
+\item \code{wrong_dates}: a chain can settle where every recorded date is treated as
+wrong. Its error probability, \code{perror}, is then near 1 and the delays are
+too short. The default starting values make this rare, but it can still
+happen with your own \code{init}, a wider prior or other data. R-hat does not
+show it when every chain does this.
+\item \code{error_reach}: an error kernel (see \code{\link[=epidisttree_family]{epidisttree_family()}}) extends to a
+distance set by the prior on its scale. When the posterior of the scale is
+higher, the kernel is cut short.
+\item \code{delay_tail}: a delay is cut at its \code{max_delay}, and a recorded delay
+longer than that is read as a wrong date. When more than 0.1\% of a fitted
+delay is beyond its \code{max_delay}, the cut matters.
+}
+
+The checks use one row per stratum of the fit, with the model's formulas.
+For \code{wrong_dates} the error probability of each event, from the shared
+\code{perror} and the event's offset, is averaged over the rows and then over the
+draws of each chain. A chain is flagged when it averages above 0.9 for any
+event, whether or not the other chains agree.
+
+The warnings have the classes \code{epidisttree_wrong_mode},
+\code{epidisttree_error_reach} and \code{epidisttree_delay_tail}. The same warnings
+come from \code{summary()} of a fit, and from \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}} and the
+other functions that return draws. Muffle one with \code{\link[=suppressWarnings]{suppressWarnings()}}
+using its class.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -55,7 +76,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 epidisttree_check_fit(fit)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other postprocess:

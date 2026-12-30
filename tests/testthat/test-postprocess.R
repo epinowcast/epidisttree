@@ -138,7 +138,8 @@ test_that("delay draws keep their class through dplyr verbs", {
   prep <- mock_prep(data, toy_dpars(n = 2))
   out <- .edt_delay_draws(prep, data, toy_index(2), rows = 1:2)
   keeps <- function(x) {
-    return(expect_s3_class(x, c("epidisttree_delay_draws", "tbl_df")))
+    expect_s3_class(x, "epidisttree_delay_draws")
+    return(expect_s3_class(x, "tbl_df"))
   }
   keeps(dplyr::filter(out, delay == "onset to report"))
   keeps(dplyr::mutate(out, ratio = sd / mean))
@@ -150,28 +151,6 @@ test_that("delay draws keep their class through dplyr verbs", {
   renamed <- out
   names(renamed)[names(renamed) == "sd"] <- "sd2"
   keeps(renamed)
-})
-
-test_that("the default newdata takes the strata variables asked for", {
-  ll <- rbind(toy_linelist(), toy_linelist())
-  ll$site <- rep(c("a", "b"), each = 3)
-  ll$ward <- rep(c("x", "y", "z"), 2)
-  delays <- toy_structure()$delays
-  data <- as_epidist_tree_model(
-    ll, delays,
-    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
-  )
-  fam <- epidist::epidist_family(data, delays_family(delays))
-  form <- epidist::epidist_formula(
-    data, fam, brms::bf(mu ~ site, perror ~ ward)
-  )
-  agg <- suppressMessages(
-    epidist::epidist_transform_data_model(data, fam, form)
-  )
-  object <- list(data = agg, formula = form)
-  nd <- .edt_default_newdata(object, vars = "site")
-  expect_identical(names(nd)[1], "site")
-  expect_identical(nrow(nd), 2L)
 })
 
 test_that(".edt_delay_draws() adds quantiles through epidist", {
@@ -326,31 +305,18 @@ mock_date_draws <- function(data, n, seed) {
   return(epidisttree_date_draws(fit, data, ndraws = n))
 }
 
-test_that("the date draws are a tibble", {
-  out <- mock_date_draws(pp_data(), n = 5, seed = 1)
-  expect_s3_class(out, "tbl_df")
-})
-
 test_that("each draw holds one date per event of every person", {
   data <- pp_data()
   out <- mock_date_draws(data, n = 20, seed = 4)
+  expect_s3_class(out, "tbl_df")
+  expect_setequal(out$event, c("onset", "report", "hosp", "death"))
+  expect_identical(anyDuplicated(out[c(".draw", "id", "event")]), 0L)
   per <- table(out$.draw, out$id)
   expect_identical(dim(per), c(20L, nrow(data)))
   expect_true(all(per == per[1, 1]))
   # The draws of a person differ, so each draw is a different line list.
   by_draw <- split(out$date, out$.draw)
   expect_gt(length(unique(by_draw)), 1L)
-})
-
-test_that("each draw pivots to an imputed line list", {
-  data <- pp_data()
-  out <- mock_date_draws(data, n = 10, seed = 5)
-  wide <- tidyr::pivot_wider(
-    out[c(".draw", "id", "event", "date")],
-    names_from = "event", values_from = "date"
-  )
-  expect_identical(nrow(wide), 10L * nrow(data))
-  expect_true(all(c("onset", "report", "hosp", "death") %in% names(wide)))
 })
 
 test_that("unrecorded events can fall after obs_date in the draws", {
@@ -361,32 +327,6 @@ test_that("unrecorded events can fall after obs_date in the draws", {
   expect_true(all(
     out$recorded[!is.na(out$recorded)] <= as.Date("2025-01-10")
   ))
-})
-
-test_that("the probability and root curve draws are tibbles", {
-  data <- pp_data()
-  local_mocked_bindings(
-    .edt_fit_data = function(object) {
-      attr(data, "primary") <- "curve"
-      return(data)
-    },
-    .edt_prepare = function(object, newdata, ndraws) {
-      prep <- mock_prep(data, toy_dpars(n = 5))
-      return(list(prep = prep, index = toy_index(5)))
-    },
-    .edt_strata_cols = function(object, newdata) {
-      return(NULL)
-    },
-    .edt_row_pars = function(prep, i, cache) {
-      return(list(lroot = matrix(0, 5, 3)))
-    }
-  )
-  expect_s3_class(
-    epidisttree_prob_draws(NULL, newdata = data[1:2, ]), "tbl_df"
-  )
-  root <- epidisttree_root_draws(list(data = data))
-  expect_s3_class(root, "tbl_df")
-  expect_identical(nrow(root), 5L * 3L)
 })
 
 test_that("epidist reads the first delay's family from a fit's family", {

@@ -295,21 +295,15 @@
 
 #' The log root curves of every draw
 #'
-#' Each curve is the `lroot` predictor on the rows that hold its days (see
-#' [.edt_window_days()]), normalised over the window by draw, as
-#' [.edt_root_curve()]
-#' does for the R likelihood.
+#' The curves of [.edt_root_curve()] in one array.
 #' @inheritParams epidisttree-predict
 #' @return A draw by day by curve array.
 #' @keywords internal
 .edt_curve_draws <- function(prep) {
-  curve_rows <- do.call(
-    rbind, lapply(.edt_prep_curves(prep), .edt_window_days, prep = prep)
-  )
-  lroot <- matrix(brms::get_dpar(prep, "lroot"), nrow = prep$ndraws)
-  out <- array(0, c(prep$ndraws, ncol(curve_rows), nrow(curve_rows)))
-  for (k in seq_len(nrow(curve_rows))) {
-    out[, , k] <- .edt_row_log_softmax(lroot[, curve_rows[k, ], drop = FALSE])
-  }
-  return(out)
+  curves <- prep$data[[.edt_vint_name(prep, "edt_curve")]]
+  cache <- new.env(parent = emptyenv())
+  out <- lapply(match(.edt_prep_curves(prep), curves), function(i) {
+    return(.edt_root_curve(prep, cache, i))
+  })
+  return(array(unlist(out), c(prep$ndraws, ncol(out[[1]]), length(out))))
 }

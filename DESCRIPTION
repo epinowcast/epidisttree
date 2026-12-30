@@ -9,9 +9,10 @@ Description: Estimates the delays between events in an epidemiological line
     list, such as onset to hospital admission and admission to death, while
     allowing for recorded dates that are wrong, dates that are missing and
     events that have not happened yet. True event dates are linked by delays
-    on a tree, and each recorded date may be wrong or missing. It draws on
-    Knock and Nash (2026) <https://github.com/epic-ic/chronofix>, Ward et
-    al. (2022) <doi:10.1136/bmj-2022-073153>, Funk (2026)
+    on a tree, in which each event after the first follows one earlier
+    event, and each recorded date may be wrong or missing. It draws on Knock
+    and Nash (2026) <https://github.com/epic-ic/chronofix>, Ward et al.
+    (2022) <doi:10.1136/bmj-2022-073153>, Funk (2026)
     <https://github.com/epiforecasts/cfrnow>, Funk and Abbott (2026)
     <https://github.com/epiforecasts/andv-linelist-analysis> and Abbott
     (2026) <https://github.com/EpiAware/ComposedDistributions.jl>. By
@@ -43,7 +44,7 @@ Imports:
     cli,
     epidist (>= 1.0.0.1000),
     methods,
-    primarycensored (>= 1.6.0.1000),
+    primarycensored (>= 1.6.0.1001),
     rlang,
     stats,
     tibble,
