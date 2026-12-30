@@ -265,10 +265,9 @@ Click to expand for code to set the priors
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.25</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"sd"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span>, group <span class="op">=</span> <span class="st">"country"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"sds"</span>, dpar <span class="op">=</span> <span class="st">"muhosp"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details></details><p>The slope of the smooth has a normal(0, 1) prior, which is centred on no change over time.
-The standard deviations of the country effects and of the smooth have normal(0, 0.25) and normal(0, 1) priors, truncated at zero.
-For a mean delay of 5 days, the first puts 90% of countries between about 3.4 and 7.4 days, and the second mostly keeps the bends of the smooth within a range such as 3 to 8 days.
-Three countries give little information on the country standard deviation, so its prior matters.</p>
+</details></details><p>For a mean delay of 5 days, the prior on the country effects puts 90% of countries between about 3.4 and 7.4 days.
+The prior on the smooth mostly keeps its bends within a range such as 3 to 8 days.
+Three countries give little information on the country standard deviation, so its prior has a large effect.</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="fitting-the-model">
@@ -282,8 +281,8 @@ Three countries give little information on the country standard deviation, so it
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>  <span class="va">model_data</span>,</span>
 <span>  formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, prior <span class="op">=</span> <span class="va">prior</span>,</span>
-<span>  backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<span>  backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  silent <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>As in the Ebola article, we set <code>obs_date = Inf</code>, which turns off right censoring and right truncation, so an unrecorded date is missing.
 This fit is not set up for a real-time outbreak (see the <a href="ebola-real-time.html">Ebola real-time article</a>).</p>
@@ -305,16 +304,18 @@ Click to expand for code to plot the delays over time
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">period</span>, <span class="va">country</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/cross_join.html" class="external-link">cross_join</a></span><span class="op">(</span><span class="va">strata</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/relocate.html" class="external-link">relocate</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">newdata</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="va">fit</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span>newdata <span class="op">=</span> <span class="va">newdata</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">delay</span> <span class="op">==</span> <span class="st">"onset to hospitalisation"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">first_date</span> <span class="op">+</span> <span class="fl">56</span> <span class="op">*</span> <span class="va">period</span><span class="op">)</span></span>
-<span><span class="va">p_covariates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
-<span>  <span class="va">draws</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">mean</span>, fill <span class="op">=</span> <span class="va">country</span>, colour <span class="op">=</span> <span class="va">country</span><span class="op">)</span></span>
-<span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_lineribbon.html" class="external-link">stat_lineribbon</a></span><span class="op">(</span>.width <span class="op">=</span> <span class="fl">0.9</span>, alpha <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="va">p_covariates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">draws</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">mean</span>, colour <span class="op">=</span> <span class="va">country</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_pointinterval.html" class="external-link">stat_pointinterval</a></span><span class="op">(</span></span>
+<span>    position <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/position_dodge.html" class="external-link">position_dodge</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">24</span><span class="op">)</span>, .width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.66</span>, <span class="fl">0.9</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_date.html" class="external-link">scale_x_date</a></span><span class="op">(</span>date_breaks <span class="op">=</span> <span class="st">"4 months"</span>, date_labels <span class="op">=</span> <span class="st">"%b %Y"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="st">"Start of two-month period of earliest recorded date"</span>,</span>
-<span>    y <span class="op">=</span> <span class="st">"Mean onset to hospitalisation (days)"</span>, fill <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>    y <span class="op">=</span> <span class="st">"Mean onset to hospitalisation (days)"</span>, colour <span class="op">=</span> <span class="cn">NULL</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
@@ -322,16 +323,14 @@ Click to expand for code to plot the delays over time
 <code class="sourceCode R"><span><span class="va">p_covariates</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:covariates-plot"></span>
-<img src="figures/ebola-covariates-covariates-plot-1.png" alt="Mean onset to hospitalisation delay of hospitalised cases who survived, by country and two-month period, with 90% credible intervals."><p class="caption">
-Figure 5.1: Mean onset to hospitalisation delay of hospitalised cases who survived, by country and two-month period, with 90% credible intervals.
+<img src="figures/ebola-covariates-covariates-plot-1.png" alt="Posterior median and 66% and 90% credible intervals of the mean onset to hospitalisation delay of hospitalised cases who survived, by country and two-month period. The countries of a period are drawn side by side."><p class="caption">
+Figure 5.1: Posterior median and 66% and 90% credible intervals of the mean onset to hospitalisation delay of hospitalised cases who survived, by country and two-month period. The countries of a period are drawn side by side.
 </p>
 </div>
 <p><code><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> gives draws of each delay at the rows of <code>newdata</code>.</p>
-<p>Figure <a href="#fig:covariates-plot">5.1</a> shows the mean delay for hospitalised cases who survived.
-The mean delay is shortest in Sierra Leone and similar in Guinea and Liberia, but the intervals of all three overlap.
+<p>The mean delay of hospitalised cases who survived is shortest in Sierra Leone and similar in Guinea and Liberia, but the intervals of all three overlap (Figure <a href="#fig:covariates-plot">5.1</a>).
 The countries share one trend over time, so their delays rise and fall together.
-The intervals are narrowest in late 2014 and widen towards the first and last periods, which hold few cases.
-The same <code>brms</code> formulas work in <code>epidisttree</code> as in <code>epidist</code>.</p>
+The intervals are narrowest in late 2014 and widen towards the first and last periods, which hold few cases.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="related-articles">

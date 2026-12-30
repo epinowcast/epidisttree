@@ -5,11 +5,9 @@
 This article is for people whose line list gives some events only to a
 range of days. A common case is an onset recorded as a week, or a date
 known only to a month. The range holds the true date, but not where it
-falls. `epidisttree` reads each range as an interval censored date (see
+falls. `epidisttree` treats each range as an interval censored date (see
 the [model
 article](https://epidisttree.epinowcast.org/articles/model.html#intervals)).
-Here we show how to give the model the range, and what happens to the
-delays if the range is collapsed to one day instead.
 
 ### 1.1 What are we going to do in this article
 
@@ -246,26 +244,25 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the
 mean and standard deviation of each delay, by treatment of the weekly
 onsets. Dashed lines are the true values.
 
-Figure [4.1](#fig:delays-plot) compares the delays with the truth.
-
 - The fits with ranges and with exact onsets recover the true means and
-  standard deviations.
+  standard deviations (Figure [4.1](#fig:delays-plot)).
 - The fit with onsets at midweek gives standard deviations well above
   the truth.
 - It also moves both means up.
 
 Collapsing a week to its middle day adds the spread of the true onset
 within the week to every delay that starts at that onset. The delays
-then look more variable than they are. Reading the weeks as ranges lets
-the delays and the root prior decide where in the week each onset falls,
-so the spread is not added. The fit with ranges has a slightly wider
-interval than the fit with exact onsets, as it holds less information.
+then look more variable than they are. With the weeks as ranges, the
+delays and the prior on onset dates set where in the week each onset is
+likely to fall, so the spread is not added. The fit with ranges has a
+slightly wider interval than the fit with exact onsets, as it holds less
+information.
 
 ## 5 What the model assumes
 
 - A range holds the true date if the record is right. The probability
   that a record is wrong is the same for a range as for a single date.
 - The model puts no prior on where the true date falls in the range,
-  other than the delays and the root prior.
+  other than the delays and the prior on onset dates.
 - The last day of a range after the observation date is set to the
   observation date.

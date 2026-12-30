@@ -118,15 +118,13 @@
 </h2>
 <p>This article is for users with several delays per person who want to choose between fitting each delay on its own and fitting them jointly (for a first fit, see the <a href="epidisttree.html">getting started article</a>).</p>
 <p>Fitting each delay on its own is often fine.
-It is simple and fast, and with complete and right dates it gives the same delays as a joint model.
-We show where it stops being fine, and where each package fits.</p>
+It is simple and fast, and with complete and right dates it gives the same delays as a joint model.</p>
 <p>A <em>joint model</em> fits several delays in one model.
 <code>epidist</code> fits a delay from pairs of dates.
 Stacking the pairs of several delays with a column naming the delay fits them jointly.
 <code>epidisttree</code> fits every delay of a person’s chain of events from all of their dates at once.
 So a missing date in the middle of a chain still links the dates on either side <span class="citation">(<a href="#ref-ward2022transmission">Ward et al. 2022</a>)</span>.
 It also gives each recorded date a probability of being wrong <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>.</p>
-<p>We build up from one delay to a chain of delays, and then add missing and wrong dates.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
@@ -511,13 +509,42 @@ It also discards pairs: Table <a href="#tab:cleaning">4.1</a> shows how many.
 <h2 id="speed">
 <span class="header-section-number">5</span> How long each fit took<a class="anchor" aria-label="anchor" href="#speed"></a>
 </h2>
-<div class="figure">
+<details><summary>
+Click to expand for code to plot the speed
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_speed</span> <span class="op">&lt;-</span> <span class="va">speed</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    scenario <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">scenario_levels</span><span class="op">)</span>,</span>
+<span>    model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">model_levels</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span></span>
+<span>    `Seconds of sampling` <span class="op">=</span> <span class="va">seconds</span>,</span>
+<span>    `Effective samples per second` <span class="op">=</span> <span class="va">ess_per_second</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">`Seconds of sampling`</span>, <span class="va">`Effective samples per second`</span><span class="op">)</span>,</span>
+<span>    names_to <span class="op">=</span> <span class="st">"measure"</span>, values_to <span class="op">=</span> <span class="st">"value"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>measure <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">measure</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">measure</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">value</span>, y <span class="op">=</span> <span class="va">model</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span></span>
+<span>    rows <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">scenario</span><span class="op">)</span>, cols <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">measure</span><span class="op">)</span>, scales <span class="op">=</span> <span class="st">"free"</span>,</span>
+<span>    space <span class="op">=</span> <span class="st">"free_y"</span>, labeller <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labellers.html" class="external-link">label_wrap_gen</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_y_discrete</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="va">rev</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
+</details></details><div class="figure">
 <span style="display:block;" id="fig:speed-plot"></span>
 <img src="figures/joint-delays-speed-plot-1.png" alt="Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale."><p class="caption">
 Figure 5.1: Seconds of sampling, and the smallest bulk effective sample size of the delay parameters per second of sampling, by scenario and fit. The seconds are those of the slowest chain, added up over the fits where each delay is fitted on its own. Both axes are on a log scale.
 </p>
 </div>
-<p><code>epidist</code> per delay gets about 58 to 147 times as many effective samples per second as <code>epidisttree</code> (Figure <a href="#fig:speed-plot">5.1</a>).
+<p><code>epidist</code> per delay gets about 29 to 31 times as many effective samples per second as <code>epidisttree</code> (Figure <a href="#fig:speed-plot">5.1</a>).
 Each fit is a single run, so small differences may be chance.</p>
 </div>
 <div class="section level2" number="6">
@@ -527,14 +554,14 @@ Each fit is a single run, so small differences may be chance.</p>
 <p>Both packages fit several delays in one model.
 In the joint <code>epidist</code> fit, one formula covers every delay.
 For example, with an <code>age</code> column in the stacked pairs:</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span> <span class="op">+</span> <span class="va">age</span>, <span class="va">sigma</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span><span class="op">)</span></span></code></pre></div>
 </details><p>This gives each delay its own intercept and one age effect for both.
 A term without <code>delay</code> is shared by all of them, and an interaction with <code>delay</code> lets it differ.
 <code>mu ~ 0 + delay + delay:age</code> gives each delay its own age effect.</p>
 <p>In <code>epidisttree</code> each delay has its own parameters, and each takes its own formula.
 For example, to let only hospitalisation to death depend on age:</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">muhospdeath</span> <span class="op">~</span> <span class="va">age</span><span class="op">)</span></span></code></pre></div>
 </details><p>In <code>epidisttree</code>, <code>mu</code> and <code>sigma</code> belong to the first delay, and the parameters of the other delays are suffixed with the delay name.
 Onset to hospitalisation keeps one intercept, and the mean log of hospitalisation to death varies with age.</p>
@@ -543,7 +570,6 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 <h2 id="when">
 <span class="header-section-number">7</span> Choosing between separate and joint fits<a class="anchor" aria-label="anchor" href="#when"></a>
 </h2>
-<p>Independent fits are often fine, and the simplest choice is to fit each delay with <code>epidist</code>.</p>
 <div class="section level3" number="7.1">
 <h3 id="when-separate-fits-are-enough">
 <span class="header-section-number">7.1</span> When separate fits are enough<a class="anchor" aria-label="anchor" href="#when-separate-fits-are-enough"></a>
@@ -552,7 +578,7 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 <li>When no dates are missing or wrong, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>When a few dates are wrong, cleaning the pairs for <code>epidist</code> reduces the bias but does not remove it (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
 <li>
-<code>epidist</code> is much faster (Figure <a href="#fig:speed-plot">5.1</a>), and it has more families, covariates and fitting backends to hand.</li>
+<code>epidist</code> gives more effective samples per second (Figure <a href="#fig:speed-plot">5.1</a>).</li>
 </ul>
 </div>
 <div class="section level3" number="7.2">
@@ -563,11 +589,10 @@ Onset to hospitalisation keeps one intercept, and the mean log of hospitalisatio
 <li>
 <em>A shared date is missing or wrong.</em>
 A missing hospitalisation date loses both the onset to hospitalisation and the hospitalisation to death pair.
-A wrong one biases both delays, and cleaning reduces this but does not remove it (Figure <a href="#fig:estimates-plot">4.1</a>).
-<code>epidisttree</code> uses every recorded date and gives each a probability of being wrong.</li>
+A wrong one biases both delays.</li>
 <li>
-<em>Wrong dates hide in a long tail.</em>
-A wrong date looks like a long delay, so it is hard to clean where true delays are long (see hospitalisation to outcome report in the <a href="ebola.html">Ebola article</a>).</li>
+<em>Wrong dates look like long delays.</em>
+They are hard to clean where true delays are long (see hospitalisation to outcome report in the <a href="ebola.html">Ebola article</a>).</li>
 <li>
 <em>Delays are right truncated along a chain.</em>
 Every delay after the first is cut short by the extraction date in a different way (see the <a href="real-time.html">real-time article</a> and the <a href="ebola-real-time.html">Ebola real-time article</a>).</li>

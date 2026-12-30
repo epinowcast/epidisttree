@@ -182,14 +182,11 @@ prior <- c(
 )
 ```
 
-The slope of the smooth has a normal(0, 1) prior, which is centred on no
-change over time. The standard deviations of the country effects and of
-the smooth have normal(0, 0.25) and normal(0, 1) priors, truncated at
-zero. For a mean delay of 5 days, the first puts 90% of countries
-between about 3.4 and 7.4 days, and the second mostly keeps the bends of
-the smooth within a range such as 3 to 8 days. Three countries give
-little information on the country standard deviation, so its prior
-matters.
+For a mean delay of 5 days, the prior on the country effects puts 90% of
+countries between about 3.4 and 7.4 days. The prior on the smooth mostly
+keeps its bends within a range such as 3 to 8 days. Three countries give
+little information on the country standard deviation, so its prior has a
+large effect.
 
 ## 4 Fitting the delays with a smooth and country effects
 
@@ -204,8 +201,8 @@ model_data <- as_epidist_tree_model(
 fit <- epidist(
   model_data,
   formula = formula, family = Gamma(link = "log"), prior = prior,
-  backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
-  refresh = 0, silent = 2
+  backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
+  silent = 2
 )
 ```
 
@@ -237,16 +234,18 @@ newdata <- model_data |>
   select(-c(period, country)) |>
   cross_join(strata) |>
   relocate(all_of(names(model_data)))
-draws <- epidisttree_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
+draws <- fit |>
+  epidisttree_delay_summary_draws(newdata = newdata, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
   mutate(date = first_date + 56 * period)
-p_covariates <- ggplot(
-  draws, aes(x = date, y = mean, fill = country, colour = country)
-) +
-  stat_lineribbon(.width = 0.9, alpha = 0.3) +
+p_covariates <- ggplot(draws, aes(x = date, y = mean, colour = country)) +
+  stat_pointinterval(
+    position = position_dodge(width = 24), .width = c(0.66, 0.9)
+  ) +
+  scale_x_date(date_breaks = "4 months", date_labels = "%b %Y") +
   labs(
     x = "Start of two-month period of earliest recorded date",
-    y = "Mean onset to hospitalisation (days)", fill = NULL, colour = NULL
+    y = "Mean onset to hospitalisation (days)", colour = NULL
   ) +
   scale_colour_epidist() +
   theme_epidist()
@@ -259,24 +258,25 @@ Code
 p_covariates
 ```
 
-![Mean onset to hospitalisation delay of hospitalised cases who
-survived, by country and two-month period, with 90% credible
-intervals.](figures/ebola-covariates-covariates-plot-1.png)
+![Posterior median and 66% and 90% credible intervals of the mean onset
+to hospitalisation delay of hospitalised cases who survived, by country
+and two-month period. The countries of a period are drawn side by
+side.](figures/ebola-covariates-covariates-plot-1.png)
 
-Figure 5.1: Mean onset to hospitalisation delay of hospitalised cases
-who survived, by country and two-month period, with 90% credible
-intervals.
+Figure 5.1: Posterior median and 66% and 90% credible intervals of the
+mean onset to hospitalisation delay of hospitalised cases who survived,
+by country and two-month period. The countries of a period are drawn
+side by side.
 
 [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
 gives draws of each delay at the rows of `newdata`.
 
-Figure [5.1](#fig:covariates-plot) shows the mean delay for hospitalised
-cases who survived. The mean delay is shortest in Sierra Leone and
-similar in Guinea and Liberia, but the intervals of all three overlap.
-The countries share one trend over time, so their delays rise and fall
-together. The intervals are narrowest in late 2014 and widen towards the
-first and last periods, which hold few cases. The same `brms` formulas
-work in `epidisttree` as in `epidist`.
+The mean delay of hospitalised cases who survived is shortest in Sierra
+Leone and similar in Guinea and Liberia, but the intervals of all three
+overlap (Figure [5.1](#fig:covariates-plot)). The countries share one
+trend over time, so their delays rise and fall together. The intervals
+are narrowest in late 2014 and widen towards the first and last periods,
+which hold few cases.
 
 ## 6 Related articles
 

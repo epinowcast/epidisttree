@@ -27,7 +27,8 @@ outcome has happened.
 ### 1.1 What are we going to do in this article
 
 1.  Simulate a growing outbreak with known delays and a known CFR.
-2.  Estimate the CFR with the naive ratio, `cfrnow` and `epidisttree`.
+2.  Estimate the CFR with the naive ratio of deaths to cases, `cfrnow`
+    and `epidisttree`.
 3.  Fit each on day 40, day 60 and at the final cut, with and without
     missing and wrong dates.
 4.  Compare the CFR and the delay from onset to death with the truth.
@@ -199,8 +200,8 @@ fit_cfrnow <- function(sim, day, clean = FALSE) {
     recovery_delay = LogNormal(
       meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)
     ),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 101, refresh = 0,
-    silent = 2
+    backend = "cmdstanr", chains = 2, cores = 2, warmup = 1000, iter = 5000,
+    seed = 101, refresh = 0, silent = 2
   )
   return(fit)
 }
@@ -374,16 +375,14 @@ CFR and of the mean of each delay in days, by scenario, day and fit. The
 dashed lines are the true values and the crosses the naive CFR, deaths
 over cases.
 
-Figure [4.1](#fig:estimates-plot) shows the estimates on each day, with
-and without missing and wrong dates.
-
 With no missing or wrong dates, `cfrnow` and `epidisttree` agree on
-every day. Both correct the naive CFR, which is too low while outcomes
-are still to come, and their intervals narrow as outcomes become known.
+every day (Figure [4.1](#fig:estimates-plot)). Both correct the naive
+CFR, which is too low while outcomes are still to come, and their
+intervals narrow as outcomes become known.
 
-With missing and wrong dates the two part. `cfrnow` reads a death with a
-missing date as a case with no outcome, so its CFR is too low at the
-final cut and too high in real time. A case that stays without an
+With missing and wrong dates the two differ. In `cfrnow` a death with a
+missing date counts as a case with no outcome, so its CFR is too low at
+the final cut and too high in real time. A case that stays without an
 outcome for long looks more likely to die (see its [getting started
 vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing)).
 Wrong death dates also lengthen its delay to death. `epidisttree` keeps

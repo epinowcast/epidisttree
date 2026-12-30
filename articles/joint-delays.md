@@ -9,7 +9,6 @@ article](https://epidisttree.epinowcast.org/articles/epidisttree.md)).
 
 Fitting each delay on its own is often fine. It is simple and fast, and
 with complete and right dates it gives the same delays as a joint model.
-We show where it stops being fine, and where each package fits.
 
 A *joint model* fits several delays in one model. `epidist` fits a delay
 from pairs of dates. Stacking the pairs of several delays with a column
@@ -19,9 +18,6 @@ date in the middle of a chain still links the dates on either side
 ([Ward et al. 2022](#ref-ward2022transmission)). It also gives each
 recorded date a probability of being wrong ([Knock and Nash
 2026](#ref-chronofix)).
-
-We build up from one delay to a chain of delays, and then add missing
-and wrong dates.
 
 ### 1.1 What are we going to do in this article
 
@@ -404,6 +400,40 @@ drops. The limit is the 99th percentile of the recorded delays. {.table}
 
 ## 5 How long each fit took
 
+Click to expand for code to plot the speed
+
+Code
+
+``` r
+
+p_speed <- speed |>
+  mutate(
+    scenario = factor(scenario, scenario_levels),
+    model = factor(model, model_levels)
+  ) |>
+  rename(
+    `Seconds of sampling` = seconds,
+    `Effective samples per second` = ess_per_second
+  ) |>
+  pivot_longer(
+    c(`Seconds of sampling`, `Effective samples per second`),
+    names_to = "measure", values_to = "value"
+  ) |>
+  mutate(measure = factor(measure, unique(measure))) |>
+  ggplot(aes(x = value, y = model, colour = model)) +
+  geom_point(size = 2.5) +
+  facet_grid(
+    rows = vars(scenario), cols = vars(measure), scales = "free",
+    space = "free_y", labeller = label_wrap_gen(width = 20)
+  ) +
+  scale_x_log10() +
+  scale_y_discrete(limits = rev) +
+  scale_colour_epidist() +
+  labs(x = NULL, y = NULL) +
+  theme_epidist() +
+  theme(legend.position = "none")
+```
+
 ![Seconds of sampling, and the smallest bulk effective sample size of
 the delay parameters per second of sampling, by scenario and fit. The
 seconds are those of the slowest chain, added up over the fits where
@@ -415,7 +445,7 @@ size of the delay parameters per second of sampling, by scenario and
 fit. The seconds are those of the slowest chain, added up over the fits
 where each delay is fitted on its own. Both axes are on a log scale.
 
-`epidist` per delay gets about 58 to 147 times as many effective samples
+`epidist` per delay gets about 29 to 31 times as many effective samples
 per second as `epidisttree` (Figure [5.1](#fig:speed-plot)). Each fit is
 a single run, so small differences may be chance.
 
@@ -455,9 +485,6 @@ hospitalisation to death varies with age.
 
 ## 7 Choosing between separate and joint fits
 
-Independent fits are often fine, and the simplest choice is to fit each
-delay with `epidist`.
-
 ### 7.1 When separate fits are enough
 
 - When no dates are missing or wrong, `epidist` per delay, `epidist`
@@ -465,20 +492,16 @@ delay with `epidist`.
   [4.1](#fig:estimates-plot)).
 - When a few dates are wrong, cleaning the pairs for `epidist` reduces
   the bias but does not remove it (Figure [4.1](#fig:estimates-plot)).
-- `epidist` is much faster (Figure [5.1](#fig:speed-plot)), and it has
-  more families, covariates and fitting backends to hand.
+- `epidist` gives more effective samples per second (Figure
+  [5.1](#fig:speed-plot)).
 
 ### 7.2 Reasons to model delays jointly
 
 - *A shared date is missing or wrong.* A missing hospitalisation date
   loses both the onset to hospitalisation and the hospitalisation to
-  death pair. A wrong one biases both delays, and cleaning reduces this
-  but does not remove it (Figure [4.1](#fig:estimates-plot)).
-  `epidisttree` uses every recorded date and gives each a probability of
-  being wrong.
-- *Wrong dates hide in a long tail.* A wrong date looks like a long
-  delay, so it is hard to clean where true delays are long (see
-  hospitalisation to outcome report in the [Ebola
+  death pair. A wrong one biases both delays.
+- *Wrong dates look like long delays.* They are hard to clean where true
+  delays are long (see hospitalisation to outcome report in the [Ebola
   article](https://epidisttree.epinowcast.org/articles/ebola.md)).
 - *Delays are right truncated along a chain.* Every delay after the
   first is cut short by the extraction date in a different way (see the

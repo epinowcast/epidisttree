@@ -4,9 +4,9 @@ Line lists record several dates for each person, such as symptom onset,
 report, hospital admission and death. Some of these dates are missing
 and some are wrong. During an outbreak, some events have not happened by
 the extraction date, so delays into them are cut off (*right
-censoring*), and people whose entry event is after it are left out
-(*right truncation*). `epidisttree` estimates the delays between events
-while allowing for all three (see the [model
+censoring*), and people who would enter the line list after it are left
+out (*right truncation*). `epidisttree` estimates the delays between
+events while allowing for all three (see the [model
 schematic](https://epidisttree.epinowcast.org/articles/model.html#overview)).
 It also gives the probability that each recorded date is wrong and a
 posterior for every true date.
@@ -101,11 +101,13 @@ simulate lognormal delays, but
 [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.html)
 supports any family that `epidist` supports.
 [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.html)
-sets a different family for each delay.
+sets a different family for each delay. Give
+[`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
+a `formula` and the true `values` of its parameters to simulate from the
+model you want to fit.
 
-Some dates are missing and, in the hospital pathway, some later events
-have not happened by 1 March. The simulation also returns the true dates
-and which recorded dates are wrong.
+The simulation also returns the true dates and which recorded dates are
+wrong.
 
 Code
 
@@ -144,8 +146,8 @@ data <- as_epidist_tree_model(
 By default we assume that a wrong date is equally likely to fall on any
 day from `date_min` to `obs_date`. We also assume that the date of each
 person’s first event follows a smooth curve over time, which is
-estimated with the delays. By default this curve can rise and fall once,
-so an outbreak with more than one wave needs a [more flexible
+estimated with the delays. By default this curve can follow two waves,
+and an outbreak with more may need a [more flexible
 curve](https://epidisttree.epinowcast.org/articles/model.html#root).
 Each delay has a longest possible value, `max_delay`, set by default
 from its recorded delays. Here these are 15 days for onset to report, 21
@@ -167,8 +169,8 @@ To read more:
 
 ## 4 Fit the model
 
-We now fit the model. It estimates every delay, and the probabilities
-that a date is missing or wrong, at the same time.
+The fit estimates every delay, and the probabilities that a date is
+missing or wrong, at the same time.
 
 Code
 
@@ -178,13 +180,13 @@ fit <- epidist(
   data,
   formula = mu ~ 1,
   family = lognormal(),
-  chains = 2, cores = 2, iter = 1000, refresh = 0
+  chains = 2, cores = 2, refresh = 0
 )
 ```
 
 We fit lognormal delays, with an intercept for each parameter
-(`mu ~ 1`). We run two short chains to keep this vignette quick. For an
-analysis, run more chains and iterations.
+(`mu ~ 1`). We run two chains to keep this vignette quick. For an
+analysis, run more chains.
 
 To read more:
 
@@ -193,9 +195,7 @@ To read more:
 - the [README](https://epidisttree.epinowcast.org/#installation) for the
   `cmdstanr` backend, which needs CmdStan;
 - [`brms::threading()`](https://paulbuerkner.com/brms/reference/threading.html)
-  to run each chain on several cores. It helps for large line lists,
-  about 1.3 times faster at 7000 cases in our runs, and slows small
-  ones, about 0.6 times as fast at 500 cases.
+  to run each chain on several cores.
 
 We then check that the chains agree.
 
@@ -207,7 +207,7 @@ summary(fit)
 #>  Family: tree
 #>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit
 #> Formula: y | vreal(n) + vint(...) ~ 1
-#>          lroot ~ s(root_day, k = 4)
+#>          lroot ~ s(root_day, k = 8, fx = TRUE)
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
 #>          sigmaonsethosp ~ 1
@@ -215,37 +215,43 @@ summary(fit)
 #>          sigmahospdeath ~ 1
 #>          perror ~ 1
 #>          pmiss ~ 1
-#>    Data: structure(list(y = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1 (Number of observations: 1358)
-#>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
-#>          total post-warmup draws = 1000
-#>
-#> Smoothing Spline Hyperparameters:
-#>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     0.49      0.43     0.01     1.61 1.00      298
-#>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      358
+#>    Data: transformed_data (Number of observations: 1358)
+#>   Draws: 2 chains, each with iter = 2000; warmup = 1000; thin = 1;
+#>          total post-warmup draws = 2000
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.94      0.02     0.90     0.98 1.01     1037
-#> sigma_Intercept             -0.48      0.03    -0.53    -0.42 1.00     1509
-#> muonsethosp_Intercept        1.27      0.02     1.22     1.31 1.00     1309
-#> sigmaonsethosp_Intercept    -0.72      0.04    -0.79    -0.65 1.00     1316
-#> muhospdeath_Intercept        1.96      0.02     1.92     2.00 1.01     1583
-#> sigmahospdeath_Intercept    -0.80      0.04    -0.87    -0.72 1.00     1178
-#> perror_Intercept            -2.90      0.08    -3.06    -2.72 1.00     1449
-#> pmiss_Intercept             -1.41      0.04    -1.49    -1.34 1.00     1290
-#> lroot_sroot_day_1            4.32      0.75     2.56     5.64 1.00      389
+#> Intercept                    0.94      0.02     0.90     0.98 1.00     2813
+#> sigma_Intercept             -0.48      0.03    -0.53    -0.42 1.00     3536
+#> muonsethosp_Intercept        1.27      0.02     1.22     1.31 1.00     3438
+#> sigmaonsethosp_Intercept    -0.72      0.04    -0.79    -0.64 1.00     4065
+#> muhospdeath_Intercept        1.96      0.02     1.92     2.00 1.00     4490
+#> sigmahospdeath_Intercept    -0.80      0.04    -0.87    -0.72 1.00     3818
+#> perror_Intercept            -2.90      0.08    -3.06    -2.73 1.00     3569
+#> pmiss_Intercept             -1.41      0.04    -1.49    -1.34 1.00     3584
+#> lroot_sroot_day_1           -0.25      0.17    -0.57     0.08 1.00     3442
+#> lroot_sroot_day_2           -0.21      0.39    -0.95     0.55 1.00     3214
+#> lroot_sroot_day_3           -0.25      0.14    -0.52     0.01 1.00     3708
+#> lroot_sroot_day_4            0.16      0.31    -0.44     0.77 1.00     3156
+#> lroot_sroot_day_5            0.01      0.18    -0.33     0.36 1.00     3477
+#> lroot_sroot_day_6           -0.08      0.55    -1.15     1.01 1.00     3339
+#> lroot_sroot_day_7           -0.14      0.33    -0.77     0.52 1.00     3428
 #>                          Tail_ESS
-#> Intercept                     592
-#> sigma_Intercept               749
-#> muonsethosp_Intercept         832
-#> sigmaonsethosp_Intercept      797
-#> muhospdeath_Intercept         781
-#> sigmahospdeath_Intercept      745
-#> perror_Intercept              844
-#> pmiss_Intercept               798
-#> lroot_sroot_day_1             438
+#> Intercept                    1569
+#> sigma_Intercept              1369
+#> muonsethosp_Intercept        1560
+#> sigmaonsethosp_Intercept     1554
+#> muhospdeath_Intercept        1941
+#> sigmahospdeath_Intercept     1758
+#> perror_Intercept             1694
+#> pmiss_Intercept              1456
+#> lroot_sroot_day_1            1540
+#> lroot_sroot_day_2            1377
+#> lroot_sroot_day_3            1658
+#> lroot_sroot_day_4            1594
+#> lroot_sroot_day_5            1462
+#> lroot_sroot_day_6            1374
+#> lroot_sroot_day_7            1764
 #>
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -257,11 +263,11 @@ names, `onsethosp` and `hospdeath`. Every R-hat is close to 1, so the
 chains agree. R-hat can also be close to 1 when every chain treats
 nearly every date as wrong, which puts `perror` near 1 and makes the
 delays too short. [`summary()`](https://rdrr.io/r/base/summary.html)
-warns when a chain does this, and
+warns when a chain does this, and also when a delay is longer than its
+`max_delay`.
 [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.html)
-gives the mean of `perror` for each chain. There is no warning here. The
-root curve usually has the lowest effective sample sizes, so check them
-there first.
+returns these checks, such as the mean of `perror` for each chain. There
+is no warning here.
 
 ## 5 Delays
 
@@ -278,12 +284,12 @@ head(draws)
 #> # A tibble: 6 × 13
 #>    .row .chain .iteration .draw delay    from  to    delay_pathways family    mu
 #>   <int>  <int>      <int> <int> <chr>    <chr> <chr> <chr>          <chr>  <dbl>
-#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.953
-#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.913
-#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.936
-#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.924
-#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.961
-#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.945
+#> 1     1      1          1     1 onset t… onset repo… community, ho… logno… 0.917
+#> 2     1      1          2     2 onset t… onset repo… community, ho… logno… 0.955
+#> 3     1      1          3     3 onset t… onset repo… community, ho… logno… 0.947
+#> 4     1      1          4     4 onset t… onset repo… community, ho… logno… 0.933
+#> 5     1      1          5     5 onset t… onset repo… community, ho… logno… 0.957
+#> 6     1      1          6     6 onset t… onset repo… community, ho… logno… 0.919
 #> # ℹ 3 more variables: sigma <dbl>, mean <dbl>, sd <dbl>
 ```
 
@@ -324,9 +330,10 @@ Figure 5.2: Posterior density of each continuous delay, with its median
 and 90% credible interval. The dashed lines show the delays used to
 simulate the data.
 
-`type = "delay"` plots each delay before daily censoring. The draws are
-in the long format of `tidybayes`, so `ggdist` and `tidybayes` summaries
-work on them directly.
+The fitted delays are close to those we simulated (Figure
+[5.2](#fig:delay-plot)). `type = "delay"` plots each delay before daily
+censoring. The draws are in the long format of `tidybayes`, so `ggdist`
+and `tidybayes` summaries work on them directly.
 
 [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.html)
 gives draws of the probabilities that a date is wrong or missing. They
@@ -427,8 +434,8 @@ points per draw within each event. Crosses show the recorded dates.
 
 The recorded report does not fit this person’s other dates, so the draws
 move it (Figure [6.1](#fig:linelist)). The death has no recorded date,
-and the draws put it after 1 March, so it has probably not happened yet.
-The spread of the points shows how sure the model is of each date.
+and most draws put it after 1 March, so it has probably not happened
+yet. The spread of the points shows how sure the model is of each date.
 
 Here is the summary of their dates. The median and interval of an
 unrecorded event use only the draws in which it has happened by 1 March,
@@ -444,10 +451,10 @@ dates |>
 #> # A tibble: 4 × 7
 #>   event  recorded   p_error p_happened median     q2.5       q97.5
 #>   <chr>  <date>       <dbl>      <dbl> <date>     <date>     <date>
-#> 1 onset  2025-02-22       0          1 2025-02-22 2025-02-22 2025-02-22
-#> 2 hosp   2025-02-27       0          1 2025-02-27 2025-02-27 2025-02-27
-#> 3 report 2025-01-15       1          1 2025-02-24 2025-02-23 2025-02-28
-#> 4 death  NA              NA          0 NA         NA         NA
+#> 1 onset  2025-02-22       0       1    2025-02-22 2025-02-22 2025-02-22
+#> 2 hosp   2025-02-27       0       1    2025-02-27 2025-02-27 2025-02-27
+#> 3 report 2025-01-15       1       1    2025-02-24 2025-02-23 2025-02-28
+#> 4 death  NA              NA       0.01 2025-03-01 2025-03-01 2025-03-01
 ```
 
 ### 6.2 Everyone
@@ -475,7 +482,7 @@ check <- dates |>
   )
 ```
 
-Of the 226 simulated errors, 136 have an error probability of at least
+Of the 226 simulated errors, 133 have an error probability of at least
 0.5. So do 31 of the 4139 correct dates. Errors that land close to the
 true date are hard to detect, as they fit the delays almost as well.
 
@@ -502,13 +509,15 @@ date. Likely wrong and imputed dates are shown by their posterior
 median, with thin 95% intervals. Open triangles mark events that have
 probably not happened by the observation time, the dashed line.
 
-Of the 159 people with at least one likely error, Figure
+Of the 158 people with at least one likely error, Figure
 [6.2](#fig:dates-plot) shows the first 20, each wrong date moved to its
 posterior median.
 [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md)
-summarises the draws itself. A likely error has an error probability of
-at least 0.5, and *not yet happened* marks unrecorded events that
-probably had not happened by the observation time.
+summarises the draws itself. The labels are those of
+[`epidisttree_summarise_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_summarise_dates.md).
+A likely error has an error probability of at least 0.5, a highly likely
+one of at least 0.95, and *not yet happened* marks unrecorded events
+that probably had not happened by the observation time.
 
 ### 6.3 Imputed line lists
 
@@ -548,10 +557,10 @@ draws |>
 | 36 | hospital | 2025-02-22 | 2025-02-23 (corrected) | 2025-02-27 |  |
 | 37 | hospital | 2025-01-18 | 2025-01-23 | 2025-01-25 | 2025-02-02 |
 | 38 | hospital | 2025-03-01 |  |  |  |
-| 39 | hospital | 2025-02-11 | 2025-02-20 | 2025-02-15 (filled in) | 2025-02-19 |
-| 40 | hospital | 2025-02-11 | 2025-02-12 | 2025-02-15 | 2025-02-20 (filled in) |
-| 41 | community | 2025-02-01 (filled in) | 2025-02-02 |  |  |
-| 42 | hospital | 2025-02-16 | 2025-02-20 | 2025-02-24 (filled in) |  |
+| 39 | hospital | 2025-02-11 | 2025-02-20 | 2025-02-12 (filled in) | 2025-02-19 |
+| 40 | hospital | 2025-02-11 | 2025-02-12 | 2025-02-15 | 2025-02-19 (filled in) |
+| 41 | community | 2025-01-31 (filled in) | 2025-02-02 |  |  |
+| 42 | hospital | 2025-02-16 | 2025-02-20 | 2025-02-21 (filled in) |  |
 | 43 | hospital | 2025-02-13 | 2025-02-14 | 2025-02-14 | 2025-02-19 |
 
 We use the line lists to count onsets by week. We count them in each
@@ -756,6 +765,12 @@ dates are missing.
 - Every event shares one error and one missingness probability by
   default. Name an event’s offset in the formula to let it differ, for
   example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
+- Compare fits with
+  [`loo()`](https://mc-stan.org/loo/reference/loo.html), or with
+  [`kfold()`](https://mc-stan.org/loo/reference/kfold-generic.html),
+  which refits the model without some of the people.
+- [`update()`](https://rdrr.io/r/stats/update.html) refits with a new
+  formula, prior or data.
 - For a line list defined by a later event, such as hospital admission,
   give that event as `entry` in
   [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
@@ -771,5 +786,7 @@ dates are missing.
   for
   [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md),
   which projects the line list to a later date.
+- See the [README](https://epidisttree.epinowcast.org/#related-packages)
+  for related packages.
 
 ### References
