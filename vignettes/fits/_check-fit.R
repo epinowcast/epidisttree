@@ -117,7 +117,8 @@ sampling_draws <- function(fit) {
 # parameter, and the number of divergent draws and of all draws.
 chain_sampling <- function(chains) {
   draws <- do.call(
-    posterior::bind_draws, c(lapply(chains, `[[`, "parameters"), along = "chain")
+    posterior::bind_draws,
+    c(lapply(chains, `[[`, "parameters"), along = "chain")
   )
   summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
   return(list(
