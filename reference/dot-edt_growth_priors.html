@@ -117,9 +117,10 @@ the days of the window.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The columns of a smooth, of <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> and of <code>root_day</code> itself have
-different scales, so each prior reads its standard deviation from the Stan
-data by the name of the term (see <code><a href="dot-edt_growth_sd.html">.edt_growth_sd()</a></code>). <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> rebuilds
-those data, so the prior stays right when the columns change.</p>
+different scales, so each prior reads its numbers from the Stan data by the
+name of the term (see <code><a href="dot-edt_growth_sd.html">.edt_growth_sd()</a></code>). <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> rebuilds those data,
+so the prior stays right when the columns change. The coefficients of a
+smooth are correlated, so the mean of each depends on those before it.</p>
 <p>A term that does not follow the day only moves the level of a curve,
 which normalising removes. It is fixed at zero, as the intercept is, since
 it has no effect on the likelihood.</p>

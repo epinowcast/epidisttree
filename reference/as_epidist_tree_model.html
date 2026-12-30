@@ -464,6 +464,9 @@ deviations, every 2.3 days. For growth <code>r</code> the doubling time is
 or <code>k</code>. It is shared by <code>root_day</code>, <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, the slope of a smooth and
 every term of a smooth with <code>fx = TRUE</code>. With more terms each has a
 tighter prior. With a curve per group from <code>by</code> it is for each curve.
+The prior on growth is the same forwards and backwards in time, unless
+the terms cannot make their own curves in reverse, as with
+<code>log(root_day + 1)</code>.
 Terms that add up, as in <code>site * root_day</code>, share it, so it is for the
 curve with most terms and the others have less.
 It does not count the bends of a smooth without <code>fx = TRUE</code>, <code>gp()</code>
@@ -480,12 +483,17 @@ default, and a message names them. A special prior such as <code>horseshoe()</co
 needs those defaults removed, and the error says how.</p>
 <p>If the outbreak could grow faster or slower than the default allows, set
 your own prior on each term of the curve. The coefficient of a smooth or of
-<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> is not growth per day, so its default prior reads its standard
-deviation from the Stan data, under a name that
-<code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> shows. Doubling it for every term doubles the
-prior on growth. For the first of the seven terms of the default curve that
-is <code>brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")</code>, and <code>sroot_day_2</code> to
-<code>sroot_day_7</code> need the same. For <code>primary = "expgrowth"</code> use
+<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> is not growth per day, so its default prior reads its numbers from
+the Stan data, under names that <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> shows. The
+coefficients can be correlated, so the mean of a prior can depend on the
+coefficients before it. Doubling the standard deviation for every term
+doubles the prior on growth. For the first of the seven terms of the default
+curve that is <code>brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")</code>. For <code>sroot_day_2</code> to
+<code>sroot_day_7</code>, keep each mean shown and double the standard deviation in the
+same way. A prior you set for one term leaves those of the others as they
+are. With <code>sample_prior = "yes"</code>, <code>brms</code> gives no prior draws for a term
+whose prior mean depends on others. Use <code>sample_prior = "only"</code> for those.
+For <code>primary = "expgrowth"</code> use
 <code>brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")</code>.</p>
 <p>As in <code>brms</code>, the effect of a covariate has a flat prior unless you set
 one. This holds for every parameter, and for each level in a formula with

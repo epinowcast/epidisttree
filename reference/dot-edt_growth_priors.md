@@ -32,11 +32,12 @@ days of the window.
 
 The columns of a smooth, of
 [`poly()`](https://rdrr.io/r/stats/poly.html) and of `root_day` itself
-have different scales, so each prior reads its standard deviation from
-the Stan data by the name of the term (see
+have different scales, so each prior reads its numbers from the Stan
+data by the name of the term (see
 [`.edt_growth_sd()`](https://epidisttree.epinowcast.org/reference/dot-edt_growth_sd.md)).
 [`update()`](https://rdrr.io/r/stats/update.html) rebuilds those data,
-so the prior stays right when the columns change.
+so the prior stays right when the columns change. The coefficients of a
+smooth are correlated, so the mean of each depends on those before it.
 
 A term that does not follow the day only moves the level of a curve,
 which normalising removes. It is fixed at zero, as the intercept is,

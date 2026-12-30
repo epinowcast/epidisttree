@@ -1,4 +1,4 @@
-# Name of a growth prior's standard deviation in the Stan data
+# Name of a growth prior's numbers in the Stan data
 
 A Stan name can only have letters, digits and `_`, so any other
 character becomes its Unicode code point between `_u` and `_`. An
@@ -9,7 +9,7 @@ that term alone.
 ## Usage
 
 ``` r
-.edt_growth_name(coef)
+.edt_growth_name(coef, what = "sd")
 ```
 
 ## Arguments
@@ -17,6 +17,11 @@ that term alone.
 - coef:
 
   Names of coefficients of `lroot`.
+
+- what:
+
+  `"sd"` for the standard deviation, or `"on"` for the weights of the
+  mean.
 
 ## Value
 
