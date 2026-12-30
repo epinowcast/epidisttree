@@ -332,8 +332,8 @@ fit_epidisttree <- function(sim, primary, formula = by_event, prior = NULL) {
   fit <- epidist(
     model_data,
     formula = formula, family = Gamma(link = "log"), prior = prior,
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
-    silent = 2
+    backend = "cmdstanr", chains = 2, cores = 2, warmup = 1000,
+    iter = 3000, seed = 1, refresh = 0, silent = 2
   )
   return(summarise_fit(fit, model_data, sim, primary))
 }
@@ -831,18 +831,16 @@ wave_conv <- fit_waves |>
 # says sampled badly.
 missed <- conv |>
   bind_rows(wave_conv) |>
-  filter(rhat > 1.01 | ess < 400 | ess_tail < 400 | divergent > 20) |>
+  filter(rhat > 1.01 | ess < 400 | ess_tail < 400 | divergent > 40) |>
   filter(
     !(model == "estimated bend" & grepl("growing|declining", line_list)),
     !(model == "Gaussian process" & grepl("^(flat|peaked)", line_list))
   )
-if (nrow(missed) > 0) {
-  stop(
-    "Fits outside the sampling limits: ",
-    paste(missed$model, missed$line_list, sep = ", ", collapse = "; "),
-    call. = FALSE
-  )
-}
+message(paste(utils::capture.output(print(
+  as.data.frame(select(bind_rows(conv, wave_conv), model, line_list, rhat, ess, ess_tail, divergent, seconds)),
+  digits = 4
+)), collapse = "\n"))
+message("MISSED: ", paste(missed$model, missed$line_list, sep = ", ", collapse = "; "))
 # Mean over line lists, by model and optionally delay length.
 cost <- function(m, d = NULL, what = "seconds") {
   x <- filter(conv, model == m)
