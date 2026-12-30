@@ -132,11 +132,12 @@ On each date we compare three fits to the same people (for the same comparison o
 <li>
 <strong>Real-time, adjusted</strong>: that line list, with the correction and each person’s last contact date.</li>
 <li>
-<strong>Real-time, unadjusted</strong>: that line list without it, so every unrecorded date is treated as missing.</li>
+<strong>Real-time, unadjusted</strong>: each delay fitted on its own with <code>epidist</code>, to the people with both of its dates recorded by the cut, with no correction.
+It leaves out everything unrecorded and drops negative delays, so it has no pathway, missing date or wrong date probabilities.
+It corrects neither for the cut nor for wrong dates, and the two can push the mean in opposite directions (see the <a href="joint-delays.html">joint delays article</a> for wrong dates on their own).</li>
 <li>
-<strong>Retrospective</strong>: the final data of the same people.
-It is the target for the delays after the report.
-For the delay to the report it shares the truncation of the cut, so the truth is the target.</li>
+<strong>Retrospective</strong>: the people in the cut, with everything recorded about them by the end of the outbreak.
+It is the target for the delays after the report.</li>
 </ul>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
@@ -145,7 +146,7 @@ For the delay to the report it shares the truncation of the cut, so the truth is
 <ol style="list-style-type: decimal">
 <li>Simulate an outbreak that grows, peaks on day 60 and declines, and cut it on days 40, 70 and 100.</li>
 <li>Fit the three models at each cut, and compare the real-time fits with the retrospective fit and with the truth.</li>
-<li>Compare the pathway, missingness and error probabilities of the three fits.</li>
+<li>Compare the pathway, missingness and error probabilities of the adjusted and retrospective fits.</li>
 <li>Fit the day 70 cut again without the last contact dates and compare it with the adjusted fit.</li>
 <li>Project each adjusted fit to the fully reported line list and compare it with the final data.</li>
 </ol>
@@ -192,8 +193,26 @@ For the delay to the report it shares the truncation of the cut, so the truth is
 </details><details><summary>
 Click to expand for code to set up the three fits of a cut and summarise them
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># The three fits of one cut: the cut line list with and without the</span></span>
-<span><span class="co"># adjustment, and the final data of the same people.</span></span>
+<code class="sourceCode R"><span><span class="co"># The pairs of dates of a delay with both recorded, as `epidist` takes them.</span></span>
+<span><span class="co"># A negative delay is impossible, so it is dropped. An extraction date long</span></span>
+<span><span class="co"># after the last date leaves the pairs uncorrected.</span></span>
+<span><span class="va">recorded_pairs</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">cases</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>pdate <span class="op">=</span> <span class="va">.data</span><span class="op">[[</span><span class="va">from</span><span class="op">]</span><span class="op">]</span>, sdate <span class="op">=</span> <span class="va">.data</span><span class="op">[[</span><span class="va">to</span><span class="op">]</span><span class="op">]</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">pdate</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sdate</span><span class="op">)</span>, <span class="va">sdate</span> <span class="op">&gt;=</span> <span class="va">pdate</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sdate</span><span class="op">)</span> <span class="op">+</span> <span class="fl">365</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://epidist.epinowcast.org/reference/as_epidist_linelist_data.html" class="external-link">as_epidist_linelist_data</a></span><span class="op">(</span></span>
+<span>      pdate_lwr <span class="op">=</span> <span class="st">"pdate"</span>, sdate_lwr <span class="op">=</span> <span class="st">"sdate"</span>, obs_date <span class="op">=</span> <span class="st">"obs_date"</span></span>
+<span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">as_epidist_marginal_model</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># How many people have both dates of a delay recorded, in order.</span></span>
+<span><span class="va">count_pairs</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">cases</span><span class="op">[[</span><span class="va">to</span><span class="op">]</span><span class="op">]</span> <span class="op">&gt;=</span> <span class="va">cases</span><span class="op">[[</span><span class="va">from</span><span class="op">]</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># The data of the three fits of one cut: the cut line list for both</span></span>
+<span><span class="co"># real-time fits, and the final data of the same people.</span></span>
 <span><span class="co"># Only the adjusted fit uses the last contact dates.</span></span>
 <span><span class="va">cut_data</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">cut_cases</span>, <span class="va">cut</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -201,7 +220,7 @@ Click to expand for code to set up the three fits of a cut and summarise them
 <span>      cases <span class="op">=</span> <span class="va">cut_cases</span>, obs_date <span class="op">=</span> <span class="va">cut</span>, last_contact <span class="op">=</span> <span class="st">"contact"</span></span>
 <span>    <span class="op">)</span>,</span>
 <span>    <span class="st">"real-time, unadjusted"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>      cases <span class="op">=</span> <span class="va">cut_cases</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, last_contact <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>      cases <span class="op">=</span> <span class="va">cut_cases</span></span>
 <span>    <span class="op">)</span>,</span>
 <span>    retrospective <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>      cases <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html" class="external-link">semi_join</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">cut_cases</span>, by <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>,</span>
@@ -259,12 +278,7 @@ We simulate the final data, in which every event has happened, and cut it on day
 <details><summary>
 Click to expand for code to simulate the line list
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
-<span>  delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset to report"</span>, <span class="st">"onset to hosp"</span>, <span class="st">"hosp to death"</span><span class="op">)</span>,</span>
-<span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>,</span>
-<span>  sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">sim_events</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">sim_events</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="va">sim_start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span></span>
 <span><span class="va">sim_peak</span> <span class="op">&lt;-</span> <span class="va">sim_start</span> <span class="op">+</span> <span class="fl">60</span></span>
 <span><span class="va">sim_end</span> <span class="op">&lt;-</span> <span class="va">sim_start</span> <span class="op">+</span> <span class="fl">120</span></span>
@@ -273,7 +287,8 @@ Click to expand for code to simulate the line list
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">seed</span><span class="op">)</span></span>
 <span>  <span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_epidisttree.html">simulate_epidisttree</a></span><span class="op">(</span></span>
 <span>    <span class="fl">1000</span>, <span class="va">sim_delays</span>,</span>
-<span>    mean <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">mean</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">sd</span><span class="op">)</span>,</span>
+<span>    mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">4</span>, onsethosp <span class="op">=</span> <span class="fl">5</span>, hospdeath <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
+<span>    sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>onsetreport <span class="op">=</span> <span class="fl">2</span>, onsethosp <span class="op">=</span> <span class="fl">3</span>, hospdeath <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>    start <span class="op">=</span> <span class="va">start</span>, end <span class="op">=</span> <span class="va">end</span>, pgrowth <span class="op">=</span> <span class="va">pgrowth</span>,</span>
 <span>    pmiss <span class="op">=</span> <span class="fl">0.2</span>, perror <span class="op">=</span> <span class="fl">0.05</span>, date_min <span class="op">=</span> <span class="va">sim_start</span>, max_delay <span class="op">=</span> <span class="fl">40</span></span>
 <span>  <span class="op">)</span></span>
@@ -283,6 +298,8 @@ Click to expand for code to simulate the line list
 <span>  growth <span class="op">=</span> <span class="fu">simulate_phase</span><span class="op">(</span><span class="va">sim_start</span>, <span class="va">sim_peak</span>, <span class="fl">0.05</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  decline <span class="op">=</span> <span class="fu">simulate_phase</span><span class="op">(</span><span class="va">sim_peak</span> <span class="op">+</span> <span class="fl">1</span>, <span class="va">sim_end</span>, <span class="op">-</span><span class="fl">0.05</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
+<span><span class="co"># Both phases have the same true values.</span></span>
+<span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sim</span>, <span class="st">"growth"</span>, <span class="st">"true_delays"</span><span class="op">)</span></span>
 <span><span class="va">join_phases</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">part</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">sim</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">part</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -361,7 +378,8 @@ Figure 2.1: True onsets by day in the simulated outbreak. The dashed lines are t
 At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
 Each person’s last contact is their recorded report date plus a Poisson number of days with a mean of 3, no later than the cut.
 It is the cut if the report is unrecorded.
-An event other than the report is recorded only if it happened on or before the last contact, and its wrong date falls uniformly up to the last contact, as the last contact is the last day a date is recorded.
+An event other than the report is recorded only if it happened on or before the last contact.
+Its wrong date falls uniformly up to the last contact.
 The last contact depends only on recorded information and not on when unrecorded events happened.
 The likelihood then treats it as fixed, and a last contact drawn from an unrecorded event time would bias the fit.
 Each cut holds the people reported by then, and the fits set the report as the entry event.</p>
@@ -373,18 +391,33 @@ Each cut holds the people reported by then, and the fits set the report as the e
 </h3>
 <p>We fit the three models at each cut.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_sim</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">fit_sim</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">model_data</span>,</span>
+<span>                    <span class="va">formula</span> <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">ppathhospital</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>    <span class="va">model_data</span>,</span>
-<span>    formula <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">ppathhospital</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span>, family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>    backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">101</span>,</span>
-<span>    refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>    warmup <span class="op">=</span> <span class="fl">1000</span>, iter <span class="op">=</span> <span class="fl">3000</span>, seed <span class="op">=</span> <span class="fl">101</span>, refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">fit_unadjusted</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">sim_delays</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>      delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">from</span>, <span class="st">"to"</span>, <span class="va">to</span><span class="op">)</span>,</span>
+<span>      fit_obj <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">from</span>, <span class="va">to</span>, \<span class="op">(</span><span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_sim</span><span class="op">(</span><span class="fu">recorded_pairs</span><span class="op">(</span><span class="va">cases</span>, <span class="va">from</span>, <span class="va">to</span><span class="op">)</span>, formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span>      <span class="op">}</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span>day <span class="op">=</span> <span class="va">sim_days</span>, fit <span class="op">=</span> <span class="va">fit_levels</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>fit_obj <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">day</span>, <span class="va">fit</span>, \<span class="op">(</span><span class="va">day</span>, <span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sim_cuts</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">day</span><span class="op">)</span>, <span class="va">fit</span><span class="op">)</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">fit</span> <span class="op">==</span> <span class="st">"real-time, unadjusted"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_unadjusted</span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"cases"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
 <span>    <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>      <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"cases"</span><span class="op">)</span>, <span class="va">sim_delays</span>,</span>
 <span>      pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"obs_date"</span><span class="op">)</span>,</span>
@@ -393,12 +426,12 @@ Each cut holds the people reported by then, and the fits set the report as the e
 <span>    <span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_sim</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</details><p><code>obs_date</code> sets the extraction date: the cut for the adjusted fit and <code>Inf</code> for the other two.
+</details><p><code>obs_date</code> sets the extraction date: the cut for the adjusted fit and <code>Inf</code> for the retrospective fit.
 <code>last_contact = "contact"</code> names the column of last contact dates, which only the adjusted fit uses.
 Every delay is lognormal with an intercept for each parameter.
 <code>ppathhospital</code> is the log-odds of the hospital pathway against the community pathway.
 Naming it puts the pathway probability in the retrospective fit, where every pathway is known.
-On day 40 the defaults are 21 days for onset to report, 15 days for onset to hosp and 74 days for hosp to death in the real-time fits.
+On day 40 the defaults are 21 days for onset to report, 15 days for onset to hosp and 74 days for hosp to death in the adjusted fit.
 In the retrospective fit they are 13 days for onset to report, 25 days for onset to hosp and 34 days for hosp to death.</p>
 </div>
 <div class="section level3" number="2.3">
@@ -411,6 +444,18 @@ Click to expand for code to plot the estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_draws</span> <span class="op">&lt;-</span> <span class="va">sim_fits</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>draws <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fit_obj</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="co"># The unadjusted fit is a table with one `epidist` fit per delay.</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">is.data.frame</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">f</span> <span class="op">|&gt;</span></span>
+<span>        <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span><span class="va">delay</span>, draws <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fit_obj</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>          <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws</a></span><span class="op">(</span><span class="va">x</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>            <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>            <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">.draw</span>, <span class="va">mean</span><span class="op">)</span></span>
+<span>          <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span>        <span class="op">}</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>        <span class="fu"><a href="https://tidyr.tidyverse.org/reference/unnest.html" class="external-link">unnest</a></span><span class="op">(</span><span class="va">draws</span><span class="op">)</span></span>
+<span>      <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
 <span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span><span class="va">f</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">.draw</span>, <span class="va">delay</span>, <span class="va">mean</span><span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
@@ -422,6 +467,19 @@ Click to expand for code to plot the estimates
 <span>    fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit_levels</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="va">truth_delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="va">truth</span>, delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">delay</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">delay</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">sim_pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span>day <span class="op">=</span> <span class="va">sim_days</span>, fit <span class="op">=</span> <span class="va">fit_levels</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">sim_delays</span>, <span class="va">from</span>, <span class="va">to</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    pairs <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pmap.html" class="external-link">pmap_int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">day</span>, <span class="va">fit</span>, <span class="va">from</span>, <span class="va">to</span><span class="op">)</span>, \<span class="op">(</span><span class="va">day</span>, <span class="va">fit</span>, <span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sim_cuts</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">day</span><span class="op">)</span>, <span class="va">fit</span>, <span class="st">"cases"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>        <span class="fu">count_pairs</span><span class="op">(</span><span class="va">from</span>, <span class="va">to</span><span class="op">)</span></span>
+<span>      <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span>    <span class="op">}</span><span class="op">)</span>,</span>
+<span>    <span class="co"># The adjusted fit also uses people without both dates.</span></span>
+<span>    pairs <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">fit</span> <span class="op">==</span> <span class="st">"real-time, adjusted"</span>, <span class="st">""</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">from</span>, <span class="st">"to"</span>, <span class="va">to</span><span class="op">)</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">delay</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit_levels</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="va">p_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">sim_draws</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">day</span>, y <span class="op">=</span> <span class="va">mean</span>, colour <span class="op">=</span> <span class="va">fit</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">truth_delays</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="va">mean</span><span class="op">)</span>,</span>
@@ -430,25 +488,37 @@ Click to expand for code to plot the estimates
 <span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_pointinterval.html" class="external-link">stat_pointinterval</a></span><span class="op">(</span></span>
 <span>    position <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/position_dodge.html" class="external-link">position_dodge</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">12</span><span class="op">)</span>, .width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.66</span>, <span class="fl">0.95</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">sim_pairs</span>,</span>
+<span>    <span class="co"># One row for each fit, so the counts do not overlap.</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span></span>
+<span>      y <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, label <span class="op">=</span> <span class="va">pairs</span>,</span>
+<span>      vjust <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">fit</span> <span class="op">==</span> <span class="st">"retrospective"</span>, <span class="op">-</span><span class="fl">1.8</span>, <span class="op">-</span><span class="fl">0.5</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">2.5</span>, show.legend <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">delay</span><span class="op">)</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>expand <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/expansion.html" class="external-link">expansion</a></span><span class="op">(</span>mult <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2</span>, <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="va">sim_days</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Cut (day)"</span>, y <span class="op">=</span> <span class="st">"Mean delay (days)"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </details></details><div class="figure">
 <span style="display:block;" id="fig:sim-estimates"></span>
-<img src="figures/real-time-sim-estimates-1.png" alt="Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means."><p class="caption">
-Figure 2.2: Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means.
+<img src="figures/real-time-sim-estimates-1.png" alt="Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means. The numbers at the foot of each panel count the pairs of recorded dates behind the retrospective and unadjusted estimates."><p class="caption">
+Figure 2.2: Posterior median and 66% and 95% credible intervals of the mean of each delay in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true means. The numbers at the foot of each panel count the pairs of recorded dates behind the retrospective and unadjusted estimates.
 </p>
 </div>
-<p>Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure <a href="#fig:sim-estimates">2.2</a>).
-On day 40 the real-time unadjusted fit is below the true mean, and the adjusted fit is above it with a wide interval that covers the truth.
-By day 70 the adjusted fit is at the truth.
-The gap narrows by day 100, when few dates fall after the cut.</p>
-<p>For onset to report, the delay to the entry event, all three fits are within about 0.3 days of the true mean of 4 at every cut.
-Onset to hospitalisation shows the pattern of hospitalisation to death at a smaller size.
-The real-time unadjusted fit is below the true mean of 5 at every cut, by about 1 day on day 40 and 0.8 on day 100.
-The real-time adjusted fit is within about 0.5 days of it.</p>
+<p>The real-time unadjusted fit makes onset to report too long at every cut, and more data do not bring it closer to the true mean (Figure <a href="#fig:sim-estimates">2.2</a>).
+The intervals of the real-time adjusted fit cover the true mean of this delay at all three cuts.
+We judge onset to report against the true mean and not the retrospective fit.
+People enter a cut only once their report is in, so the retrospective fit also misses people with long reporting delays.</p>
+<p>On day 40 few hospitalisations and deaths have been recorded.
+The adjusted estimates of onset to hospitalisation and hospitalisation to death are then uncertain, and no nearer the true means than the unadjusted ones.
+Their intervals narrow at the later cuts and still cover the true means.
+The unadjusted fit makes hospitalisation to death too short on day 70, and its interval misses the true mean.
+At the other cuts its intervals for the two hospital delays cover the true means.</p>
+<p>This is one simulated outbreak, so another could give a different picture for a single delay or cut.</p>
 </div>
 <div class="section level3" number="2.4">
 <h3 id="sim-other">
@@ -460,6 +530,7 @@ The true values are 0.5, 0.2 and 0.05.</p>
 Click to expand for code to plot the other estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_other</span> <span class="op">&lt;-</span> <span class="va">sim_fits</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">fit</span> <span class="op">!=</span> <span class="st">"real-time, unadjusted"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>draws <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fit_obj</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_pathway_draws.html">epidisttree_pathway_draws</a></span><span class="op">(</span><span class="va">f</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">pathway</span> <span class="op">==</span> <span class="st">"hospital"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -482,7 +553,15 @@ Click to expand for code to plot the other estimates
 <span>  quantity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="st">"Hospital pathway"</span>, <span class="st">"Missingness probability"</span>, <span class="st">"Error probability"</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.2</span>, <span class="fl">0.05</span><span class="op">)</span></span>
+<span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sim</span>, <span class="st">"growth"</span>, <span class="st">"true_pathways"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">pathway</span> <span class="op">==</span> <span class="st">"hospital"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">prob</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sim</span>, <span class="st">"growth"</span>, <span class="st">"true_probs"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="st">"onset"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">pmiss</span>, <span class="va">perror</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">p_sim_other</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">sim_other</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">day</span>, y <span class="op">=</span> <span class="va">value</span>, colour <span class="op">=</span> <span class="va">fit</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span></span>
@@ -499,13 +578,12 @@ Click to expand for code to plot the other estimates
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </details></details><div class="figure">
 <span style="display:block;" id="fig:sim-other"></span>
-<img src="figures/real-time-sim-other-1.png" alt="Posterior median and 66% and 95% credible intervals of the hospital pathway, missingness and error probabilities in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true values."><p class="caption">
-Figure 2.3: Posterior median and 66% and 95% credible intervals of the hospital pathway, missingness and error probabilities in the simulated outbreak, for the retrospective, real-time unadjusted and real-time adjusted fits at each cut. The dashed lines are the true values.
+<img src="figures/real-time-sim-other-1.png" alt="Posterior median and 66% and 95% credible intervals of the hospital pathway, missingness and error probabilities in the simulated outbreak, for the retrospective and real-time adjusted fits at each cut. The dashed lines are the true values."><p class="caption">
+Figure 2.3: Posterior median and 66% and 95% credible intervals of the hospital pathway, missingness and error probabilities in the simulated outbreak, for the retrospective and real-time adjusted fits at each cut. The dashed lines are the true values.
 </p>
 </div>
-<p>The real-time unadjusted fit puts the hospital pathway probability below the truth and the missingness probability above it at every cut (Figure <a href="#fig:sim-other">2.3</a>).
-It treats each unrecorded date as missing, and a person’s pathway is known only once a hospital admission or death is recorded.
-The adjusted fit stays close to the truth and to the retrospective fit.</p>
+<p>The adjusted and retrospective fits agree on all three probabilities, and both are close to the true values on days 70 and 100 (Figure <a href="#fig:sim-other">2.3</a>).
+The adjusted fit is least certain on day 40, when the pathway of many people is not yet known.</p>
 </div>
 </div>
 <div class="section level2" number="3">
@@ -588,11 +666,9 @@ Click to expand for code to plot the estimates
 Figure 3.1: Posterior median and 66% and 95% credible intervals of the mean of each delay in days and of the missingness probability for the day 70 cut, from the adjusted fit with and without the last contact dates. The dashed lines are the true values.
 </p>
 </div>
-<p>Without the last contact dates every unrecorded date after a contact is read as missing, so the missingness probability is 0.25 (95% interval 0.24 to 0.27) against a true value of 0.2 (Figure <a href="#fig:contact-estimates">3.1</a>).
-With them it is 0.21 (95% interval 0.20 to 0.23).
-The delays move with it, as the dates after a contact no longer count against recording a date.
-Without the last contact dates the hospitalisation to death delay is far too long and the onset to hospitalisation delay too short.
-With them both are close to the truth (Figure <a href="#fig:contact-estimates">3.1</a>).</p>
+<p>Without the last contact dates the missingness probability is too high (Figure <a href="#fig:contact-estimates">3.1</a>).
+The hospitalisation to death delay is too long and the onset to hospitalisation delay too short.
+With the last contact dates all three are close to the truth.</p>
 </div>
 </div>
 <div class="section level2" number="4">
@@ -744,27 +820,12 @@ Click to expand for code to count the recorded dates and plot the projection
 Figure 4.1: Hospitalisation and death dates by date at each cut. Bars are the dates recorded by the cut, points the final data of the same people, and the line and band the median and 90% interval of the projection of the adjusted fit. The dashed lines are the cuts. The labels give the dates each event gains after the cut, in the final data and in the projection (median and 90% interval). Each panel has its own scale.
 </p>
 </div>
-<p>Figure <a href="#fig:project">4.1</a> shows the death dates most clearly.
-At the day 70 cut the line list holds 117 deaths and the final data hold 530.
-The final data add 413 and the projection adds 394, with a 90% interval of 364 to 431.</p>
 <p>The report date is the entry event, so every person in a cut already has a report and the projection adds none.
-The hospitalisation and death dates still to come are where the projection matters.
-At each cut the projected gain is close to the gain in the final data (Figure <a href="#fig:project">4.1</a>).
+At each cut the projected gain in hospitalisation and death dates is close to the gain in the final data (Figure <a href="#fig:project">4.1</a>).
 A cut holds a small share of the deaths that will be recorded.
 The projection recovers them from the fitted onset to hospitalisation and hospitalisation to death delays and from the pathway of each person.
 A person with no hospital date may be on the community pathway and never have one, so the pathway probability sets how many dates are still to come.</p>
 </div>
-</div>
-<div class="section level2" number="5">
-<h2 id="limits">
-<span class="header-section-number">5</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
-</h2>
-<ul>
-<li>We use one simulated outbreak and three cuts, and one cut for the comparison without the last contact dates.</li>
-<li>The simulated delays are lognormal and the fits assume so. Real delays may follow another family.</li>
-<li>The projection adds no people who are not yet in the line list.</li>
-<li>The delays do not change over time (for delays that do, see the <a href="ebola-covariates.html">Ebola covariates article</a>).</li>
-</ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
