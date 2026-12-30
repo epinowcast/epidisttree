@@ -14,7 +14,8 @@
   simple,
   start,
   end,
-  max_delay
+  max_delay,
+  data2 = NULL
 )
 }
 \arguments{
@@ -45,6 +46,11 @@ stops if both are given and differ.}
 per delay named by delay, as in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Delays
 are truncated to \code{0} to \code{max_delay - 1} days. \code{Inf} leaves a delay
 untruncated, for every delay or for some.}
+
+\item{data2}{Optional named list of the objects that terms of \code{formula} look
+up, as in \code{\link[brms:brm]{brms::brm()}}, such as the matrix \code{A} of
+\code{(1 | gr(district, cov = A))}. The group effects are then drawn with that
+covariance.}
 }
 \value{
 A list with \code{dpars}, \code{pmiss}, \code{perror}, \code{sizes}, \code{theta}, \code{lpp}

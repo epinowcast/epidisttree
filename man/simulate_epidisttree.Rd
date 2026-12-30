@@ -28,7 +28,8 @@ simulate_epidisttree(
   max_delay = 30,
   data = NULL,
   formula = NULL,
-  values = NULL
+  values = NULL,
+  data2 = NULL
 )
 }
 \arguments{
@@ -109,6 +110,11 @@ covariate depends on the pathway. An \code{id} column names the people.}
 
 \item{values}{Named vector of the true values of the parameters in
 \code{formula}. Leave it out to get an error that lists the names to copy.}
+
+\item{data2}{Optional named list of the objects that terms of \code{formula} look
+up, as in \code{\link[brms:brm]{brms::brm()}}, such as the matrix \code{A} of
+\code{(1 | gr(district, cov = A))}. The group effects are then drawn with that
+covariance.}
 }
 \value{
 A list of data frames. \code{observed}, \code{true} and \code{error} have one row
