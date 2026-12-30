@@ -119,8 +119,8 @@ Simulated line lists that show when a modelling choice matters.
   When an unrecorded event between two records biases the delay spread,
   and when to set quad_nodes to 5
 
-- [Epidemic phase and the root-date
-  prior](https://epidisttree.epinowcast.org/articles/growth-rates.md):
+- [The prior on onset dates when incidence grows or
+  declines](https://epidisttree.epinowcast.org/articles/growth-rates.md):
 
   How the prior on the date of the first event biases imputed dates and
   delays when incidence grows or declines
