@@ -68,6 +68,7 @@ For `chronofix` it is the time of `chronofix_mcmc()`.
 - `summarise.R` reads the summaries and writes `summary.csv`, `ess-per-second.csv`, `paired-times.csv`, `fits.csv`, `onsets.csv`, `chains.csv` and `summary.pdf`.
   How busy a node is changes the time of a fit, so compare times with `paired-times.csv`.
   Each of its rows compares two models fitted to one line list, one after the other on one core.
+  Fits of one line list from different runs are not paired.
   Compare sizes by the time per leapfrog step in `chains.csv` as well.
   It names the fits that are missing in `missing.csv`, in the summary tables and on the figure, and then ends with an error.
 - `slurm/` holds the scripts for a Slurm cluster.
@@ -120,6 +121,7 @@ slurm/submit.sh
 The compute nodes may have no internet, so `prepare-chronofix.R` fetches the sources first.
 It collects `chronofix` at the commit the articles use, and the packages it needs that `CC_LIB` lacks.
 It also collects `epidist` and `primarycensored` at the commits named at its top.
+`brms`, `rstan` and the other dependencies of `epidisttree` must already be in `CC_EXTRA_LIB`.
 `submit.sh` then submits three jobs.
 The fits start once the install has succeeded, and the summary starts once every fit has ended.
 
@@ -175,4 +177,3 @@ Its onset curve had `k = 4`.
 Its `metadata.json` gives the versions of the main packages.
 That run took `epidist` 1.0.0.1000, `primarycensored` 1.6.0.1000, `brms` 2.24.1, `rstan` 2.39.1 and `StanHeaders` 2.39.2 from `CC_EXTRA_LIB` (`~/R/4.4`), not from the pinned repository.
 It used `chronofix` 0.1.0 at the commit in `prepare-chronofix.R` and `monty` 0.4.15.
-The branch `feat/chronofix-rerun-selfcontained` has a `prepare-chronofix.R` that pins `epidist` and `primarycensored` and builds every dependency into `CC_LIB`.

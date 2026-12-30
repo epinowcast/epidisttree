@@ -271,6 +271,12 @@ save_result <- function(x, dir, name) {
   file.rename(part, file.path(dir, paste0(name, ".rds")))
 }
 
+# Names this R process, so that `summarise.R` only pairs the times of fits that
+# ran one after the other.
+process <- paste(
+  Sys.info()[["nodename"]], Sys.getpid(), format(Sys.time(), "%Y%m%d%H%M%S")
+)
+
 # Fits one tool to one line list and saves the summary. Returns whether it
 # worked.
 run_fit <- function(tool, run, sim, name) {
@@ -296,7 +302,7 @@ run_fit <- function(tool, run, sim, name) {
   out <- res |>
     mutate(
       tool = tool, setting = run$setting, size = run$size, rep = run$rep,
-      n_rows = nrow(sim$observed),
+      n_rows = nrow(sim$observed), process = process,
       seconds = attr(res, "seconds"), divergences = attr(res, "divergences")
     )
   onsets <- mutate(

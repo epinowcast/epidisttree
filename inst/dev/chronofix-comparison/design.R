@@ -105,11 +105,16 @@ selected_runs <- function() {
 # at 300 people, so it is only fitted when `CC_TOOLS` names it.
 tools <- env_chr("CC_TOOLS", c("epidisttree", "chronofix"))
 
+# The line lists of each size in a setting that the study fits a tool to.
+study_reps <- function(tool, setting) {
+  return(if_else(tool == "latent" & setting != "flat", 5L, max(runs$rep)))
+}
+
 # Whether a task that fits the latent model also fits epidisttree's default
 # model just before and just after it, only to time them on one core. The
 # latent model otherwise runs in its own array, on another node or at another
 # time, and how busy a node is changes the time of a fit.
-time_default <- nzchar(Sys.getenv("CC_TIME_DEFAULT"))
+time_default <- identical(Sys.getenv("CC_TIME_DEFAULT"), "yes")
 
 # The date a line list is extracted, `Inf` once every event has happened.
 setting_obs_date <- function(setting) {
@@ -203,8 +208,9 @@ simulate_run <- function(run) {
 }
 
 # The name of the saved fit of a tool to each row of `runs`, without the file
-# extension. The names of the flat fits have no setting.
+# extension.
 fit_name <- function(tool, runs) {
-  setting <- ifelse(runs$setting == "flat", "", paste0(runs$setting, "-"))
-  return(sprintf("%s-%s%d-%02d", tool, setting, runs$size, runs$rep))
+  return(sprintf(
+    "%s-%s-%d-%02d", tool, runs$setting, runs$size, runs$rep
+  ))
 }

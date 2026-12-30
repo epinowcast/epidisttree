@@ -13,9 +13,9 @@
 # number of its Stan chains that finished. `summary.csv` and
 # `ess-per-second.csv` give the fits expected and the line lists missing from
 # each row, and the figure names the missing fits. The script then ends with
-# an error. The fits expected are those picked by the `CC_*` variables of
-# `design.R`, and every line list of any other tool, setting and size that has
-# a saved fit.
+# an error. The fits expected are those of the study (`study_reps()` in
+# `design.R`), for the tools, settings and sizes picked by the `CC_*` variables
+# and any other that has a saved fit. `CC_REPS` only applies to those picked.
 #
 # Bias is the mean over replicates of the posterior median minus the truth.
 # Coverage is the share of replicates whose central 90% interval holds the
@@ -36,22 +36,24 @@ fits <- list.files(file.path(out_dir, "fits"), "[.]rds$", full.names = TRUE) |>
   map(readRDS) |>
   bind_rows(tibble(
     tool = character(), setting = character(), size = numeric(),
-    rep = integer()
+    rep = integer(), process = character()
   ))
-# Fits saved before the study had settings are of the flat one.
-fits$setting <- coalesce(fits$setting, "flat")
 
 # The fits that should be there, and those that are not.
-groups <- selected_runs() |>
+picked <- selected_runs() |>
   distinct(setting, size) |>
   cross_join(tibble(tool = tools)) |>
-  bind_rows(distinct(fits, tool, setting, size)) |>
-  distinct()
-expected <- groups |>
+  mutate(reps = env_num("CC_REPS", NA))
+expected <- distinct(fits, tool, setting, size) |>
+  anti_join(picked, by = c("tool", "setting", "size")) |>
+  bind_rows(picked) |>
+  mutate(reps = coalesce(reps, study_reps(tool, setting))) |>
   inner_join(
-    filter(runs, rep <= env_num("CC_REPS", max(runs$rep))),
+    runs,
     by = c("setting", "size"), relationship = "many-to-many"
-  )
+  ) |>
+  filter(rep <= reps) |>
+  select(-reps)
 expected$name <- fit_name(expected$tool, expected)
 # CmdStan writes the time a chain took once it has finished.
 count_finished <- function(name) {
@@ -110,7 +112,7 @@ add_missing <- function(x) {
 }
 
 write.csv(
-  select(fits, -covered),
+  select(fits, -covered, -process),
   file.path(out_dir, "fits.csv"),
   row.names = FALSE
 )
@@ -185,12 +187,13 @@ if (length(chain_files) > 0) {
 speeds <- fits |>
   group_by(tool, setting, size, rep) |>
   summarise(
-    seconds = first(seconds), min_ess = min(ess), .groups = "drop"
+    process = first(process), seconds = first(seconds), min_ess = min(ess),
+    .groups = "drop"
   )
 default_speed <- speeds |>
   filter(tool == "epidisttree") |>
   select(
-    setting, size, rep,
+    setting, size, rep, process,
     default_seconds = seconds, default_min_ess = min_ess
   )
 timing <- list.files(
@@ -219,12 +222,16 @@ timing <- list.files(
 paired <- bind_rows(
   speeds |>
     filter(tool == "chronofix") |>
-    inner_join(default_speed, by = c("setting", "size", "rep")),
+    inner_join(
+      default_speed,
+      by = c("setting", "size", "rep", "process"), na_matches = "never"
+    ),
   speeds |>
     filter(tool == "latent") |>
     inner_join(filter(timing, fits == 2), by = c("setting", "size", "rep")) |>
     select(-fits)
 ) |>
+  select(-process) |>
   mutate(
     time_ratio = seconds / default_seconds,
     ess_per_second_ratio = (min_ess / seconds) /

@@ -44,6 +44,10 @@
 #   CC_OUT       results folder ($HOME/chronofix-comparison/results)
 #   CC_LOGS      log folder ($HOME/chronofix-comparison/logs)
 set -euo pipefail
+if [ $# -gt 0 ] && [[ $1 != -* ]]; then
+  echo "usage: submit.sh [SBATCH OPTIONS]" >&2
+  exit 1
+fi
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 base=$HOME/chronofix-comparison
 export CC_R_MODULE=${CC_R_MODULE-R/4.4.0}
