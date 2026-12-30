@@ -38,22 +38,56 @@
 #' @return A matrix with one row per draw and `width` columns.
 #' @keywords internal
 .edt_pmf <- function(family, dpars, D, width = D, pgrowth = NULL) {
-  each <- function(x) rep(x, each = D)
-  primary <- .edt_primary(pgrowth)
   n <- length(dpars[[1]])
   delay_dist <- epidist::epidist_family_dist(family)
+  pars_d <- delay_dist$args(stats::setNames(dpars, delay_dist$dpars))
+  p_exact <- if (family == "gengamma") .edt_pgengamma else delay_dist$p
+  below <- do.call(p_exact, c(list(rep(D, n)), pars_d, list(log.p = TRUE)))
+  rare <- below < log(1e-100)
+  pmf <- matrix(0, n, width)
+  for (s in which(rare)) {
+    pmf[s, seq_len(D)] <- .edt_log_scale_pmf(
+      p_exact, lapply(pars_d, function(x) x[s]), D, pgrowth[s]
+    )
+  }
+  if (all(rare)) {
+    return(pmf)
+  }
+  each <- function(x) rep(x[!rare], each = D)
+  primary <- .edt_primary(pgrowth)
   # The input checks draw random numbers, which would make the draws of a
   # call depend on how many pmfs it had already built.
-  pmf <- do.call(primarycensored::dpcens, c(
+  common <- do.call(primarycensored::dpcens, c(
     list(
-      x = rep(0:(D - 1), n), pdist = delay_dist$p, pwindow = 1,
+      x = rep(0:(D - 1), sum(!rare)), pdist = delay_dist$p, pwindow = 1,
       swindow = 1, L = 0, D = D, dprimary = primary$ddist,
       primary_args = lapply(primary$values, each), check = FALSE
     ),
-    lapply(delay_dist$args(stats::setNames(dpars, delay_dist$dpars)), each)
+    lapply(pars_d, each)
   ))
-  pmf <- matrix(pmf, nrow = n, ncol = D, byrow = TRUE)
-  return(cbind(pmf, matrix(0, n, width - D)))
+  pmf[!rare, seq_len(D)] <- matrix(common, ncol = D, byrow = TRUE)
+  return(pmf)
+}
+
+#' Daily delay pmf of a delay that is nearly always over its maximum
+#'
+#' The probability of a delay below `D` can be too small for a difference of
+#' distribution functions, or for a number at all, though the pmf given that
+#' the delay is below `D` is not. As in Stan, this works with logs.
+#' @param p Distribution function of the delay, with a `log.p` argument.
+#' @param args Named list of the parameters of `p`, one value each.
+#' @inheritParams .edt_pmf
+#' @param pgrowth Growth rate of the primary event, or `NULL`.
+#' @return A vector of `D` probabilities.
+#' @keywords internal
+.edt_log_scale_pmf <- function(p, args, D, pgrowth = NULL) {
+  nodes <- .edt_node_weights(20L, pgrowth)
+  # The log probability of a delay below each day from each time in the day.
+  lp <- outer(seq_len(D), nodes$u, function(d, u) {
+    return(do.call(p, c(list(d - u), args, list(log.p = TRUE))))
+  })
+  lcdf <- .edt_row_log_sum_exp(sweep(lp, 2, log(nodes$w[1, ]), "+"))
+  return(diff(c(0, exp(lcdf - lcdf[D]))))
 }
 
 #' One row of the data under one pathway, as the likelihood reads it
