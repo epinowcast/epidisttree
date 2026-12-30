@@ -374,11 +374,11 @@ test_that("a fit of another epidist model goes on to the next method", {
 
 test_that("loo() and waic() give brms a name for the fit in its warnings", {
   fit <- made_up_fit(people_data())
-  asked <- character()
+  asked <- new.env()
   brms_method <- .edt_brms_method
   local_mocked_bindings(.edt_brms_method = function(what) {
     return(function(x, ...) {
-      asked <<- c(asked, deparse(substitute(x)))
+      asked$names <- c(asked$names, deparse(substitute(x)))
       return(brms_method(what)(x, ...))
     })
   })
@@ -387,5 +387,5 @@ test_that("loo() and waic() give brms a name for the fit in its warnings", {
     list(epidisttree.stan_log_lik = FALSE),
     suppressWarnings(suppressMessages(loo::waic(fit)))
   )
-  expect_identical(asked, c("fit", "fit"))
+  expect_identical(asked$names, c("fit", "fit"))
 })
