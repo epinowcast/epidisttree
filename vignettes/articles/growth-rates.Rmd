@@ -636,7 +636,7 @@ p_onset_when
 - In growth at 5% with long delays, people first recorded then have imputed onsets much too early with a flat prior, and closer to the truth with the other three.
 - In a decline at 5% with long delays, people first recorded in the last two weeks have onsets too late with a flat prior.
   The other three put them 8 to 12 days too early, most with the default curve and least with exponential growth.
-  Only 11 people are in that window, so the intervals are wide, and every one includes zero error.
+  Only 11 people are in that window, so the intervals are wide.
 - When incidence is flat the four fits agree.
 - On the peaked line list every fit is close to the truth near the peak.
   People first recorded in its first two weeks have onsets too late with both curves, which put too few onsets there.
@@ -817,7 +817,7 @@ In the last days of an outbreak that may have just peaked, do not read the direc
 
 Figure \@ref(fig:cost) shows that the default curve, the cubic and the natural spline take about as long as a flat prior.
 
-- The curve with an estimated bend takes 4.1 times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.
+- The curve with an estimated bend takes 4.6 times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.
 - The Gaussian process is the slowest.
 - Exponential growth takes longer than the default curve, as its growth rate is also part of every delay distribution.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
