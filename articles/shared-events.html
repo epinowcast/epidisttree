@@ -121,7 +121,8 @@ A person’s true dates are whole days, but each event happens at some time with
 An event in the middle of a chain has one time within its day, shared by the delay into it and the delay out of it.
 When that event is unrecorded and the person has records on both sides of it, the default <code>quad_nodes = 1</code> treats its time within the day as independent for each delay.
 That adds variance to the modelled delays, so the estimated standard deviations are too small when the delays are short.
-Setting <code>quad_nodes = 5</code> integrates over the shared time (see the <a href="model.html#quadrature">model article</a>).</p>
+Setting <code>quad_nodes = 5</code> integrates over the shared time (see the <a href="model.html#quadrature">model article</a>).
+Here we simulate line lists with delays of different spread, fit the default and five nodes to each, and compare the estimates and how long each fit took.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
@@ -242,7 +243,8 @@ Click to expand for code to fit and summarise a model
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">models</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="co"># Any other model adds a row to `models` and a method to `fit_nodes()`.</span></span>
+<span><span class="va">models</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
 <span>  model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"daily"</span>, <span class="st">"5 nodes"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"daily"</span>, <span class="st">"5 nodes"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">5L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -256,7 +258,7 @@ Click to expand for code to fit and summarise a model
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
 <span>  <span class="st">"a fit did not return draws"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_lgl</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">res</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">is.list</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details>
+</details><p>The ten fits run two at a time.</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="bias-in-the-standard-deviations">
@@ -321,7 +323,7 @@ Click to expand for code to plot the sampling times
 Figure 5.1: Seconds of sampling per gradient evaluation, over both chains, by true standard deviation and model.
 </p>
 </div>
-<p>Five nodes take 1.7 to 4.9 times as long per gradient as the daily model here (Figure <a href="#fig:cost-plot">5.1</a>).
+<p>Five nodes take 2.1 to 5.2 times as long per gradient as the daily model here (Figure <a href="#fig:cost-plot">5.1</a>).
 Each fit is a single run, so small differences may be chance.</p>
 </div>
 <div class="section level2" number="6">
@@ -330,7 +332,7 @@ Each fit is a single run, so small differences may be chance.</p>
 </h2>
 <ul>
 <li>The default <code>quad_nodes = 1</code> is enough when delays have a standard deviation of a couple of days or more, or when shared events are rarely unrecorded between two records. The bias is then a small share of the spread.</li>
-<li>Set <code>quad_nodes = 5</code> when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded.</li>
+<li>Set <code>quad_nodes = 5</code> when delays have a standard deviation of about a day or less and a large share of a shared event, such as admission, is unrecorded. Here the daily model understated the spread by 13% at 0.2 days, 7% at 0.8 days and 2% at 2 days.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
