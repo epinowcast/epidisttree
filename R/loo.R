@@ -259,7 +259,10 @@ loo_model_weights.epidist_fit <- function(x, ..., model_names = NULL) {
     identical(attr(kept, "yhash"), people$hash)) {
     return(kept)
   }
-  given <- list(.edt_count_once(x), ...)
+  # `brms` writes the code of its argument in warnings, so it gets a name and
+  # not the fit, whose code can be too long to write.
+  fit <- .edt_count_once(x)
+  given <- list(quote(fit), ...)
   if (!is.null(newdata)) {
     newdata$n <- pmin(newdata$n, 1)
     given$newdata <- newdata
