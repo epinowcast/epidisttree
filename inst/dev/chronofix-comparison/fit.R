@@ -105,10 +105,10 @@ prepare_data <- function(observed, obs_date, latent) {
   ))
 }
 
-# The formula of both epidisttree models. The onset curve is written out, so a
-# rerun keeps it if the package's default changes.
+# The formula of both epidisttree models. The onset curve is the package's
+# default, written out so that a rerun keeps it if the default changes.
 study_formula <- function() {
-  return(bf(mu ~ 1, lroot ~ s(root_day, k = 4, fx = TRUE)))
+  return(bf(mu ~ 1, lroot ~ s(root_day, k = 8, fx = TRUE)))
 }
 
 # epidisttree's default model, or its latent model with the same

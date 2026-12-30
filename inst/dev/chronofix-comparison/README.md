@@ -46,9 +46,8 @@ The standard deviation and `perror` are secondary.
 
 The settings of each tool are:
 
-- `epidisttree`: `mu ~ 1` for a gamma family and the onset curve `lroot ~ s(root_day, k = 4, fx = TRUE)`, with the default priors and `max_delay`.
+- `epidisttree`: `mu ~ 1` for a gamma family and the default onset curve `lroot ~ s(root_day, k = 8, fx = TRUE)`, with the default priors and `max_delay`.
   It has the `epidist` and `brms` sampler defaults of 4 chains and 2000 iterations each.
-  The package's default curve has `k = 8`.
 - `latent`: `as_epidist_tree_latent_model()`, which samples a time for every event, with the same priors, chains and iterations.
   Its default metric is diagonal.
 - `chronofix`: the settings of the Ebola article and chronofix-analysis, which are looser priors on the delays than the package defaults.
@@ -120,6 +119,7 @@ slurm/submit.sh
 
 The compute nodes may have no internet, so `prepare-chronofix.R` fetches the sources first.
 It collects `chronofix` at the commit the articles use, and the packages it needs that `CC_LIB` lacks.
+It also collects `epidist` and `primarycensored` at the commits named at its top.
 `submit.sh` then submits three jobs.
 The fits start once the install has succeeded, and the summary starts once every fit has ended.
 
@@ -161,7 +161,7 @@ The log of each task names its processor.
 | `CC_AFTER` | Slurm dependency of the array with `CC_JOBS=fits` | none |
 | `CC_R_MODULE` | Module that provides R, empty for none | `R/4.4.0` |
 | `CC_LIB` | R library to install into and use | `$HOME/R/chronofix-study` |
-| `CC_EXTRA_LIB` | Second library, read after `CC_LIB`, for `epidisttree`'s dependencies | `$HOME/R/4.4` |
+| `CC_EXTRA_LIB` | Second library, read after `CC_LIB`, for `epidisttree`'s other dependencies | `$HOME/R/4.4` |
 | `CC_REPO` | Package repository from `prepare-chronofix.R` | `$HOME/chronofix-repo` |
 | `CC_CMDSTAN` | CmdStan to copy | newest of `$HOME/.cmdstan/cmdstan-*` |
 | `CC_PKG` | Clone of `epidisttree` to install | the clone that holds the script |
@@ -171,6 +171,7 @@ The log of each task names its processor.
 | `SBATCH_PARTITION` | Partition of all three jobs | `normal` |
 
 The [saved results](https://github.com/epinowcast/epidisttree/releases/tag/chronofix-study-202612-k4) are from the December 2026 run, with `epidisttree` at commit 515372b8.
+Its onset curve had `k = 4`.
 Its `metadata.json` gives the versions of the main packages.
 That run took `epidist` 1.0.0.1000, `primarycensored` 1.6.0.1000, `brms` 2.24.1, `rstan` 2.39.1 and `StanHeaders` 2.39.2 from `CC_EXTRA_LIB` (`~/R/4.4`), not from the pinned repository.
 It used `chronofix` 0.1.0 at the commit in `prepare-chronofix.R` and `monty` 0.4.15.

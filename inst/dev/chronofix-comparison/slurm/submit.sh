@@ -32,8 +32,8 @@
 #
 #   CC_R_MODULE  module that provides R, empty for none (R/4.4.0)
 #   CC_LIB       R library to install into and use ($HOME/R/chronofix-study)
-#   CC_EXTRA_LIB  library that holds epidisttree's dependencies (brms,
-#                epidist, primarycensored, rstan) after CC_LIB
+#   CC_EXTRA_LIB  library that holds epidisttree's other dependencies (such
+#                as brms and rstan), read after CC_LIB
 #                ($HOME/R/4.4)
 #   CC_REPO      local package repository made by prepare-chronofix.R
 #                ($HOME/chronofix-repo)

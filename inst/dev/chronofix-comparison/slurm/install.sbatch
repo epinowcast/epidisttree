@@ -4,8 +4,8 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=12G
 #SBATCH --time=01:00:00
-# Installs chronofix and the packages it needs into the library `CC_LIB` from
-# the local repository `CC_REPO` that prepare-chronofix.R built on the login
+# Installs chronofix, the packages it needs, epidist and primarycensored into
+# the library `CC_LIB` from the local repository `CC_REPO` that prepare-chronofix.R built on the login
 # node, then installs epidisttree from the clone `CC_PKG`, which must be on
 # the commit to run. Last it compiles the Stan models into `CC_BUILD`. The
 # paths come from the environment, set by submit.sh.
@@ -26,7 +26,8 @@ export PATH="$shim:$PATH"
 Rscript -e '
   lib <- Sys.getenv("CC_LIB")
   install.packages(
-    c("xfun", "monty", "chronofix"), lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
+    c("xfun", "monty", "chronofix", "primarycensored", "epidist"),
+    lib = lib, repos = paste0("file://", Sys.getenv("CC_REPO")),
     type = "source", Ncpus = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK"))
   )
   library(chronofix)

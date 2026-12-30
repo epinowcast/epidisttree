@@ -11,8 +11,11 @@
 #
 # chronofix is taken at a pinned commit (version 0.1.0), so the study is
 # repeatable. monty is the version the mrc-ide r-universe serves, which
-# chronofix 0.1.0 works with.
+# chronofix 0.1.0 works with. epidist and primarycensored are pinned too, as
+# epidisttree needs their development versions.
 chronofix_sha <- "c6b8cdfa4a50935fbfe737632811d5fd89b45cea"
+epidist_sha <- "d17243aea40c054b3c803bd2b93a31ee0217114f"
+primarycensored_sha <- "53ff528086128fdf5a496611207e7ae6c07d13a9"
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 2)
 lib <- path.expand(args[1])
@@ -25,7 +28,8 @@ repos <- c(
 )
 
 # Downloads a GitHub archive, which unpacks to `<name>-<sha>`, and rebuilds
-# it as a source package named by its version. Returns its DESCRIPTION.
+# it as a source package named by its version, with the commit in its
+# DESCRIPTION. Returns the path of that file.
 github_source <- function(owner, name, sha) {
   work <- tempfile()
   dir.create(work)
@@ -41,15 +45,19 @@ github_source <- function(owner, name, sha) {
   stopifnot(length(unpacked) == 1)
   version <- read.dcf(file.path(unpacked, "DESCRIPTION"), "Version")[1]
   file.rename(unpacked, file.path(work, name))
+  desc <- file.path(work, name, "DESCRIPTION")
+  writeLines(c(readLines(desc), paste("RemoteSha:", sha)), desc)
   owd <- setwd(work)
   on.exit(setwd(owd))
   tar(
     file.path(contrib, paste0(name, "_", version, ".tar.gz")), name,
     compression = "gzip", tar = "internal"
   )
-  return(file.path(work, name, "DESCRIPTION"))
+  return(desc)
 }
 desc_path <- github_source("epic-ic", "chronofix", chronofix_sha)
+github_source("epinowcast", "epidist", epidist_sha)
+github_source("epinowcast", "primarycensored", primarycensored_sha)
 
 ap <- available.packages(repos = repos, type = "source")
 # jpeg needs the libjpeg headers, which some compute nodes lack. It builds in
