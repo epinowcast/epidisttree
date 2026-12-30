@@ -459,9 +459,11 @@ matrix epidisttree_share_days(matrix kern, vector day) {
   }
   vector[D] total = pos * rep_vector(1, Q);
   vector[D] scale = rep_vector(0, D);
+  // The gradient of a ratio is not finite once the square of `total` rounds to
+  // 0, so the ratio is taken on the log scale.
   for (l in 1:D) {
-    if (total[l] > 0) {
-      scale[l] = day[l] / total[l];
+    if (total[l] > 0 && day[l] > 0) {
+      scale[l] = exp(log(day[l]) - log(total[l]));
     }
   }
   return diag_pre_multiply(scale, pos);
