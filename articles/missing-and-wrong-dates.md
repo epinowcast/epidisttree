@@ -4,15 +4,13 @@
 
 This article is for people choosing how `epidisttree` models dates that
 are missing or wrong. By default one probability that a date is missing
-(`pmiss`) and one that it is wrong (`perror`) are shared by every event,
-and we assume that a wrong date is equally likely to fall on any day of
-the window. Each can be made richer: an *offset* gives an event its own
-probability, a formula lets a probability vary with a covariate, and an
-*error family* puts wrong dates near the true date (see the [model
+(`pmiss`) and one that it is wrong (`perror`) are shared by every event.
+We also assume that a wrong date is equally likely to fall on any day
+from `date_min` to the extraction date. Each can be made richer: an
+*offset* gives an event its own probability, a formula lets a
+probability vary with a covariate, and an *error family* puts wrong
+dates near the true date (see the [model
 article](https://epidisttree.epinowcast.org/articles/model.html#missing)).
-Here we look at what each default assumes, when you might want another
-setting, and how the options compare on simulated line lists built to
-need them.
 
 ### 1.1 What are we going to do in this article
 
@@ -26,7 +24,7 @@ need them.
 
 - How to set the probabilities of missing and wrong dates by event or
   covariate.
-- How to use a Laplace or mixture kernel for wrong dates.
+- How to use a Laplace or mixture error family for wrong dates.
 - How these choices change the estimated probabilities and delays.
 
 ### 1.3 What might I need to know before starting
@@ -157,18 +155,20 @@ Code
 ``` r
 
 fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
-                           error = "uniform", obs = end, prior = NULL,
-                           threads = NULL) {
+                           error = "uniform", obs = end, prior = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
   )
-  fit <- epidist(
+  return(epidist(
     model_data,
     formula = formula, family = epidisttree_family(error = error),
     prior = prior, backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
-    threads = threads, refresh = 0, silent = 2
-  )
+    refresh = 0, silent = 2
+  ))
+}
+# The draws of a fit that the article shows.
+summarise_fit <- function(fit) {
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
@@ -187,18 +187,12 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
         weight = if (mixture) plogis(b_errorthetalaplace_Intercept) else 1
       )
   }
-  conv <- draws |>
-    subset_draws("^b_", regex = TRUE) |>
-    summarise_draws("rhat", "ess_bulk")
   return(list(
     delays = delay_draws,
     probs = select(probs, any_of(c("site", "event", ".draw", "pmiss", "perror"))),
     kernel = kernel,
-    max_delay = attr(model_data, "max_delay"),
     # Wall time of sampling, with the chains in parallel.
-    seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
-    rhat = max(pull(conv, rhat), na.rm = TRUE),
-    ess = min(pull(conv, ess_bulk), na.rm = TRUE)
+    seconds = max(rowSums(rstan::get_elapsed_time(fit$fit)))
   ))
 }
 ```
@@ -221,13 +215,11 @@ model_specs <- list(
     prior = prior(
       normal(log(10), 0.5),
       class = "Intercept", dpar = "errorscale"
-    ),
-    # Each chain takes two threads, so the fit uses the four cores of a runner.
-    threads = threading(2)
+    )
   ),
   `uniform + laplace` = list(error = c("uniform", "laplace"))
 )
-# One fit of a model to a line list, as its draws.
+# One fit of a model to a line list.
 fit_declared <- function(line_list, model) {
   retro_list <- line_list %in% c("retro default", "retro by event")
   sim <- if (retro_list) retro else pluck(sims, line_list)
@@ -235,22 +227,10 @@ fit_declared <- function(line_list, model) {
   if (retro_list) args$obs <- Inf
   return(do.call(fit_epidisttree, args))
 }
-edt_fits <- list(
-  fn = fit_declared,
-  dir = file.path("epidisttree-fits", "missing-and-wrong-dates"),
-  args = c(
-    map(names(sims), \(l) list(line_list = l, model = "default")),
-    list(
-      list(line_list = "per-event missing", model = "pmiss by event"),
-      list(line_list = "two sites", model = "pmiss by site"),
-      list(line_list = "per-event errors", model = "perror by event"),
-      list(line_list = "near and far errors", model = "laplace"),
-      list(line_list = "near and far errors", model = "uniform + laplace"),
-      list(line_list = "retro default", model = "default"),
-      list(line_list = "retro by event", model = "pmiss by event")
-    )
-  )
-)
+# The same fit, as its draws.
+fit_draws <- function(line_list, model) {
+  return(summarise_fit(fit_declared(line_list, model)))
+}
 ```
 
 Click to expand for code to read the default fits
@@ -291,12 +271,13 @@ fit_mixture <- fit_stored(
 )
 ```
 
-A Laplace kernel can only explain a wrong date within the distance it
-extends, which is set from the prior on its scale. With the default
-prior that distance is shorter than the far wrong dates in this line
-list, so the kernel alone could not explain them. The Laplace-only fit
-therefore uses a prior centred on a 10-day scale, which extends far
-enough to cover every date in the line list.
+A Laplace family is a *kernel*, a curve that is highest next to the true
+date and falls away on each side. It can only explain a wrong date
+within the distance it extends, which is set from the prior on its
+scale. With the default prior that distance is shorter than the far
+wrong dates in this line list, so the kernel alone could not explain
+them. The Laplace-only fit therefore uses a prior centred on a 10-day
+scale, which extends far enough to cover every date in the line list.
 
 Click to expand for code to read the fits once every event has happened
 
@@ -404,8 +385,8 @@ Missingness matters when the line list is cut before every event has
 happened. An unrecorded event near the extraction date is then either
 missing or not yet happened, and `pmiss` sets the balance between the
 two (see the [real-time
-article](https://epidisttree.epinowcast.org/articles/real-time.md)). The
-rest of this section uses line lists extracted on the last onset day.
+article](https://epidisttree.epinowcast.org/articles/real-time.md)). We
+therefore use line lists extracted on the last onset day.
 
 Click to expand for code to plot the missingness estimates
 
@@ -452,10 +433,8 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the
 probability that each event’s date is missing, by line list and fit.
 Crosses are the true values.
 
-Figure [4.1](#fig:pmiss-plot) shows the probability that each event is
-missing.
-
-- In the shared line list the default recovers the true probability.
+- In the shared line list the default recovers the true probability
+  (Figure [4.1](#fig:pmiss-plot)).
 - Where events are missing at different rates, the default puts every
   event at one rate between the true rates.
 - The per-event fit recovers each event’s rate.
@@ -503,10 +482,8 @@ Figure 4.2: Posterior median and 66% and 95% credible intervals of the
 mean and standard deviation of each delay, by line list and fit, for the
 missingness line lists. The dashed lines are the true values.
 
-Figure [4.2](#fig:miss-delays-plot) shows the delays.
-
 - In the shared line list the default recovers the mean delay from
-  hospitalisation to death.
+  hospitalisation to death (Figure [4.2](#fig:miss-delays-plot)).
 - Where events are missing at different rates, the default shifts the
   delays slightly. The shift is small against the width of either
   interval, in this one line list.
@@ -537,12 +514,12 @@ outcome that only some pathways have is confounded with the pathway
 probabilities. A case with no outcome recorded long after onset may be a
 death with its date missing or a recovery with its date missing. So the
 probabilities of each outcome and the missingness of each outcome cannot
-all be estimated from the data. There are three choices.
+all be estimated from the data. You can:
 
-- Free at most one outcome’s offset, and let the other share `pmiss`
+- free at most one outcome’s offset, and let the other share `pmiss`
   with the events every pathway has, as those events inform it.
-- Give one outcome’s offset an informative prior.
-- Add a column that flags how each case’s outcome was followed up, and
+- give one outcome’s offset an informative prior.
+- add a column that flags how each case’s outcome was followed up, and
   use it in the `pmiss` formula.
 
 Code
@@ -612,21 +589,19 @@ Figure 5.1: Posterior median and 66% and 95% credible intervals of the
 probability that each event’s date is wrong, by line list and fit.
 Crosses are the true values.
 
-Figure [5.1](#fig:perror-plot) shows the probability that each event’s
-date is wrong.
-
 - Where onset is wrong more often, the default puts every event at one
-  probability, between that of onset and that of the other events.
+  probability, between that of onset and that of the other events
+  (Figure [5.1](#fig:perror-plot)).
 - `perroronset ~ 1` comes much closer to the probability of each event.
 - In the line list with dates near and far from the truth, the uniform
   default misses most of the errors.
 - The mixture and the Laplace kernel alone estimate more of them, and
   the mixture comes closest.
 
-The mixture puts 0.74 (0.61 to 0.83) of wrong dates near the true date,
-against a truth of 0.7, with a kernel scale of 2.08 (1.23 to 3.68) days
-against 2. The Laplace kernel alone has a scale of 23.61 (18.27 to
-31.89) days, as it must also explain the dates that are far off.
+The mixture puts 0.74 (0.62 to 0.83) of wrong dates near the true date,
+against a truth of 0.7, with a kernel scale of 2.12 (1.2 to 3.74) days
+against 2. The Laplace kernel alone has a scale of 23.46 (18.43 to
+31.23) days, as it must also explain the dates that are far off.
 
 Code
 
@@ -644,10 +619,9 @@ Figure 5.2: Posterior median and 66% and 95% credible intervals of the
 mean and standard deviation of each delay, by line list and fit, for the
 error line lists. The dashed lines are the true values.
 
-Figure [5.2](#fig:err-delays-plot) shows the delays.
-
 - Where onset is wrong more often, the default and the per-event fit
-  both recover the mean delay from onset to report.
+  both recover the mean delay from onset to report (Figure
+  [5.2](#fig:err-delays-plot)).
 - With dates near the truth, the uniform default overstates the standard
   deviation from onset to report. The mixture and the Laplace kernel
   alone come closer.
@@ -688,9 +662,7 @@ fit. Each point is a single run.
 Fits with an error kernel take much longer than the default, and the
 other fits take a similar time to it (Figure [6.1](#fig:cost-plot)). The
 Laplace kernel alone takes longest, as its wide scale makes it sum over
-many days. It also ran on four cores where the other fits used two, so
-it needed still more computing time than that. Each fit is a single run,
-so small differences may be chance.
+many days. Each fit is a single run, so small differences may be chance.
 
 ## 7 Which options to use
 
@@ -704,4 +676,4 @@ so small differences may be chance.
   event is wrong more often.
 - When wrong dates fall near the true date, use
   `epidisttree_family(error = c("uniform", "laplace"))`. A kernel alone
-  has no room for dates that are far off.
+  does not allow for dates that are far off.

@@ -117,9 +117,9 @@
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
 <p>This article is for people choosing how <code>epidisttree</code> models dates that are missing or wrong.
-By default one probability that a date is missing (<code>pmiss</code>) and one that it is wrong (<code>perror</code>) are shared by every event, and we assume that a wrong date is equally likely to fall on any day of the window.
-Each can be made richer: an <em>offset</em> gives an event its own probability, a formula lets a probability vary with a covariate, and an <em>error family</em> puts wrong dates near the true date (see the <a href="model.html#missing">model article</a>).
-Here we look at what each default assumes, when you might want another setting, and how the options compare on simulated line lists built to need them.</p>
+By default one probability that a date is missing (<code>pmiss</code>) and one that it is wrong (<code>perror</code>) are shared by every event.
+We also assume that a wrong date is equally likely to fall on any day from <code>date_min</code> to the extraction date.
+Each can be made richer: an <em>offset</em> gives an event its own probability, a formula lets a probability vary with a covariate, and an <em>error family</em> puts wrong dates near the true date (see the <a href="model.html#missing">model article</a>).</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
@@ -137,7 +137,7 @@ Here we look at what each default assumes, when you might want another setting, 
 </h3>
 <ul>
 <li>How to set the probabilities of missing and wrong dates by event or covariate.</li>
-<li>How to use a Laplace or mixture kernel for wrong dates.</li>
+<li>How to use a Laplace or mixture error family for wrong dates.</li>
 <li>How these choices change the estimated probabilities and delays.</li>
 </ul>
 </div>
@@ -247,18 +247,20 @@ Each is one simulated dataset, so the intervals below are posterior intervals fo
 Click to expand for code to fit and summarise a model
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">formula</span> <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span>,</span>
-<span>                           <span class="va">error</span> <span class="op">=</span> <span class="st">"uniform"</span>, <span class="va">obs</span> <span class="op">=</span> <span class="va">end</span>, <span class="va">prior</span> <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>                           <span class="va">threads</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
+<span>                           <span class="va">error</span> <span class="op">=</span> <span class="st">"uniform"</span>, <span class="va">obs</span> <span class="op">=</span> <span class="va">end</span>, <span class="va">prior</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>    <span class="va">sim</span>, <span class="va">delays</span>,</span>
 <span>    obs_date <span class="op">=</span> <span class="va">obs</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
 <span>  <span class="op">)</span></span>
-<span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>    <span class="va">model_data</span>,</span>
 <span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/epidisttree_family.html">epidisttree_family</a></span><span class="op">(</span>error <span class="op">=</span> <span class="va">error</span><span class="op">)</span>,</span>
 <span>    prior <span class="op">=</span> <span class="va">prior</span>, backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>    threads <span class="op">=</span> <span class="va">threads</span>, refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
-<span>  <span class="op">)</span></span>
+<span>    refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<span>  <span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># The draws of a fit that the article shows.</span></span>
+<span><span class="va">summarise_fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">delay_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">delay</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="va">delay_names</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">delay</span>, <span class="va">.draw</span>, <span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span></span>
@@ -277,18 +279,12 @@ Click to expand for code to fit and summarise a model
 <span>        weight <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">mixture</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">b_errorthetalaplace_Intercept</span><span class="op">)</span> <span class="kw">else</span> <span class="fl">1</span></span>
 <span>      <span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">conv</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://mc-stan.org/posterior/reference/subset_draws.html" class="external-link">subset_draws</a></span><span class="op">(</span><span class="st">"^b_"</span>, regex <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">summarise_draws</a></span><span class="op">(</span><span class="st">"rhat"</span>, <span class="st">"ess_bulk"</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    delays <span class="op">=</span> <span class="va">delay_draws</span>,</span>
 <span>    probs <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">probs</span>, <span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">any_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"site"</span>, <span class="st">"event"</span>, <span class="st">".draw"</span>, <span class="st">"pmiss"</span>, <span class="st">"perror"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    kernel <span class="op">=</span> <span class="va">kernel</span>,</span>
-<span>    max_delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">model_data</span>, <span class="st">"max_delay"</span><span class="op">)</span>,</span>
 <span>    <span class="co"># Wall time of sampling, with the chains in parallel.</span></span>
-<span>    seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu">rstan</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstan/reference/stanfit-class.html" class="external-link">get_elapsed_time</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    rhat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">conv</span>, <span class="va">rhat</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>    ess <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">conv</span>, <span class="va">ess_bulk</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>    seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu">rstan</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstan/reference/stanfit-class.html" class="external-link">get_elapsed_time</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><p>The fits take too long to run in this article, so it reads their saved draws.
@@ -305,13 +301,11 @@ This code lists the line list and model of every fit.</p>
 <span>    prior <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span></span>
 <span>      <span class="fu">normal</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
 <span>      class <span class="op">=</span> <span class="st">"Intercept"</span>, dpar <span class="op">=</span> <span class="st">"errorscale"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    <span class="co"># Each chain takes two threads, so the fit uses the four cores of a runner.</span></span>
-<span>    threads <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/threading.html" class="external-link">threading</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  `uniform + laplace` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uniform"</span>, <span class="st">"laplace"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co"># One fit of a model to a line list, as its draws.</span></span>
+<span><span class="co"># One fit of a model to a line list.</span></span>
 <span><span class="va">fit_declared</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">line_list</span>, <span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">retro_list</span> <span class="op">&lt;-</span> <span class="va">line_list</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"retro default"</span>, <span class="st">"retro by event"</span><span class="op">)</span></span>
 <span>  <span class="va">sim</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">retro_list</span><span class="op">)</span> <span class="va">retro</span> <span class="kw">else</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">line_list</span><span class="op">)</span></span>
@@ -319,22 +313,10 @@ This code lists the line list and model of every fit.</p>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="va">retro_list</span><span class="op">)</span> <span class="va">args</span><span class="op">$</span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="cn">Inf</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">fit_epidisttree</span>, <span class="va">args</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="va">edt_fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  fn <span class="op">=</span> <span class="va">fit_declared</span>,</span>
-<span>  dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"epidisttree-fits"</span>, <span class="st">"missing-and-wrong-dates"</span><span class="op">)</span>,</span>
-<span>  args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sims</span><span class="op">)</span>, \<span class="op">(</span><span class="va">l</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="va">l</span>, model <span class="op">=</span> <span class="st">"default"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="st">"per-event missing"</span>, model <span class="op">=</span> <span class="st">"pmiss by event"</span><span class="op">)</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="st">"two sites"</span>, model <span class="op">=</span> <span class="st">"pmiss by site"</span><span class="op">)</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="st">"per-event errors"</span>, model <span class="op">=</span> <span class="st">"perror by event"</span><span class="op">)</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="st">"near and far errors"</span>, model <span class="op">=</span> <span class="st">"laplace"</span><span class="op">)</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="st">"near and far errors"</span>, model <span class="op">=</span> <span class="st">"uniform + laplace"</span><span class="op">)</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="st">"retro default"</span>, model <span class="op">=</span> <span class="st">"default"</span><span class="op">)</span>,</span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>line_list <span class="op">=</span> <span class="st">"retro by event"</span>, model <span class="op">=</span> <span class="st">"pmiss by event"</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># The same fit, as its draws.</span></span>
+<span><span class="va">fit_draws</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">line_list</span>, <span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">summarise_fit</span><span class="op">(</span><span class="fu">fit_declared</span><span class="op">(</span><span class="va">line_list</span>, <span class="va">model</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
 </details><details><summary>
 Click to expand for code to read the default fits
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -361,7 +343,8 @@ Click to expand for code to read the fits of the richer models
 <span><span class="va">fit_mixture</span> <span class="op">&lt;-</span> <span class="fu">fit_stored</span><span class="op">(</span></span>
 <span>  line_list <span class="op">=</span> <span class="st">"near and far errors"</span>, model <span class="op">=</span> <span class="st">"uniform + laplace"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details></details><p>A Laplace kernel can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
+</details></details><p>A Laplace family is a <em>kernel</em>, a curve that is highest next to the true date and falls away on each side.
+It can only explain a wrong date within the distance it extends, which is set from the prior on its scale.
 With the default prior that distance is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
 The Laplace-only fit therefore uses a prior centred on a 10-day scale, which extends far enough to cover every date in the line list.</p>
 <details><summary>
@@ -446,7 +429,7 @@ Both are above 10 because the true delays drawn for this line list average 10.5 
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.</p>
 <p>Missingness matters when the line list is cut before every event has happened.
 An unrecorded event near the extraction date is then either missing or not yet happened, and <code>pmiss</code> sets the balance between the two (see the <a href="real-time.html">real-time article</a>).
-The rest of this section uses line lists extracted on the last onset day.</p>
+We therefore use line lists extracted on the last onset day.</p>
 <details><summary>
 Click to expand for code to plot the missingness estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -480,9 +463,8 @@ Click to expand for code to plot the missingness estimates
 Figure 4.1: Posterior median and 66% and 95% credible intervals of the probability that each event’s date is missing, by line list and fit. Crosses are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:pmiss-plot">4.1</a> shows the probability that each event is missing.</p>
 <ul>
-<li>In the shared line list the default recovers the true probability.</li>
+<li>In the shared line list the default recovers the true probability (Figure <a href="#fig:pmiss-plot">4.1</a>).</li>
 <li>Where events are missing at different rates, the default puts every event at one rate between the true rates.</li>
 <li>The per-event fit recovers each event’s rate.</li>
 <li>With two sites the default gives one rate between the two, and <code>pmiss ~ site</code> recovers the rate of each site.</li>
@@ -515,9 +497,8 @@ Click to expand for code to plot the delays
 Figure 4.2: Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by line list and fit, for the missingness line lists. The dashed lines are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:miss-delays-plot">4.2</a> shows the delays.</p>
 <ul>
-<li>In the shared line list the default recovers the mean delay from hospitalisation to death.</li>
+<li>In the shared line list the default recovers the mean delay from hospitalisation to death (Figure <a href="#fig:miss-delays-plot">4.2</a>).</li>
 <li>Where events are missing at different rates, the default shifts the delays slightly.
 The shift is small against the width of either interval, in this one line list.</li>
 <li>The default and the per-event fit both recover the onset to hospitalisation delay.</li>
@@ -538,11 +519,11 @@ The effect of a covariate on an offset has a flat prior by default, so set one (
 </details><p>With open pathways, such as died and recovered, the missingness of an outcome that only some pathways have is confounded with the pathway probabilities.
 A case with no outcome recorded long after onset may be a death with its date missing or a recovery with its date missing.
 So the probabilities of each outcome and the missingness of each outcome cannot all be estimated from the data.
-There are three choices.</p>
+You can:</p>
 <ul>
-<li>Free at most one outcome’s offset, and let the other share <code>pmiss</code> with the events every pathway has, as those events inform it.</li>
-<li>Give one outcome’s offset an informative prior.</li>
-<li>Add a column that flags how each case’s outcome was followed up, and use it in the <code>pmiss</code> formula.</li>
+<li>free at most one outcome’s offset, and let the other share <code>pmiss</code> with the events every pathway has, as those events inform it.</li>
+<li>give one outcome’s offset an informative prior.</li>
+<li>add a column that flags how each case’s outcome was followed up, and use it in the <code>pmiss</code> formula.</li>
 </ul>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># One outcome has its own missingness.</span></span>
@@ -595,16 +576,15 @@ Click to expand for code to plot the error estimates
 Figure 5.1: Posterior median and 66% and 95% credible intervals of the probability that each event’s date is wrong, by line list and fit. Crosses are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:perror-plot">5.1</a> shows the probability that each event’s date is wrong.</p>
 <ul>
-<li>Where onset is wrong more often, the default puts every event at one probability, between that of onset and that of the other events.</li>
+<li>Where onset is wrong more often, the default puts every event at one probability, between that of onset and that of the other events (Figure <a href="#fig:perror-plot">5.1</a>).</li>
 <li>
 <code>perroronset ~ 1</code> comes much closer to the probability of each event.</li>
 <li>In the line list with dates near and far from the truth, the uniform default misses most of the errors.</li>
 <li>The mixture and the Laplace kernel alone estimate more of them, and the mixture comes closest.</li>
 </ul>
-<p>The mixture puts 0.74 (0.61 to 0.83) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.08 (1.23 to 3.68) days against 2.
-The Laplace kernel alone has a scale of 23.61 (18.27 to 31.89) days, as it must also explain the dates that are far off.</p>
+<p>The mixture puts 0.74 (0.62 to 0.83) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.12 (1.2 to 3.74) days against 2.
+The Laplace kernel alone has a scale of 23.46 (18.43 to 31.23) days, as it must also explain the dates that are far off.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_err_delays</span></span></code></pre></div>
 </details><div class="figure">
@@ -613,9 +593,8 @@ The Laplace kernel alone has a scale of 23.61 (18.27 to 31.89) days, as it must 
 Figure 5.2: Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by line list and fit, for the error line lists. The dashed lines are the true values.
 </p>
 </div>
-<p>Figure <a href="#fig:err-delays-plot">5.2</a> shows the delays.</p>
 <ul>
-<li>Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report.</li>
+<li>Where onset is wrong more often, the default and the per-event fit both recover the mean delay from onset to report (Figure <a href="#fig:err-delays-plot">5.2</a>).</li>
 <li>With dates near the truth, the uniform default overstates the standard deviation from onset to report.
 The mixture and the Laplace kernel alone come closer.</li>
 <li>For hospitalisation to death the three give similar standard deviations, near the truth.</li>
@@ -646,7 +625,6 @@ Figure 6.1: Sampling time with two chains in parallel, by line list and fit. Eac
 </div>
 <p>Fits with an error kernel take much longer than the default, and the other fits take a similar time to it (Figure <a href="#fig:cost-plot">6.1</a>).
 The Laplace kernel alone takes longest, as its wide scale makes it sum over many days.
-It also ran on four cores where the other fits used two, so it needed still more computing time than that.
 Each fit is a single run, so small differences may be chance.</p>
 </div>
 <div class="section level2" number="7">
@@ -657,7 +635,7 @@ Each fit is a single run, so small differences may be chance.</p>
 <li>The shared default is enough for the delays when every event has happened by the extraction date, as <code>pmiss</code> then does not affect them.</li>
 <li>When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as <code>pmisshosp ~ 1</code>, to estimate each event’s rate. In this line list it moved the delays little.</li>
 <li>A shared <code>perror</code> is enough when wrong dates are uniform, even if one event is wrong more often.</li>
-<li>When wrong dates fall near the true date, use <code>epidisttree_family(error = c("uniform", "laplace"))</code>. A kernel alone has no room for dates that are far off.</li>
+<li>When wrong dates fall near the true date, use <code>epidisttree_family(error = c("uniform", "laplace"))</code>. A kernel alone does not allow for dates that are far off.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
