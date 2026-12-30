@@ -158,6 +158,29 @@ test_that("draws at `fit$data` leave out the days of the root curve", {
   }
 })
 
+test_that("draws are given at every row of covariates picked from a fit", {
+  skip_if_not_installed("rstan")
+  # A covariate that comes from the pathway gives each individual a row for
+  # each pathway, and those of its other pathways have a count of 0.
+  fit <- made_up_fit(
+    open_sim(40, 3, "curve"), brms::bf(mu ~ outcome),
+    ndraws = 4L
+  )
+  others <- fit$data[fit$data$n == 0 & fit$data$edt_unit > 0, ]
+  picked <- others[!duplicated(others$outcome), ]
+  expect_gt(nrow(picked), 1)
+  counted <- picked
+  counted$n <- 1
+  for (draws in list(
+    epidisttree_delay_parameter_draws, epidisttree_delay_summary_draws,
+    epidisttree_prob_draws, epidisttree_pathway_draws, epidisttree_root_draws
+  )) {
+    got <- suppressWarnings(draws(fit, newdata = picked))
+    expect_identical(unique(got$.row), seq_len(nrow(picked)))
+    expect_identical(got, suppressWarnings(draws(fit, newdata = counted)))
+  }
+})
+
 test_that("draws of dates say that they need the data of the model", {
   skip_if_not_installed("rstan")
   fit <- made_up_fit(open_sim(40, 3), ndraws = 4L)

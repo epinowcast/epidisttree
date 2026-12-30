@@ -7,15 +7,16 @@
 .edt_drop_window_rows(data)
 }
 \arguments{
-\item{data}{An \code{epidist_tree_model}.}
+\item{data}{Rows of a fit, or new data.}
 }
 \value{
-\code{data} without rows whose weight \code{n} is zero.
+\code{data} without the days of the root window.
 }
 \description{
 A fit with a smooth root curve has one row per day of the root window,
 with no individuals (see \code{\link[=.edt_window_rows]{.edt_window_rows()}}). They are dropped when such
 data, for example \code{fit$data}, are passed to the functions that return
-draws.
+draws at covariates. An individual's rows for its other pathways are
+kept, as they hold covariates that can be asked for.
 }
 \keyword{internal}

@@ -195,9 +195,9 @@
         i = "Leave it out to use the data the model was fitted to."
       ))
     }
-    return(.edt_drop_window_rows(newdata))
+    return(.edt_drop_empty_rows(newdata))
   }
-  rows <- .edt_drop_window_rows(.edt_fit_data(object))
+  rows <- .edt_drop_empty_rows(.edt_fit_data(object))
   attrs <- .edt_extra_attrs(rows)
   out <- as.data.frame(rows)
   if (!".anchor" %in% names(out)) out$.anchor <- .edt_row_anchor(rows)
@@ -214,18 +214,40 @@
   return(new_epidist_tree_model(.edt_set_attrs(out, attrs)))
 }
 
+#' Drop the rows that hold no individuals
+#'
+#' These are the days of the root window (see [.edt_window_rows()]) and,
+#' when a parameter uses a covariate derived from the pathway, each
+#' individual's rows for its other pathways (see [.edt_pathway_rows()]).
+#' They are dropped where each row is taken as an individual.
+#' @param data An `epidist_tree_model`.
+#' @return `data` without rows whose weight `n` is zero.
+#' @keywords internal
+.edt_drop_empty_rows <- function(data) {
+  # `$` would match the start of a name, and new data may have no count.
+  return(.edt_keep_rows(data, data[["n"]] != 0))
+}
+
 #' Drop the rows that hold the days of the root window
 #'
 #' A fit with a smooth root curve has one row per day of the root window,
 #' with no individuals (see [.edt_window_rows()]). They are dropped when such
 #' data, for example `fit$data`, are passed to the functions that return
-#' draws.
-#' @param data An `epidist_tree_model`.
-#' @return `data` without rows whose weight `n` is zero.
+#' draws at covariates. An individual's rows for its other pathways are
+#' kept, as they hold covariates that can be asked for.
+#' @param data Rows of a fit, or new data.
+#' @return `data` without the days of the root window.
 #' @keywords internal
 .edt_drop_window_rows <- function(data) {
-  # `$` would match the start of a name, and new data may have no count.
-  keep <- data[["n"]] != 0
+  return(.edt_keep_rows(data, !.edt_in_window(data)))
+}
+
+#' Keep some rows of the model data with its attributes
+#' @param data Rows of a fit, or new data.
+#' @param keep A logical vector over the rows.
+#' @return The rows of `data` to keep.
+#' @keywords internal
+.edt_keep_rows <- function(data, keep) {
   if (all(keep)) {
     return(data)
   }
