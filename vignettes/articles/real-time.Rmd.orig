@@ -302,8 +302,8 @@ fit_sim <- function(model_data,
   return(epidist(
     model_data,
     formula = formula, family = lognormal(),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 101,
-    refresh = 0, silent = 2
+    backend = "cmdstanr", chains = 2, cores = 2,
+    warmup = 1000, iter = 3000, seed = 101, refresh = 0, silent = 2
   ))
 }
 fit_unadjusted <- function(cases) {
