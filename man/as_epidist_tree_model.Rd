@@ -390,6 +390,9 @@ deviations, every 2.3 days. For growth \code{r} the doubling time is
 or \code{k}. It is shared by \code{root_day}, \code{poly()}, the slope of a smooth and
 every term of a smooth with \code{fx = TRUE}. With more terms each has a
 tighter prior. With a curve per group from \code{by} it is for each curve.
+The prior on growth is the same forwards and backwards in time, unless
+the terms cannot make their own curves in reverse, as with
+\code{log(root_day + 1)}.
 Terms that add up, as in \code{site * root_day}, share it, so it is for the
 curve with most terms and the others have less.
 It does not count the bends of a smooth without \code{fx = TRUE}, \code{gp()}
@@ -409,12 +412,17 @@ needs those defaults removed, and the error says how.
 
 If the outbreak could grow faster or slower than the default allows, set
 your own prior on each term of the curve. The coefficient of a smooth or of
-\code{poly()} is not growth per day, so its default prior reads its standard
-deviation from the Stan data, under a name that
-\code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. Doubling it for every term doubles the
-prior on growth. For the first of the seven terms of the default curve that
-is \code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}, and \code{sroot_day_2} to
-\code{sroot_day_7} need the same. For \code{primary = "expgrowth"} use
+\code{poly()} is not growth per day, so its default prior reads its numbers from
+the Stan data, under names that \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} shows. The
+coefficients can be correlated, so the mean of a prior can depend on the
+coefficients before it. Doubling the standard deviation for every term
+doubles the prior on growth. For the first of the seven terms of the default
+curve that is \code{brms::set_prior("normal(0, 2 * edt_growth_sd_sroot_day_1)", class = "b", coef = "sroot_day_1", dpar = "lroot")}. For \code{sroot_day_2} to
+\code{sroot_day_7}, keep each mean shown and double the standard deviation in the
+same way. A prior you set for one term leaves those of the others as they
+are. With \code{sample_prior = "yes"}, \code{brms} gives no prior draws for a term
+whose prior mean depends on others. Use \code{sample_prior = "only"} for those.
+For \code{primary = "expgrowth"} use
 \code{brms::prior(normal(0, 0.5), class = "Intercept", dpar = "pgrowth")}.
 
 As in \code{brms}, the effect of a covariate has a flat prior unless you set
