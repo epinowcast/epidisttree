@@ -41,7 +41,7 @@
   n <- length(dpars[[1]])
   delay_dist <- epidist::epidist_family_dist(family)
   pars_d <- delay_dist$args(stats::setNames(dpars, delay_dist$dpars))
-  p_exact <- if (family == "gengamma") .edt_pgengamma else delay_dist$p
+  p_exact <- if (delay_dist$name == "gengamma") .edt_pgengamma else delay_dist$p
   below <- do.call(p_exact, c(list(rep(D, n)), pars_d, list(log.p = TRUE)))
   rare <- !is.na(below) & below < log(1e-100)
   pmf <- matrix(0, n, width)
