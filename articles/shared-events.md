@@ -13,9 +13,6 @@ delay. That adds variance to the modelled delays, so the estimated
 standard deviations are too small when the delays are short. Setting
 `quad_nodes = 5` integrates over the shared time (see the [model
 article](https://epidisttree.epinowcast.org/articles/model.html#quadrature)).
-Here we simulate line lists with delays of different spread, fit the
-default and five nodes to each, and compare the estimates and how long
-each fit took.
 
 ### 1.1 What are we going to do in this article
 
@@ -151,7 +148,6 @@ Code
 
 ``` r
 
-# Any other model adds a row to `models` and a method to `fit_nodes()`.
 models <- tibble(
   model = factor(c("daily", "5 nodes"), c("daily", "5 nodes")),
   nodes = c(1L, 5L)
@@ -167,8 +163,6 @@ stopifnot(
   "a fit did not return draws" = all(map_lgl(fits$res, \(x) is.list(x)))
 )
 ```
-
-The ten fits run two at a time.
 
 ## 4 Bias in the standard deviations
 
@@ -257,7 +251,7 @@ standard deviation and model.](figures/shared-events-cost-plot-1.png)
 Figure 5.1: Seconds of sampling per gradient evaluation, over both
 chains, by true standard deviation and model.
 
-Five nodes take 2.1 to 5.2 times as long per gradient as the daily model
+Five nodes take 1.7 to 4.9 times as long per gradient as the daily model
 here (Figure [5.1](#fig:cost-plot)). Each fit is a single run, so small
 differences may be chance.
 
@@ -269,5 +263,4 @@ differences may be chance.
   of the spread.
 - Set `quad_nodes = 5` when delays have a standard deviation of about a
   day or less and a large share of a shared event, such as admission, is
-  unrecorded. Here the daily model understated the spread by 13% at 0.2
-  days, 7% at 0.8 days and 2% at 2 days.
+  unrecorded.
