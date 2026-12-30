@@ -73,7 +73,7 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   # The fit's attributes describe the model, so they fill in any that
   # `newdata` lacks.
   newdata <- .edt_set_attrs(newdata, .edt_info(object), overwrite = FALSE)
-  newdata <- .edt_pathway_data(object, .edt_drop_window_rows(newdata))
+  newdata <- .edt_pathway_data(object, .edt_drop_empty_rows(newdata))
   pp <- .edt_prepare(object, newdata, ndraws, ...)
   return(tibble::as_tibble(.edt_predicted_draws(
     pp$prep, newdata, pp$index,
