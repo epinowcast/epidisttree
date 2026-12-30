@@ -73,7 +73,7 @@
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">The prior on onset dates when incidence grows or declines</a></li>
     <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
@@ -382,7 +382,7 @@ A date that will be filled in later is therefore read as missing.</p>
 <p>Some people are last seen before the line list is extracted.
 Their <em>last contact date</em> <span class="math inline">\(C\)</span> is the last day their events could be recorded (see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html#contact">real-time article</a>).
 Events can still happen after <span class="math inline">\(C\)</span>, but they are not recorded.
-So an unrecorded event after <span class="math inline">\(C\)</span> says nothing about the delays (Figure <a href="#fig:obs-time">5.3</a>).</p>
+So an unrecorded event after <span class="math inline">\(C\)</span> gives no information on the delays (Figure <a href="#fig:obs-time">5.3</a>).</p>
 <p><span class="math inline">\(C\)</span> takes the place of <span class="math inline">\(T\)</span> in the evidence for every event, except in the record of the event that puts the person in the line list (Section <a href="#entry">7</a>).
 For a recorded event,
 <span class="math display" id="eq:contact-obs">\[
@@ -450,8 +450,7 @@ A root window of four to seven days has one basis function for each day.
 The curve’s bends are not penalised, so there is no standard deviation to estimate.
 Its <span class="math inline">\(k - 1\)</span> terms share a prior on growth per day (Table <a href="#tab:priors">11.1</a>).
 A window of one to three days is too short for a curve, so the prior is then flat.
-A long outbreak with several waves may need a larger <span class="math inline">\(k\)</span>, such as <code>s(root_day, k = 15, fx = TRUE)</code>.
-In our simulations of outbreaks turning over or declining, the curve’s intervals for growth in the last week nearly always held the true growth.</p>
+A long outbreak with several waves may need a larger <span class="math inline">\(k\)</span>, such as <code>s(root_day, k = 15, fx = TRUE)</code>.</p>
 <p>The curve needs no case counts.
 The expected number of root events on day <span class="math inline">\(t\)</span>, among people who would be in the line list, is proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
@@ -658,10 +657,9 @@ Equation <a href="#eq:msg">(10.1)</a> then multiplies <span class="math inline">
 <p>An event that ends one delay and starts another, or starts several, has one time within its day, which those delays share.
 By default (<code>quad_nodes = 1</code>) each delay has its own time within the day.
 The estimated standard deviations of short delays are then too low when the shared event is often unrecorded.
-Set <code>quad_nodes = 5</code> when delays have a standard deviation of about a day or less and a shared event is often unrecorded (see the <a href="https://epidisttree.epinowcast.org/articles/shared-events.html">shared events article</a> for the size of the bias and how much longer the fit takes).</p>
+Set <code>quad_nodes = 5</code> when delays have a standard deviation of about a day or less and shared events are often unrecorded (see the <a href="https://epidisttree.epinowcast.org/articles/shared-events.html">shared events article</a> for the size of the bias and how much longer the fit takes).</p>
 <p>The bias arises because each daily pmf averages over the time within the day on its own.
-If the shared event is unrecorded and dates on at least two sides of it are recorded, this adds variance to the total delay.
-The estimated standard deviations are then too low (Figure <a href="#fig:nodes">10.3</a>A).</p>
+If the shared event is unrecorded and dates on at least two sides of it are recorded, this adds variance to the total delay (Figure <a href="#fig:nodes">10.3</a>A).</p>
 <div class="figure">
 <span style="display:block;" id="fig:nodes"></span>
 <img src="figures/model-nodes.svg" alt="An unrecorded event with a record on each side. A: summing each delay's daily pmf gives the delay into the event and the delay out of it each their own time within the day, which adds about $1/12$ day$^2$ of variance to the total delay. B: the event has one time $u$ within its day, and the sum runs over $Q$ nodes $u_j$ with weights $g_j$, shared by both delays." width="90%"><p class="caption">

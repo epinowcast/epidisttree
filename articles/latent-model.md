@@ -12,9 +12,9 @@ The marginal model,
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
 sums over the true date of every event. The latent model,
 [`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
-samples a time for every event. Both have the same tree of delays,
-observation model, root prior and priors, and this page uses the
-notation of the [model
+samples a time for every event. Both have the same delays between
+events, observation model, prior on first events and other priors, and
+this page uses the notation of the [model
 page](https://epidisttree.epinowcast.org/articles/model.html#notation).
 
 ## 2 What is sampled

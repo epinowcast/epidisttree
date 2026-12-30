@@ -13,7 +13,7 @@ The CFR is the share of cases who die. In real time some cases are
 estimates the CFR and the delay to death with open cases included.
 `epidisttree` treats death and recovery as two pathways, and draws on
 `cfrnow` for the idea of summing over an unknown outcome. Both are
-`epidist` models.
+`epidist` models (Table [2.1](#tab:compare)).
 
 ## 2 The models side by side
 

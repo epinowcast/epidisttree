@@ -73,7 +73,7 @@
     <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
     <li><a class="dropdown-item" href="../articles/interval-dates.html">Dates known to a range of days</a></li>
     <li><a class="dropdown-item" href="../articles/shared-events.html">Events shared by several delays</a></li>
-    <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
+    <li><a class="dropdown-item" href="../articles/growth-rates.html">The prior on onset dates when incidence grows or declines</a></li>
     <li><a class="dropdown-item" href="../articles/chronofix-study.html">Recovery and speed against chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/cfrnow.html">Case fatality ratio against cfrnow</a></li>
   </ul>
@@ -118,7 +118,7 @@
 </h2>
 <p>This page is for users who know <code>epidist</code> and are choosing between its models and <code>epidisttree</code> (for a first fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a>).</p>
 <p><code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> estimates delays from pairs of dates.
-<code>epidisttree</code> is an <code>epidist</code> model for several linked delays, where dates can be wrong or missing.</p>
+<code>epidisttree</code> is an <code>epidist</code> model for several linked delays, where dates can be wrong or missing (Table <a href="#tab:compare">2.1</a>).</p>
 </div>
 <div class="section level2" number="2">
 <h2 id="side-by-side">
@@ -207,7 +207,7 @@ With one delay that ends in the entry event, this is the <code>epidist</code> co
 It also models when first events happen, which <code>epidist</code> does not.</p>
 <p>With several delays, <code>epidist</code> cannot use one date to check another, whether they are fitted separately or together.
 <code>epidisttree</code> can, because a wrong date may not fit the person’s other dates.
-It takes longer to fit, as it sums over every possible set of true dates (see the <a href="https://epidisttree.epinowcast.org/articles/joint-delays.html">joint delays article</a>).</p>
+It sums over every possible set of true dates (see the <a href="https://epidisttree.epinowcast.org/articles/joint-delays.html">joint delays article</a> for how long each takes to fit).</p>
 </div>
 </div>
 <div class="section level2" number="4">

@@ -355,7 +355,7 @@ contact date* \\C\\ is the last day their events could be recorded (see
 the [real-time
 article](https://epidisttree.epinowcast.org/articles/real-time.html#contact)).
 Events can still happen after \\C\\, but they are not recorded. So an
-unrecorded event after \\C\\ says nothing about the delays (Figure
+unrecorded event after \\C\\ gives no information on the delays (Figure
 [5.3](#fig:obs-time)).
 
 \\C\\ takes the place of \\T\\ in the evidence for every event, except
@@ -444,9 +444,7 @@ there is no standard deviation to estimate. Its \\k - 1\\ terms share a
 prior on growth per day (Table [11.1](#tab:priors)). A window of one to
 three days is too short for a curve, so the prior is then flat. A long
 outbreak with several waves may need a larger \\k\\, such as
-`s(root_day, k = 15, fx = TRUE)`. In our simulations of outbreaks
-turning over or declining, the curve’s intervals for growth in the last
-week nearly always held the true growth.
+`s(root_day, k = 15, fx = TRUE)`.
 
 The curve needs no case counts. The expected number of root events on
 day \\t\\, among people who would be in the line list, is proportional
@@ -745,16 +743,15 @@ one time within its day, which those delays share. By default
 (`quad_nodes = 1`) each delay has its own time within the day. The
 estimated standard deviations of short delays are then too low when the
 shared event is often unrecorded. Set `quad_nodes = 5` when delays have
-a standard deviation of about a day or less and a shared event is often
+a standard deviation of about a day or less and shared events are often
 unrecorded (see the [shared events
 article](https://epidisttree.epinowcast.org/articles/shared-events.html)
 for the size of the bias and how much longer the fit takes).
 
 The bias arises because each daily pmf averages over the time within the
 day on its own. If the shared event is unrecorded and dates on at least
-two sides of it are recorded, this adds variance to the total delay. The
-estimated standard deviations are then too low (Figure
-[10.3](#fig:nodes)A).
+two sides of it are recorded, this adds variance to the total delay
+(Figure [10.3](#fig:nodes)A).
 
 ![An unrecorded event with a record on each side. A: summing each
 delay's daily pmf gives the delay into the event and the delay out of it

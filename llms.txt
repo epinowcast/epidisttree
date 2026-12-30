@@ -568,11 +568,11 @@ Simulated line lists that show when a modelling choice matters.
   How the prior on the date of the first event biases imputed dates and
   delays when incidence grows or declines
 
-- [epidisttree and chronofix on 30 simulated line lists per
-  size](https://epidisttree.epinowcast.org/articles/chronofix-study.md):
+- [epidisttree and chronofix on simulated line
+  lists](https://epidisttree.epinowcast.org/articles/chronofix-study.md):
 
   Bias, interval coverage and speed of epidisttree and chronofix over
-  repeated simulations of 100, 300 and 1000 people
+  repeated simulations of flat, finished and growing outbreaks
 
 - [epidisttree and cfrnow: the case fatality ratio and its
   delays](https://epidisttree.epinowcast.org/articles/cfrnow.md):

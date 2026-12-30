@@ -8,7 +8,7 @@ article](https://epidisttree.epinowcast.org/articles/epidisttree.html)).
 
 `epidist` ([Howes et al. 2026](#ref-epidist)) estimates delays from
 pairs of dates. `epidisttree` is an `epidist` model for several linked
-delays, where dates can be wrong or missing.
+delays, where dates can be wrong or missing (Table [2.1](#tab:compare)).
 
 ## 2 The models side by side
 
@@ -54,10 +54,10 @@ models when first events happen, which `epidist` does not.
 
 With several delays, `epidist` cannot use one date to check another,
 whether they are fitted separately or together. `epidisttree` can,
-because a wrong date may not fit the person’s other dates. It takes
-longer to fit, as it sums over every possible set of true dates (see the
-[joint delays
-article](https://epidisttree.epinowcast.org/articles/joint-delays.html)).
+because a wrong date may not fit the person’s other dates. It sums over
+every possible set of true dates (see the [joint delays
+article](https://epidisttree.epinowcast.org/articles/joint-delays.html)
+for how long each takes to fit).
 
 ## 4 What epidisttree uses from other packages
 

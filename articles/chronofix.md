@@ -17,9 +17,6 @@ sums over the true dates. The *latent model*,
 [`as_epidist_tree_latent_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_latent_model.md),
 samples them, as `chronofix` does.
 
-With the settings of `chronofix`, the marginal model gives nearly the
-same delays on an Ebola line list (Section [3](#chronofix-settings)).
-
 ## 2 The models side by side
 
 ![Three panels, each with a row of days for onset and one for hospital
@@ -36,9 +33,9 @@ wrong, and sums over the two. C: the marginal model sums over whole
 days, and dates are drawn after the fit.
 
 All three models link a person’s true dates by delays, and use each
-recorded date to check the others (Figure [2.1](#fig:side-by-side)). The
-`chronofix` sampler updates the true times, the error indicators and the
-delay parameters in turn.
+recorded date to check the others (Figure [2.1](#fig:side-by-side) and
+Table [2.1](#tab:compare)). The `chronofix` sampler updates the true
+times, the error indicators and the delay parameters in turn.
 
 |  | `chronofix` | `epidisttree` |
 |----|----|----|
@@ -84,7 +81,7 @@ fit <- epidist::epidist(
 - [`as_epidisttree_delays()`](https://epidisttree.epinowcast.org/reference/as_epidisttree_delays.md)
   converts a `chronofix` delay map. It drops the distributions, so give
   the families again when fitting.
-- `obs_date = Inf` says that every event has happened.
+- `obs_date = Inf` is for a line list where every event has happened.
 - `primary = "uniform"` makes every date of the first event equally
   likely.
 - `date_min` starts the range of wrong dates 30 days before the earliest
@@ -114,10 +111,9 @@ article](https://epidisttree.epinowcast.org/articles/ebola.html)).
 is equally likely on any day before the delays are taken into account.
 This puts imputed onsets too early while cases grow and too late while
 they fall. By default `epidisttree` estimates a smooth curve of first
-events with the delays, which follows growth and decline. In simulations
-the marginal model took 2.7 times as long to fit with the curve as with
-a flat prior. The choice moves the delays little, except when cases fall
-and delays are long (see the [growth-rates
+events with the delays, which follows growth and decline. The choice
+moves the delays little, except when cases fall and delays are long (see
+the [growth-rates
 article](https://epidisttree.epinowcast.org/articles/growth-rates.html)).
 
 ### 4.2 Line lists from an ongoing outbreak

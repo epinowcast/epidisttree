@@ -17,7 +17,8 @@ choose its delay, infection and observation models, and give each a
 formula with covariates, random effects and changes over time. `EpiNow2`
 ([Abbott et al. 2026](#ref-epinow2)) estimates infections, reproduction
 numbers and growth rates from case counts, and forecasts. `epidisttree`
-estimates the delays and true dates of the people in a line list.
+estimates the delays and true dates of the people in a line list (Table
+[2.1](#tab:compare)).
 
 ## 2 The models side by side
 
