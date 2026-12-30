@@ -113,8 +113,8 @@ stratum of the variables in the model's formulas, from
 left out, as the curve is shared by every row. When a parameter uses a
 covariate derived from the pathway, the strata are those of the rows
 with individuals, so they hold only combinations of covariates that
-occur. Rows of <code>fit$data</code> that hold no individuals are left out (see
-the section on new data).</p></dd>
+occur. Rows of <code>fit$data</code> for the days of the root curve are left out
+(see the section on new data).</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
@@ -155,9 +155,11 @@ names it or one of its offsets, and there is no <code>pmiss</code> column. A
 <p><code><a href="epidisttree_delay_parameter_draws.html">epidisttree_delay_parameter_draws()</a></code>,
 <code><a href="epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code>, <code>epidisttree_prob_draws()</code>,
 <code><a href="epidisttree_pathway_draws.html">epidisttree_pathway_draws()</a></code> and <code><a href="epidisttree_root_draws.html">epidisttree_root_draws()</a></code> take rows of
-covariates as <code>newdata</code>. They also take <code>fit$data</code>. That has rows with a
-count <code>n</code> of 0, such as those for the days of the root curve, which hold no
-individuals and are left out.</p>
+covariates as <code>newdata</code>. They also take <code>fit$data</code> or some of its rows.
+Its rows for the days of the root curve hold no individuals and are left
+out. When a parameter uses a covariate derived from the pathway,
+<code>fit$data</code> has a row for each pathway of each individual, and draws are
+given at all of them.</p>
 <p><code><a href="epidisttree_date_draws.html">epidisttree_date_draws()</a></code> and <code><a href="epidisttree_projected_draws.html">epidisttree_projected_draws()</a></code> need the
 recorded dates of each individual, so their <code>newdata</code> must be model data
 from <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>. Leave it out to use the data of the fit.

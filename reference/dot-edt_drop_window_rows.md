@@ -4,7 +4,9 @@ A fit with a smooth root curve has one row per day of the root window,
 with no individuals (see
 [`.edt_window_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_window_rows.md)).
 They are dropped when such data, for example `fit$data`, are passed to
-the functions that return draws.
+the functions that return draws at covariates. An individual's rows for
+its other pathways are kept, as they hold covariates that can be asked
+for.
 
 ## Usage
 
@@ -16,8 +18,8 @@ the functions that return draws.
 
 - data:
 
-  An `epidist_tree_model`.
+  Rows of a fit, or new data.
 
 ## Value
 
-`data` without rows whose weight `n` is zero.
+`data` without the days of the root window.

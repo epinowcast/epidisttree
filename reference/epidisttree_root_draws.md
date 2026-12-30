@@ -31,7 +31,8 @@ epidisttree_root_draws(object, newdata = NULL, ndraws = NULL, vars = NULL, ...)
   the `lroot` formula, from
   [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
   The day, `root_day`, is left out, as every day of the root window is
-  returned. Rows of `fit$data` that hold no individuals are left out.
+  returned. Rows of `fit$data` for the days of the root curve are left
+  out.
 
 - ndraws:
 
@@ -67,9 +68,10 @@ sums to one over the root window for each row of `newdata`.
 [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
 [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
 and `epidisttree_root_draws()` take rows of covariates as `newdata`.
-They also take `fit$data`. That has rows with a count `n` of 0, such as
-those for the days of the root curve, which hold no individuals and are
-left out.
+They also take `fit$data` or some of its rows. Its rows for the days of
+the root curve hold no individuals and are left out. When a parameter
+uses a covariate derived from the pathway, `fit$data` has a row for each
+pathway of each individual, and draws are given at all of them.
 
 [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
 and

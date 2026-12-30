@@ -67,9 +67,11 @@ means the event has not happened yet.
 [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
 and
 [`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
-take rows of covariates as `newdata`. They also take `fit$data`. That
-has rows with a count `n` of 0, such as those for the days of the root
-curve, which hold no individuals and are left out.
+take rows of covariates as `newdata`. They also take `fit$data` or some
+of its rows. Its rows for the days of the root curve hold no individuals
+and are left out. When a parameter uses a covariate derived from the
+pathway, `fit$data` has a row for each pathway of each individual, and
+draws are given at all of them.
 
 `epidisttree_date_draws()` and
 [`epidisttree_projected_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_projected_draws.md)

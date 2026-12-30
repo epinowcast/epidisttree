@@ -43,8 +43,8 @@ epidisttree_delay_summary_draws(
   shared by every row. When a parameter uses a covariate derived from
   the pathway, the strata are those of the rows with individuals, so
   they hold only combinations of covariates that occur. Rows of
-  `fit$data` that hold no individuals are left out (see the section on
-  new data).
+  `fit$data` for the days of the root curve are left out (see the
+  section on new data).
 
 - vars:
 
@@ -94,9 +94,11 @@ with `mean`, `sd` and one column per element of `probs` added.
 [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
 and
 [`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
-take rows of covariates as `newdata`. They also take `fit$data`. That
-has rows with a count `n` of 0, such as those for the days of the root
-curve, which hold no individuals and are left out.
+take rows of covariates as `newdata`. They also take `fit$data` or some
+of its rows. Its rows for the days of the root curve hold no individuals
+and are left out. When a parameter uses a covariate derived from the
+pathway, `fit$data` has a row for each pathway of each individual, and
+draws are given at all of them.
 
 [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
 and
