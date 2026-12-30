@@ -51,10 +51,7 @@ jobs:
               --title "epidisttree fits" \
               --notes "Draws of the epidisttree fits used by the articles. Written by the fit-epidisttree workflow."
 
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+      - uses: ./.github/actions/setup-r
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -90,8 +87,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.missing != '[]'
     runs-on: ubuntu-latest
-    # One fit takes about an hour, so a job stays well under the 6 hour limit.
-    timeout-minutes: 300
+    # Most fits take about an hour. The slowest take several, so this is just
+    # under the 6 hour limit of GitHub.
+    timeout-minutes: 350
     name: fit ${{ matrix.fit.file }} ${{ matrix.fit.index }}
     strategy:
       fail-fast: false
@@ -105,10 +103,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+      - uses: ./.github/actions/setup-r
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -118,11 +113,8 @@ jobs:
             local::.
             RcppEigen@0.3.4.0.2
 
-      - name: Install cmdstan
-        uses: epinowcast/actions/install-cmdstan@v1
-        with:
-          cmdstan-version: 'latest'
-          num-cores: 2
+      - name: Set up CmdStan
+        uses: ./.github/actions/setup-cmdstan
 
       - name: Fit
         env:
