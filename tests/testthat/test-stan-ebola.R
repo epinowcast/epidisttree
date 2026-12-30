@@ -15,6 +15,33 @@ test_that("Stan delay pmfs are finite and match R in the upper tail", {
   }
 })
 
+test_that("R and Stan delay pmfs match for a delay nearly always over D", {
+  # The probability of a delay below D is from 1e-19000 to 1e-100. In the
+  # first case all of the pmf is on the last day. In the others it is not.
+  fns <- ebola_fns()
+  D <- 30L
+  cases <- list(
+    list("lognormal", 4.1587, 0.0038877), list("lognormal", 45, 1),
+    list("gamma", 5000, 60), list("weibull", 5000, 60)
+  )
+  for (x in cases) {
+    dist <- epidist::epidist_family_dist(x[[1]])
+    args <- dist$args(stats::setNames(x[-1], dist$dpars))
+    for (growth in list(NULL, 0.2)) {
+      pmf <- fns$epidisttree_delay_pmf(
+        D, primarycensored::pcd_stan_dist_id(x[[1]]), unlist(args),
+        if (is.null(growth)) 1L else 2L, as.array(as.numeric(growth))
+      )
+      label <- toString(c(x, growth))
+      expect_equal(sum(pmf), 1, tolerance = 1e-8, label = label)
+      expect_equal(
+        .edt_pmf(x[[1]], x[-1], D, pgrowth = growth)[1, ], pmf,
+        tolerance = 1e-6, label = label
+      )
+    }
+  }
+})
+
 test_that("Stan delay pmfs match primarycensored far into the tail", {
   # Delays far into the upper tail, where a pmf can be NaN.
   fns <- ebola_fns()
