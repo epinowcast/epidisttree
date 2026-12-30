@@ -300,3 +300,8 @@ test_that("shared grid tables with kernel errors leave the lpmf unchanged", {
     }
   }
 })
+
+test_that("shared grid tables match unshared on random rows with a kernel", {
+  skip_if_no_cmdstan()
+  expect_shared_random("laplace")
+})

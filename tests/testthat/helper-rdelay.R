@@ -17,6 +17,7 @@
 .edt_rdelay <- function(n, family, mean = NA, sd = NA, max_delay = Inf,
                         pgrowth = 0, dpars = NULL) {
   parent <- .edt_rwithin(n, pgrowth)
-  child <- .edt_rchild(parent, family, mean, sd, max_delay, dpars)
+  dpars <- dpars %||% .edt_sim_dpars(family, mean, sd)
+  child <- .edt_rchild(parent, family, dpars, max_delay)
   return(floor(child) - floor(parent))
 }

@@ -2,6 +2,7 @@ test_that("log_lik with pathway covariates in any term matches Stan", {
   skip_on_cran()
   skip_if_no_cmdstan()
   sim <- open_sim(40, 5)
+  sim$site <- paste0(sim$grp, rep_len(1:3, nrow(sim)))
   expect_true(attr(sim, "edt_open"))
   formulas <- list(
     smooth = brms::bf(mu ~ s(age, by = outcome, k = 3), ppathdead ~ 1),
@@ -11,7 +12,17 @@ test_that("log_lik with pathway covariates in any term matches Stan", {
     slope = brms::bf(mu ~ (age | outcome)),
     crossed = brms::bf(mu ~ (1 | grp:outcome), ppathdead ~ 1),
     delay_group = brms::bf(mu ~ outcome + (1 | grp), sigma ~ (1 | outcome)),
-    monotonic = brms::bf(mu ~ mo(as.ordered(grp)) * outcome)
+    monotonic = brms::bf(mu ~ mo(as.ordered(grp)) * outcome),
+    offset = brms::bf(mu ~ outcome + offset(age / 50)),
+    tensor = brms::bf(mu ~ outcome + t2(age, k = 4)),
+    correlated = brms::bf(mu ~ outcome + (1 | p | grp), sigma ~ (1 | p | grp)),
+    group_by = brms::bf(mu ~ outcome + (1 | gr(site, by = grp))),
+    nonlinear = brms::bf(
+      mu ~ a - b * age / 50, a ~ outcome, b ~ 1,
+      nl = TRUE
+    ),
+    nonlinear_delay = brms::bf(mu ~ outcome) +
+      brms::nlf(mudeath ~ a - b * age / 50) + brms::lf(a + b ~ 1)
   )
   for (term in names(formulas)) {
     fit <- made_up_fit(sim, formulas[[term]])

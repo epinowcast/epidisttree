@@ -4,20 +4,18 @@
 \alias{.edt_rchild}
 \title{Draw the continuous times of a child event}
 \usage{
-.edt_rchild(parent, family, mean = NA, sd = NA, max_delay = Inf, dpars = NULL)
+.edt_rchild(parent, family, dpars, max_delay = Inf)
 }
 \arguments{
 \item{parent}{Continuous times of the parent, in days.}
 
 \item{family}{Delay family.}
 
-\item{mean, sd}{Mean and standard deviation, used when \code{dpars} is \code{NULL}.}
+\item{dpars}{A named list of the family's parameters, with the names in
+\code{epidist::epidist_family_dist(family)$dpars}. Each has one value or one
+for each parent.}
 
 \item{max_delay}{Daily delays are truncated to \code{0} to \code{max_delay - 1}.}
-
-\item{dpars}{\code{NULL}, or a named list of the family's parameters in the
-names of \code{\link[epidist:epidist_family_dist]{epidist::epidist_family_dist()}}, which replaces \code{mean} and
-\code{sd}. Each has one value or one for each parent.}
 }
 \value{
 The continuous times of the child, in days.

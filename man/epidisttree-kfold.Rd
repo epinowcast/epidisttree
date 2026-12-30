@@ -115,7 +115,7 @@ The refits cannot run in parallel through the \code{future} package, so
 \code{save_fits = TRUE} keeps.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -129,7 +129,7 @@ fit <- epidist::epidist(
 )
 loo::kfold(fit, K = 5)
 brms::reloo(fit)
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other epidisttree_model:

@@ -4,7 +4,7 @@
 \alias{.edt_draw_groups}
 \title{Draw group effects from their standard deviations and correlations}
 \usage{
-.edt_draw_groups(ranef, values, variables)
+.edt_draw_groups(ranef, values, variables, known = NULL)
 }
 \arguments{
 \item{ranef}{The table of group effects of a \code{brmsfit}.}
@@ -13,12 +13,18 @@
 coefficients it has are kept.}
 
 \item{variables}{Names of the group effects.}
+
+\item{known}{A list with the Cholesky factor of each known covariance, named
+\code{Lcov_} and the \code{id} of its effects, such as the Stan data.}
 }
 \value{
 A named vector of \code{variables}.
 }
 \description{
 \code{brms} can draw them for new levels, but afresh for each prediction, so a
-person's delays and the true values would not share them.
+person's delays and the true values would not share them. A known
+covariance of the levels is applied where the Stan code of \code{brms} does. That
+is before the standard deviations of \code{by}, unless the effects of a level are
+correlated.
 }
 \keyword{internal}

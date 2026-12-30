@@ -214,13 +214,17 @@ test_that("loo moment matching works on a cmdstanr fit", {
     backend = "cmdstanr", chains = 1, iter = 200, refresh = 0, seed = 1,
     save_pars = brms::save_pars(all = TRUE)
   ))
-  mm <- suppressWarnings(loo::loo(fit, moment_match = TRUE))
-  expect_s3_class(mm, "loo")
-  expect_equal(
-    mm$estimates["elpd_loo", "Estimate"],
-    suppressWarnings(loo::loo(fit))$estimates["elpd_loo", "Estimate"],
-    tolerance = 1e-6
+  by_person <- suppressWarnings(loo::loo(fit))
+  # Every person is matched, whatever their Pareto k.
+  mm <- suppressWarnings(
+    loo::loo(fit, moment_match = TRUE, k_threshold = -1)
   )
+  expect_s3_class(mm, "loo")
+  expect_false(identical(mm$pointwise, by_person$pointwise))
+  # With small Pareto k both are right, so they agree.
+  expect_lt(max(loo::pareto_k_values(by_person)), 0.7)
+  apart <- mm$pointwise[, "elpd_loo"] - by_person$pointwise[, "elpd_loo"]
+  expect_lt(max(abs(apart)), 0.05)
 })
 
 test_that("a fit recovers the values its formula simulated", {

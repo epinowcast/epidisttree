@@ -30,9 +30,9 @@ both <- list(
 
 # The parameters of each person, from the values asked for and zero for the
 # rest, with any values drawn.
-formula_pars <- function(formula, values = NULL, ...) {
+formula_pars <- function(formula, values = NULL, ..., people = form_people()) {
   call_args <- list(
-    data = form_people(), delays = form_delays(), formula = formula,
+    data = people, delays = form_delays(), formula = formula,
     family = brms::lognormal(), start = as.Date("2025-01-01"),
     end = as.Date("2025-02-01"), ...
   )
@@ -213,6 +213,7 @@ test_that("a call without values lists every name needed", {
   )) {
     expect_match(text, paste0(nm, " = "), fixed = TRUE)
   }
+  expect_match(text, "intercept for mu of onset to report")
   expect_no_match(text, "r_district")
   expect_no_match(text, "b_pmiss")
   expect_error(
@@ -542,13 +543,6 @@ test_that("names the model uses cannot be covariates", {
   )
 })
 
-test_that("each value says which delay it is for", {
-  skip_on_cran()
-  expect_error(
-    one_formula(mu ~ age), "intercept for mu of onset to report"
-  )
-})
-
 test_that("true values raise no warnings about a fit", {
   skip_on_cran()
   withr::local_seed(1)
@@ -632,4 +626,115 @@ test_that("an entry event works with a formula", {
     entry = "hosp", obs_date = as.Date("2025-01-20")
   )
   expect_true(all(out$true$hosp <= as.Date("2025-01-20")))
+})
+
+# How alike the districts are, in another order than their levels.
+alike <- matrix(
+  c(1, 0.8, 0.1, 0.8, 1, 0.3, 0.1, 0.3, 1), 3,
+  dimnames = rep(list(c("west", "north", "East End")), 2)
+)
+
+test_that("group effects are drawn with a known covariance matrix", {
+  skip_on_cran()
+  p <- form_people()
+  p$area <- ifelse(p$district == "west", "rural", "urban")
+  effects <- function(term) {
+    pars <- formula_pars(
+      brms::bf(mu ~ 1) +
+        brms::lf(stats::as.formula(paste("muonsethosp ~ 1 +", term))),
+      people = p, data2 = list(A = alike)
+    )
+    return(pars$values[startsWith(names(pars$values), "r_")])
+  }
+  by_level <- function(x) matrix(x, 3)
+  # The levels are sorted.
+  levels <- c("East End", "north", "west")
+  known <- unname(t(chol(alike[levels, levels])))
+  for (term in c(
+    "(1 | gr(district%s))", "(1 + x | gr(district%s))",
+    "(1 | mm(district, second%s))"
+  )) {
+    plain <- by_level(effects(sprintf(term, "")))
+    got <- by_level(effects(sprintf(term, ", cov = A")))
+    expect_equal(got, known %*% plain, tolerance = 1e-8)
+  }
+  # The Student t scale of a level is its own, so it is not shared.
+  student <- "(1 | gr(district%s, dist = 'student'))"
+  normal <- by_level(effects("(1 | gr(district))"))
+  scale <- by_level(effects(sprintf(student, ""))) / normal
+  expect_equal(
+    by_level(effects(sprintf(student, ", cov = A"))),
+    scale * (known %*% normal),
+    tolerance = 1e-8
+  )
+})
+
+test_that("a known covariance and `by` are combined as brms does", {
+  skip_on_cran()
+  z <- withr::with_seed(4, matrix(stats::rnorm(6), 3))
+  known <- unname(t(chol(alike)))
+  levels <- structure(c("a", "b", "c"), by = c("u", "v", "v"))
+  sds <- c(1, 3, 3)
+  draw <- function(coefs, cor) {
+    ranef <- data.frame(
+      id = 1, group = "g", coef = coefs, dpar = "", nlpar = "", by = "s",
+      dist = "gaussian", cov = "A", cor = cor,
+      stringsAsFactors = FALSE
+    )
+    attr(ranef, "levels") <- list(g = levels)
+    values <- unlist(lapply(coefs, function(x) {
+      return(stats::setNames(c(1, 3), paste0("sd_g__", x, ":s", c("u", "v"))))
+    }))
+    variables <- paste0("r_g[", levels, ",", rep(coefs, each = 3), "]")
+    return(matrix(withr::with_seed(
+      4, .edt_draw_groups(ranef, values, variables, list(Lcov_1 = known))
+    ), 3))
+  }
+  # brms scales each level after the covariance, unless the effects of a level
+  # are correlated.
+  one <- draw("Intercept", TRUE)
+  expect_equal(one[, 1], sds * drop(known %*% z[, 1]), tolerance = 1e-8)
+  expect_equal(
+    draw(c("Intercept", "x"), FALSE), sds * (known %*% z),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    draw(c("Intercept", "x"), TRUE), known %*% (sds * z),
+    tolerance = 1e-8
+  )
+})
+
+test_that("simulate_epidisttree() takes data2", {
+  skip_on_cran()
+  formula <- brms::bf(mu ~ 1, muonsethosp ~ 1 + (1 | gr(district, cov = A)))
+  values <- c(
+    b_muonsethosp_Intercept = 1.5, sd_district__muonsethosp_Intercept = 0.3
+  )
+  sim <- function(...) {
+    return(sim_formula(
+      formula, values,
+      mean = c(onsetreport = 3), sd = c(onsetreport = 2),
+      dpars = list(onsethosp = list(sigma = 0.5)), ...
+    ))
+  }
+  out <- sim(data2 = list(A = alike))
+  expect_named(out$observed, c(
+    "id", "pathway", "onset", "report", "hosp", names(form_people())
+  ), ignore.order = TRUE)
+  drawn <- startsWith(out$true_pars$variable, "r_district__muonsethosp[")
+  expect_identical(sum(drawn), 3L)
+  expect_setequal(
+    out$true_delays$district[out$true_delays$delay == "onset to hosp"],
+    form_people()$district
+  )
+  expect_error(sim(), "'A' was not found")
+  expect_error(sim(data2 = alike), "data2")
+  expect_error(
+    simulate_epidisttree(
+      5, form_delays(),
+      mean = both$mean, sd = both$sd, start = as.Date("2025-01-01"),
+      end = as.Date("2025-02-01"), data2 = list(A = alike)
+    ),
+    "needs"
+  )
 })

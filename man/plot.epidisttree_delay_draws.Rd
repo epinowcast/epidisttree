@@ -10,8 +10,8 @@
 \method{autoplot}{epidisttree_delay_draws}(
   object,
   type = c("parameters", "delay"),
-  true_values = NULL,
   by = NULL,
+  true_values = NULL,
   ...
 )
 }
@@ -24,6 +24,9 @@ and \code{max_delay}.}
 
 \item{type}{\code{"parameters"} or \code{"delay"}, as in \code{epidist}.}
 
+\item{by}{Optional columns of the draws to colour by. Defaults to \code{.row}
+when the draws have more than one row of \code{newdata}.}
+
 \item{true_values}{Optional data frame with columns \code{delay}, \code{mean} and
 \code{sd}, such as the \code{true_delays} of \code{\link[=simulate_epidisttree]{simulate_epidisttree()}}. They are
 drawn as dashed lines in the panels of the delays they give, one for each
@@ -32,9 +35,6 @@ delays run between the same events, a \code{delay_pathways} column says which
 one each row is for. \code{epidist}'s plot
 takes a named vector of parameters for its one delay, while this takes
 one row per delay.}
-
-\item{by}{Optional columns of the draws to colour by. Defaults to \code{.row}
-when the draws have more than one row of \code{newdata}.}
 }
 \value{
 A \code{ggplot} object.
@@ -55,8 +55,8 @@ delay's distributional parameters, mean and standard deviation.
 censoring.
 }
 \examples{
-\dontrun{
-# Fitting compiles a Stan model, so this is not run on CRAN.
+\dontshow{if (interactive() && requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+# Fitting compiles a Stan model, so this only runs interactively.
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -75,7 +75,7 @@ fit <- epidist::epidist(
 draws <- epidisttree_delay_summary_draws(fit)
 plot(draws)
 plot(draws, type = "delay")
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other plot:

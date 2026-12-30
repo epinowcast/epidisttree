@@ -18,7 +18,7 @@ simulate_epidisttree(
   pathway_probs = NULL,
   pmiss = 0.2,
   perror = 0.05,
-  error = "uniform",
+  error = NULL,
   errorscale = 3,
   errorsd = 3,
   errortheta = NULL,
@@ -28,7 +28,8 @@ simulate_epidisttree(
   max_delay = 30,
   data = NULL,
   formula = NULL,
-  values = NULL
+  values = NULL,
+  data2 = NULL
 )
 }
 \arguments{
@@ -54,7 +55,8 @@ is given here or by \code{mean} and \code{sd}, not both. This simulates any
 family \code{epidist} supports.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
-the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own.}
+the output of \code{\link[=epidisttree_family]{epidisttree_family()}} to give some delays their own or to
+set the error family.}
 
 \item{start, end}{First and last possible dates of the root event.}
 
@@ -73,7 +75,9 @@ event, or one per event, named by event or in the event order of
 \code{delays}.}
 
 \item{error}{The error family, or several for a mixture, as in
-\code{\link[=epidisttree_family]{epidisttree_family()}}.}
+\code{\link[=epidisttree_family]{epidisttree_family()}}. \code{NULL}, the default, uses the error family of
+\code{family}, which is uniform unless \code{\link[=epidisttree_family]{epidisttree_family()}} sets another. It
+stops if both are given and differ.}
 
 \item{errorscale, errorsd}{Scale of the Laplace kernel and standard
 deviation of the normal kernel, in days.}
@@ -83,7 +87,7 @@ deviation of the normal kernel, in days.}
 
 \item{obs_date}{The date the line list is extracted. Defaults to the
 latest true date, so every event has happened. \code{Inf} is the same as
-\code{NULL}.}
+\code{NULL}. It is one date for every individual.}
 
 \item{date_min}{Earliest date an erroneous date can take. Defaults to
 \code{start}.}
@@ -106,6 +110,11 @@ covariate depends on the pathway. An \code{id} column names the people.}
 
 \item{values}{Named vector of the true values of the parameters in
 \code{formula}. Leave it out to get an error that lists the names to copy.}
+
+\item{data2}{Optional named list of the objects that terms of \code{formula} look
+up, as in \code{\link[brms:brm]{brms::brm()}}, such as the matrix \code{A} of
+\code{(1 | gr(district, cov = A))}. The group effects are then drawn with that
+covariance.}
 }
 \value{
 A list of data frames. \code{observed}, \code{true} and \code{error} have one row
@@ -152,7 +161,7 @@ whose entry event is on or before \code{obs_date} are in the line list.
 \details{
 To recover the true values, give the fit the same \code{date_min} and \code{obs_date}
 in \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, as wrong dates fall between them. Otherwise
-the model finds its own range, and \code{perror} is a little too low.
+the range is set from the recorded dates, and \code{perror} is a little too low.
 }
 \section{Simulating from a formula}{
 

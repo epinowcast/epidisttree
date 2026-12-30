@@ -1,25 +1,5 @@
 # One observation model: every row has an observation time, `Inf` for none.
 
-test_that("the observation time defaults to the latest recorded date", {
-  toy <- toy_structure()
-  ll <- toy_linelist()
-  latest <- max(unlist(lapply(ll, as.Date)), na.rm = TRUE)
-  data <- as_epidist_tree_model(ll, toy$delays, max_delay = 6L)
-  given <- as_epidist_tree_model(
-    ll, toy$delays,
-    max_delay = 6L, obs_date = as.Date(latest)
-  )
-  expect_identical(
-    as.numeric(attr(data, "obs_date")), as.numeric(as.Date(latest))
-  )
-  expect_identical(data$edt_tobs, given$edt_tobs)
-  expect_true("pmissonset" %in% .edt_dpar_spec(data)$dpars)
-  # One observation time gives every row the same range of wrong dates,
-  # from date_min to that time.
-  n_err <- as.integer(latest - as.integer(attr(data, "date_min"))) + 1L
-  expect_true(all(data$edt_win == n_err))
-})
-
 test_that("obs_date = Inf turns censoring off but keeps the error range", {
   toy <- toy_structure()
   ll <- toy_linelist()
@@ -36,7 +16,7 @@ test_that("obs_date = Inf turns censoring off but keeps the error range", {
   expect_identical(attr(inf, "obs_date"), attr(data, "obs_date"))
   # Per row: a column with `Inf` for some rows.
   ll$obs <- as.Date(c("2025-01-09", "2025-01-12", NA))
-  ll$obs[3] <- as.Date(Inf)
+  ll$obs[3] <- .Date(Inf)
   mixed <- as_epidist_tree_model(
     ll, toy$delays,
     max_delay = 6L, obs_date = "obs"

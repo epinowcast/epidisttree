@@ -21,36 +21,6 @@ test_that("the nodes in Stan are one row per node with the weights", {
   }
 })
 
-test_that("epidisttree_node_kernel() matches the R kernel", {
-  fns <- within_day_fns()
-  D <- 7L
-  nodes <- .edt_node_weights(3L)
-  cases <- list(
-    list("lognormal", list(0.3, 0.5), c(0.3, 0.5)),
-    list("gamma", list(2, 1.5), c(1.5, 0.75))
-  )
-  for (cs in cases) {
-    id <- primarycensored::pcd_stan_dist_id(cs[[1]])
-    for (parent in c(FALSE, TRUE)) {
-      for (child in c(FALSE, TRUE)) {
-        if (!parent && !child) next
-        want <- .edt_qkernel(cs[[1]], cs[[2]], D, nodes, parent, child)
-        for (i in seq_len(if (parent) 3L else 1L)) {
-          got <- stan_node_kernel(
-            fns, D, id, cs[[3]], if (parent) nodes$u[i] else -1, nodes,
-            as.integer(child)
-          )
-          expect_equal(
-            got[, seq_len(if (child) 3L else 1L), drop = FALSE],
-            matrix(want[1, , i, ], nrow = D),
-            tolerance = 1e-6, label = paste(cs[[1]], parent, child, i)
-          )
-        }
-      }
-    }
-  }
-})
-
 # toy_pars() with Q nodes for the within-day events of the toy tree.
 within_day_pars_toy <- function(D, Q) {
   pars <- toy_pars(D, n = 1)

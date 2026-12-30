@@ -60,8 +60,23 @@ on at least one recorded date, so are the replicates. The model is fitted to
 unique patterns of recorded dates, so each row is expanded to one individual
 per count in \code{n}.
 }
+\section{New data}{
+
+\code{\link[=epidisttree_delay_parameter_draws]{epidisttree_delay_parameter_draws()}},
+\code{\link[=epidisttree_delay_summary_draws]{epidisttree_delay_summary_draws()}}, \code{\link[=epidisttree_prob_draws]{epidisttree_prob_draws()}},
+\code{\link[=epidisttree_pathway_draws]{epidisttree_pathway_draws()}} and \code{\link[=epidisttree_root_draws]{epidisttree_root_draws()}} take rows of
+covariates as \code{newdata}. They also take \code{fit$data}. That has rows with a
+count \code{n} of 0, such as those for the days of the root curve, which hold no
+individuals and are left out.
+
+\code{\link[=epidisttree_date_draws]{epidisttree_date_draws()}} and \code{\link[=epidisttree_projected_draws]{epidisttree_projected_draws()}} need the
+recorded dates of each individual, so their \code{newdata} must be model data
+from \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}. Leave it out to use the data of the fit.
+\code{\link[=epidisttree_predicted_draws]{epidisttree_predicted_draws()}} takes either model data or \code{fit$data}.
+}
+
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_epidisttree(
   100, delays,
@@ -78,7 +93,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 head(epidisttree_predicted_draws(fit, ndraws = 20))
-}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other postprocess:

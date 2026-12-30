@@ -85,8 +85,8 @@ real zero_delay_branch(array[] int b, array[] int day, array[] int last,
   return epidisttree_latent_branch(
     b, day, last, rec, u, u, parent, pdelay, order, 1, edt_dpars_pack, Dk,
     epidisttree_latent_lnorm(1, edt_dpars_pack, Dk), win, ewin, 0,
-    rep_vector(0, 0), pe, pm, tend, tcl, 0, 1.0, rep_vector(0, 0),
-    rep_matrix(0, 0, 0), kcs, 0
+    rep_vector(0, 0), pe, pm, tend, tcl, 0, rep_array(0, size(parent)), 1.0,
+    rep_vector(0, 0), rep_matrix(0, 0, 0), kcs, 0
   );
 }
 "
@@ -106,19 +106,24 @@ real zero_delay_branch(array[] int b, array[] int day, array[] int last,
   ))
 }
 
-zero_delay_stan <- function(m, row, u) {
+# The density in Stan of each of `cases`, a list of a `row` and its `u`.
+zero_delay_stan <- function(m, cases) {
   n_e <- length(m$parent)
-  return(do.call(m$fns$zero_delay_branch, c(
-    list(
-      b = row$b, day = row$day, last = row$last, rec = row$rec, u = u,
-      parent = m$parent, pdelay = m$pdelay, order = m$order
-    ),
-    m$pars,
-    list(
-      Dk = rep(m$most, 3), win = m$win, ewin = m$tend, pe = rep(0.1, n_e),
-      pm = rep(0.2, n_e), tend = m$tend, tcl = row$tcl
-    )
-  )))
+  calls <- lapply(cases, function(case) {
+    one <- case$row
+    return(c(
+      list(
+        b = one$b, day = one$day, last = one$last, rec = one$rec, u = case$u,
+        parent = m$parent, pdelay = m$pdelay, order = m$order
+      ),
+      m$pars,
+      list(
+        Dk = rep(m$most, 3), win = m$win, ewin = m$tend, pe = rep(0.1, n_e),
+        pm = rep(0.2, n_e), tend = m$tend, tcl = one$tcl
+      )
+    ))
+  })
+  return(unlist(m$fns$call_each("zero_delay_branch", calls)))
 }
 
 zero_delay_up <- function(m, e) {
@@ -289,15 +294,20 @@ test_that("each case's density is that of its times", {
   withr::local_seed(733)
   for (case in zero_delay_cases) {
     m <- zero_delay_model(case$families, case$dp)
-    values <- vapply(1:400, function(i) {
-      one <- zero_delay_row(m)
-      u <- stats::runif(length(m$parent), 0.05, 0.95)
-      return(c(zero_delay_stan(m, one, u), zero_delay_direct(m, one, u)))
-    }, numeric(2))
-    some <- is.finite(values[2, ])
+    cases <- lapply(1:400, function(i) {
+      return(list(
+        row = zero_delay_row(m),
+        u = stats::runif(length(m$parent), 0.05, 0.95)
+      ))
+    })
+    got <- zero_delay_stan(m, cases)
+    want <- vapply(cases, function(x) {
+      return(zero_delay_direct(m, x$row, x$u))
+    }, numeric(1))
+    some <- is.finite(want)
     expect_gt(sum(some), 100)
-    expect_identical(is.finite(values[1, ]), some)
-    expect_lt(max(abs(values[1, some] - values[2, some])), 1e-4)
+    expect_identical(is.finite(got), some)
+    expect_lt(max(abs(got[some] - want[some])), 1e-4)
   }
 })
 
@@ -311,11 +321,13 @@ test_that("the density has a limit when two events are at the same time", {
     c("weibull", "gamma", "gamma"),
     list(mu = 2, shape = 0.3, muoh = 2, shapeoh = 0.3, muhd = 2, shapehd = 0.3)
   )
-  top <- vapply(1:4000, function(i) {
+  cases <- lapply(1:4000, function(i) {
     one <- zero_delay_row(m)
     at <- stats::rnorm(length(m$parent), sd = 8)
-    lp <- zero_delay_stan(m, one, stats::plogis(at))
-    return(lp + sum(stats::dlogis(at, log = TRUE)))
+    return(list(row = one, at = at, u = stats::plogis(at)))
+  })
+  top <- zero_delay_stan(m, cases) + vapply(cases, function(x) {
+    return(sum(stats::dlogis(x$at, log = TRUE)))
   }, numeric(1))
   expect_false(anyNA(top))
   expect_gt(sum(is.finite(top)), 1000)

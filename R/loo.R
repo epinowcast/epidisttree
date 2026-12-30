@@ -45,8 +45,7 @@
 #' @return As the method of `brms` fits: a `loo` or `waic` object, a `loolist`
 #'   with several fits, or the weight of each fit.
 #' @family epidisttree_model
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_epidisttree(
 #'   100, delays,
@@ -63,7 +62,6 @@
 #'   formula = mu ~ 1, family = stats::Gamma(link = "log")
 #' )
 #' loo::loo(fit, gamma_fit)
-#' }
 #' @name epidisttree-loo
 NULL
 
@@ -261,7 +259,10 @@ loo_model_weights.epidist_fit <- function(x, ..., model_names = NULL) {
     identical(attr(kept, "yhash"), people$hash)) {
     return(kept)
   }
-  given <- list(.edt_count_once(x), ...)
+  # `brms` writes the code of its argument in warnings, so it gets a name and
+  # not the fit, whose code can be too long to write.
+  fit <- .edt_count_once(x)
+  given <- list(quote(fit), ...)
   if (!is.null(newdata)) {
     newdata$n <- pmin(newdata$n, 1)
     given$newdata <- newdata

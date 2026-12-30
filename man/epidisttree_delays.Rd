@@ -15,8 +15,8 @@ pathways it applies to. \code{NULL} means a single pathway with every delay.}
 
 \item{name}{Optional names of the delays, used by \code{\link[=epidisttree_family]{epidisttree_family()}}
 and to suffix the distributional parameters of every delay but the
-first. Lower case letters only. Defaults to the letters of
-\code{paste0(from, to)}.}
+first. Every name, the first included, is lower case letters only.
+Defaults to the letters of \code{paste0(from, to)}.}
 }
 \value{
 A data frame of class \code{epidisttree_delays}.
@@ -33,8 +33,8 @@ who are never hospitalised, for example, have no hospitalisation event and
 their outcome follows onset directly. A delay that applies to several
 pathways has one set of parameters. Differences between pathways, or any
 other covariate, go in the \code{brms} formula of the delay's parameters, for
-example \code{muhd ~ pathway}. This replaces the separate per-group delays of
-\code{chronofix}.
+example \code{muhd ~ pathway}. \code{chronofix} instead has separate delays for each
+group.
 
 The delays' distribution families are set when fitting, as in \code{epidist}.
 The \code{family} of \code{\link[epidist:epidist]{epidist::epidist()}} is shared by every delay, and

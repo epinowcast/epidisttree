@@ -6,7 +6,8 @@
 #' @inheritParams epidist::epidist_stancode
 #' @param family The model's family, from [epidist::epidist_family()].
 #' @param formula The model's formula, from [epidist::epidist_formula()].
-#' @param ... Not used.
+#' @param ... The `prior` and `data2` of the fit, which [epidist::epidist()]
+#'   passes on. Other arguments are not used.
 #' @returns A `stanvars` object.
 #' @family epidisttree_model
 #' @method epidist_stancode epidist_tree_model
@@ -18,8 +19,10 @@ epidist_stancode.epidist_tree_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
+  .edt_check_prior_links(attr(data, "delays"), list(...)$prior)
   data <- .edt_set_reach(data, formula, list(...)$prior)
   .edt_inform_flat_prior(data, formula, list(...))
+  .edt_inform_named_values(data, list(...))
   .edt_inform_whole_prior(list(...)$prior)
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)

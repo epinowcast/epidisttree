@@ -4,7 +4,7 @@
 \alias{epidisttree-predict}
 \alias{.edt_log_lik}
 \alias{.edt_posterior_predict}
-\title{Pointwise log-likelihood and posterior predictions of a \code{epidisttree} fit}
+\title{Pointwise log-likelihood and posterior predictions of an \code{epidisttree} fit}
 \usage{
 .edt_log_lik(i, prep, ...)
 

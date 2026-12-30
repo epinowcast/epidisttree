@@ -12,8 +12,10 @@
 #'   data frames of true values.
 #' @keywords internal
 .edt_formula_truth <- function(data, delays, formula, values, family, error,
-                               simple, start, end, max_delay) {
+                               simple, start, end, max_delay,
+                               data2 = NULL) {
   assert_numeric(values, finite = TRUE, null.ok = TRUE)
+  assert_list(data2, names = "unique", null.ok = TRUE)
   if (length(values) > 0) {
     assert_names(names(values), type = "unique", .var.name = "names(values)")
   }
@@ -37,7 +39,7 @@
     formula <- formula + brms::lf(stats::reformulate("1", nm))
   }
   fit <- .edt_unsampled_fit(
-    data, delays, formula, family, start, end, max_delay
+    data, delays, formula, family, start, end, max_delay, data2
   )
   values <- .edt_fill_values(fit, values, simple)
   object <- .edt_one_draw(fit$object, .edt_draw_values(fit, values))
@@ -67,7 +69,7 @@
 #'   the fit would have.
 #' @keywords internal
 .edt_unsampled_fit <- function(data, delays, formula, family, start, end,
-                               max_delay = 30) {
+                               max_delay = 30, data2 = NULL) {
   st <- .edt_delay_structure(delays)
   several <- length(st$pathways) > 1L
   data[st$events] <- as.Date(NA)
@@ -90,7 +92,7 @@
   ))
   object <- suppressWarnings(suppressMessages(epidist::epidist(
     rows,
-    formula = formula, family = family, empty = TRUE
+    formula = formula, family = family, data2 = data2, empty = TRUE
   )), classes = "epidisttree_error_reach")
   return(list(
     object = object, rows = rows, variables = .edt_fit_variables(object)
@@ -385,12 +387,15 @@
   root <- of("b_lroot_Intercept")
   z <- of("zgp_")
   s <- of("s_")
+  ranef <- fit$object$ranef
+  # The Stan data have the root of each known covariance.
+  known <- if (any(nzchar(ranef$cov))) brms::standata(fit$object)
   s_sd <- values[sub("\\[.*$", "", sub("^s_", "sds_", s))]
   drawn <- c(
     stats::setNames(rep(0, length(root)), root),
     stats::setNames(stats::rnorm(length(z)), z),
     stats::setNames(stats::rnorm(length(s)) * s_sd, s),
-    .edt_draw_groups(fit$object$ranef, values, of("r_"))
+    .edt_draw_groups(ranef, values, of("r_"), known)
   )
   return(c(values, drawn[!names(drawn) %in% names(values)]))
 }
@@ -398,13 +403,18 @@
 #' Draw group effects from their standard deviations and correlations
 #'
 #' `brms` can draw them for new levels, but afresh for each prediction, so a
-#' person's delays and the true values would not share them.
+#' person's delays and the true values would not share them. A known
+#' covariance of the levels is applied where the Stan code of `brms` does. That
+#' is before the standard deviations of `by`, unless the effects of a level are
+#' correlated.
 #' @param ranef The table of group effects of a `brmsfit`.
 #' @inheritParams .edt_draw_values
 #' @param variables Names of the group effects.
+#' @param known A list with the Cholesky factor of each known covariance, named
+#'   `Lcov_` and the `id` of its effects, such as the Stan data.
 #' @return A named vector of `variables`.
 #' @keywords internal
-.edt_draw_groups <- function(ranef, values, variables) {
+.edt_draw_groups <- function(ranef, values, variables, known = NULL) {
   out <- stats::setNames(rep(NA_real_, length(variables)), variables)
   for (id in unique(ranef$id)) {
     re <- as.data.frame(ranef)[ranef$id == id, ]
@@ -415,10 +425,13 @@
     coefs <- paste0(of, ifelse(nzchar(of), "_", ""), re$coef)
     n <- length(members)
     z <- matrix(stats::rnorm(n * nrow(re)), n)
-    if (re$dist[1] == "student") {
+    student <- if (re$dist[1] == "student") {
       nu <- values[[paste0("df_", group)]]
-      z <- z * sqrt(nu / stats::rchisq(n, nu))
+      sqrt(nu / stats::rchisq(n, nu))
     }
+    root_cov <- known[[paste0("Lcov_", id)]]
+    correlated <- nrow(re) > 1L && re$cor[1]
+    if (!is.null(root_cov) && !correlated) z <- root_cov %*% z
     # With `by`, each value of it has its own standard deviations.
     strata <- attr(members, "by")
     if (is.null(strata)) strata <- rep("", n)
@@ -442,6 +455,8 @@
       z[at, ] <- z[at, , drop = FALSE] %*% root %*%
         diag(values[paste0("sd_", group, "__", term)], nrow(re))
     }
+    if (!is.null(root_cov) && correlated) z <- root_cov %*% z
+    if (!is.null(student)) z <- student * z
     for (j in seq_len(nrow(re))) {
       prefix <- paste0("r_", group, if (nzchar(of[j])) "__", of[j], "[")
       out[startsWith(variables, prefix) &

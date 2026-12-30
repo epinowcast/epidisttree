@@ -2,7 +2,7 @@
 % Please edit documentation in R/kfold.R
 \name{.edt_informed_rows}
 \alias{.edt_informed_rows}
-\title{The rows with something to say about a parameter}
+\title{The rows with information on a parameter}
 \usage{
 .edt_informed_rows(x, n, par, known)
 }
