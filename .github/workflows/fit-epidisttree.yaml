@@ -93,6 +93,8 @@ jobs:
     name: fit ${{ matrix.fit.file }} ${{ matrix.fit.index }}
     strategy:
       fail-fast: false
+      # Leaves runners for the checks of pull requests.
+      max-parallel: 10
       matrix:
         fit: ${{ fromJSON(needs.plan.outputs.missing) }}
     permissions:

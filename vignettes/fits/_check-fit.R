@@ -92,9 +92,11 @@ worst_sampling <- function(summ, limits) {
   return(list(text = result, ok = isTRUE(all(passes))))
 }
 
-# The diagnostics of `fit`: a table with those of each parameter that the
-# model does not fix, and the number of divergent draws and of all draws.
-fit_sampling <- function(fit) {
+# What the diagnostics of `fit` are worked out from: the draws of each
+# parameter that the model does not fix, and the number of divergent draws and
+# of all draws. An article that fits each chain on its own stores this for
+# each and gives them to `chain_sampling()` together.
+sampling_draws <- function(fit) {
   draws <- posterior::as_draws_array(fit)
   # A parameter the model fixes has no diagnostics. Any other whose draws are
   # all the same is stuck, and fails the check.
@@ -104,12 +106,30 @@ fit_sampling <- function(fit) {
     draws,
     variable = variable[!(constant & is_fixed(fit, variable))]
   )
-  summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
   divergent <- brms::nuts_params(fit, pars = "divergent__")$Value
   return(list(
-    parameters = as.data.frame(summ), divergent = sum(divergent),
-    draws = length(divergent)
+    parameters = draws, divergent = sum(divergent), draws = length(divergent)
   ))
+}
+
+# The diagnostics of one fit from `chains`, a list with the
+# `sampling_draws()` of each of its parts: a table with those of each
+# parameter, and the number of divergent draws and of all draws.
+chain_sampling <- function(chains) {
+  draws <- do.call(
+    posterior::bind_draws, c(lapply(chains, `[[`, "parameters"), along = "chain")
+  )
+  summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
+  return(list(
+    parameters = as.data.frame(summ),
+    divergent = sum(vapply(chains, `[[`, numeric(1), "divergent")),
+    draws = sum(vapply(chains, `[[`, numeric(1), "draws"))
+  ))
+}
+
+# The diagnostics of `fit`, as `chain_sampling()` returns them.
+fit_sampling <- function(fit) {
+  return(chain_sampling(list(sampling_draws(fit))))
 }
 
 # Writes `sampling`, the diagnostics of a fit from `fit_sampling()`, to the
