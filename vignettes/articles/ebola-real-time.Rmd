@@ -506,7 +506,7 @@ p_ebola <- ggplot(ebola_draws, aes(x = fit, y = mean, colour = fit)) +
 For hospitalisation to outcome report, the median of the real-time adjusted fit is nearer the retrospective fit than that of the unadjusted fit at every cut (Figure \@ref(fig:ebola-estimates)).
 In August the interval of the adjusted fit is much wider than those of the other two fits.
 The unadjusted fit makes this delay shorter than the retrospective fit does, and the gap closes as more outcomes are reported.
-For onset to hospitalisation the adjusted fit is nearer in September and November, but not in August.
+For onset to hospitalisation the adjusted fit is nearer in September and November, and about as near as the unadjusted fit in August.
 The intervals of all three fits overlap for every delay and cut, so this line list alone does not show that the adjustment works.
 The [simulated outbreak](real-time.html#sim-estimates) tests that against known delays.
 

@@ -441,7 +441,7 @@ p_delays
 All three fits give nearly the same delays (Figure \@ref(fig:delay-plot)).
 The exception is the mean of the community-death delay from onset to outcome report, which rests on 27 cases, 3 of them with a delay of 100 days or more.
 The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
-`chronofix` estimates a lower probability that a recorded date is wrong, with a median of 0.014 (90% interval 0.0087 to 0.02) against 0.014 (90% interval 0.0091 to 0.02) for `epidisttree` with its defaults.
+`chronofix` and `epidisttree` estimate about the same probability that a recorded date is wrong, with a median of 0.014 (90% interval 0.0087 to 0.02) for `chronofix` and 0.014 (90% interval 0.0091 to 0.02) for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
 
