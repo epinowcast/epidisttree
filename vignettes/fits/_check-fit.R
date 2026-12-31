@@ -118,11 +118,22 @@ sampling_draws <- function(fit) {
 # The diagnostics of one fit from `chains`, a list with the
 # `sampling_draws()` of each of its parts: a table with those of each
 # parameter, and the number of divergent draws and of all draws.
+# `mgcv` can build a different basis for the same smooth on another processor,
+# so the coefficients of the root curve cannot be compared between parts that
+# may come from different machines. The curve on each day can, so for more than
+# one part it is checked in place of the coefficients.
 chain_sampling <- function(chains) {
   draws <- do.call(
     posterior::bind_draws,
     c(lapply(chains, `[[`, "parameters"), along = "chain")
   )
+  variable <- posterior::variables(draws)
+  if (length(chains) > 1 && any(startsWith(variable, "edt_lq"))) {
+    draws <- posterior::subset_draws(
+      draws,
+      variable = variable[!startsWith(variable, "bs_lroot_")]
+    )
+  }
   summ <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
   return(list(
     parameters = as.data.frame(summ),
