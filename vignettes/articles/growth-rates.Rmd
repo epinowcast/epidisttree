@@ -818,7 +818,7 @@ In the last days of an outbreak that may have just peaked, do not read the direc
 
 Figure \@ref(fig:cost) shows that the default curve, the cubic and the natural spline take about as long as a flat prior.
 
-- The curve with an estimated bend takes 4.1 times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.
+- The curve with an estimated bend takes about 4 times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.
 - The Gaussian process is the slowest.
 - Exponential growth takes longer than the default curve, as its growth rate is also part of every delay distribution.
 - Long delays add days to sum over, so the default curve takes longer with long delays.
