@@ -298,7 +298,8 @@ pooled_prior <- function(pooling) {
 </details>
 
 Each fit runs four chains of 1,000 warmup and 1,500 sampling iterations.
-We fit each chain on its own with four threads, and then put the draws of the four together.
+The November fit with no pooling runs eight, as it gives fewer effective samples per draw.
+We fit each chain on its own with four threads, and then put the draws of each fit together.
 
 ```{r fit-function, edtfit = TRUE}
 fit_pooled <- function(model_data, pooling, chain) {
@@ -341,12 +342,19 @@ fit_pooled_draws <- function(cut, pooling, chain) {
 
 ```{r fit-check, edtfit = TRUE, include = FALSE}
 # As above, with the draws that the sampling diagnostics of the fit are worked
-# out from, once the article has read its four chains.
+# out from, once the article has read all its chains.
 source(file.path("..", "fits", "_check-fit.R"))
 fit_pooled_draws <- function(cut, pooling, chain) {
   fit <- fit_cut(cut, pooling, chain)
   return(list(means = pooled_means(fit), sampling = sampling_draws(fit)))
 }
+```
+
+```{r fit-chains, edtfit = TRUE}
+pooled_chains <- expand_grid(
+  cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels, chain = 1:8
+) |>
+  filter(chain <= 4 | (cut == "November" & pooling == "no pooling"))
 ```
 
 The nine fits take too long to run in this article, so it reads their saved draws.
@@ -356,10 +364,7 @@ edt_fits <- list(
   fn = fit_pooled_draws,
   dir = file.path("epidisttree-fits", "ebola-pooling"),
   args = pmap(
-    expand_grid(
-      cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels,
-      chain = 1:4
-    ),
+    pooled_chains,
     \(cut, pooling, chain) list(cut = cut, pooling = pooling, chain = chain)
   )
 )
@@ -374,9 +379,7 @@ edt_fits <- list(
 fit_stored <- stored_edt_fits(
   edt_fits$fn, edt_fits$dir, "ebola-pooling.Rmd.orig"
 )
-pooled_fits <- expand_grid(
-  cut = format(ebola_cuts_dates, "%B"), pooling = pooling_levels, chain = 1:4
-) |>
+pooled_fits <- pooled_chains |>
   mutate(draws = pmap(list(cut, pooling, chain), \(cut, pooling, chain) {
     return(fit_stored(cut = cut, pooling = pooling, chain = chain))
   }))
