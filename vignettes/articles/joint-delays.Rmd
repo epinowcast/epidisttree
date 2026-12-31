@@ -321,6 +321,8 @@ summaries <- draws |>
 ```
 
 
+
+
 ``` r
 truth_long <- truth |>
   pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
