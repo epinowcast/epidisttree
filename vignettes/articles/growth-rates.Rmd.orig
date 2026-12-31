@@ -616,9 +616,10 @@ p_onset
   They differ more among the few people recorded at the quiet end of an outbreak (Figure \@ref(fig:onset-when-plot)).
 - With 3% growth and long delays every fit is out, the flat prior too early and the others too late.
 - On the peaked line list every fit is a little late, the flat prior least.
-- The Gaussian process gives the same onsets as the other curves, but its fit to the flat line list had too few effective samples.
-- The fits with an estimated bend give onsets close to those of the default curve, but the one with 3% growth and long delays sampled too badly to rely on.
-  A likely reason is that a line list with steady growth holds little information on how much the curve bends.
+- The Gaussian process gives the same onsets as the other curves.
+- The fits with an estimated bend give onsets close to those of the default curve.
+  They can sample badly, likely because a line list with steady growth holds little information on how much the curve bends.
+`r missed_text(conv)`
 
 Exponential growth assumes one growth rate over the whole period.
 It comes close to the simulated rate in both growth and decline at 5% a day with long delays.
@@ -798,15 +799,15 @@ Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it 
   The curve with `k = 4` is nearly flat and misses both waves.
 - After a recent peak no curve turns down, though the simulated outbreak falls by 5% a day in the last week.
   The default curve and the same curve with `k = 4` level off, while the Gaussian process and the estimated bend keep growing.
-  The fit with an estimated bend sampled too badly to rely on, and the Gaussian process had slightly too few effective samples.
   Only the 95% interval of the default curve for growth in that week includes the simulated rate, and only just.
 - Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
+`r missed_text(wave_conv)`
 - Only `r recent_onsets()` of the `r n_people` people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
   The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
 
 Use a larger `k` when an outbreak has more than two waves, and `k = 4` when you know it has a single peak and want a smoother curve.
 If a larger `k` follows bends you do not believe, leave out `fx = TRUE` to make the curve smoother, though the fit takes longer.
-Check that such a fit sampled well, as some of those here did not.
+Check that such a fit sampled well.
 In the last days of an outbreak that may have just peaked, do not read the direction of the curve as the direction of the outbreak.
 
 # Fit time and sampling efficiency
@@ -827,17 +828,27 @@ conv <- by_model |>
 wave_conv <- fit_waves |>
   map(fit_measures) |>
   bind_rows(.id = "model")
-# Stop the knit if a fit misses the sampling limits, other than those the text
-# says sampled badly.
-missed <- conv |>
-  bind_rows(wave_conv) |>
-  filter(rhat > 1.01 | ess < 400 | ess_tail < 400 | divergent > 40) |>
-  filter(
-    !(model == "estimated bend" &
-      line_list %in% c("growing 3%, long delays", "just peaked")),
-    !(model == "Gaussian process" &
-      line_list %in% c("flat, short delays", "just peaked"))
-  )
+outside_limits <- function(x) {
+  return(filter(
+    x, rhat > 1.01 | ess < 400 | ess_tail < 400 | divergent > 40
+  ))
+}
+# Fits with these two curves can miss the limits, and which ones do changes
+# between runs, so the text lists them. Any other miss stops the knit.
+can_miss <- c("estimated bend", "Gaussian process")
+missed <- filter(
+  outside_limits(bind_rows(conv, wave_conv)), !(model %in% can_miss)
+)
+missed_text <- function(x) {
+  x <- outside_limits(x)
+  if (nrow(x) == 0) return("")
+  fits <- paste0("the ", x$model, " (", x$line_list, ")")
+  return(paste0(
+    "- Do not rely on these fits, which had an R-hat above 1.01, fewer than ",
+    "400 effective samples or more than 1% divergent transitions: ",
+    knitr::combine_words(fits), "."
+  ))
+}
 # Written past knitr, which drops the output of a hidden chunk.
 bind_rows(conv, wave_conv) |>
   select(model, line_list, rhat, ess, ess_tail, divergent, seconds) |>
