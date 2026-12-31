@@ -235,7 +235,7 @@ ratio <- cost |>
   pull(ratio)
 ```
 
-Five nodes take `r sprintf("%.1f", min(ratio))` to `r sprintf("%.1f", max(ratio))` times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
+Five nodes take roughly `r round(min(ratio))` to `r round(max(ratio))` times as long per gradient as the daily model here (Figure \@ref(fig:cost-plot)).
 Each fit is a single run, so small differences may be chance.
 
 # When to use five nodes
