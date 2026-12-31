@@ -165,7 +165,7 @@ fit_epidisttree <- function(data, ...) {
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
-  return(list(delays = delay_draws))
+  return(list(delays = delay_draws, fit = fit))
 }
 ```
 
@@ -177,6 +177,8 @@ fit_range <- fit_epidisttree(select(weekly, -onset_true, -onset_known_to_week))
 fit_middle <- fit_epidisttree(select(collapsed, -onset_true, -onset_known_to_week))
 fit_exact <- fit_epidisttree(exact)
 ```
+
+
 
 The first fit reads `onset_upr` as the last day of each onset, which `as_epidist_tree_model()` does for any event with a column called `<event>_upr`.
 The `upper` argument names the column of an event whose last days have another name, for example `upper = c(onset = "onset_end")`.
