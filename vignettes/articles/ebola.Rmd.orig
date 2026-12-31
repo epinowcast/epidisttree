@@ -569,7 +569,7 @@ stopifnot(overlap)
 All three fits give nearly the same delays (Figure \@ref(fig:delay-plot)).
 The exception is the mean of the community-death delay from onset to outcome report, which rests on `r n_community` cases, `r n_long` of them with a delay of 100 days or more.
 The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
-`chronofix` estimates a lower probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` against `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
+`chronofix` and `epidisttree` estimate about the same probability that a recorded date is wrong, with a median of `r perror[["chronofix"]]` for `chronofix` and `r perror[["epidisttree, defaults"]]` for `epidisttree` with its defaults.
 
 # Flagged errors and imputed onsets
 
