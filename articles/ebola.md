@@ -579,11 +579,12 @@ the posterior mean over draws. Bottom: weekly counts of cases in the
 sample by first recorded date, on the same axis.
 
 For most cases with no onset date the three fits impute nearly the same
-onset (Figure [5.2](#fig:onset-plot)). This holds both as cases rise and
-as they fall (lower panel), so the default curve and a flat prior on
-onset dates make little difference here. The largest gaps are mostly for
-cases with a single recorded date, which gives the least information on
-when the onset was.
+onset (Figure [5.2](#fig:onset-plot)). The one large gap is for a
+community death with only an outcome report date, from when cases were
+falling (lower panel). The delay to that report can be long, so many
+onset dates are possible, and the default curve favours the earlier
+ones, when there were more cases. A flat prior on onset dates treats
+every day alike.
 
 ## 6 Speed as the line list grows
 
@@ -672,15 +673,15 @@ dashed line are cases whose pathway is known. The dashed line marks the
 full line list, open rows included, which only the epidisttree fits use,
 so chronofix has no point there. Both axes are on the log scale.
 
-| Fit | Run time growth | Full line list, ESS per second | Seconds, 250 cases | Seconds, 500 cases | Seconds, 1000 cases | Seconds, 2000 cases | Seconds, 5000 cases | Seconds, 13202 cases |
-|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| epidisttree, defaults | 6.3x | 0.74 | 77 | 98 | 128 | 224 | 485 | 3456 |
-| epidisttree, chronofix settings | 4.9x | 1.70 | 51 | 55 | 79 | 101 | 253 | 1367 |
-| chronofix | 16x | Not fitted | 535 | 700 | 1807 | 4391 | 8534 | Not fitted |
+| Fit | ESS per second relative to chronofix | Run time growth |
+|:---|:---|:---|
+| epidisttree, defaults | 18 to 49 | 6x |
+| epidisttree, chronofix settings | 29 to 119 | 5x |
+| chronofix | 1 | 16x |
 
-Table 6.1: Speed of each fit, and its run time by the number of cases.
-The run time growth is from 250 to 5000 cases. The last column is the
-full line list. {.table}
+Table 6.1: Speed of each fit relative to chronofix, over the 5 sizes up
+to 5000 cases, and how many times longer it took with 5000 cases than
+with 250. {.table}
 
 We measure speed as the smallest bulk effective sample size (ESS) of the
 delay parameters, divided by the wall time of sampling with two chains

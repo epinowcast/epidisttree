@@ -599,8 +599,9 @@ Figure 5.2: Top: days from the imputed onset to the first recorded date for each
 </p>
 </div>
 <p>For most cases with no onset date the three fits impute nearly the same onset (Figure <a href="#fig:onset-plot">5.2</a>).
-This holds both as cases rise and as they fall (lower panel), so the default curve and a flat prior on onset dates make little difference here.
-The largest gaps are mostly for cases with a single recorded date, which gives the least information on when the onset was.</p>
+The one large gap is for a community death with only an outcome report date, from when cases were falling (lower panel).
+The delay to that report can be long, so many onset dates are possible, and the default curve favours the earlier ones, when there were more cases.
+A flat prior on onset dates treats every day alike.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="speed">
@@ -669,62 +670,32 @@ Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of
 </div>
 <table class="table">
 <caption>
-<span id="tab:speed-table">Table 6.1: </span>Speed of each fit, and its run time by the number of cases. The run time growth is from 250 to 5000 cases. The last column is the full line list.</caption>
+<span id="tab:speed-table">Table 6.1: </span>Speed of each fit relative to chronofix, over the 5 sizes up to 5000 cases, and how many times longer it took with 5000 cases than with 250.</caption>
 <colgroup>
-<col width="16%">
-<col width="8%">
-<col width="15%">
-<col width="9%">
-<col width="9%">
-<col width="10%">
-<col width="10%">
-<col width="10%">
-<col width="10%">
+<col width="37%">
+<col width="43%">
+<col width="18%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Fit</th>
+<th align="left">ESS per second relative to chronofix</th>
 <th align="left">Run time growth</th>
-<th align="left">Full line list, ESS per second</th>
-<th align="left">Seconds, 250 cases</th>
-<th align="left">Seconds, 500 cases</th>
-<th align="left">Seconds, 1000 cases</th>
-<th align="left">Seconds, 2000 cases</th>
-<th align="left">Seconds, 5000 cases</th>
-<th align="left">Seconds, 13202 cases</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">epidisttree, defaults</td>
-<td align="left">6.3x</td>
-<td align="left">0.74</td>
-<td align="left">77</td>
-<td align="left">98</td>
-<td align="left">128</td>
-<td align="left">224</td>
-<td align="left">485</td>
-<td align="left">3456</td>
+<td align="left">18 to 49</td>
+<td align="left">6x</td>
 </tr>
 <tr class="even">
 <td align="left">epidisttree, chronofix settings</td>
-<td align="left">4.9x</td>
-<td align="left">1.70</td>
-<td align="left">51</td>
-<td align="left">55</td>
-<td align="left">79</td>
-<td align="left">101</td>
-<td align="left">253</td>
-<td align="left">1367</td>
+<td align="left">29 to 119</td>
+<td align="left">5x</td>
 </tr>
 <tr class="odd">
 <td align="left">chronofix</td>
+<td align="left">1</td>
 <td align="left">16x</td>
-<td align="left">Not fitted</td>
-<td align="left">535</td>
-<td align="left">700</td>
-<td align="left">1807</td>
-<td align="left">4391</td>
-<td align="left">8534</td>
-<td align="left">Not fitted</td>
 </tr>
 </tbody>
 </table>
