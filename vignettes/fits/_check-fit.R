@@ -98,13 +98,16 @@ worst_sampling <- function(summ, limits) {
 # each and gives them to `chain_sampling()` together.
 sampling_draws <- function(fit) {
   draws <- posterior::as_draws_array(fit)
-  # A parameter the model fixes has no diagnostics. Any other whose draws are
-  # all the same is stuck, and fails the check.
+  # A parameter the model fixes has no diagnostics, and nor does the log prior
+  # of a model whose priors are all flat. Any other whose draws are all the
+  # same is stuck, and fails the check.
   constant <- apply(unclass(draws), 3, \(x) isTRUE(all(x == x[1])))
   variable <- posterior::variables(draws)
   draws <- posterior::subset_draws(
     draws,
-    variable = variable[!(constant & is_fixed(fit, variable))]
+    variable = variable[
+      !(constant & (is_fixed(fit, variable) | variable == "lprior"))
+    ]
   )
   divergent <- brms::nuts_params(fit, pars = "divergent__")$Value
   return(list(
