@@ -679,12 +679,14 @@ length.
   early and the others too late.
 - On the peaked line list every fit is a little late, the flat prior
   least.
-- The Gaussian process gives the same onsets as the other curves, but
-  its fit to the flat line list had too few effective samples.
+- The Gaussian process gives the same onsets as the other curves.
 - The fits with an estimated bend give onsets close to those of the
-  default curve, but the one with 3% growth and long delays sampled too
-  badly to rely on. A likely reason is that a line list with steady
-  growth holds little information on how much the curve bends.
+  default curve. They can sample badly, likely because a line list with
+  steady growth holds little information on how much the curve bends.
+- Do not rely on these fits, which had an R-hat above 1.01, fewer than
+  400 effective samples or more than 1% divergent transitions: the
+  estimated bend (growing 3%, long delays) and the Gaussian process
+  (flat, short delays).
 
 Exponential growth assumes one growth rate over the whole period. It
 comes close to the simulated rate in both growth and decline at 5% a day
@@ -913,12 +915,14 @@ what it can follow.
 - After a recent peak no curve turns down, though the simulated outbreak
   falls by 5% a day in the last week. The default curve and the same
   curve with `k = 4` level off, while the Gaussian process and the
-  estimated bend keep growing. The fit with an estimated bend sampled
-  too badly to rely on, and the Gaussian process had slightly too few
-  effective samples. Only the 95% interval of the default curve for
-  growth in that week includes the simulated rate, and only just.
+  estimated bend keep growing. Only the 95% interval of the default
+  curve for growth in that week includes the simulated rate, and only
+  just.
 - Exponential growth has one rate for the whole outbreak, so it cannot
   show a recent fall.
+- Do not rely on these fits, which had an R-hat above 1.01, fewer than
+  400 effective samples or more than 1% divergent transitions: the
+  estimated bend (just peaked) and the Gaussian process (just peaked).
 - Only 49 of the 400 people in that line list have an onset in the last
   week, because many people with later onsets had no date recorded yet.
   The imputed onsets of people first recorded in the last two weeks are
@@ -928,9 +932,9 @@ Use a larger `k` when an outbreak has more than two waves, and `k = 4`
 when you know it has a single peak and want a smoother curve. If a
 larger `k` follows bends you do not believe, leave out `fx = TRUE` to
 make the curve smoother, though the fit takes longer. Check that such a
-fit sampled well, as some of those here did not. In the last days of an
-outbreak that may have just peaked, do not read the direction of the
-curve as the direction of the outbreak.
+fit sampled well. In the last days of an outbreak that may have just
+peaked, do not read the direction of the curve as the direction of the
+outbreak.
 
 ## 7 Fit time and sampling efficiency
 
@@ -948,7 +952,7 @@ and the shape is the length of the delays. Both axes are on a log scale.
 Figure [7.1](#fig:cost) shows that the default curve, the cubic and the
 natural spline take about as long as a flat prior.
 
-- The curve with an estimated bend takes 4.6 times as long as a flat
+- The curve with an estimated bend takes about 4 times as long as a flat
   prior, and has fewer effective samples per second than every root
   prior but the Gaussian process.
 - The Gaussian process is the slowest.

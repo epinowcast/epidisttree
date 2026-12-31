@@ -640,9 +640,10 @@ Figure 4.1: Average error of the imputed onsets over everyone in each posterior 
 They differ more among the few people recorded at the quiet end of an outbreak (Figure <a href="#fig:onset-when-plot">4.2</a>).</li>
 <li>With 3% growth and long delays every fit is out, the flat prior too early and the others too late.</li>
 <li>On the peaked line list every fit is a little late, the flat prior least.</li>
-<li>The Gaussian process gives the same onsets as the other curves, but its fit to the flat line list had too few effective samples.</li>
-<li>The fits with an estimated bend give onsets close to those of the default curve, but the one with 3% growth and long delays sampled too badly to rely on.
-A likely reason is that a line list with steady growth holds little information on how much the curve bends.</li>
+<li>The Gaussian process gives the same onsets as the other curves.</li>
+<li>The fits with an estimated bend give onsets close to those of the default curve.
+They can sample badly, likely because a line list with steady growth holds little information on how much the curve bends.</li>
+<li>Do not rely on these fits, which had an R-hat above 1.01, fewer than 400 effective samples or more than 1% divergent transitions: the estimated bend (growing 3%, long delays) and the Gaussian process (flat, short delays).</li>
 </ul>
 <p>Exponential growth assumes one growth rate over the whole period.
 It comes close to the simulated rate in both growth and decline at 5% a day with long delays.</p>
@@ -808,15 +809,15 @@ The estimated bend is the smoother of the two, with lower peaks and a shallower 
 The curve with <code>k = 4</code> is nearly flat and misses both waves.</li>
 <li>After a recent peak no curve turns down, though the simulated outbreak falls by 5% a day in the last week.
 The default curve and the same curve with <code>k = 4</code> level off, while the Gaussian process and the estimated bend keep growing.
-The fit with an estimated bend sampled too badly to rely on, and the Gaussian process had slightly too few effective samples.
 Only the 95% interval of the default curve for growth in that week includes the simulated rate, and only just.</li>
 <li>Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.</li>
+<li>Do not rely on these fits, which had an R-hat above 1.01, fewer than 400 effective samples or more than 1% divergent transitions: the estimated bend (just peaked) and the Gaussian process (just peaked).</li>
 <li>Only 49 of the 400 people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
 The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.</li>
 </ul>
 <p>Use a larger <code>k</code> when an outbreak has more than two waves, and <code>k = 4</code> when you know it has a single peak and want a smoother curve.
 If a larger <code>k</code> follows bends you do not believe, leave out <code>fx = TRUE</code> to make the curve smoother, though the fit takes longer.
-Check that such a fit sampled well, as some of those here did not.
+Check that such a fit sampled well.
 In the last days of an outbreak that may have just peaked, do not read the direction of the curve as the direction of the outbreak.</p>
 </div>
 <div class="section level2" number="7">
@@ -831,7 +832,7 @@ Figure 7.1: Sampling time with two chains in parallel and smallest bulk effectiv
 </div>
 <p>Figure <a href="#fig:cost">7.1</a> shows that the default curve, the cubic and the natural spline take about as long as a flat prior.</p>
 <ul>
-<li>The curve with an estimated bend takes 4.6 times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.</li>
+<li>The curve with an estimated bend takes about 4 times as long as a flat prior, and has fewer effective samples per second than every root prior but the Gaussian process.</li>
 <li>The Gaussian process is the slowest.</li>
 <li>Exponential growth takes longer than the default curve, as its growth rate is also part of every delay distribution.</li>
 <li>Long delays add days to sum over, so the default curve takes longer with long delays.</li>
