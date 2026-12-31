@@ -685,8 +685,9 @@ p_onset
 ```
 
 For most cases with no onset date the three fits impute nearly the same onset (Figure \@ref(fig:onset-plot)).
-This holds both as cases rise and as they fall (lower panel), so the default curve and a flat prior on onset dates make little difference here.
-The largest gaps are mostly for cases with a single recorded date, which gives the least information on when the onset was.
+The one large gap is for a community death with only an outcome report date, from when cases were falling (lower panel).
+The delay to that report can be long, so many onset dates are possible, and the default curve favours the earlier ones, when there were more cases.
+A flat prior on onset dates treats every day alike.
 
 # Speed as the line list grows {#speed}
 
@@ -778,8 +779,7 @@ growth <- function(m) {
   n <- speed |>
     filter(model == m, n < nrow(ebola)) |>
     pull(n)
-  times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
-  return(round(times, 1))
+  return(at(m, max(n), "seconds") / at(m, min(n), "seconds"))
 }
 # Fail the knit if an epidisttree fit does not give more effective samples
 # per second than chronofix at some size.
@@ -795,32 +795,20 @@ stopifnot(
 speed_models <- c(
   "epidisttree, defaults", "epidisttree, chronofix settings", "chronofix"
 )
-# Run time of each fit in seconds, with a column for each number of cases.
-run_times <- speed |>
-  arrange(n) |>
-  mutate(
-    n = paste("Seconds,", n, "cases"), seconds = sprintf("%.0f", seconds)
-  ) |>
-  pivot_wider(
-    id_cols = model, names_from = n, values_from = seconds,
-    values_fill = "Not fitted"
-  ) |>
-  rename(Fit = model)
 speed_table <- tibble(
   Fit = speed_models,
-  `Run time growth` = map_chr(speed_models, \(m) sprintf("%sx", growth(m))),
-  `Full line list, ESS per second` = map_chr(speed_models, \(m) {
-    if (m == "chronofix") return("Not fitted")
-    return(sprintf("%.2f", at(m, nrow(ebola))))
-  })
-) |>
-  left_join(run_times, by = "Fit")
+  `ESS per second relative to chronofix` = map_chr(speed_models, \(m) {
+    if (m == "chronofix") return("1")
+    return(sprintf("%.0f to %.0f", min(ratio(m)), max(ratio(m))))
+  }),
+  `Run time growth` = map_chr(speed_models, \(m) sprintf("%.0fx", growth(m)))
+)
 knitr::kable(
   speed_table,
   caption = paste(
-    "Speed of each fit, and its run time by the number of cases.",
-    "The run time growth is from", min(sizes), "to", max(sizes), "cases.",
-    "The last column is the full line list."
+    "Speed of each fit relative to chronofix, over the", length(sizes),
+    "sizes up to", max(sizes), "cases, and how many times longer it took with",
+    max(sizes), "cases than with", paste0(min(sizes), ".")
   )
 )
 ```
