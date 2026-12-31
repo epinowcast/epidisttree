@@ -245,11 +245,8 @@ Click to expand for code to download and prepare the line list
 </details></details><p>Of the 13202 cases, 7439 have a known outcome and hospitalisation.
 These are the cases chronofix-analysis keeps, and the main comparison fits all three models to a sample of 500 of them.
 The other 5763 cases have an unknown outcome or hospitalisation.
-<code>epidisttree</code> can keep each as an <em>open row</em>, a case whose possible pathways are those that agree with what is known.
-The <a href="#speed">speed section</a> fits larger line lists, up to all 13202 cases for <code>epidisttree</code>.</p>
-<p>chronofix-analysis drops cases with an unknown outcome or hospitalisation.
-Dropping them can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways.
-The <code>epidisttree</code> defaults can keep these cases as cases with several possible pathways (see the <a href="cfrnow.html">cfrnow article</a> and the <a href="model.html#pathways">pathways section of the model vignette</a>).</p>
+<code>epidisttree</code> can keep each as an <em>open row</em>, a case whose possible pathways are those that agree with what is known.</p>
+<p>Dropping these cases can bias estimates, most of all pathway probabilities such as the case fatality ratio, when status is unknown more often for some pathways (see the <a href="cfrnow.html">cfrnow article</a> and the <a href="model.html#pathways">pathways section of the model vignette</a>).</p>
 </div>
 <div class="section level2" number="3">
 <h2 id="model">
@@ -291,6 +288,9 @@ The <code>epidisttree</code> defaults can keep these cases as cases with several
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shapehosp"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muoutcome"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shapeoutcome"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">prior_open</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="va">prior</span>, <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"pmissoutcomereport"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>The three fits are:</p>
 <ul>
@@ -389,7 +389,8 @@ Click to expand for code to fit epidisttree
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">places</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="va">places</span> <span class="kw">else</span> <span class="cn">NA_character_</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">formula</span> <span class="op">=</span> <span class="va">formula_known</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">formula</span> <span class="op">=</span> <span class="va">formula_known</span>,</span>
+<span>                            <span class="va">priors</span> <span class="op">=</span> <span class="va">prior</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="va">cases</span>, place <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map_chr</a></span><span class="op">(</span><span class="va">pathway</span>, <span class="va">place_of_care</span><span class="op">)</span><span class="op">)</span>, <span class="va">delays</span>,</span>
 <span>    pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, id <span class="op">=</span> <span class="st">"row_id"</span>,</span>
@@ -397,9 +398,9 @@ Click to expand for code to fit epidisttree
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>    <span class="va">model_data</span>,</span>
-<span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, prior <span class="op">=</span> <span class="va">prior</span>,</span>
-<span>    backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>    refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, prior <span class="op">=</span> <span class="va">priors</span>,</span>
+<span>    backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    silent <span class="op">=</span> <span class="fl">2</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"data"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">model_data</span></span>
 <span>  <span class="co"># Wall time of sampling, with the chains in parallel.</span></span>
@@ -407,16 +408,69 @@ Click to expand for code to fit epidisttree
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>,</span>
-<span>  <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
-<span>    <span class="va">cases</span>,</span>
-<span>    primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
-<span>    date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  chronofix <span class="op">=</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># The two epidisttree fits of a line list.</span></span>
+<span><span class="va">epidisttree_settings</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="va">fit_epidisttree</span>,</span>
+<span>  <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> \<span class="op">(</span><span class="va">cases</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_epidisttree</span><span class="op">(</span></span>
+<span>      <span class="va">cases</span>, <span class="va">...</span>,</span>
+<span>      primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
+<span>      date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
+<span>    <span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details>
+</details><p>The fits take too long to run in this article, so it reads their saved results.</p>
+<details><summary>
+Click to expand for code to summarise and save each epidisttree fit
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Pathways each delay applies to.</span></span>
+<span><span class="va">applies</span> <span class="op">&lt;-</span> <span class="va">delays</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html" class="external-link">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">from</span>, <span class="st">"to"</span>, <span class="va">to</span><span class="op">)</span>, <span class="va">pathway</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/unnest_longer.html" class="external-link">unnest_longer</a></span><span class="op">(</span><span class="va">pathway</span><span class="op">)</span></span>
+<span><span class="co"># What the article uses of a fit: the time and ESS of its delay parameters</span></span>
+<span><span class="co"># and, for the main sample, its delays, error probability and dates.</span></span>
+<span><span class="va">summarise_fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">main</span> <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">ess</span> <span class="op">&lt;-</span> <span class="va">fit</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_df.html" class="external-link">as_draws_df</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://mc-stan.org/posterior/reference/subset_draws.html" class="external-link">subset_draws</a></span><span class="op">(</span><span class="st">"^b_(mu|shape)"</span>, regex <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">summarise_draws</a></span><span class="op">(</span><span class="st">"ess_bulk"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">ess_bulk</span><span class="op">)</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ess <span class="op">=</span> <span class="va">ess</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">main</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">out</span><span class="op">$</span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html" class="external-link">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html" class="external-link">semi_join</a></span><span class="op">(</span><span class="va">applies</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"delay"</span>, <span class="st">"pathway"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">.draw</span>, <span class="va">delay</span>, <span class="va">pathway</span>, <span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span></span>
+<span>    <span class="va">out</span><span class="op">$</span><span class="va">perror</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="fu"><a href="../reference/epidisttree_prob_draws.html">epidisttree_prob_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="va">perror</span><span class="op">)</span></span>
+<span>    <span class="va">out</span><span class="op">$</span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="../reference/epidisttree_summarise_dates.html">epidisttree_summarise_dates</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html" class="external-link">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">event</span>, <span class="va">recorded</span>, <span class="va">p_error</span>, <span class="va">mean</span><span class="op">)</span></span>
+<span>    <span class="va">out</span><span class="op">$</span><span class="va">max_delay</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"data"</span><span class="op">)</span>, <span class="st">"max_delay"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span><span class="va">out</span>, seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seconds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co"># Fits every size of line list of known-pathway cases, or the full line list</span></span>
+<span><span class="co"># with one setting.</span></span>
+<span><span class="va">fit_job</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">job</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">job</span> <span class="op">==</span> <span class="st">"known pathways"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sizes</span>, \<span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
+<span>      <span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="va">n</span>, <span class="fu">known</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span><span class="op">)</span></span>
+<span>      <span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">epidisttree_settings</span>, \<span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">summarise_fit</span><span class="op">(</span><span class="fu">fit</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cases</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>      <span class="op">}</span><span class="op">)</span></span>
+<span>      <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, fits <span class="op">=</span> <span class="va">fits</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">}</span><span class="op">)</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="co"># Open rows included.</span></span>
+<span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">epidisttree_settings</span>, <span class="va">job</span><span class="op">)</span><span class="op">(</span><span class="va">ebola</span>, <span class="va">formula_open</span>, <span class="va">prior_open</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>, fits <span class="op">=</span> <span class="fu"><a href="https://rlang.r-lib.org/reference/set_names.html" class="external-link">set_names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">summarise_fit</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span>, <span class="va">job</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+</details></details>
 </div>
 <div class="section level2" number="4">
 <h2 id="delays-and-error-probability-by-package">
@@ -424,7 +478,7 @@ Click to expand for code to fit epidisttree
 </h2>
 <details><summary>
 Click to expand for code to plot the delays
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_delays</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span>,</span>
@@ -438,7 +492,7 @@ Click to expand for code to plot the delays
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Delay (days)"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_delays</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:delay-plot"></span>
@@ -449,9 +503,7 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean and 
 <p>All three fits give nearly the same delays (Figure <a href="#fig:delay-plot">4.1</a>).
 The exception is the mean of the community-death delay from onset to outcome report, which rests on 27 cases, 3 of them with a delay of 100 days or more.
 The fits give those long delays different probabilities of being wrong dates, so compare the medians for this delay.
-The line list is retrospective, so every event has happened and right censoring does not apply.
-The fits differ mainly in where they impute missing onsets (Figure <a href="#fig:onset-plot">5.2</a>).
-<code>chronofix</code> also estimates a lower probability that a recorded date is wrong, with a median of 0.014 (90% interval 0.0087 to 0.02) against 0.021 (90% interval 0.016 to 0.029) for <code>epidisttree</code> with its defaults.</p>
+<code>chronofix</code> and <code>epidisttree</code> estimate about the same probability that a recorded date is wrong, with a median of 0.014 (90% interval 0.0087 to 0.02) for <code>chronofix</code> and 0.014 (90% interval 0.0091 to 0.02) for <code>epidisttree</code> with its defaults.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="flagged-errors-and-imputed-onsets">
@@ -459,12 +511,11 @@ The fits differ mainly in where they impute missing onsets (Figure <a href="#fig
 </h2>
 <details><summary>
 Click to expand for code to plot the flagged dates
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_error</span> <span class="op">&lt;-</span> <span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span><span class="op">$</span><span class="va">p_error</span></span>
 <span><span class="va">flags</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">f</span><span class="op">$</span><span class="va">dates</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="../reference/epidisttree_summarise_dates.html">epidisttree_summarise_dates</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span><span class="va">cf_error</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">event</span>, <span class="va">p_error</span>, <span class="va">p_error_cf</span><span class="op">)</span></span>
@@ -479,7 +530,7 @@ Click to expand for code to plot the flagged dates
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"P(error), chronofix"</span>, y <span class="op">=</span> <span class="st">"P(error), epidisttree"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_flags</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:flags-plot"></span>
@@ -487,26 +538,26 @@ Click to expand for code to plot the flagged dates
 Figure 5.1: Probability that each recorded date is wrong in each epidisttree fit against chronofix, by event. The dashed line marks equal probabilities.
 </p>
 </div>
-<p>Figure <a href="#fig:flags-plot">5.1</a> plots each recorded date’s probability of being wrong in each <code>epidisttree</code> fit against <code>chronofix</code>.
-At a probability of at least 0.5, <code>epidisttree</code> defaults flags 31, <code>epidisttree</code> with the settings of <code>chronofix</code> 30 and <code>chronofix</code> 17 of the 1643 recorded dates.
+<p>At a probability of being wrong of at least 0.5, <code>epidisttree</code> defaults flags 17, <code>epidisttree</code> with the settings of <code>chronofix</code> 18 and <code>chronofix</code> 17 of the 1643 recorded dates (Figure <a href="#fig:flags-plot">5.1</a>).
 At that threshold both <code>epidisttree</code> fits agree with <code>chronofix</code> on at least 99% of recorded dates.</p>
 <details><summary>
 Click to expand for code to plot the imputed onsets
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">no_onset</span> <span class="op">&lt;-</span> <span class="va">cases</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>first <span class="op">=</span> <span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span>, <span class="va">events</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">row_id</span>, <span class="va">first</span><span class="op">)</span></span>
 <span><span class="co"># Mean of each imputed onset over the draws, as days since 1970-01-01.</span></span>
+<span><span class="co"># chronofix draws a time within the day and epidisttree a whole day, so take</span></span>
+<span><span class="co"># the day of each chronofix draw.</span></span>
 <span><span class="va">cf_onset</span> <span class="op">&lt;-</span> <span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span><span class="op">$</span><span class="va">onset_draws</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html" class="external-link">semi_join</a></span><span class="op">(</span><span class="va">no_onset</span>, by <span class="op">=</span> <span class="st">"row_id"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">row_id</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">row_id</span><span class="op">)</span></span>
 <span><span class="va">imputed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chronofix <span class="op">=</span> <span class="va">cf_onset</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">f</span><span class="op">$</span><span class="va">dates</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="st">"onset"</span>, <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>      <span class="fu"><a href="../reference/epidisttree_summarise_dates.html">epidisttree_summarise_dates</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>row_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span>, onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">mean</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span>
@@ -539,7 +590,7 @@ Click to expand for code to plot the imputed onsets
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"First recorded date"</span>, y <span class="op">=</span> <span class="st">"Cases per week"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">p_onset</span> <span class="op">&lt;-</span> <span class="va">p_gap</span> <span class="op">/</span> <span class="va">p_curve</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_onset</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:onset-plot"></span>
@@ -547,60 +598,36 @@ Click to expand for code to plot the imputed onsets
 Figure 5.2: Top: days from the imputed onset to the first recorded date for each case with no onset date, against that first date. Each point is the posterior mean over draws. Bottom: weekly counts of cases in the sample by first recorded date, on the same axis.
 </p>
 </div>
-<p>The fits impute onsets differently over the epidemic (Figure <a href="#fig:onset-plot">5.2</a>).
-The default curve follows the rise and fall of cases in the lower panel, so it moves onsets most where incidence changes fast, while the flat prior of the other two fits treats every day alike (for the limits of the curve, see the <a href="model.html#root-limitations">model vignette</a>).</p>
+<p>For most cases with no onset date the three fits impute nearly the same onset (Figure <a href="#fig:onset-plot">5.2</a>).
+This holds both as cases rise and as they fall (lower panel), so the default curve and a flat prior on onset dates make little difference here.
+The largest gaps are mostly for cases with a single recorded date, which gives the least information on when the onset was.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="speed">
 <span class="header-section-number">6</span> Speed as the line list grows<a class="anchor" aria-label="anchor" href="#speed"></a>
 </h2>
-<p>We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known, so the comparison is like for like.
+<p>We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases whose pathway is known.
 We also fit both <code>epidisttree</code> fits to all 13202 cases, open rows included (Figure <a href="#fig:scaling-plot">6.1</a>).
-We do not fit <code>chronofix</code> to the full line list, as it needs a known pathway and would take hours.</p>
+We do not fit <code>chronofix</code> to the full line list, as it needs a known pathway.</p>
 <details><summary>
-Click to expand for code to fit each size
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># chronofix needs a known pathway, so all three fits use known-pathway cases.</span></span>
-<span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sizes</span>, \<span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="va">n</span>, <span class="fu">known</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>,</span>
-<span>    <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
-<span>      <span class="va">sampled</span>,</span>
-<span>      primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
-<span>      date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    chronofix <span class="op">=</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, fits <span class="op">=</span> <span class="va">fits</span><span class="op">)</span><span class="op">)</span></span>
+Click to expand for code to read the fits of each size
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_stored</span> <span class="op">&lt;-</span> <span class="fu">stored_edt_fits</span><span class="op">(</span><span class="va">edt_fits</span><span class="op">$</span><span class="va">fn</span>, <span class="va">edt_fits</span><span class="op">$</span><span class="va">dir</span>, <span class="st">"ebola.Rmd.orig"</span><span class="op">)</span></span>
+<span><span class="va">epidisttree_fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/list_flatten.html" class="external-link">list_flatten</a></span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">jobs</span>, \<span class="op">(</span><span class="va">job</span><span class="op">)</span> <span class="fu">fit_stored</span><span class="op">(</span>job <span class="op">=</span> <span class="va">job</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># chronofix needs a known pathway, so all three fits use known-pathway cases.</span></span>
+<span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">epidisttree_fits</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">sizes</span><span class="op">)</span><span class="op">]</span>, <span class="va">sizes</span>, \<span class="op">(</span><span class="va">x</span>, <span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">x</span><span class="op">$</span><span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span> <span class="op">&lt;-</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="fu">sample_cases</span><span class="op">(</span><span class="va">n</span>, <span class="fu">known</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co"># The main sample is one of these sizes.</span></span>
+<span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/detect.html" class="external-link">detect</a></span><span class="op">(</span><span class="va">scaling</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">$</span><span class="va">n</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cases</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">fits</span></span>
 <span><span class="co"># The full line list, open rows included, with epidisttree only.</span></span>
-<span><span class="va">full</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>,</span>
-<span>  fits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">ebola</span>, <span class="va">formula_open</span><span class="op">)</span>,</span>
-<span>    <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
-<span>      <span class="va">ebola</span>, <span class="va">formula_open</span>,</span>
-<span>      primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
-<span>      date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">scaling</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">full</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">scaling</span>, <span class="va">epidisttree_fits</span><span class="op">[</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">sizes</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 </details></details><details><summary>
 Click to expand for code to measure speed and plot it
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ess_per_second</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"chronofix_summary"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">ess</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">ess</span></span>
-<span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>    <span class="va">ess</span> <span class="op">&lt;-</span> <span class="va">fit</span> <span class="op">|&gt;</span></span>
-<span>      <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_df.html" class="external-link">as_draws_df</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>      <span class="fu"><a href="https://mc-stan.org/posterior/reference/subset_draws.html" class="external-link">subset_draws</a></span><span class="op">(</span><span class="st">"^b_(mu|shape)"</span>, regex <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>      <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_summary.html" class="external-link">summarise_draws</a></span><span class="op">(</span><span class="st">"ess_bulk"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">ess_bulk</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">ess</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seconds"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">ess</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seconds"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">speed</span> <span class="op">&lt;-</span> <span class="va">scaling</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
@@ -632,7 +659,7 @@ Click to expand for code to measure speed and plot it
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Cases in the line list"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_speed</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:scaling-plot"></span>
@@ -642,48 +669,67 @@ Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of
 </div>
 <table class="table">
 <caption>
-<span id="tab:speed-table">Table 6.1: </span>Speed of each fit. The ESS per second ratio is the range over the 5 known-pathway sizes. The run time growth is from 250 to 5000 cases.</caption>
+<span id="tab:speed-table">Table 6.1: </span>Speed of each fit, and its run time by the number of cases. The run time growth is from 250 to 5000 cases. The last column is the full line list.</caption>
 <colgroup>
-<col width="17%">
-<col width="20%">
-<col width="32%">
-<col width="12%">
 <col width="16%">
+<col width="8%">
+<col width="15%">
+<col width="9%">
+<col width="9%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Fit</th>
-<th align="left">ESS per second relative to chronofix</th>
-<th align="left">Run time growth, smallest to largest known-pathway line list</th>
-<th align="left">Full line list, seconds</th>
+<th align="left">Run time growth</th>
 <th align="left">Full line list, ESS per second</th>
+<th align="left">Seconds, 250 cases</th>
+<th align="left">Seconds, 500 cases</th>
+<th align="left">Seconds, 1000 cases</th>
+<th align="left">Seconds, 2000 cases</th>
+<th align="left">Seconds, 5000 cases</th>
+<th align="left">Seconds, 13202 cases</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">epidisttree, defaults</td>
-<td align="left">7 to 23</td>
-<td align="left">8.6x</td>
-<td align="left">2304</td>
-<td align="left">0.45</td>
+<td align="left">6.3x</td>
+<td align="left">0.74</td>
+<td align="left">77</td>
+<td align="left">98</td>
+<td align="left">128</td>
+<td align="left">224</td>
+<td align="left">485</td>
+<td align="left">3456</td>
 </tr>
 <tr class="even">
 <td align="left">epidisttree, chronofix settings</td>
-<td align="left">18 to 41</td>
-<td align="left">6.6x</td>
-<td align="left">1786</td>
-<td align="left">0.57</td>
+<td align="left">4.9x</td>
+<td align="left">1.70</td>
+<td align="left">51</td>
+<td align="left">55</td>
+<td align="left">79</td>
+<td align="left">101</td>
+<td align="left">253</td>
+<td align="left">1367</td>
 </tr>
 <tr class="odd">
 <td align="left">chronofix</td>
-<td align="left">1</td>
 <td align="left">16x</td>
 <td align="left">Not fitted</td>
+<td align="left">535</td>
+<td align="left">700</td>
+<td align="left">1807</td>
+<td align="left">4391</td>
+<td align="left">8534</td>
 <td align="left">Not fitted</td>
 </tr>
 </tbody>
 </table>
-<p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size, and Table <a href="#tab:speed-table">6.1</a> how they scale.
-Here we measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-<code>epidisttree</code> is faster than <code>chronofix</code> at every size, and its run time grows more slowly with the number of cases.
+<p>We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
+<code>epidisttree</code> gives more effective samples per second than <code>chronofix</code> at every size (Figure <a href="#fig:scaling-plot">6.1</a> and Table <a href="#tab:speed-table">6.1</a>).
 It is slowest on the full line list, where each case with an unknown pathway is fitted once for each possible pathway.</p>
 </div>
 <div class="section level2" number="7">
