@@ -20,6 +20,7 @@ knitr::opts_chunk$set(
   fig.width = 8,
   fig.path = file.path("figures", "shared-events-")
 )
+source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 # Introduction
@@ -144,7 +145,7 @@ fit_nodes <- function(sd, nodes) {
   elapsed <- rstan::get_elapsed_time(fit$fit)
   gradients <- sum(nuts_params(fit, pars = "n_leapfrog__")$Value)
   return(list(
-    draws = draws,
+    fit = fit, draws = draws,
     per_gradient = sum(elapsed[, "sample"]) / gradients
   ))
 }
@@ -166,6 +167,13 @@ fits <- expand_grid(true_sd = sds, models) |>
 # A fit that fails, or a forked worker that is killed, returns no draws.
 stopifnot(
   "a fit did not return draws" = all(map_lgl(fits$res, \(x) is.list(x)))
+)
+```
+
+```{r check-fits, include = FALSE}
+# Stop the knit if a fit has not converged.
+walk2(
+  map(fits$res, "fit"), paste("sd", fits$true_sd, fits$model), check_fit
 )
 ```
 

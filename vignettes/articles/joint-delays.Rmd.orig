@@ -22,6 +22,7 @@ knitr::opts_chunk$set(
   error = FALSE,
   fig.width = 8
 )
+source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 # Introduction
@@ -45,7 +46,7 @@ It also gives each recorded date a probability of being wrong [@chronofix].
 3. Fit each with `epidist` per delay, `epidist` per delay after cleaning the pairs, `epidist` jointly and `epidisttree`.
 4. Compare the estimates with each other and with the truth.
 
-```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "numbers", "estimates-plot-code", "speed-plot-code"), include = FALSE}
+```{r analysis, ref.label = c("packages", "sim", "prepare", "fit-function", "fit-fast", "fit", "draws", "check-fits", "numbers", "estimates-plot-code", "speed-plot-code"), include = FALSE}
 ```
 
 ## What you will learn
@@ -336,6 +337,14 @@ summaries <- draws |>
   group_by(scenario, model, delay, summary) |>
   median_qi(value, .width = 0.9) |>
   ungroup()
+```
+
+```{r check-fits, eval = FALSE, include = FALSE}
+# Stop the knit if a fit has not converged.
+pwalk(fits, \(scenario, model, fit) {
+  each <- fit_list(fit)
+  return(walk2(each, paste(scenario, model, names(each)), check_fit))
+})
 ```
 
 ```{r estimates-plot-code, eval = FALSE}

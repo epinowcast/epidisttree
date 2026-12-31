@@ -20,6 +20,7 @@ knitr::opts_chunk$set(
   fig.width = 8,
   fig.path = file.path("figures", "interval-dates-")
 )
+source(file.path("..", "fits", "_check-fit.R"))
 ```
 
 # Introduction
@@ -166,7 +167,7 @@ fit_epidisttree <- function(data, ...) {
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
-  return(list(delays = delay_draws))
+  return(list(delays = delay_draws, fit = fit))
 }
 ```
 
@@ -176,6 +177,13 @@ fit_epidisttree <- function(data, ...) {
 fit_range <- fit_epidisttree(select(weekly, -onset_true, -onset_known_to_week))
 fit_middle <- fit_epidisttree(select(collapsed, -onset_true, -onset_known_to_week))
 fit_exact <- fit_epidisttree(exact)
+```
+
+```{r check-fits, include = FALSE}
+# Stop the knit if a fit has not converged.
+check_fit(fit_range$fit, "ranges")
+check_fit(fit_middle$fit, "midweek")
+check_fit(fit_exact$fit, "exact")
 ```
 
 The first fit reads `onset_upr` as the last day of each onset, which `as_epidist_tree_model()` does for any event with a column called `<event>_upr`.
