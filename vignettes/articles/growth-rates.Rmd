@@ -612,7 +612,7 @@ p_onset
 - The Gaussian process gives the same onsets as the other curves.
 - The fits with an estimated bend give onsets close to those of the default curve.
   They can sample badly, likely because a line list with steady growth holds little information on how much the curve bends.
-- Do not rely on these fits, which had an R-hat above 1.01, fewer than 400 effective samples or more than 1% divergent transitions: the estimated bend (growing 3%, long delays) and the Gaussian process (flat, short delays).
+- Do not rely on these fits, which had an R-hat above 1.01, fewer than 400 effective samples or more than 1% divergent transitions: the estimated bend (growing 3%, short delays) and the Gaussian process (flat, short delays).
 
 Exponential growth assumes one growth rate over the whole period.
 It comes close to the simulated rate in both growth and decline at 5% a day with long delays.
@@ -798,7 +798,7 @@ Figure \@ref(fig:waves-plot) shows how `k` and the kind of curve change what it 
   The default curve and the same curve with `k = 4` level off, while the Gaussian process and the estimated bend keep growing.
   Only the 95% interval of the default curve for growth in that week includes the simulated rate, and only just.
 - Exponential growth has one rate for the whole outbreak, so it cannot show a recent fall.
-- Do not rely on these fits, which had an R-hat above 1.01, fewer than 400 effective samples or more than 1% divergent transitions: the estimated bend (just peaked) and the Gaussian process (just peaked).
+- Do not rely on these fits, which had an R-hat above 1.01, fewer than 400 effective samples or more than 1% divergent transitions: the Gaussian process (just peaked).
 - Only 49 of the 400 people in that line list have an onset in the last week, because many people with later onsets had no date recorded yet.
   The imputed onsets of people first recorded in the last two weeks are still close to the truth in all five fits.
 
